@@ -1,6 +1,7 @@
 import { sentenceCase } from '../wording.js';
 import type { UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
+import { uiButton } from '../kit/components/button.js';
 import { uiOnlinePlayers } from '../kit/components/online-players.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { scrollUiElement } from '../kit/layout/scroll.js';
@@ -30,6 +31,8 @@ export interface GameOnlinePlayersCommands {
   readonly onClose: () => void;
   /** Opens a whisper to that player's name; rows offer it only when supplied and never for yourself. */
   readonly onWhisper?: (displayName: string) => void;
+  /** Opens the window with friends and the party. */
+  readonly onCompany?: () => void;
 }
 
 /** Roster composition only. Membership authority, role cycling, transport and
@@ -46,6 +49,7 @@ export class GameOnlinePlayers {
     this.root = new UiRoot({ art, scale: 1, label: 'Online players' });
     this.view = uiOnlinePlayers({ id: 'game.online-players', players: [], removeActionLabel: 'Remove and kick', onClose: () => this.close(),
       onCycleRole: id => this.manage(id, 'cycle'), onRemove: id => this.manage(id, 'remove'),
+      ...(commands.onCompany ? { footer: uiButton({ id: 'game.online-players:company', size: 'sm', label: 'Friends and party', onPress: () => { if (this.active) commands.onCompany?.(); } }) } : {}),
       onWhisper: commands.onWhisper ? id => this.whisper(id) : undefined,
       layout: { zLayer: 'modal', visible: false },
     });
@@ -87,7 +91,7 @@ export class GameOnlinePlayers {
       width: uiFixed(Math.max(0, frame.width)), height: uiFixed(Math.max(0, frame.height)) });
     this.view.setStyle({ maxWidth: uiFixed(Math.max(0, frame.width)), maxHeight: uiFixed(Math.max(0, frame.height)) });
     // The rows scroll inside the window; the chrome (ribbon, padding) keeps the rest of the bounds.
-    this.view.setListMaxHeight(Math.max(18, frame.height - 56));
+    this.view.setListMaxHeight(Math.max(18, frame.height - (this.commands.onCompany ? 80 : 56)));
     this.root.arrange();
     if (changed) this.revealFocused();
   }

@@ -11,8 +11,11 @@ const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore|wood_lodge)_/u;
 /** A tent, a farmhouse and a hut on the shore. */
 const SMALL_HOME = /^furniture_(?:camp|farm|shore)_/u;
 
+/** Finished goods of the trades, made at a bench. */
+const TRADE_GOODS = ['banner', 'coat_hook', 'curtains', 'cushion', 'fine_casket', 'fine_cushion', 'fine_lantern_bracket', 'masters_cabinet', 'masters_egg', 'masters_rose', 'masters_tapestry', 'turned_bowl'];
+
 describe('base furniture catalogue contracts', () => {
-  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, 30 from the wood lodge, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
+  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, 30 from the wood lodge, 12 goods of the trades, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
     const registry = bootstrapContentRegistry();
     const ids = Object.keys(HEARTH_FURNITURE_SHAPES);
     expect(ids.filter(id => id.startsWith('furniture_tower_'))).toHaveLength(75);
@@ -20,8 +23,8 @@ describe('base furniture catalogue contracts', () => {
     expect(ids.filter(id => SMALL_HOME.test(id))).toHaveLength(34);
     expect(ids.filter(id => id.startsWith('furniture_wood_lodge_'))).toHaveLength(30);
     expect(ids.filter(id => id.startsWith('furniture_') && !OF_A_SET.test(id))).toHaveLength(101);
-    expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual(['delver_memorial_planter', 'weather_glass']);
-    expect(ids).toHaveLength(342);
+    expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual([...TRADE_GOODS, 'delver_memorial_planter', 'weather_glass'].sort());
+    expect(ids).toHaveLength(354);
     for (const suffix of ['rustic_chest', 'rustic_bookshelf', 'rustic_cupboard', 'townhouse_wardrobe', 'townhouse_bookcase', 'townhouse_cabinet']) {
       expect(registry.objects.get(`object:furniture_${suffix}`)?.components.container).toMatchObject({ slotCount: 16, access: 'private' });
     }
@@ -38,17 +41,17 @@ describe('base furniture catalogue contracts', () => {
       const object = registry.objects.get(`object:${shape.id}`)!;
       expect(item).toBeDefined(); expect(object).toBeDefined();
       expect(item.durability).toBeUndefined();
-      const earnedKeepsake = shape.id === 'delver_memorial_planter';
-      expect(object.components.sprite?.asset).toBe(earnedKeepsake || shape.id === 'weather_glass' ? `prop_${shape.id}` : OF_A_SET.test(shape.id) ? shape.id.replace('furniture_', SMALL_HOME.test(shape.id) ? 'prop_home_' : 'prop_') : `prop_cf_${shape.id}`);
-      expect(item.icon.asset).toBe(shape.id === 'weather_glass' ? 'icon_craft_weather_glass' : OWN_SLOT_PICTURE.has(shape.id) ? shape.id.replace('furniture_', 'icon_') : object.components.sprite?.asset);
+      const earnedKeepsake = shape.id === 'delver_memorial_planter', tradeGood = TRADE_GOODS.includes(shape.id);
+      expect(object.components.sprite?.asset).toBe(tradeGood ? `prop_trade_${shape.id}` : earnedKeepsake || shape.id === 'weather_glass' ? `prop_${shape.id}` : OF_A_SET.test(shape.id) ? shape.id.replace('furniture_', SMALL_HOME.test(shape.id) ? 'prop_home_' : 'prop_') : `prop_cf_${shape.id}`);
+      expect(item.icon.asset).toBe(tradeGood ? `item_${shape.id}` : shape.id === 'weather_glass' ? 'icon_craft_weather_glass' : OWN_SLOT_PICTURE.has(shape.id) ? shape.id.replace('furniture_', 'icon_') : object.components.sprite?.asset);
       expect(object.components.placement).toMatchObject({ item: item.id, spaces: ['residence'], requiresRole: 'builder', facing: false });
       expect(object.components.placement?.footprint).toEqual(Array.from({ length: shape.height }, () => Array(shape.width).fill(15)));
       expect(object.components.collision?.blocksMovement).toBe(shape.base !== undefined);
       expect(object.components.collision?.when).toBeUndefined();
       expect(runtimeHomesteadBuildDefinition(registry, { kind: shape.id, definitionId: object.id })).toBeNull();
       if (earnedKeepsake) expect(item.economy).toEqual({ buy: null, sell: 0 });
-      // The furniture of the mage tower, of the old house and of the small homes, and the weather glass, are not in the shop, only its plans are.
-      else if (OF_A_SET.test(shape.id) || shape.id === 'weather_glass') expect(item.economy.buy).toBeNull();
+      // The furniture of the mage tower, of the old house and of the small homes, and the weather glass, are not in the shop, only its plans are. Goods of the trades are only made.
+      else if (tradeGood || OF_A_SET.test(shape.id) || shape.id === 'weather_glass') expect(item.economy.buy).toBeNull();
       else expect(item.economy.sell).toBeLessThan(item.economy.buy!);
     }
   });

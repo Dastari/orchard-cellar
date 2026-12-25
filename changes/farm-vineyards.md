@@ -1,0 +1,5 @@
+- Grow your own vineyard: red, white and golden vines stand in rows on posts and wire, and change through the year from bare wood to buds, leaves, grapes and red leaves.
+- Prune your vines and fruit trees while they rest. A cut vine gives a new cutting, and its grapes are better for three years.
+- Grapes like a slope. On flat land they still ripen, but the very best ones grow where the ground falls away.
+- Tread your grapes by foot in the new treading tub. Feet are slower than the press, but they keep the best fruit at its best.
+- White and golden grapes make wines of their own.

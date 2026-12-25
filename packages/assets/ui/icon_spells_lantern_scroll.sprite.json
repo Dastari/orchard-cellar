@@ -1,0 +1,64 @@
+{
+  "name": "icon_spells_lantern_scroll",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".01111111111110.",
+        "0223444444443220",
+        "0553666666663550",
+        ".01333333333310.",
+        "..174433334481..",
+        "..174439934481..",
+        "..174439a34481..",
+        "..174433334481..",
+        "..17443ab34481..",
+        "..1743abbb3481..",
+        ".01333333333310.",
+        "0223444444443220",
+        "0553666666663550",
+        ".01111111111110.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260a18",
+    "1": "#45242a",
+    "2": "#df7d4c",
+    "3": "#6a3a2c",
+    "4": "#f8e2b8",
+    "5": "#963530",
+    "6": "#d2a26c",
+    "7": "#fff4da",
+    "8": "#ecc994",
+    "9": "#fffbe0",
+    "a": "#ffcb3a",
+    "b": "#f99c1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_lantern_scroll.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_lantern_scroll.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

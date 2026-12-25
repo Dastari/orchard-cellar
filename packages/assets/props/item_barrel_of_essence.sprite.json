@@ -1,0 +1,68 @@
+{
+  "name": "item_barrel_of_essence",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00000000....",
+        "...0111111110...",
+        "..034444444430..",
+        "..013444444330..",
+        ".088882222a7770.",
+        ".011832222a7770.",
+        ".011532d9236560.",
+        ".01132d99923560.",
+        ".01132999c23560.",
+        ".0115299cc26560.",
+        ".01153222236560.",
+        ".08888a22aa7770.",
+        "..018babba6770..",
+        "..015b5bb56650..",
+        "...0000000000..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#f3bb6b",
+    "2": "#17162a",
+    "3": "#331522",
+    "4": "#d68d49",
+    "5": "#5a2726",
+    "6": "#86412b",
+    "7": "#44475f",
+    "8": "#eef0ee",
+    "9": "#3cb64a",
+    "a": "#8b91a1",
+    "b": "#b06436",
+    "c": "#1f8f48",
+    "d": "#86dc58"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_barrel_of_essence.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_barrel_of_essence.hd2.png"
+}

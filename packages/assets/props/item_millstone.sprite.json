@@ -1,0 +1,79 @@
+{
+  "name": "item_millstone",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....888888.....",
+        "...28aaaaaa82...",
+        "..277777777772..",
+        "...2fbbbbbbf2...",
+        ".....fcccmf.....",
+        "...111cccm111...",
+        ".1166g0nn0ggg11.",
+        ".13333333366661.",
+        ".136663336633d1.",
+        ".1iiieeeeedddd1.",
+        ".10000000000001.",
+        ".23000000000062.",
+        "59994444444k9995",
+        "5jj94444444k9ll5",
+        "5oh5222222225hh5",
+        ".55..........55."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1f2138",
+    "1": "#15152a",
+    "2": "#260f1c",
+    "3": "#cbd1d2",
+    "4": "#b06436",
+    "5": "#120f1f",
+    "6": "#525a74",
+    "7": "#5a2726",
+    "8": "#3c1e14",
+    "9": "#331522",
+    "a": "#5a3012",
+    "b": "#4d2a2a",
+    "c": "#d9ac6d",
+    "d": "#b04a30",
+    "e": "#f7ab6a",
+    "f": "#34191f",
+    "g": "#ecefe6",
+    "h": "#44475f",
+    "i": "#ffdca6",
+    "j": "#190e1c",
+    "k": "#86412b",
+    "l": "#ffcb3a",
+    "m": "#b3804f",
+    "n": "#ffe67e",
+    "o": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_millstone.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_millstone.hd2.png"
+}

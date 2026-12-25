@@ -1,0 +1,74 @@
+{
+  "name": "item_fine_saddle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............aa..",
+        "..aa........4f0.",
+        "..0i0......04f0.",
+        ".0fid00...0d2f0.",
+        ".0f49dd000d2244a",
+        ".04999927222270.",
+        ".05299933222270.",
+        ".16573344332251.",
+        "1hb6573hc33325g1",
+        ".1bb6524433376e1",
+        ".1bbb577333756e1",
+        ".11hbe654j456ec1",
+        "...1cce68886cc1.",
+        "....1118gg8811..",
+        ".......a888a...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#10163a",
+    "2": "#b85d35",
+    "3": "#8a3a29",
+    "4": "#33121f",
+    "5": "#5b2024",
+    "6": "#16204e",
+    "7": "#fffaee",
+    "8": "#f2f8fa",
+    "9": "#df8b4b",
+    "a": "#1c1b36",
+    "b": "#4a9fe2",
+    "c": "#abbcd6",
+    "d": "#f7bd78",
+    "e": "#2b70bf",
+    "f": "#d3e0ec",
+    "g": "#2a2a4c",
+    "h": "#ffffff",
+    "i": "#7c8bb4",
+    "j": "#30162a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fine_saddle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fine_saddle.hd2.png"
+}
