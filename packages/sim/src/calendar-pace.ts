@@ -6,31 +6,53 @@ import { AUTHORITY_TICKS_PER_DAY } from './time.js';
  * sun and the weather go on from where they are, and nothing that counts real ticks hears of it.
  */
 export interface CalendarPace { readonly atTick: bigint; readonly calendarTick: bigint; /** Real minutes of a day. */ readonly dayMinutes: number }
+/** What the calendar is ahead of the real clock: one number while a day lasts 46 minutes, as it always did, or the rows of a
+ * world whose day has had another length. Every rule that needs both clocks takes this. */
+export type CalendarLead = bigint | readonly CalendarPace[];
+
+export const DAY_MINUTES = 46;
+/** What the owner may choose. Shorter than this nobody gets through a day's work; longer, and most people never see a night. */
+export const DAY_MINUTES_LIMITS = { least: 20, most: 720 } as const;
 
 const DAY = BigInt(AUTHORITY_TICKS_PER_DAY), REAL_TICKS_PER_MINUTE = 1_200n;
 const down = (value: bigint, by: bigint) => value >= 0n ? value / by : -((-value + by - 1n) / by);
+const up = (value: bigint, by: bigint) => -down(-value, by);
 const real = (pace: CalendarPace) => BigInt(pace.dayMinutes) * REAL_TICKS_PER_MINUTE;
+const along = (pace: CalendarPace, tick: bigint) => pace.calendarTick + down((tick - pace.atTick) * DAY, real(pace));
 
 const inForce = (paces: readonly CalendarPace[], tick: bigint) => paces.findLast(({ atTick }) => atTick <= tick) ?? paces[0]!;
-export function calendarAt(paces: readonly CalendarPace[], tick: bigint): bigint {
-  const pace = inForce(paces, tick); return pace.calendarTick + down((tick - pace.atTick) * DAY, real(pace));
+export function calendarAt(lead: CalendarLead, tick: bigint): bigint {
+  return typeof lead === 'bigint' ? tick + lead : along(inForce(lead, tick), tick);
 }
 /** The first real tick at which the calendar has come so far, if the pace stays as it is now. */
-export function tickAtCalendar(paces: readonly CalendarPace[], calendarTick: bigint): bigint {
-  const pace = paces.at(-1)!; return pace.atTick - down(-(calendarTick - pace.calendarTick) * real(pace), DAY);
+export function tickAtCalendar(lead: CalendarLead, calendarTick: bigint): bigint {
+  if (typeof lead === 'bigint') return calendarTick - lead;
+  const pace = lead.at(-1)!; return pace.atTick + up((calendarTick - pace.calendarTick) * real(pace), DAY);
 }
-export const changedPace = (paces: readonly CalendarPace[], tick: bigint, dayMinutes: number): readonly CalendarPace[] =>
-  [...paces, { atTick: tick, calendarTick: calendarAt(paces, tick), dayMinutes }];
+export const dayMinutesOf = (lead: CalendarLead): number => typeof lead === 'bigint' ? DAY_MINUTES : lead.at(-1)!.dayMinutes;
+/** So many real ticks, as steps of a calendar that keeps the pace of now; at least one for any time at all. */
+export const calendarTicksIn = (lead: CalendarLead, realTicks: bigint): bigint =>
+  typeof lead === 'bigint' ? realTicks : up(realTicks * DAY, real(lead.at(-1)!));
+
+/** The rows after the length changes at this tick. The first change also writes down how the calendar ran before it. */
+export function changedPace(lead: CalendarLead, tick: bigint, dayMinutes: number): readonly CalendarPace[] {
+  const before = typeof lead === 'bigint' ? [{ atTick: 0n, calendarTick: lead, dayMinutes: DAY_MINUTES }] : lead;
+  return [...before.filter(({ atTick }) => atTick !== tick), { atTick: tick, calendarTick: calendarAt(before, tick), dayMinutes }];
+}
 
 /** Real ticks between two moments in which something of the calendar was so (a growing season, a moon that is up). `before`
- * counts such calendar ticks from the beginning, as `crops.ts` does. */
-export function realTicksWhile(paces: readonly CalendarPace[], from: bigint, to: bigint, before: (calendarTick: bigint) => bigint): bigint {
+ * counts such calendar ticks from the beginning, as `crops.ts` does. At any other pace than that of 46 minutes a stretch that
+ * begins or ends within may come out longer by the length of two calendar ticks, never longer than the whole time. */
+export function realTicksWhile(lead: CalendarLead, from: bigint, to: bigint, before: (calendarTick: bigint) => bigint): bigint {
+  if (to <= from) return 0n;
+  if (typeof lead === 'bigint') return before(to + lead) - before(from + lead);
   let sum = 0n;
-  for (const [index, pace] of paces.entries()) {
-    const start = index === 0 || from > pace.atTick ? from : pace.atTick, next = paces[index + 1]?.atTick ?? to, end = next < to ? next : to;
+  for (const [index, pace] of lead.entries()) {
+    const start = index === 0 || from > pace.atTick ? from : pace.atTick, next = lead[index + 1]?.atTick ?? to, end = next < to ? next : to;
     if (end <= start) continue;
-    const at = (tick: bigint) => before(pace.calendarTick + down((tick - pace.atTick) * DAY, real(pace)));
-    const grown = down((at(end) - at(start)) * real(pace) + DAY / 2n, DAY); sum += grown < end - start ? grown : end - start;
+    const grown = before(along(pace, end)) - before(along(pace, start));
+    if (pace.dayMinutes === DAY_MINUTES || grown <= 0n) { sum += grown; continue; }
+    const most = up((grown + 1n) * real(pace), DAY); sum += most < end - start ? most : end - start;
   }
   return sum;
 }
