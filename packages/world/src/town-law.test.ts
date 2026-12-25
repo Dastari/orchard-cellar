@@ -2,7 +2,7 @@ vi.mock('spacetimedb/server', () => {
   const column: object = new Proxy({}, { get: () => () => column });
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { authorityTickAtDayProgress, bootstrapContentRegistry, honestWorth, lockPin, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
@@ -35,10 +35,10 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const db = {
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
-    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'),
+    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
-  let tick = 1_000n, mounted = false;
+  let tick = 1_000n, mounted = false, trust = 0;
   const start = 1_790_000_000_000_000n, bag: string[] = [];
   const ctx = { db, sender: me, random: () => .37, get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
   const stand = (more: Row) => { db.player_position.held.set('me', { identity: me, spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), chunkX: 0, chunkY: 1, moving: false, low: true, shroud: 0, actionKind: 'none', actionStartedTick: 0n,
@@ -51,7 +51,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const services: TownServices = {
     registry: () => registry, calendarTick: () => calendarTick, busyHands: () => false,
     requireReady: () => { if (mounted) throw new Error('mounted_action_forbidden'); },
-    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined,
+    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust,
   };
   const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
   const place: WatchedPlace = { collision: open, radiance: DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
@@ -71,7 +71,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { ctx, services, db, writes, bag, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, mount: (on: boolean) => { mounted = on; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { ctx, services, db, writes, bag, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -211,9 +211,23 @@ describe('settling', () => {
   });
   it('is only for somebody who is held', () => { const it = town(); expect(() => settleWithGuard(it.ctx, it.services, 'pay')).toThrow('town_not_held'); });
   it('makes all shops dearer until the next day after the third time', () => {
-    const it = town(); it.caught(); it.db.town_name.held.set('me', { ...it.name(), identity: it.ctx['sender'], warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: Math.floor((1_790_000_000 + 60) / 86_400), timesToday: 2, soldToday: 0, clearedToday: 0 });
+    const it = town(); it.caught(); it.db.town_name.held.set('me', { ...it.name(), identity: it.ctx['sender'], warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: Math.floor((1_790_000_000 + 60) / 86_400), timesToday: 2, clearedToday: 0 });
     settleWithGuard(it.ctx, it.services, 'pay');
     expect(townDearer(it.ctx, registry, idOf('npc:willow_storekeeper'))).toBe(law.memory.dearerPermille);
+  });
+});
+
+const TODAY = Math.floor((1_790_000_000 + 60) / 86_400);
+describe('one who knows about a kind', () => {
+  const kind = law.fences.find(({ trade }) => trade === townGood(law, GOBLET)!.trade)!, known = law.fences as { npc?: string }[], at = law.fences.indexOf(kind), quay = registry.npcs.get(law.buyer.npc)!.home;
+  // For this test the smith is the one, on the quay.
+  beforeAll(() => { known[at] = { ...kind, npc: 'npc:willow_smith' }; }); afterAll(() => { known[at] = kind; });
+  const there = (trust: number) => { const it = town({ calendarTick: MIDNIGHT }); it.carry(); it.trusted(trust); it.db.world_npc.held.delete(String(BUYER)); it.person(SMITH, STREET, quay.tileX, quay.tileY, 'down'); it.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5), low: false }); return it; };
+  it('is nobody at all for a stranger', () => { const it = there(0); expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('out_of_range'); expect(it.db.town_sold.held.size).toBe(0); });
+  it('pays by how far the seller is trusted, and has a limit of their own', () => {
+    const first = kind.steps[0]!, it = there(first.trust); sellGood(it.ctx, it.services, GOBLET);
+    expect(it.purseNow() - 100_000n).toBe(BigInt(Math.floor(worth * first.kindPermille / 1_000))); expect([...it.db.town_sold.held.values()]).toMatchObject([{ buyer: kind.id, bronze: Math.floor(worth * first.kindPermille / 1_000), day: TODAY }]);
+    const best = there(kind.steps.at(-1)!.trust); sellGood(best.ctx, best.services, GOBLET); expect(best.purseNow()).toBeGreaterThan(it.purseNow());
   });
 });
 
@@ -225,9 +239,11 @@ describe('the one who buys at night', () => {
     const half = Math.floor(worth / 2), full = Math.min(half, law.buyer.fullBronzeADay);
     expect(it.purseNow() - 100_000n).toBe(BigInt(full + Math.floor((half - full) / 4)));
     expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_not_carried');
-    const late = there(MIDNIGHT); late.db.town_name.held.set('me', { ...ownTownLawRows(late.ctx)[0], identity: late.ctx['sender'], day: Math.floor((1_790_000_000 + 60) / 86_400), timesToday: 0, soldToday: law.buyer.fullBronzeADay });
+    const late = there(MIDNIGHT); late.db.town_sold.held.set('me:fence:anybody', { id: 'me:fence:anybody', identity: late.ctx['sender'], buyer: 'fence:anybody', day: TODAY, bronze: law.buyer.fullBronzeADay });
     sellGood(late.ctx, late.services, GOBLET);
     expect(late.purseNow() - 100_000n).toBe(BigInt(Math.floor(half / 4)));
+    const next = there(MIDNIGHT); next.db.town_sold.held.set('me:fence:anybody', { id: 'me:fence:anybody', identity: next.ctx['sender'], buyer: 'fence:anybody', day: TODAY - 1, bronze: law.buyer.fullBronzeADay });
+    sellGood(next.ctx, next.services, GOBLET); expect(next.purseNow() - 100_000n).toBe(BigInt(full + Math.floor((half - full) / 4))); expect(ownTownLawRows(next.ctx)[0]).toMatchObject({ soldTo: ['fence:anybody'], soldDays: [TODAY], soldBronze: [half] });
   });
   it('is not there by day', () => { const it = there(NOON); expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_buyer_only_at_night'); });
   it('buys nothing from somebody a guard holds', () => {

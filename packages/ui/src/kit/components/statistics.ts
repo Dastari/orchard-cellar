@@ -1,139 +1,121 @@
 import type { PlayerStatisticCategory } from '@orchard/sim';
+import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import { visiblePlayerStatisticRows, formatPlayerStatisticValue, playerStatisticSubjectName, type StatisticsScreenModel, type StatisticsScreenRow } from '../../statistics-screen.js';
-import { UiElement } from '../runtime/element.js';
-import { uiFixed, type UiStyle } from '../layout/box.js';
-import { uiFlex, uiScrollArea } from './layout.js';
-import { uiText } from './text.js';
-import type { UiBookMark, UiBookPage } from './book-window.js';
-import { uiGameBook, uiGameBookPage, uiLedgerRow, uiPageHeading, uiPageRow, type UiGameBookChapter } from './character-book.js';
+import type { UiRect } from '../../geometry.js';
+import { measurePixelText } from '../../pixel-ui.js';
+import type { UiElement } from '../runtime/element.js';
+import { uiBookHost, type BookLeaves, type UiBookHostElement } from './book/host.js';
+import { BOOK_PAPER, bookText, medalOf, paintMedal, paintMedalPips } from './book/paint.js';
+import { bookHeading, bookScroll, bookScrollWidth, bookSpot, bookTabs } from './book/parts.js';
+import { agoWords } from './book/words.js';
+import { uiGameBookPage, type UiGameBookNavigation, type UiGameBookPage } from './character-book.js';
+import { paintUiBar, paintUiHeadingRule, paintUiRowWash } from './parts.js';
+import type { SkillPart } from './skills/stage.js';
 
-export type UiStatisticsPage = UiBookPage;
-export interface UiStatisticsOptions {
-  readonly onKey?: (key: string, repeat: boolean) => boolean; readonly model: StatisticsScreenModel; readonly onClose?: () => void;
-  readonly onNavigate?: (chapter: UiGameBookChapter) => void; readonly layout?: UiStyle;
+export interface UiStatisticsOptions extends UiGameBookNavigation {
+  readonly model: StatisticsScreenModel;
   /** Leaf size of the book spread; hosts derive it from the viewport with `uiGameBookPage`. */
-  readonly page?: UiStatisticsPage;
-  /** The player's own face, on the tab of the Looks page. */
-  readonly face?: UiBookMark;
+  readonly page?: UiGameBookPage;
 }
 export interface UiStatisticsElement extends UiElement {
-  updateStatistics(model: StatisticsScreenModel): void; focusStatistics(): void;
-  /** Kept for hosts that still report compact bounds; the book sizes itself from its page instead. */
-  setCompactStatistics(compact: boolean): void;
-  setStatisticsPage(page: UiStatisticsPage): void;
+  updateStatistics(model: StatisticsScreenModel): void; focusStatistics(): void; setStatisticsPage(page: UiGameBookPage): void;
 }
 
-/** The Records chapter's categories: each gathers related statistic categories under one page row. */
-export const STATISTICS_BOOK_GROUPS: readonly { readonly id: string; readonly label: string; readonly categories: readonly PlayerStatisticCategory[] }[] = [
-  { id: 'general', label: 'General', categories: ['account', 'progression', 'social', 'future'] },
-  { id: 'farming', label: 'Farming', categories: ['farming'] },
-  { id: 'world', label: 'World', categories: ['world', 'tools'] },
-  { id: 'crafting', label: 'Crafting', categories: ['crafting', 'items'] },
-  { id: 'economy', label: 'Economy', categories: ['commerce'] },
-  { id: 'adventure', label: 'Adventure', categories: ['exploration', 'creatures', 'combat'] },
+/** The Records chapter's categories: each gathers related statistic categories under one tab. */
+export const STATISTICS_BOOK_GROUPS: readonly { readonly id: string; readonly label: string; readonly say: string; readonly categories: readonly PlayerStatisticCategory[] }[] = [
+  { id: 'general', label: 'You', say: 'About you', categories: ['account', 'progression', 'social', 'future'] },
+  { id: 'farming', label: 'Farm', say: 'Farming', categories: ['farming'] },
+  { id: 'world', label: 'World', say: 'The world', categories: ['world', 'tools'] },
+  { id: 'crafting', label: 'Craft', say: 'Crafting', categories: ['crafting', 'items'] },
+  { id: 'economy', label: 'Trade', say: 'Trade', categories: ['commerce'] },
+  { id: 'adventure', label: 'Travel', say: 'Travel and adventure', categories: ['exploration', 'creatures', 'combat'] },
 ];
 const groupOf = (category: PlayerStatisticCategory): string => STATISTICS_BOOK_GROUPS.find(group => group.categories.includes(category))?.id ?? 'general';
-/** On a phone's single page: the heading and a line for every group, above the records. */
-const FIRST = 20 + 6 * 18 + 4;
-const ROW_HEIGHT = 11, LABEL_HEIGHT = 10, HEADING_HEIGHT = 20;
 const recordId = (row: StatisticsScreenRow): string => `statistics.record:${row.statisticKind}:${row.subjectKind}`;
-/** Book ink is mixed case: `1H 20M` reads as `1h 20m`, `3 TILES` as `3 tiles`. */
-const valueText = (row: StatisticsScreenRow): string => formatPlayerStatisticValue(row.value, row.definition);
+const valueOf = (row: StatisticsScreenRow, value: bigint): string => formatPlayerStatisticValue(value, row.definition).replace(/^(\d+h) 0m$/u, '$1').replace(/^(\d+m) 0s$/u, '$1').replace(/(?<=\d[gs]) 0b$/u, '').replace(/(?<=\dg) 0s$/u, '');
+const wonCount = (row: StatisticsScreenRow): number => row.definition.milestones.filter(milestone => milestone <= row.value).length;
+const nextOf = (row: StatisticsScreenRow): bigint | undefined => row.definition.milestones.find(milestone => milestone > row.value);
+/** How far it is from the last milestone to the next one. */
+const wayOf = (row: StatisticsScreenRow): number => { const next = nextOf(row); if (next === undefined) return 1; const from = row.definition.milestones[wonCount(row) - 1] ?? 0n; return Number(row.value - from) / Math.max(1, Number(next - from)); };
+/** Counted for the house and not for the player: they stay out of the book. */
+const HOUSE_COUNTERS: ReadonlySet<string> = new Set(['connections_opened', 'world_entries', 'character_names_chosen', 'admin_teleports']);
+/** Counted and shown, but a mishap or a by-the-way is nothing to work towards. */
+const NO_GOALS: ReadonlySet<string> = new Set(['items_dropped', 'damage_taken', 'times_knocked_out', 'quests_abandoned', 'quest_actions', 'quest_goals_counted', 'resource_hits', 'skill_respecs', 'tool_uses', 'tool_whiffs', 'tools_broken']);
+/** First medals worth going after, for a player who has hardly begun. */
+const FIRST_MEDALS = ['crops_harvested', 'fish_caught', 'items_crafted', 'trees_cut_down', 'food_cooked', 'quests_completed'] as const;
+/** Visits and talk are counted too, but nobody works towards them. */
+const isDeed = (row: StatisticsScreenRow): boolean => row.definition.category !== 'account' && row.definition.category !== 'social' && !NO_GOALS.has(row.statisticKind);
+interface Won { readonly row: StatisticsScreenRow; readonly index: number; readonly threshold: bigint; readonly tick: bigint }
 
-/** A ledger line whose value can change without replacing the node, so focus and scroll survive counter ticks. */
-function recordRow(id: string, text: string, value: string): UiElement {
-  let painted = value, painter = uiLedgerRow(text, value);
-  return new UiElement({ id, kind: 'ledger-row', label: `${text} ${value}`, focusable: true, focusGroup: 'statistics.records', props: { value, text },
-    style: { height: uiFixed(11), shrink: 0, alignSelf: 'stretch' },
-    paint(element, context) {
-      const next = element.props['value'] as string;
-      if (next !== painted) { painter.dispose(); painter = uiLedgerRow(text, next); painted = next; }
-      painter.hooks.paint?.(element, context);
-    },
-    onDispose() { painter.dispose(); } });
-}
-
+/** Records chapter of the player's book: the medals won lately and those that are near on the left leaf, every record with its next medal
+ * on the right one. A medal is a milestone of a record: bronze, silver or gold. Only the list of records scrolls. */
 export function uiStatistics(options: UiStatisticsOptions): UiStatisticsElement {
-  let key = '', selected = '', rows: readonly StatisticsScreenRow[] = [], model = options.model, page = options.page ?? uiGameBookPage(640, 400);
-  const records = new Map<string, UiElement>();
-  const left = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' });
-  const right = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', height: 'grow' });
-  const book = uiGameBook({ id: 'game.statistics', active: 'statistics', left, right, page, first: () => FIRST, face: options.face,
-    onNavigate: chapter => options.onNavigate?.(chapter), onClose: options.onClose });
-  const host = new UiElement({ id: 'game.statistics.host', kind: 'statistics-screen', children: [book],
-    style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal', ...options.layout },
-    props: { touchScroll: true, singlePointer: true },
-    onKeyCapture(event) { if (options.onKey?.(event.key, event.repeat === true)) return true; if (event.key !== 'Escape') return false; if (!event.repeat) options.onClose?.(); return true; } });
+  let { model } = options, page = options.page ?? uiGameBookPage(640, 400), rows: readonly StatisticsScreenRow[] = [], selected = '', key = '';
+  const subjectOf = (row: StatisticsScreenRow): string => model.subjectName?.(row) ?? playerStatisticSubjectName(row.subjectKind, model.contentRegistry);
+  const inGroup = (id: string) => rows.filter(row => groupOf(row.definition.category) === id);
+  const wonLately = (): readonly Won[] => (model.milestones ?? []).flatMap((entry): Won[] => { const row = rows.find(row => row.statisticKind === entry.statisticKind && row.subjectKind === entry.subjectKind); if (!row || !isDeed(row)) return [];
+    return [{ row, threshold: entry.threshold, tick: entry.achievedTick, index: Math.max(0, row.definition.milestones.findIndex(milestone => milestone === entry.threshold)) }]; }).sort((a, b) => a.tick === b.tick ? b.index - a.index : a.tick > b.tick ? -1 : 1)
+    // One line for a record, with its newest medal: a good harvest wins several at once.
+    .filter(({ row }, index, all) => all.findIndex(other => other.row === row) === index);
+  const nearly = (): readonly StatisticsScreenRow[] => { const near = (row: StatisticsScreenRow) => Number(row.value) / Number(nextOf(row)!), begun = rows.filter(row => isDeed(row) && row.value > 0n && nextOf(row) !== undefined).sort((a, b) => near(b) - near(a));
+    const first = FIRST_MEDALS.filter(kind => !rows.some(row => row.statisticKind === kind)).slice(0, Math.max(0, 3 - begun.length)); return [...begun, ...first.flatMap(statisticKind => visiblePlayerStatisticRows({ ...model, statistics: [{ statisticKind, subjectKind: '', value: 0n }] }))]; };
+  const when = (tick: bigint): string => model.now === undefined ? '' : agoWords(Number(model.now - tick) / AUTHORITY_HZ);
 
-  const categoryRow = (id: string) => left.children.find(node => node.id === `statistics.category.${id}`);
-  const render = (): void => {
-    const groups = STATISTICS_BOOK_GROUPS.map(group => ({ ...group, rows: rows.filter(row => groupOf(row.definition.category) === group.id) })).filter(group => group.rows.length);
-    if (!groups.some(group => group.id === selected)) selected = groups[0]?.id ?? '';
-    const previousArea = right.children.find(node => node.id === 'statistics.rows');
-    const keepScroll = previousArea?.props['group'] === selected ? previousArea.scroll.y : 0;
-    for (const child of [...left.children, ...right.children]) child.dispose();
-    records.clear();
-    left.append(uiPageHeading('Records'));
-    for (const group of groups) {
-      const row = uiPageRow({ id: `statistics.category.${group.id}`, label: group.label, selected: group.id === selected, onPress: () => select(group.id) });
-      row.focusGroup = 'statistics.categories'; left.append(row);
+  const lately = (y: number, w: number, most: number, step: number): { readonly parts: readonly SkillPart[]; readonly high: number } => {
+    const all = wonLately().slice(0, most), heading = bookHeading('statistics.lately', 0, y, w, 'Won lately', { icon: 'check' });
+    if (all.length === 0) return { high: 30, parts: [heading, bookSpot('statistics.lately.none', 'Nothing yet', { x: 0, y: y + 14, width: w, height: 12 }, (context, art) => { bookText(context, art, 'Nothing yet', 0, 2, { color: BOOK_PAPER.muted }); })] };
+    return { high: 14 + all.length * step, parts: [heading, ...all.map(({ row, index, threshold, tick }, place) => { const subject = subjectOf(row), value = valueOf(row, threshold), ago = when(tick);
+      return bookSpot(`statistics.lately.${place}`, [row.definition.name, subject, value, ago].filter(Boolean).join(', '), { x: 0, y: y + 14 + place * step, width: w, height: step }, (context, art) => {
+        paintMedal(context, 1, Math.floor((step - 17) / 2) - 1, medalOf(index, row.definition.milestones.length)); const wide = bookText(context, art, value, w, 1, { font: 'bold', align: 'right', color: BOOK_PAPER.accent }); bookText(context, art, row.definition.name, 20, 1, { font: 'bold', room: w - wide - 28 });
+        const time = bookText(context, art, ago, w, 11, { color: BOOK_PAPER.muted, align: 'right' }); bookText(context, art, subject, 20, 11, { color: BOOK_PAPER.muted, room: w - time - 28 }); }); })] };
+  };
+  const near = (y: number, w: number, most: number, step: number): { readonly parts: readonly SkillPart[]; readonly high: number } => {
+    const all = nearly().slice(0, most), heading = bookHeading('statistics.near', 0, y, w, 'Nearly there', { icon: 'up' });
+    return { high: 14 + all.length * step, parts: [heading, ...all.map((row, place) => { const subject = subjectOf(row), next = nextOf(row)!, words = `${valueOf(row, row.value).replace(/ tiles$/u, '')} of ${valueOf(row, next)}`;
+      return bookSpot(`statistics.near.${place}`, [row.definition.name, subject, words].filter(Boolean).join(', '), { x: 0, y: y + 14 + place * step, width: w, height: step }, (context, art) => {
+        paintMedal(context, 1, Math.floor((step - 17) / 2) - 1, null); const wide = bookText(context, art, words, w, 1, { color: BOOK_PAPER.muted, align: 'right' }), name = bookText(context, art, row.definition.name, 20, 1, { font: 'bold', room: w - wide - 28 }), room = w - wide - name - 36;
+        if (subject && room > 24) bookText(context, art, subject, 25 + name, 1, { color: BOOK_PAPER.muted, room }); paintUiBar(context, art, { x: 20, y: 12, width: w - 20, height: 5 }, Number(row.value) / Number(next), 'power'); }); })] };
+  };
+  /** The records of the open tab. Records of one kind for several things stand under the name of the kind. */
+  const ledger = (r: UiRect, step: number): SkillPart => {
+    const all = inGroup(selected), many = (kind: string) => all.filter(row => row.statisticKind === kind).length > 1, say = STATISTICS_BOOK_GROUPS.find(({ id }) => id === selected)?.say ?? 'Records', lines: { readonly row: StatisticsScreenRow; readonly head: boolean }[] = [];
+    all.forEach((row, index) => { if (many(row.statisticKind) && all[index - 1]?.statisticKind !== row.statisticKind) lines.push({ row, head: true }); lines.push({ row, head: false }); });
+    const high = lines.reduce((sum, line) => sum + (line.head ? 13 : step), 0), goalOf = (row: StatisticsScreenRow) => { const next = nextOf(row); return row.definition.milestones.length === 0 ? '' : next === undefined ? 'all won' : `next ${valueOf(row, next)}`; };
+    // The medals and the next goal have columns of their own, so that every bar is as long as the others.
+    const medals = Math.max(0, ...all.map(row => row.definition.milestones.length)) * 6, goals = Math.max(0, ...all.map(row => measurePixelText(goalOf(row), 1, 'body'))), barEnd = medals + goals + 11,  w = bookScrollWidth(r, high), parts: SkillPart[] = []; let y = 0;
+    if (all.length === 0) parts.push(bookSpot('statistics.none', 'Nothing here yet', { x: 0, y: 0, width: w, height: 14 }, (context, art) => { bookText(context, art, 'Nothing here yet', 0, 3, { color: BOOK_PAPER.muted }); }));
+    for (const { row, head } of lines) {
+      if (head) { parts.push(bookSpot(`statistics.kind.${row.statisticKind}`, row.definition.name, { x: 0, y, width: w, height: 13 }, (context, art) => { bookText(context, art, row.definition.name, 0, 3, { font: 'bold', color: BOOK_PAPER.accent, room: w }); })); y += 13; continue; }
+      const folded = many(row.statisticKind), subject = subjectOf(row), name = folded ? subject : subject ? `${row.definition.name}: ${subject}` : row.definition.name, next = nextOf(row), value = valueOf(row, row.value), milestones = row.definition.milestones.length, goal = goalOf(row);
+      // A record can have the focus so that keys and a gamepad reach the end of the list.
+      parts.push(bookSpot(recordId(row), [`${folded ? `${row.definition.name}: ` : ''}${name} ${value}`, goal].filter(Boolean).join(', '), { x: 0, y, width: w, height: step }, (context, art, state) => {
+        if (state.focused) paintUiRowWash(context, { x: 0, y: 0, width: w, height: step }, { focused: true }); const wide = bookText(context, art, value, w, 2, { font: 'bold', align: 'right' }); bookText(context, art, name, 0, 2, { room: w - wide - 8 }); if (!goal) return;
+        paintMedalPips(context, w - medals + milestones * 6, 13, wonCount(row), milestones); bookText(context, art, goal, w - medals - 5, 12, { color: BOOK_PAPER.muted, align: 'right' }); paintUiBar(context, art, { x: 0, y: 13, width: Math.max(0, w - barEnd), height: 5 }, wayOf(row), next === undefined ? 'work' : 'power');
+      }, { press: () => {}, group: 'statistics.records', props: { value } })); y += step;
     }
-    const current = groups.find(group => group.id === selected);
-    if (!current) { right.append(uiText('No lifetime records yet', { wrap: true, layout: { alignSelf: 'stretch' } })); return; }
-    right.append(uiPageHeading(current.label));
-    const lines: UiElement[] = [];
-    current.rows.forEach((row, index) => {
-      const subject = playerStatisticSubjectName(row.subjectKind, model.contentRegistry);
-      // Per-subject records sit under one heading so the subject, not the statistic name, is what gets truncated last.
-      if (subject && current.rows[index - 1]?.statisticKind !== row.statisticKind)
-        lines.push(uiText(row.definition.name, { role: 'label', overflow: 'ellipsis', layout: { alignSelf: 'stretch', shrink: 0, height: uiFixed(LABEL_HEIGHT) } }));
-      const line = recordRow(recordId(row), subject || row.definition.name, valueText(row));
-      records.set(recordId(row), line); lines.push(subject ? uiFlex({ alignSelf: 'stretch', shrink: 0, height: uiFixed(ROW_HEIGHT), padding: { left: 6 } }, [line]) : line);
-    });
-    const area = uiScrollArea({ id: 'statistics.rows', label: current.label, scrollStyle: 'wood', gap: 2, initialScrollY: keepScroll }, lines).setProps({ group: selected });
-    right.append(area); fitGutter();
+    return bookScroll('statistics.rows', say, r, high, parts);
   };
-  /** Every record line has a fixed height, so whether the page overflows is known up front: only then does the
-   * scroll area reserve the wood rail's gutter, and short chapters keep full-width ledger lines as in the approved spread. */
-  const fitGutter = (): void => {
-    const area = right.children.find(node => node.id === 'statistics.rows'); if (!area) return;
-    const content = area.children.reduce((sum, line) => sum + (line.kind === 'text' ? LABEL_HEIGHT : ROW_HEIGHT), 0) + 2 * Math.max(0, area.children.length - 1);
-    const gutter = content > (page.single ? page.height - FIRST - 12 : page.height) - HEADING_HEIGHT - 2 ? 24 : 0;
-    if (area.props['gutter'] === gutter) return;
-    area.setStyle({ padding: { right: gutter } }).setProps({ gutter, scrollbarWidth: 12 });
-  };
-  const select = (id: string): void => {
-    if (id === selected) return;
-    selected = id; render();
-    categoryRow(id)?.requestFocus();
-  };
-  const updateStatistics = (nextModel: StatisticsScreenModel): void => {
-    model = nextModel; rows = visiblePlayerStatisticRows(model);
-    const next = JSON.stringify(rows.map(row => [recordId(row), row.definition.name, row.definition.category, row.definition.unit,
-      playerStatisticSubjectName(row.subjectKind, model.contentRegistry)]));
-    if (next === key && left.children.length) {
-      // Subscribed counters tick frequently. Keep every node, focus and the scroll position stable while changing values.
-      for (const row of rows) {
-        const line = records.get(recordId(row)); if (!line) continue;
-        const value = valueText(row);
-        if (line.props['value'] !== value) line.setProps({ value, label: `${String(line.props['text'])} ${value}` }, false);
-      }
-      return;
+  const groupTabs = (y: number, height: number): readonly SkillPart[] => bookTabs('statistics.category', { x: 0, y, width: page.width, height }, STATISTICS_BOOK_GROUPS, selected, select);
+  const leaves = (): BookLeaves => {
+    const { width: W, height: H, single } = page, medals = rows.reduce((sum, row) => sum + wonCount(row), 0), words = `${medals} ${medals === 1 ? 'medal' : 'medals'} won`;
+    if (single) {
+      const few = H < 560 ? 2 : 3, last = lately(0, W, few, 24), more = near(last.high + 8, W, few, 23), tabs = last.high + more.high + 18;
+      return { left: [...last.parts, ...more.parts, ...groupTabs(tabs, 30), ledger({ x: 0, y: tabs + 36, width: W, height: Math.max(40, H - tabs - 36) }, 26)], right: [] };
     }
-    key = next; render();
+    // Four of each on a high leaf, fewer on a low one: what does not fit is left out, for the right leaf has it all.
+    const free = H - 35 - 28 - 5, fits = Math.max(1, Math.min(4, Math.floor(free / 2 / 21.5))), more = Math.max(1, Math.min(4, Math.floor((free - fits * 22) / 21))), last = lately(35, W, fits, 22);
+    return { left: [bookSpot('statistics.title', `Records, ${words}`, { x: 0, y: 0, width: W, height: 32 }, (context, art) => { bookText(context, art, 'Records', W / 2, 0, { font: 'header', align: 'center' }); paintUiHeadingRule(context, 8, 17, W - 16); bookText(context, art, words, W / 2, 22, { color: BOOK_PAPER.muted, align: 'center' }); }), ...last.parts, ...(35 + last.high + 5 + 14 + 21 <= H ? near(35 + last.high + 5, W, more, 21).parts : [])],
+      right: [...groupTabs(0, 19), ledger({ x: 0, y: 24, width: W, height: H - 24 }, 22)] };
   };
-  updateStatistics(options.model);
-  return Object.assign(host, {
-    updateStatistics,
-    setCompactStatistics: (): void => {},
-    setStatisticsPage: (next: UiStatisticsPage): void => {
-      if (next.width === page.width && next.height === page.height && next.single === page.single) return;
-      page = next; book.setBookPage(page); fitGutter();
-    },
-    focusStatistics: (): void => {
-      host.setStyle({ visible: true });
-      const walk = (node: UiElement): UiElement | undefined => node.focusable ? node : node.children.map(walk).find(Boolean);
-      (categoryRow(selected) ?? walk(host))?.requestFocus();
-    },
-  });
+  const select = (id: string): void => { if (id === selected) return; selected = id; const list = host.part('statistics.rows'); if (list) list.scroll.y = 0; host.show(); };
+  const host: UiBookHostElement = uiBookHost({ id: 'game.statistics', kind: 'statistics-screen', active: 'statistics', page, leaves, first: () => host.part(`statistics.category.${selected}`), face: options.face, points: options.points, onKey: options.onKey, onNavigate: options.onNavigate, onClose: options.onClose,
+    turn: by => { const at = STATISTICS_BOOK_GROUPS.findIndex(({ id }) => id === selected), { id } = STATISTICS_BOOK_GROUPS[(at + by + STATISTICS_BOOK_GROUPS.length) % STATISTICS_BOOK_GROUPS.length]!; select(id); host.part(`statistics.category.${id}`)?.requestFocus(); } });
+  const updateStatistics = (next: StatisticsScreenModel): void => {
+    model = next; rows = visiblePlayerStatisticRows(model).filter(row => !HOUSE_COUNTERS.has(row.statisticKind)); if (!selected) selected = STATISTICS_BOOK_GROUPS.find(({ id }) => inGroup(id).length > 0)?.id ?? '';
+    // Counters tick all the time. The page is laid out again only when it would say something else; the parts keep their focus and scroll.
+    const written = JSON.stringify([selected, rows.map(row => [recordId(row), row.definition.name, subjectOf(row), valueOf(row, row.value)]), wonLately().slice(0, 4).map(({ row, threshold, tick }) => [recordId(row), String(threshold), when(tick)])]);
+    if (written !== key) { key = written; if (!selected) selected = STATISTICS_BOOK_GROUPS[0]!.id; host.show(); }
+  };
+  updateStatistics(model);
+  return Object.assign(host, { updateStatistics, focusStatistics: () => { host.focusPage(); }, setStatisticsPage: (next: UiGameBookPage) => { page = next; host.setBookPage(next); } });
 }

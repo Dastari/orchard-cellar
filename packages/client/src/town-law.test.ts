@@ -8,7 +8,7 @@ import { WorldInteractionRegistry } from './world-interactions.js';
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
 const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, itemName: kind => kind.replaceAll('_', ' '), ...more });
 const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
-  warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: DAY, soldToday: 0, clearedToday: 0, ...more });
+  warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, ...more });
 const beside = { position: { x: good.x * TILE / 16, y: good.y * TILE / 16 + TILE / 2 }, low: true };
 const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER = BigInt(registry.npcs.get(law.buyer.npc)!.runtimeId);
 
@@ -78,6 +78,16 @@ describe('the one who buys at night', () => {
     const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, night, [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(true);
     it.press('smith_goblet', 'sell'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet'); it.press('smith_goblet', 'clear'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');
     it.client.update(night, [buyer], there.position); expect(it.window.isOpen).toBe(true); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.window.isOpen).toBe(false);
+  });
+  it('knows about one kind only for whoever is trusted, and only in their hours', () => {
+    const at = law.fences.findIndex(({ trade }) => trade === 'jewellery'), fences = law.fences as { npc?: string }[], before = fences[at]!; fences[at] = { ...before, npc: 'npc:willow_smith' };
+    try {
+      const smith = { id: BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), spaceId: 0, x: 0, y: 0, displayName: 'Bram' }, mine = { carriedGoods: ['smith_goblet', 'furnisher_clock'], trust: 1 };
+      expect(screen(record({ ...mine, trust: 0 })).offers(there, night, [smith])).toEqual([]); expect(screen(record(mine)).offers(there, view({ spaceId: 0 }), [smith])).toEqual([]);
+      const it = screen(record(mine)); it.offers(there, night, [smith])[0]!.activate(); expect(it.window.isOpen).toBe(true); it.client.update(night, [smith], there.position); expect(it.window.isOpen).toBe(true);
+      const { words, rows } = buyerModel(law, record(mine), night, 'Bram', { id: 'fence:jewellery', trade: 'jewellery' }), worthOf = (good: string) => honestWorth(registry, townGood(law, good)!.item);
+      expect(words).toContain('jewellery'); expect(rows.map(({ note }) => Number(/for (\d+)/u.exec(note)![1]))).toEqual([Math.floor(worthOf('smith_goblet') * .7), Math.floor(worthOf('furnisher_clock') * .35)]);
+    } finally { fences[at] = before; }
   });
   it('lets nobody keep a second thing on one day, or one they cannot pay', () => {
     const shut = (more: Partial<TownRecord>, at = night) => buyerModel(law, record({ carriedGoods: ['smith_goblet'], ...more }), at, 'Night Buyer').rows[0]!.actions[1]!.shut;

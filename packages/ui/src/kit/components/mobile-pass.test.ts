@@ -17,7 +17,7 @@ import { uiPlayerHotbar } from './inventory-panel.js';
 import { uiFlex } from './layout.js';
 import { uiQuestTracker } from './quest-tracker.js';
 import { uiSettings } from './settings.js';
-import { uiSkills } from './skills/window.js';
+import { uiSkills } from './skills/chapter.js';
 import { uiTrade } from './trade.js';
 import { uiWindow } from './window.js';
 import { uiFixed } from '../layout/box.js';
@@ -255,7 +255,8 @@ describe('mobile game UI visual and touch interaction pass', () => {
     root.arrange();
     const labels = root.entries().map(({ element }) => element.label);
     expect(labels.filter(label => label.startsWith('Journeyman, level'))).toHaveLength(2);
-    expect(labels.some(label => /tree|Select a skill|Choose a skill/.test(label))).toBe(false);
+    // What to do is plain from the page: only the buttons say it, for those who hear them.
+    expect(root.entries().some(({ element }) => element.kind !== 'button' && /tree|Select a skill|Choose a skill/.test(element.label))).toBe(false);
     root.dispose();
   });
 
