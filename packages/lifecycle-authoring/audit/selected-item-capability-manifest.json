@@ -8,10 +8,10 @@
     "engine-control"
   ],
   "explicitSelectedKinds": [
+    "anglers_notebook",
     "empty",
     "field_map",
     "sea_chart",
-    "anglers_notebook",
     "treasure_map"
   ],
   "derivedCapabilityRules": [
@@ -266,7 +266,7 @@
     },
     {
       "id": "open-anglers-notebook",
-      "anchor": "selectedUseKind === ANGLERS_NOTEBOOK",
+      "anchor": "selectedUseKind === 'anglers_notebook'",
       "selectedKinds": [
         "anglers_notebook"
       ],
@@ -276,7 +276,7 @@
     },
     {
       "id": "read-treasure-map",
-      "anchor": "selectedUseKind === TREASURE_MAP",
+      "anchor": "selectedUseKind === 'treasure_map'",
       "selectedKinds": [
         "treasure_map"
       ],
