@@ -372,7 +372,7 @@ describe('chunk authority dispatcher: on', () => {
 
 function serverFunctions(dependencies: Record<string, unknown>) {
   const source = ts.createSourceFile('index.ts', readFileSync(new URL('../index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveMapCollisionForSpace', 'liveIslandCombatPolicy',
+  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveMapCollisionForSpace', 'liveIslandCombatPolicy', 'withCampGrounds',
     'liveMapRuntimeGeneratedResourceSuppressed', 'liveMapRuntimeResourceSuppressed', 'liveMapGeneratedResourceSuppressed',
     'liveIslandGeneratedResources'];
   const text = names.map(name => {
@@ -543,7 +543,9 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
         'topsideLiveMapRuntime?.combatPolicy', 'tickLiveMapRuntime?.combatPolicy']));
       const tick = text.slice(text.indexOf('export const stepWorld ='));
       expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);');
-      expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy, watch);');
+      // Both ask for the grounds of the camps as well: without them a camp on peaceful land is never born, and no arrow of it hurts.
+      expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);');
+      expect(tick).toContain('outdoorProjectilePolicy=withCampGrounds(ctx,topsideLiveMapRuntime?.combatPolicy);');
       expect(tick).not.toContain('liveIslandCombatPolicy(ctx)');
       expect(tick).not.toContain('sampleRuntime(');
     });

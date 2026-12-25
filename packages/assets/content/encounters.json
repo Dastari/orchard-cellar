@@ -351,27 +351,17 @@
       {
         "object": "object:camp_cooking_fire",
         "tileX": 507,
-        "tileY": 464
+        "tileY": 466
       },
       {
         "object": "object:camp_tent",
-        "tileX": 502,
-        "tileY": 461
-      },
-      {
-        "object": "object:camp_tent",
-        "tileX": 507,
-        "tileY": 462
+        "tileX": 504,
+        "tileY": 460
       },
       {
         "object": "object:cinder_shore_crates",
-        "tileX": 507,
-        "tileY": 468
-      },
-      {
-        "object": "object:farmers_union_sacks_3",
-        "tileX": 503,
-        "tileY": 468
+        "tileX": 506,
+        "tileY": 469
       }
     ]
   },
@@ -477,7 +467,7 @@
       {
         "object": "object:camp_tent",
         "tileX": 559,
-        "tileY": 451
+        "tileY": 450
       },
       {
         "object": "object:cinder_beach_boat",
@@ -497,7 +487,7 @@
       {
         "object": "object:farmers_union_sacks_3",
         "tileX": 562,
-        "tileY": 458
+        "tileY": 459
       }
     ]
   }

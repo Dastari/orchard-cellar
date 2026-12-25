@@ -60,8 +60,11 @@ describe('what stands where they live', () => {
     const plans = campThingPlans(registry); expect(plans).toHaveLength(owners.reduce((sum, owner) => sum + owner.things!.length, 0));
     const obstacles = placedObjectObstacles(registry, plans.map(plan => ({ kind: plan.object.slice('object:'.length), definitionId: plan.object, tileX: plan.tileX, tileY: plan.tileY, open: false }))).flat();
     expect(obstacles.length).toBeGreaterThan(plans.length / 2);
-    const stands = [...settled.flatMap(npc => [npc.home, ...(npc.rounds ?? []).flatMap(round => round.stops)]), ...['road_camp', 'wreck_camp'].flatMap(id => registry.encounters.get(`encounter:${id}`)!.members)];
-    const blocked = stands.filter(({ tileX, tileY }) => positionCollidesObstacle({ x: tileX * tile + tile / 2, y: tileY * tile + tile / 2 + PLAYER_HITBOX_FOOT_OFFSET }, { width: 0, height: 0, blocked: new Uint8Array(0), obstacles } as never));
-    expect(blocked).toEqual([]);
+    const blocked = (stands: readonly { readonly tileX: number; readonly tileY: number }[], foot: number) => stands.filter(({ tileX, tileY }) =>
+      positionCollidesObstacle({ x: tileX * tile + tile / 2, y: tileY * tile + tile / 2 + foot }, { width: 0, height: 0, blocked: new Uint8Array(0), obstacles } as never));
+    expect(blocked(settled.flatMap(npc => [npc.home, ...(npc.rounds ?? []).flatMap(round => round.stops)]), PLAYER_HITBOX_FOOT_OFFSET)).toEqual([]);
+    // Fighters are born in the middle of their tile, and one that cannot be born keeps the whole camp away.
+    const fighters = ['road_camp', 'wreck_camp'].flatMap(id => registry.encounters.get(`encounter:${id}`)!.members); expect(fighters.length).toBeGreaterThan(8);
+    for (const foot of [0, PLAYER_HITBOX_FOOT_OFFSET]) expect(blocked(fighters, foot)).toEqual([]);
   });
 });

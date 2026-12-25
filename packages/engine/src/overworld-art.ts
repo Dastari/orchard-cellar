@@ -98,6 +98,8 @@ export interface OverworldArt {
   readonly mountedHorse: LoadedAsset;
   /** What a pedlar's horse carries, over a loose horse of any coat. */
   readonly horsePack: LoadedAsset;
+  /** The dog that walks behind a shepherd. */
+  readonly sheepdog: LoadedAsset;
   readonly wildlife: Readonly<Record<string, readonly LoadedAsset[]>>;
   readonly rogueEnemies: Readonly<Record<string, LoadedAsset>>;
   readonly mountedHorses: readonly LoadedAsset[];

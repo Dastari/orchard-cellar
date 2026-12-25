@@ -124,8 +124,8 @@
         "stops": [
           {
             "tileX": 444,
-            "tileY": 329,
-            "facing": "down"
+            "tileY": 328,
+            "facing": "right"
           },
           {
             "tileX": 442,

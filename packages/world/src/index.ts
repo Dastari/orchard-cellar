@@ -14673,8 +14673,11 @@ function liveIslandCollisionRuntime(ctx: WorldReducerContext, tickHead?: TickMap
  * Built once per runtime and cached with it; never read from the document or generator.
  * stepWorld passes the runtime its collision stage already resolved instead. */
 function liveIslandCombatPolicy(ctx: WorldReducerContext): CombatRegionPolicy | undefined {
-  const policy = liveIslandCollisionRuntime(ctx)?.combatPolicy, registry = contentRegistry(ctx);
-  // Camps on peaceful land bring a fighting ground of their own.
+  return withCampGrounds(ctx, liveIslandCollisionRuntime(ctx)?.combatPolicy);
+}
+/** The regions of the map, and the fighting ground that a camp on peaceful land brings with it. */
+function withCampGrounds(ctx: WorldReducerContext, policy: CombatRegionPolicy | undefined): CombatRegionPolicy | undefined {
+  const registry = contentRegistry(ctx);
   return policy && policyWithCamps(policy, registry, () => activeHearthEncounterDefinitions(registry));
 }
 
@@ -29780,7 +29783,7 @@ export const stepWorld = spacetimedb.reducer(
     stepScenes(ctx,magicServices,questServices,authorityTick);
     stepSpyglasses(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
-    const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
+    const outdoorProjectilePolicy=withCampGrounds(ctx,topsideLiveMapRuntime?.combatPolicy);
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
     for (const projectile of occupiedProjectiles) {
       let collision = projectileCollisionBySpace.get(projectile.spaceId);
@@ -30049,7 +30052,7 @@ export const stepWorld = spacetimedb.reducer(
       };
     });
     watch.settleCovers();
-    stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy, watch);
+    stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);
     const occupiedNpcs = [...npcsBySpace.values()].flat();
     const activeContentRegistry = contentRegistry(ctx);
