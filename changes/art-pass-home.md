@@ -2,3 +2,4 @@
 - Beds, tables, chairs, clocks, stoves, plants and all the other old furniture are drawn anew in the same detail as the newer rooms. Everything stands exactly where you put it.
 - The beehive, the wild hives, the cooking fire, the archery target and the red market stall are drawn anew. The cooking fire flickers and throws sparks.
 - The workbench, chest, furnace, anvil, torch, sprinkler, fruit press and signpost are drawn anew. The lid of a chest really swings open.
+- The old cottages, farmhouses, the river hut, the carpenter, the grey barn and the windmill are drawn anew. Their windows light up in the evening where they always did.
