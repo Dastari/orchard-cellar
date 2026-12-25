@@ -10,8 +10,9 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
-export default {
+export const params = {
   manifestJson: __t.string(),
   contentHash: __t.string(),
   expectedRevision: __t.u32(),
 };
+export const returnType = __t.unit()

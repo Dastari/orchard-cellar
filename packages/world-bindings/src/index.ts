@@ -204,7 +204,6 @@ import PlaceHomesteadBuildableReducer from "./place_homestead_buildable_reducer"
 import PlayTestSceneReducer from "./play_test_scene_reducer";
 import PrioritizeEquipmentSkillReducer from "./prioritize_equipment_skill_reducer";
 import PublishContentChangeSetReducer from "./publish_content_change_set_reducer";
-import PublishLandChunksReducer from "./publish_land_chunks_reducer";
 import PublishLiveMapDocumentReducer from "./publish_live_map_document_reducer";
 import PublishLiveMapWithChunksReducer from "./publish_live_map_with_chunks_reducer";
 import PublishWorldChunkShadowReducer from "./publish_world_chunk_shadow_reducer";
@@ -335,6 +334,7 @@ import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_histor
 import * as PreviewStudioScopeProcedure from "./preview_studio_scope_procedure";
 import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_procedure";
 import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
+import * as PublishLandChunksProcedure from "./publish_land_chunks_procedure";
 import * as PublishLiveMapInStepsProcedure from "./publish_live_map_in_steps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
@@ -2470,7 +2470,6 @@ const reducersSchema = __reducers(
   __reducerSchema("play_test_scene", PlayTestSceneReducer),
   __reducerSchema("prioritize_equipment_skill", PrioritizeEquipmentSkillReducer),
   __reducerSchema("publish_content_change_set", PublishContentChangeSetReducer),
-  __reducerSchema("publish_land_chunks", PublishLandChunksReducer),
   __reducerSchema("publish_live_map_document", PublishLiveMapDocumentReducer),
   __reducerSchema("publish_live_map_with_chunks", PublishLiveMapWithChunksReducer),
   __reducerSchema("publish_world_chunk_shadow", PublishWorldChunkShadowReducer),
@@ -2603,6 +2602,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("preview_studio_scope", PreviewStudioScopeProcedure.params, PreviewStudioScopeProcedure.returnType),
   __procedureSchema("previous_live_map_document", PreviousLiveMapDocumentProcedure.params, PreviousLiveMapDocumentProcedure.returnType),
   __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
+  __procedureSchema("publish_land_chunks", PublishLandChunksProcedure.params, PublishLandChunksProcedure.returnType),
   __procedureSchema("publish_live_map_in_steps", PublishLiveMapInStepsProcedure.params, PublishLiveMapInStepsProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
