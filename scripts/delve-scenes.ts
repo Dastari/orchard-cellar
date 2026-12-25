@@ -172,13 +172,15 @@ export async function goDown(stage: Stage, name: string, sword = 'gold_sword', f
 }
 
 export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
-  /** A run from the lobby to its end: `DELVE_ROOMS` rooms at most, `DELVE_WISH` names the doors one likes best. `DELVE_HEAL=0` with `DELVE_SWORD` and `DELVE_SKILL`: how somebody fares who starts out. */
+  /** A run from the lobby to its end: `DELVE_ROOMS` rooms at most, a picture every `DELVE_FILMING` ms, `DELVE_WISH` names the doors one likes best. `DELVE_HEAL=0` with `DELVE_SWORD` and `DELVE_SKILL`: how somebody fares who starts out. */
   async delverun(stage) {
     const one = await goDown(stage, 'Dan'), wish = (process.env['DELVE_WISH'] ?? 'treasure,vein,puzzle,trap,elite,combat,recovery,shop,vault,boss,stair').split(',');
+    const every = Number(process.env['DELVE_FILMING'] ?? 0), folder = join(stage.out, 'film-run'); let on = every > 0; if (on) await mkdir(folder, { recursive: true });
+    const filmed = (async () => { for (let frame = 0; on; frame += 1) { const start = Date.now(); await one.who.page.screenshot({ path: join(folder, `${String(frame).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 80 }).catch(() => undefined); await stage.sleep(Math.max(0, every - (Date.now() - start))); } })();
     for (let room = 0; room < Number(process.env['DELVE_ROOMS'] ?? 12); room += 1) {
-      await one.who.shot(`run-${String(room + 1).padStart(2, '0')}-a`); const on = await one.room1(wish, process.env['DELVE_HEAL'] !== '0'); if (!on) break;
+      await one.who.shot(`run-${String(room + 1).padStart(2, '0')}-a`); const goes = await one.room1(wish, process.env['DELVE_HEAL'] !== '0'); if (!goes) break;
     }
-    await stage.sleep(1500); await one.who.shot('run-end'); console.log(one.log.join('\n'));
+    await stage.sleep(1500); on = false; await filmed; await one.who.shot('run-end'); console.log(one.log.join('\n'));
   },
   /** Rooms to look at: `DELVE_LOOK=theme:kind:seed,…`; without it one fight of every ground. */
   async delvelook(stage) {
