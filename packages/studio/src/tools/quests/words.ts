@@ -1,5 +1,6 @@
 import { named, sceneEnds } from './scene-way.js';
 import type { ContentRegistry } from '@orchard/sim';
+import { isQuestFigure, isQuestOwn, QUEST_OWN } from '@orchard/sim/quest-engine';
 import type { QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent } from '@orchard/sim/quest-engine';
 import type { UiStudioBoardCard } from '@orchard/ui/studio';
 
@@ -33,9 +34,14 @@ const spoken = (line: QuestLineContent, quest: QuestContentDefinition | undefine
 };
 /** Says every part of a quest the way a person would. The registry only gives the names. */
 export class QuestWords {
-  constructor(readonly registry: Names) {}
+  constructor(readonly registry: Names, readonly own: ReadonlyMap<string, string> = new Map()) {}
+  /** The same words, which also know the people this quest brings along. */
+  of(quest: QuestContentDefinition): QuestWords {
+    const own = new Map(quest.stages.flatMap(({ shows }) => shows === undefined || typeof shows === 'string' ? [] : shows).filter(isQuestFigure).map(({ id, name }) => [`${QUEST_OWN}${id}`, name]));
+    return new QuestWords(this.registry, own);
+  }
   item(id: string): string { return this.registry.items.get(id)?.displayName ?? plain(id); }
-  person(id: string): string { return this.registry.npcs.get(id)?.displayName ?? plain(id); }
+  person(id: string): string { return this.registry.npcs.get(id)?.displayName ?? this.own.get(id) ?? (isQuestOwn(id) ? 'Somebody of this quest' : plain(id)); }
   quest(id: string): string { return this.registry.quests.get(id)?.title ?? plain(id); }
   place(id: string): string { return this.registry.places.get(id)?.name ?? plain(id); }
   guild(id: string): string { return this.registry.guilds?.get(id)?.displayName ?? plain(id); }
