@@ -91,8 +91,9 @@ export class WetSkins {
     if (this.strength <= .004) return;
     let wet = this.walls.get(sheet);
     if (wet === undefined) {
-      if (this.made >= NEW_IN_FRAME) return;
-      this.made += 1;
+      // A whole sheet is as much work as a frame should have.
+      if (this.made > 0) return;
+      this.made = NEW_IN_FRAME;
       const canvas = this.createCanvas(), paint = canvas.getContext('2d');
       if (paint === null) return;
       canvas.width = sheet.width; canvas.height = sheet.height; paint.drawImage(sheet, 0, 0); shade(paint, hard() ? WET_HARD : WET_SOFT);

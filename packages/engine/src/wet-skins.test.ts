@@ -54,6 +54,8 @@ describe('the wet of things', () => {
     const papers: HTMLCanvasElement[] = [], painter: WeatherPainter = { roof: async () => null, ground: async () => null, puddles: async () => null, cloud: async () => null };
     const wet = new WetSkins(painter, new RainFall(null, paper), () => { const one = paper(); papers.push(one); return one; }), { context, alphas } = screen(), at = { x: 0, y: 0, width: 16, height: 16 }, hard = vi.fn(() => true), green = paper(), ash = paper();
     wet.begin(RAIN, 1, 0); wet.wall(context, green, () => false, at, at); wet.wall(context, ash, hard, at, at);
+    // One new sheet in a frame.
+    expect(wet.count).toBe(1); wet.begin(RAIN, 1, 10); wet.wall(context, ash, hard, at, at);
     wet.begin(RAIN, 1, 600); wet.wall(context, green, () => false, at, at); wet.wall(context, ash, hard, { ...at, x: 16 }, at);
     expect(alphas).toEqual([0, 0, 1, 1]); expect(papers.length).toBe(2); expect(hard).toHaveBeenCalledTimes(1); expect(wet.count).toBe(2);
     expect(papers.map(one => (one.getContext('2d') as CanvasRenderingContext2D).fillStyle)).toEqual(['rgba(40,52,66,0.14901960784313725)', 'rgba(26,20,30,0.24313725490196078)']);
