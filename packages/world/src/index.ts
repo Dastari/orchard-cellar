@@ -20,7 +20,6 @@ import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js'
 import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { ripeSince } from '@orchard/sim/crops';
 import { cropStars, farmStars, labelStars, prunedNow, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
-import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmShift, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
