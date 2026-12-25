@@ -13082,6 +13082,76 @@
     }
   },
   {
+    "id": "object:fortress_walk_span",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor over a gate or arcade",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_span",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_span_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor over a gate or arcade under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_span_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fortress_wall",
     "kind": "object",
     "schemaVersion": 1,
@@ -54406,6 +54476,76 @@
           ]
         ],
         "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_span",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor over a gate or arcade",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_span",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_span_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor over a gate or arcade under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_span_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {

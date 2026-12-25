@@ -7775,7 +7775,8 @@
             ]
           },
           "compatibleFamilies": [
-            "fortress_walk_open"
+            "fortress_walk_open",
+            "fortress_walk_span"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk",
@@ -7815,10 +7816,52 @@
             ]
           },
           "compatibleFamilies": [
-            "fortress_walk"
+            "fortress_walk",
+            "fortress_walk_span"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_open",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_span",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_span"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_span"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk",
+            "fortress_walk_open"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_span",
             "runs": []
           }
         },
@@ -7855,7 +7898,8 @@
             ]
           },
           "compatibleFamilies": [
-            "fortress_walk_open_snow"
+            "fortress_walk_open_snow",
+            "fortress_walk_span_snow"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_snow",
@@ -7895,10 +7939,52 @@
             ]
           },
           "compatibleFamilies": [
-            "fortress_walk_snow"
+            "fortress_walk_snow",
+            "fortress_walk_span_snow"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_open_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_span_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_span_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_span_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk_snow",
+            "fortress_walk_open_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_span_snow",
             "runs": []
           }
         },
@@ -7935,7 +8021,8 @@
             ]
           },
           "compatibleFamilies": [
-            "palace_walk_open"
+            "palace_walk_open",
+            "palace_walk_span"
           ],
           "sheet": {
             "assetId": "prop_palace_walk",
@@ -7975,10 +8062,52 @@
             ]
           },
           "compatibleFamilies": [
-            "palace_walk"
+            "palace_walk",
+            "palace_walk_span"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_open",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_span",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_span"
+            ],
+            "assetIds": [
+              "prop_palace_walk_span"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk",
+            "palace_walk_open"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_span",
             "runs": []
           }
         },
@@ -8015,7 +8144,8 @@
             ]
           },
           "compatibleFamilies": [
-            "palace_walk_open_snow"
+            "palace_walk_open_snow",
+            "palace_walk_span_snow"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_snow",
@@ -8055,10 +8185,52 @@
             ]
           },
           "compatibleFamilies": [
-            "palace_walk_snow"
+            "palace_walk_snow",
+            "palace_walk_span_snow"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_open_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_span_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_span_snow"
+            ],
+            "assetIds": [
+              "prop_palace_walk_span_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk_snow",
+            "palace_walk_open_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_span_snow",
             "runs": []
           }
         },
