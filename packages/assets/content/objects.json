@@ -28606,53 +28606,6 @@
     }
   },
   {
-    "id": "object:furniture_trophy_gate_bell",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "The Little Gate",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "trophy"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trophy_gate_bell"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_trophy_gate_bell",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        12,
-        14
-      ]
-    }
-  },
-  {
     "id": "object:furniture_trophy_parasol",
     "kind": "object",
     "schemaVersion": 1,

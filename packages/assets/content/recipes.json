@@ -13827,37 +13827,6 @@
     ]
   },
   {
-    "id": "recipe:furniture_trophy_gate_bell",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": false,
-    "output": {
-      "item": "item:furniture_trophy_gate_bell",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:cut_stone",
-        "item:gate_bronze",
-        "item:cut_stone"
-      ],
-      [
-        "item:cut_stone",
-        "item:rope",
-        "item:cut_stone"
-      ],
-      [
-        "item:cut_stone",
-        null,
-        "item:cut_stone"
-      ]
-    ]
-  },
-  {
     "id": "recipe:furniture_trophy_parasol",
     "kind": "recipe",
     "schemaVersion": 1,

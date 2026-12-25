@@ -15332,28 +15332,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 1080
-    }
-  },
-  {
-    "id": "item:furniture_trophy_gate_bell",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "The Little Gate",
-    "icon": {
-      "asset": "prop_trophy_gate_bell"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 850
+      "sell": 1000
     }
   },
   {
@@ -15698,27 +15677,6 @@
     "economy": {
       "buy": 20,
       "sell": 5
-    }
-  },
-  {
-    "id": "item:gate_bronze",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Bell Bronze of the Old Gate",
-    "icon": {
-      "asset": "icon_boss_gate_bronze"
-    },
-    "quality": "legendary",
-    "maxStack": 99,
-    "tags": [
-      "item.material",
-      "item.resource",
-      "material.great_foe",
-      "material.pending_source"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 800
     }
   },
   {
