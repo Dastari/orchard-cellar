@@ -6,7 +6,8 @@ import {
   type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode, type ItemStack,
 } from './item-containers.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
-import { labelStars, mixedLabel, takesStars } from './stars.js';
+import { labelStars, takesStars } from './stars.js';
+import { madeLabel } from './trade-stars.js';
 
 /** What the five trades share (wiki: Systems/Trades). A trade is content: its recipes name the trade and the station,
  * and a placed object with that station tag opens the bench. Nothing here knows a single trade by name. */
@@ -149,12 +150,12 @@ export function benchPieces(needs: readonly BenchNeed[], batchMaximum = BENCH_BA
 export type MakePieceResult =
   | { readonly ok: true; readonly containers: CarriedContainers; readonly label?: string; readonly used: readonly ItemStack[] }
   | { readonly ok: false; readonly code: ItemRuleErrorCode };
-/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing.
- * With `registry` the finest goods go into something that takes stars, and the plainest into everything else. */
-export function makePiece(
-  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver, registry?: ContentRegistry,
-): MakePieceResult {
-  const fine = registry !== undefined && takesStars(registry, recipe.output.itemKind), used: ItemStack[] = [];
+/** Takes the goods of one piece from what somebody carries, or null when they are not all there. With `registry` the
+ * finest goods go into something that takes stars, and the plainest into everything else. `used` gets what was taken. */
+export function takeGoods(
+  containers: CarriedContainers, recipe: RecipeDefinition, registry?: ContentRegistry, used: ItemStack[] = [],
+): CarriedContainers | null {
+  const fine = registry !== undefined && takesStars(registry, recipe.output.itemKind);
   const left = sourcesOf(containers).map((container) => ({ container, slots: [...container.slots] }));
   for (const { itemKind, quantity } of recipeIngredientStacks(recipe)) {
     let missing = quantity;
@@ -167,13 +168,24 @@ export function makePiece(
       slots[index] = taken === stack.quantity ? null : { ...stack, quantity: stack.quantity - taken };
       missing -= taken;
     }
-    if (missing > 0) return { ok: false, code: 'recipe_inputs_missing' };
+    if (missing > 0) return null;
   }
   const [backpack, hotbar, ...pouches] = left.map(({ container, slots }) => ({ ...container, slots }));
-  const label = registry === undefined ? undefined : mixedLabel(registry, recipe.output.itemKind, used), named = label === undefined ? {} : { label };
+  return { hotbar: hotbar!, backpack: backpack!, ...(containers.pouches === undefined ? {} : { pouches }) };
+}
+
+/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing.
+ * With `registry` it gets the stars it has earned: those of its goods, and for the work of a trade those of the `ranks`. */
+export function makePiece(
+  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver, registry?: ContentRegistry, ranks?: Readonly<Record<string, number>>,
+): MakePieceResult {
+  const used: ItemStack[] = [], left = takeGoods(containers, recipe, registry, used);
+  if (left === null) return { ok: false, code: 'recipe_inputs_missing' };
+  const { hotbar, backpack, pouches = [] } = left;
+  const label = registry === undefined ? undefined : madeLabel(registry, recipe, used, ranks), named = label === undefined ? {} : { label };
   const placed = quickMoveItemStack({
     output: { id: 'output', capacity: 1, slots: [{ ...recipe.output, ...named }] },
-    hotbar: hotbar!, backpack: backpack!,
+    hotbar, backpack,
   }, { fromContainer: 'output', fromIndex: 0, toContainers: ['backpack', 'hotbar'] }, content);
   if (!placed.ok) return { ok: false, code: placed.code === 'container_full' ? 'recipe_output_blocked' : placed.code };
   if (placed.movedQuantity !== recipe.output.quantity) return { ok: false, code: 'recipe_output_blocked' };

@@ -12,10 +12,12 @@ export const ANVIL_FAILURES: FailureWording = [['wrong_tool', 'Select a damaged 
 /** A trade bench takes the goods from the bag itself, so there is no grid to speak of. */
 export const BENCH_FAILURES: FailureWording = [
   ['recipe_inputs_missing', 'You do not have everything it needs'], ['recipe_output_blocked', 'Make room in your bag first'],
-  ['station_required', 'Stand closer to the anvil'], ['forge_hearth_required', 'The hearth is too far away'], ['hearth_fuel_missing', 'The hearth needs coal, wood or planks'],
+  ['station_required', 'Stand closer to the bench'], ['forge_hearth_required', 'The hearth is too far away'], ['hearth_fuel_missing', 'The hearth needs coal, wood or planks'],
   ['metal_is_dark', 'The metal is too cold. Pump the bellows'], ['metal_is_bright', 'The metal is bright already'], ['hammer_is_busy', 'One blow at a time'],
   ['blow_not_needed', 'It has enough of that blow'], ['piece_not_shaped', 'It still needs a few blows'], ['metal_still_hot', 'Let it cool, or use a Quench Trough'],
   ['nothing_on_the_anvil', 'Nothing lies on the anvil'], ['not_hot_work', 'That is not forged hot'],
+  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'],
+  ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
 ];
 
 /** A bow runs out of arrows, a sling out of pebbles. */
@@ -63,6 +65,7 @@ export const KNOWN_FAILURES = [
   ['boat_occupied', 'Somebody is in this boat'],
   ['boat_of_somebody_else', 'This boat belongs to somebody else'],
   ['boat_belongs_to_ship', 'This boat belongs to a ship'],
+  ['disembark_first', 'Go ashore first'],
   ['action_in_progress', 'Your hands are busy'],
   ['crop_needs_daylight', 'Nothing but Graveroot grows without light'],
   ['crop_needs_darkness', 'Graveroot grows only without light. Plant it in your cellar'],

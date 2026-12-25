@@ -4,6 +4,8 @@ import { bootstrapContentRegistry, HEARTH_FURNITURE_SHAPES, runtimeRecipeDefinit
   runtimeRecipeBookSource, recipeKnowledgeRequirementText,
   fillCraftingRecipeFromInventory, itemContainerContentResolver, delveCompletionRecipe, type ContainerSnapshot } from '../index.js';
 const registry = bootstrapContentRegistry();
+/** Finished goods of the trades come from a bench, not from the shop: see trade-goods-at-home.test.ts. */
+const isTradeGood = (id: string) => registry.items.get(`item:${id}`)!.tags.some((tag) => tag.startsWith('trade_good.'));
 describe('furniture acquisition', () => {
   it('atomically fills the production grid using split stacks and the live recipe', () => {
     const id = 'furniture_rustic_bed', recipe = runtimeRecipeDefinition(registry, id)!;
@@ -75,7 +77,7 @@ describe('furniture acquisition', () => {
   it('connects all 101 shop pieces to finished purchases and learned recipes without resale arbitrage', () => {
     // Furniture is Ada's; plants, barrels and tableware are sold with the groceries.
     const offers = ['shop:willow_furnisher', 'shop:willow_storekeeper'].map(id => registry.shops.get(id)!.offers.map(offer => offer.item as string));
-    const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter' && shape.id !== 'weather_glass' && !/^furniture_(?:tower|old_house|camp|farm|shore)_/u.test(shape.id));
+    const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter' && shape.id !== 'weather_glass' && !isTradeGood(shape.id) && !/^furniture_(?:tower|old_house|camp|farm|shore)_/u.test(shape.id));
     expect(shopPieces).toHaveLength(101);
     for (const shape of shopPieces) {
       const id = shape.id, item = registry.items.get(`item:${id}`)!, plan = registry.items.get(`item:${id}_plan`)!;
@@ -106,7 +108,7 @@ describe('furniture acquisition', () => {
   });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(312);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(324);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);

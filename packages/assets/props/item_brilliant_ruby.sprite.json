@@ -1,0 +1,60 @@
+{
+  "name": "item_brilliant_ruby",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "....11111111....",
+        "...1500400441...",
+        "..100000004001..",
+        ".14004400400401.",
+        "1000022200033301",
+        ".10002220003331.",
+        "..100222003331..",
+        "...1002200331...",
+        "....10220331....",
+        ".....122031.....",
+        "......1201......",
+        "......1201......",
+        ".......11.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#ffb39a",
+    "1": "#26071f",
+    "2": "#db3540",
+    "3": "#a81c38",
+    "4": "#fff0e4",
+    "5": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_brilliant_ruby.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_brilliant_ruby.hd2.png"
+}

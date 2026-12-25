@@ -124,6 +124,87 @@
     "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
   },
   {
+    "id": "balance:element_freeze_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 30,
+    "unit": "count",
+    "description": "World ticks a wet enemy stands frozen when cold magic strikes it."
+  },
+  {
+    "id": "balance:element_jolt_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 14,
+    "unit": "count",
+    "description": "World ticks a wet enemy lies when lightning strikes it."
+  },
+  {
+    "id": "balance:element_rest_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 200,
+    "unit": "count",
+    "description": "World ticks until the same enemy can be frozen or felled like that again."
+  },
+  {
+    "id": "balance:elite_chance",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 300,
+    "unit": "count",
+    "description": "How often an ordinary enemy of a zone is an elite when its camp appears, in ten-thousandths."
+  },
+  {
+    "id": "balance:elite_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 1300,
+    "unit": "count",
+    "description": "How hard an elite hits, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:elite_experience",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 3000,
+    "unit": "count",
+    "description": "What an elite pays in experience, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:elite_extra_draws",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 1,
+    "unit": "count",
+    "description": "How many times more the drops of a camp are drawn for each elite in it."
+  },
+  {
+    "id": "balance:elite_health",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 2500,
+    "unit": "count",
+    "description": "The Health of an elite, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:fair_wind_boat_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 8,
+    "unit": "count",
+    "description": "How much faster a boat goes with Fair Wind, in percent. A sail gets twice this."
+  },
+  {
     "id": "balance:farm_livestock",
     "kind": "balance",
     "schemaVersion": 1,
@@ -169,7 +250,8 @@
         "food.dish",
         "material.flour",
         "material.dough",
-        "animal.goods"
+        "animal.goods",
+        "stars.trade"
       ],
       "steps": [
         40,
@@ -1007,6 +1089,69 @@
     }
   },
   {
+    "id": "balance:friend_asks_open",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 10,
+    "unit": "count",
+    "description": "Most questions to become friends one player can have waiting."
+  },
+  {
+    "id": "balance:friend_refused_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 24,
+    "unit": "count",
+    "description": "Hours before somebody who said no can be asked again."
+  },
+  {
+    "id": "balance:friends_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 60,
+    "unit": "count",
+    "description": "Most friends one player can have."
+  },
+  {
+    "id": "balance:grass_fire_damage_centi",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 100,
+    "unit": "count",
+    "description": "Damage of one bite of fire in tall grass, in hundredths of Health."
+  },
+  {
+    "id": "balance:grass_fire_every_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 10,
+    "unit": "count",
+    "description": "World ticks between two bites of fire in tall grass."
+  },
+  {
+    "id": "balance:grass_fire_spread_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 1,
+    "unit": "count",
+    "description": "Tiles round the one that caught fire where tall grass burns too."
+  },
+  {
+    "id": "balance:grass_fire_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 80,
+    "unit": "count",
+    "description": "World ticks that tall grass burns. It stands unharmed after it."
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,
@@ -1014,6 +1159,177 @@
     "value": 0,
     "unit": "count",
     "description": "Switches spell page trails, finding, mending, binding, and grimoire casting on (1) or off (0) for players."
+  },
+  {
+    "id": "balance:level_damage_growth",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 200,
+    "unit": "count",
+    "description": "How much harder an enemy hits with each level, in hundredths of a percent of the level before."
+  },
+  {
+    "id": "balance:level_dealt_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 100,
+    "unit": "count",
+    "description": "What at least comes through of the blows of a player against an enemy far above them, in thousandths."
+  },
+  {
+    "id": "balance:level_dealt_less",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 60,
+    "unit": "count",
+    "description": "How much less the blows of a player do for each level an enemy is above an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_even_above",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 2,
+    "unit": "count",
+    "description": "A fight counts as even with an enemy up to this many levels above."
+  },
+  {
+    "id": "balance:level_even_below",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 3,
+    "unit": "count",
+    "description": "A fight counts as even with an enemy down to this many levels below."
+  },
+  {
+    "id": "balance:level_experience_more",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 50,
+    "unit": "count",
+    "description": "How much more experience each level above an even fight pays, in thousandths."
+  },
+  {
+    "id": "balance:level_experience_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 1300,
+    "unit": "count",
+    "description": "The most an enemy above pays in experience, in thousandths of its own."
+  },
+  {
+    "id": "balance:level_far",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 10,
+    "unit": "count",
+    "description": "So many levels above, an enemy shows a skull. So many below, it is grey, leaves the player alone and pays no experience."
+  },
+  {
+    "id": "balance:level_gear_reach",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 5,
+    "unit": "count",
+    "description": "So many levels at most gear lifts somebody above their skill in a fight, or holds them below it."
+  },
+  {
+    "id": "balance:level_grey_drops",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 100,
+    "unit": "count",
+    "description": "What is left of the chance of drops of a grey enemy, in thousandths."
+  },
+  {
+    "id": "balance:level_health_growth",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 400,
+    "unit": "count",
+    "description": "How much more Health an enemy has with each level, in hundredths of a percent of the level before."
+  },
+  {
+    "id": "balance:level_notice_more",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 60,
+    "unit": "count",
+    "description": "How much further an enemy notices somebody for each level it is above an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_notice_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 1600,
+    "unit": "count",
+    "description": "The furthest an enemy above notices somebody, in thousandths of its own senses."
+  },
+  {
+    "id": "balance:level_return_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 48,
+    "unit": "tiles",
+    "description": "A beaten camp in a zone comes back when nobody is this near its edge, in tiles."
+  },
+  {
+    "id": "balance:level_taken_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 300,
+    "unit": "count",
+    "description": "What at least the blows of an enemy far below do to a player, in thousandths."
+  },
+  {
+    "id": "balance:level_taken_less",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 50,
+    "unit": "count",
+    "description": "How much less the blows of an enemy do for each level it is below an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_taken_more",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 60,
+    "unit": "count",
+    "description": "How much more the blows of an enemy do for each level it is above an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_taken_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 2500,
+    "unit": "count",
+    "description": "The most the blows of an enemy far above do to a player, in thousandths."
+  },
+  {
+    "id": "balance:mist_reveal_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 60,
+    "unit": "count",
+    "description": "World ticks that whoever strikes out of a mist can be seen by everybody."
   },
   {
     "id": "balance:residence_construction_v1",
@@ -1321,6 +1637,60 @@
     }
   },
   {
+    "id": "balance:status_burning_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 150,
+    "unit": "count",
+    "description": "What burning hurts each second, in thousandths of the blow that brought it."
+  },
+  {
+    "id": "balance:status_chilled_slow",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 25,
+    "unit": "count",
+    "description": "How much slower somebody chilled walks, in percent."
+  },
+  {
+    "id": "balance:status_poisoned_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 100,
+    "unit": "count",
+    "description": "What poison hurts each second, in thousandths of the blow that brought it. No Health comes back by itself meanwhile."
+  },
+  {
+    "id": "balance:status_slowed_slow",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 40,
+    "unit": "count",
+    "description": "How much slower somebody slowed walks, in percent."
+  },
+  {
+    "id": "balance:status_steady_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 200,
+    "unit": "count",
+    "description": "After roots or fear nobody is held again for so many ticks."
+  },
+  {
+    "id": "balance:status_unseen_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 400,
+    "unit": "count",
+    "description": "For so many ticks no enemy with a level notices somebody who has just woken after a knockout, unless they strike."
+  },
+  {
     "id": "balance:trade_bench_batch_maximum",
     "kind": "balance",
     "schemaVersion": 1,
@@ -1337,6 +1707,550 @@
     "value": 5,
     "unit": "count",
     "description": "How many times the first crafted piece of a kind counts for Journeyman experience. Set to 1 to turn off the first-piece bonus."
+  },
+  {
+    "id": "balance:trade_star_material_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 67,
+    "unit": "count",
+    "description": "How much of the average stars of its goods a finished piece of a trade gets on top of those for skill, in percent."
+  },
+  {
+    "id": "balance:trade_star_ranks_one",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 3,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the first star."
+  },
+  {
+    "id": "balance:trade_star_ranks_three",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 10,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the third star."
+  },
+  {
+    "id": "balance:trade_star_ranks_two",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 6,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the second star."
+  },
+  {
+    "id": "balance:village_board",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The notice board in Willowharbour: what the village asks for each day and each week and what it pays, what it wishes for from everybody together, and how it thanks.",
+    "profile": "village_board",
+    "fields": {
+      "post": {
+        "postageBronze": 100,
+        "travelMinutes": 10,
+        "mostWaiting": 10
+      },
+      "gifts": [
+        {
+          "id": "roses",
+          "name": "Roses by the Steps",
+          "reason": "Four rose bushes for the way up to the tower.",
+          "costBronze": 150000,
+          "things": [
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 177,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 177,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 182,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 182,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "birdbath",
+          "name": "A Birdbath",
+          "reason": "The small birds have nowhere to bathe.",
+          "costBronze": 400000,
+          "things": [
+            {
+              "object": "object:village_birdbath",
+              "tileX": 179,
+              "tileY": 403
+            }
+          ]
+        },
+        {
+          "id": "yews",
+          "name": "Clipped Yews",
+          "reason": "Green all winter, and somebody has to clip them.",
+          "costBronze": 900000,
+          "things": [
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 176,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 182,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 175,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 184,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "flower_cart",
+          "name": "A Flower Cart",
+          "reason": "A cart full of flowers for the market.",
+          "costBronze": 1800000,
+          "things": [
+            {
+              "object": "object:village_flower_cart",
+              "tileX": 179,
+              "tileY": 398
+            }
+          ]
+        },
+        {
+          "id": "flag_mast",
+          "name": "A Flag Mast",
+          "reason": "So that ships see from far that somebody is at home.",
+          "costBronze": 3500000,
+          "things": [
+            {
+              "object": "object:willow_mast",
+              "tileX": 181,
+              "tileY": 407
+            }
+          ]
+        }
+      ],
+      "thanks": [
+        {
+          "title": "Friend of the Village",
+          "givenBronze": 50000
+        },
+        {
+          "title": "Good Neighbour",
+          "givenBronze": 250000
+        },
+        {
+          "title": "Patron of the Village",
+          "givenBronze": 1000000
+        },
+        {
+          "title": "Benefactor of the Village",
+          "givenBronze": 5000000
+        }
+      ],
+      "leastGiftBronze": 100,
+      "space": "space:island",
+      "tileX": 176,
+      "tileY": 394,
+      "reachTiles": 2,
+      "lists": [
+        {
+          "id": "field",
+          "npc": "npc:willow_storekeeper",
+          "reason": "The vegetable stalls are half empty.",
+          "days": 1,
+          "posted": 2,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:beetroot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:corn",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cucumber",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:garlic",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:green_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:hot_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:leek",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:onion",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:turnip",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:yellow_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:carrot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:sunflower",
+              "quantity": 16,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:pumpkin",
+              "quantity": 12,
+              "bonusBronze": 700
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 12,
+              "bonusBronze": 700
+            }
+          ]
+        },
+        {
+          "id": "pantry",
+          "npc": "npc:willow_cook",
+          "reason": "The kitchen wants jars on its shelves.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:preserved_beetroot",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cabbage",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_corn",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cucumber",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_garlic",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_green_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_hot_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_leek",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_onion",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_turnip",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_yellow_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_strawberry",
+              "quantity": 12,
+              "bonusBronze": 1200
+            }
+          ]
+        },
+        {
+          "id": "spit",
+          "npc": "npc:willow_innkeeper",
+          "reason": "More guests than supper at the inn.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:raw_fish",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_beef",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_chicken",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_mutton",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_pork",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "smithy",
+          "npc": "npc:willow_smith",
+          "reason": "The forge has more work than metal.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:copper_bar",
+              "quantity": 6,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bronze_bar",
+              "quantity": 6,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:iron_bar",
+              "quantity": 4,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:nails",
+              "quantity": 60,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bolts",
+              "quantity": 30,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "yard",
+          "npc": "npc:willow_carpenter",
+          "reason": "Roofs and fences wait for these.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:beam",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:rope",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:brick",
+              "quantity": 48,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 32,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:leather",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:linen_cloth",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "feast",
+          "npc": "npc:willow_innkeeper",
+          "reason": "A long table is laid at the end of the week.",
+          "days": 7,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 4,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:pumpkin",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 80,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:corn",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:beetroot",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 48,
+              "bonusBronze": 7000
+            }
+          ]
+        },
+        {
+          "id": "works",
+          "npc": "npc:willow_carpenter",
+          "reason": "The village mends its walls this week.",
+          "days": 7,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 4,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:brick",
+              "quantity": 192,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 128,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:beam",
+              "quantity": 96,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:iron_plate",
+              "quantity": 12,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 96,
+              "bonusBronze": 6500
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "balance:workshop_away_hours",
