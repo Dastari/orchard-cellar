@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_greatcoat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00..00.....",
+        "....12200331....",
+        "...1422533321...",
+        "..164225333261..",
+        ".17662223336681.",
+        ".17696a77b6c681.",
+        ".176ddd77a8c681.",
+        ".1764dd77c8e681.",
+        ".1764ff22c3e681.",
+        "1d76ddd77c8c6871",
+        "1ff9ccg77bccc221",
+        "1159ddd7778cc511",
+        "..19dda77a8cc1..",
+        "..19ddd77c8cc1..",
+        "..1cccccccccc1..",
+        "..111111111111.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#090814",
+    "2": "#dc4a42",
+    "3": "#b52a36",
+    "4": "#ffa184",
+    "5": "#420c26",
+    "6": "#0f0e1e",
+    "7": "#50536c",
+    "8": "#33344e",
+    "9": "#b3b8c4",
+    "a": "#d4ac40",
+    "b": "#fffbcc",
+    "c": "#1e1e34",
+    "d": "#7b8094",
+    "e": "#7c1830",
+    "f": "#f56c55",
+    "g": "#a87a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_greatcoat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_greatcoat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
