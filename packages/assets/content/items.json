@@ -5895,6 +5895,506 @@
     }
   },
   {
+    "id": "item:furniture_inn_bar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Bar",
+    "icon": {
+      "asset": "prop_inn_bar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 89
+    }
+  },
+  {
+    "id": "item:furniture_inn_bar_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cask Shelf",
+    "icon": {
+      "asset": "prop_inn_bar_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_inn_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed",
+    "icon": {
+      "asset": "prop_inn_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_inn_cask_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cask Table",
+    "icon": {
+      "asset": "prop_inn_cask_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_inn_cat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cat in a Basket",
+    "icon": {
+      "asset": "prop_inn_cat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_inn_clock",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pendulum Clock",
+    "icon": {
+      "asset": "prop_inn_clock"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 89
+    }
+  },
+  {
+    "id": "item:furniture_inn_coats",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coat Pegs",
+    "icon": {
+      "asset": "prop_inn_coats"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_inn_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Inn Table",
+    "icon": {
+      "asset": "prop_inn_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_inn_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tap Room Hearth",
+    "icon": {
+      "asset": "prop_inn_hearth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 111
+    }
+  },
+  {
+    "id": "item:furniture_inn_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bracket Lantern",
+    "icon": {
+      "asset": "prop_inn_lantern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 66
+    }
+  },
+  {
+    "id": "item:furniture_inn_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Inn Stool",
+    "icon": {
+      "asset": "prop_inn_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_inn_willow_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Willow Lantern",
+    "icon": {
+      "asset": "prop_inn_willow_lantern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 66
+    }
+  },
+  {
+    "id": "item:furniture_inn_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Harbour Window",
+    "icon": {
+      "asset": "prop_inn_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_joiner_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "icon": {
+      "asset": "prop_joiner_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 65
+    }
+  },
+  {
+    "id": "item:furniture_joiner_chair_making",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chair in Clamps",
+    "icon": {
+      "asset": "prop_joiner_chair_making"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 63
+    }
+  },
+  {
+    "id": "item:furniture_joiner_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Counter",
+    "icon": {
+      "asset": "prop_joiner_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_joiner_glue_stove",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glue Stove",
+    "icon": {
+      "asset": "prop_joiner_glue_stove"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 296
+    }
+  },
+  {
+    "id": "item:furniture_joiner_timber_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Timber Rack",
+    "icon": {
+      "asset": "prop_joiner_timber_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_joiner_tool_board",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Tool Board",
+    "icon": {
+      "asset": "prop_joiner_tool_board"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 177
+    }
+  },
+  {
+    "id": "item:furniture_loom_cloth_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cloth Shelf",
+    "icon": {
+      "asset": "prop_loom_cloth_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    }
+  },
+  {
+    "id": "item:furniture_loom_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cutting Counter",
+    "icon": {
+      "asset": "prop_loom_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 79
+    }
+  },
+  {
+    "id": "item:furniture_loom_great",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Loom",
+    "icon": {
+      "asset": "prop_loom_great"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_loom_samples",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weaver's Samples",
+    "icon": {
+      "asset": "prop_loom_samples"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_loom_upholstery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chair on the Mend",
+    "icon": {
+      "asset": "prop_loom_upholstery"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_loom_wheel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spinning Wheel",
+    "icon": {
+      "asset": "prop_loom_wheel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:furniture_old_house_apple_trays",
     "kind": "item",
     "schemaVersion": 1,
@@ -10931,12 +11431,12 @@
     }
   },
   {
-    "id": "item:furniture_inn_hearth",
+    "id": "item:furniture_smithy_anvil",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Tap Room Hearth",
+    "displayName": "Anvil on Oak",
     "icon": {
-      "asset": "prop_inn_hearth"
+      "asset": "prop_smithy_anvil"
     },
     "maxStack": 16,
     "tags": [
@@ -10947,267 +11447,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 111
-    }
-  },
-  {
-    "id": "item:furniture_inn_bar",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Oak Bar",
-    "icon": {
-      "asset": "prop_inn_bar"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 89
-    }
-  },
-  {
-    "id": "item:furniture_inn_bar_shelf",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Cask Shelf",
-    "icon": {
-      "asset": "prop_inn_bar_shelf"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 25
-    }
-  },
-  {
-    "id": "item:furniture_inn_dining_table",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Long Inn Table",
-    "icon": {
-      "asset": "prop_inn_dining_table"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 23
-    }
-  },
-  {
-    "id": "item:furniture_inn_stool",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Inn Stool",
-    "icon": {
-      "asset": "prop_inn_stool"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 15
-    }
-  },
-  {
-    "id": "item:furniture_inn_cat",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Cat in a Basket",
-    "icon": {
-      "asset": "prop_inn_cat"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 31
-    }
-  },
-  {
-    "id": "item:furniture_inn_window",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Harbour Window",
-    "icon": {
-      "asset": "prop_inn_window"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 23
-    }
-  },
-  {
-    "id": "item:furniture_inn_willow_lantern",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Willow Lantern",
-    "icon": {
-      "asset": "prop_inn_willow_lantern"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 66
-    }
-  },
-  {
-    "id": "item:furniture_inn_lantern",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Bracket Lantern",
-    "icon": {
-      "asset": "prop_inn_lantern"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 66
-    }
-  },
-  {
-    "id": "item:furniture_inn_clock",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Pendulum Clock",
-    "icon": {
-      "asset": "prop_inn_clock"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 89
-    }
-  },
-  {
-    "id": "item:furniture_inn_coats",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Coat Pegs",
-    "icon": {
-      "asset": "prop_inn_coats"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 31
-    }
-  },
-  {
-    "id": "item:furniture_inn_bed",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Guest Bed",
-    "icon": {
-      "asset": "prop_inn_bed"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 21
-    }
-  },
-  {
-    "id": "item:furniture_inn_cask_dining_table",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Cask Table",
-    "icon": {
-      "asset": "prop_inn_cask_dining_table"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 11
-    }
-  },
-  {
-    "id": "item:furniture_smithy_forge",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Hooded Forge",
-    "icon": {
-      "asset": "prop_smithy_forge"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 137
+      "sell": 408
     }
   },
   {
@@ -11231,66 +11471,6 @@
     }
   },
   {
-    "id": "item:furniture_smithy_anvil",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Anvil on Oak",
-    "icon": {
-      "asset": "prop_smithy_anvil"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 408
-    }
-  },
-  {
-    "id": "item:furniture_smithy_tub",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Quenching Tub",
-    "icon": {
-      "asset": "prop_smithy_tub"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 64
-    }
-  },
-  {
-    "id": "item:furniture_smithy_tool_wall",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Smith's Tool Wall",
-    "icon": {
-      "asset": "prop_smithy_tool_wall"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 234
-    }
-  },
-  {
     "id": "item:furniture_smithy_counter",
     "kind": "item",
     "schemaVersion": 1,
@@ -11308,6 +11488,46 @@
     "economy": {
       "buy": null,
       "sell": 217
+    }
+  },
+  {
+    "id": "item:furniture_smithy_forge",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hooded Forge",
+    "icon": {
+      "asset": "prop_smithy_forge"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 137
+    }
+  },
+  {
+    "id": "item:furniture_smithy_grindstone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Running Grindstone",
+    "icon": {
+      "asset": "prop_smithy_grindstone"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 67
     }
   },
   {
@@ -11331,6 +11551,46 @@
     }
   },
   {
+    "id": "item:furniture_smithy_tool_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smith's Tool Wall",
+    "icon": {
+      "asset": "prop_smithy_tool_wall"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 234
+    }
+  },
+  {
+    "id": "item:furniture_smithy_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quenching Tub",
+    "icon": {
+      "asset": "prop_smithy_tub"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    }
+  },
+  {
     "id": "item:furniture_smithy_wares",
     "kind": "item",
     "schemaVersion": 1,
@@ -11351,12 +11611,12 @@
     }
   },
   {
-    "id": "item:furniture_smithy_grindstone",
+    "id": "item:furniture_store_baskets",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Running Grindstone",
+    "displayName": "Baskets of the Day",
     "icon": {
-      "asset": "prop_smithy_grindstone"
+      "asset": "prop_store_baskets"
     },
     "maxStack": 16,
     "tags": [
@@ -11367,7 +11627,87 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 67
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_store_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Counter with a Scale",
+    "icon": {
+      "asset": "prop_store_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 91
+    }
+  },
+  {
+    "id": "item:furniture_store_hanging",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Beam of Wares",
+    "icon": {
+      "asset": "prop_store_hanging"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:furniture_store_long_goods",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Long Goods",
+    "icon": {
+      "asset": "prop_store_long_goods"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_store_sacks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Open Sacks",
+    "icon": {
+      "asset": "prop_store_sacks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
     }
   },
   {
@@ -11408,526 +11748,6 @@
     "economy": {
       "buy": null,
       "sell": 26
-    }
-  },
-  {
-    "id": "item:furniture_store_counter",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Counter with a Scale",
-    "icon": {
-      "asset": "prop_store_counter"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 91
-    }
-  },
-  {
-    "id": "item:furniture_store_baskets",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Baskets of the Day",
-    "icon": {
-      "asset": "prop_store_baskets"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 19
-    }
-  },
-  {
-    "id": "item:furniture_store_long_goods",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Crate of Long Goods",
-    "icon": {
-      "asset": "prop_store_long_goods"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 7
-    }
-  },
-  {
-    "id": "item:furniture_store_hanging",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Beam of Wares",
-    "icon": {
-      "asset": "prop_store_hanging"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 72
-    }
-  },
-  {
-    "id": "item:furniture_store_sacks",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Open Sacks",
-    "icon": {
-      "asset": "prop_store_sacks"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 22
-    }
-  },
-  {
-    "id": "item:furniture_joiner_bench",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Joiner's Bench",
-    "icon": {
-      "asset": "prop_joiner_bench"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 65
-    }
-  },
-  {
-    "id": "item:furniture_joiner_timber_rack",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Timber Rack",
-    "icon": {
-      "asset": "prop_joiner_timber_rack"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 10
-    }
-  },
-  {
-    "id": "item:furniture_joiner_tool_board",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Joiner's Tool Board",
-    "icon": {
-      "asset": "prop_joiner_tool_board"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 177
-    }
-  },
-  {
-    "id": "item:furniture_joiner_chair_making",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Chair in Clamps",
-    "icon": {
-      "asset": "prop_joiner_chair_making"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 63
-    }
-  },
-  {
-    "id": "item:furniture_joiner_glue_stove",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Glue Stove",
-    "icon": {
-      "asset": "prop_joiner_glue_stove"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 296
-    }
-  },
-  {
-    "id": "item:furniture_joiner_counter",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Joiner's Counter",
-    "icon": {
-      "asset": "prop_joiner_counter"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 8
-    }
-  },
-  {
-    "id": "item:furniture_loom_great",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Great Loom",
-    "icon": {
-      "asset": "prop_loom_great"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 30
-    }
-  },
-  {
-    "id": "item:furniture_loom_wheel",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Spinning Wheel",
-    "icon": {
-      "asset": "prop_loom_wheel"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 11
-    }
-  },
-  {
-    "id": "item:furniture_loom_cloth_shelf",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Cloth Shelf",
-    "icon": {
-      "asset": "prop_loom_cloth_shelf"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 44
-    }
-  },
-  {
-    "id": "item:furniture_loom_counter",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Cutting Counter",
-    "icon": {
-      "asset": "prop_loom_counter"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 79
-    }
-  },
-  {
-    "id": "item:furniture_loom_samples",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Weaver's Samples",
-    "icon": {
-      "asset": "prop_loom_samples"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 18
-    }
-  },
-  {
-    "id": "item:furniture_loom_upholstery",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Chair on the Mend",
-    "icon": {
-      "asset": "prop_loom_upholstery"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 18
-    }
-  },
-  {
-    "id": "item:furniture_yard_hay",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Stacked Hay",
-    "icon": {
-      "asset": "prop_yard_hay"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 81
-    }
-  },
-  {
-    "id": "item:furniture_yard_feed",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Feed Bins",
-    "icon": {
-      "asset": "prop_yard_feed"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 131
-    }
-  },
-  {
-    "id": "item:furniture_yard_harness",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Harness on its Rail",
-    "icon": {
-      "asset": "prop_yard_harness"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 108
-    }
-  },
-  {
-    "id": "item:furniture_yard_tomatoes",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Bed of Tomatoes",
-    "icon": {
-      "asset": "prop_yard_tomatoes"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 21
-    }
-  },
-  {
-    "id": "item:furniture_yard_cabbages",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Bed of Cabbages",
-    "icon": {
-      "asset": "prop_yard_cabbages"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 52
-    }
-  },
-  {
-    "id": "item:furniture_yard_flowers",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Bed of Cut Flowers",
-    "icon": {
-      "asset": "prop_yard_flowers"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 22
-    }
-  },
-  {
-    "id": "item:furniture_yard_potting_bench",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Potting Bench",
-    "icon": {
-      "asset": "prop_yard_potting_bench"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 123
-    }
-  },
-  {
-    "id": "item:furniture_yard_lemon",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Lemon Tree in a Tub",
-    "icon": {
-      "asset": "prop_yard_lemon"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 72
-    }
-  },
-  {
-    "id": "item:furniture_yard_garden_tools",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Garden Tools on their Rail",
-    "icon": {
-      "asset": "prop_yard_garden_tools"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.small_home"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 292
     }
   },
   {
@@ -16293,6 +16113,186 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:furniture_yard_cabbages",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Cabbages",
+    "icon": {
+      "asset": "prop_yard_cabbages"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 52
+    }
+  },
+  {
+    "id": "item:furniture_yard_feed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feed Bins",
+    "icon": {
+      "asset": "prop_yard_feed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 131
+    }
+  },
+  {
+    "id": "item:furniture_yard_flowers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Cut Flowers",
+    "icon": {
+      "asset": "prop_yard_flowers"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_yard_garden_tools",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Tools on their Rail",
+    "icon": {
+      "asset": "prop_yard_garden_tools"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 292
+    }
+  },
+  {
+    "id": "item:furniture_yard_harness",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Harness on its Rail",
+    "icon": {
+      "asset": "prop_yard_harness"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 108
+    }
+  },
+  {
+    "id": "item:furniture_yard_hay",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stacked Hay",
+    "icon": {
+      "asset": "prop_yard_hay"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 81
+    }
+  },
+  {
+    "id": "item:furniture_yard_lemon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lemon Tree in a Tub",
+    "icon": {
+      "asset": "prop_yard_lemon"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:furniture_yard_potting_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potting Bench",
+    "icon": {
+      "asset": "prop_yard_potting_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 123
+    }
+  },
+  {
+    "id": "item:furniture_yard_tomatoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Tomatoes",
+    "icon": {
+      "asset": "prop_yard_tomatoes"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
   },
   {
     "id": "item:garden_bench",
@@ -21420,6 +21420,54 @@
     }
   },
   {
+    "id": "item:inn_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Willow Lantern",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_inn_bar",
+              "recipe:furniture_inn_bar_shelf",
+              "recipe:furniture_inn_bed",
+              "recipe:furniture_inn_cask_dining_table",
+              "recipe:furniture_inn_cat",
+              "recipe:furniture_inn_clock",
+              "recipe:furniture_inn_coats",
+              "recipe:furniture_inn_dining_table",
+              "recipe:furniture_inn_hearth",
+              "recipe:furniture_inn_lantern",
+              "recipe:furniture_inn_stool",
+              "recipe:furniture_inn_willow_lantern",
+              "recipe:furniture_inn_window"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:iron_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -21882,6 +21930,47 @@
       "buy": null,
       "sell": 2400
     }
+  },
+  {
+    "id": "item:joiner_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Alder Workshop",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_joiner_bench",
+              "recipe:furniture_joiner_chair_making",
+              "recipe:furniture_joiner_counter",
+              "recipe:furniture_joiner_glue_stove",
+              "recipe:furniture_joiner_timber_rack",
+              "recipe:furniture_joiner_tool_board"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:kettle_hat",
@@ -22534,6 +22623,47 @@
       "slot": "legs",
       "itemLevel": 9
     }
+  },
+  {
+    "id": "item:loom_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Thread and Timber",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_loom_cloth_shelf",
+              "recipe:furniture_loom_counter",
+              "recipe:furniture_loom_great",
+              "recipe:furniture_loom_samples",
+              "recipe:furniture_loom_upholstery",
+              "recipe:furniture_loom_wheel"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:mail_chausses",
@@ -27592,266 +27722,6 @@
     ]
   },
   {
-    "id": "item:inn_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: The Willow Lantern",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_inn_bar",
-              "recipe:furniture_inn_bar_shelf",
-              "recipe:furniture_inn_bed",
-              "recipe:furniture_inn_cask_dining_table",
-              "recipe:furniture_inn_cat",
-              "recipe:furniture_inn_clock",
-              "recipe:furniture_inn_coats",
-              "recipe:furniture_inn_dining_table",
-              "recipe:furniture_inn_hearth",
-              "recipe:furniture_inn_lantern",
-              "recipe:furniture_inn_stool",
-              "recipe:furniture_inn_willow_lantern",
-              "recipe:furniture_inn_window"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "item:smithy_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: The Smithy",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_smithy_anvil",
-              "recipe:furniture_smithy_bellows",
-              "recipe:furniture_smithy_counter",
-              "recipe:furniture_smithy_forge",
-              "recipe:furniture_smithy_grindstone",
-              "recipe:furniture_smithy_ingots",
-              "recipe:furniture_smithy_tool_wall",
-              "recipe:furniture_smithy_tub",
-              "recipe:furniture_smithy_wares"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "item:store_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: Harbour Provisions",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_store_baskets",
-              "recipe:furniture_store_counter",
-              "recipe:furniture_store_hanging",
-              "recipe:furniture_store_long_goods",
-              "recipe:furniture_store_sacks",
-              "recipe:furniture_store_shelf",
-              "recipe:furniture_store_shelf_dry"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "item:joiner_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: The Alder Workshop",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_joiner_bench",
-              "recipe:furniture_joiner_chair_making",
-              "recipe:furniture_joiner_counter",
-              "recipe:furniture_joiner_glue_stove",
-              "recipe:furniture_joiner_timber_rack",
-              "recipe:furniture_joiner_tool_board"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "item:loom_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: Thread and Timber",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_loom_cloth_shelf",
-              "recipe:furniture_loom_counter",
-              "recipe:furniture_loom_great",
-              "recipe:furniture_loom_samples",
-              "recipe:furniture_loom_upholstery",
-              "recipe:furniture_loom_wheel"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "item:yard_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: Barn and Glasshouse",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_yard_cabbages",
-              "recipe:furniture_yard_feed",
-              "recipe:furniture_yard_flowers",
-              "recipe:furniture_yard_garden_tools",
-              "recipe:furniture_yard_harness",
-              "recipe:furniture_yard_hay",
-              "recipe:furniture_yard_lemon",
-              "recipe:furniture_yard_potting_bench",
-              "recipe:furniture_yard_tomatoes"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
     "id": "item:short_cape",
     "kind": "item",
     "schemaVersion": 1,
@@ -28690,6 +28560,50 @@
       "slot": "body",
       "itemLevel": 9
     }
+  },
+  {
+    "id": "item:smithy_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Smithy",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_smithy_anvil",
+              "recipe:furniture_smithy_bellows",
+              "recipe:furniture_smithy_counter",
+              "recipe:furniture_smithy_forge",
+              "recipe:furniture_smithy_grindstone",
+              "recipe:furniture_smithy_ingots",
+              "recipe:furniture_smithy_tool_wall",
+              "recipe:furniture_smithy_tub",
+              "recipe:furniture_smithy_wares"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:snuff_box",
@@ -29694,6 +29608,48 @@
       "slot": "hand",
       "avatarAction": "swing_sword"
     }
+  },
+  {
+    "id": "item:store_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Harbour Provisions",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_store_baskets",
+              "recipe:furniture_store_counter",
+              "recipe:furniture_store_hanging",
+              "recipe:furniture_store_long_goods",
+              "recipe:furniture_store_sacks",
+              "recipe:furniture_store_shelf",
+              "recipe:furniture_store_shelf_dry"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:storm_glass",
@@ -31833,6 +31789,50 @@
       "slot": "hands",
       "itemLevel": 1
     }
+  },
+  {
+    "id": "item:yard_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Barn and Glasshouse",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_yard_cabbages",
+              "recipe:furniture_yard_feed",
+              "recipe:furniture_yard_flowers",
+              "recipe:furniture_yard_garden_tools",
+              "recipe:furniture_yard_harness",
+              "recipe:furniture_yard_hay",
+              "recipe:furniture_yard_lemon",
+              "recipe:furniture_yard_potting_bench",
+              "recipe:furniture_yard_tomatoes"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:yarn",
