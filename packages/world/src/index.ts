@@ -80,7 +80,7 @@ import { stepWildPlants } from './wild-herbs.js';
 import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
-import { blowAtLevel, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
+import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
@@ -26048,7 +26048,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     const getCollision=()=>collisionFor(definition);
     let camp=ctx.db.outdoor_encounter.id.find(definition.id);
     const players=onlinePlayers.filter(player=>player.spaceId===TOPSIDE_SPACE_ID);
-    const near=players.some(player=>outdoorInsideCamp(definition,player,OUTDOOR_SIGHT_PADDING_TILES));
+    const away=campReturnTiles(registry,definition,TOPSIDE_SPACE_ID,OUTDOOR_SIGHT_PADDING_TILES),near=players.some(player=>outdoorInsideCamp(definition,player,away));
     if(camp===null) {
       // Prewarm the seven authored bodies before anyone can see an arrival;
       // waiting for proximity would exclude the first visitor at the dock.
