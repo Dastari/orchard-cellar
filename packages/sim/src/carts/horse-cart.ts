@@ -171,6 +171,12 @@ export function cartObstacle({ x, y, heading }: Pick<CartLink, 'x' | 'y' | 'head
   return { left: x - halfX * PX, right: x + halfX * PX - 1, top: centre - (halfY + 2) * PX, bottom: centre + (halfY - 2) * PX - 1, low: true };
 }
 
+/** The ground a cart covers, as it is drawn. */
+export function cartFeet({ x, y, heading }: Pick<CartLink, 'x' | 'y' | 'heading'>): { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number } {
+  const [halfX, halfY] = FEET[heading % 180 === 0 ? 0 : heading % 90 === 0 ? 2 : 1]!, centre = y + CART_GROUND;
+  return { left: x - halfX * PX, right: x + halfX * PX, top: centre - halfY * PX, bottom: centre + halfY * PX };
+}
+
 const placed = (trail: readonly number[], kind: CartKind, behind: number, rolled: number): CartLink => {
   const { x, y } = trailPoint(trail, behind);
   return { kind, x: Math.round(x), y: Math.round(y), heading: headingAt(trail, kind, behind), behind: Math.round(behind), rolled: Math.round(rolled) };

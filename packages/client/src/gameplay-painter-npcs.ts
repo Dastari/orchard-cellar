@@ -16,6 +16,7 @@ import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runti
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { drawHorseInShafts } from '@orchard/engine/horse-cart-view';
+import { drawTether, tetherFor } from './horse-tether.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
@@ -108,7 +109,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     // Of somebody under the floor one stands on, one sees neither the name nor the mark.
     const hidden = floorHides(input.decks, input.localOnDeck === true, high, x, y), named = !hidden && npc.displayName.trim() !== '';
     const facing = (display?.facing ?? npc.facing) as Direction;
-    const questMarker = hidden ? null : questMarkerForNpc(snapshot, npc.id);
+    // Whoever sleeps wants nothing now. The sign is back when they get up.
+    const questMarker = hidden || sleeping ? null : questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
       const over = seating.get(npc.id) ?? { x, foot: y };
       questMarkerAnchors.push({ x: over.x, y: projectedWorldY(x, over.foot), kind: questMarker });
@@ -293,6 +295,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       });
       if (hitAge < SPARK_MS) drawHitSparks(context, Number(npc.id % 97n), hitAge, false, x, y - HIT_HEIGHT, cameraX, cameraY, scale);
     };
+    const tether = horseAdapter ? tetherFor(npc, { x, y }, facing, snapshot.placeables) : null;
+    if (tether !== null) enqueueWorldDepth(x, y, { footY: tether.footY, tie: `npc:${npc.id}:tether`, draw: () => drawTether(context, tether, { cameraX, cameraY, scale }) }, tether.footY, 'south', baseY);
     enqueueWorldDepth(x, y, {
       footY: y,
       tie: `npc:${npc.id}`,

@@ -3,11 +3,13 @@ import { CART_REPAIR, CARTS_OWNED, cartRing, cartSpec } from '@orchard/sim/horse
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildCart, carryTeam, cartHold, cartHoldNumber, cartNeeds, cartObstacles, chainOf, coupleCart, harnessedForAnother, haulOf, hitchCart, letOutAbsent, loadLook, placeCart, pullsCart, railBeside, repairCart, staysTied,
-  setDriven, showLoad, standsInShafts, takeCartApart, uncoupleCart, unhitchCart, type CartHands, type CartRow,
+  serviceCarts, setDriven, showLoad, standsInShafts, takeCartApart, uncoupleCart, unhitchCart, type CartHands, type CartRow,
 } from './horse-carts.js';
 import { memoryTable, type Row } from './memory-table.fixture.js';
 import { ownHold } from './ship-cargo.js';
 import { writeHold } from './filled-containers.js';
+import { workshopRow, type WorkshopStore } from './workshop.js';
+import { bootstrapMachineCatalogue, createWorks, type Machine } from '@orchard/sim/automation';
 
 vi.mock('spacetimedb/server', () => ({ SenderError: Error, table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({ autoInc: () => ({}) }), unique: () => ({}), autoInc: () => ({}), default: () => ({}) }) }) }));
 type Db = Parameters<typeof takeCartApart>[0];
@@ -254,5 +256,24 @@ describe('horse carts in the world', () => {
     rows.world_placeable.id.delete(1n);
     expect(staysTied(rows, horse, check + 1n)).toBe(true);
     expect(staysTied(rows, horse, check)).toBe(false);
+  });
+
+  it('is emptied by the hopper at the workshop of its owner, and wakes the works', () => {
+    const id = made(20, 20), registry = bootstrapContentRegistry(), machines = bootstrapMachineCatalogue(), claim = { owner: 'a1', type: 'plot' as const, id: '0' };
+    const hopper = { id: 1, kind: 'hopper', spaceId: SPACE, tileX: 20, tileY: 21, direction: 'south', enabled: true, recipe: null, making: null, input: [], output: [], fuel: [], burning: null, progress: 0, cursor: 0, state: 'idle' } as unknown as Machine;
+    const works = { ...createWorks('a1'), revision: 1, machines: [hopper] }, made2 = vi.fn();
+    const store: WorkshopStore = { claim, spaceId: SPACE, tick: 0n, row: workshopRow(works, '', true), machines, commit: (row, _works, _bag, news) => { store.row = row; made2(news?.made); },
+      site: { actor: 'a1', automated: true, loaded: () => true, reachable: () => true, claim: () => claim, terrain: () => 'floor' } };
+    const hold = () => ownHold(db, ann, cartHoldNumber(id))!, turn = (tick: bigint, theirs = true) => { store.tick = tick; serviceCarts(db, registry, [SPACE], tick, () => store, () => theirs); };
+    const cells = [{ index: 0, itemKind: 'wheat', quantity: 9, durability: 0, lit: false }, { index: 1, itemKind: 'wheat', quantity: 9, durability: 0, lit: false, label: 'stars:2' }];
+    writeHold(db, hold(), cells); showLoad(db, registry, { boatId: cartHoldNumber(id), capacity: 12 }, cells);
+    const total = () => hold().cells.reduce((sum, { quantity }) => sum + quantity, 0);
+    turn(41n); turn(80n, false); expect(total()).toBe(18);
+    // It has only just stopped.
+    db.horse_cart.id.update({ ...cart(id), authorityTick: 70n }); turn(80n); expect(total()).toBe(18);
+    turn(120n); expect([total(), store.row!.sleeping, made2.mock.calls.length]).toEqual([10, false, 1]);
+    turn(160n); turn(200n);
+    expect(hold().cells.map(({ itemKind, quantity, label }) => [itemKind, quantity, label])).toEqual([['wheat', 9, 'stars:2']]);
+    expect(store.row!.stateJson).toContain('wheat');
   });
 });

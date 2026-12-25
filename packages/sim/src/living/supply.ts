@@ -25,7 +25,9 @@ function disposition(tags: readonly string[], evidence: Evidence) {
 
 // Each method owns one batch. Multiple output items reference that same batch.
 // A source records registry evidence only. Access, stock and roll success are conditional.
-export function supplyGraph(registry: ContentRegistry) {
+// Tools and tests stop at an item that nobody can get yet. The running world only looks a trace up in it and goes on:
+// an item published before its first source may not stop everybody's step.
+export function supplyGraph(registry: ContentRegistry, { incomplete = false }: { readonly incomplete?: boolean } = {}) {
   const evidence = new Map<string, Evidence>();
   for (const item of registry.items.values()) {
     if (!item.retired) evidence.set(item.id, { sources: [], producedBy: [], usedBy: [] });
@@ -132,7 +134,7 @@ export function supplyGraph(registry: ContentRegistry) {
     id, disposition: disposition(registry.items.get(id)!.tags, row), ...row,
   }));
   const missing = items.filter(item => item.disposition === 'unclassified');
-  if (missing.length) throw new Error('Unclassified items: ' + missing.map(i => i.id).join(', '));
+  if (missing.length && !incomplete) throw new Error('Unclassified items: ' + missing.map(i => i.id).join(', '));
   return { version: 1, contentHash: registry.contentHash, residents, items, methods: [...methods.values()] };
 }
 

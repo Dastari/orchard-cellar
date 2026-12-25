@@ -4,7 +4,9 @@
  * Steps: old (publish the map of apply/live-state.json) · seed (put things of a player on it) · rows (read all rows) ·
  *        new (publish candidate-delta.json as Studio does) · doors · walk · day · night · phone · phone-night · at:x,y ·
  *        rooms (into the houses of VILLAGE_ROOMS, `[{"space":"willow_inn","hour":12,"corners":[[16,24],[13,24]]}]`: through the door, along the corners, a picture at each that does not end in 0) ·
- *        with `"trade": true` it ends before the counter: talks to the keeper with E, opens the shop, buys its cheapest thing ·
+ *        with `"trade": true` it ends before the counter: talks to the keeper with E, opens the shop, buys its cheapest thing;
+ *        with `"give": {"dough": 2}` the bag gets these things first; with `"use": ["KeyE", "Digit2", [800, 450]]` it presses the keys and clicks the points there, a picture after each ·
+ *        with `"rest": true` it waits there until somebody eats, drinks, reads or rests, and takes a picture of it ·
  *        row (a boat in the harbour: in, tied up, ashore, aboard again, out, and into the northern basin and out)
  */
 import { execFile } from 'node:child_process';
@@ -41,26 +43,30 @@ async function spawn(definitionId: string, tileX: number, tileY: number) {
   const preview = [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId); if (!preview) throw new Error(`no preview for ${clientMutationId}`);
   await reducers.adminSpawnEntity({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint });
 }
-/** Gives a player a Wooden Boat and lets them launch it onto the tile they look at, as in the game. */
-async function launch(me: Awaited<ReturnType<typeof player>>, way: 'ArrowRight' | 'ArrowDown') {
+/** Puts things into the bag of a player, as the owner can. */
+async function give(me: Awaited<ReturnType<typeof player>>, itemKind: string, quantity: number) {
   const id = (await me.look())!.id, identity = Identity.fromString(id), reducers = owner.world.connection.reducers;
   // The preview is out of date as soon as anything in the bag changes, so try again.
   for (let attempt = 1; ; attempt++) {
-    const clientMutationId = `village-boat-${Date.now()}`, common = { identity, reason: 'village play test', clientMutationId, stacks: [{ itemKind: 'boat', quantity: 1, durability: undefined }] };
+    const clientMutationId = `village-${itemKind}-${Date.now()}`, common = { identity, reason: 'village play test', clientMutationId, stacks: [{ itemKind, quantity, durability: undefined }] };
     try {
       const { version } = JSON.parse(await owner.world.connection.procedures.adminPlayerInventory({ identity: id })) as { version: string };
       await reducers.adminGiveItems({ ...common, dryRun: true, expectedBaseVersion: version, previewFingerprint: undefined });
-      const preview = await me.until('a preview for the boat', async () => [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId) ?? null, 5000);
+      const preview = await me.until(`a preview for ${itemKind}`, async () => [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId) ?? null, 5000);
       await reducers.adminGiveItems({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint }); break;
     } catch (error) { if (attempt > 8 || !String(error).includes('admin_preview_stale')) throw error; }
   }
+}
+/** Gives a player a Wooden Boat and lets them launch it onto the tile they look at, as in the game. */
+async function launch(me: Awaited<ReturnType<typeof player>>, way: 'ArrowRight' | 'ArrowDown') {
+  await give(me, 'boat', 1);
   const slot = await me.until('the boat in the hotbar', async () => { const at = await me.page.evaluate(`(() => { const cell = [...window.__orchardOverworld.snapshot().playerCells].find(c => c.container === 'hotbar' && c.itemKind === 'boat' && c.quantity > 0); return cell ? cell.index + 1 : 0; })()`) as number; return at; }, 10_000);
   await me.page.keyboard.press(`Digit${slot % 10}`); await sleep(500); await me.page.keyboard.press(way); await sleep(500); await me.page.keyboard.press('KeyF'); await sleep(1500);
 }
 /** Talks to the keeper over the counter as a player does, and buys the cheapest thing of the shop. */
 async function buyAtTheCounter(me: Awaited<ReturnType<typeof player>>, name: string) {
   const state = async () => await me.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(), talk = s.activeDialogue; return { bronze: Number(s.wallet?.balanceBronze ?? 0), dialogue: talk?.dialogueId ?? '', node: talk?.nodeId ?? '', held: [...s.playerCells].reduce((all, c) => ({ ...all, [c.itemKind]: (all[c.itemKind] ?? 0) + c.quantity }), {}) }; })()`) as { bronze: number; dialogue: string; node: string; held: Record<string, number> };
-  await me.page.keyboard.press('KeyE'); const talk = await me.until('the keeper answers', async () => { const now = await state(); return now.dialogue ? now : null; }, 8000);
+  const talk = await me.until('the keeper answers', async () => { let now = await state(); if (!now.dialogue) { await me.page.keyboard.press('KeyE'); await sleep(1200); now = await state(); } return now.dialogue ? now : null; }, 15_000);
   const dialogue = [...registry.dialogues.values()].find(row => row.id === talk.dialogue || row.id === `dialogue:${talk.dialogue}`)!, shop = dialogue.nodes.find(node => node.mode === 'shop')!, choice = dialogue.nodes.find(node => node.id === talk.node)!.choices.find(option => option.nextNodeId === shop.id)!;
   await me.page.evaluate(`window.__orchardOverworld.chooseDialogueOption(${JSON.stringify(choice.id)})`); await me.until('the shop opens', async () => (await state()).node === shop.id, 8000);
   await sleep(1200); await me.page.screenshot({ path: join(shots, `${name}-shop.png`) });
@@ -126,11 +132,14 @@ for (const step of steps) {
       await me.page.keyboard.press('KeyE'); await me.until('outside', async () => { const at = await me.look(); return at?.spaceId === 0 && Math.abs(at.x - x) < 2 && Math.abs(at.y - y) < 3; }, 12_000); say('ok', space.name, `${x},${y}`); } catch (error) { say('FAULT', space.name, String(error)); process.exitCode = 1; } }
     say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (step === 'rooms') { const me = await player('desktop', 'rooms');
-    for (const { space: id, hour, corners, trade } of JSON.parse(process.env.VILLAGE_ROOMS!) as { space: string; hour: number; corners: [number, number, 0?][]; trade?: boolean }[]) { const space = registry.spaces.get(`space:${id}`)!, door = space.portals!.find(p => p.toSpace === space.id)!;
+    for (const { space: id, hour, corners, trade, rest, give: gifts, use } of JSON.parse(process.env.VILLAGE_ROOMS!) as { space: string; hour: number; corners: [number, number, 0?][]; trade?: boolean; rest?: boolean; give?: Record<string, number>; use?: (string | [number, number])[] }[]) { const space = registry.spaces.get(`space:${id}`)!, door = space.portals!.find(p => p.toSpace === space.id)!;
       try { await clock(hour); await me.go(door.fromTileX, door.fromTileY + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); return (await me.look())?.spaceId === space.spaceId; }, 20_000);
         await sleep(Number(process.env.VILLAGE_SETTLE ?? 4000)); await me.shot(`${id}-${hour}-0`);
         for (const [index, to] of corners.entries()) { const at = (await me.look())!, stuck = await me.page.evaluate(DRIVE, { corners: [[at.x - 0.5, at.y - 0.88], [to[0], to[1]]], slack: 0.12, stallMs: WALK_STALL_TIMEOUT_MS }) as string | null; if (to[2] !== 0) await me.shot(`${id}-${hour}-${index + 1}`, 600); if (stuck) throw new Error(`stuck ${stuck}`); say('ok', id, `${hour}h`, to.join(',')); }
+        for (const [kind, quantity] of Object.entries(gifts ?? {})) await give(me, kind, quantity);
+        for (const [index, act] of (use ?? []).entries()) { if (typeof act === 'string') await me.page.keyboard.press(act); else await me.page.mouse.click(...act); await sleep(1500); await me.page.screenshot({ path: join(shots, `${id}-${hour}-use${index + 1}.png`) }); say('used', id, String(act), await me.page.evaluate(`window.__orchardOverworld.uiWindow()`)); }
         if (trade) await buyAtTheCounter(me, `${id}-${hour}`);
+        if (rest) { const who = await me.until('somebody rests', async () => await me.page.evaluate(`[...window.__orchardOverworld.snapshot().npcs].filter(npc => npc.spaceId === ${space.spaceId} && npc.wanderDirection === 'break' && !npc.moving).map(npc => npc.displayName + ' ' + npc.residentAction).join(', ')`) as string, 240_000); await me.shot(`${id}-${hour}-rest`, 400); say('ok', id, `${hour}h`, 'rests:', who); }
       } catch (error) { say('FAULT', id, `${hour}h`, String(error)); process.exitCode = 1; } }
     say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (step === 'walk') { await clock(12); const me = await player('desktop', 'walk'); let from = STREETS[0]![1], tiles = 0; await me.go(...from);

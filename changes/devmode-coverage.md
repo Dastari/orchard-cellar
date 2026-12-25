@@ -1,0 +1,4 @@
+- For authors: Developer Mode reaches nearly everything that can be changed without a release: shops, loot, enemies, animals, crops, machines, magic, rooms and names. Press on something in the land to see which pages can change it. One press publishes, one press takes it back.
+- For authors: Developer Mode opens from the menu too, also on a phone, and coming back to it takes about a second.
+- A machine window never cuts off the line under its picture any more, a boiler with a pipe shows its water where it belongs, and pipes are no longer counted as belts.
+- The world goes on after a step that failed, and after something new was published that nobody can get yet.

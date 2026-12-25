@@ -13,7 +13,7 @@ const withPeople = (...people: readonly NpcContentDefinition[]): ContentRegistry
 const without = (id: string): ContentRegistry => ({ ...registry, npcs: new Map([...registry.npcs].filter(([key]) => key !== id)) });
 const planOf = (content: ContentRegistry, id: string) => residentRoster(content).find(({ definition }) => definition === id)!;
 const bedOf = (id: string) => { const { interior, bed, storage } = homes.assignments.find(({ actor }) => actor.id === id)!; return { spaceId: interior.spaceId, tileX: bed.tileX, tileY: bed.tileY, cupboard: { tileX: storage.tileX, tileY: storage.tileY } }; };
-const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && !homes.assignments.some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
+const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && ![...homes.assignments, ...homes.others].some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
 const archivistBase = { ...person('npc:willow_archivist') };
 delete (archivistBase as { shop?: unknown }).shop;
 const tobit: NpcContentDefinition = { ...archivistBase, id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' };
@@ -46,7 +46,8 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home).not.toBeNull();
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
-    expect(residentRoster(registry)).toHaveLength(16);
+    // The sixteen of the village, and five in the bakery and the school.
+    expect(residentRoster(registry)).toHaveLength(21);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {

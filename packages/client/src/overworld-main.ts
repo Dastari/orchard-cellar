@@ -1733,7 +1733,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   const firstTileX = Math.floor(centerTileX - columns / 2);
   const firstTileY = Math.floor(centerTileY - rows / 2);
   const coastPilot = sailing(snapshot) && sailingSkills(snapshot).pilot, fieldMap = carriedInstruments(snapshot).fieldMap;
-  const room = roomMap(activeSpaceDefinition, terrain);
+  const room = roomMap(activeSpaceDefinition, terrain, roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.unmapped === true);
   const cacheKey = [
     activeSpaceDefinition.spaceId, room?.name,
     seed,

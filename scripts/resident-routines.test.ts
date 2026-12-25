@@ -75,7 +75,7 @@ function spawn(p: (typeof plans)[number]) {
   };
 }
 it(
-  'takes all sixteen from existing spawns through work, relief and exclusive overnight occupancy',
+  'takes all twenty-one from existing spawns through work, relief and exclusive overnight occupancy',
   () => {
     const maps = new Map<number, CollisionMap>([[0, island()]]);
     const collision = (space: number) => {
@@ -83,8 +83,8 @@ it(
         maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
       return maps.get(space)!;
     };
-    expect(new Set(plans.map((p) => p.home!.id)).size).toBe(16);
-    expect(plans).toHaveLength(16);
+    expect(new Set(plans.map((p) => p.home!.id)).size).toBe(21);
+    expect(plans).toHaveLength(21);
     const byId = new Map(plans.map((p) => [p.id, p]));
     const actors = new Map(plans.map((p) => [p.id, spawn(p)]));
     const marlow = plans.find((p) => p.role === 'marlow')!;
@@ -153,7 +153,7 @@ it(
       if ([230, 2070, 27830, 29670].includes(tick % day))
         expect(residentAttending(ctx, registry, marlow.id, time), 'Marlow at tick ' + tick).toBe(true);
       if (tick % day === day - 1) {
-        expect(saves.size).toBe(16);
+        expect(saves.size).toBe(21);
         for (const p of plans) {
           expect([...activities.get(p.id)!], p.role).toEqual(
             expect.arrayContaining(['walking', 'working', 'break', 'sleep']),
@@ -201,8 +201,8 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
   };
   for (let t = 0; t < day + 5000; ++t) {
     if (t === day) {
-      expect(served.size).toBe(16);
-      expect(slept.size).toBe(16);
+      expect(served.size).toBe(21);
+      expect(slept.size).toBe(21);
       served.clear();
     }
     tickResidentEconomy(
@@ -234,8 +234,8 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
   expect(state.teaSupply!.apple).toBeLessThan(48);
   expect(state.teaSupply!.pear).toBeLessThan(48);
   expect(state.economy!.payroll!.employers).toHaveLength(13);
-  expect(rows.size).toBe(16);
-  expect(slept.size).toBe(16);
+  expect(rows.size).toBe(21);
+  expect(slept.size).toBe(21);
   for (const p of plans.filter((p) => p.start < 4000))
     expect(served.has(p.id), p.role + ' failed to resume work after sleeping').toBe(true);
 }, 180000);

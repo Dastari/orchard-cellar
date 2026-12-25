@@ -111,6 +111,8 @@ export interface MachineView {
   readonly liquid: string | null;
   /** Everything in it comes and goes through pipes. */
   readonly pipes: boolean;
+  /** A boiler with a pipe: the water it has got through it. */
+  readonly boils?: { readonly kind: string; readonly stock: number; readonly room: number; readonly links: readonly MachineLink[] };
   /** What a storm jar still holds, or how long a crank still turns. Null for everything else. */
   readonly charge: { readonly leftTicks: number; readonly totalTicks: number } | null;
   /** Null for machines that burn nothing. */
