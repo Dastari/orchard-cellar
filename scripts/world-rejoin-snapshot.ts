@@ -93,13 +93,20 @@ export const PRE_GRIMOIRE_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownScene', reason: 'the step of a scene that plays for a moment; a scene waits for its player and goes on by itself' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_CROSSING_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_GRIMOIRE_REJOIN_EXCLUSIONS,
   { accessor: 'ownNearbySpellPages', reason: 'derived spatial view of unclaimed spell page glints within reach of the character position' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_CROSSING_REJOIN_EXCLUSIONS,
+  { accessor: 'seaDrift', reason: 'goods and wrecks afloat come and sink by the clock and belong to nobody' },
+  { accessor: 'seaHunt', reason: 'a hunt at sea lasts for minutes and ends without its helmsman; damage to the ship is in its own row' },
+  { accessor: 'passageRider', reason: 'a place aboard a ferry or a friend\'s ship; the timetable and the ship move it, playerPosition is covered exactly' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_CROSSING_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
