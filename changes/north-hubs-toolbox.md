@@ -1,0 +1,1 @@
+- New for the lands to come: everything a camp is made of. Log walls that join by themselves, gates, watch towers, tents and banners in four colours, a field kitchen, picket lines and troughs, pens, stores, stone throwers and signal fires. Walls, towers and machines can stand broken, half mended or whole.
