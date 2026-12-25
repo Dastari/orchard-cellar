@@ -80,7 +80,8 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const geometry = spec?.at[machine.direction];
   const free = (ports: NonNullable<typeof geometry>['goodsIn'], [tileX, tileY]: readonly [number, number] = [machine.tileX, machine.tileY]) => ports.filter((port) => !occupied.has(key(
     offset({ ...machine, tileX: tileX + port.x, tileY: tileY + port.y }, port.side)))).length;
-  const inOnly = geometry?.goodsIn.filter((port) => !geometry.goodsOut.some((out) => out.x === port.x && out.y === port.y && out.side === port.side)) ?? [];
+  // A pipe is no belt: only what takes goods counts here.
+  const inOnly = geometry?.goodsIn.filter((port) => !port.liquid && !geometry.goodsOut.some((out) => out.x === port.x && out.y === port.y && out.side === port.side)) ?? [];
 
   const engine = spec?.engine;
   const own = engine && 'gives' in engine ? engine.gives : 0;
@@ -118,11 +119,12 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
         ? works.tick + STEP_TICKS * Math.ceil((recipe.ticks * WORK_PER_TICK - machine.progress) / self.rate) : null,
     } : null,
     inputs: store ? [] : goods(recipe?.inputs ?? [], machine.input, spec?.room.input ?? 0, spec?.tank.input ?? 0, from),
-    outputs: store ? goods([], machine.input, room, room, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, spec?.tank.output ?? 0, to),
+    // What a boiler boils stays in it and is told on its own (`boils`).
+    outputs: store ? goods([], machine.input.filter(({ kind }) => kind !== spec.boils), room, room, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, spec?.tank.output ?? 0, to),
     ...all,
     room: Math.max(0, room - total(machine.input)),
     freeInputs: free(inOnly),
-    freeOutputs: free(geometry?.goodsOut ?? [], machine.end),
+    freeOutputs: free(geometry?.goodsOut.filter(({ liquid }) => !liquid) ?? [], machine.end),
     power: spec && (spec.power > 0 || own > 0 || engine?.type === 'shaft') ? {
       need, has: machine.power,
       gives: lines.reduce((sum, line) => (line.ready ? sum + line.gives / 1000 : sum), 0),

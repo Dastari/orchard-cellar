@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { UI_LAB_WORKS } from '../../lab/machine-works.js';
 import { uiPoweredCommand, uiPoweredMachineModel } from './powered.js';
 import { layoutUiMachine } from './layout.js';
+import { captionLeft } from './paint.js';
+import { measurePixelText } from '../../../pixel-ui.js';
+import { bootstrapMachineCatalogue } from '@orchard/sim/automation';
 import { uiFreightCommand, uiFreightModel, type UiFreightFacts } from './carriers.js';
 
 const all = Object.entries(UI_LAB_WORKS).flatMap(([machine, states]) => Object.entries(states).map(([state, facts]) => [`${machine}/${state}`, facts] as const));
@@ -32,6 +35,24 @@ describe('powered machine windows', () => {
     const card = (facts: ReturnType<typeof UI_LAB_WORKS.boiler.piped>) => uiPoweredMachineModel(facts).cards.flatMap(({ parts }) => parts).find(part => part.kind === 'supply' && part.name === 'Water from the pipe');
     expect(card(UI_LAB_WORKS.boiler.piped())).toMatchObject({ icon: 'drop', note: 'One boils away with every coal.' });
     expect(card(UI_LAB_WORKS.boiler.working())).toBeUndefined();
+  });
+  it('never shows the water of a boiler as something it makes, and counts no pipe as a belt', () => {
+    const model = uiPoweredMachineModel(UI_LAB_WORKS.boiler.piped());
+    expect(model.status.title).toBe('The fire burns');
+    expect(model.outputs.map(({ name }) => name)).toEqual(['Steam']);
+    expect(model.freeIn).toBe('Room for 2 more belts');
+  });
+  it('has a line under the picture that fits in its window, for every machine', () => {
+    for (const { definition } of bootstrapMachineCatalogue().machines.values()) {
+      const wide = ['store', 'pipe', 'tank'].includes(definition.engine.type) ? 276 : 362;
+      expect(measurePixelText(definition.description ?? '', 1, 'body'), definition.id).toBeLessThanOrEqual(wide);
+    }
+  });
+  it('keeps that line inside the window when the picture stands at its side', () => {
+    const width = (value: string) => measurePixelText(value, 1, 'body'), long = 'Holds goods for a belt, and empties whatever cart it finds';
+    expect(captionLeft('Presses fruit', 190, 0, 276)).toBe(Math.round(190 - width('Presses fruit') / 2));
+    expect(width(long) / 2).toBeGreaterThan(276 - 190); expect(captionLeft(long, 190, 0, 276)).toBe(Math.max(0, 276 - width(long)));
+    expect(captionLeft(long.repeat(3), 190, 5, 276)).toBe(5);
   });
   it('asks for coal where the boiler has none, and says what the engine has left', () => {
     expect(uiPoweredMachineModel(UI_LAB_WORKS.boiler['out-of-coal']()).status).toMatchObject({ title: 'Out of coal', action: { id: 'fuel' } });
