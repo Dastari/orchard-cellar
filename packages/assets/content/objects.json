@@ -35488,6 +35488,74 @@
     }
   },
   {
+    "id": "object:north_sight_felled_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Tree, Felled",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_felled_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_gate_posts",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Gateposts without a Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_gate_posts",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:north_sight_giant_leaf",
     "kind": "object",
     "schemaVersion": 1,
@@ -36080,6 +36148,40 @@
       },
       "sprite": {
         "asset": "prop_north_sight_mast_fork",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_nail_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Tree with a Stair of Nails",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_nail_tree",
         "animationByState": {
           "default": "base"
         }

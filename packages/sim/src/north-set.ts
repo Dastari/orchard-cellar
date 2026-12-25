@@ -191,6 +191,20 @@ export const brinkPieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): Nor
 /** Scree and fallen blocks that close the foot below it. */
 export const screePieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_scree_${look}`, rowDrawing(tileX, tileY), tileX, tileY, 'objects', true);
 
+// ---------------------------------------------------------------- closed rows inside a land
+/** What closes a bend of a land. Every tile of the row has its own piece, so a row has any width, any direction and any shape. */
+export const ROW_LOOKS = ['log', 'root', 'thorn', 'heather', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice', 'reed', 'cane', 'dune'] as const;
+/** These two know their neighbours: a dry stone wall with turf inside, and a ditch of black water. */
+export const JOINED_ROW_LOOKS = ['wall', 'ditch'] as const;
+export type RowLook = typeof ROW_LOOKS[number] | typeof JOINED_ROW_LOOKS[number];
+/** The piece for one tile of a closed row, or null outside of it. `shut` says which tiles the row has. Low at its edge, high inside; never the same twice side by side. */
+export function rowPieceAt(look: RowLook, shut: NorthTiles, tileX: number, tileY: number): NorthPiece | null {
+  if (!shut(tileX, tileY)) return null;
+  const mask = SIDES.reduce((sum, [x, y], side) => shut(tileX + x, tileY + y) ? sum | 1 << side : sum, 0);
+  if (look === 'wall' || look === 'ditch') return still(`prop_north_row_${look}`, mask * 2 + ((tileX + tileY) & 1), tileX, tileY, look === 'ditch' ? 'ground' : 'objects', true);
+  return still(`prop_north_row_${look}`, (mask === 15 ? 4 : 0) + ((tileX + (tileY & 1) * 2 + ((tileX >> 3) & 1)) & 3), tileX, tileY, 'objects', true);
+}
+
 // ---------------------------------------------------------------- stones and steps in the water
 export const STEPPING_STONES = 5;
 /** One stone in every tile of a way through flat water, from west to east or from north to south. No two alike follow each other. */
@@ -206,12 +220,14 @@ export function wetStepPieces({ tileX, tileY, wide, long }: NorthPlace & { reado
 
 // ---------------------------------------------------------------- lift, baskets
 /** Storeys a lift needs at the least: its cage alone is three high. */
-export const LIFT_LEAST = 3;
+export const LIFT_LEAST = 2;
+/** The cage and its own ropes cover so many rows; on a wall of two storeys hangs one with shorter ropes. */
+const LIFT_CAGE = 3;
 /** A lift on a wall of `steps` storeys, its cage at rest below. `tileX`, `tileY` is the tile at the foot of the wall; `top` belongs to the height above. The cage has a front, so that somebody can stand in it. */
 export function liftPieces({ tileX, tileY, steps }: NorthPlace & { readonly steps: number }): { readonly top: NorthPiece; readonly wall: readonly NorthPiece[] } {
-  length(steps, LIFT_LEAST, 'a lift');
-  return { top: moving('prop_north_lift_head', 'base', tileX, tileY - 1, 'objects', true), wall: [moving('prop_north_lift_weight', 'base', tileX + 2, tileY - steps + 1), ...Array.from({ length: steps - LIFT_LEAST }, (_, at) => moving('prop_north_lift_rope', 'base', tileX, tileY - steps + at)),
-    moving('prop_north_lift_cage', 'base', tileX, tileY - 1), moving('prop_north_lift_cage_front', 'base', tileX, tileY - 1)] };
+  length(steps, LIFT_LEAST, 'a lift'); const cage = steps < LIFT_CAGE ? 'prop_north_lift_cage_low' : 'prop_north_lift_cage';
+  return { top: moving('prop_north_lift_head', 'base', tileX, tileY - 1, 'objects', true), wall: [moving('prop_north_lift_weight', 'base', tileX + 2, tileY - steps + 1), ...Array.from({ length: Math.max(0, steps - LIFT_CAGE) }, (_, at) => moving('prop_north_lift_rope', 'base', tileX, tileY - steps + at)),
+    moving(cage, 'base', tileX, tileY - 1), moving(`${cage}_front`, 'base', tileX, tileY - 1)] };
 }
 /** Baskets on a level rope between two places of the same height. `tileX` is the western post, `at` how many tiles east of it the basket hangs. */
 export function basketLinePieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at: number }): readonly NorthPiece[] {
@@ -219,6 +235,12 @@ export function basketLinePieces({ tileX, tileY, span, at }: NorthPlace & { read
   const top = 16 - ZIP_HIGH, foot = Math.ceil(top / 16);
   return [moving('prop_north_zip_head', 'e', tileX, tileY, 'objects', true), moving('prop_north_zip_head', 'w', tileX + span, tileY, 'objects', true), ...Array.from({ length: span - 3 }, (_, tile) => moving('prop_north_zip_rope', `e0h${foot * 16 - top}`, tileX + tile + 2, tileY + foot - 1)),
     moving('prop_north_basket', 'base', tileX + at, tileY), moving('prop_north_basket_front', 'base', tileX + at, tileY)];
+}
+/** The same from north to south: `tileY` is the northern post, `at` how many tiles south of it the basket hangs. */
+export function basketLineDownPieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at: number }): readonly NorthPiece[] {
+  length(span, 4, 'a line for baskets'); if (!Number.isInteger(at) || at < 2 || at > span - 2) throw new RangeError('the basket hangs between the posts');
+  return [moving('prop_north_basket_post', 'base', tileX, tileY, 'objects', true), moving('prop_north_basket_post', 'base', tileX, tileY + span, 'objects', true), ...Array.from({ length: span }, (_, tile) => moving('prop_north_basket_rope', 'base', tileX, tileY + tile + 1)),
+    moving('prop_north_basket', 'base', tileX, tileY + at), moving('prop_north_basket_front', 'base', tileX, tileY + at)];
 }
 
 // ---------------------------------------------------------------- over hot rock, over a gorge

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
+import { JOINED_ROW_LOOKS, ROW_LOOKS, basketLineDownPieces, rowPieceAt, CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
+import { parseMapPrefabDocument } from './map-prefab.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
 
 const props = new URL('../../assets/props/', import.meta.url);
@@ -109,6 +110,7 @@ describe('what is painted over tiles', () => {
   });
 });
 
+const frame = ({ visual }: NorthPiece): number => visual.kind === 'variant' ? visual.frameIndex : -1;
 describe('further crossings', () => {
   it('puts a stone in every tile of the way, and never the same twice in a row', () => {
     for (const along of [false, true]) for (const [tileX, tileY] of [[3, 7], [-4, -9]] as const) {
@@ -121,11 +123,13 @@ describe('further crossings', () => {
     for (const wide of [2, 3, 5]) { const steps = wetStepPieces({ tileX: 2, tileY: 2, wide, long: 4 }); complete(steps); expect(new Set(steps.map(at)).size).toBe(wide * 4); for (const { tileX, visual } of steps) expect(visual.name[0]).toBe(tileX === 2 ? 'l' : tileX === 1 + wide ? 'r' : 'm'); }
     expect(() => wetStepPieces({ tileX: 0, tileY: 0, wide: 1, long: 2 })).toThrow(RangeError);
   });
-  it('hangs a lift on every wall from three storeys on, with rope from its head to its cage', () => {
-    for (const steps of [3, 4, 5, 8]) {
+  it('hangs a lift on every wall from two storeys on, with rope from its head to its cage', () => {
+    for (const steps of [2, 3, 4, 5, 8]) {
       const { top, wall } = liftPieces({ tileX: 6, tileY: 20, steps }); complete([top, ...wall]); expect(top.solid).toBe(true); expect(wall.some(({ solid }) => solid)).toBe(false);
       // The head stands on the tile over the edge, which one sees `steps` rows higher; the cage covers the three lowest rows.
-      expect(wall.filter(({ asset }) => asset === 'prop_north_lift_rope').map(({ tileY }) => tileY)).toEqual(Array.from({ length: steps - 3 }, (_, row) => 20 - steps + row));
+      expect(wall.filter(({ asset }) => asset === 'prop_north_lift_rope').map(({ tileY }) => tileY)).toEqual(Array.from({ length: Math.max(0, steps - 3) }, (_, row) => 20 - steps + row));
+      // Two storeys have room for two rows of rope only.
+      for (const { asset } of wall.filter(({ asset }) => asset.includes('cage'))) expect(asset.includes('_low')).toBe(steps === 2);
       for (const { tileY } of wall) { expect(tileY).toBeGreaterThanOrEqual(20 - steps); expect(tileY).toBeLessThan(20); }
     }
     expect(() => liftPieces({ tileX: 0, tileY: 0, steps: LIFT_LEAST - 1 })).toThrow(RangeError);
@@ -137,6 +141,24 @@ describe('further crossings', () => {
       for (const { tileY, visual } of rope) { const [, fall, above] = /^e(\d+)h(\d+)$/u.exec(visual.name)!; expect(fall).toBe('0'); expect((tileY + 1) * 16 - Number(above)).toBe(9 * 16 - ZIP_HIGH); }
     }
     for (const where of [1, 8, 3.5]) expect(() => basketLinePieces({ tileX: 0, tileY: 0, span: 9, at: where })).toThrow(RangeError);
+  });
+  it('leads the rope of the baskets from north to south, over every row up to the second post', () => {
+    for (const span of [4, 14]) {
+      const pieces = basketLineDownPieces({ tileX: 3, tileY: -2, span, at: 2 }); complete(pieces); expect(pieces.filter(({ solid }) => solid).map(at)).toEqual(['3,-2', `3,${span - 2}`]);
+      expect(pieces.filter(({ asset }) => asset === 'prop_north_basket_rope').map(({ tileY }) => tileY)).toEqual(Array.from({ length: span }, (_, row) => row - 1));
+    }
+    for (const where of [1, 8, 2.5]) expect(() => basketLineDownPieces({ tileX: 0, tileY: 0, span: 9, at: where })).toThrow(RangeError);
+  });
+  it('closes every tile of a row, whatever its shape, and nothing beside it', () => {
+    const shut = (x: number, y: number): boolean => Math.abs(y - Math.round(Math.sin(x / 4) * 3)) <= 1 || (x >= 5 && x <= 7 && y >= 0);
+    for (const look of [...ROW_LOOKS, ...JOINED_ROW_LOOKS]) for (let y = -8; y < 12; y += 1) for (let x = -12; x < 16; x += 1) {
+      const piece = rowPieceAt(look, shut, x, y); expect(piece !== null, `${look} ${x},${y}`).toBe(shut(x, y)); if (!piece) continue;
+      complete([piece]); expect(piece).toMatchObject({ tileX: x, tileY: y, solid: true, layer: look === 'ditch' ? 'ground' : 'objects' });
+      const next = rowPieceAt(look, shut, x + 1, y), inside = shut(x - 1, y) && shut(x + 1, y) && shut(x, y - 1) && shut(x, y + 1);
+      if (look !== 'wall' && look !== 'ditch') expect(frame(piece) >= 4).toBe(inside); if (next) expect(frame(next), `${look} ${x},${y}`).not.toBe(frame(piece));
+    }
+    // A wall knows its neighbours: alone, in a line from west to east, and in the middle of a bank.
+    expect([(): boolean => false, (_: number, y: number): boolean => y === 0, (): boolean => true].map(more => frame(rowPieceAt('wall', (x, y) => (x === 0 && y === 0) || more(x, y), 0, 0)!) >> 1)).toEqual([0, 10, 15]);
   });
   it('has a tile of causeway for every shape, whole towards the land and with an edge towards the fire', () => {
     for (const look of CAUSEWAY_LOOKS) for (let mask = 0; mask < 16; mask += 1) {
@@ -164,6 +186,8 @@ describe('what a map stores', () => {
   });
   it('stops people only at what is solid, and lets moving pieces move', () => {
     const post = ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 2 }).find(({ solid }) => solid)!;
+    // A map with it can be read again: a moving piece needs a first picture as well.
+    for (const piece of ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 2 })) expect(() => parseMapPrefabDocument(JSON.stringify(northPrefab(piece, () => ({ assetId: 7, revision: 'r' })))), piece.asset).not.toThrow();
     expect(northPrefab(post, picture)).toMatchObject({ id: 'north-rope-post-far-w', cells: [{ collisionMask: 0xffff }], placements: [{ visual: { kind: 'animation', name: 'w' }, layer: 'object' }] });
     const plank = ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 2 })[0]!; expect(northPrefab(plank, picture).cells).toEqual([]); expect(northPrefabId(plank)).toBe('north-rope-deck-3');
   });
