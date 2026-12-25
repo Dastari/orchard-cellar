@@ -1,1 +1,2 @@
 - The ground of the lands to come stands and is planted, from a wood of trees that touch the clouds to a high moor of heather, wind and old stones. Nobody can sail there yet.
+- Its ways bend softly, its grounds lie in patches, and the first shore has fields with stone walls, orchards and flowers in drifts.
