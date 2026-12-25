@@ -1735,6 +1735,9 @@ interface RareOreLayout {
 
 const rareOreLayoutCaches = new WeakMap<object, Map<number, RareOreLayout>>();
 
+/** The biome of every tile, worked out once: ask this when a whole island is looked at more than one time. */
+export function survivalBiomeLookup(seed: number): SurvivalBiomeLookup { return biomeLookupFor(biomeGridFor(seed)); }
+
 function biomeGridFor(seed: number): readonly SurvivalBiome[] {
   return Array.from({ length: SURVIVAL_WORLD_SIZE * SURVIVAL_WORLD_SIZE }, (_, index) =>
     survivalBiomeAt(seed, index % SURVIVAL_WORLD_SIZE, Math.floor(index / SURVIVAL_WORLD_SIZE)));
