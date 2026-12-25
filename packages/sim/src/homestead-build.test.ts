@@ -23,7 +23,7 @@ describe('homestead build registry', () => {
       registry.objects.get(`object:${kind}`)?.components.placement?.spaces.every(space => space === 'residence'));
     expect(residenceOnly).toHaveLength(469);
     expect(residenceOnly).toContain('delver_memorial_planter');
-    expect(residenceOnly.filter(kind => kind !== 'delver_memorial_planter')).toHaveLength(437);
+    expect(residenceOnly.filter(kind => kind !== 'delver_memorial_planter')).toHaveLength(468);
     for (const kind of residenceOnly) expect(runtimeHomesteadBuildDefinition(registry, kind)).toBeNull();
   });
 

@@ -73,7 +73,7 @@ describe('a person\'s day and outfit', () => {
     const everybody = [...registry.npcs.values()], housed = new Set(homes.others.map(({ actor }) => actor.id)), authored = everybody.filter(({ id }) => !housed.has(id));
     expect(everybody.filter((person) => 'outfit' in person && person.day?.bed).map(({ id }) => id).sort()).toEqual([...housed].sort());
     // Whoever has clothes written down has them, and nobody else does: the villagers are drawings of their own, the guards, the buyer and the travellers wear clothes.
-    expect(authored.filter((person) => 'outfit' in person).map((person) => person.id as string).sort()).toEqual(npcRows.filter((row) => 'outfit' in row).map((row) => row.id).sort());
+    expect(authored.filter((person) => 'outfit' in person).map((person) => person.id as string).sort()).toEqual(npcRows.filter((row) => 'outfit' in row && !housed.has(row.id as never)).map((row) => row.id).sort());
     for (const id of ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow', 'npc:willow_smith']) expect(registry.npcs.get(id)).not.toHaveProperty('outfit');
     // Three people of the main island have a bed of their own, and with two more they wait for somebody new; nobody else's day is written down.
     const own = ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow'], days = (has: 'bed' | 'waitsForNew') => authored.filter((person) => person.day?.[has]).map((person) => person.id as string).sort();
