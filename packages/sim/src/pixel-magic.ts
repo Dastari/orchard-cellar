@@ -14,6 +14,11 @@ export const focuses: Readonly<Record<string, { readonly hands: 1 | 2; readonly 
   wand_star: { hands: 1, tier: 3 },
   staff_winged: { hands: 2, tier: 3 },
   staff_crystal: { hands: 2, tier: 3 },
+  wand_ember: { hands: 1, tier: 2 },
+  staff_brazier: { hands: 2, tier: 4 },
+  wand_moon: { hands: 1, tier: 4 },
+  staff_storm: { hands: 2, tier: 4 },
+  staff_star: { hands: 2, tier: 5 },
 };
 export type CarriedFocus = Readonly<{
   itemKind: string; quantity: number; durability?: number | undefined; container: string; index: number;
