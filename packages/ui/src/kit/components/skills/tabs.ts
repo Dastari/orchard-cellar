@@ -37,10 +37,17 @@ export function laneShape(names: readonly string[], w: number, h: number): { rea
   }
   return { icon: Math.min(big, w - 8), words: names.map(() => null) };
 }
+const LANE_GAP = 6, laneWidth = (w: number, across: number): number => Math.floor((w - LANE_GAP * (across - 1)) / Math.max(1, across) / 2) * 2;
+/** Two rows of cards where one row has no room for the names of all lanes. */
+export function laneRows(view: SkillPageView, w: number, h: number): 1 | 2 {
+  const names = view.lanes.filter(lane => !lane.later).map(lane => lane.name);
+  return names.length < 4 || laneShape(names, laneWidth(w, names.length), h).words.every(Boolean) ? 1 : 2;
+}
 /** Cards that lead to a lane; the shown ones are raised. A trade whose skills come later is its picture only: it cannot be opened yet, and the list says what it will be. */
-export function laneCards(view: SkillPageView, x: number, y: number, w: number, h: number): readonly SkillPart[] {
-  const paint = penPaint(view), { g } = view, gap = 6, lanes = w < 300 ? view.lanes.filter(lane => !lane.later) : view.lanes, later = lanes.filter(lane => lane.later).length, open = lanes.length - later, small = Math.min(h, 36), cw = Math.floor((w - later * (small + gap) - gap * (open - 1)) / Math.max(1, open) / 2) * 2, shape = laneShape(lanes.filter(lane => !lane.later).map(lane => lane.name), cw, h), shown = view.listed ? lanes.map(lane => lane.id) : view.road?.lanes ?? []; let at = x;
-  return lanes.map((lane): SkillPart => { const lw = lane.later ? small : cw, left = at, up = !lane.later && shown.includes(lane.id); at += lw + gap;
+export function laneCards(view: SkillPageView, x: number, top: number, w: number, full: number): readonly SkillPart[] {
+  const paint = penPaint(view), { g } = view, gap = LANE_GAP, rows = laneRows(view, w, full), h = Math.floor((full - gap * (rows - 1)) / rows / 2) * 2, lanes = w < 300 || rows > 1 ? view.lanes.filter(lane => !lane.later) : view.lanes, later = lanes.filter(lane => lane.later).length;
+  const open = lanes.length - later, across = Math.ceil(open / rows), small = Math.min(h, 36), cw = laneWidth(w - later * (small + gap), across), shape = laneShape(lanes.filter(lane => !lane.later).map(lane => lane.name), cw, h), shown = view.listed ? lanes.map(lane => lane.id) : view.road?.lanes ?? []; let at = x;
+  return lanes.map((lane, index): SkillPart => { const lw = lane.later ? small : cw, row = rows > 1 ? Math.floor(index / across) : 0; if (rows > 1 && index % across === 0) at = x; const left = at, y = top + row * (h + gap), up = !lane.later && shown.includes(lane.id); at += lw + gap;
     const { rank, max } = skillLaneRanks(view.state, lane.id), { icon, words } = lane.later ? { icon: small - 8, words: null } : { icon: shape.icon, words: shape.words[lanes.filter(other => !other.later).indexOf(lane)] ?? null }, tx = icon ? icon + 12 : 6;
     return { kind: 'spot', key: `skills.lane.${lane.id}`, x: left, y, w: lw, h, label: laneLabel(view, lane), group: 'skills.lanes', props: { selected: up }, ...(lane.later ? {} : { press: () => view.do.lane(lane.id) }), paint: (place, { hovered, focused }) => paint(place, pen => {
       pen.card(0, 0, lw, h, up ? 'plank' : 'sunk'); if (hovered && !lane.later) { pen.context.save(); pen.context.globalAlpha = .08; pen.fill(2, 2, lw - 4, h - 4, '#ffffff'); pen.context.restore(); }

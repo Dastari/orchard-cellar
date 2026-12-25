@@ -13,7 +13,7 @@ const open: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(83
 const quay = (end: 0 | 1) => { const { spaceId, tileX, tileY } = passageEnd(passage, end); return { spaceId, x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED }; };
 function world(coins = 100n) {
   const db = { passage_rider: memoryTable('identity'), player_wallet: memoryTable('identity') } as unknown as Db;
-  for (let at = 0; at < 10; at += 1) db.player_wallet.identity.find(who(at)) ?? db.player_wallet.insert({ identity: who(at), balanceBronze: coins } as never);
+  for (let at = 0; at < 10; at += 1) db.player_wallet.insert({ identity: who(at), balanceBronze: coins } as never);
   const place = { ...quay(0), facing: 'down' }, land = vi.fn(), overboard = vi.fn(), ships = new Map<bigint, CrewedShip>(), carry = vi.fn((_who: Identity, to: object) => { Object.assign(place, to); });
   return { db, place, land, carry, overboard, ships, coins: (at = 1) => db.player_wallet.identity.find(who(at))!.balanceBronze, tick: (tick: bigint, map = registry) => tickPassages(db, map, tick, { position: () => place, carry, land, ground: () => open, ship: id => ships.get(id) ?? null, overboard }) };
 }
