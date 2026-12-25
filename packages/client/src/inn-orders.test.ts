@@ -2,10 +2,11 @@ import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { expect, it, vi } from 'vitest';
 import { encodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
 import { contractMarker, type Offer } from '../../sim/src/living/shortage-contracts.js';
+import { measurePixelText, setPixelTextDensity } from '../../ui/src/pixel-ui.js';
 import { WorkDesk } from './inn-orders.js';
 import { sampleProjection } from './inn-service.fixture.js';
 import { mealNote } from './supper-words.js';
-import { townStores, workSupper } from './work-board-model.js';
+import { townStores, workCart, workPlaces, workSupper } from './work-board-model.js';
 
 const registry = bootstrapContentRegistry();
 /** Copied from the board that `innBoard` of the world writes on its first day. */
@@ -108,6 +109,12 @@ it('shows supper only at the tables of the inn', async () => {
   expect(desk.firstTab).toBe('supper'); expect(supper.seats[0]).toMatchObject({ name: 'Table 1, seat 1', guest: expect.stringContaining('You'), eaten: 1, action: { label: 'Pay 20 bronze' } });
   await press(desk, 'Pay 20 bronze'); expect(network.innOrder).toHaveBeenLastCalledWith('service/pay/table-1-seat-1', 3);
   network.innBoard!.position.spaceId = 0; expect(desk.supper).toBeNull(); expect(desk.model()!.supper).toBeNull();
+});
+
+it('has a word short enough for the button of a small phone, for everything one can do', () => {
+  setPixelTextDensity(1, 3); // The widest letters, on a phone 360 wide: 126 for a button, 6 of them free on both sides.
+  try { for (const { short, label } of [...workPlaces(registry, () => true).flatMap(({ actions }) => actions), ...['staged_at_quay', 'aboard_ship', 'delivered'].flatMap(status => workCart({ lotId: 'x', status, destination: 'cinderwake' }, true)!.actions)]) expect(measurePixelText(short ?? label, 1, 'bold'), short ?? label).toBeLessThanOrEqual(114); }
+  finally { setPixelTextDensity(2, 1); }
 });
 
 it('tells of the supper in plain words, with nothing out of the books of the world', () => {

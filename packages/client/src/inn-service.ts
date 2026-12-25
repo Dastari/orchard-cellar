@@ -2,7 +2,6 @@ import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard
 import {
   decodeInnServiceNotice,
   dishSprite,
-  type InnDish,
   type InnSeatProjection,
   type InnServiceProjection,
 } from '../../sim/src/living/inn-service.js';

@@ -64,7 +64,7 @@ const ALLOWLIST: Readonly<Record<string, Counts>> = {
   'ui/src/npc-interaction-ui.ts': { 'item-art-lookup': 1 },
   // Expedition Rewards window, legacy drawItem rows (S7).
   // drawItemIcon and the legacy window painters (S5, S9). The held stack and spread corners moved to the kit (S3).
-  'ui/src/overworld-ui.ts': { 'slot-internals': 9, 'item-painter': 11, 'item-art-lookup': 2, 'item-art-pixels': 2 },
+  'ui/src/overworld-ui.ts': { 'slot-internals': 9, 'item-painter': 10, 'item-art-lookup': 2, 'item-art-pixels': 2 },
   // The legacy second slot painter, drawUiInventorySlot* (S9).
   'ui/src/design-system/inventory.ts': { 'slot-internals': 5, 'item-painter': 2, 'item-art-lookup': 1, 'item-art-pixels': 2 },
   // HUD hotbar renderContent and the main-hand disc (S5).

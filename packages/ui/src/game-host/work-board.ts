@@ -47,7 +47,7 @@ export class GameWorkBoard {
     } else this.board.updateBoard(model);
     this.root.setZoom(inventoryMenuZoom(screen.touch, screen.width, screen.height, true)); this.root.resize(screen.width, screen.height);
     const { width, height } = this.root.viewport;
-    this.board.arrangeBoard(width, height, screen.touch); this.root.arrange();
+    this.board.arrangeBoard(width, height, screen.touch, this.root.zoom); this.root.arrange();
     if (opened) this.root.focus.set(this.board);
   }
   openTab(tab: UiWorkTab): void { this.board?.openTab(tab); }

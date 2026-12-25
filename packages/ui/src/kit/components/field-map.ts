@@ -36,14 +36,21 @@ export class UiFieldMapView {
 const DOT_CLEAR = 7, PLACE_SCALE = 2;
 export interface UiFieldMapLabel { readonly text: string; readonly x: number; readonly y: number; readonly font: PixelTextFont }
 /** Where the names stand, measured from the corner of the sheet. Large regions come first, and a name that would lie on another
- * one waits until one looks closer. A name on the player's own dot steps above or below it. */
-export function uiFieldMapLabels(names: readonly UiFieldMapName[], scale: number, player: UiPoint, measure: (text: string, font: PixelTextFont) => number = (text, font) => measurePixelText(text, 1, font)): readonly UiFieldMapLabel[] {
-  const taken: UiRect[] = [], labels: UiFieldMapLabel[] = [];
+ * one waits until one looks closer. A name on the player's own dot steps above or below it. `frame` is the part of the sheet one
+ * sees: a name at its edge moves in, so that it is never cut, and `rose` is a corner of it that stays free. */
+export function uiFieldMapLabels(names: readonly UiFieldMapName[], scale: number, player: UiPoint, measure: (text: string, font: PixelTextFont) => number = (text, font) => measurePixelText(text, 1, font), frame?: UiRect, rose?: UiRect): readonly UiFieldMapLabel[] {
+  const taken: UiRect[] = rose ? [rose] : [], labels: UiFieldMapLabel[] = [];
   for (const { text, x, y, kind } of names) {
     if (kind === 'place' && scale < PLACE_SCALE) continue;
-    const font: PixelTextFont = kind === 'place' ? 'body' : 'title', width = measure(text, font) + 6, half = kind === 'place' ? 6 : 8, middle = x * scale; let line = y * scale;
+    const font: PixelTextFont = kind === 'place' ? 'bold' : 'title', width = measure(text, font) + 6, half = kind === 'place' ? 6 : 8; let middle = x * scale, line = y * scale;
+    const inside = (at: number, room: number, from: number, size: number): number => Math.max(from + room, Math.min(from + size - room, at));
+    if (frame) {
+      if (width > frame.width || middle + width / 2 <= frame.x || middle - width / 2 >= frame.x + frame.width || line + half <= frame.y || line - half >= frame.y + frame.height) continue;
+      middle = inside(middle, width / 2, frame.x, frame.width); line = inside(line, half, frame.y, frame.height);
+    }
     const dotX = player.x * scale, dotY = player.y * scale, clear = half + DOT_CLEAR;
     if (Math.abs(middle - dotX) < width / 2 + DOT_CLEAR && Math.abs(line - dotY) < clear) line = line < dotY ? dotY - clear : dotY + clear;
+    if (frame && line !== inside(line, half, frame.y, frame.height)) line = line < dotY ? dotY + clear : dotY - clear;
     const box = { x: middle - width / 2, y: line - half, width, height: half * 2 };
     if (taken.some((other) => box.x < other.x + other.width && other.x < box.x + box.width && box.y < other.y + other.height && other.y < box.y + box.height)) continue;
     taken.push(box); labels.push({ text, x: middle, y: line, font });
@@ -108,9 +115,9 @@ export function uiFieldMap(options: UiFieldMapOptions): UiFieldMapElement {
       for (let leaf = 1; leaf < 6; leaf++) fill(context, Math.max(r.x, left), snap(top + height * leaf / 6), Math.min(r.width, width), .5, FOLD);
       if (model.sheet !== null) { context.imageSmoothingEnabled = false; context.drawImage(model.sheet, left, top, width, height); }
       context.strokeStyle = '#ae754a'; context.lineWidth = 1; context.strokeRect(left, top, width, height);
-      if (art && !art.missingArt) for (const label of uiFieldMapLabels(model.names, size, model.player)) {
+      if (art && !art.missingArt) for (const label of uiFieldMapLabels(model.names, size, model.player, undefined, { x: r.x - left + 3, y: r.y - top + 3, width: r.width - 6, height: r.height - 6 }, { x: r.x - left + r.width - 42, y: r.y - top, width: 42, height: 48 })) {
         const x = snap(left + label.x - measurePixelText(label.text, 1, label.font) / 2), y = snap(top + label.y) - (label.font === 'title' ? 5 : 4);
-        drawOutlinedPixelText(context, art.pixel, label.text, x, y, { font: label.font, color: label.font === 'title' ? '#412437' : '#6d3a33', outlineColor: RIM });
+        drawOutlinedPixelText(context, art.pixel, label.text, x, y, { font: label.font, color: '#412437', outlineColor: RIM });
       }
       const dotX = snap(left + model.player.x * size), dotY = snap(top + model.player.y * size);
       disc(context, dotX, dotY, 5, '#3a1410'); disc(context, dotX, dotY, 4, '#fff9ce'); disc(context, dotX, dotY, 2.5, '#c8372c');

@@ -26,7 +26,7 @@ export function uiFerryWindow(options: UiFerryWindowOptions): UiFerryWindowEleme
   };
   const buttons: UiElement[] = [];
   const shore = (entry: UiFerryModel['shores'][number], index: number): UiElement => {
-    const button = uiButton({ id: `ferry.sail.${entry.id}`, label: `Sail (${index + 1})`, ariaLabel: `${index + 1}. ${entry.name}${entry.dangerous ? ', dangerous' : ''}`, tone: entry.dangerous ? 'danger' : 'success', disabled: model.pending,
+    const button = uiButton({ id: `ferry.sail.${entry.id}`, label: room.touch ? 'Sail' : `[${index + 1}] Sail`, ariaLabel: `${index + 1}. ${entry.name}${entry.dangerous ? ', dangerous' : ''}`, tone: entry.dangerous ? 'danger' : 'success', disabled: model.pending,
       layout: { width: uiFixed(SAIL), height: uiFixed(room.touch ? 28 : 22), padding: 0, shrink: 0 }, onPress: () => options.onSail(index) });
     buttons.push(button);
     return uiCard({ kind: 'paper', layout: { direction: 'row', align: 'center', gap: 6 }, children: [

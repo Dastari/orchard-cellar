@@ -20,7 +20,7 @@ export function willowCartInteractions(free: boolean, donate: () => void): World
 
 type Row = { motion: string; item: string; quantity: number };
 const donationHints = {
-  keyboard: "Bramble  [Shift+J] Donate 2 apples",
+  keyboard: "Bramble  Donate 2 apples",
   touch: "Bramble  Approach to donate",
   "touch-ready": "Bramble  Donate 2 apples",
 };

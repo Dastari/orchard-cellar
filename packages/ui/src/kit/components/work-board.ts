@@ -1,6 +1,6 @@
 import type { ItemStack } from '@orchard/sim';
 import type { UiRect } from '../../geometry.js';
-import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText, measurePixelText, pixelTextKey, withPixelTextZoom } from '../../pixel-ui.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
 import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../skin/grounds.js';
@@ -15,7 +15,7 @@ import { uiText } from './text.js';
 import { uiWindow, type UiWindowElement } from './window.js';
 
 /** Something that can be done from the board. The host knows what stands behind its id. */
-export interface UiWorkAction { readonly id: string; readonly label: string; readonly tone?: 'success' | 'danger' | 'neutral'; readonly disabled?: boolean }
+export interface UiWorkAction { readonly id: string; readonly label: string; /** For a button without room for the label. */ readonly short?: string; readonly tone?: 'success' | 'danger' | 'neutral'; readonly disabled?: boolean }
 export interface UiWorkJob {
   readonly id: string; readonly itemKind: string; readonly title: string;
   /** Where from and where to, by the names of the places. */ readonly way: string;
@@ -56,24 +56,30 @@ export interface UiWorkBoardOptions {
 }
 export interface UiWorkBoardElement extends UiWindowElement {
   updateBoard(model: UiWorkBoardModel): void; openTab(tab: UiWorkTab): void;
-  arrangeBoard(width: number, height: number, touch: boolean): void;
+  /** `zoom`: how large the window is shown; the letters, and so the room they need, follow it. */ arrangeBoard(width: number, height: number, touch: boolean, zoom?: number): void;
   readonly boardTab: UiWorkTab;
 }
 const WIDE = 340, NARROW = 250, FRAME_WIDTH = 34, FRAME_HEIGHT = 52, SIDE = 92;
 const NAMES: Readonly<Record<UiWorkTab, string>> = { jobs: 'Jobs', supper: 'Supper', cart: 'Cart and ferry', places: 'Lend a hand' };
+const SHORT: Readonly<Record<UiWorkTab, string>> = { ...NAMES, cart: 'Cart', places: 'Help' };
 const STATES: Readonly<Record<UiWorkJob['status'], { readonly state: UiStatusState; readonly icon: UiKitIconName }>> = {
   open: { state: 'ready', icon: 'info' }, yours: { state: 'working', icon: 'right' }, taken: { state: 'locked', icon: 'lock' }, returning: { state: 'needs', icon: 'left' } };
 
 /** The board where a town hangs out its work: jobs with their pay, the supper of the inn, goods for the cart and the ferry, and
  * what can be done at the places of the town. One frame for all of it; only the page scrolls. */
 export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
-  let model = options.model, tab: UiWorkTab = options.tab ?? 'jobs', shown = '', room = { width: WIDE + FRAME_WIDTH, height: 270, touch: false };
+  let model = options.model, tab: UiWorkTab = options.tab ?? 'jobs', shown = '', room = { width: WIDE + FRAME_WIDTH, height: 270, touch: false, zoom: 1 };
   const tabs = (): readonly UiWorkTab[] => ['jobs', ...(model.supper ? ['supper'] as const : []), ...(model.cart ? ['cart'] as const : []), ...(model.places.length > 0 ? ['places'] as const : [])];
   const inner = () => Math.min(WIDE, Math.max(120, room.width - FRAME_WIDTH)) - 8, narrow = () => inner() < NARROW;
-  const quiet = (value: string, tone: 'muted' | 'good' | 'warn' | 'accent' = 'muted', ground: keyof typeof UI_GROUNDS = 'paper', layout?: UiStyle): UiElement => {
+  const quiet = (value: string, tone: 'muted' | 'good' | 'bad' | 'warn' | 'accent' = 'muted', ground: keyof typeof UI_GROUNDS = 'paper', layout?: UiStyle): UiElement => {
     const text = uiText(value, { wrap: true, layout: { alignSelf: 'stretch', ...layout } }); text.setProps({ ink: UI_GROUNDS[ground][tone] }); return text;
   };
-  const press = (id: string, action: UiWorkAction, layout: UiStyle): UiElement => uiButton({ id: `work.${id}`, label: action.label, size: 'sm', tone: action.tone ?? 'primary', disabled: action.disabled === true || model.busy === true,
+  /** Whether a button this wide shows all of its label. */
+  const fits = (label: string, width: number): boolean => measurePixelText(label, 1, 'bold') + 12 <= width;
+  /** A heading with a word at its end; without room for both the word gets a line of its own. */
+  const heading = (title: string, icon: UiKitIconName, right: string, width: number, ground: keyof typeof UI_GROUNDS): UiElement[] =>
+    measurePixelText(title, 1, 'bold') + measurePixelText(right) + 18 <= width ? [uiHeading(title, { icon, right })] : [uiHeading(title, { icon }), ...(right ? [quiet(right, 'muted', ground)] : [])];
+  const press = (id: string, action: UiWorkAction, layout: UiStyle, width?: number): UiElement => uiButton({ id: `work.${id}`, label: action.short !== undefined && width !== undefined && !fits(action.label, width) ? action.short : action.label, ariaLabel: action.label, size: 'sm', tone: action.tone ?? 'primary', disabled: action.disabled === true || model.busy === true,
     layout: { height: uiFixed(room.touch ? 26 : 17), padding: 0, minWidth: uiFixed(0), shrink: 0, ...layout }, onPress: () => options.onAction(action.id) });
   /** A strip with its badge; the words wrap, so nothing is cut short. */
   const strip = (words: string, state: UiStatusState, icon: UiKitIconName, dark = false): UiElement => {
@@ -95,12 +101,13 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
         ...(low ? [] : [uiFlex({ direction: 'column', gap: 4, align: 'center', width: uiFixed(SIDE), shrink: 0 }, [pay({ alignSelf: 'center' }), ...(mine ? [] : buttons({ alignSelf: 'stretch' }))])])]),
       ...(entry.extra ? [quiet(entry.extra, 'good')] : []),
       ...(entry.next ? [strip(entry.next, state, icon)] : entry.status === 'taken' ? [strip('Someone else has this job.', state, icon)] : []),
-      ...((mine || low) && entry.actions.length > 0 ? [uiFlex({ direction: 'row', gap: 6, justify: 'end', alignSelf: 'stretch', shrink: 0 }, buttons({ width: low ? 'grow' : uiFixed(SIDE) }))] : [])] });
+      ...((mine || low) && entry.actions.length > 0 ? [low && !entry.actions.every(action => fits(action.label, Math.floor((inner() - 12 - 6 * (entry.actions.length - 1)) / entry.actions.length)))
+        ? uiFlex({ direction: 'column', gap: 4, alignSelf: 'stretch', shrink: 0 }, buttons({ alignSelf: 'stretch' })) : uiFlex({ direction: 'row', gap: 6, justify: 'end', alignSelf: 'stretch', shrink: 0 }, buttons({ width: low ? 'grow' : uiFixed(SIDE) }))] : [])] });
   };
   const jobs = (): UiElement[] => {
     const mine = model.jobs.filter(entry => entry.status === 'yours' || entry.status === 'returning'), rest = model.jobs.filter(entry => !mine.includes(entry)).sort((a, b) => Number(a.aside === true || a.status === 'taken') - Number(b.aside === true || b.status === 'taken'));
-    return [...(mine.length > 0 ? [uiHeading('Your job', { icon: 'check', right: model.standing }), ...mine.map(job)] : []),
-      uiHeading('Work to be had', { icon: 'list', ...(mine.length > 0 ? {} : { right: model.standing }) }), ...(rest.length > 0 ? rest.map(job) : [quiet('Nobody needs a hand just now.', 'muted', 'board')])];
+    return [...(mine.length > 0 ? [...heading('Your job', 'check', model.standing, inner(), 'board'), ...mine.map(job)] : []),
+      ...heading('Work to be had', 'list', mine.length > 0 ? '' : model.standing, inner(), 'board'), ...(rest.length > 0 ? rest.map(job) : [quiet('Nobody needs a hand just now.', 'muted', 'board')])];
   };
 
   /** A line of the menu: name and note wrap, so nothing is cut short. */
@@ -115,13 +122,13 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
     ...(entry.eaten === undefined ? [] : [new UiElement({ kind: 'meter', label: `Eaten: ${Math.round(entry.eaten * 100)} percent`, style: { height: uiFixed(8), alignSelf: 'stretch', shrink: 0 }, paint(element, { context, art }) { if (art && !art.missingArt) paintUiBar(context, art, element.rect, entry.eaten!); } })]),
     ...(entry.note ? [quiet(entry.note)] : [])] });
   const supper = (now: UiWorkSupper): UiElement[] => [strip(now.headline, now.good, now.good === 'needs' ? 'warn' : 'flame', true), ...now.lines.map(line => quiet(line, 'muted', 'board')),
-    uiHeading('On the menu', { icon: 'flame', right: now.served }), uiCard({ kind: 'paper', layout: { gap: 2 }, children: now.dishes.map(dish) }),
-    uiHeading('Tables', { icon: 'list', right: now.mood }), ...now.seats.map(seat),
+    ...heading('On the menu', 'flame', now.served, inner(), 'board'), uiCard({ kind: 'paper', layout: { gap: 2 }, children: now.dishes.map(dish) }),
+    ...heading('Tables', 'list', now.mood, inner(), 'board'), ...now.seats.map(seat),
     ...(now.voices.length > 0 ? [uiHeading('What they say', { icon: 'info' }), uiCard({ kind: 'paper', children: now.voices.map(voice => uiFlex({ direction: 'column', gap: 0, alignSelf: 'stretch', shrink: 0 }, [uiText(voice.name, { role: 'header' }), quiet(voice.line)])) })] : [])];
   const cart = (now: UiWorkCart): UiElement[] => [uiCard({ kind: 'paper', layout: { gap: 6 }, children: [uiText(now.text, { wrap: true, layout: { alignSelf: 'stretch' } }), uiFlex({ direction: 'row', gap: 6, wrap: true, alignSelf: 'stretch', shrink: 0 }, now.actions.map(action => press(`cart.${action.id}`, action, { width: uiFixed(Math.max(SIDE, measurePixelText(action.label, 1, 'bold') + 16)) })))] })];
-  const place = (entry: UiWorkPlace): UiElement => { const width = Math.floor((inner() - 12 - 6) / 2), long = (action: UiWorkAction) => measurePixelText(action.label, 1, 'bold') + 14 > width;
-    return uiCard({ kind: 'paper', layout: { gap: 4 }, children: [uiHeading(entry.name, { icon: entry.here ? 'check' : 'lock', right: entry.here ? 'You are here' : 'Go there first' }),
-      uiFlex({ direction: 'row', gap: 6, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.actions.map(action => press(`place.${entry.id}.${action.id}`, { ...action, disabled: action.disabled === true || !entry.here }, { width: uiFixed(long(action) ? width * 2 + 6 : width) })))] }); };
+  const place = (entry: UiWorkPlace): UiElement => { const width = Math.floor((inner() - 12 - 6) / 2), wide = width * 2 + 6;
+    return uiCard({ kind: 'paper', layout: { gap: 4 }, children: [...heading(entry.name, entry.here ? 'check' : 'lock', entry.here ? 'You are here' : 'Go there first', inner() - 12, 'paper'),
+      uiFlex({ direction: 'row', gap: 6, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.actions.map(action => press(`place.${entry.id}.${action.id}`, { ...action, disabled: action.disabled === true || !entry.here }, { width: uiFixed(fits(action.label, width) ? width : wide) }, wide)))] }); };
   const places = (): UiElement[] => [...[...model.places].sort((a, b) => Number(b.here) - Number(a.here)).map(place), ...(model.stores.length + (model.news?.length ?? 0) > 0 ? [uiHeading('In store', { icon: 'box' }), uiCard({ kind: 'paper', layout: { gap: 2 }, children: [...model.stores.map(({ name, value }) => uiFact({ name, value })), ...(model.news ?? []).map(line => quiet(line))] })] : [])];
 
   const strips = uiTabStrip(), page = uiScrollArea({ id: 'work.page', label: 'Work', width: 'grow', grow: 1, gap: 4, padding: { right: 8 } });
@@ -134,23 +141,28 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
   const window = uiWindow({ id: 'work-board', title: model.title, frame: 'notice', onClose: options.onClose, layout: { direction: 'column' }, children: [body] });
 
   const find = (from: UiElement, id: string): UiElement | undefined => { for (const child of from.children) { if (child.id === id && !child.disabled) return child; const found = find(child, id); if (found) return found; } return undefined; };
-  const show = (): void => {
+  const fill = (): void => {
     const all = tabs(); if (!all.includes(tab)) { tab = 'jobs'; page.scroll.y = 0; }
-    const now = JSON.stringify([model, tab, room]); if (now === shown) return; shown = now;
+    const now = JSON.stringify([model, tab, room, pixelTextKey()]); if (now === shown) return; shown = now;
     const focused = options.focused?.();
     window.setWindowTitle(model.title); answer.label = model.said?.text ?? '';
     for (const child of [...strips.children, ...page.children, ...again.children]) if (child !== answer) child.dispose();
-    strips.replaceChildren(all.map(name => { const label = name === 'jobs' ? `${NAMES.jobs} ${model.jobs.filter(entry => entry.status !== 'taken' && !entry.aside).length}` : NAMES[name];
+    const named = (names: typeof NAMES) => all.map(name => [name, name === 'jobs' ? `${NAMES.jobs} ${model.jobs.filter(entry => entry.status !== 'taken' && !entry.aside).length}` : names[name]] as const);
+    const whole = named(NAMES).reduce((sum, [, label]) => sum + uiTabWidth({ label }) + 2, 0) <= inner();
+    strips.replaceChildren(named(whole ? NAMES : SHORT).map(([name, label]) => {
       return uiButton({ id: `work.tab.${name}`, label, layout: { width: uiFixed(uiTabWidth({ label })), height: uiFixed(UI_TAB_HEIGHT), shrink: 0 }, face: uiTabFace(() => tab === name), onPress: () => openTab(name) }); }));
     page.replaceChildren(tab === 'supper' && model.supper ? supper(model.supper) : tab === 'cart' && model.cart ? cart(model.cart) : tab === 'places' ? places() : jobs());
-    again.replaceChildren([answer, press('again', { id: 'check', label: 'Look again', tone: 'neutral' }, { width: uiFixed(SIDE) })]);
+    // On a phone the answer stands above the button and wraps.
+    const low = narrow(), words = model.busy ? 'Asking...' : model.said?.text ?? ''; again.setStyle(low ? { direction: 'column', align: 'end' } : { direction: 'row', align: 'center' });
+    again.replaceChildren([...(low ? words ? [quiet(words, model.busy ? 'muted' : model.said?.good === false ? 'bad' : 'good', 'board')] : [] : [answer]), press('again', { id: 'check', label: 'Look again', tone: 'neutral' }, { width: uiFixed(SIDE) })]);
     if (focused?.startsWith('work.')) (find(window, focused) ?? window).requestFocus();
   };
+  const show = (): void => withPixelTextZoom(room.zoom, fill);
   const openTab = (next: UiWorkTab): void => { if (next === tab || !tabs().includes(next)) return; tab = next; page.scroll.y = 0; show(); };
   const arrange = (): void => { body.setStyle({ width: uiFixed(inner() + 8), height: uiFixed(Math.max(96, Math.min(room.touch && room.height > 400 ? 420 : 252, room.height - FRAME_HEIGHT))) }); show(); };
   window.focusable = true; arrange();
   return Object.defineProperty(Object.assign(window, {
     updateBoard(next: UiWorkBoardModel) { model = next; show(); }, openTab,
-    arrangeBoard(width: number, height: number, touch: boolean) { if (width === room.width && height === room.height && touch === room.touch) return; room = { width, height, touch }; arrange(); },
+    arrangeBoard(width: number, height: number, touch: boolean, zoom = 1) { if (width === room.width && height === room.height && touch === room.touch && zoom === room.zoom) { show(); return; } room = { width, height, touch, zoom }; arrange(); },
   }), 'boardTab', { get: () => tab }) as typeof window & UiWorkBoardElement;
 }

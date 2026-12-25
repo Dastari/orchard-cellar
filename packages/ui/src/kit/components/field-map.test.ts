@@ -13,6 +13,14 @@ describe('the names on the big map', () => {
     const name = [{ text: 'West', x: 20, y: 20, kind: 'region' as const }], line = (player: { x: number; y: number }) => uiFieldMapLabels(name, 4, player, WIDTH)[0]!.y;
     expect(line(FAR)).toBe(80); expect(line({ x: 20, y: 20 })).toBe(95); expect(line({ x: 21, y: 21 })).toBe(69); expect(line({ x: 21, y: 19 })).toBe(91); expect(line({ x: 60, y: 20 })).toBe(80);
   });
+  it('move in at the edge, so that none is cut, and leave the winds free', () => {
+    const frame = { x: 0, y: 0, width: 200, height: 100 }, at = (x: number, y: number, rose?: typeof frame) => uiFieldMapLabels([{ text: 'The forest', x, y, kind: 'region' }], 1, FAR, WIDTH, frame, rose);
+    for (const [x, y] of [[5, 50], [198, 50], [240, 50], [100, 2], [100, 99]] as const) {
+      const [label] = at(x, y); expect(label, `${x},${y}`).toBeDefined(); expect(label!.x - 48).toBeGreaterThanOrEqual(0); expect(label!.x + 48).toBeLessThanOrEqual(200); expect(label!.y - 8).toBeGreaterThanOrEqual(0); expect(label!.y + 8).toBeLessThanOrEqual(100);
+    }
+    expect(at(260, 50)).toEqual([]); expect(at(100, 50)[0]).toMatchObject({ x: 100, y: 50 }); expect(at(190, 10, { x: 158, y: 0, width: 42, height: 48 })).toEqual([]);
+    const [near] = uiFieldMapLabels([{ text: 'West', x: 50, y: 5, kind: 'region' }], 1, { x: 50, y: 12 }, WIDTH, frame); expect(near!.y).toBe(27);
+  });
 });
 
 describe('looking about on the big map', () => {
