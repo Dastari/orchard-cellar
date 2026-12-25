@@ -335,7 +335,7 @@ import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
 import { nextLightMove, type BlowMove } from '@orchard/sim/blows';
 import { blowAction, shieldGuard, weaponBlows, weaponDraw, weaponKindOf, type SeenMove } from '@orchard/sim/weapon-kinds';
-import { BlowInput, type BlowBook } from './blow-input.js';
+import { BlowInput, type BlowBook, WEAPON_ART_KEY } from './blow-input.js';
 import { ownHitStop } from './blow-trails.js';
 import { QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
@@ -2295,12 +2295,15 @@ function pressSpecial(): void {
   const registry = latestSnapshot.content.registry, kind = weaponKindOf(registry, selectedItem(latestSnapshot)); if (kind?.blows === undefined && kind?.draw === undefined) return;
   if (!weaponArts()) { setToast('Learn Weapon Arts in the combat skills first', 'info', 150); return; }
   if (kind.blows !== undefined) { pressBlow('special'); return; }
-  if (bowChargeStartedAtMs === null) { setToast(`Draw first, then press R for ${kind.draw!.special.name}`, 'info', 150); return; }
+  if (bowChargeStartedAtMs === null) { setToast(touchControls.available ? `Draw first, then tap F for ${kind.draw!.special.name}` : `Draw first, then press Y for ${kind.draw!.special.name}`, 'info', 150); return; }
   specialShot = !specialShot; setToast(specialShot ? `${kind.draw!.special.name}: draw it fully` : 'A plain shot', 'info', 90);
 }
 /** How far the thing in the hand shoots, in pixels. */
 function shotRangePixels(): number { return weaponDraw(latestSnapshot.content.registry, selectedItem(latestSnapshot))?.rangePixels ?? BOW_MAX_TARGET_RANGE_PIXELS; }
+let attackTouched = false;
 function updateBlow(): void {
+  // The thumb left the button: what was wound up falls.
+  if (attackTouched && !touchControls.attackHeld) { attackTouched = false; blowInput.release(performance.now()); }
   if (blowInput.busy && (!defenseInputAvailable() || selectedItem(latestSnapshot) !== blowKind)) blowInput.drop();
   blowInput.step(performance.now());
 }
@@ -8947,7 +8950,7 @@ window.addEventListener('keydown', (event) => {
     showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');
     event.preventDefault();return;
   }
-  if (event.code === 'KeyR' && !event.repeat && !event.ctrlKey && !event.metaKey && defenseInputAvailable()) { pressSpecial(); event.preventDefault(); return; }
+  if (event.code === WEAPON_ART_KEY && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && defenseInputAvailable()) { pressSpecial(); event.preventDefault(); return; }
   if (event.code === 'KeyX') { keys.add(event.code); event.preventDefault();return; }
   if (event.code === LOW_WALK_KEY && !event.ctrlKey && !event.metaKey && !event.altKey) {
     if (!event.repeat) lowWalk.press(performance.now());
@@ -9029,6 +9032,9 @@ window.addEventListener('blur', () => {
 function dispatchTouchControlAction(action: TouchControlAction): void {
   if (action === 'movement' || action === 'block') return;
   if (action === 'dodge' && shipHelm.state !== null) { useAnchor(); return; }
+  // Both thumbs at once, or the attack button while the bow is drawn: the art of the weapon.
+  if (action === 'dodge' && touchControls.attackHeld && blowInput.busy && weaponArts()) { blowInput.drop(); pressSpecial(); return; }
+  if (action === 'secondary' && bowChargeStartedAtMs !== null) { pressSpecial(); return; }
   if (action === 'dodge') { if(!defenseInputAvailable())return; const aim=defenseAim();showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');return; }
   // Control touches are intercepted before world-pointer handling, preserving
   // the last deliberately selected tile without replacing it with this button.
@@ -9039,8 +9045,7 @@ function dispatchTouchControlAction(action: TouchControlAction): void {
     code,
     key: action === 'interact' ? 'e' : action === 'secondary' ? 'f' : ' ',
   }));
-  // A touch is a tap: the light blow.
-  if (action === 'secondary') blowInput.release(performance.now());
+  if (action === 'secondary') attackTouched = true;
 }
 
 function touchControlsBlocked(): boolean {

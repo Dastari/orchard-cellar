@@ -21,6 +21,8 @@ export interface BlowPort {
   fire(shown: SeenMove, again: number): void;
   cancel(): void;
 }
+/** The key for the art of a weapon. R dodges. */
+export const WEAPON_ART_KEY = 'KeyY';
 /** Held this much longer than the light blow needs, it becomes the heavy one. */
 const GROW_AFTER_MS = 90;
 /** A press this shortly before the arm is free again still counts. */

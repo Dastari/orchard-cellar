@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { WeaponBlow } from '@orchard/sim/blows';
 import type { SeenMove } from '@orchard/sim/weapon-kinds';
-import { BlowInput, type BlowBook } from './blow-input.js';
+import { TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
+import { readFileSync } from 'node:fs';
+import { BlowInput, WEAPON_ART_KEY, type BlowBook } from './blow-input.js';
+import { LOW_WALK_KEY } from './low-walk.js';
 
 const blow = (windup: number, more: Partial<WeaponBlow> = {}): WeaponBlow => ({ pose: 'slash', shape: { form: 'arc', reach: 384, degrees: 100 }, windup, strike: 2, recovery: 4, damage: 100, cost: 100, ...more });
 const blows: Readonly<Record<SeenMove, WeaponBlow | null>> = { light: blow(3), second: blow(2), heavy: blow(10), special: blow(4, { strikes: 3 }), push: blow(2) };
@@ -34,5 +37,9 @@ describe('the hand at a weapon', () => {
   it('tells the world when a wind-up comes to nothing, and begins nothing that is refused', () => {
     const first = hand(); first.input.press('light', first.book, 0); first.input.drop(); expect(first.told).toEqual(['begin light light', 'cancel']);
     const second = hand('light', false); second.input.press('light', second.book, 0); second.run(0, 400); expect(second.told).toEqual(['begin light light']);
+  });
+  it('has a key of its own for the art of a weapon, which nothing before it takes', () => {
+    expect([...Object.values(TOUCH_ACTION_KEY_CODES), LOW_WALK_KEY]).not.toContain(WEAPON_ART_KEY);
+    expect(readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8')).not.toContain(`'${WEAPON_ART_KEY}'`);
   });
 });
