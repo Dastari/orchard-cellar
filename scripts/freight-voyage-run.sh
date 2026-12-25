@@ -118,4 +118,10 @@ check=${WORLD_CHECK:-freight-voyage}
 jq -c 'del(.resourcePlacements)' "$map" >map.json
 cp "$root"/scripts/{freight-voyage,sailing-trial}-*.ts scripts/
 git -C "$root" archive "$ref" packages/client/src/{ship-helm.ts,net/helm-prediction.ts,net/netcode.ts} | tar -x
-timeout 1800 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}"
+timeout 1800 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}" || {
+  code=$?
+  echo "The check failed ($code). The last lines of the world and of its host:" >&2
+  "$cli" logs --server "$host" "$database" 2>&1 | tail -n 40 | cut -c1-400 >&2 || true
+  tail -12 host.log | cut -c1-400 >&2
+  exit "$code"
+}
