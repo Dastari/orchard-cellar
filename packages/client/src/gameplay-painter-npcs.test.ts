@@ -67,12 +67,14 @@ function renderNpc(
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
     readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number; readonly hitAt?: number;
     readonly boatShake?: number; readonly visible?: { left: number; top: number; right: number; bottom: number }; readonly effectPhase?: number; readonly reducedMotion?: boolean;
+    readonly quest?: 'offer' | 'complete';
   } = {},
 ) {
   const drawImage = vi.fn();
   const queued: WorldDepthItem[] = [];
   const targetableEntities: unknown[] = [];
   const nameplates: unknown[] = [];
+  const questMarkerAnchors: unknown[] = [];
   const npc = options.npc ?? worldNpc();
   enqueueGameplayNpcs({
     debugEntitiesHidden: false,
@@ -95,8 +97,8 @@ function renderNpc(
     NPC_HIT_HOP_MS: 100,
     reducedMotionPreference: { matches: options.reducedMotion ?? true },
     visible: options.visible ?? { left: 0, top: 0, right: 320, bottom: 320 },
-    questMarkerForNpc: () => null,
-    questMarkerAnchors: [],
+    questMarkerForNpc: () => options.quest ?? null,
+    questMarkerAnchors,
     projectedWorldY: (_x: number, y: number) => y,
     targetableEntities,
     projectTargetable: (target: unknown) => target,
@@ -120,7 +122,7 @@ function renderNpc(
       blocked: new Uint8Array(1), horseJumpableTerrain: new Uint8Array(1), elevations: new Int16Array(1),
       dirtCliffRoles: new Uint8Array(1), dirtTerraces: new Uint8Array(1) },
   } as unknown as Parameters<typeof enqueueGameplayNpcs>[0]);
-  return { queued, targetableEntities, nameplates, drawImage };
+  return { queued, targetableEntities, nameplates, questMarkerAnchors, drawImage };
 }
 
 describe('authored NPC painter authority', () => {
@@ -128,6 +130,10 @@ describe('authored NPC painter authority', () => {
     for (const mock of Object.values(engine)) mock.mockClear();
   });
 
+  it('shows no quest sign over somebody asleep, and shows it again when they are up', () => {
+    const registry = bootstrapContentRegistry(), signs = (wanderDirection: string) => renderNpc(registry, {}, { npc: { ...worldNpc(), wanderDirection }, quest: 'offer' }).questMarkerAnchors;
+    expect(signs('idle')).toEqual([expect.objectContaining({ kind: 'offer' })]); expect(signs('sleep')).toEqual([]);
+  });
   it('draws a fallen enemy from the tick of its last blow, without a name or a target', () => {
     const npc = { ...worldNpc(), kind: 'slime_small_red', displayName: 'Ember Slime', wanderDirection: 'defeated', moving: false, authorityTick: 90n };
     const alive = renderNpc(bootstrapContentRegistry(), { rogueEnemies: {} }, { npc: { ...npc, health: 5 }, rogue: true });
