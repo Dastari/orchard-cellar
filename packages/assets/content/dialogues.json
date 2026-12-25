@@ -1,5 +1,206 @@
 [
   {
+    "id": "dialogue:bakery_baker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_baker}",
+        "body": "Good day. If you count sacks, please count them aloud, or I must begin again.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_baker}",
+        "body": "My father bakes by feeling. I write down what the feeling cost. Between us it comes out even, most weeks.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:bakery_old_baker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_old_baker}",
+        "body": "Close the door, the dough feels the wind. Bread wants three things: heat, salt and to be left alone.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "May I bake here?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_old_baker}",
+        "body": "You may use the oven, it is hot anyway. Flour and salt make dough, dough and a piece of wood make bread. Wipe the table when you are done.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:bakery_old_cook",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_old_cook}",
+        "body": "Mind the pigeons. They were here first, and they say so.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_old_cook}",
+        "body": "I cooked for a great many people for a great many years. Now I cook for six, and I still make too much. Sit down with us if you are hungry.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:bakery_seller",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:bakery_seller",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_seller}",
+        "body": "Fresh from the oven! And if you hear anything on the way home, you know where I stand.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "Show me your stock.",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_seller}",
+        "body": "The brick oven behind me is for everybody. Bring your own dough and you may bake a whole basket. Yesterday's bread hangs on the rack outside, for whoever needs it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:bakery_seller}",
+        "body": "Long, round or rye? They all cost the same.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back to our conversation.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:delve_quartermaster",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -646,6 +847,50 @@
             "id": "back",
             "label": "Back.",
             "nextNodeId": "greeting"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:school_teacher",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:school_teacher}",
+        "body": "Come in, come in. Take a stool. They are low, but nobody has ever fallen far.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:school_teacher}",
+        "body": "The slate shows the sums and the tides, the map shows where you have not been yet. If you must ring the bell, ring it properly.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
           }
         ]
       }

@@ -656,6 +656,51 @@
     }
   },
   {
+    "id": "item:bakery_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Bakery",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_bakery_bread_wall",
+              "recipe:furniture_bakery_counter",
+              "recipe:furniture_bakery_flour_chute",
+              "recipe:furniture_bakery_great_oven",
+              "recipe:furniture_bakery_leaven",
+              "recipe:furniture_bakery_paper_gulls",
+              "recipe:furniture_bakery_tray_rack",
+              "recipe:furniture_bakery_trough",
+              "recipe:furniture_bakery_window",
+              "recipe:furniture_bakery_work_table"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:bandana",
     "kind": "item",
     "schemaVersion": 1,
@@ -1661,6 +1706,70 @@
       "buy": null,
       "sell": 90
     }
+  },
+  {
+    "id": "item:bread",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bread",
+    "icon": {
+      "asset": "icon_food_bread"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked"
+    ],
+    "economy": {
+      "buy": 36,
+      "sell": 15
+    },
+    "food": {
+      "restoreCenti": 1800
+    },
+    "onUse": [
+      {
+        "id": "reject_when_full",
+        "verb": "secondary",
+        "prompt": "EAT BREAD",
+        "conditions": [
+          {
+            "vitals": {
+              "hunger": {
+                "atLeast": 10000
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "fail": "hunger_full"
+          }
+        ],
+        "priority": 10
+      },
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT BREAD",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 1800
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "bread"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:bread_oven",
@@ -5951,6 +6060,47 @@
     }
   },
   {
+    "id": "item:family_beds_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Beds for a Family",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_home_berry_bed",
+              "recipe:furniture_home_double_left_bed",
+              "recipe:furniture_home_double_right_bed",
+              "recipe:furniture_home_gull_bed",
+              "recipe:furniture_home_star_double_left_bed",
+              "recipe:furniture_home_star_double_right_bed"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:farm_cart_frame",
     "kind": "item",
     "schemaVersion": 1,
@@ -7821,6 +7971,206 @@
     }
   },
   {
+    "id": "item:furniture_bakery_bread_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall of Bread",
+    "icon": {
+      "asset": "prop_bakery_bread_wall"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 39
+    }
+  },
+  {
+    "id": "item:furniture_bakery_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bakery Counter",
+    "icon": {
+      "asset": "prop_bakery_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 57
+    }
+  },
+  {
+    "id": "item:furniture_bakery_flour_chute",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flour Chute",
+    "icon": {
+      "asset": "prop_bakery_flour_chute"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 58
+    }
+  },
+  {
+    "id": "item:furniture_bakery_great_oven",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Bread Oven",
+    "icon": {
+      "asset": "prop_bakery_great_oven"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 132
+    }
+  },
+  {
+    "id": "item:furniture_bakery_leaven",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Leaven",
+    "icon": {
+      "asset": "prop_bakery_leaven"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_bakery_paper_gulls",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Paper Gulls",
+    "icon": {
+      "asset": "prop_bakery_paper_gulls"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_bakery_tray_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rack of Trays",
+    "icon": {
+      "asset": "prop_bakery_tray_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    }
+  },
+  {
+    "id": "item:furniture_bakery_trough",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dough Trough",
+    "icon": {
+      "asset": "prop_bakery_trough"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_bakery_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bakery Window",
+    "icon": {
+      "asset": "prop_bakery_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    }
+  },
+  {
+    "id": "item:furniture_bakery_work_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Baker's Table",
+    "icon": {
+      "asset": "prop_bakery_work_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
     "id": "item:furniture_camp_barrel",
     "kind": "item",
     "schemaVersion": 1,
@@ -8267,6 +8617,126 @@
     "displayName": "Farmhouse Window",
     "icon": {
       "asset": "prop_home_farm_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_home_berry_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed with a Berry Blanket",
+    "icon": {
+      "asset": "prop_home_berry_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_home_double_left_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Harvest Quilt, Left Side",
+    "icon": {
+      "asset": "prop_home_double_left_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_home_double_right_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Harvest Quilt, Right Side",
+    "icon": {
+      "asset": "prop_home_double_right_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_home_gull_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed with a Gull Blanket",
+    "icon": {
+      "asset": "prop_home_gull_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_home_star_double_left_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Star Quilt, Left Side",
+    "icon": {
+      "asset": "prop_home_star_double_left_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_home_star_double_right_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Star Quilt, Right Side",
+    "icon": {
+      "asset": "prop_home_star_double_right_bed"
     },
     "maxStack": 16,
     "tags": [
@@ -13715,6 +14185,306 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:furniture_school_bell_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rope of a Bell",
+    "icon": {
+      "asset": "prop_school_bell_rope"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_school_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Boots along the Wall",
+    "icon": {
+      "asset": "prop_school_boots"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 42
+    }
+  },
+  {
+    "id": "item:furniture_school_bridge_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bridge Builder's Bench",
+    "icon": {
+      "asset": "prop_school_bridge_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_school_counting_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Counting Frame",
+    "icon": {
+      "asset": "prop_school_counting_frame"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_school_finds_cabinet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cabinet of Finds",
+    "icon": {
+      "asset": "prop_school_finds_cabinet"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_school_height_marks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Post with Height Marks",
+    "icon": {
+      "asset": "prop_school_height_marks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_school_land_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Painted Map",
+    "icon": {
+      "asset": "prop_school_land_map"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    }
+  },
+  {
+    "id": "item:furniture_school_low_bookshelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Shelves with Primers",
+    "icon": {
+      "asset": "prop_school_low_bookshelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_school_master_writing_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Schoolmaster's Table",
+    "icon": {
+      "asset": "prop_school_master_writing_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_school_mitten_stove",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Schoolroom Stove",
+    "icon": {
+      "asset": "prop_school_mitten_stove"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    }
+  },
+  {
+    "id": "item:furniture_school_pegs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Pegs with Satchels",
+    "icon": {
+      "asset": "prop_school_pegs"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 34
+    }
+  },
+  {
+    "id": "item:furniture_school_pupil_writing_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "School Desk",
+    "icon": {
+      "asset": "prop_school_pupil_writing_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:furniture_school_pupil_writing_table_two",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "School Desk with a Primer",
+    "icon": {
+      "asset": "prop_school_pupil_writing_table_two"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_school_slate_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Slate Wall",
+    "icon": {
+      "asset": "prop_school_slate_wall"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_school_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Child's Stool",
+    "icon": {
+      "asset": "prop_school_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
   },
   {
     "id": "item:furniture_shore_bed",
@@ -32967,6 +33737,56 @@
       "slot": "head",
       "itemLevel": 23
     }
+  },
+  {
+    "id": "item:school_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Schoolroom",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_school_bell_rope",
+              "recipe:furniture_school_boots",
+              "recipe:furniture_school_bridge_table",
+              "recipe:furniture_school_counting_frame",
+              "recipe:furniture_school_finds_cabinet",
+              "recipe:furniture_school_height_marks",
+              "recipe:furniture_school_land_map",
+              "recipe:furniture_school_low_bookshelf",
+              "recipe:furniture_school_master_writing_table",
+              "recipe:furniture_school_mitten_stove",
+              "recipe:furniture_school_pegs",
+              "recipe:furniture_school_pupil_writing_table",
+              "recipe:furniture_school_pupil_writing_table_two",
+              "recipe:furniture_school_slate_wall",
+              "recipe:furniture_school_stool"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:scythe",

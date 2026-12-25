@@ -1,5 +1,248 @@
 [
   {
+    "id": "npc:bakery_baker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966862",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Hanniball",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 15,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_baker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_baker",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 20,
+        "cupboard": {
+          "tileX": 29,
+          "tileY": 20
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_old_baker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966861",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Leonarde",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 23,
+      "tileY": 16
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_old_baker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_old_baker",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 15
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 8,
+        "tileY": 20,
+        "cupboard": {
+          "tileX": 5,
+          "tileY": 20
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_chefs_hat"
+        },
+        "body": {
+          "piece": "body_chef_jacket"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_old_cook",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966860",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Ury",
+    "home": {
+      "spaceId": 0,
+      "tileX": 151,
+      "tileY": 388
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_old_cook",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_old_cook",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 7,
+        "tileY": 20
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "light",
+        "eyes": "grey",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_seller",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966863",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Joice",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 15,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_seller",
+    "shop": "shop:bakery_seller",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_seller",
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 32,
+        "tileY": 20
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "green",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf"
+        },
+        "body": {
+          "piece": "body_linen_tunic"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:boat",
     "kind": "npc",
     "schemaVersion": 1,
@@ -385,6 +628,71 @@
     "questGiver": [],
     "health": 8,
     "runtimeKind": "orchard_sloop"
+  },
+  {
+    "id": "npc:school_teacher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966864",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Milson",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 17,
+      "tileY": 12
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:school_teacher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "school_teacher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 16
+      },
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 7,
+        "tileY": 13,
+        "cupboard": {
+          "tileX": 5,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "flicked_bob",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_long_robe"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
   },
   {
     "id": "npc:trading_ketch",

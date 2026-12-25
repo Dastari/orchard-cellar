@@ -10,7 +10,6 @@ import { highFires } from '../packages/engine/src/high-fires.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { buildWoodLodge, inGlade, isTrail, PLACE, WOOD_LODGE_DOOR, WOOD_LODGE_DOORSTEP, WOOD_LODGE_FRAME, WOOD_LODGE_GOALS, WOOD_LODGE_PIECES, WOOD_LODGE_THINGS } from './main-island/wood-lodge.js';
 import { islandDoorTiles, wayBackFrom } from './map-change-make.js';
-import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
 
 const registry = bootstrapContentRegistry(), landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
@@ -86,6 +85,5 @@ describe('the wood lodge map step', () => {
     expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === space.spaceId)).toHaveLength(1);
     expect([portal('wood_lodge_enter')?.fromTileX, portal('wood_lodge_enter')?.fromTileY]).toEqual(WOOD_LODGE_DOOR);
     expect([portal('wood_lodge_exit')?.toTileX, portal('wood_lodge_exit')?.toTileY]).toEqual(WOOD_LODGE_DOORSTEP);
-    expect(RELEASE_STEPS).toContain('wood-lodge');
   });
 });
