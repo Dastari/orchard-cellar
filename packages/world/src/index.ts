@@ -12147,6 +12147,10 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   requireStudioScope(ctx, tool);
   const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
   const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
+  // The page from before a reload: closed, though its lease still runs. A window that only slept past its lease has
+  // no notice either, but keeps its protocol row, which nothing but closing deletes.
+  const closed = leases.filter(({ connectionId }) => ctx.db.connection_notice.connectionId.find(connectionId) === null
+    && ctx.db.inventory_protocol.connectionId.find(connectionId) === null);
   if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
   // Back to the desk in the middle of a trial: first home, then out of the world.
   endTrial(ctx, magicServices, ctx.sender);
@@ -12155,7 +12159,7 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   requireCombatActionReady(ctx, ctx.sender, tick);
   const refusal = developerRefusal({
     tool, enabled: editorEnabled(ctx), member, scopes: scopesFor(ctx),
-    soleConnection: leases.length === 1 && leases[0]!.connectionId.isEqual(id),
+    soleConnection: leases.length === closed.length + 1 && leases.some(lease => lease.connectionId.isEqual(id)),
     space: position?.spaceId, peaceful: !!position && !!policy && !outdoorHostileSegment(policy, position, position),
     inDelve: !!rogueRunForIdentity(ctx, ctx.sender), mounted: !!mountedNpcFor(ctx, ctx.sender),
     busy: !!(tradeForPlayer(ctx, ctx.sender) || ctx.db.player_jump_state.identity.find(ctx.sender)
@@ -12167,6 +12171,8 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   if (protocol) ctx.db.inventory_protocol.insert(protocol);
   flushPlayerStatisticTime(ctx, ctx.sender, tick, true);
   ctx.db.connection_presence_v2.connectionId.delete(id);
+  // A closed page may not stand in the way of coming back from the desk either.
+  for (const lease of closed) ctx.db.connection_presence_v2.connectionId.delete(lease.connectionId);
   takeCharacterOutOfWorld(ctx, ctx.sender, tick, false);
   // A camp connection can still edit. Its heartbeat cannot put a body back in the world.
   ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ctx.sender.toHexString(), issuedAt: ctx.timestamp });

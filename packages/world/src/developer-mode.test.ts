@@ -149,3 +149,49 @@ describe('world switch and protected operations', () => {
     expect(() => check(ctx)).not.toThrow();
   });
 });
+
+describe('opening the desk after a reload', () => {
+  const id = (key: string) => ({ key, isEqual: (other: { key: string }) => other.key === key });
+  type Row = { connectionId: ReturnType<typeof id>; kind?: string };
+  function table(...rows: Row[]) {
+    const byId = new Map(rows.map(row => [row.connectionId.key, row]));
+    return { byId, by_identity: { filter: () => [...byId.values()] }, insert: (row: Row) => byId.set(row.connectionId.key, row),
+      connectionId: { find: (key: { key: string }) => byId.get(key.key) ?? null, delete: (key: { key: string }) => byId.delete(key.key),
+        update: (row: Row) => byId.set(row.connectionId.key, row) } };
+  }
+  /** This page, and beside it one more lease with or without its notice and protocol row. */
+  function open(other: { notice: boolean; protocol: boolean }) {
+    const own = id('own'), beside = id('beside');
+    const presence = table({ connectionId: own }, { connectionId: beside });
+    const notices = table({ connectionId: own, kind: 'motd' }, ...(other.notice ? [{ connectionId: beside, kind: 'motd' }] : []));
+    const protocols = table({ connectionId: own }, ...(other.protocol ? [{ connectionId: beside }] : []));
+    const none = { identity: { find: () => null } };
+    const ctx = { connectionId: own, sender: { toHexString: () => 'a' }, senderAuth: {}, db: {
+      membership: { identity: { find: () => member } }, connection_notice: notices, connection_presence_v2: presence,
+      inventory_protocol: protocols, player_position: { identity: { find: () => ({ spaceId: 0 }) } },
+      world_clock: { id: { find: () => ({ authorityTick: 1n }) } }, player_jump_state: none, inventory_cursor: none } };
+    const nothing = () => undefined;
+    const begin = handler('beginEditing', { developerRefusal, EDITOR_CAMP, CAMP_NOTICE: 'camp', magicServices: {},
+      accountOf: nothing, requireWorldOwner: nothing, requireStudioScope: nothing, endTrial: nothing,
+      liveIslandCombatPolicy: () => ({}), requireCombatActionReady: nothing, editorEnabled: () => true,
+      scopesFor: () => ['narrative'], outdoorHostileSegment: () => false, rogueRunForIdentity: nothing, mountedNpcFor: nothing,
+      tradeForPlayer: nothing, settleLeavingCharacter: () => protocols.connectionId.delete(own), flushPlayerStatisticTime: nothing,
+      takeCharacterOutOfWorld: nothing });
+    return { begin: () => begin(ctx, 'narrative'), presence, notices };
+  }
+
+  it('does not count the page from before the reload, and takes its lease away', () => {
+    const world = open({ notice: false, protocol: false });
+    expect(world.begin).not.toThrow();
+    // A lease left behind would refuse the way back into the world (mayReturnFromEditor).
+    expect(world.presence.byId.size).toBe(0);
+    expect(world.notices.byId.get('own')).toMatchObject({ kind: 'camp', body: EDITOR_CAMP + 'a' });
+  });
+
+  it.each([{ notice: true, protocol: true }, { notice: true, protocol: false }, { notice: false, protocol: true }])(
+    'still refuses a second open window: %o', other => {
+      const world = open(other);
+      expect(world.begin).toThrow('developer_mode_busy');
+      expect(world.presence.byId.size).toBe(2);
+    });
+});
