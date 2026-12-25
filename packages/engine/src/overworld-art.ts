@@ -9,7 +9,7 @@ import { litHousePicture } from './window-lights.js';
 import { artSlot, defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
-import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
+import { afloatAnimation, groupFrame, hitFrame, livelyAnimation, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName, VINE_ART, VINE_GRAPES } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -3257,7 +3257,9 @@ function resolveAuthoredWildlifeVisual(
   const flip = authoredWildlifeFlipsForDirection(presentation, facing);
   const hit = hitFrame(asset, wildlifeDirection(facing), hitAgeMs);
   if (hit !== null) return { asset, ...hit, flip };
-  const preferred = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+  const preferred = afloatAnimation(asset, authoredWildlifeAnimationName(presentation, facing, moving, activity), activity, moving, inWater);
+  const lively = livelyAnimation(asset, preferred, activity, moving, wildlifeDirection(facing), facing.startsWith('up'));
+  if (lively !== null) return { asset, animation: lively, frameIndex: groupFrame(asset, lively, animationFrame), flip };
   const animation = availableAnimation(asset, presentation.animationProfile === 'quadruped'
     ? quadrupedAnimation(asset, preferred, wildlifeDirection(facing)) : preferred);
   return {
