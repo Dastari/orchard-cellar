@@ -80,7 +80,9 @@ export const CASTLE_WALLS: readonly Joined[] = [
   // The wall over the sea: a way on top, with a stair at each end.
   { art: `${F}walk`, tiles: field([97, 336, 155, 337]).filter(([x, y]) => !(y === 337 && [99, 100, 154, 155].includes(x))) },
   { art: `${F}walk_open`, tiles: [[99, 337], [100, 337], [154, 337], [155, 337]] },
-  { art: `${F}wall`, tiles: [...row(338, 160, 184), ...column(91, 346, 362), ...column(186, 341, 361), ...row(364, 93, 114), ...row(362, 118, 122), [117, 363], [117, 362], ...column(123, 360, 362), ...row(359, 123, 134), ...column(158, 360, 361), ...row(363, 160, 184)] },
+  { art: `${F}wall`, tiles: [...row(338, 160, 184), ...row(364, 93, 114), ...row(362, 118, 122), [117, 363], [117, 362], ...column(123, 360, 362), ...row(359, 123, 134), ...column(158, 360, 361), ...row(363, 160, 184)] },
+  // The two long sides, as wide as the wall over the gate, from tower to tower.
+  { art: `${F}walk`, tiles: [...field([90, 346, 91, 362]), ...field([186, 341, 187, 361])] },
   // The front by the gate: a way on top that goes on over the gate, and comes down beside the small houses.
   { art: `${F}walk`, tiles: [...field([142, 358, 145, 359]), ...field([150, 358, 157, 359]), ...field([156, 353, 157, 357])] },
   { art: `${F}walk_open`, tiles: field([158, 353, 159, 354]) },
@@ -122,7 +124,7 @@ export const CASTLE_PARTS: readonly CastlePart[] = [
   ...[128.5, 130.2, 131.9, 133.6].map((x, i) => part('tall', x, 341, { light: i === 2 ? 'faint' : 'lit' })), ...[129.35, 131.05, 132.75].map(x => part('buttress', x, 341, { kind: '2 storeys' })),
   part('dormer', 130, 341, { kind: 'small', light: 'faint' }), part('dormer', 133, 341, { kind: 'small' }), part('chimney', 129, 339, { kind: '2 pots', raise: 10 }),
   // Keep.
-  part('steps', 138, 342, { kind: 'broad' }), part('door', 138, 342), part('wide', 138, 342, { storey: 2, raise: 12, light: 'lit' }),
+  part('steps', 138, 342, { kind: 'broad' }), part('door', 138, 342), part('lamp', 137, 342), part('lamp', 139, 342), part('lamp', 138, 342, { raise: 20 }), part('wide', 138, 342, { storey: 2, raise: 12, light: 'lit' }),
   ...windows([137, 139], 342, [4], i => i === 1 ? 'lit' : 'dark'), part('slit', 138, 342, { storey: 3, raise: 14 }), part('chimney', 136, 339, { kind: '2 pots', raise: -6 }),
   // Living rooms.
   ...windows([143, 144.4, 145.8, 147.2], 341, [1, 2], (i, storey) => (i + storey) % 3 === 0 ? 'lit' : (i + storey) % 3 === 1 ? 'faint' : 'dark'), ...windows([143, 144.4, 145.8, 147.2], 341, [3], i => i === 1 ? 'lit' : 'dark', 'short'),
@@ -130,7 +132,7 @@ export const CASTLE_PARTS: readonly CastlePart[] = [
   // Chapel.
   part('tall', 151, 342, { light: 'lit' }), part('slim', 149.9, 342, { raise: 10, light: 'lit' }), part('slim', 152.1, 342, { raise: 10, light: 'lit' }), part('attic', 151, 342, { raise: -30 }), part('ivy', 153, 342, { kind: '1 storey, leaning right' }),
   // Left wing.
-  part('steps', 105, 344, { kind: 'broad' }), part('door', 105, 344), part('sign', 105, 344), ...windows([99.2, 101, 102.6, 108, 109.6], 343, [1, 2], (i, storey) => storey === 1 ? 'lit' : i % 2 === 0 ? 'faint' : 'dark'),
+  part('steps', 105, 344, { kind: 'broad' }), part('door', 105, 344), part('sign', 105, 344), part('lamp', 104, 344), part('lamp', 106, 344), part('lamp', 105, 344, { raise: 20 }), ...windows([99.2, 101, 102.6, 108, 109.6], 343, [1, 2], (i, storey) => storey === 1 ? 'lit' : i % 2 === 0 ? 'faint' : 'dark'),
   part('dormer', 101, 343, { kind: 'small' }), part('dormer', 109, 343, { kind: 'small', light: 'faint' }), part('chimney', 100, 341, { kind: '3 pots' }), part('chimney', 110, 341, { kind: '2 pots' }),
   part('slit', 113, 343), part('slit', 113, 343, { storey: 2 }), part('window', 113, 343, { kind: 'whole', storey: 4, light: 'bright' }), part('ivy', 97, 343, { kind: '1 storey, leaning left' }),
   // Right wing: closed, but two people sleep under its roof.
@@ -163,7 +165,7 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   // Light at the two great doors, up on the terrace.
   lamp(134, 344), lamp(142, 344), lamp(102, 346), lamp(108, 346),
   // The great court.
-  lamp(125, 348), lamp(133, 346), lamp(143, 346), lamp(155, 348), lamp(145, 351), lamp(150, 351), at('prop_cf_hearth_well', 128, 348), at('prop_garden_bench', 131, 346), at('prop_garden_bench', 146, 346), at('prop_garden_urn', 135, 346), at('prop_garden_urn', 141, 346),
+  lamp(138, 350), lamp(125, 348), lamp(133, 346), lamp(143, 346), lamp(155, 348), lamp(145, 351), lamp(150, 351), at('prop_cf_hearth_well', 128, 348), at('prop_garden_bench', 131, 346), at('prop_garden_bench', 146, 346), at('prop_garden_urn', 129, 346), at('prop_garden_urn', 148, 346),
   // Training ground: a ring of low posts, open on four sides, targets, straw men, and what riders and climbers need.
   ...([[102, 353], [103, 353], [106, 353], [107, 353], [100, 354], [109, 354], [99, 355], [110, 355], [99, 357], [110, 357], [100, 358], [109, 358], [102, 359], [103, 359], [106, 359], [107, 359]] as const).map(([x, y]) => at(`${F}low_post`, x, y)),
   at('prop_castle_archery_target', 95, 350), at('prop_castle_archery_target', 97, 350), at('prop_castle_archery_target', 99, 350), at('prop_ashguard_straw_man_1', 110, 350), at('prop_ashguard_straw_man_2', 112, 350), at('prop_ashguard_straw_man_1', 114, 350),
