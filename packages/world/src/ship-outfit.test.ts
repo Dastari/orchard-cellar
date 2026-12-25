@@ -1,6 +1,7 @@
-import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, calendarAtTick, SIM_STEPS_PER_AUTHORITY_TICK, TILE_SIZE_FIXED } from '@orchard/sim';
 import { SHIP_DATA } from '@orchard/sim/sailing';
 import { SHIP_PARTS } from '@orchard/sim/ship-parts';
+import { groundOpen } from '@orchard/sim/sea-streams';
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
 import { holdTables, memoryTable } from './memory-table.fixture.js';
@@ -27,7 +28,8 @@ function trawl({ db, boat }: ReturnType<typeof launch>, ticks: number, from = op
 it('fits a part to the ship of whoever steers it, once', () => {
   const { db, boat } = launch('orchard_sloop');
   expect(fitPart(db, owner, boat, 'copper_sheathing')).toBe('copper_sheathing');
-  expect(shipOf(db, boat)!.throttle.at(-1)).toBeGreaterThan(shipOf(db, { ...boat, id: 7n })!.throttle.at(-1)!);
+  const fast = (id: bigint) => shipOf(db, { ...boat, id })!.topSpeed;
+  expect(fast(100n)).toBeGreaterThan(fast(7n));
   expect(() => fitPart(db, owner, boat, 'copper_sheathing')).toThrow('ship_part_fitted');
   expect(() => fitPart(db, visitor, boat, 'storm_sail')).toThrow('ship_of_somebody_else');
   expect(() => fitPart(db, owner, boat, 'rope')).toThrow('ship_part_unknown');
@@ -65,7 +67,8 @@ it('catches fish into the hold with the net out, about one in so many tiles, and
 it('catches more over a fishing ground than beside it', () => {
   const ground = [...registry.seas.values()].flatMap(({ grounds = [] }) => grounds).find(({ seasons }) => seasons.length === 4)!;
   const at = { x: ground.at[0] * TILE_SIZE_FIXED, y: ground.at[1] * TILE_SIZE_FIXED };
-  // Every hour of one day, so that some of them are its hours.
-  const day = (from: typeof at) => Array.from({ length: 24 }, (_, hour) => trawl(launch('fishing_smack'), 1_200, from, BigInt(hour * AUTHORITY_TICKS_PER_DAY / 24))).reduce((sum, one) => sum + one, 0);
-  expect(day(at)).toBeGreaterThan(day(open) * 1.3);
+  const hours = Array.from({ length: 24 }, (_, hour) => BigInt(hour * AUTHORITY_TICKS_PER_DAY / 24)), isOpen = (tick: bigint) => groundOpen(ground, calendarAtTick(Number(tick) * SIM_STEPS_PER_AUTHORITY_TICK));
+  const now = hours.find(isOpen)!, later = hours.find(tick => !isOpen(tick))!, catchOf = (from: typeof at, tick: bigint) => trawl(launch('fishing_smack'), 38_400, from, tick);
+  const beside = catchOf(open, now);
+  expect(catchOf(at, now)).toBeGreaterThan(beside * 1.8); expect(catchOf(at, later)).toBe(beside);
 });
