@@ -38,6 +38,10 @@ export const HUB_THINGS = {
   pile: same('willow_charcoal_mound', { touch: { does: 'light', looks: looks('willow_charcoal_mound') } }), cold_pile: same('willow_charcoal_mound'), river_lamp: same('north_sight_drowned_lamp'), saw_mill: thing('village_sawmill', 'scenery_village_sawmill'), great_log: thing('village_giant_log_whole', 'scenery_village_giant_log'),
   woodpile: same('village_woodpile'), board: same('village_notice_board'), bell: thing('village_bell', 'scenery_village_bell'), table: same('village_picnic_table'), bench: thing('village_bench_north', 'prop_village_bench_north'), handcart: same('village_handcart'), hay_cart: same('village_hay_cart'),
   small_table: same('isle_mug_table'), washing: same('isle_washing'), pedlar: same('isle_wagon'), hen_house: same('isle_hen_house'), crate: same('isle_crate'), signpost: same('isle_signpost'),
+  inn: thing('willow_inn', 'building_willow_inn'), tar_shed: thing('willow_net_shed', 'building_willow_net_shed'), low_house: thing('willow_fisher_house', 'building_willow_fisher_house'), barn: thing('barn', 'building_cf_barn'), ship_ashore: same('north_wreck'),
+  jetty: same('cinder_harbour_jetty_along', { open: true }), rowboat_red: same('village_rowboat_red'), rowboat_blue: same('village_rowboat_blue'), boat_upturned: same('village_boat_upturned'), ferry_boat: same('isle_ferry'), ferry_bell: same('isle_ferry_bell'),
+  crane: thing('willow_crane', 'prop_willow_crane'), net_rack: same('village_net_rack'), anchor: same('village_anchor'), quay_lamp: same('village_lamp_quay'), barrel: thing('barrel', 'prop_cf_barrel'), flower_box: same('village_flower_box'), flower_tub: same('village_flower_tub'),
+  mill_wheel: thing('village_waterwheel', 'scenery_village_waterwheel'), millstone: thing('village_millstone', 'scenery_village_millstone'),
 } as const satisfies Record<string, HubThing>;
 export type HubThingName = keyof typeof HUB_THINGS;
 /** Pieces of the high lands of which one chooses a picture by its number, or by the name of a group that moves. */
@@ -46,12 +50,12 @@ type Wild = readonly [x: number, y: number, asset: string, look: number | string
 interface Fence { readonly of: 'rails' | 'wall'; readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly gaps: readonly (readonly [number, number])[] }
 export interface HubPerson { readonly job: string; readonly facing: 'up' | 'down' | 'left' | 'right'; readonly at: readonly [number, number] }
 export interface HubLayout {
-  readonly title: string; readonly land: 'wood' | 'moor';
+  readonly title: string; readonly land: 'shore' | 'wood' | 'moor';
   readonly things: readonly (readonly [x: number, y: number, name: HubThingName])[];
   readonly wild: readonly Wild[];
   readonly fences?: readonly Fence[];
   readonly people: readonly HubPerson[];
-  readonly beasts?: readonly (readonly [x: number, y: number, kind: 'horse' | 'sheep' | 'pig'])[];
+  readonly beasts?: readonly (readonly [x: number, y: number, kind: 'horse' | 'sheep' | 'pig' | 'cow'])[];
   /** Middle lines of the ways that lead in, two tiles wide. */
   readonly ways: readonly (readonly (readonly [number, number])[])[];
   /** Ground that many feet have worn bare: middle and half width and depth of an oval. */
@@ -65,6 +69,26 @@ export interface HubLayout {
 }
 const who = (job: string, x: number, y: number, facing: HubPerson['facing'] = 'down'): HubPerson => ({ job, facing, at: [x, y] });
 export const HUB_LAYOUTS = {
+  /** An inn, a shed and a store along one quay, two piers, a crane, and horses for whoever goes inland. */
+  north_quay: { title: 'North Quay', land: 'shore',
+    things: [[-9, -3, 'inn'], [2, -3, 'low_house'], [9, -3, 'tar_shed'], [-2, -1, 'board'], [4, 3, 'crane'], [-10, 4, 'net_rack'], [-6, 4, 'quay_lamp'], [9, 4, 'quay_lamp'], [-13, 3, 'crate'], [-14, 2, 'barrel'], [7, 1, 'crate'], [8, 2, 'barrel'], [-6, 1, 'bench'], [14, 0, 'picket_line'], [14, 3, 'trough'], ...[6, 7, 8, 9, 10, 11].flatMap((y) => [[-3, y, 'jetty'], [-2, y, 'jetty'], [7, y, 'jetty'], [8, y, 'jetty']] as const), [-6, 9, 'rowboat_red'], [4, 10, 'rowboat_blue'], [11, 8, 'rowboat_blue']],
+    wild: [], people: [who('harbour master', 0, 0), who('innkeeper', -9, -1), who('stable keeper', 11, 1, 'right')], beasts: [[13, 1, 'horse'], [15, 1, 'horse']], water: [[-20, 6, 20, 14]], worn: [[0, 1, 6, 2.6], [12, 1, 4, 2]], ways: [[[0, 1], [5, -1], [5, -12]], [[-16, 0], [14, 1]]] },
+  /** Wagons round one long table, and a pen that has been empty for too long. */
+  drovers_camp: { title: "Drovers' Camp", land: 'shore',
+    things: [[-10, -4, 'wagon_red'], [-3, -7, 'wagon_yellow'], [5, -7, 'wagon_blue'], [-13, 1, 'wagon_blue'], [-11, 7, 'wagon_yellow'], [2, -3, 'board'], [-3, 5, 'table'], [0, 5, 'table'], [3, 5, 'table'], [-6, 2, 'kitchen'], [-9, 3, 'woodpile'], [9, -3, 'stores'], [12, 7, 'trough'], [6, 7, 'hay_cart'], [-6, -3, 'crate']],
+    wild: [], fences: [{ of: 'rails', from: [8, 0], to: [15, 5], gaps: [[8, 3]] }], people: [who('head drover', 0, 0), who('camp cook', -4, 3, 'left'), who('young drover', 6, 2, 'right')], beasts: [[12, 3, 'cow'], [5, 0, 'horse']], worn: [[-1, 2, 7, 3.6]], ways: [[[0, 11], [0, 7], [-6, 6], [0, 1]], [[0, 1], [6, 3], [6, -4], [16, -4]]] },
+  /** One house, one wheel in the brook, one stone, and a line of washing down the middle of a quarrel. */
+  upper_mill: { title: 'Upper Mill', land: 'shore',
+    things: [[-1, -2, 'low_house'], [5, -2, 'mill_wheel'], [-8, -3, 'barn'], [3, 2, 'millstone'], [-4, 0, 'board'], [-10, 2, 'washing'], [-5, 5, 'small_table'], [3, 5, 'bench'], [-12, 5, 'handcart'], [2, -1, 'barrel'], [-10, -1, 'stores'], [-6, 8, 'flower_tub'], [-13, -3, 'hen_house']],
+    wild: [], people: [who('elder miller', 0, 0), who('younger miller', -6, 2, 'left')], water: [[6, -14, 8, 14]], worn: [[-2, 1, 5, 2.2]], ways: [[[0, 11], [0, 1]], [[0, 1], [-6, 3], [-16, 3]]] },
+  /** A ship high on the sand that has been lived in for so long that it has flowers. */
+  ship_ashore: { title: 'Ship on the Sand', land: 'shore',
+    things: [[0, -3, 'ship_ashore'], [-3, -2, 'flower_box'], [4, -1, 'flower_tub'], [-7, -3, 'washing'], [-7, 2, 'kitchen'], [-7, 5, 'table'], [5, 2, 'boat_upturned'], [8, -1, 'net_rack'], [9, 3, 'anchor'], [-3, 1, 'board'], [-11, 0, 'stores'], [7, -4, 'barrel'], [8, -4, 'crate'], [12, 1, 'tent'], [4, 5, 'bench'], [0, 10, 'rowboat_red']],
+    wild: [], people: [who('captain', 0, 0), who('bosun', 6, 3, 'left'), who('ship cook', -5, 3, 'left')], water: [[-20, 8, 20, 14]], worn: [[0, 1, 5, 2], [-7, 3, 3.4, 2]], ways: [[[0, 1], [3, -1], [3, -4], [5, -12]], [[-16, 2], [0, 2], [16, 3]]] },
+  /** A bench, a bell, a house, and a ferry that waits for a song. */
+  ferry_house: { title: 'Ferry House', land: 'shore',
+    things: [[1, -3, 'low_house'], [-3, 0, 'ferry_bell'], [4, 0, 'bench'], [7, -2, 'net_rack'], [-4, 5, 'quay_lamp'], [6, 3, 'boat_upturned'], [10, 1, 'tent'], [-9, 2, 'ferry_boat'], [12, -3, 'woodpile'], [3, 4, 'small_table'], [10, 5, 'signpost'], [5, -1, 'flower_tub']],
+    wild: [[-13, -4, 'sight_eel_pole', 0], [-11, 8, 'sight_eel_pole', 0]], people: [who('ferryman', 0, 0, 'left')], water: [[-20, -14, -6, 14]], worn: [[-1, 1, 4, 2]], ways: [[[0, 1], [7, 7], [16, 7]], [[-5, 2], [0, 1]]] },
   /** A saw, three stacks of beams, log stores with beds between the logs, and a horn by which everybody falls silent. */
   timber_yard: { title: 'Timber Yard', land: 'wood',
     things: [[-10, -5, 'log_store'], [-4, -5, 'log_store'], [3, -4, 'saw_mill'], [10, -5, 'great_log'], [9, -1, 'beams'], [13, -1, 'beams'], [12, 3, 'beams'], [12, 7, 'beams'], [2, 7, 'horn'], [-3, -1, 'board'], [-9, 4, 'kitchen'], [-10, 8, 'table'], [-5, 8, 'table'], [-14, -1, 'tent'], [-14, 3, 'tent'], [-14, 7, 'tent'], [-10, 0, 'rack'], [7, 8, 'woodpile'],

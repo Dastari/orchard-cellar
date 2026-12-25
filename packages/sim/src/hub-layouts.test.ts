@@ -29,14 +29,15 @@ it('every thing of a hub is an object of the game with a picture, in each of its
   }
 });
 
+it('two charcoal piles can be lit and the third stays cold; every lamp in the river has a light', () => {
+  const piles = placeHub('charcoal_piles'), at = (name: string) => piles.touches.filter(({ id }) => id.startsWith(name)).length;
+  expect([at('pile_'), at('cold_pile'), piles.pieces.filter(({ name }) => name === 'cold_pile').length]).toEqual([2, 0, 1]);
+  const lamps = placeHub('weir').pieces.filter(({ name }) => name === 'river_lamp'); expect(lamps).toHaveLength(3);
+  for (const { object } of lamps) expect(objects.get(object!)?.components.light).toBeDefined();
+});
+
 describe.each(HUB_NAMES)('the hub %s', (hub) => {
   const layout: HubLayout = HUB_LAYOUTS[hub], placed = placeHub(hub), feet = placed.pieces.flatMap(hubFeet), reached = walk(hub);
-  it('two charcoal piles can be lit and the third stays cold; every lamp in the river has a light', () => {
-    const piles = placeHub('charcoal_piles'), at = (name: string) => piles.touches.filter(({ id }) => id.startsWith(name)).length;
-    expect([at('pile_'), at('cold_pile'), piles.pieces.filter(({ name }) => name === 'cold_pile').length]).toEqual([2, 0, 1]);
-    const lamps = placeHub('weir').pieces.filter(({ name }) => name === 'river_lamp'); expect(lamps).toHaveLength(3);
-    for (const { object } of lamps) expect(objects.get(object!)?.components.light).toBeDefined();
-  });
   it('has pictures for every wild piece, and knows the ground of everything that stops people', () => {
     for (const { object, asset, look, open, family } of placed.pieces) {
       if (object === null) { const shown = frames(asset); expect(typeof look === 'number' ? Object.values(shown)[0]![look] : shown[look!], `${asset} ${look}`).toBeDefined(); }
@@ -50,7 +51,7 @@ describe.each(HUB_NAMES)('the hub %s', (hub) => {
       if (['rails rails_gate', 'wall', 'gate_of_weir'].some((close) => close.split(' ').includes(one.piece.name) && close.split(' ').includes(other.piece.name))) return;
       for (const [l, t, r, b] of one.boxes) for (const [L, T, R, B] of other.boxes) expect(r <= L || R <= l || b <= T || B <= t, `${one.piece.name} ${one.piece.tileX},${one.piece.tileY} and ${other.piece.name} ${other.piece.tileX},${other.piece.tileY}`).toBe(true);
     }));
-    for (const [left, top, right, bottom] of layout.water ?? []) for (const { piece, boxes: own } of boxes) if (!/weir$|lamp/u.test(piece.name)) for (const [l, t, r, b] of own) expect(r <= left * 16 || l >= (right + 1) * 16 || b <= top * 16 || t >= (bottom + 1) * 16, `${piece.name} stands dry`).toBe(true);
+    for (const [left, top, right, bottom] of layout.water ?? []) for (const { piece, boxes: own } of boxes) if (!/weir$|river_lamp|boat_?(red|blue)|ferry_boat|eel_pole/u.test(piece.name)) for (const [l, t, r, b] of own) expect(r <= left * 16 || l >= (right + 1) * 16 || b <= top * 16 || t >= (bottom + 1) * 16, `${piece.name} stands dry`).toBe(true);
   });
   it('can be walked: everybody and every thing for a quest is reached along its ways', () => {
     for (const spot of [...placed.people, ...placed.touches.map(({ stand }) => stand)]) { expect(hubTileFree(feet, spot), `${spot.tileX},${spot.tileY} is free`).toBe(true); expect(reached(spot), `${spot.tileX},${spot.tileY} is reached`).toBe(true); }
@@ -65,7 +66,7 @@ describe.each(HUB_NAMES)('the hub %s', (hub) => {
     }
   });
   it('gives a quest something to touch, each with a name of its own, and stands anywhere', () => {
-    expect(placed.touches.length).toBeGreaterThan(hub === 'crooked_house' || hub === 'stone_counter' ? -1 : 0); expect(new Set(placed.touches.map(({ id }) => id)).size).toBe(placed.touches.length);
+    expect(placed.touches.length).toBeGreaterThan(['crooked_house', 'stone_counter', 'ferry_house'].includes(hub) ? -1 : 0); expect(new Set(placed.touches.map(({ id }) => id)).size).toBe(placed.touches.length);
     const there = placeHub(hub, { tileX: 704, tileY: 96 }, 'blue'); expect(there.pieces.map(({ tileX, tileY, asset, look, mask }) => [tileX - 704, tileY - 96, asset, look, mask])).toEqual(placed.pieces.map(({ tileX, tileY, asset, look, mask }) => [tileX, tileY, asset, look, mask]));
     for (const { object } of there.pieces) if (object !== null) expect(objects.has(object), object).toBe(true);
   });
