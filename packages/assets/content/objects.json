@@ -38472,6 +38472,63 @@
     }
   },
   {
+    "id": "object:north_wayside_wheel_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hut on Wheels",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_wheel_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:north_wind_bag",
     "kind": "object",
     "schemaVersion": 1,

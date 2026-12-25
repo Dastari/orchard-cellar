@@ -1,0 +1,66 @@
+{
+  "name": "prop_north_wayside_long_feather",
+  "category": "props",
+  "size": [
+    25,
+    7
+  ],
+  "anchor": [
+    12,
+    8
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........0000000.......",
+        "........0002222222000....",
+        "......00222222222066600..",
+        ".....0222235353535239690.",
+        "...002557555575700222220.",
+        ".030000000000000.000000..",
+        "000......................"
+      ],
+      [
+        "......00000000...........",
+        "....0011111111000........",
+        "..0088011111111110.......",
+        ".0833134343433111100.....",
+        "01111114044444a444310....",
+        ".0000000.000000000000330.",
+        "......................00."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "ground",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#0b0e17",
+    "1": "#a6b4bc",
+    "2": "#655a55",
+    "3": "#f0e8d0",
+    "4": "#748698",
+    "5": "#453d3e",
+    "6": "#b2a690",
+    "7": "#2b262c",
+    "8": "#f4f4ec",
+    "9": "#8a7d70",
+    "a": "#4a586e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_long_feather.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_long_feather.hd2.png"
+}

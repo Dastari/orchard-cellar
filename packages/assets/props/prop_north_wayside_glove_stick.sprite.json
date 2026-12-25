@@ -1,0 +1,86 @@
+{
+  "name": "prop_north_wayside_glove_stick",
+  "category": "props",
+  "size": [
+    11,
+    33
+  ],
+  "anchor": [
+    3,
+    33
+  ],
+  "frames": {
+    "base": [
+      [
+        "...b2......",
+        ".223022....",
+        "23000302...",
+        "23300002...",
+        "23300002.32",
+        "23300002202",
+        "23300009092",
+        "23300000992",
+        "2330000092.",
+        "233000002..",
+        "63300002...",
+        "63300006...",
+        "64444446...",
+        "64444446...",
+        ".61aa16....",
+        "..1551.....",
+        "..151......",
+        "..151......",
+        "..151......",
+        "..171......",
+        "..181......",
+        "..181......",
+        "..181......",
+        "..181......",
+        ".1781......",
+        ".1781......",
+        ".1781......",
+        ".1781SSSS..",
+        ".1751SSSSS.",
+        ".1751SSSSSS",
+        ".1751SSSSSS",
+        ".1751SSSSS.",
+        "..11.SSSS.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#b83434",
+    "1": "#171019",
+    "2": "#260810",
+    "3": "#e06048",
+    "4": "#eeeae0",
+    "5": "#5e4745",
+    "6": "#4a4654",
+    "7": "#a78a72",
+    "8": "#82675a",
+    "9": "#7c1c24",
+    "a": "#1f1620",
+    "b": "#f4a07c",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_glove_stick.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_glove_stick.hd2.png",
+  "bakedShadowColor": "#00000064"
+}
