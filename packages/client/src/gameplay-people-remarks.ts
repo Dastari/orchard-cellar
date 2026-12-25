@@ -17,7 +17,7 @@ export const skyOf = ({ raining, cloudShadow, cloudCover, wind }: RemarkWorld['s
 
 /** The line that somebody has for this player now. Only people whose content has `remarks`. */
 export function personRemark(definition: NpcContentDefinition | null, npc: { readonly id: bigint; readonly wanderDirection: string }, world: RemarkWorld): string | undefined {
-  if (definition?.remarks === undefined) return undefined;
+  if (definition?.remarks === undefined || definition.child === true && npc.wanderDirection === 'sleep') return undefined;
   const scene: RemarkScene = {
     speaker: definition.id, hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(world.calendarTick)) / 60), weather: skyOf(world.sky), season: world.season,
     act: (PERSON_ACTS as readonly string[]).includes(npc.wanderDirection) ? npc.wanderDirection as PersonAct : undefined, turn: Math.floor(Number(world.authorityTick) / REMARK_TICKS),

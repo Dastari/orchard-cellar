@@ -74,7 +74,7 @@ it('copies every matching legacy routine exactly once and leaves the original in
     expect(store.read()?.state).toBe('updated');
     expect(legacy.rows.get(role)).toEqual(row);
   }
-  expect(routines.rows.size).toBe(21);
+  expect(routines.rows.size).toBe(26);
 });
 
 it('walks from real beds to both towns and pays only observed work under separate job keys', () => {
@@ -194,7 +194,7 @@ it('reserves wages before offering work and never replenishes a spent allocation
   expect(restarted.roster(job.start, () => true, next.funded).every((r) => r.job === null)).toBe(true);
 });
 
-it('keeps default Willowharbour ownership and saves all twenty-one by NPC identity without an authored package', () => {
+it('keeps default Willowharbour ownership and saves every resident by NPC identity without an authored package', () => {
   const { ctx, actors, routines } = world();
   const plans = residentRoster(registry);
   for (const p of plans)
@@ -216,7 +216,7 @@ it('keeps default Willowharbour ownership and saves all twenty-one by NPC identi
     true,
   );
   expect(owned).toEqual(new Set(plans.map((p) => p.id)));
-  expect(routines.rows.size).toBe(21);
+  expect(routines.rows.size).toBe(26);
   for (const p of plans)
     expect(routines.rows.has(townKey('willowharbour', 'resident', String(p.id)))).toBe(true);
 });

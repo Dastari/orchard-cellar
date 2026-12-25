@@ -63,7 +63,8 @@ function buildRoster(registry: ContentRegistry) {
   const homes = [...housing.assignments, ...housing.others];
   return [...villageHomes.map(([id]) => id as string), ...housing.others.map((h) => h.actor.id)].flatMap((definition) => {
     const actor = registry.npcs.get(definition);
-    if (!actor || actor.retired || actor.mount) return [];
+    // A child only sleeps here: no wages, no meals to pay for, no errands. Their day is in `children.ts` of the sim.
+    if (!actor || actor.retired || actor.mount || actor.child) return [];
     // Keep movement ownership across a partial content edit. Handing Fin
     // back to the legacy fishing loop mid-journey would snap him to spawn.
     const assignment = homes.find((a) => a.actor.id === definition);
