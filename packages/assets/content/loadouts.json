@@ -46,6 +46,7 @@
       "recipe:shovel",
       "recipe:workbench"
     ],
+    "start": "place:first_steps",
     "appearance": {
       "hairKinds": [
         "mop",

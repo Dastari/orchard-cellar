@@ -65,6 +65,8 @@ export interface LoadoutContentDefinition {
   readonly entries: readonly LoadoutEntryDefinition[];
   /** Patterns initially shown in a new character's recipe book; omitted preserves older packs. */
   readonly recipes?: readonly `recipe:${string}`[];
+  /** Where a new character steps into the world. Omitted: on any free ground of the island. */
+  readonly start?: `place:${string}`;
   readonly appearance: PlayerAppearanceCatalogDefinition;
   readonly abilities: readonly SprintAbilityContentDefinition[];
   readonly retired?: boolean;
@@ -255,6 +257,7 @@ export function parseLoadoutDefinition(json: string | unknown): LoadoutContentDe
     return value as `recipe:${string}`;
   });
   if (recipes && new Set(recipes).size !== recipes.length) fail('$.recipes', 'recipe ids must be unique');
+  if (source.start !== undefined && (typeof source.start !== 'string' || !/^place:[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(source.start))) fail('$.start', 'invalid place definition id');
   return Object.freeze({
     id,
     kind: 'loadout',
@@ -263,6 +266,7 @@ export function parseLoadoutDefinition(json: string | unknown): LoadoutContentDe
     ...selection,
     entries: Object.freeze(entries),
     ...(recipes === undefined ? {} : { recipes: Object.freeze(recipes) }),
+    ...(source.start === undefined ? {} : { start: source.start as `place:${string}` }),
     appearance: parseAppearanceCatalog(source.appearance, '$.appearance'),
     abilities: Object.freeze(abilities),
     ...(source.retired === undefined ? {} : { retired: source.retired }),

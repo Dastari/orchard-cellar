@@ -1,2 +1,3 @@
 - Fourteen new quests about the people of the village and the farms. Anybody can take them. Most have more than one end, and some change a small thing in the world for you afterwards.
 - Scenes of quests can use the recorded sounds of the game.
+- A new character now begins in front of a campfire and a merchant with something to ask, not alone in the woods. Characters you already have stay where they are.

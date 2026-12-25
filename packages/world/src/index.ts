@@ -255,6 +255,8 @@ import {
   generateSurvivalResources,
   findSurvivalSpawnTile,
   leadsAway,
+  newPlayerStart,
+  startTileIn,
   generateSurvivalWildlifeForRegistry,
   generateSurvivalWildlifeHivesForRegistry,
   hiveRoster,
@@ -15477,7 +15479,9 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       ground ??= collisionForSpace(ctx, TOPSIDE_SPACE_ID);
       return !positionCollides({ x: (tileX + 0.5) * TILE_SIZE_FIXED, y: (tileY + 0.5) * TILE_SIZE_FIXED }, ground);
     };
-    const spawnTile = findSurvivalSpawnTile(
+    // By the first people, as the content says. Without such a place, or with none of it open, anywhere on the island.
+    const start = hasMap ? newPlayerStart(contentRegistry(ctx)) : null;
+    const spawnTile = (start?.spaceId === TOPSIDE_SPACE_ID ? startTileIn(start, (tileX, tileY) => leadsAway(openGround, tileX, tileY), Number(ctx.db.player_survival.count())) : null) ?? findSurvivalSpawnTile(
       occupiedSpawnTiles, contentRegistry(ctx), activeWorldPolicyBalance(ctx), (tileX, tileY) => !hasMap || leadsAway(openGround, tileX, tileY),
     );
     if (spawnTile === null) throw new SenderError('survival_world_full');
