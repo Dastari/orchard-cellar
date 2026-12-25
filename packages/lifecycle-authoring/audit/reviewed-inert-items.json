@@ -1,13 +1,13 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1076,
+    "bootstrapItemCount": 1090,
     "lifecycleRevision": 35,
     "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
     "authoredCallbackCount": 251,
-    "inertItemCount": 320,
+    "inertItemCount": 331,
     "dataGraphItemCount": 181,
-    "transactionItemCount": 249
+    "transactionItemCount": 252
   },
   "reattestation": {
     "date": "2026-12-24",
@@ -94,6 +94,7 @@
         "item:iron_fittings",
         "item:iron_plate",
         "item:iron_rod",
+        "item:lantern_spore",
         "item:leather",
         "item:linen_cloth",
         "item:moon_oil",
@@ -105,6 +106,9 @@
         "item:pebble",
         "item:plank",
         "item:quartz",
+        "item:rime_crystal",
+        "item:river_pearl",
+        "item:root_amber",
         "item:rope",
         "item:ruby_dust",
         "item:sand",
@@ -455,6 +459,21 @@
       "itemIds": [
         "item:field_grimoire",
         "item:spell_pouch"
+      ]
+    },
+    {
+      "classification": "delve_chart",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and used up by the world when its owner goes down into the Delve. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:delve_chart_caps",
+        "item:delve_chart_cave",
+        "item:delve_chart_drowned",
+        "item:delve_chart_dungeon",
+        "item:delve_chart_ice",
+        "item:delve_chart_roots",
+        "item:delve_chart_volcanic"
       ]
     },
     {

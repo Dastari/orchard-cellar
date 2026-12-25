@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, TILE_SIZE_FIXED,
-  delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
+  AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
+  delveBlocked, delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveSealsLit, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
   generateDelveExits, generateDelveRoom, generateDelveWave, isDelveRoomKind, isDelveTrap, playerHitboxBounds, rollLoot, tileTargetWithinFixedReach,
   useDelveFixture as turnFixture, writeDelveMarks, type DelveRoomKind, type DelveRoomNow, type RogueTilePoint,
 } from '@orchard/sim';
@@ -136,12 +136,20 @@ export function shareDelveHealing(ctx: Context, s: DelveServices, run: Run, perm
 export function spawnDelveWave(ctx: Context, s: DelveServices, run: Run, wave: number, tick: bigint): void {
   if (!isDelveRoomKind(run.roomKind) || !delveThemeKnown(run.theme)) return;
   const { enemySpawns } = generateDelveRoom(run.seed, run.roomNumber, run.roomKind, run.theme);
+  // The guardian gets up, and its hall with it.
+  if (run.roomKind === 'boss') lightSeals(ctx, run, wave, tick);
   const enemies = generateDelveWave(run.seed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
   s.placeRogueEnemies(ctx, run, enemies, enemySpawns, wave, run.roomKind === 'boss' ? 12 : run.roomKind === 'elite' || run.roomKind === 'treasure' ? 6 : 2, tick);
 }
 
+function lightSeals(ctx: Context, run: Run, times: number, tick: bigint): void {
+  const state = delveState(ctx, run.id)!, { layout, marks } = roomOf(run, state);
+  ctx.db.delve_run_state.runId.update({ ...state, marks: writeDelveMarks(layout, delveSealsLit(layout, marks, times, tick)) });
+}
+
 /** The last enemy of a room has fallen. */
 export function delveRoomWon(ctx: Context, s: DelveServices, run: Run, tick: bigint): void {
+  if (run.roomKind === 'boss') lightSeals(ctx, run, 0, tick);
   const state = delveState(ctx, run.id)!;
   if (run.roomKind === 'elite' || run.roomKind === 'treasure') ctx.db.delve_run_state.runId.update({ ...state, keys: Math.min(9, state.keys + 1) });
   if (run.roomKind === 'boss') {
@@ -252,13 +260,22 @@ export function workDelveFixture(ctx: Context, s: DelveServices, fixture: number
   if (run.phase === 'combat') throw new SenderError('delve_enemies_near');
   const what = room.layout.fixtures[fixture], registry = s.contentRegistry(ctx);
   if (what?.kind === 'vein' && !s.carriedCellsInSlotOrder(ctx, ctx.sender).some(({ itemKind }) => /(?:^|_)pickaxe$/u.test(itemKind))) throw new SenderError('delve_needs_pickaxe');
-  const people = membersOf(ctx, run.id).flatMap(({ identity }) => {
+  // Somebody whose connection is gone is in nobody's way.
+  const people = presentOf(ctx, run.id).flatMap(({ identity }) => {
     const other = ctx.db.player_position.identity.find(identity);
     return other === null || other.spaceId !== run.spaceId ? [] : [standsOn(other)];
   });
   const used = turnFixture(room.layout, room.marks, fixture, standsOn(position), people);
   if (used.refusal !== null) throw new SenderError(used.refusal);
   ctx.db.delve_run_state.runId.update({ ...state, marks: writeDelveMarks(room.layout, used.marks) });
+  const shut = delveBlocked(room.layout, used.marks);
+  for (const { identity, awaySince } of membersOf(ctx, run.id)) {
+    const other = awaySince === 0n ? null : ctx.db.player_position.identity.find(identity);
+    if (other === null || other.spaceId !== run.spaceId) continue;
+    const { tileX, tileY } = standsOn(other), spawn = middleOf(room.layout.playerSpawn);
+    // Nor do they wake up in the water or inside a stone.
+    if (shut[tileY * ROGUE_ROOM_SIZE_TILES + tileX] === 1) s.teleportPlayer(ctx, other, run.spaceId, spawn.x, spawn.y);
+  }
   if (used.event === 'chest') findForAll(ctx, s, run, 'chest', tick);
   if (used.event === 'ore') findForAll(ctx, s, run, 'vein', tick);
   if (used.event === 'opened') ctx.db.rogue_run.id.update({ ...run, currency: Math.min(65_535, run.currency + delveEmberReward(registry, 'riddle', run.roomNumber)) });
@@ -283,17 +300,18 @@ export function stepDelves(ctx: Context, s: DelveServices, tick: bigint): void {
       else if (!here && tick >= member.awaySince + patience) leaveDelve(ctx, s, run, member.identity);
     }
     if (ctx.db.rogue_run.id.find(run.id) === null || !isDelveRoomKind(run.roomKind) || !delveThemeKnown(run.theme)) continue;
-    const layout = generateDelveRoom(run.seed, run.roomNumber, run.roomKind, run.theme);
+    const { layout, marks } = roomOf(run, state);
     if (!layout.fixtures.some(isDelveTrap)) continue;
+    const inHall = run.roomKind === 'boss' ? delveNumber(registry, 'delve_hall_trap_permille', 600) : 1_000;
     for (const member of presentOf(ctx, run.id)) {
       if (tick < member.hurtTick + BigInt(DELVE_TRAP_MERCY_TICKS)) continue;
       const position = ctx.db.player_position.identity.find(member.identity);
       if (position === null || position.spaceId !== run.spaceId || s.protectedInScene(ctx, member.identity, tick)) continue;
-      const feet = standsOn(position), hit = delveTrapStrikes(layout, feet.tileX, feet.tileY, Number(tick));
+      const feet = standsOn(position), hit = delveTrapStrikes(layout, feet.tileX, feet.tileY, Number(tick), marks);
       if (hit === null) continue;
       ctx.db.delve_member.identity.update({ ...member, hurtTick: tick });
       const stats = s.advancePlayerStats(ctx, member.identity, tick), { maxHealthCenti } = s.resolvedStatsForRow(ctx, stats, member.identity, tick);
-      const health = Math.max(0, stats.healthCenti - Math.ceil(maxHealthCenti * delveTrapDamagePermille(registry, hit) / 1_000));
+      const health = Math.max(0, stats.healthCenti - Math.ceil(maxHealthCenti * delveTrapDamagePermille(registry, hit) * inHall / 1_000_000));
       s.noteFight(ctx, member.identity, tick);
       ctx.db.player_stats.identity.update({ ...stats, healthCenti: health, healthRemainder: 0, regenTick: tick });
       const by = TRAP_NAMES[hit] ?? hit;

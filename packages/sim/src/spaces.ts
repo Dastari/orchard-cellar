@@ -73,9 +73,9 @@ export interface InstanceSpaceRow {
   readonly homeTileY?: number | undefined;
 }
 
-/** The light no torch adds to, in every kind of Delve. */
+/** The light no torch adds to, in every kind of Delve: dim, but one sees what walks there and what the floor does. */
 const DELVE_AMBIENT: Readonly<Record<string, SpaceDefinition['ambient']>> = {
-  volcanic: { r: 142, g: 73, b: 51 }, dungeon: { r: 74, g: 79, b: 111 }, roots: { r: 78, g: 92, b: 74 }, ice: { r: 92, g: 112, b: 142 }, drowned: { r: 66, g: 98, b: 104 },
+  cave: { r: 128, g: 134, b: 150 }, volcanic: { r: 196, g: 124, b: 100 }, dungeon: { r: 116, g: 120, b: 158 }, roots: { r: 122, g: 138, b: 112 }, ice: { r: 116, g: 136, b: 164 }, drowned: { r: 104, g: 142, b: 148 }, caps: { r: 134, g: 122, b: 158 },
 };
 
 export const TOPSIDE_SPACE_ID = 0;
@@ -161,7 +161,7 @@ export function instanceSpaceDefinitionFor(
       sizeTiles: 32,
       generator: 'roguelike',
       environment: 'underground',
-      ambient: DELVE_AMBIENT[theme] ?? { r: 86, g: 92, b: 106 },
+      ambient: DELVE_AMBIENT[theme] ?? DELVE_AMBIENT['cave']!,
       weather: false,
       audioBed: 'cave',
       rogueRoom: { seed, roomNumber, roomKind, theme, ...(instanceRow.marks === undefined ? {} : { marks: instanceRow.marks }) },

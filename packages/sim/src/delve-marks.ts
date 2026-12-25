@@ -1,9 +1,9 @@
 import { ROGUE_ROOM_SIZE_TILES as SIZE, type RogueTilePoint } from './roguelike.js';
+import { delveSealMark } from './delve-traps.js';
 import { DELVE_STEP, generateDelveRoom, isDelveRoomKind, isDelveTheme, type DelveFixture, type DelveRoomLayout } from './delve-rooms.js';
 
 /** What has changed in a room since it was new: one number for each fixture, by its id. Kept as `3=1,7=0`. */
 export type DelveMarks = readonly number[];
-export const DELVE_MARKS_MAXIMUM = 512;
 
 const at = (x: number, y: number): number => y * SIZE + x;
 
@@ -18,6 +18,13 @@ export function readDelveMarks(layout: Pick<DelveRoomLayout, 'fixtures'>, text: 
 }
 export function writeDelveMarks(layout: Pick<DelveRoomLayout, 'fixtures'>, marks: DelveMarks): string {
   return layout.fixtures.flatMap((fixture) => marks[fixture.id] === fixture.initial ? [] : [`${fixture.id}=${marks[fixture.id]}`]).join(',');
+}
+
+/** The marks of a guardian's hall when it has got up `times` times: as many seals glow, from this tick on. */
+export function delveSealsLit(layout: Pick<DelveRoomLayout, 'fixtures'>, marks: DelveMarks, times: number, tick: bigint): DelveMarks {
+  const next = [...marks];
+  for (const [index, { id }] of layout.fixtures.filter((fixture) => fixture.kind === 'seal').entries()) next[id] = index >= times ? 0 : next[id] === 0 ? delveSealMark(tick) : next[id]!;
+  return next;
 }
 
 /** Which of the two channels of a water room is full: 3 the southern one, 4 the northern one. */

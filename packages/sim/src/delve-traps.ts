@@ -23,8 +23,19 @@ export const DELVE_TRAP_MERCY_TICKS = 24;
 export const isDelveTrap = (fixture: Pick<DelveFixture, 'kind'>): fixture is DelveFixture & { readonly kind: DelveTrapKind } =>
   fixture.kind === 'spikes' || fixture.kind === 'darts' || fixture.kind === 'stones';
 
-export function delveTrapState(fixture: Pick<DelveFixture, 'beat'> & { readonly kind: DelveTrapKind }, tick: number): DelveTrapState {
+/** All beats fit into this many ticks. */
+export const DELVE_BEATS_TOGETHER = 1_440;
+/** The mark of a seal that begins to glow now: its traps count their beats from here, so they begin with a rest. */
+export const delveSealMark = (tick: bigint): number => 1 + Number(tick % BigInt(DELVE_BEATS_TOGETHER));
+
+/** `marks`: those of the room. A trap whose seal is dark sleeps. */
+export function delveTrapState(fixture: Pick<DelveFixture, 'beat' | 'seal'> & { readonly kind: DelveTrapKind }, tick: number, marks: readonly number[] = []): DelveTrapState {
   const { warn, strike, beat } = DELVE_TRAP_BEATS[fixture.kind];
+  if (fixture.seal !== undefined) {
+    const lit = marks[fixture.seal] ?? 0;
+    if (lit === 0) return { phase: 'rest', part: 0.5 };
+    tick -= lit - 1;
+  }
   const moment = ((tick + fixture.beat) % beat + beat) % beat, rest = beat - warn - strike;
   if (moment < rest) return { phase: 'rest', part: moment / rest };
   return moment < rest + warn ? { phase: 'warn', part: (moment - rest) / warn } : { phase: 'strike', part: (moment - rest - warn) / strike };
@@ -39,7 +50,7 @@ export function delveDartAt(fixture: Pick<DelveFixture, 'beat' | 'reach'> & { re
 }
 
 /** What hurts somebody who stands on this tile at this tick. */
-export function delveTrapStrikes(layout: Pick<DelveRoomLayout, 'fixtures'>, tileX: number, tileY: number, tick: number): DelveTrapKind | null {
+export function delveTrapStrikes(layout: Pick<DelveRoomLayout, 'fixtures'>, tileX: number, tileY: number, tick: number, marks: readonly number[] = []): DelveTrapKind | null {
   for (const fixture of layout.fixtures) {
     if (!isDelveTrap(fixture)) continue;
     if (fixture.kind === 'darts') {
@@ -47,7 +58,7 @@ export function delveTrapStrikes(layout: Pick<DelveRoomLayout, 'fixtures'>, tile
       if (flown === null) continue;
       const along = (tileX - fixture.tileX) * dx + (tileY - fixture.tileY) * dy, aside = (tileX - fixture.tileX) * dy - (tileY - fixture.tileY) * dx;
       if (aside === 0 && along >= 1 && Math.abs(along - flown) <= 0.6) return 'darts';
-    } else if (fixture.tileX === tileX && fixture.tileY === tileY && delveTrapState(fixture, tick).phase === 'strike') return fixture.kind;
+    } else if (fixture.tileX === tileX && fixture.tileY === tileY && delveTrapState(fixture, tick, marks).phase === 'strike') return fixture.kind;
   }
   return null;
 }

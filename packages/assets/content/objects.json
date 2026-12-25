@@ -6558,6 +6558,419 @@
     }
   },
   {
+    "id": "object:delve_mouth_cave",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mine Head",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_cave",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          170,
+          80
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "flicker",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_drowned",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sunken Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_drowned",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          90,
+          230,
+          200
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_dungeon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_dungeon",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          170,
+          120,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_ice",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cleft in the Ice",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_ice",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_caps",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Under the Great Caps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_caps",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_roots",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Way Between the Roots",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_roots",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          130,
+          240,
+          140
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_volcanic",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Throat of Basalt",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_volcanic",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          120,
+          50
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "flicker",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:delver_memorial_planter",
     "kind": "object",
     "schemaVersion": 1,
@@ -24154,6 +24567,88 @@
       },
       "placement": {
         "item": "item:furniture_delve_rime_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          140,
+          214,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_spore_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spore Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_spore_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_spore_lamp",
         "layer": "object",
         "spaces": [
           "residence"

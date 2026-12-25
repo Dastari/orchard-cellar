@@ -7,7 +7,7 @@ import {
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** Runs through the Delve in the disposable world of scripts/travel-world.sh, played by keys and mouse like a person. */
-const tag = Date.now().toString(36).slice(-4), TILE = 4096;
+const tag = Date.now().toString(36).slice(-4), TILE = 256, FEET = 144;
 interface Seen {
   readonly run: { readonly seed: number; readonly roomNumber: number; readonly roomKind: string; readonly theme: string; readonly phase: string; readonly marks?: string; readonly wave: number; readonly currency: number } | null;
   readonly x: number; readonly y: number; readonly health: number; readonly tick: number; readonly unit: number;
@@ -47,7 +47,7 @@ export class Delver {
     }
     return null;
   }
-  feet(seen: Seen): RogueTilePoint { return { tileX: Math.floor(seen.x / TILE), tileY: Math.floor((seen.y - TILE * .3) / TILE) }; }
+  feet(seen: Seen): RogueTilePoint { return { tileX: Math.floor(seen.x / TILE), tileY: Math.floor((seen.y - FEET) / TILE) }; }
   /** Walks until `goal` holds for the tile one stands on. Waits before traps until they rest. */
   async walk(goal: (x: number, y: number) => boolean, ms = 30_000, minding = true): Promise<boolean> {
     let last = '', stuck = 0;
@@ -56,11 +56,11 @@ export class Delver {
       if (goal(at.tileX, at.tileY)) { await this.still(); return true; }
       const way = Delver.way(blocked, at, goal, now === null ? undefined : (x, y) => now.layout.fixtures.some(f => isDelveTrap(f) && (f.kind === 'darts' ? f.tileX === x && y > f.tileY && y <= f.tileY + f.reach : f.tileX === x && f.tileY === y)) ? 3 : 0);
       if (way === null || way.length < 2) { await this.still(); return false; }
-      const next = way[1]!, safe = !minding || now === null || [0, 3, 6, 9, 12].every(ahead => delveTrapStrikes(now.layout, next.tileX, next.tileY, seen.tick + ahead) === null) || delveTrapStrikes(now.layout, at.tileX, at.tileY, seen.tick + 4) !== null;
-      const toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .75) * TILE - seen.y, keys: string[] = [];
-      if (safe) { if (Math.abs(toX) > TILE * .16) keys.push(toX > 0 ? KEYS.right : KEYS.left); if (Math.abs(toY) > TILE * .16) keys.push(toY > 0 ? KEYS.down : KEYS.up); }
+      const next = way[1]!, safe = !minding || now === null || [0, 3, 6, 9, 12].every(ahead => delveTrapStrikes(now.layout, next.tileX, next.tileY, seen.tick + ahead, now.marks) === null) || delveTrapStrikes(now.layout, at.tileX, at.tileY, seen.tick + 4, now.marks) !== null;
+      const toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y, keys: string[] = [];
+      if (safe) { if (Math.abs(toX) > TILE * .12) keys.push(toX > 0 ? KEYS.right : KEYS.left); if (Math.abs(toY) > TILE * .12) keys.push(toY > 0 ? KEYS.down : KEYS.up); }
       await this.hold(keys);
-      const here = `${Math.round(seen.x / 200)}:${Math.round(seen.y / 200)}`; stuck = safe && here === last ? stuck + 1 : 0; last = here;
+      const here = `${Math.round(seen.x / 12)}:${Math.round(seen.y / 12)}`; stuck = safe && here === last ? stuck + 1 : 0; last = here;
       if (stuck > 25) { await this.hold([[KEYS.left, KEYS.right, KEYS.up, KEYS.down][Math.floor(Math.random() * 4)]!]); await this.stage.sleep(220); stuck = 0; }
       await this.stage.sleep(45);
     }
@@ -75,15 +75,15 @@ export class Delver {
       const near = [...seen.enemies].sort((a, b) => Math.hypot(a.x - seen.x, a.y - seen.y) - Math.hypot(b.x - seen.x, b.y - seen.y))[0];
       if (near === undefined) { await this.still(); await this.stage.sleep(120); continue; }
       const away = Math.hypot(near.x - seen.x, near.y - seen.y) / TILE;
-      if (away > 1.5) { const x = Math.floor(near.x / TILE), y = Math.floor((near.y - TILE * .3) / TILE); await this.step(seen, (a, b) => Math.abs(a - x) + Math.abs(b - y) <= 1); await this.stage.sleep(60); continue; }
+      if (away > 1.5) { const x = Math.floor(near.x / TILE), y = Math.floor((near.y - FEET) / TILE); await this.step(seen, (a, b) => Math.abs(a - x) + Math.abs(b - y) <= 1); await this.stage.sleep(60); continue; }
       await this.still(); const zoom: number = await page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');
-      await page.mouse.move(width / 2 + (near.x - seen.x) / 256 * zoom, height / 2 + (near.y - seen.y) / 256 * zoom - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
+      await page.mouse.move(width / 2 + (near.x - seen.x) / 16 * zoom, height / 2 + (near.y - seen.y) / 16 * zoom - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
     }
     await this.still();
   }
   private async step(seen: Seen, goal: (x: number, y: number) => boolean): Promise<void> {
     const at = this.feet(seen), way = Delver.way(this.room(seen).blocked, at, goal); if (way === null || way.length < 2) { await this.still(); return; }
-    const next = way[Math.min(2, way.length - 1)]!, toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .75) * TILE - seen.y;
+    const next = way[Math.min(2, way.length - 1)]!, toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y;
     await this.hold([...(Math.abs(toX) > TILE * .2 ? [toX > 0 ? KEYS.right : KEYS.left] : []), ...(Math.abs(toY) > TILE * .2 ? [toY > 0 ? KEYS.down : KEYS.up] : [])]);
   }
   /** Beside a fixture, and E. */
@@ -91,8 +91,8 @@ export class Delver {
     const seen = await this.see(), { now } = this.room(seen), fixture = now!.layout.fixtures[id]!, tile = delveFixtureTile(fixture, now!.marks);
     const there = from ?? null; await this.walk((x, y) => there !== null ? x === there.tileX && y === there.tileY : Math.abs(x - tile.tileX) + Math.abs(y - tile.tileY) === 1, 40_000);
     const before = (await this.see()).run?.marks;
-    for (let presses = 0; presses < 6; presses += 1) { await this.who.key('KeyE'); for (let wait = 0; wait < 12; wait += 1) { await this.stage.sleep(60); if ((await this.see()).run?.marks !== before) return; } }
-    this.log.push(`fixture ${id} (${fixture.kind}) did not move`);
+    for (let presses = 0; presses < 4; presses += 1) { await this.who.key('KeyE'); for (let wait = 0; wait < 50; wait += 1) { await this.stage.sleep(60); if ((await this.see()).run?.marks !== before) return; } }
+    await this.who.shot(`stuck-${fixture.kind}-${id}`); this.log.push(`fixture ${id} (${fixture.kind}) did not move`);
   }
   /** Solves the riddle of the room the way a person would, by trying in mind first. */
   async solve(): Promise<void> {
@@ -142,7 +142,7 @@ export class Delver {
     const { now } = this.room(seen);
     if (now !== null) for (const fixture of now.layout.fixtures) {
       if (fixture.kind === 'chest') await this.use(fixture.id);
-      if (fixture.kind === 'vein') for (let blow = 0; blow < 3; blow += 1) await this.use(fixture.id);
+      if (fixture.kind === 'vein') for (let blow = 0; blow < 5 && (this.room(await this.see()).now?.marks[fixture.id] ?? 0) > 0; blow += 1) await this.use(fixture.id);
     }
     seen = await this.see(); const doors = [...seen.exits].sort((a, b) => rank(wish, a.destinationKind) - rank(wish, b.destinationKind)), door = doors[0];
     this.log.push(`room ${roomNumber + 1} ${theme}/${roomKind}: ${((Date.now() - began) / 1000).toFixed(0)} s, health ${Math.round(seen.health / 100)}, embers ${seen.run?.currency}, keys ${seen.keys}, finds ${seen.finds.map(f => `${f.itemKind} ${f.secured}+${f.loose}`).join(', ') || '-'} → ${door?.destinationKind ?? 'no door'} of ${doors.map(d => d.destinationKind).join('/')}`);
@@ -161,20 +161,22 @@ export class Delver {
 }
 const rank = (wish: readonly string[], kind: string): number => { const at = wish.indexOf(kind); return at < 0 ? 99 : at; };
 
-export async function goDown(stage: Stage, name: string, sword = 'gold_sword'): Promise<Delver> {
+export async function goDown(stage: Stage, name: string, sword = 'gold_sword', friendOf?: Delver, tileX = 12): Promise<Delver> {
   const who = await stage.join(`${name}${tag}`); await who.look(3);
-  await who.lever('hotbar', sword, 1, 0); await who.lever('bag', 'iron_pickaxe', 1, 3); await who.lever('skill', 'combat', 60_000);
-  await who.lever('space', 'space:delve_lobby', 12, 4); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
-  await who.shot(`${name}-lobby`); await who.key('KeyE'); await stage.sleep(1500); await who.shot(`${name}-entrance`); await stage.sleep(1500); await who.key('KeyE');
+  await who.lever('hotbar', process.env['DELVE_SWORD'] ?? sword, 1, 0); await who.lever('bag', 'iron_pickaxe', 1, 3); await who.lever('skill', 'combat', Number(process.env['DELVE_SKILL'] ?? 60_000));
+  if (friendOf !== undefined) await who.lever('party', friendOf.who.identity);
+  await who.lever('space', 'space:delve_lobby', tileX, 8); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
+  if (friendOf === undefined) await who.shot(`${name}-lobby`);
+  await who.key('KeyE'); await stage.sleep(1500); if (friendOf === undefined) await who.shot(`${name}-entrance`); await stage.sleep(1500); await who.key('KeyE');
   await who.until('below', 'window.__orchardOverworld.snapshot().rogueRun !== null'); await stage.sleep(1200); await who.settled(); return new Delver(stage, who);
 }
 
 export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
-  /** A run from the lobby to its end: `DELVE_ROOMS` rooms at most, `DELVE_WISH` names the doors one likes best. */
+  /** A run from the lobby to its end: `DELVE_ROOMS` rooms at most, `DELVE_WISH` names the doors one likes best. `DELVE_HEAL=0` with `DELVE_SWORD` and `DELVE_SKILL`: how somebody fares who starts out. */
   async delverun(stage) {
     const one = await goDown(stage, 'Dan'), wish = (process.env['DELVE_WISH'] ?? 'treasure,vein,puzzle,trap,elite,combat,recovery,shop,vault,boss,stair').split(',');
     for (let room = 0; room < Number(process.env['DELVE_ROOMS'] ?? 12); room += 1) {
-      await one.who.shot(`run-${String(room + 1).padStart(2, '0')}-a`); const on = await one.room1(wish); if (!on) break;
+      await one.who.shot(`run-${String(room + 1).padStart(2, '0')}-a`); const on = await one.room1(wish, process.env['DELVE_HEAL'] !== '0'); if (!on) break;
     }
     await stage.sleep(1500); await one.who.shot('run-end'); console.log(one.log.join('\n'));
   },
@@ -185,11 +187,33 @@ export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
     for (const [theme, kind, seed] of rooms) {
       const number = kind === 'boss' ? 3 : 1; await one.who.lever('delve', `${theme}|${kind}|${seed}`, number); await stage.sleep(1800); await one.who.settled(); await one.who.look(Number(process.env['DELVE_ZOOM'] ?? 3)); await one.who.lever('heal');
       if ((await one.see()).run?.phase === 'reward') await one.boon();
+      if (process.env['DELVE_USE'] !== undefined) { const { now } = one.room(await one.see()); for (const fixture of now?.layout.fixtures ?? []) if (process.env['DELVE_USE'].split(',').includes(fixture.kind)) { await one.use(fixture.id); await stage.sleep(400); await one.who.shot(`use-${theme}-${kind}-${fixture.id}`); const seen = await one.see(); one.log.push(`${fixture.kind} ${fixture.id}: marks ${seen.run?.marks} finds ${JSON.stringify(seen.finds)} keys ${seen.keys} health ${seen.health}`); } }
+      if (process.env['DELVE_SOLVE'] === '1') { await one.solve(); const { now } = one.room(await one.see()); one.log.push(`${theme} ${seed} ${now?.layout.puzzle}: ${now !== null && delveSolved(now.layout, now.marks) ? 'solved' : 'not solved'}`); }
       if (process.env['DELVE_CLEAR'] === '1') await one.fight(60_000); if ((await one.see()).run?.phase === 'reward') await one.boon();
       const { now } = one.room(await one.see()); if (now !== null && process.env['DELVE_AT'] === undefined) await one.walk((x, y) => Math.abs(x - 16) <= 2 && Math.abs(y - 15) <= 1, 8_000);
       await stage.sleep(400); await one.who.shot(`look-${theme}-${kind}-${seed}`);
     }
     console.log(one.log.join('\n'));
+  },
+  /** The lobby above the Delve, once everything is loaded: by the way down, and in the middle. */
+  async delvelobby(stage) {
+    const who = await stage.join(`Lob${tag}`); await who.look(Number(process.env['DELVE_ZOOM'] ?? 2)); await who.lever('space', 'space:delve_lobby', 12, 12); await stage.sleep(12_000); await who.settled(); await who.shot('lobby-middle');
+    await who.lever('space', 'space:delve_lobby', 12, 8); await stage.sleep(4_000); await who.shot('lobby-way-down');
+  },
+  /** Three friends: they fight together, one goes home by the rope or loses the connection, and the others go on. */
+  async delvefriends(stage) {
+    const ann = await goDown(stage, 'Ann'), bo = await goDown(stage, 'Bo', 'gold_sword', ann, 11), cy = await goDown(stage, 'Cy', 'gold_sword', ann, 13), all = [ann, bo, cy];
+    await ann.who.shot('friends-fire'); await Promise.all(all.map(one => one.boon()));
+    for (const [theme, kind, number] of [['roots', 'combat', 1], ['ice', 'elite', 5], ['drowned', 'boss', 7]] as const) {
+      await ann.who.lever('delve', `${theme}|${kind}|3`, number); await stage.sleep(2500); await Promise.all(all.map(one => one.who.settled()));
+      const fights = all.map(one => one.fight(90_000)); await stage.sleep(4000); await ann.who.shot(`friends-${theme}-${kind}`); await Promise.all(fights); await Promise.all(all.map(one => one.boon()));
+      ann.log.push(`${theme}/${kind}: ${(await Promise.all(all.map(async one => `${one.who.name} ${(await one.see()).finds.map(f => `${f.itemKind} ${f.secured}+${f.loose}`).join(',')}`))).join(' | ')}`);
+    }
+    const home = (await cy.see()).exits.find(exit => exit.destinationKind === 'home');
+    if (home !== undefined) { await cy.walk((x, y) => Math.abs(x - home.tileX) <= 1 && y >= home.tileY && y <= home.tileY + 1); await cy.who.shot('friends-stair'); await cy.who.key('KeyE'); await stage.sleep(2500); await cy.who.shot('friends-home'); }
+    ann.log.push(`Cy is at ${JSON.stringify(cy.who.at())}, the run of the others is ${(await ann.see()).run === null ? 'over' : 'on'}`);
+    await bo.who.page.close(); await stage.sleep(1500); await ann.room1(['stair', 'combat']); await ann.who.shot('friends-alone');
+    ann.log.push(`Bo is gone, Ann stands in room ${((await ann.see()).run?.roomNumber ?? -1) + 1}`); console.log(ann.log.join('\n'));
   },
   /** A strip of pictures of one room, for a film: `DELVE_FILM=theme:kind:seed:frames:ms`. */
   async delvefilm(stage) {

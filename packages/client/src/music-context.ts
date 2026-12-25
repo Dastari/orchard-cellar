@@ -4,7 +4,7 @@ import type { MusicZone } from '@orchard/engine/audio/music-director';
 import type { SpaceDefinition } from '@orchard/sim';
 
 /** Grounds without music of their own yet play that of their nearest kin. */
-const DELVE_MUSIC_KIN: Readonly<Record<string, string>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon' };
+const DELVE_MUSIC_KIN: Readonly<Record<string, string>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon', caps: 'cave' };
 
 /** Coarse music zone and mood tags for the space the player is in. */
 export function musicSpaceContext(space: Pick<SpaceDefinition, 'generator' | 'environment' | 'audioBed' | 'rogueRoom'>): { zone: MusicZone; tags: string[] } {

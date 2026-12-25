@@ -74,6 +74,12 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   }
   // Full Health.
   else if (what === 'heal') { const stats = ctx.db.player_stats.identity.find(identity)!; ctx.db.player_stats.identity.update({ ...stats, healthCenti: resolvedStatsForRow(ctx, stats, identity, stats.regenTick).maxHealthCenti }); }
+  // Into the party of the one whose identity `kind` is, who gets one if they have none.
+  else if (what === 'party') {
+    const leader = Identity.fromString(kind), tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    const partyId = ctx.db.player_party_member.identity.find(leader)?.partyId ?? ctx.db.player_party.insert({ id: 0n, leader, createdTick: tick }).id;
+    for (const one of [leader, identity]) if (ctx.db.player_party_member.identity.find(one) === null) ctx.db.player_party_member.insert({ identity: one, partyId, joinedTick: tick });
+  }
   // The room of one's run in the Delve: `theme|kind|seed` at the room number `count`.
   else if (what === 'delve') {
     const [theme = '', room = 'combat', seed = '1'] = kind.split('|'), run = rogueRunForIdentity(ctx, identity)!;

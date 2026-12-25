@@ -5,17 +5,17 @@ import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import { LAID_FIRST } from '@orchard/engine/painter-depth';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import {
-  DELVE_DART_SPEED, DELVE_TRAP_BEATS, ROGUE_ROOM_SIZE_TILES as SIZE, delveBeam, delveDartAt, delveFixtureTile, delveFixtureUsable, delveTrapState, isDelveTrap,
+  DELVE_DART_SPEED, DELVE_TRAP_BEATS, ROGUE_ROOM_SIZE_TILES as SIZE, delveBeam, delveDartAt, delveFixtureTile, delveFixtureUsable, delveTrapState, delveWallNorth, isDelveTrap,
   type DelveDecor, type DelveFixture, type DelveFixtureKind, type DelveRoomNow, type DelveTheme,
 } from '@orchard/sim';
 
 type Hue = 'amber' | 'blue' | 'green' | 'violet';
-const HUES: Readonly<Record<DelveTheme, Hue>> = { cave: 'amber', volcanic: 'amber', dungeon: 'violet', roots: 'green', ice: 'blue', drowned: 'green' };
+const HUES: Readonly<Record<DelveTheme, Hue>> = { cave: 'amber', volcanic: 'amber', dungeon: 'violet', roots: 'green', ice: 'blue', drowned: 'green', caps: 'blue' };
 const LIGHTS: Readonly<Record<Hue, RgbColor>> = { amber: { r: 255, g: 172, b: 92 }, blue: { r: 132, g: 198, b: 255 }, green: { r: 128, g: 240, b: 168 }, violet: { r: 184, g: 138, b: 255 } };
 /** What floats in the air: its colour, and whether it rises. */
 const AIR: Readonly<Record<DelveTheme, { readonly colour: string; readonly rises: boolean }>> = {
   cave: { colour: '#f4dcae', rises: false }, volcanic: { colour: '#ff9a48', rises: true }, dungeon: { colour: '#c9b8f4', rises: false },
-  roots: { colour: '#c8f59a', rises: true }, ice: { colour: '#eefaff', rises: false }, drowned: { colour: '#a8f0dc', rises: true },
+  roots: { colour: '#c8f59a', rises: true }, ice: { colour: '#eefaff', rises: false }, drowned: { colour: '#a8f0dc', rises: true }, caps: { colour: '#bfeaf6', rises: false },
 };
 /** Sign over a door, by what waits behind it. */
 const SIGNS: Readonly<Record<string, string>> = {
@@ -105,6 +105,9 @@ export class DelveRoomStage {
         case 'vein': { const shake = since < 6 ? (Math.floor(since) % 2 === 0 ? 1 : -1) : 0; stand(tie, x, y, at('prop_delve_vein', theme, Math.min(3, mark), x + shake, y)); break; }
         case 'fire': stand(tie, x, y, at('prop_delve_fire', 'base', loop(4, 3), x, y)); break;
         case 'spring': stand(tie, x, y, at('prop_delve_spring', 'base', loop(6, 3), x, y)); break;
+        // Two seals in one another, cut into the floor of a hall. They glow when the guardian gets up.
+        case 'seal': { const inner = layout.fixtures.find(other => other.kind === 'seal') === fixture; items.push({ footY: y - 1e4, mapY: LAID_FIRST, elevationLayer: 0, depthPhase: 'surface', tie: `delve:${tie}`, draw: at(`prop_delve_seal_${inner ? 'inner' : 'outer'}`, theme, mark === 0 ? 0 : 1 + loop(6, 4), x, y - 7) }); break; }
+        case 'monument': if (fixture.beat === 0) stand(tie, x + 8, y, at(`prop_delve_monument_${theme}`, 'base', loop(6, 4, id), x + 8, y)); break;
         case 'stall': stand(tie, x, y, at('prop_delve_stall', 'base', loop(4, 6), x, y)); break;
       }
     }
@@ -114,6 +117,7 @@ export class DelveRoomStage {
       switch (decor.kind) {
         // It hangs on the face of the rock above the floor.
         case 'torch': stand(tie, x, (decor.tileY + 1) * 16, at('prop_delve_torch', hue, loop(4, 2.5, decor.variant), x, y - 1)); break;
+        case 'hanging': stand(tie, x, (decor.tileY + 1) * 16, at('prop_delve_hanging', theme, decor.variant % 3, x, y - 1)); break;
         case 'glow': stand(tie, x, y, at('prop_delve_glow', theme, decor.variant % 3, x, y)); break;
         case 'cluster': stand(tie, x, y, at('prop_delve_cluster', theme, decor.variant % 3, x, y)); break;
         case 'rubble': lie(tie, y, at('prop_delve_rubble', theme, decor.variant % 3, x, y)); break;
@@ -154,15 +158,15 @@ export class DelveRoomStage {
   }
 
   private trap(scene: DelveRoomScene, fixture: DelveFixture & { readonly kind: 'spikes' | 'darts' | 'stones' }, x: number, y: number, on: Painter): void {
-    const { tick, context } = scene, state = delveTrapState(fixture, tick), { part } = state, tie = `${fixture.kind}:${fixture.id}`;
+    const { tick, context } = scene, { marks, layout: { theme } } = scene.room, state = delveTrapState(fixture, tick, marks), { part } = state, tie = `${fixture.kind}:${fixture.id}`;
     if (fixture.kind === 'spikes') {
       if (state.phase === 'strike') {
         const frame = part < 0.12 ? 2 : part < 0.24 ? 3 : part > 0.9 ? 6 : 4 + Math.floor(tick / 5) % 2;
-        on.stand(tie, x, y - 3, on.at('prop_delve_spikes', 'base', frame, x, y));
+        on.stand(tie, x, y - 3, on.at('prop_delve_spikes', theme, frame, x, y));
       } else {
         // The tips look out and tremble before they rise.
         const tremble = state.phase === 'warn' && part > 0.4 && Math.floor(tick) % 2 === 0 ? 0.5 : 0;
-        on.lie(tie, y, on.at('prop_delve_spikes', 'base', state.phase === 'warn' ? 1 : 0, x + tremble, y));
+        on.lie(tie, y, on.at('prop_delve_spikes', theme, state.phase === 'warn' ? 1 : 0, x + tremble, y));
       }
     } else if (fixture.kind === 'darts') {
       on.stand(`${tie}:slit`, x, (fixture.tileY + 1) * 16, on.at('prop_delve_dart_slit', 'base', state.phase === 'warn' ? 1 + Math.min(2, Math.floor(part * 3)) : 0, x, y - 1));
@@ -176,6 +180,8 @@ export class DelveRoomStage {
       });
     } else {
       const falls = state.phase === 'warn' ? clamp((part - 0.5) / 0.5) : 0, { strike, beat, warn } = DELVE_TRAP_BEATS.stones, rest = beat - warn - strike;
+      // Where the seal is dark, or has only begun to glow, nothing has fallen yet.
+      const fresh = fixture.seal !== undefined && (marks[fixture.seal] === 0 || this.since(fixture.seal, tick) < rest);
       // The broken floor shows where the roof is loose, long before anything falls.
       const shadow = state.phase === 'warn' ? Math.min(3, Math.floor(part * 4)) : 0;
       on.lie(tie, y, () => { context.globalAlpha = state.phase === 'warn' ? 1 : 0.42; on.at('prop_delve_stone_shadow', 'base', shadow, x, y)(); context.globalAlpha = 1; });
@@ -183,9 +189,9 @@ export class DelveRoomStage {
         const drop = (part * 2.2 + share(fixture.id, grain, 21)) % 1;
         on.stand(`${tie}:grain:${grain}`, x, y, () => on.rect(x - 5 + share(fixture.id, grain, 22) * 10, y - 60 + drop * 58, 1, 1.5, '#d9c4a4', 0.6));
       }
-      if (falls > 0) on.stand(`${tie}:falling`, x, y + 1, on.at('prop_delve_stone', 'base', fixture.id % 3, x, y - 104 * (1 - falls * falls)));
-      const after = state.phase === 'strike' ? part * strike : state.phase === 'rest' ? strike + part * rest : 1e6;
-      if (after < 16) on.stand(`${tie}:burst`, x, y, () => { context.globalAlpha = clamp((16 - after) / 5); on.at('prop_delve_stone_burst', 'base', Math.min(3, Math.floor(after / 2.5)), x, y + 1)(); context.globalAlpha = 1; });
+      if (falls > 0) on.stand(`${tie}:falling`, x, y + 1, on.at('prop_delve_stone', theme, fixture.id % 3, x, y - 104 * (1 - falls * falls)));
+      const after = state.phase === 'strike' ? part * strike : state.phase === 'rest' && !fresh ? strike + part * rest : 1e6;
+      if (after < 16) on.stand(`${tie}:burst`, x, y, () => { context.globalAlpha = clamp((16 - after) / 5); on.at('prop_delve_stone_burst', theme, Math.min(3, Math.floor(after / 2.5)), x, y + 1)(); context.globalAlpha = 1; });
     }
   }
 
@@ -200,9 +206,7 @@ export class DelveRoomStage {
 
   /** They sleep under the edge of the rock and start up when somebody comes. */
   private bats(scene: DelveRoomScene, decor: DelveDecor, index: number, stand: Painter['stand'], at: Painter['at']): void {
-    const { layout } = scene.room, flight = this.startled.get(decor);
-    let wall = decor.tileY;
-    while (wall > 0 && layout.elevations[wall * SIZE + decor.tileX] === 0) wall -= 1;
+    const flight = this.startled.get(decor), wall = delveWallNorth(scene.room.layout.elevations, decor.tileX, decor.tileY);
     const roostX = decor.tileX * 16 + 8, roostY = (wall + 1) * 16 - 12;
     for (let bat = 0; bat < 3 + decor.variant % 2; bat += 1) {
       const x = roostX + (bat - 1) * 8, y = roostY + (bat % 2) * 4;
@@ -234,15 +238,15 @@ export class DelveRoomStage {
 
   /** What shines in the room. */
   lights({ room, tick, calm, doors }: Pick<DelveRoomScene, 'room' | 'tick' | 'calm' | 'doors'>): PointLight[] {
-    const { layout, marks } = room, colour = LIGHTS[HUES[layout.theme]], lights: PointLight[] = [];
+    const { layout, marks } = room, { theme } = layout, colour = LIGHTS[HUES[theme]], lights: PointLight[] = [];
     const shine = (id: number, tileX: number, tileY: number, lift: number, radiusTiles: number, color: RgbColor, flame: boolean, strength = 1_000): void => {
       const flicker = flame && !calm ? deterministicFlameFlicker(BigInt(id * 7_919 + layout.fixtures.length), tick) : { radiusOffset: 0, strengthPerMille: 1_000 };
       lights.push({ worldX: tileX * 16 + 8, worldY: tileY * 16 + 14 - lift, receiverDirectionWorldY: tileY * 16 + 14, radiusTiles: radiusTiles + flicker.radiusOffset, steady: { radiusTiles, strengthPerMille: strength }, color,
         strengthPerMille: Math.round(flicker.strengthPerMille * strength / 1_000), profile: flame ? 'flame' : 'steady' });
     };
     for (const [index, decor] of layout.decor.entries()) {
-      if (decor.kind === 'torch') shine(index + 1, decor.tileX, decor.tileY + 1, 6, 5, colour, true);
-      else if (decor.kind === 'glow') shine(index + 101, decor.tileX, decor.tileY, 4, 2, colour, false, 560);
+      if (decor.kind === 'torch') shine(index + 1, decor.tileX, decor.tileY + 1, 6, 6, colour, true);
+      else if (decor.kind === 'glow') shine(index + 101, decor.tileX, decor.tileY, 4, 3.2, colour, false, 900);
     }
     const beam = delveBeam(layout, marks);
     for (const fixture of layout.fixtures) {
@@ -253,6 +257,8 @@ export class DelveRoomStage {
       else if (kind === 'lamp' && mark === 1) shine(id + 201, tileX, tileY, 14, 3.5, layout.puzzle === 'mirrors' ? LIGHTS.amber : colour, true);
       else if (kind === 'eye' && beam?.eye === true) shine(id + 201, tileX, tileY, 10, 4, colour, false);
       else if (kind === 'chest' && mark === 1) shine(id + 201, tileX, tileY, 6, 3, LIGHTS.amber, false, 760);
+      else if (kind === 'monument' && fixture.beat === 0) shine(id + 201, tileX + 0.5, tileY, 18, 4.5, colour, theme === 'volcanic', 860);
+      else if (kind === 'seal' && mark > 0) shine(id + 201, tileX, tileY, 2, 4.5, colour, false, 620);
       else if (kind === 'vein' && mark > 0) shine(id + 201, tileX, tileY, 6, 2, colour, false, 520);
       else if (kind === 'darts' && delveTrapState({ ...fixture, kind }, tick).phase === 'warn') shine(id + 201, tileX, tileY + 1, 8, 1.6, { r: 255, g: 96, b: 48 }, false, 700);
     }

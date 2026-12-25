@@ -12,7 +12,7 @@ const cliffs = (theme: DelveTheme): RaisedTerrainTileSet => ({
 });
 const FAMILIES: Readonly<Record<DelveCliffFamilyId, RaisedTerrainTileSet>> = Object.freeze({
   delve_cave: cliffs('cave'), delve_volcanic: cliffs('volcanic'), delve_dungeon: cliffs('dungeon'),
-  delve_roots: cliffs('roots'), delve_ice: cliffs('ice'), delve_drowned: cliffs('drowned'),
+  delve_roots: cliffs('roots'), delve_ice: cliffs('ice'), delve_drowned: cliffs('drowned'), delve_caps: cliffs('caps'),
 });
 export const DELVE_CLIFF_FAMILY_IDS = Object.freeze(Object.keys(FAMILIES)) as readonly DelveCliffFamilyId[];
 export function delveCliffTileSet(familyId: string): RaisedTerrainTileSet | null {

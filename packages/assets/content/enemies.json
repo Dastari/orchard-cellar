@@ -226,6 +226,43 @@
             780
           ]
         ]
+      ],
+      [
+        "caps",
+        [
+          [
+            "skeleton",
+            "Threadbound Skeleton",
+            "m",
+            10,
+            9,
+            840
+          ],
+          [
+            "slime_small_green",
+            "Spore Slime",
+            "m",
+            6,
+            6,
+            780
+          ],
+          [
+            "slime_big_green",
+            "Great Spore Slime",
+            "m",
+            15,
+            10,
+            620
+          ],
+          [
+            "skeleton_mage",
+            "Threadbound Mage",
+            "g",
+            8,
+            9,
+            740
+          ]
+        ]
       ]
     ]
   },
