@@ -25136,7 +25136,7 @@ export const steerShip = spacetimedb.reducer(
     orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
       steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, clock.authorityTick) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
         : { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
-      waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
+      () => waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
       clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
   },
 );

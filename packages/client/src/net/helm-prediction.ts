@@ -72,5 +72,5 @@ export class HelmPrediction {
     this.state = this.unheard > MAX_LEAD_STEPS ? layUp(this.state, sea.ship) : stepSailing(this.state, sea.ship, sea.water, sea.weather);
   }
 
-  private take(state: Sailing, order: HelmOrder, { ship, water, keepOpen }: HelmSea): Sailing { return takeOrder(state, ship, order, water, keepOpen); }
+  private take(state: Sailing, order: HelmOrder, { ship, water, keepOpen }: HelmSea): Sailing { return takeOrder(state, ship, order, () => water, keepOpen); }
 }
