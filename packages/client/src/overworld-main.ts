@@ -173,7 +173,7 @@ import { OwnPictures } from './own-pictures.js';
 import { OwnFollowers } from './own-followers.js';
 import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
-import { FootPuffs, type Walker } from './foot-puffs.js';
+import { FootPuffs, type FootPuffScene, type Walker } from './foot-puffs.js';
 import { shroudStepOf } from '@orchard/engine/shroud';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
@@ -5262,7 +5262,7 @@ function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: 
 }
 
 /** Everybody whose feet or hooves touch the ground now: not in the air, not on a wall, not in a boat. Whoever hides under a shroud leaves no trail. */
-function* walkersInSight(snapshot: OverworldView, anchors: ReadonlyMap<string, PlayerAnchor>): Generator<Walker> {
+function* walkersInSight(snapshot: OverworldView, anchors: ReadonlyMap<string, { readonly x: number; readonly y: number; readonly lift?: number }>): Generator<Walker> {
   const mounts = new Map<string, WorldNpc>();
   for (const npc of snapshot.npcs) if (npc.rider !== undefined) mounts.set(npc.rider.toHexString(), npc);
   const tick = snapshot.clock?.authorityTick ?? 0n;
@@ -5273,6 +5273,18 @@ function* walkersInSight(snapshot: OverworldView, anchors: ReadonlyMap<string, P
     if (mount !== undefined && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') continue;
     yield { id, x: anchor.x, y: anchor.y + (anchor.lift ?? 0), mounted: mount !== undefined };
   }
+}
+
+const footPuffs = new FootPuffs();
+let footPuffSpace: number | null = null;
+function enqueueFootPuffs(snapshot: OverworldView, terrain: TerrainArray, scene: FootPuffScene, anchors: Parameters<typeof walkersInSight>[1]): void {
+  const still = reducedMotionPreference.matches || readReducedMotion();
+  if (still || footPuffSpace !== activeSpaceDefinition.spaceId) footPuffs.clear();
+  footPuffSpace = activeSpaceDefinition.spaceId;
+  if (still) return;
+  const now = performance.now(), { season } = calendarAtTick(Number(calendarTickForSnapshot(snapshot)) * SIM_STEPS_PER_AUTHORITY_TICK);
+  footPuffs.step(walkersInSight(snapshot, anchors), now, (x, y) => groundUnderFoot(snapshot, terrain, Math.floor(x / 16), Math.floor(y / 16)).ground, season);
+  footPuffs.enqueue(scene, now);
 }
 
 function localMount(snapshot: OverworldView): WorldNpc | null {
@@ -5851,8 +5863,6 @@ worldInteractions.register('climbing-rope', snapshot => predicted === null || lo
 worldInteractions.register('town-law', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : townLaw.interactions(townView(snapshot), { position: predicted.position, low: network.ownPosition()?.low === true }, snapshot.npcs));
 const worldSpellPages = new WorldSpellPages();
-const footPuffs = new FootPuffs();
-let footPuffSpace: number | null = null;
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(ownFollowers.placed(snapshot.ownShown), activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
@@ -7165,20 +7175,12 @@ function renderFrame(alpha = 1): void {
   enqueueGameplayPlayers({ ...painterContext, inShafts: (id, mount) => mount === null ? haulers.has(id) : shafts.has(mount), passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
     castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
+  enqueueFootPuffs(snapshot, terrain, painterContext, painter.renderedPlayerAnchors);
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
-  const stillFeet = reducedMotionPreference.matches || readReducedMotion();
-  if (stillFeet || footPuffSpace !== activeSpaceDefinition.spaceId) footPuffs.clear();
-  footPuffSpace = activeSpaceDefinition.spaceId;
-  if (!stillFeet) {
-    const puffNow = performance.now();
-    footPuffs.step(walkersInSight(snapshot, renderedPlayerAnchors), puffNow,
-      (x, y) => groundUnderFoot(snapshot, terrain, Math.floor(x / 16), Math.floor(y / 16)).ground, calendarAtTick(Number(calendarTickForSnapshot(snapshot)) * SIM_STEPS_PER_AUTHORITY_TICK).season);
-    footPuffs.enqueue(painterContext, puffNow);
-  }
   const { supper } = workDesk;
   if (supper && supper.spaceId === activeSpaceDefinition.spaceId) {
     loadSupperArt();
