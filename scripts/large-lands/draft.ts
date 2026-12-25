@@ -194,6 +194,12 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
   const flowing = keepWide(Uint8Array.from(kind, (what, i) => what === RIVER && way[i] === 0 ? 1 : 0), 2, box);
   for (let i = 0; i < size; i += 1) if (kind[i] === RIVER && way[i] === 0 && flowing[i] === 0) { if (beside(i).some((next) => way[next]! > 0)) way[i] = 1; else kind[i] = LAND; }
 
+  // A single tile between a cliff and the water holds whoever climbs down to it: it belongs to the water.
+  for (let i = 0; i < size; i += 1) {
+    if (kind[i] !== LAND || way[i]! > 0 || beside(i).some((next) => kind[next] === LAND && level[next] === level[i])) continue;
+    const water = beside(i).find((next) => kind[next] !== LAND); if (water !== undefined) { kind[i] = kind[water]!; level[i] = level[water]!; }
+  }
+
   // The cells of the map.
   const cells: Record<string, MapDocumentV3CellOverride> = {}, crest = new Set(falls.flatMap(({ from, to, y }) => Array.from({ length: to - from + 1 }, (_, n) => at(from + n, y))));
   let boards = 0, atSea = 0;

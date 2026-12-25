@@ -1,6 +1,9 @@
 import { CHUNK_MANIFEST_MAX_LENGTH, CHUNK_RUNTIME_MAX_BLOB_BYTES, validateRuntimeManifest, verifyRuntimeChunk, sampleChunkCollision, MISSING_CHUNK_SAMPLE } from '@orchard/sim/chunk-runtime';
 import { decodeWorldChunk, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 
+/** The most one map may weigh when it is published. The northern land weighs 82 MB, twice its area 150 (wiki: Architecture/Large Lands). */
+export const CHUNK_PUBLICATION_MAX_BYTES = 256 * 1024 * 1024;
+
 export function validateShadowPublication(input: { manifestJson: string; contentHash: string; expectedRevision: number },
   current: { mapRevision: number; mapHash: string; contentHash: string; shadowRevision: number },
   readBlob: (hash: string) => Uint8Array | undefined, onChunk?: (chunk: WorldChunk) => void): WorldChunkManifest {
@@ -8,10 +11,8 @@ export function validateShadowPublication(input: { manifestJson: string; content
   const manifest = validateRuntimeManifest(JSON.parse(input.manifestJson));
   if (input.expectedRevision !== current.shadowRevision) throw new Error('chunk_shadow_revision_conflict');
   if (manifest.sourceRevision !== current.mapRevision || manifest.sourceHash !== current.mapHash || input.contentHash !== current.contentHash) throw new Error('chunk_shadow_source_conflict');
-  let total = 0;
+  if (manifest.chunks.reduce((total, head) => total + head.byteLength, 0) > CHUNK_PUBLICATION_MAX_BYTES) throw new Error('chunk_shadow_publication_too_large');
   for (const head of manifest.chunks) {
-    total += head.byteLength;
-    if (total > 128 * 1024 * 1024) throw new Error('chunk_shadow_publication_too_large');
     const bytes = readBlob(head.contentHash);
     if (!bytes) throw new Error('chunk_shadow_blob_missing');
     // The decoded chunk is validated and discarded immediately; borrow avoids copying

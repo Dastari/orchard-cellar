@@ -44,9 +44,8 @@ curl -fsS -X POST "$host/v1/identity" >"$state/identity.json"; owner=$(jq -r .id
 auth=$work/packages/world/src/auth-policy.ts index=$work/packages/world/src/index.ts
 sed -i "s/^export const OIDC_CLIENT_IDS: readonly string\[\] = \[.*\];/export const OIDC_CLIENT_IDS: readonly string[] = [];/; s/^export const BOOTSTRAP_OWNER_IDENTITIES: readonly string\[\] = \[$/&'$owner',/" "$auth"
 sed -i 's/^  if (productionAuthEnabled()$/  if (true/' "$index"
-# Room for a land of twice the size in one go: the real limits are 64 MiB handed in ahead of a publication and 128 MiB in one.
+# Room for a land of twice the size in one go: the real limits are 64 MiB handed in ahead of a publication and 256 MiB in one.
 sed -i 's/^export const CHUNK_STAGE_QUOTA_BYTES = 64 /export const CHUNK_STAGE_QUOTA_BYTES = 512 /' "$work/packages/world/src/content/chunk-shadow-runtime.ts"
-sed -i 's/total > 128 \* 1024/total > 512 * 1024/' "$work/packages/world/src/content/chunk-shadow-runtime.ts"; grep -q 'total > 512' "$work/packages/world/src/content/chunk-shadow-runtime.ts"
 grep -q "'$owner'," "$auth"; grep -q '^  if (true$' "$index"
 cat >>"$index" <<'TS'
 

@@ -74,9 +74,11 @@ for (const step of steps) {
   } else if (what === 'restart') {
     const old = target.hostPid; owner.connection.disconnect(); process.kill(target.pid, 'SIGUSR1');
     for (;;) { await sleep(100); try { target = readTarget(); if (target.hostPid !== old) break; } catch { /* not up again yet */ } }
-    const up = Date.now(); owner = await connectWorld(target, token); await subscribeChunkInputs(owner);
-    const connected = Date.now(); await owner.connection.reducers.heartbeat({ active: true });
-    say({ step, offAndOnSeconds: (up - began) / 1000, untilConnectedSeconds: (connected - up) / 1000, firstCallSeconds: (Date.now() - connected) / 1000, hostMb: memoryMb() });
+    const up = Date.now(); owner = await connectWorld(target, token);
+    // The first call of a player waits for the module to be loaded and the ground to be put together. The owner's own rows are asked for afterwards.
+    const connected = Date.now(); await owner.connection.reducers.heartbeat({ active: true }); await owner.connection.reducers.setInput({ direction: 'down', sequence: BigInt(Date.now()), clientTick: 1n, sprinting: false }).catch(() => undefined);
+    const played = Date.now(); await subscribeChunkInputs(owner);
+    say({ step, offAndOnSeconds: (up - began) / 1000, untilConnectedSeconds: (connected - up) / 1000, firstCallSeconds: (played - connected) / 1000, ownerRowsSeconds: (Date.now() - played) / 1000, hostMb: memoryMb() });
   } else if (what === 'cross') {
     const manifest = JSON.parse([...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)!.manifestJson) as { height: number }, line = manifest.height - 36;
     const { token: guest } = await (await fetch(`${target.host}/v1/identity`, { method: 'POST' })).json() as { token: string }, sailor = await connectWorld(target, guest), { reducers, db } = sailor.connection;
@@ -86,10 +88,10 @@ for (const step of steps) {
     await trial(sailor).trialBoat({ kind: 'npc:boat' }); await sleep(300);
     const seen = [at()]; let sequence = 1n;
     for (const [direction, there] of [['down', 0], ['up', 1]] as const) for (let turn = 0; turn < 60 && at().space !== there; turn++) {
-      sequence += 1n; const before = at(); await reducers.setInput({ direction, sequence, clientTick: sequence, sprinting: false }); await reducers.heartbeat({ active: true }); await sleep(250);
+      sequence += 1n; const before = at(); await reducers.setInput({ direction, sequence, clientTick: sequence * 5n, sprinting: false }); await reducers.heartbeat({ active: true }); await sleep(250);
       if (at().space !== before.space) seen.push(before, at());
     }
-    say({ step, line, seen }); sailor.connection.disconnect();
+    seen.push(at()); say({ step, line, seen }); sailor.connection.disconnect();
   } else if (what === 'fill') {
     const spaceId = Number(a), count = Number(b), size = spaceId === 0 ? 832 : JSON.parse([...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)!.manifestJson).height as number;
     await trial(owner).trialFill({ spaceId, first: Date.now() % 1_000_000_000, count, size }); say({ step, seconds: (Date.now() - began) / 1000, hostMb: memoryMb() });

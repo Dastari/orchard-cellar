@@ -3756,7 +3756,7 @@ function explorerSkills(snapshot: OverworldView) {
 }
 
 /** The land one climbs on; rooms and caves have no such walls. */
-const openLand = (): CollisionMap | null => activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? worldCollision : null;
+const openLand = (): CollisionMap | null => hasPublishedGround(activeSpaceDefinition) ? worldCollision : null;
 function climbStrength(snapshot: OverworldView): ClimbStrength | null {
   const { registry } = snapshot.content, vitals = resolvedPlayerVitals(snapshot), usual = runtimeCharacterCombatBalance(registry)?.baseAttribute;
   if (vitals === null || usual === undefined) return null;

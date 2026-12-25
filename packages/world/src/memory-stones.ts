@@ -37,7 +37,7 @@ function markable({ ctx, s, player }: SpellMoment): { tileX: number; tileY: numb
   if (spaceId !== network.spaceId) {
     if (farm === null || farm.spaceId !== spaceId) return 'A stone remembers only places under the open sky';
     if (s.homesteadForOwner(ctx, player.identity)?.spaceId !== spaceId) return 'This farm is not yours';
-  } else if (s.liveIslandCombatPolicy(ctx)?.allowsHostileDamage({ spaceId, ...at }) === true) return 'No stone remembers a place where enemies rule';
+  } else if (s.liveIslandCombatPolicy(ctx, spaceId)?.allowsHostileDamage({ spaceId, ...at }) === true) return 'No stone remembers a place where enemies rule';
   if (travelLanding(at, s.collisionForSpace(ctx, spaceId), { tiles: 0 }) === null) return 'You could not arrive here. Find open ground';
   return { ...at, look: farm === null ? landRound(network, at.tileX, at.tileY).look : 'grass' };
 }

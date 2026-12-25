@@ -73,6 +73,7 @@ export * from './durability.js';
 export * from './tile-targeting.js';
 export * from './spaces.js';
 export * from './sea-join.js';
+export * from './land-camps.js';
 export * from './homestead-biome.js';
 export * from './homestead-biome-rules.js';
 export * from './survival-tree-species.js';

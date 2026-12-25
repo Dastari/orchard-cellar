@@ -354,6 +354,10 @@ function validateOutdoorDefinition(
     return errors;
   }
   if (definition.members.length === 0) invalid('encounters require at least one member', 'members');
+  if (definition.spaceId !== undefined && definition.spaceId !== 0) {
+    const land = [...byId.values()].find((other) => other.kind === 'space' && other.spaceId === definition.spaceId && other.retired !== true);
+    if (land?.kind !== 'space' || land.generator !== 'land' || land.knockoutPlaces === undefined) invalid('a camp outside the island stands on a land with knockout places', 'spaceId');
+  }
   definition.members.forEach((member, index) => unresolved(member.enemy, 'enemy', `members[${index}].enemy`));
   if (new Set(definition.roles).size !== definition.roles.length) invalid('encounter roles must be unique', 'roles');
   definition.reward.drops.forEach((drop, index) => {
@@ -616,6 +620,10 @@ function validateWorldDefinition(
     }
     if (definition.seaJoin !== undefined && (definition.generator !== 'land' || definition.seaJoin[0] === definition.spaceId)) {
       invalid('only a land joins its sea to that of another space', 'seaJoin');
+    }
+    if (definition.knockoutPlaces !== undefined && (definition.generator !== 'land' || definition.knockoutPlaces.length === 0
+      || definition.knockoutPlaces.some((place) => place.some((tile) => tile < 5 || tile >= definition.sizeTiles - 5)))) {
+      invalid('only a land has knockout places, at least one, and all of them inside it', 'knockoutPlaces');
     }
     definition.ferry?.forEach(([, , thresholdX, thresholdY, arrivalX, arrivalY, , flags], index) => {
       if ([thresholdX, thresholdY, arrivalX, arrivalY]

@@ -40,15 +40,15 @@ export function syntheticLand(folder: string, columns: number, rows: number, opt
   // A land of its own ends in open sea to the south, two chunks deep, as the island does.
   const from = (cy: number) => !island && rows > 2 && cy >= rows - 2 ? down - (rows - cy) : cy % down;
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
-    const chunk = real(cx % across, from(cy)), { contentHash: _hash, records: found, ...rest } = chunk, stays = island && cx < across && cy < down;
+    const { contentHash, records: found, ...rest } = real(cx % across, from(cy)), stays = island && cx < across && cy < down; void contentHash;
     const dx = (cx - cx % across) * WORLD_CHUNK_SIZE, dy = (cy - from(cy)) * WORLD_CHUNK_SIZE;
     const records: readonly WorldChunkRecord[] = stays ? found : found.filter(({ kind }) => !ISLAND_ONLY.test(kind)).map((record) => {
       const value = moved(record.value, dx, dy, TILE_UNITS) as Record<string, ChunkJson>, boxed = 'group' in value;
       return { kind: record.kind, ordinal: next(record.kind), tileX: record.tileX + dx, tileY: record.tileY + dy, value: boxed ? { ...value, group: 'authored', ordinal: next(`${record.kind}/authored`) } : value };
     });
     const bytes = encodeWorldChunk({ ...rest, authoritySchema: 2, spaceId, cx, cy, records } as unknown as Parameters<typeof encodeWorldChunk>[0]);
-    const contentHash = decodeWorldChunk(bytes).contentHash;
-    blobs.set(contentHash, bytes); chunks.push({ cx, cy, contentHash, byteLength: bytes.byteLength });
+    const named = decodeWorldChunk(bytes).contentHash;
+    blobs.set(named, bytes); chunks.push({ cx, cy, contentHash: named, byteLength: bytes.byteLength });
   }
   const none = { count: 0, hash: worldChunkHash(new TextEncoder().encode(canonicalChunkJson([]))) }, authority = source.metadata['authority'] as Record<string, ChunkJson>;
   const metadata = island ? source.metadata : { ...source.metadata, authority: { ...authority, resources: none, resourcePlacements: none, generatedSuppressions: [], combatRegions: [] } };

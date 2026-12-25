@@ -2,6 +2,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CHUNK_MANIFEST_MAX_LENGTH,validateRuntimeManifest,verifyRuntimeChunk} from '../packages/sim/src/chunk-runtime.js';
+import {CHUNK_PUBLICATION_MAX_BYTES} from '../packages/world/src/content/chunk-shadow-runtime.js';
 import {gzipSync,brotliCompressSync} from 'node:zlib';
 /** Offline preparation only. Does not contact an authority or install live files. */
 export async function prepareChunkShadow(inputDirectory:string,outputDirectory:string,contentHash:string,expectedRevision:number) {
@@ -14,7 +15,7 @@ export async function prepareChunkShadow(inputDirectory:string,outputDirectory:s
  for(const head of manifest.chunks){
   const bytes=new Uint8Array(await readFile(resolve(inputDirectory,`${head.contentHash}.bin`)));
   verifyRuntimeChunk(bytes,manifest,head.cx,head.cy);total+=bytes.byteLength;
-  if(total>128*1024*1024)throw new Error('chunk_shadow_publication_too_large');
+  if(total>CHUNK_PUBLICATION_MAX_BYTES)throw new Error('chunk_shadow_publication_too_large');
   blobs.push({head,bytes});
  }
  const directory=resolve(outputDirectory,'world',String(manifest.spaceId));await mkdir(directory,{recursive:true});
