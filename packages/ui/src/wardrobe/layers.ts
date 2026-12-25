@@ -57,8 +57,10 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const head = hat && style && hat.hair !== undefined && hat.hair !== 'hide' && !has(cut(hat.hair)) ? null : hat;
   const layers: FigureLayer[] = [], blow = BLOW_GROUP.test(group);
   const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
-  /** Until the picture of the weapon in its blow is here the whole figure stands still, with the weapon where it rests: nobody strikes with an empty hand. */
-  const waits = blow && design !== undefined && wardrobe.sheets.get(`${design.sheet}_blow`)?.groups.has(group) === true && !has(`${design.sheet}_blow`);
+  /** Until the picture of the weapon in its blow is here the whole figure stands still, with the weapon where it rests: nobody strikes with an empty hand.
+   * The same while the last weapon is still shown, which has no picture of this blow. */
+  const drawn = (sheet: string): boolean => wardrobe.sheets.get(sheet)?.groups.has(group) === true && has(sheet);
+  const waits = blow && design !== undefined && !drawn(`${design.sheet}_blow`) && !drawn(design.sheet);
   /** Until the pictures of the blow are here the sleeve hangs still. */
   const posed = (sheet: string): string => { const own = `${sheet}_blow`; return blow && !waits && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
   const add = (part: FigurePart, sheet: string, tint = '', needed = false): void => {

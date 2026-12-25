@@ -33,6 +33,9 @@ it('stands still with the weapon in sight until the picture of its blow is here,
     const early = figureLayers(armed, group, 1, wardrobe, sheet => sheet !== own)!; expect(early.some(({ part, sheet }) => part === 'held' && !sheet.endsWith('_blow')), `${weapon} ${group}`).toBe(true); expect(early.some(({ sheet }) => sheet.endsWith('_blow'))).toBe(false);
     expect(figureLayers(armed, group, 1, wardrobe, () => true)!.some(({ part, sheet }) => part === 'held' && sheet === own)).toBe(true);
   }
+  // While the new weapon is on its way the last one is still shown: an axe has no thrust, and the hand is not empty either.
+  const other = figureLayers(look('double_axe'), 'blow_thrust_right', 1, wardrobe, () => true)!;
+  expect(other.some(({ part, sheet }) => part === 'held' && !sheet.endsWith('_blow'))).toBe(true); expect(other.some(({ sheet }) => sheet.endsWith('_blow'))).toBe(false);
 });
 it('asks for the blows as soon as somebody takes a weapon in the hand', async () => {
   const fresh = await localWardrobe(), asked: string[] = [], fine: string[] = [], request = fresh.request.bind(fresh); fresh.request = (name, density) => { asked.push(name); if (density === 2) fine.push(name); return request(name, density); };
