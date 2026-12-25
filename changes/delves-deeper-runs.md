@@ -5,3 +5,4 @@
 - Up to five friends go down together. If one falls, leaves or loses the connection, the others go on.
 - New finds: rime crystal, root amber and river pearl. Jewellers make a Rime Lamp, an Amber Lamp and the Pearl String from them. Charts lead the next run to the ground you want.
 - The way down goes on below the third guardian, to the twenty-fourth room. The deepest vaults hold relics.
+- The hall above has become a camp of delvers: a great shaft with a winch in the middle, a board that shows the six grounds, ropes and lamps to look at, and a fire to meet at before you go down.
