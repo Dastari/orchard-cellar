@@ -18,9 +18,11 @@ export interface LandPlan {
 }
 /** What bends the ways of one zone, and the ways. A gap is a place in a bend that stays open. */
 export interface ZoneGround {
-  readonly bends: readonly { readonly id: string; readonly kind: string; readonly line: readonly Corner[]; readonly gaps: readonly (readonly [number, number, number])[] }[];
+  readonly bends: readonly { readonly id: string; readonly kind: string; readonly look?: string; readonly line: readonly Corner[]; readonly gaps: readonly (readonly [number, number, number])[] }[];
   readonly ramps: readonly (readonly [number, number, number])[];
   readonly ways: readonly { readonly name: string; readonly kind: string; readonly line: readonly Corner[] }[];
+  /** The whole zone, one letter for each tile, from this corner on: `#` and `T` are closed woods, or whatever closes the ground there. */
+  readonly grid?: { readonly from: Corner; readonly rows: readonly string[] };
   /** With a direction and not `later`: a way over water beside the roads, stepping stones and the like. */
   readonly bridges?: readonly { readonly at: Corner; readonly dir?: 'h' | 'v'; readonly half?: number; readonly later?: boolean }[];
 }

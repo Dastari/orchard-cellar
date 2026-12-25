@@ -20,6 +20,8 @@ export const STRIP = 26, SHUT = 6;
 const CLEAR = 5, STRAIGHT = 8;
 /** Bends that stand for a hill with a flat top, not for a line. */
 const HILLS: ReadonlySet<string> = new Set(['low cliff', 'hill']);
+/** Bends with a look of their own: the ground stays flat and closed there, and pieces are laid on it. Every other row is a step of rock. */
+export const PIECES: ReadonlySet<string> = new Set(['log', 'root', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice']);
 const SEA = 0, LAND = 1, RIVER = 2;
 
 export interface LandDraft {
@@ -58,16 +60,16 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   const zoneAt = (x: number, y: number): number => { const i = at(Math.round(x), Math.round(y)); return i < 0 ? -1 : zones[i]!; };
 
   // Heights: hills with their gates, long ridges, and rows of whatever stands in the way.
-  const rise = new Int16Array(size), scarp = new Uint8Array(size), hedge = new Uint8Array(size), wall = new Uint8Array(size);
+  const rise = new Int16Array(size), scarp = new Uint8Array(size), hedge = new Uint8Array(size), wall = new Uint8Array(size), piece = new Uint8Array(size);
   const hills = parts.flatMap(({ n, ground }) => ground.bends.filter(({ kind: bend }) => HILLS.has(bend)).map(({ id, line, gaps }): HillPlan & { readonly zone: number } => ({ id, ring: line, gaps, steps: 2, zone: n })));
   const hillOf = hillsOf(hills, box, (x, y) => [noise(x + 70, y, 9) * 2.4, noise(x, y + 70, 9) * 2.4]); for (let i = 0; i < size; i += 1) if (hillOf[i]! >= 0 && hills[hillOf[i]!]!.zone !== zones[i]) hillOf[i] = -1;
   const hillAt = (x: number, y: number): number => { const i = at(Math.round(x), Math.round(y)); return i < 0 ? -1 : hillOf[i]!; }, gateOf = (hill: number, place: Corner): HillGate => hillGate(hill, place, (x, y) => hillAt(x, y) === hill);
   const gates: HillGate[] = hills.flatMap((hill, n) => hill.gaps.map(([x, y]) => gateOf(n, [x, y])));
   for (const { zone: of, steps, half, line } of plan.ridges) if (grounds.has(of)) { const n = numberOf(of); alongLine(line, half + 1.5, box, (i, far, x, y) => { if (zones[i] === n && far <= half + noise(x, y, 6)) { rise[i] = Math.max(rise[i]!, steps); scarp[i] = 1; } }); }
-  for (const { n, ground } of parts) for (const { kind: bend, line, gaps } of ground.bends) {
+  for (const { n, ground } of parts) for (const { kind: bend, look = '', line, gaps } of ground.bends) {
     if (HILLS.has(bend)) continue;
     const wood = bend === 'hedge' || bend === 'thicket' || bend === 'green', open = (x: number, y: number) => gaps.some(([gx, gy, half]) => Math.hypot(x - gx, y - gy) <= half + 1.5);
-    alongLine(line, 3, box, (i, far, x, y) => { if (zones[i] !== n || far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; if (wood) hedge[i] = 1; else wall[i] = 1; });
+    alongLine(line, 3, box, (i, far, x, y) => { if (zones[i] !== n || far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; (PIECES.has(look) ? piece : wood ? hedge : wall)[i] = 1; });
   }
 
   // Rivers. One on a border lies as low as the lower of its two lands; one that leaves high ground falls straight down a cliff that faces us, and steps down where none does.
@@ -170,7 +172,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   for (let i = 0; i < size; i += 1) if (kind[i] === LAND) level[i] = water[i]! >= 0 ? water[i]! : base[i]! + (!mine(zones[i]!) ? 0 : Math.max(hillOf[i]! < 0 ? 0 : hills[hillOf[i]!]!.steps, fromWay[i]! > (scarp[i] ? 2.6 : 2.2) ? rise[i]! : 0) + (fromWay[i]! > 2.6 ? wall[i]! : 0));
   const cut = (x0: number, x1: number, y0: number, y1: number, value: (x: number, y: number) => number | null) => { for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) { const i = at(x, y), next = i < 0 || kind[i] === SEA ? null : value(x, y); if (next !== null) level[i] = next; } };
   const cliffs = () => { for (const { x: cx, y: cy, high, low, half } of straight) cut(cx - half, cx + half, cy - 7, cy + 6, (_, y) => y < cy ? high : low); };
-  const blocks = ({ high, low }: HillGate, upper: number, lower: number, may: (zone: number) => boolean) => { for (const [rects, value] of [[high, upper], [low, lower]] as const) for (const [x0, y0, x1, y1] of rects) cut(x0, x1, y0, y1, (x, y) => water[at(x, y)]! >= 0 || !may(zoneAt(x, y)) ? null : value); };
+  const blocks = ({ high, low, mid }: HillGate, upper: number, lower: number, may: (zone: number) => boolean) => { for (const [rects, value] of [[high, upper], [mid === null ? [] : [mid.rect], lower + (mid?.up ?? 0)], [low, lower]] as const) for (const [x0, y0, x1, y1] of rects) cut(x0, x1, y0, y1, (x, y) => water[at(x, y)]! >= 0 || !may(zoneAt(x, y)) ? null : value); };
   const fronts = () => {
     for (const gate of gates) { const { zone, steps } = hills[gate.hill]!; blocks(gate, flat(zone) + steps, flat(zone), (n) => n === zone); }
     for (const { gate, high, low, zones: both } of climbs) blocks(gate, high, low, (n) => both.has(n));
@@ -219,8 +221,8 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
       for (const { tileX, tileY, elevation } of found.cells) level[at(tileX, tileY)] = elevation; transitions.push(...found.transitions); lay([[x + shift, y + 3], [x + shift, y - found.transitions.length / 2 - 3]], true, 2); return true; }
     return false;
   };
-  for (const { id, gate: { foot: [x, y] } } of climbs) { const before = transitions.length; if (ramp(id, x, y, true) && known.some((one) => one.id === id && !crossings.has(id))) crossings.set(id, transitions.slice(before).map(({ upperTileX, upperTileY }) => at(upperTileX, upperTileY))); }
-  for (const { hill, foot: [x, y] } of gates) ramp(hills[hill]!.id, x, y, true);
+  for (const { id, gate: { feet } } of climbs) { const before = transitions.length; if (feet.map(([x, y]) => ramp(id, x, y, true)).every(Boolean) && known.some((one) => one.id === id && !crossings.has(id))) crossings.set(id, transitions.slice(before).map(({ upperTileX, upperTileY }) => at(upperTileX, upperTileY))); }
+  for (const { hill, feet } of gates) for (const [x, y] of feet) ramp(hills[hill]!.id, x, y, true);
 
   // Woods: the border that is a dense wood, the closed woods of the plan, hedges, loose clumps, and the shut edge of the strip.
   const wood = new Uint8Array(size), fromSea = distanceTo((i) => kind[i] === SEA, box), fromWater = distanceTo((i) => kind[i] === RIVER, box), fromPlace = new Float32Array(size).fill(99);
@@ -229,16 +231,25 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   const shut = new Float32Array(size).fill(-99); const outside = distanceTo((i) => fromZone[i]! > STRIP - 1, box);
   for (let i = 0; i < size; i += 1) if (!mine(zones[i]!) && kind[i] === LAND) shut[i] = SHUT - outside[i]!;
   for (const { look, half, line, between } of plan.borders) if (look === 'dense wood' && between.some((id) => grounds.has(id))) alongLine(line, half + 2, box, (i, far, x, y) => { if (far <= half + noise(x, y, 6) * 1.2) wood[i] = 1; });
-  for (const { zone, n } of parts) for (const { at: [wx, wy], radius: [rx, ry] } of zone.closedWoods) for (let y = wy - ry - 3; y <= wy + ry + 3; y += 1) for (let x = wx - rx - 3; x <= wx + rx + 3; x += 1) { const i = at(x, y); if (i >= 0 && zones[i] === n && Math.hypot((x - wx) / rx, (y - wy) / ry) + noise(x, y, 7) * .2 < 1) wood[i] = 1; }
+  // The woods of the plan, tile for tile where it draws them so.
+  const planned = new Set(parts.filter(({ ground }) => ground.grid !== undefined).map(({ n }) => n));
+  for (const { n, ground: { grid } } of parts) grid?.rows.forEach((row, down) => { for (let along = 0; along < row.length; along += 1) if (row[along] === '#' || row[along] === 'T') { const i = at(grid.from[0] + along, grid.from[1] + down); if (i >= 0 && zones[i] === n) wood[i] = 1; } });
+  for (const { zone, n } of parts) if (!planned.has(n)) for (const { at: [wx, wy], radius: [rx, ry] } of zone.closedWoods) for (let y = wy - ry - 3; y <= wy + ry + 3; y += 1) for (let x = wx - rx - 3; x <= wx + rx + 3; x += 1) { const i = at(x, y); if (i >= 0 && zones[i] === n && Math.hypot((x - wx) / rx, (y - wy) / ry) + noise(x, y, 7) * .2 < 1) wood[i] = 1; }
   for (let i = 0; i < size; i += 1) {
     const x = left + i % width, y = top + Math.floor(i / width), look = zones[i]! < 0 ? null : LOOK[plan.zones[zones[i]!]!.biome]!;
     if (kind[i] !== LAND || look === null || look.wood === null) { wood[i] = 0; continue; }
     const loose = noise(x, y, 17) * .68 + noise(x + 500, y, 6) * .32, tall = plan.zones[zones[i]!]!.biome === 'tall forest', wanted = mine(zones[i]!) ? tall ? .16 : .4 : tall ? -.15 : .3;
-    if (hedge[i] === 1 || shut[i]! > 0 || (loose > wanted && fromPlace[i]! > 9)) wood[i] = 1;
+    if (hedge[i] === 1 || shut[i]! > 0 || (!planned.has(zones[i]!) && loose > wanted && fromPlace[i]! > 9)) wood[i] = 1;
     const rim = [[-1, 0], [1, 0], [0, 1], [0, -1], [0, 2]].some(([dx, dy]) => { const beside = at(x + dx!, y + dy!); return beside >= 0 && level[beside] !== level[i]; });
-    if (wall[i] === 1 || fromWay[i]! < 2.6 || clearing[i] === 1 || fromSea[i]! < 4 || fromWater[i]! < 2.5 || fromPlace[i]! < 7 || rim) wood[i] = 0;
+    if (wall[i] === 1 || piece[i] === 1 || fromWay[i]! < 2.6 || clearing[i] === 1 || fromSea[i]! < 4 || fromWater[i]! < 2.5 || fromPlace[i]! < 7 || rim) wood[i] = 0;
   }
-  for (let i = 0; i < size; i += 1) if (sill[i] === 1 && kind[i] === LAND) wood[i] = 1;
+  // What no crossing opens stays closed: where two lands touch at one height, and where a ridge of the lower one runs up against the higher one.
+  for (let i = 0; i < size; i += 1) {
+    if (kind[i] !== LAND || way[i]! > 0 || clearing[i] === 1 || LOOK[plan.zones[zones[i]!]!.biome]!.wood === null) continue;
+    if (sill[i] === 1) { wood[i] = 1; continue; }
+    const x = left + i % width, y = top + Math.floor(i / width), far = level[i]! > base[i]! ? 4 : 2;
+    for (let dy = -far; dy <= far && wood[i] === 0; dy += 1) for (let dx = -far; dx <= far; dx += 1) { const next = at(x + dx, y + dy); if (next >= 0 && kind[next] === LAND && zones[next] !== zones[i] && level[next] === level[i]) { wood[i] = 1; break; } }
+  }
   const dense = keepWide(wood, 2, box);
   // No thickets of three trees, and no clearing that nobody gets into.
   patches((i) => dense[i] === 1, () => true, 13, (tiles) => { for (const i of tiles) dense[i] = 0; });
@@ -271,7 +282,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     if (look.ground !== undefined && !beach) parts.push({ slot: 'ground', family: look.ground });
     if (laid) parts.push({ slot: way[i] === 2 ? 'path:road' : 'path:dirt', family: look.land });
     if (dense[i] === 1) parts.push({ slot: 'forest', family: look.wood! });
-    cells[`${x},${y}`] = { ...(elevation === 0 ? {} : { elevation }), biome: beach ? 'beach' : look.biome, surface: beach ? 'sand' : look.surface, parts, ...(dense[i] === 1 ? { collision: 'force_block', collisionReason: 'forest' } : {}) };
+    cells[`${x},${y}`] = { ...(elevation === 0 ? {} : { elevation }), biome: beach ? 'beach' : look.biome, surface: beach ? 'sand' : look.surface, parts, ...(dense[i] === 1 ? { collision: 'force_block', collisionReason: 'forest' } : piece[i] === 1 && !laid ? { collision: 'force_block', collisionReason: 'barrier' } : {}) };
   }
   if (atSea > 0) notes.push(`${atSea} tiles of ways lie at sea and were left out`);
   notes.push(`${boards} tiles of boards`);
