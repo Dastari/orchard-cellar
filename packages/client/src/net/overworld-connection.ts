@@ -594,6 +594,9 @@ export class OverworldConnection {
   private resourceRevisionValue = 0;
   private presenceRevisionValue = 0;
   private handoverCount = 0;
+  private contentRowSubscription: SubscriptionHandle | null = null;
+  private contentRows: 'none' | 'asked' | 'here' = 'none';
+  private readonly contentRowWaiters: (() => void)[] = [];
   private globalSubscriptionQueryCount = 0;
   private selfSubscriptionQueryCount = 0;
   private activeRegionQueryCount = 0;
@@ -1001,6 +1004,7 @@ export class OverworldConnection {
     this.tradeSession = null; this.tradeOffers.clear();
     this.timeSubscription = null; this.timeRecoverySubscriptions.length = 0;
     this.globalSubscription = null; this.selfSubscription = null; this.regionSubscription = null;
+    this.contentRowSubscription = null; this.contentRows = 'none'; this.contentRowsSettled();
     this.regionAuxiliarySubscription = null;
     this.cellarExcavationSubscription = null;
     this.subscribedCellarSpaceId = null; this.pendingCellarSpaceId = null;
@@ -1194,7 +1198,7 @@ export class OverworldConnection {
       reconciliationErrorFixed: this.reconciliationErrorFixed, inputRefreshAgeSteps: this.inputRefreshAge,
       handoverCount: this.handoverCount, persistentInputError: this.persistentInputError,
       lagMs: this.latency.lagMs, jitterMs: this.latency.jitterMs,
-      subscriptionQueryCount: this.globalSubscriptionQueryCount
+      subscriptionQueryCount: this.globalSubscriptionQueryCount + (this.contentRowSubscription === null ? 0 : 1)
         + this.selfSubscriptionQueryCount
         + this.activeRegionQueryCount
         + this.pendingRegionQueryCount,
@@ -2098,17 +2102,48 @@ export class OverworldConnection {
       tables.worldSeed,
       tables.worldMerchant,
       tables.contentHead.where((row) => row.packId.eq('live')),
-      tables.runtimeContentDefinitions,
     ];
     this.globalSubscriptionQueryCount = queries.length + 2;
     this.globalSubscription = connection.subscriptionBuilder().onApplied(() => {
       if (!this.currentConnection(connection)) return;
+      // Everything after this reads the content, so a browser that does not hold it gets the rows first.
+      const head = connection.db.contentHead.packId.find('live') as ContentHead | null;
+      const missing = head !== null && this.content.needsRows(head);
+      if (missing) this.subscribeContentRows(connection, () => this.subscribeSelf(connection, identity));
       this.hydrateGlobals(connection);
-      this.subscribeSelf(connection, identity);
+      if (!missing) this.subscribeSelf(connection, identity);
     }).onError(() => { if (!this.currentConnection(connection)) return;
       this.recovery.fail(this.connectionGeneration, 'global_subscription_failed');
     }).subscribe(queries);
   }
+  /** The content as rows, over two megabytes. The head says which content is live, and nearly every browser holds that one
+   * already: in the game's own files or in its store. The rows are asked for when it does not, and when somebody goes to edit
+   * them: all that the world says after them has to wait for them, the land of an arrival too. */
+  private subscribeContentRows(connection: DbConnection, next?: () => void): void {
+    if (this.contentRows !== 'none') return;
+    this.contentRows = 'asked';
+    this.contentRowSubscription = connection.subscriptionBuilder().onApplied(() => {
+      if (!this.currentConnection(connection)) return;
+      this.contentRows = 'here';
+      this.incoming(connection, () => {
+        if (!this.currentConnection(connection)) return;
+        this.refreshContent(connection);
+        this.maybeGameplayReady(connection); this.onChanged();
+        this.contentRowsSettled();
+      });
+      next?.();
+    }).onError(() => { if (!this.currentConnection(connection)) return;
+      this.recovery.fail(this.connectionGeneration, 'content_subscription_failed');
+    }).subscribe([tables.runtimeContentDefinitions]);
+  }
+  /** The tools that write content read its rows from the connection. Null: they are here. Else they are on their way,
+   * and it resolves when they are here or the connection is gone. */
+  readonly contentRowsArrival = (): Promise<void> | null => {
+    if (this.contentRows === 'here' || this.connection === null) return null;
+    this.subscribeContentRows(this.connection);
+    return new Promise(resolve => { this.contentRowWaiters.push(resolve); });
+  };
+  private contentRowsSettled(): void { for (const resolve of this.contentRowWaiters.splice(0)) resolve(); }
   private subscribeSelf(connection: DbConnection, identity: Identity): void {
     const queries = [
       tables.playerPosition.where((row) => row.identity.eq(identity)),
@@ -3336,7 +3371,8 @@ export class OverworldConnection {
     this.contentTrial = null;
     const previousRegistry = this.content.state.registry;
     const head = connection.db.contentHead.packId.find('live') as ContentHead | null;
-    const rows = [...connection.db.runtimeContentDefinitions.iter()] as RuntimeContentDefinition[];
+    if (this.contentRows !== 'here' && head !== null && this.content.needsRows(head)) { this.subscribeContentRows(connection); return; }
+    const rows = this.contentRows === 'here' ? [...connection.db.runtimeContentDefinitions.iter()] as RuntimeContentDefinition[] : null;
     const priorWasContentError = this.error === 'content_engine_update_required'
       || this.error === 'content_registry_invalid';
     const state = this.content.update(head, rows);

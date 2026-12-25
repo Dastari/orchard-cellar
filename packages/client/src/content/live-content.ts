@@ -154,11 +154,25 @@ export class LiveContentRegistry {
   get state(): LiveContentState { return this.#state; }
   get liveRows(): readonly ContentDefinitionRow[] { return this.#liveRows ??= bootstrapContentRows(); }
 
-  update(head: LiveContentHead | null, rows: readonly LiveContentRow[]): LiveContentState {
+  /** The registry this browser has already built from the content the head names, if any. */
+  #held(head: LiveContentHead): ContentRegistry | null {
+    const bundled = bootstrapContentRegistry();
+    const held = builtRegistry(this.#state, head.contentHash) ?? (bundled.contentHash === head.contentHash ? bundled : null);
+    return held?.definitions.size === head.definitionCount ? held : null;
+  }
+
+  /** Whether the head names content this browser does not hold. A head it can do nothing with needs no rows either. */
+  needsRows(head: LiveContentHead): boolean {
+    return head.packId === LIVE_CONTENT_PACK_ID && head.engineVersion === CLIENT_CONTENT_ENGINE_VERSION && this.#held(head) === null;
+  }
+
+  /** Rows are null when they were not asked for, because `needsRows` said so. */
+  update(head: LiveContentHead | null, rows: readonly LiveContentRow[] | null): LiveContentState {
     if (head === null) {
       this.#state = Object.freeze({ ...this.#state, status: 'invalid', issues: Object.freeze(['content_head_missing']) });
       return this.#state;
     }
+    if (rows === null) return this.#adoptHeld(head);
     if (this.#alreadyLive(head, rows)) return this.#state;
     const normalized = Object.freeze(rows.map(({ id, kind, slug, json }) => ({ id, kind, slug, json })));
     const next = verifiedState('live', head, normalized, this.#state);
@@ -168,6 +182,15 @@ export class LiveContentRegistry {
       this.#persist(head, normalized);
     }
     return next;
+  }
+
+  #adoptHeld(head: LiveContentHead): LiveContentState {
+    const { source, status, head: current } = this.#state, held = this.#held(head);
+    if (held === null || head.packId !== LIVE_CONTENT_PACK_ID || head.engineVersion !== CLIENT_CONTENT_ENGINE_VERSION) return this.#state = verifiedState('live', head, [], this.#state);
+    if (source === 'live' && status === 'ready' && sameHead(head, current)) return this.#state;
+    if (held !== this.#state.registry) this.#liveRows = null;
+    if (held === bootstrapContentRegistry()) this.#forgetStored();
+    return this.#state = Object.freeze({ source: 'live', status: 'ready', head, registry: held, issues: Object.freeze([]) });
   }
 
   withDraft(overlay: ContentDraftOverlay | null): LiveContentState {
@@ -209,6 +232,12 @@ export class LiveContentRegistry {
     } catch {
       try { this.#storage.removeItem(this.#storageKey); } catch { /* unavailable storage is non-fatal */ }
     }
+  }
+
+  /** The game's own files hold this content, so the store does not have to: it would be read and checked at every start. */
+  #forgetStored(): void {
+    if (this.#storedHead === null) return;
+    try { this.#storage?.removeItem(this.#storageKey); this.#storedHead = null; } catch { /* unavailable storage is non-fatal */ }
   }
 
   #persist(head: LiveContentHead, rows: readonly ContentDefinitionRow[]): void {

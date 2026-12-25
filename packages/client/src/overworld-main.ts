@@ -329,6 +329,7 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
+import { DoorAhead } from './door-ahead.js';
 import { enqueueMarketSlates, MARKET_FAILURES, marketInteractions, marketModel, MarketNews, marketSlates, stallHere } from './market-stalls.js';
 import { MAIL_FAILURES, besideMailboxAt, Mailboxes, mailboxId, mailInteractions, mailModel, MailNews, mailWaits } from './mail.js';
 import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardsHere, coinWords, villageTitle } from './village-board.js';
@@ -541,7 +542,7 @@ function returnToCamp(arrival: CampArrival): void {
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
 const developerGame: DeveloperGame = {
-    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, view: () => network.view(),
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, contentArrival: network.contentRowsArrival, view: () => network.view(),
     ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
       && !overworldUi.openWindow && (!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true) && !tradeUi.active && !delve.blocking,
     dialogueAt: event => {
@@ -1050,6 +1051,7 @@ playerTile = () => predicted === null || activeSpaceDefinition.spaceId !== TOPSI
 let observedSpacePresentationKey = spacePresentationKey(activeSpaceDefinition);
 let observedSpaceId = TOPSIDE_SPACE_ID;
 let portalTransitionStartedAtMs = -1;
+const doorAhead = new DoorAhead();
 let lastNetworkStatus = '';
 let debugCollision = false;
 let debugEntitiesHidden = false;
@@ -5404,8 +5406,13 @@ function targetCampfire(snapshot: OverworldView): TargetCampfire | null {
   return nearest;
 }
 
-function targetPortal(snapshot: OverworldView): SpacePortal | null {
-  const position = network.ownPosition();
+/** The door in reach on this screen. The world may see it a moment later; `doorAhead` keeps the key until then. */
+function portalAhead(snapshot: OverworldView): SpacePortal | null {
+  const settled = network.ownPosition();
+  return settled === null || predicted === null ? null
+    : targetPortal(snapshot, { ...settled, x: predicted.position.x, y: predicted.position.y, facing: predicted.facing });
+}
+function targetPortal(snapshot: OverworldView, position = network.ownPosition()): SpacePortal | null {
   if (position === null) return null;
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED);
   const tileY = Math.floor(position.y / TILE_SIZE_FIXED);
@@ -5558,7 +5565,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       });
     }
   }
-  const portal = targetPortal(snapshot);
+  const portal = targetPortal(snapshot) ?? portalAhead(snapshot);
   if (portal !== null) candidates.push({
     kind: 'portal', ...tileInteractionPoint(portal.fromTileX, portal.fromTileY),
     stableId: `portal:${portal.id}`, portal,
@@ -5944,8 +5951,10 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'portal': {
       const offer = homesteadPortalName(target.portal.kind) === null ? null : farmOffer(snapshot, target.portal.toSpace);
       if (offer !== null) { acceptFarmOffer(offer, target.portal.toSpace, () => network.usePortal(target.portal.id)); return; }
-      portalTransitionStartedAtMs = performance.now();
-      showResult(network.usePortal(target.portal.id), null);
+      doorAhead.press(target.portal.id, targetPortal(snapshot)?.id, performance.now(), () => {
+        portalTransitionStartedAtMs = performance.now();
+        showResult(network.usePortal(target.portal.id), null);
+      });
       return;
     }
     case 'placeable':
@@ -8126,6 +8135,7 @@ function renderFrame(alpha = 1): void {
   if (unionWords !== null) setToast(unionWords, 'info', 300);
   farmVisitor.update(uiWidth, uiHeight, new Set(knocksAt(farmDoorView(snapshot)).map(({ id }) => id)));
   if (boardRead !== null || villageBoard.open) updateVillageBoard();
+  doorAhead.follow(() => targetPortal(snapshot)?.id, () => portalAhead(snapshot)?.id, performance.now());
   if (marketRead !== null || marketStall.open) updateMarketStall();
   const sold = marketNews.read(snapshot.identityHex, network.marketStalls);
   if (sold !== null && !marketStall.open) setToast(sold, 'info', 200);

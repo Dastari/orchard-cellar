@@ -146,6 +146,37 @@ describe('live client content registry', () => {
     expect(content.update({ ...refused, definitionCount: changed.length }, changed).registry.items.get('item:wood')?.displayName).toBe('Oak');
   });
 
+  it('takes content it already holds by its head alone, and asks for the rows of any other', () => {
+    const storage = new MemoryStorage(), source = fixture();
+    // The game's own files hold it. A copy in the store is let go: the next start would read it for nothing.
+    new LiveContentRegistry('test', storage).update(source.head, source.rows);
+    const content = new LiveContentRegistry('test', storage), bundled = content.state.registry;
+    const head = { ...source.head, revision: 9n };
+    expect(content.needsRows(head)).toBe(false);
+    expect(content.update(head, null)).toMatchObject({ source: 'live', status: 'ready', head: { revision: 9n } });
+    expect(content.state.registry).toBe(bundled);
+    expect(content.update({ ...head }, null)).toBe(content.state);
+    expect(content.liveRows).toEqual(source.rows);
+    expect(storage.values.size).toBe(0);
+    // Other content: the rows are needed once, and then the store holds them for the next start.
+    const rows = source.rows.map((row) => row.id !== 'item:wood' ? row : { ...row, json: JSON.stringify({ ...JSON.parse(String(row.json)), displayName: 'Oak' }) });
+    const changed = { ...head, revision: 10n, contentHash: contentDefinitionRowsHash(rows) };
+    expect(content.needsRows(changed)).toBe(true);
+    content.update(changed, rows);
+    const next = new LiveContentRegistry('test', storage);
+    expect(next.needsRows(changed)).toBe(false);
+    expect(next.update(changed, null).registry.items.get('item:wood')?.displayName).toBe('Oak');
+    expect(next.liveRows.find(({ id }) => id === 'item:wood')?.json).toContain('Oak');
+    expect(storage.values.size).toBe(1);
+    // Back to what the game's files hold.
+    expect(next.update({ ...head, revision: 11n }, null).registry.items.get('item:wood')?.displayName).not.toBe('Oak');
+    expect(next.liveRows).toEqual(source.rows);
+    // A wrong count is no match, and a newer engine is refused without a single row.
+    expect(next.needsRows({ ...head, definitionCount: 1 })).toBe(true);
+    expect(next.needsRows({ ...head, engineVersion: 2 })).toBe(false);
+    expect(next.update({ ...head, engineVersion: 2 }, null).status).toBe('engine_update_required');
+  });
+
   it('builds an isolated draft overlay without mutating the live base', () => {
     const source = fixture();
     const content = new LiveContentRegistry('test', null);
