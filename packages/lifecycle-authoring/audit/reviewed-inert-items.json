@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1046,
-    "lifecycleRevision": 38,
-    "lifecycleBundleSha256": "169910c0f0011542e762a0158f2c4704207084e64235e02833c19587b6d50750",
-    "authoredCallbackCount": 260,
-    "inertItemCount": 270,
-    "dataGraphItemCount": 192,
+    "bootstrapItemCount": 1055,
+    "lifecycleRevision": 39,
+    "lifecycleBundleSha256": "b8207b2a7f29ff81638fec1f323fe7aa6d4c9a5d0af0a128f953b194ec8bba55",
+    "authoredCallbackCount": 264,
+    "inertItemCount": 272,
+    "dataGraphItemCount": 195,
     "transactionItemCount": 249
   },
   "reattestation": {
@@ -107,6 +107,8 @@
         "item:quartz",
         "item:rope",
         "item:ruby_dust",
+        "item:rice",
+        "item:rye",
         "item:sand",
         "item:silk_thread",
         "item:silver_filigree",

@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(38);
-    expect(items).toHaveLength(1046);
-    expect(callbackIds).toHaveLength(260);
-    expect(inertIds).toHaveLength(270);
+    expect(lifecycleSource.revision).toBe(39);
+    expect(items).toHaveLength(1055);
+    expect(callbackIds).toHaveLength(264);
+    expect(inertIds).toHaveLength(272);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1046,
-      dataGraphItemCount: 192,
+      bootstrapItemCount: 1055,
+      dataGraphItemCount: 195,
       transactionItemCount: 249,
-      lifecycleRevision: 38,
+      lifecycleRevision: 39,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 260,
-      inertItemCount: 270,
+      authoredCallbackCount: 264,
+      inertItemCount: 272,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(192);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(195);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(312);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house and the three island homes teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};

@@ -122,6 +122,9 @@
       "item:golden_grape_wine",
       "item:select_golden_grape_wine",
       "item:select_white_grape_wine",
+      "item:cranberry",
+      "item:cranberry_rice",
+      "item:prickly_pear",
       "item:white_grape",
       "item:white_grape_wine",
       "item:milk",
@@ -196,7 +199,7 @@
       "item:tent_plans"
     ],
     "trigger": "secondary",
-    "reason": "Consumable plans, gem dust, wines, the grapes of the vineyard and the milk, cheese and omelettes of the farm are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."
+    "reason": "Consumable plans, gem dust, wines, the grapes of the vineyard, the fruit of the far lands and the milk, cheese and dishes of the farm are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."
   },
   "furnitureTransactions": {
     "itemIds": [

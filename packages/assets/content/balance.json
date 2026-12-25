@@ -299,6 +299,17 @@
           ]
         },
         {
+          "item": "item:cranberry",
+          "season": "autumn",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "heath"
+          ]
+        },
+        {
           "item": "item:cucumber",
           "season": "summer",
           "lands": [
@@ -501,6 +512,17 @@
           ]
         },
         {
+          "item": "item:prickly_pear",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "oasis"
+          ]
+        },
+        {
           "item": "item:pumpkin",
           "season": "autumn",
           "lands": [
@@ -525,6 +547,32 @@
             "volcanic_ash",
             "ash",
             "cinder"
+          ]
+        },
+        {
+          "item": "item:rice",
+          "season": "summer",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:rye",
+          "season": "winter",
+          "lands": [
+            "snow",
+            "thinsnow",
+            "frozen",
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath"
           ]
         },
         {
@@ -978,6 +1026,16 @@
             "effect:omelette_3_star",
             "effect:omelette_4_star",
             "effect:omelette_5_star"
+          ]
+        },
+        {
+          "item": "item:cranberry_rice",
+          "stars": [
+            "effect:cranberry_rice_1_star",
+            "effect:cranberry_rice_2_star",
+            "effect:cranberry_rice_3_star",
+            "effect:cranberry_rice_4_star",
+            "effect:cranberry_rice_5_star"
           ]
         }
       ]

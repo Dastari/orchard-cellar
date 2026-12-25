@@ -3563,6 +3563,125 @@
     }
   },
   {
+    "id": "item:cranberry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry",
+    "icon": {
+      "asset": "item_crop_cranberry"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.cranberry",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT CRANBERRY",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cranberry"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cranberry_rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry Rice",
+    "icon": {
+      "asset": "icon_farm_cranberry_rice"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 540
+    },
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT CRANBERRY RICE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cranberry_rice"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cranberry_rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cranberry_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry Seeds",
+    "icon": {
+      "asset": "item_cranberry_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.cranberry"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 7
+    }
+  },
+  {
     "id": "item:crescent_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -25624,6 +25743,74 @@
     ]
   },
   {
+    "id": "item:prickly_pear",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Prickly Pear",
+    "icon": {
+      "asset": "item_crop_prickly_pear"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.prickly_pear",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    },
+    "food": {
+      "restoreCenti": 600
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT PRICKLY PEAR",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 600
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "prickly_pear"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:prickly_pear_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Prickly Pear Seeds",
+    "icon": {
+      "asset": "item_prickly_pear_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.prickly_pear"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:pruning_shears",
     "kind": "item",
     "schemaVersion": 1,
@@ -26273,6 +26460,42 @@
     }
   },
   {
+    "id": "item:rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice",
+    "icon": {
+      "asset": "item_crop_rice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rice"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rice_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice Seeds",
+    "icon": {
+      "asset": "item_rice_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rice"
+    ],
+    "economy": {
+      "buy": 26,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:riding_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -26445,6 +26668,42 @@
     "economy": {
       "buy": null,
       "sell": 1300
+    }
+  },
+  {
+    "id": "item:rye",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rye",
+    "icon": {
+      "asset": "item_crop_rye"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rye"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rye_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rye Seeds",
+    "icon": {
+      "asset": "item_rye_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rye"
+    ],
+    "economy": {
+      "buy": 20,
+      "sell": 5
     }
   },
   {

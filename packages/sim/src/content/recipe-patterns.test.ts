@@ -17,12 +17,12 @@ const SHAPELESS_ALLOWED = new Set([
   'recipe:garden_pavilion',
   // Nor does a gate of 16.
   'recipe:garden_gate',
-  'recipe:flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette',
+  'recipe:flour', 'recipe:rye_flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice',
 ]);
 /** Deliberate value-adding products and tiny material conversions. Good dishes are meant to earn (Farm-D4): each needs
  * something no shop sells, and the shops get full of them after a few a day (balance:shop_appetite_dishes). */
 const RESALE_EXEMPT = new Set(['recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore',
-  'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette']);
+  'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice']);
 
 function trimmed(pattern: readonly (readonly (string | null)[])[]): string {
   const rows = pattern.map((row, y) => ({ row, y })).filter(({ row }) => row.some((cell) => cell !== null)).map(({ y }) => y);

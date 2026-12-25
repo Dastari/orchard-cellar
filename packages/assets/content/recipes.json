@@ -2154,6 +2154,41 @@
     ]
   },
   {
+    "id": "recipe:cranberry_rice",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:cranberry_rice",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:rice",
+        "count": 4
+      },
+      {
+        "item": "item:cranberry",
+        "count": 3
+      },
+      {
+        "item": "item:milk",
+        "count": 1
+      },
+      {
+        "item": "item:honeycomb",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:crescent_axe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18894,6 +18929,22 @@
         "item:gold_filigree",
         null
       ]
+    ]
+  },
+  {
+    "id": "recipe:rye_flour",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:flour",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:rye",
+        "count": 2
+      }
     ]
   },
   {

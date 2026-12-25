@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 38,
-  "bundleSha256": "169910c0f0011542e762a0158f2c4704207084e64235e02833c19587b6d50750",
+  "revision": 39,
+  "bundleSha256": "b8207b2a7f29ff81638fec1f323fe7aa6d4c9a5d0af0a128f953b194ec8bba55",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -536,6 +536,15 @@
       "itemId": "item:corn_seeds",
       "event": "onUse",
       "id": "item.corn-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:cranberry_seeds",
+      "event": "onUse",
+      "id": "item.cranberry-seeds.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
@@ -1779,6 +1788,15 @@
       ]
     },
     {
+      "itemId": "item:prickly_pear_seeds",
+      "event": "onUse",
+      "id": "item.prickly-pear-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:pruning_shears",
       "event": "onUse",
       "id": "item:pruning_shears.on_use",
@@ -1862,6 +1880,15 @@
       ]
     },
     {
+      "itemId": "item:rice_seeds",
+      "event": "onUse",
+      "id": "item.rice-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:rod_reel",
       "event": "onUse",
       "id": "item:rod_reel.on_use",
@@ -1869,6 +1896,15 @@
       "triggers": [
         "useWith",
         "useAt"
+      ]
+    },
+    {
+      "itemId": "item:rye_seeds",
+      "event": "onUse",
+      "id": "item.rye-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
       ]
     },
     {

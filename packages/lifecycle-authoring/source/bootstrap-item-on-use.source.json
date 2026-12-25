@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 38,
+  "revision": 39,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -555,6 +555,16 @@
     {
       "itemId": "item:corn_seeds",
       "id": "item.corn-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
+      "itemId": "item:cranberry_seeds",
+      "id": "item.cranberry-seeds.on-use",
       "event": "onUse",
       "prompt": "PLANT SEEDS",
       "triggers": [
@@ -1814,6 +1824,16 @@
       "source": "const restored = context.item.snapshot.state?.foodRestoreCenti;\nif (typeof restored !== 'number') context.block('item_food_state_unavailable');\nelse if (context.player.snapshot.vitals.hunger >= 10_000) context.block('hunger_full');\nelse {\n  context.item.consume();\n  context.player.restoreHunger(restored);\n  context.emit({ statistic: { kind: 'food_eaten', subject: context.item.snapshot.kind } });\n}"
     },
     {
+      "itemId": "item:prickly_pear_seeds",
+      "id": "item.prickly-pear-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
       "itemId": "item:pruning_shears",
       "id": "item:pruning_shears.on_use",
       "event": "onUse",
@@ -1900,6 +1920,16 @@
       "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
     },
     {
+      "itemId": "item:rice_seeds",
+      "id": "item.rice-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
       "itemId": "item:rod_reel",
       "id": "item:rod_reel.on_use",
       "event": "onUse",
@@ -1909,6 +1939,16 @@
         "useAt"
       ],
       "source": "if (context.event.type === 'useWith') {\n  const target = context.snapshot.target;\n  if (target === undefined || !('entityType' in target)\n    || target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else if (context.event.type === 'useAt') {\n  if (context.event.actionId === 'cast') {\n    const targetTile = context.tile;\n    if (targetTile === undefined) context.block('fishing_requires_water');\n    else context.emit({ fishing: { action: 'cast', poolId: context.event.targetId, at: targetTile } });\n  } else if (context.event.actionId === 'reel') context.emit({ fishing: { action: 'reel' } });\n  else context.pass();\n} else context.pass();"
+    },
+    {
+      "itemId": "item:rye_seeds",
+      "id": "item.rye-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
     },
     {
       "itemId": "item:sabre",
