@@ -73,7 +73,7 @@ export class GameMail {
   private readonly to = new CanvasTextEditor({ maxLength: MOST_NAME });
   private text = new CanvasTextEditor({ multiline: true, maxLength: 600 });
   private mostCharacters = 600;
-  private readonly pages = uiFlex({ id: 'mail:pages', direction: 'row', gap: 4, width: 'grow', shrink: 0, padding: { bottom: 4 } });
+  private readonly pages = uiFlex({ id: 'mail:pages', direction: 'row', gap: 4, width: 'grow', shrink: 0, padding: { bottom: 8 } });
   private readonly list = uiScrollArea({ id: 'mail:list', width: 'grow', height: 'fit', gap: 6, maxHeight: uiFixed(240) });
   private readonly said = new WindowSaid('mail:said');
   private readonly window;
