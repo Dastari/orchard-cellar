@@ -88,7 +88,7 @@ export function drawHitSparks(context: CanvasRenderingContext2D, seed: number, a
 const STOP_MS = 70, HARD_STOP_MS = 120, STILL_THAT_BLOW_MS = 420;
 export class HitStop {
   #struck = -Infinity; #hard = false; #from = -Infinity; #lasts = 0; #stopped = false;
-  strike(move: SeenMove, now: number): void { this.#struck = now; this.#hard = move === 'heavy' || move === 'special'; this.#stopped = false; this.#from = -Infinity; }
+  strike(move: SeenMove, now: number): void { this.#struck = now; this.#hard = move === 'heavy' || move === 'special'; this.#stopped = false; this.#from = -Infinity; this.#lasts = 0; }
   /** Something was hurt. Whether it was this blow only its time tells. */
   hit(now: number): void { if (this.#stopped || now - this.#struck > STILL_THAT_BLOW_MS) return; this.#stopped = true; this.#from = now; this.#lasts = this.#hard ? HARD_STOP_MS : STOP_MS; }
   /** How much of the time since the blow was spent standing still. */

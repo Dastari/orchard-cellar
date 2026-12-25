@@ -40,7 +40,12 @@ const mark = (what: string): void => { marks.push({ at: Date.now(), what }); wri
 await page.goto(`${target.client}/?slot=weapons`, { waitUntil: 'domcontentloaded' });
 const until = async <T>(what: string, read: () => Promise<T | null | false>, ms = 60_000): Promise<T> => { const end = Date.now() + ms; for (;;) { const value = await read(); if (value) return value; if (Date.now() > end) { await page.screenshot({ path: join(film, 'timeout.png') }); throw new Error(`waited for ${what}; ${errors.slice(0, 3).join(' | ')}`); } await sleep(300); } };
 const me = await until('the world', async () => await page.evaluate(`(() => { const o = window.__orchardOverworld, s = o?.snapshot(); return s && o.predictedPosition() && [...(s.players ?? [])].length ? s.identityHex : null; })()`) as string | null, 120_000), identity = Identity.fromString(me);
-await sleep(1500); await page.keyboard.type(`Fighter ${String.fromCharCode(65 + Date.now() % 26, 97 + Math.floor(Date.now() / 26) % 26)}`, { delay: 30 }); await page.keyboard.press('Enter'); await sleep(1500);
+const named = `Fighter ${String.fromCharCode(65 + Date.now() % 26, 97 + Math.floor(Date.now() / 26) % 26)}`;
+// The board that asks for the name comes when it comes; until the world knows the name one writes it again.
+await until('the name', async () => {
+  await sleep(1500); for (let i = 0; i < 24; i += 1) await page.keyboard.press('Backspace'); await page.keyboard.type(named, { delay: 30 }); await page.keyboard.press('Enter'); await sleep(2000);
+  return await page.evaluate(`[...window.__orchardOverworld.snapshot().profiles].some(profile => profile.displayName === '${named}')`) as boolean;
+});
 const bag = async (): Promise<string> => (JSON.parse(await owner.world.connection.procedures.adminPlayerInventory({ identity: me })) as { version: string }).version;
 const progress = async (): Promise<string> => { return (JSON.parse(await owner.world.connection.procedures.adminPlayerSnapshot({ identity: me })) as { version: string }).version; };
 await admin.setWorldTime({ calendarTick: BigInt(Math.round((3 + dayProgressAtClockTime(Number(process.env.WEAPON_HOUR ?? 11))) * AUTHORITY_TICKS_PER_DAY)) }); await owner.trySetWeather('clear');
@@ -63,7 +68,20 @@ for (const plan of plans) {
   await page.evaluate(`window.__orchardOverworld.selectHotbar(${slot})`); await sleep(900); await page.keyboard.press('ArrowRight'); await sleep(200);
   mark(weapon);
   const shot = async (name: string): Promise<void> => { mark(`${weapon} ${name}`); await page.screenshot({ path: join(film, `${weapon}-${name}.png`) }); };
-  if (ranged) {
+  if (process.env.WEAPON_ROUNDS && !ranged) {
+    // A fight: turn to the nearest foe, mix the blows, rest when out of breath.
+    for (let round = 0; round < Number(process.env.WEAPON_ROUNDS); round += 1) {
+      const foe = await page.evaluate(`(() => { const o = window.__orchardOverworld, s = o.snapshot(), me = o.predictedPosition(); const near = [...s.npcs].filter(n => n.health > 0).map(n => ({ dx: n.x - me.x, dy: n.y - me.y, kind: n.kind ?? n.npcKind })).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))[0]; return near ? { ...near, vigour: s.stats?.vigourCenti ?? 0 } : null; })()`) as { dx: number; dy: number; kind: string; vigour: number } | null;
+      if (foe === null) { await sleep(300); continue; }
+      const key = Math.abs(foe.dx) > Math.abs(foe.dy) ? foe.dx > 0 ? 'ArrowRight' : 'ArrowLeft' : foe.dy > 0 ? 'ArrowDown' : 'ArrowUp', away = Math.hypot(foe.dx, foe.dy) / 256;
+      await page.keyboard.down(key); await sleep(away > 1.6 ? Math.min(500, away * 90) : 40); await page.keyboard.up(key);
+      if (foe.vigour < 3000) { await sleep(1500); continue; }
+      if (round % 5 === 4) { await page.keyboard.press('KeyR'); await sleep(700); continue; }
+      if (away > 2.6) continue;
+      mark(`${weapon} round ${round}`);
+      if (round % 4 === 3) { await page.keyboard.press('KeyY'); await sleep(900); } else if (round % 4 === 2) { await page.keyboard.down('KeyF'); await sleep(1000); await page.keyboard.up('KeyF'); await sleep(500); } else { await page.keyboard.press('KeyF'); await sleep(420); }
+    }
+  } else if (ranged) {
     for (const special of [false, true]) { await page.mouse.move(560, 215); await page.mouse.down(); await sleep(300); if (special) await page.keyboard.press('KeyY'); await sleep(1900); await shot(special ? 'special-drawn' : 'drawn'); await page.mouse.up(); await shot(special ? 'special-shot' : 'shot'); await sleep(900); }
   } else {
     await page.keyboard.press('KeyF'); await shot('light'); await sleep(220); await page.keyboard.press('KeyF'); await shot('second'); await sleep(900);

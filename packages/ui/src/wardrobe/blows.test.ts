@@ -35,7 +35,9 @@ it('stands still with the weapon in sight until the picture of its blow is here,
   }
 });
 it('asks for the blows as soon as somebody takes a weapon in the hand', async () => {
-  const fresh = await localWardrobe(), asked: string[] = [], request = fresh.request.bind(fresh); fresh.request = (name, density) => { asked.push(name); return request(name, density); };
+  const fresh = await localWardrobe(), asked: string[] = [], fine: string[] = [], request = fresh.request.bind(fresh); fresh.request = (name, density) => { asked.push(name); if (density === 2) fine.push(name); return request(name, density); };
   const hold = new LookHold(fresh), armed = look('broadsword'); hold.resolve('me', armed); await Promise.all(lookSheets(armed, fresh.wardrobe!).map(sheet => request(sheet))); expect(asked.some(name => name.endsWith('_blow'))).toBe(false);
   hold.resolve('me', armed); expect(asked).toContain(`${fresh.wardrobe!.held[carriedLook('broadsword')!.design!]!.sheet}_blow`);
+  // The fine ones as well, so that the first blow is not drawn coarse.
+  expect([...fine].sort()).toEqual([...blowSheets(armed, fresh.wardrobe!)].sort());
 });

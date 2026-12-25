@@ -35,7 +35,9 @@ export function prefetchLook(look: WardrobeLook, art: WardrobeArt): void {
 export function prefetchBlows(look: WardrobeLook, art: WardrobeArt): void {
   const { wardrobe } = art;
   if (look.held === undefined || wardrobe === undefined || art.bytes >= art.budget * 0.75) return;
-  for (const sheet of blowSheets(look, wardrobe)) void art.request(sheet, 1);
+  const sheets = blowSheets(look, wardrobe); for (const sheet of sheets) void art.request(sheet, 1);
+  // The fine pictures too, where the memory has room, or the first blow would be drawn coarse for a moment.
+  if (sheets.length > 0) art.redrawn(sheets);
 }
 
 /**
