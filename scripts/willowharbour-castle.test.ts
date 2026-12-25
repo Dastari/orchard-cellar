@@ -9,6 +9,7 @@ import { deckRope } from '../packages/sim/src/climbing-rope.js';
 import { deckLayer, sameLevel } from '../packages/sim/src/deck.js';
 import { privateAreasAt } from '../packages/sim/src/private-areas.js';
 import { createIslandWalker, mapCollision } from '../packages/engine/src/island-walker.js';
+import { deckWalks } from './deck-walks.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { wayBackFrom } from './map-change-make.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
@@ -72,6 +73,7 @@ describe('the castle in the north of Willowharbour', () => {
       expect(document.decks!.map(({ id, height }) => [id, height])).toEqual([['castle-gate-wall', 4], ['castle-sea-wall', 5]]); expect(deckFaults(document)).toEqual([]);
       for (const { floor, open, hollow } of CASTLE_DECKS) for (const [x, y] of [...floor, ...open]) if (document.cells[`${x},${y}`]?.surface !== 'water') expect(document.cells[`${x},${y}`]?.collision, `${x},${y}`).toBe(hollow !== undefined && x >= hollow[0] && x <= hollow[2] && y === hollow[1] ? undefined : 'force_block');
     });
+    it('are gone over at each foot of their stairs, up and down', () => { const walks = deckWalks(document); expect(walks.filter(({ ok }) => !ok)).toEqual([]); expect(walks).toHaveLength(16); });
     it('lead up from the court by a stair, over the gate to the last tile, and down again', () => {
       const up = goes(at(158, 359), ['up', 12]); expect(tileOf(up)).toEqual([158, 353, true]);
       const corner = goes(up, ['left', 1.5], ['down', 6]); expect(tileOf(corner)).toEqual([157, 358, true]); const end = goes(corner, ['left', 20]); expect(tileOf(end)).toEqual([142, 358, true]);
