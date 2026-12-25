@@ -34,7 +34,7 @@ blobs.forEach((bytes, index) => writeFileSync(join(out, `${manifest.chunks[index
 writeFileSync(join(out, 'manifest.json'), canonicalChunkJson(manifest as never)); writeFileSync(join(out, 'map.json'), serializeMapDocumentV3(document));
 /** The next open tile to a place. */
 const stand = (x: number, y: number): [number, number] => { for (let far = 0; far < 12; far += 1) for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) if (Math.max(Math.abs(dx), Math.abs(dy)) === far && [-1, 0, 1].every((i) => open(x + dx + i, y + dy) && open(x + dx + i, y + dy - 1))) return [x + dx, y + dy]; throw new Error(`nowhere to stand at ${x},${y}`); };
-const places = keep.map(({ tileX, tileY }) => stand(tileX, tileY));
+const places = keep.map(({ tileX, tileY, radius }) => [...stand(tileX, tileY), radius]);
 writeFileSync(join(out, 'land.json'), JSON.stringify({ width, height, knockoutPlaces: places, seaJoin: [0, 'south', 1092, -272, -1064] }));
 // The world itself must be able to put the ground together from exactly these files.
 const byHash = new Map(manifest.chunks.map((head, index) => [head.contentHash, blobs[index]!])), runtime = assembleChunkLiveIslandRuntime(manifest, (hash) => byHash.get(hash), registry), counts = new Map<string, number>();

@@ -2351,8 +2351,8 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   });
   musicStruckEnemy = false;
   if (live.defeated) musicCombat.reset();
-  const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
-    snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
+  const harbour = player && hasPublishedGround(activeSpaceDefinition) && isProtectedPlace(
+    snapshot.content.registry, activeSpaceDefinition.spaceId, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
   const topside = hasPublishedGround(activeSpaceDefinition);
   const mount = localMount(snapshot);
   const ship = mount !== null ? sailingShip(mount.kind) : null;

@@ -622,7 +622,7 @@ function validateWorldDefinition(
       invalid('only a land joins its sea to that of another space', 'seaJoin');
     }
     if (definition.knockoutPlaces !== undefined && (definition.generator !== 'land' || definition.knockoutPlaces.length === 0
-      || definition.knockoutPlaces.some((place) => place.some((tile) => tile < 5 || tile >= definition.sizeTiles - 5)))) {
+      || definition.knockoutPlaces.some(([tileX, tileY, radius = 0]) => radius > 64 || [tileX, tileY].some((tile) => tile < 5 || tile >= definition.sizeTiles - 5)))) {
       invalid('only a land has knockout places, at least one, and all of them inside it', 'knockoutPlaces');
     }
     definition.ferry?.forEach(([, , thresholdX, thresholdY, arrivalX, arrivalY, , flags], index) => {
