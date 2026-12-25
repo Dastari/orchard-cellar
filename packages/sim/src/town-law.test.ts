@@ -13,7 +13,7 @@ describe('the things of the town', () => {
     const plan = roomPlanForSpace(registry, spaceId), room = plan === null ? runtimeHearthInteriorForSpace(registry, spaceId) : null, ground = plan === null ? hearthInteriorCollision(registry, spaceId)! : roomPlanCollisionForSpace(registry, spaceId)!;
     const placed = room === null ? [] : hearthInteriorNativePlacements(registry, room), tables = placed.filter(({ shape }) => shape.tabletopSurface !== undefined);
     for (const good of law.goods.filter(one => one.space === space && one.inside === undefined)) {
-      if (plan !== null) expect(plan.plan.things.some(({ at: [x, y] }) => y === good.y && Math.abs(x - good.x) < 32), `${good.id} stands on nothing`).toBe(true);
+      if (plan !== null) expect((plan.plan.things ?? []).some(({ at: [x, y] }) => y === good.y && Math.abs(x - good.x) < 32), `${good.id} stands on nothing`).toBe(true);
       else {
         // A thing of the town stands exactly where furniture of a player would stand on this table, on a free place.
         const spots = tables.flatMap(table => { const top = table.shape.tabletopSurface!, left = table.tileX - Math.floor((table.shape.width - 1) / 2) + top.insetLeft, first = table.tileY - table.shape.height + 1 + top.insetTop, foot = hearthFurniturePresentationAnchor(table, placed)!;
