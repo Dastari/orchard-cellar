@@ -26,6 +26,8 @@ const PUBLIC_TABLES = [
   'world_item', 'world_chest', 'world_placeable', 'world_hive', 'world_merchant',
   // Creatures and combat.
   'world_npc', 'world_wildlife_profile', 'outdoor_enemy_profile', 'rogue_enemy_profile', 'enemy_attack',
+  // What an enemy is doing in its fight, and ground it has left burning or poisoned. No player is named in either.
+  'enemy_fight', 'enemy_patch',
   'world_projectile', 'world_combat_target', 'magic_cast', 'spell_state',
   // How a ship lies and moves and who steers it, as anybody near it sees. Not what it carries or whose it is.
   'ship_helm',
