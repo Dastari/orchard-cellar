@@ -158,3 +158,11 @@ export function chooseInQuestTalk(ctx: Context, s: QuestServices, { npcId, nodeI
   const questAction = said.accept === true ? 'accept' : said.step?.changes.some((change) => change.kind === 'ended' && change.outcome === 'success') === true ? 'turn_in' : undefined;
   return { nodeId: said.to === null ? null : said.to === QUEST_TALK_MENU ? menuNode : questTalkNode(at.questId, at.talkId, said.to), ...(questAction === undefined ? {} : { questAction }) };
 }
+
+/**
+ * Whoever closes the game in the middle of a talk is gone after a while, and the person they spoke with goes back to the
+ * day's work. Without this the person would stand there until that very player came back.
+ */
+export function endTalksOfTheGone(ctx: Pick<Context, 'db'>, present: (identity: string) => boolean): void {
+  for (const { identity } of [...ctx.db.active_dialogue.iter()]) if (!present(identity.toHexString())) ctx.db.active_dialogue.identity.delete(identity);
+}

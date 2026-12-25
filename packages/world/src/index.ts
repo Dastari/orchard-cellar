@@ -91,7 +91,7 @@ import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lo
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
-import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
+import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, delveFall, delveOwnState, delveRoomWon, delveSpaceMarks, delveState, forgetDelveRun, leaveDelve, ownDelveStateRow, requireDelveTurn, shareDelveHealing, spawnDelveWave, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
@@ -31131,6 +31131,7 @@ export const stepWorld = spacetimedb.reducer(
       if (player !== null) onlinePlayerByIdentity.set(presence.identity.toHexString(), player);
     }
     const onlinePlayers = [...onlinePlayerByIdentity.values()];
+    if (authorityTick % 20n === 0n) endTalksOfTheGone(ctx, (identity) => onlinePlayerByIdentity.has(identity));
     const playersBySpace = new Map<number, PlayerPositionRow[]>();
     for (const player of onlinePlayers) {
       const players = playersBySpace.get(player.spaceId) ?? [];
