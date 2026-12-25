@@ -39,13 +39,15 @@ export class Editor {
   }
   async type(id: string, words: string): Promise<void> { await this.press(id); await this.page.keyboard.press('Control+a'); await this.page.keyboard.type(words); await this.who.settle(450); }
 }
+/** The land lies there and has stayed so for a moment. */
+const calm = `(() => { const { readiness, collision } = window.__orchardOverworld.diagnostics().chunks, now = performance.now(); if (!readiness?.ready || collision.missingChunks > 0) window.__calm = undefined; else window.__calm ??= now; return now - window.__calm > 1500; })()`;
 /** A page with the switch on: `Ed` edits, `Vera` plays beside. */
 export async function desk(stage: Stage): Promise<{ readonly ed: Editor; readonly vera: Traveller }> {
   const [one, vera] = await Promise.all([stage.join(`Ed${tag}`), stage.join(`Vera${tag}`)]);
   await one.lever('admin'); await stage.owner.world.connection.reducers.setDeveloperMode({ enabled: true });
   await one.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); 
   // The land comes in twice at an arrival; F4 waits for the second time, as a hand does.
-  await one.until('calm', `(() => { const { readiness, collision } = window.__orchardOverworld.diagnostics().chunks, now = performance.now(); if (!readiness?.ready || collision.missingChunks > 0) window.__calm = undefined; else window.__calm ??= now; return now - window.__calm > 1500; })()`, 60_000);
+  await one.until('calm', calm, 60_000);
   return { ed: new Editor(one), vera };
 }
 /** What Vera's game knows of one thing now. */
@@ -119,7 +121,9 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   },
   /** The same way with a finger: the button of the menu, the tools, and back. */
   async phone(stage) {
-    const { ed } = await desk(stage), phone = await stage.join(`Pip${tag}`, 'phone'); void ed; await phone.lever('admin'); await phone.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); await phone.settled(); await phone.page.keyboard.press('Escape'); await phone.settle(400); await phone.shot('developer-phone-menu');
-    const hand = new Editor(phone); await hand.open(); await phone.settle(500); await phone.shot('developer-phone-land'); await hand.tool('rules'); await phone.settle(300); await phone.shot('developer-phone-rules');
+    await desk(stage); const phone = await stage.join(`Pip${tag}`, 'phone'); await phone.lever('admin'); await phone.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); await phone.until('calm', calm, 60_000);
+    const tap = async (x: number, y: number) => { await phone.page.touchscreen.tap(x, y); await phone.settle(700); };
+    await tap(95, 362); await phone.shot('developer-phone-menu'); const [x = 0, y = 0] = (process.env['DEVELOPER_TAP'] ?? '').split(',').map(Number); if (x > 0) { await tap(x, y); await phone.until('desk', `(${look})?.parts.some(part => part.id === 'studio.game')`, 40_000); }
+    const hand = new Editor(phone); if (x === 0) { await phone.page.keyboard.press('Escape'); await phone.settle(400); await hand.open(false); } await phone.settle(1500); await phone.shot('developer-phone-land'); await hand.tool('rules'); await phone.settle(300); await phone.shot('developer-phone-rules');
   },
 };
