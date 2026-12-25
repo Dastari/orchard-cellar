@@ -1,0 +1,58 @@
+{
+  "name": "item_fine_chain",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "0000........0000",
+        "0220........0210",
+        "0210........0110",
+        "0110........0110",
+        "02220......02220",
+        "02010......02010",
+        "02010......03010",
+        ".03320....02210.",
+        ".020000..000010.",
+        ".02113200221110.",
+        "..003001200100..",
+        "...0201001010...",
+        "....00011000....",
+        ".......00.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#abbcd6",
+    "2": "#ffffff",
+    "3": "#2a2a4c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fine_chain.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fine_chain.hd2.png"
+}

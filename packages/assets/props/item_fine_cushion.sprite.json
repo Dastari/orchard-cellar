@@ -1,0 +1,65 @@
+{
+  "name": "item_fine_cushion",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".33..........33.",
+        "3763........3763",
+        "3440000000000643",
+        ".09888777711190.",
+        ".07888155111240.",
+        "..088151151220..",
+        "..081597695220..",
+        "..015196692520..",
+        "..011519925220..",
+        ".07111522522240.",
+        ".01111244222220.",
+        "3664400000044763",
+        "34a00......00643",
+        "333..........333",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#10163a",
+    "1": "#4a9fe2",
+    "2": "#2b70bf",
+    "3": "#3a1018",
+    "4": "#f99c1c",
+    "5": "#ffffff",
+    "6": "#ffcb3a",
+    "7": "#fffbe0",
+    "8": "#8fd2fa",
+    "9": "#16204e",
+    "a": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fine_cushion.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fine_cushion.hd2.png"
+}

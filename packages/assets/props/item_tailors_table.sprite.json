@@ -1,0 +1,70 @@
+{
+  "name": "item_tailors_table",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........3b97663.",
+        "........3b97663.",
+        "........3b97663.",
+        ".........39763..",
+        ".........39767..",
+        ".........39763..",
+        ".........39767..",
+        "........3b97663.",
+        ".8888888.3b033..",
+        ".244444f2220222.",
+        ".2555550e000002.",
+        "20544d40e000a0a2",
+        "205454400aaaaca2",
+        "245454fd11111002",
+        ".854545111111c2.",
+        ".8d5545111111c2."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#331522",
+    "1": "#190e1c",
+    "2": "#260f1c",
+    "3": "#392a38",
+    "4": "#2b70bf",
+    "5": "#214488",
+    "6": "#e2cdb0",
+    "7": "#bfa28e",
+    "8": "#10163a",
+    "9": "#f8ebd0",
+    "a": "#b06436",
+    "b": "#fffaee",
+    "c": "#86412b",
+    "d": "#4a9fe2",
+    "e": "#ff6a58",
+    "f": "#8fd2fa"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_tailors_table.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_tailors_table.hd2.png"
+}

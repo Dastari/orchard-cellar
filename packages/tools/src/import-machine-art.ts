@@ -120,7 +120,7 @@ for (const name of names) {
   const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
   // A station worked by hand is placed by its left tile, a machine of a workshop by the middle of its ground.
-  const placed = /\/trade(s|work)\//u.test(machine) || ['sawbench', 'cauldron', 'ore_mortar', 'bookbinders_bench', 'tanning_vat'].includes(name);
+  const placed = /\/trade(s|work)\//u.test(machine) || ['sawbench', 'cauldron', 'ore_mortar', 'bookbinders_bench', 'tanning_vat', 'spinning_wheel', 'hand_loom', 'sieve', 'jewellers_bench', 'treadle_lathe'].includes(name);
   if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint: drawn, anchor: [x, y] }) => {
     // The mortar and its post stand on one tile and a half.
     const footprint: typeof drawn = name === 'ore_mortar' ? [2, 1] : drawn;

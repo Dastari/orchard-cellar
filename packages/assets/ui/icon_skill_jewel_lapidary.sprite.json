@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_jewel_lapidary",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "2000440000222222",
+        "2004333340002222",
+        "0043855564400022",
+        "0438855666440022",
+        "4358885566370002",
+        "4355855899744002",
+        "4355558699347002",
+        "43666866c7777332",
+        "0436699cc7d1d113",
+        "04436999cd1a1111",
+        "0444333731111111",
+        "0000444311111111",
+        "200000731111abaa",
+        "220000031111bbba",
+        "222202231111bba1",
+        "222222231111a1a1"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0b1530",
+    "1": "#b4cbe2",
+    "2": "#060a1a",
+    "3": "#1a0818",
+    "4": "#12274a",
+    "5": "#ff94a0",
+    "6": "#ec4a5c",
+    "7": "#ffd870",
+    "8": "#ffe0e4",
+    "9": "#b41c44",
+    "a": "#50669a",
+    "b": "#d68e4a",
+    "c": "#6a0c34",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    0,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.jewel_lapidary",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

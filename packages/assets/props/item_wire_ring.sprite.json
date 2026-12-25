@@ -1,0 +1,60 @@
+{
+  "name": "item_wire_ring",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "......0220......",
+        ".....011110.....",
+        ".....021120.....",
+        "....02122120....",
+        "...0311111530...",
+        "..011300003340..",
+        "..0110....0430..",
+        "..010......040..",
+        "..050......020..",
+        "..050......030..",
+        "..0550....0230..",
+        "...0340000230...",
+        "....03422220....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#fff6e2",
+    "2": "#b04a30",
+    "3": "#75292c",
+    "4": "#dd7a42",
+    "5": "#f7ab6a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_wire_ring.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_wire_ring.hd2.png"
+}

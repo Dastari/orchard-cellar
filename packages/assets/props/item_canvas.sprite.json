@@ -1,0 +1,61 @@
+{
+  "name": "item_canvas",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........11...",
+        "........111331..",
+        "....1111232221..",
+        ".1112220000421..",
+        "13260004040021..",
+        "122400400000231.",
+        "132000000404021.",
+        ".12040040555551.",
+        ".12400005333331.",
+        ".1204040453331..",
+        ".132000005331...",
+        ".132004040331...",
+        "..1240002251....",
+        "..1222223111....",
+        "..1311111.......",
+        "...1............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#cbb47a",
+    "1": "#2a1c1a",
+    "2": "#a08654",
+    "3": "#fbf2d0",
+    "4": "#e8d8a4",
+    "5": "#3e2c24",
+    "6": "#6e5638"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_canvas.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_canvas.hd2.png"
+}

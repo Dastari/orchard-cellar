@@ -30071,6 +30071,106 @@
     }
   },
   {
+    "id": "object:hand_loom",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hand Loom",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.loom",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_hand_loom",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:hand_loom",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:hearth_streetlamp",
     "kind": "object",
     "schemaVersion": 1,
@@ -31920,6 +32020,106 @@
     }
   },
   {
+    "id": "object:jewellers_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Jeweller's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.jeweller",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_jewellers_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:jewellers_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:lantern",
     "kind": "object",
     "schemaVersion": 1,
@@ -33119,6 +33319,106 @@
     }
   },
   {
+    "id": "object:sieve",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sieve",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.sieve",
+          "motion.scrape"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_sieve",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:sieve",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:sign",
     "kind": "object",
     "schemaVersion": 1,
@@ -33214,6 +33514,106 @@
             15
           ]
         ]
+      }
+    }
+  },
+  {
+    "id": "object:spinning_wheel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spinning Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.spin",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_spinning_wheel",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:spinning_wheel",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
       }
     }
   },
@@ -34174,6 +34574,106 @@
         "receivesGlobal": true,
         "castsShadow": "none",
         "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:tailors_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tailor's Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.tailor",
+          "motion.stitch"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_tailors_table",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:tailors_table",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
       }
     }
   },

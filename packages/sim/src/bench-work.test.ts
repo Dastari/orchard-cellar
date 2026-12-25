@@ -38,10 +38,10 @@ describe('work at a bench', () => {
   it('is quicker with skill, and never quicker than the hands can be', () => {
     const saddle = recipe('saddle'), plain = benchWorkTerms(registry, saddle, {}).ticks;
     expect(plain).toBe(saddle.workSeconds! * AUTHORITY_HZ);
-    // Broken numbers and skills of another trade help nobody, and no rank counts beyond the last.
+    // Broken numbers and skills of another trade help nobody.
     expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: -1, tool_mining: 3 }).ticks).toBe(plain);
     expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 1 }).ticks).toBe(plain * 80 / 100);
-    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 9 }).ticks).toBe(plain * 80 / 100);
+    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 9 }).ticks).toBe(plain);
     const master = benchWorkTerms(registry, saddle, MASTER).ticks;
     expect(master).toBeLessThan(plain); expect(master).toBeGreaterThanOrEqual(plain * FASTEST_WORK_PERCENT / 100);
   });

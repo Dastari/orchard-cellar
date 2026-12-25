@@ -1,0 +1,76 @@
+{
+  "name": "item_spinning_wheel",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0000....55..",
+        "...0444400.5ff5.",
+        "..040000660f7775",
+        ".040010.06077aa5",
+        "040001000017aa5.",
+        "04011jb0.013al5.",
+        "04000bb3101022..",
+        "060.0032003ee299",
+        ".0601282.03cedc9",
+        ".06102800ggddck9",
+        ".001333333098440",
+        ".011111111111110",
+        ".011100000008h0.",
+        ".0j80.......2h2.",
+        ".2i2........2i2.",
+        ".222........222."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#b06436",
+    "2": "#241022",
+    "3": "#331522",
+    "4": "#f3bb6b",
+    "5": "#36304c",
+    "6": "#d68d49",
+    "7": "#f8f5ec",
+    "8": "#30162a",
+    "9": "#10163a",
+    "a": "#e0dbd8",
+    "b": "#cf8450",
+    "c": "#214488",
+    "d": "#4a9fe2",
+    "e": "#8fd2fa",
+    "f": "#ffffff",
+    "g": "#5a2726",
+    "h": "#7d3e34",
+    "i": "#a65c3e",
+    "j": "#eab077",
+    "k": "#16204e",
+    "l": "#877c96"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_spinning_wheel.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_spinning_wheel.hd2.png"
+}

@@ -1,0 +1,60 @@
+{
+  "name": "item_quilted_lining",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....22222222....",
+        "..224444444422..",
+        ".24100110011332.",
+        ".24001100110032.",
+        ".20011001100112.",
+        "2401100110011032",
+        "2411001100110032",
+        "2410011001100132",
+        "2400110011001132",
+        "2401100110011032",
+        ".21100110011002.",
+        ".23501100110532.",
+        "..233333333332..",
+        "...2222222222...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#fffaee",
+    "1": "#f8ebd0",
+    "2": "#392a38",
+    "3": "#2b70bf",
+    "4": "#8fd2fa",
+    "5": "#bfa28e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_quilted_lining.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_quilted_lining.hd2.png"
+}

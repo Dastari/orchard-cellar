@@ -13,8 +13,12 @@ const registry = bootstrapContentRegistry();
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
   bookbinding: ['glue', 'ink', 'ink', 'paper'],
   saw: ['beam', 'cut_stone'],
-  mill: ['tannin'], mixer: ['tan_liquor'], flesh: ['clean_hide'], tanning_vat: ['leather', 'soft_leather', 'sole_leather'],
+  mill: ['tannin'], mixer: ['blue_dye', 'red_dye', 'tan_liquor', 'yellow_dye'], flesh: ['clean_hide'], tanning_vat: ['leather', 'soft_leather', 'sole_leather'],
   saddler: ['fine_saddle', 'leather_strip', 'masters_saddle', 'saddle', 'spell_pouch', 'stitched_purse'],
+  spin: ['bowstring', 'linen_thread', 'silk_thread', 'string', 'yarn'], loom: ['canvas', 'linen_cloth', 'silk_cloth', 'wool_cloth'],
+  tailor: ['banner', 'curtains', 'cushion', 'fine_cushion', 'masters_tapestry', 'pin_cushion', 'quilted_lining'],
+  sieve: ['ruby_piece'],
+  jeweller: ['brilliant_ruby', 'cut_amethyst', 'cut_emerald', 'cut_ruby', 'cut_sapphire', 'cut_topaz', 'fine_brooch', 'fine_chain', 'gold_filigree', 'masters_egg', 'silver_filigree', 'wire_ring'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
 };
@@ -97,11 +101,12 @@ describe('stations worked by hand', () => {
   });
 
   it('never sells for more than its goods, so no shop turns a station into money', () => {
-    // Tanning is worth its time, in the barrel as in the vat. It makes no money out of a shop, for nobody sells hides.
-    const tanned = new Set(['leather_vat']);
-    for (const hide of ['raw_hide', 'clean_hide']) expect(worth(hide).buy ?? null, hide).toBeNull();
+    // Tanning is worth its time, in the barrel as in the vat, and so is twisting string, by hand as at the wheel. It
+    // makes no money out of a shop, for nobody sells hides or fiber.
+    const worthIt = new Set(['leather_vat', 'spin_string']);
+    for (const raw of ['raw_hide', 'clean_hide', 'fiber']) expect(worth(raw).buy ?? null, raw).toBeNull();
     for (const station of Object.keys(STATIONS)) for (const recipe of benchRecipes(registry, station)) {
-      if (tanned.has(recipe.id)) continue;
+      if (worthIt.has(recipe.id)) continue;
       const goods = recipeIngredientStacks(recipe).reduce((sum, { itemKind, quantity }) => {
         const { buy, sell } = worth(itemKind);
         return sum + (buy ?? sell ?? 0) * quantity;

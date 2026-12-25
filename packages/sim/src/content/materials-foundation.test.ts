@@ -43,6 +43,7 @@ describe('materials foundation', () => {
     expect(dropsOf('loot:wildlife_cow')).toEqual(['item:raw_beef', 'item:raw_hide', 'item:animal_fat', 'item:bone']);
     for (const bird of ['chicken', 'rooster', 'duck', 'goose']) expect(dropsOf(`loot:wildlife_${bird}`)).toContain('item:feather');
     expect(dropsOf('loot:mining_rock_large')).toContain('item:coal');
+    expect(dropsOf('loot:mining_rock_large')).toContain('item:spider_silk');
     expect(dropsOf('loot:mining_ore_copper')).toContain('item:tin_ore');
     // Leather is tanned from raw hide, never found on an animal (Craft-D2).
     for (const id of registry.loots.keys()) if (id.startsWith('loot:wildlife_')) expect(dropsOf(id)).not.toContain('item:leather');

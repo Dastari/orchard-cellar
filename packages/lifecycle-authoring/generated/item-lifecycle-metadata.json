@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 35,
-  "bundleSha256": "b32d0a14a19024cd3d8a4cbea9f690651941d1c251e051c44e72da59d0f5852b",
+  "revision": 37,
+  "bundleSha256": "8b200053a6c152398b3bba0885d9b5e1847a8231ff22de550e6a205957fb8104",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -983,6 +983,15 @@
       ]
     },
     {
+      "itemId": "item:hand_loom",
+      "event": "onUse",
+      "id": "item:hand_loom.place",
+      "prompt": "PLACE HAND LOOM",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:hatchet",
       "event": "onUse",
       "id": "item:hatchet.world_tool",
@@ -1239,6 +1248,15 @@
       "prompt": "READ",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:jewellers_bench",
+      "event": "onUse",
+      "id": "item:jewellers_bench.place",
+      "prompt": "PLACE JEWELLER'S BENCH",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1923,6 +1941,15 @@
       ]
     },
     {
+      "itemId": "item:sieve",
+      "event": "onUse",
+      "id": "item:sieve.place",
+      "prompt": "PLACE SIEVE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:sign",
       "event": "onUse",
       "id": "item:sign.place",
@@ -2029,6 +2056,15 @@
       "prompt": "REPAIR SPELL BOOK",
       "triggers": [
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:spinning_wheel",
+      "event": "onUse",
+      "id": "item:spinning_wheel.place",
+      "prompt": "PLACE SPINNING WHEEL",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -2201,6 +2237,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:tailors_table",
+      "event": "onUse",
+      "id": "item:tailors_table.place",
+      "prompt": "PLACE TAILOR'S TABLE",
+      "triggers": [
+        "place"
       ]
     },
     {

@@ -4,9 +4,10 @@ import { AVATAR_ACTIONS, bootstrapContentRegistry, TILE_SIZE_FIXED, type Carried
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 import { benchTimerFires, layInVat, startBenchWork, stopBenchWork, takeFromVat, type BenchPlaceable, type BenchWorkDependencies, type BenchWorkRow } from './bench-work.js';
 import type { WorldReducerContext } from './index.js';
+import type { Identity } from 'spacetimedb';
 
 const registry = bootstrapContentRegistry();
-const person = (name: string) => { const self = { toHexString: () => name, isEqual: (other: unknown) => other === self }; return self; };
+const person = (name: string) => { const self = { toHexString: () => name, isEqual: (other: unknown) => other === self }; return self as unknown as Identity; };
 const bag = (...goods: readonly (readonly [string, number])[]): CarriedContainers => ({
   hotbar: { id: 'hotbar', capacity: 1, slots: [null] },
   backpack: { id: 'backpack', capacity: 6, slots: Array.from({ length: 6 }, (_, index) => goods[index] ? { itemKind: goods[index][0], quantity: goods[index][1] } : null) },

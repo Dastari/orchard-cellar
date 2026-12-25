@@ -1,0 +1,76 @@
+{
+  "name": "icon_skill_tailor_nimble_fingers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1111122222211111",
+        "1122223032222111",
+        "1002333003322011",
+        "20a3333003322011",
+        "2300777003330021",
+        "230a7cc00770a021",
+        "233g0cc0077g0322",
+        "2330a000000a0322",
+        "2230044005600322",
+        "220e44444566f021",
+        "0e0044b45b6800f1",
+        "003044b55b680200",
+        "0020455556880210",
+        "10e0555666880f01",
+        "1110000000000111",
+        "1111ddd999991111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#060a1a",
+    "2": "#0b1530",
+    "3": "#12274a",
+    "4": "#ffd8a8",
+    "5": "#eaa878",
+    "6": "#c07850",
+    "7": "#1b4062",
+    "8": "#8a4030",
+    "9": "#981c36",
+    "a": "#7f9ac4",
+    "b": "#7a3a30",
+    "c": "#2a6478",
+    "d": "#f45e48",
+    "e": "#f8808a",
+    "f": "#8ae0d8",
+    "g": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    48,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.tailor_nimble_fingers",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

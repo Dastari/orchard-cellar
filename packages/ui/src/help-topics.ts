@@ -161,6 +161,18 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'At a Saddler\u2019s Bench you cut strips and sew purses and saddles. The bench works as long as you stand there. Walking away costs nothing.',
     'Leather skills in the Journeyman tree make the vat and your hands quicker, save leather and buckles, and open the Fine Saddle and the Master\u2019s Saddle.',
   ], illustrations: [{ itemKind: 'fleshing_beam', caption: 'Fleshing Beam: cleans hides.' }, { itemKind: 'tanning_vat', caption: 'Tanning Vat: turns hides into leather.' }] },
+  { title: 'Tailoring', entries: [
+    'Spin wool, fiber and spider silk on a Spinning Wheel, and weave the thread into cloth on a Hand Loom. Spider silk hangs in old webs behind large rocks: break them and look. You can still do both at a workbench, but there no skill helps you.',
+    'Stir red dye from beetroot, yellow dye from sunflowers and blue dye from copper pieces in a Mixing Tub. Each time you need a little salt.',
+    'Sew linings, cushions, banners and curtains at a Tailor\u2019s Table. The Fine Cushion and the Master\u2019s Tapestry are for those who have learnt the trade.',
+    'Tailoring skills in the Journeyman tree make weaving quicker, give a second thread now and then, and save cloth on large pieces.',
+  ], illustrations: [{ itemKind: 'spinning_wheel', caption: 'Spinning Wheel: makes thread and yarn.' }, { itemKind: 'hand_loom', caption: 'Hand Loom: makes cloth.' }] },
+  { title: 'Jewels', entries: [
+    'Shake fourteen heaps of sand in a Sieve, and a piece of ruby stays behind.',
+    'Cut stones and draw gold and silver into filigree at a Jeweller\u2019s Bench. A ruby cut a second time with ruby dust becomes a Brilliant Ruby.',
+    'Wire Rings are for beginners. The Fine Brooch and the Master\u2019s Jewelled Egg are for those who have learnt the trade.',
+    'Jewel skills in the Journeyman tree make cutting quicker, give more filigree and chain, and save cut stones.',
+  ], illustrations: [{ itemKind: 'jewellers_bench', caption: 'Jeweller\u2019s Bench: cuts stones.' }, { itemKind: 'sieve', caption: 'Sieve: finds ruby in sand.' }] },
   { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
     'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
     'Press E at it to sew a Spell Pouch from two leather and a string.',

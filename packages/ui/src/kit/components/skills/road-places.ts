@@ -125,6 +125,22 @@ export const SKILL_ROAD_PLACES = {
       'explorer_root|leather_tanner': 4, 'leather_supple_hides|leather_tanner': 2, 'leather_patterns|leather_tanner': 1, 'leather_supple_hides|leather_sure_stitch': 4,
       'leather_patterns|leather_sure_stitch': 2, 'leather_patterns|leather_quiver_satchel': 4, 'leather_nothing_wasted|leather_sure_stitch': 1, 'leather_nothing_wasted|leather_quiver_satchel': 1,
     } },
+  tailor: { track: 'explorer', lanes: ['tailor'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [20, 810, 985], [35, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], tailor_spinner: [212, 205, 'b'], tailor_weaver: [385, 104, 't'], tailor_careful_cut: [555, 300, 'b'],
+      tailor_nimble_fingers: [725, 205, 'b'], tailor_silkcraft: [897, 104, 't'], tailor_fine_strings: [897, 316, 'b'], tailor_master_weaver: [1082, 180, 'b'],
+    },
+    bend: {
+    } },
+  jewel: { track: 'explorer', lanes: ['jewel'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [30, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], jewel_lapidary: [212, 205, 'b'], jewel_wirework: [385, 104, 't'], jewel_settings: [555, 300, 'b'],
+      jewel_goldsmith: [725, 150, 't'], jewel_sharp_eye: [897, 316, 'b'], jewel_brilliant_cut: [1082, 180, 'b'],
+    },
+    bend: {
+    } },
   industry: { track: 'industry', lanes: ['works', 'rail', 'power', 'fire', 'liquids'], small: true, width: 1180, height: 410,
     columns: [[1, 112, 260], [4, 260, 380], [7, 380, 499], [10, 499, 617], [12, 617, 737], [15, 737, 885], [18, 885, 1032], [22, 1032, 1180]],
     at: {

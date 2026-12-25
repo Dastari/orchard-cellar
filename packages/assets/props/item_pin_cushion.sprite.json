@@ -1,0 +1,74 @@
+{
+  "name": "item_pin_cushion",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..66....9j9.....",
+        ".6bb6...9h9...8.",
+        "..6g6...55...8c8",
+        "...a5...55...8c8",
+        "...55000di00555.",
+        "...0a3743314d5..",
+        "..073344334330..",
+        "..077443333a30..",
+        ".077443fe323220.",
+        ".01114433221110.",
+        ".04444422221110.",
+        "..044222221110..",
+        "..042212211110..",
+        "...0012211100...",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#7c1830",
+    "2": "#b52a36",
+    "3": "#420c26",
+    "4": "#dc4a42",
+    "5": "#1c1b36",
+    "6": "#3a1018",
+    "7": "#fb8662",
+    "8": "#2f2a48",
+    "9": "#10163a",
+    "a": "#d3e0ec",
+    "b": "#ffcb3a",
+    "c": "#f6f3ee",
+    "d": "#ffffff",
+    "e": "#1f8f48",
+    "f": "#3cb64a",
+    "g": "#2a2a4c",
+    "h": "#214488",
+    "i": "#7c8bb4",
+    "j": "#2b70bf"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_pin_cushion.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_pin_cushion.hd2.png"
+}

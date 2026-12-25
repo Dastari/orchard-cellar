@@ -1,0 +1,66 @@
+{
+  "name": "item_cushion",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".3............3.",
+        "3b3..........363",
+        "39a0000000000663",
+        ".07554444441170.",
+        ".04555111111240.",
+        "..055111111220..",
+        "..051118812220..",
+        "..041118822240..",
+        "..011111222220..",
+        ".04111122222240.",
+        ".01111222222220.",
+        "3674400000044763",
+        "39a00......00693",
+        ".33..........33.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#dc4a42",
+    "2": "#b52a36",
+    "3": "#3a1018",
+    "4": "#7c1830",
+    "5": "#fb8662",
+    "6": "#ffcb3a",
+    "7": "#420c26",
+    "8": "#ffec86",
+    "9": "#f99c1c",
+    "a": "#d9690c",
+    "b": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_cushion.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_cushion.hd2.png"
+}
