@@ -238,6 +238,27 @@
       },
       {
         "item": "item:clay"
+      },
+      {
+        "item": "item:fishing_smack"
+      },
+      {
+        "item": "item:mail_cutter"
+      },
+      {
+        "item": "item:trading_ketch"
+      },
+      {
+        "item": "item:storm_sail"
+      },
+      {
+        "item": "item:broad_rudder"
+      },
+      {
+        "item": "item:copper_sheathing"
+      },
+      {
+        "item": "item:stern_lantern"
       }
     ],
     "currency": {
@@ -963,6 +984,9 @@
       },
       {
         "item": "item:smoked_glass"
+      },
+      {
+        "item": "item:sea_chart"
       },
       {
         "item": "item:wool"

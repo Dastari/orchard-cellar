@@ -65,6 +65,7 @@ export const KNOWN_FAILURES = [
   ['boat_occupied', 'Somebody is in this boat'],
   ['boat_of_somebody_else', 'This boat belongs to somebody else'],
   ['boat_belongs_to_ship', 'This boat belongs to a ship'],
+  ['disembark_first', 'Go ashore first'],
   ['action_in_progress', 'Your hands are busy'],
   ['crop_needs_daylight', 'Nothing but Graveroot grows without light'],
   ['crop_needs_darkness', 'Graveroot grows only without light. Plant it in your cellar'],

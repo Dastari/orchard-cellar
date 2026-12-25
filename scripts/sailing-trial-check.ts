@@ -4,13 +4,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import {
-  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, boatLanding, bootstrapContentRegistry, cargoAddress, dockTiles, landingKind, positionCollides, isWindDirectionMode, runtimeHearthFerryNetwork,
-  windVectorForMode, type CollisionMap, type Shore, type Vec2Fixed,
+  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, boatLanding, bootstrapContentRegistry, cargoAddress, dockTiles, landingKind, positionCollides, isWeatherMode, isWindDirectionMode, runtimeHearthFerryNetwork,
+  type CollisionMap, type Shore, type Vec2Fixed,
 } from '@orchard/sim';
 import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
 import { keptOpen, sailingShip, shipClear } from '@orchard/sim/sailing';
+import { sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { LatencyInjector } from '../packages/client/src/net/netcode.js';
-import { ShipHelm, helmRow, seaWeather } from '../packages/client/src/ship-helm.js';
+import { ShipHelm, helmRow } from '../packages/client/src/ship-helm.js';
 import { assembleChunkLiveIslandRuntime, composeChunkIslandCollision } from '../packages/world/src/content/chunk-authority-runtime.js';
 import { connectWorld, loadMaterialized, subscribeChunkInputs, withTimeout, type WorldConnection } from './chunk-authority-live-rows.js';
 import { publishFixtureMap } from './chunk-fixture-publication.js';
@@ -62,7 +63,7 @@ class Sailor {
     await withTimeout(`sailing_subscription_${this.index}`, new Promise<void>((resolve, reject) => {
       connection.subscriptionBuilder().onApplied(() => resolve()).onError(() => reject(Error('subscription failed'))).subscribe([
         tables.worldNpc.where(row => row.kind.eq('orchard_sloop')), tables.worldNpc.where(row => row.kind.eq('boat')), tables.shipHelm, tables.playerPosition, tables.ownPlayerContainerCells, tables.ownShipHolds,
-        tables.worldClock, tables.worldWind, tables.contentHead, tables.ownAdminMutationPreviews,
+        tables.worldClock, tables.worldEnvironment, tables.worldWind, tables.contentHead, tables.ownAdminMutationPreviews,
       ]);
     }), 60_000);
   }
@@ -73,10 +74,12 @@ class Sailor {
     this.clock = setInterval(() => {
       for (const due = Math.floor((performance.now() - began) * .06); done < due; done += 1) {
         const { row, helm } = this, mode = this.db.worldWind.id.find(0)?.direction ?? 'auto', state = helm.state;
-        const wind = windVectorForMode(isWindDirectionMode(mode) ? mode : 'auto', this.db.worldClock.id.find(0)?.authorityTick ?? 0n);
+        const sky = this.db.worldEnvironment.id.find(0), weatherMode = sky?.weatherMode ?? 'auto';
+        // As the client asks: by the calendar, with the streams and the swell of this sea.
+        const weather = sailingWeather(seaOf(registry, TOPSIDE_SPACE_ID), isWeatherMode(weatherMode) ? weatherMode : 'auto', isWindDirectionMode(mode) ? mode : 'auto', sky?.calendarTick ?? this.db.worldClock.id.find(0)?.authorityTick ?? 0n, { legs: 0, trim: 0 });
         const result = helm.update({
           boatId: this.boatId, kind: 'orchard_sloop', row: row === null ? null : helmRow(row), mine: row?.pilot?.toHexString() === this.world.identityHex,
-          direction: state === null || this.pilot === null ? 'idle' : this.pilot.hold(helm, state, ship), water, keepOpen, weather: seaWeather(wind, { legs: 0, trim: 0 }),
+          direction: state === null || this.pilot === null ? 'idle' : this.pilot.hold(helm, state, ship), water, keepOpen, weather,
         });
         this.steps += 1;
         if (result?.corrected != null) this.corrections.push(Math.hypot(result.corrected.to.x - result.corrected.from.x, result.corrected.to.y - result.corrected.from.y) / 16);

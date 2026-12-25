@@ -74,6 +74,7 @@ import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
 } from './guilds.js';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
+import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
@@ -106,6 +107,10 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
+import { sailPastDrift, sea_drift } from './sea-drift.js';
+import { hurtSerpent, sea_hunt, serpentOpen, SERPENT, stepSeaHunt, sweepSeaHunts } from './sea-serpent.js';
+import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, tickPassages, type CrewedShip } from './sea-passage.js';
+import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
   containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
@@ -123,7 +128,9 @@ import {
   planAnimalGroundRescue,
 } from './animal-ground-rescue.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
-import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
+import { facingHeading, headingFacing, keptOpen, sailingShip, type Helm } from '@orchard/sim/sailing';
+import { crewShip } from '@orchard/sim/sea-passage';
+import { sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
@@ -3954,6 +3961,7 @@ const spacetimedb = schema({
   player_skill_node,
   player_region_discovery,
   player_rooms_seen,
+  player_sea_known,
   player_industry,
   workshop_stroke,
   hot_work,
@@ -4010,6 +4018,10 @@ const spacetimedb = schema({
   ship_helm,
   ship_boat,
   horse_cart, horse_team,
+  ship_outfit,
+  sea_drift,
+  sea_hunt,
+  passage_rider,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4605,7 +4617,7 @@ function installMarlowTent(ctx: WorldReducerContext): void {
 /** Objects may take more ground after a release; nobody should wake up closed in between two of them, or stranded in open water without a boat. */
 function rescueBoxedInPlayer(ctx: WorldReducerContext): void {
   const position = ctx.db.player_position.identity.find(ctx.sender);
-  if (position === null || ctx.db.player_seat.identity.find(ctx.sender) !== null || mountedNpcFor(ctx, ctx.sender) !== null) return;
+  if (position === null || ctx.db.player_seat.identity.find(ctx.sender) !== null || ctx.db.passage_rider.identity.find(ctx.sender) !== null || mountedNpcFor(ctx, ctx.sender) !== null) return;
   const ground = collisionForSpace(ctx, position.spaceId);
   const next = standingRoomRescue(position, ground);
   if (next !== null) {
@@ -4642,6 +4654,7 @@ function teleportPlayer(
   // The carts come along if there is room for them; else they stay, and the horse goes on without.
   if (horseAllowedInSpace(ctx, spaceId)) cartsFollow(ctx, position, { spaceId, x: nextX, y: nextY });
   ctx.db.player_seat.identity.delete(position.identity);
+  ctx.db.passage_rider?.identity.delete(position.identity);
   // In the house and the cellar one is still on the farm. Everywhere else the place where one came in is forgotten.
   const entry = ctx.db.farm_entry.identity.find(position.identity);
   if (entry !== null && !triesScene(ctx, position.identity) && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
@@ -5107,6 +5120,7 @@ function takeUpShipBoat(ctx: WorldReducerContext, shipId: bigint, authorityTick:
   if (boatId === 'out') return false;
   if (boatId === null) return true;
   moveManifest(ctx.db, boatId, shipId, withSenderErrors(() => stowBoatCargo(ctx.db, boatId, shipId)));
+  showLoad(ctx.db, shipId);
   recoverManifest(ctx.db, boatId, authorityTick);
   forgetOuting(ctx.db, boatId);
   ctx.db.world_npc.id.delete(boatId);
@@ -5147,6 +5161,13 @@ function sinkBoat(
       });
     }
   }
+  // Whoever went along comes ashore with the helmsman.
+  if (sailingShip(boat.kind) !== null) for (const mate of [...ctx.db.passage_rider.iter()]) {
+    const row = crewShip(mate.passage) === boat.id ? ctx.db.player_position.identity.find(mate.identity) : null;
+    if (row === null) continue;
+    const landing = landingAfterWreck(ctx, boat, row, authorityTick); teleportPlayer(ctx, row, boat.spaceId, landing.x, landing.y);
+  }
+  loseOutfit(ctx.db, boat.id, (owner, itemKind) => stashOverflow(ctx, owner, { itemKind, quantity: 1 }));
   recoverManifest(ctx.db, boat.id, authorityTick);
   forgetOuting(ctx.db, boat.id);
   ctx.db.ship_helm.boatId.delete(boat.id);
@@ -5200,7 +5221,7 @@ function swimAshore(ctx: WorldReducerContext, spaceId: number, tiles: readonly I
   const ground = iceCollision(collisionForSpace(ctx, spaceId), icePaths(ctx.db, spaceId, ctx.db.world_clock.id.find(0)!.authorityTick));
   for (const row of wet) {
     // A seat or a wagon carries its own, and a bench by the bank is no water.
-    if (mountedNpcFor(ctx, row.identity) || ctx.db.player_seat.identity.find(row.identity) || ctx.db.rail_rider.identity.find(row.identity) || !positionCollides(row, ground)) continue;
+    if (mountedNpcFor(ctx, row.identity) || ctx.db.player_seat.identity.find(row.identity) || ctx.db.rail_rider.identity.find(row.identity) || ctx.db.passage_rider.identity.find(row.identity) || !positionCollides(row, ground)) continue;
     const bank = nearestBank(ground, row);
     if (bank) teleportPlayer(ctx, row, spaceId, bank.x, bank.y);
   }
@@ -6092,6 +6113,12 @@ function mountedNpcFor(
   identity: WorldReducerContext['sender'],
 ) {
   return firstIndexRow(ctx.db.world_npc.by_rider.filter(identity));
+}
+
+/** The ship somebody stands on, at the helm or as one of the crew. */
+function deckUnder(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): bigint | null {
+  const mount = mountedNpcFor(ctx, identity);
+  return mount !== null && sailingShip(mount.kind) !== null ? mount.id : crewShip(ctx.db.passage_rider.identity.find(identity)?.passage ?? '');
 }
 
 function horseAllowedInSpace(ctx: WorldReducerContext, spaceId: number): boolean {
@@ -7833,6 +7860,7 @@ function writeOpenMenuInventory(
       checkManifest(ctx.db, hold.owner, hold.boatId, cells);
       writeHold(ctx.db, hold, cells);
       showLoad(ctx.db, contentRegistry(ctx), hold, cells);
+      showLoad(ctx.db, hold.boatId);
     }
   }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
@@ -9553,6 +9581,11 @@ export const ownScene = spacetimedb.view(
 export const ownRoomsSeen = spacetimedb.view(
   { name: 'own_rooms_seen', public: true }, t.array(ownRoomsSeenRow),
   (view) => ownRoomsSeenRows(view as unknown as WorldReducerContext),
+);
+/** The water and the wind streams the caller has sailed. The Sea Chart shows them. */
+export const ownSeaKnown = spacetimedb.view(
+  { name: 'own_sea_known', public: true }, t.array(ownSeaKnownRow),
+  (view) => ownSeaKnownRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -20999,8 +21032,14 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, whileTrying((
   }
 }));
 
+/** Nobody leaves a deck by jumping, rolling or sitting down on the quay: they step ashore. */
+function requireOffDeck(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): void {
+  if ((ctx.db.passage_rider?.identity.find(identity) ?? null) !== null) throw new SenderError('disembark_first');
+}
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
-  if (ctx.db.rail_rider?.identity.find(identity)) throw new SenderError('disembark_first');
+  // The crew of a friend's ship has its hands free; on a ferry one is a guest.
+  const ride = ctx.db.passage_rider?.identity.find(identity) ?? null;
+  if (ctx.db.rail_rider?.identity.find(identity) || ride !== null && crewShip(ride.passage) === null) throw new SenderError('disembark_first');
   if(ctx.db.player_seat.identity.find(identity)!==null)throw new SenderError('stand_before_action');
   if (climbsNow(ctx, identity, tick)) throw new SenderError('action_in_progress');
   const state = ctx.db.player_combat_state.identity.find(identity);
@@ -21093,6 +21132,7 @@ export const combatDefense = spacetimedb.reducer(
       ctx.db.player_combat_state.identity.update({ ...previous, sequence, holdUpdatedAtMicros: ctx.timestamp.microsSinceUnixEpoch });
       return;
     }
+    if (action === 'dodge') requireOffDeck(ctx, ctx.sender);
     requireCombatActionReady(ctx, ctx.sender, tick);
     if (action === 'dodge' && isRooted(ctx.db, position, tick)) throw new SenderError('defense_unavailable');
     if (ctx.db.bow_charge.identity.find(ctx.sender) !== null) throw new SenderError('cancel_bow_first');
@@ -21209,7 +21249,7 @@ function acceptMovementIntent(ctx: WorldReducerContext, { direction: asked, sequ
   }
   const defense = ctx.db.player_combat_state.identity.find(ctx.sender);
   const exclusiveDefense = defense?.kind === 'dodge' || defense?.kind === 'block';
-  if (ctx.db.rail_rider?.identity.find(ctx.sender)) return;
+  if (ctx.db.rail_rider?.identity.find(ctx.sender) || ctx.db.passage_rider?.identity.find(ctx.sender)) return;
   const wasSeated=ctx.db.player_seat.identity.find(ctx.sender)!==null;
   const seatReleased=wasSeated&&direction!=='idle'&&standHearthSeat(ctx,ctx.sender);
   const suppressPreviousRun=exclusiveDefense||wasSeated;
@@ -22139,6 +22179,8 @@ function removePlayerCarriedItem(
   updateEquippedForIdentity(ctx, identity);
 }
 
+const seaServices: SeaServices = { carried: itemsWithPlayer, spend: removePlayerCarriedItem };
+
 function placeableAtFacingTile(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -22263,6 +22305,7 @@ export const stowCarriedContainer = spacetimedb.reducer({ boatId: t.u64() }, (ct
   if (!moved.ok) throw new SenderError(moved.code);
   const cells = withSenderErrors(() => cargoChanges(hold, moved.containers[cargo.id]!, codec));
   if (cells !== null) { withSenderErrors(() => writeHold(ctx.db, hold, cells)); showLoad(ctx.db, contentRegistry(ctx), hold, cells); }
+  showLoad(ctx.db, boatId);
   updateEquippedForIdentity(ctx, ctx.sender);
 });
 
@@ -22280,6 +22323,7 @@ export const takeStowedContainer = spacetimedb.reducer({ boatId: t.u64(), place:
   const left = hold.cells.filter(other => other !== cell);
   withSenderErrors(() => writeHold(ctx.db, hold, left));
   showLoad(ctx.db, contentRegistry(ctx), hold, left);
+  showLoad(ctx.db, boatId);
   unpackIntoArms(ctx, position, cell.contents);
 });
 
@@ -22290,7 +22334,7 @@ function takeWaitingChest(ctx: WorldReducerContext, identity: Identity): void {
   if (position === null || ctx.db.player_public.identity.find(identity)?.online !== true
     || (ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) <= 0 || !horseAllowedInSpace(ctx, position.spaceId)
     || handsOccupiedFor(ctx, identity) || mountedNpcFor(ctx, identity) !== null
-    || ctx.db.player_seat.identity.find(identity) !== null || ctx.db.rail_rider.identity.find(identity) !== null) return;
+    || ctx.db.player_seat.identity.find(identity) !== null || ctx.db.rail_rider.identity.find(identity) !== null || ctx.db.passage_rider.identity.find(identity) !== null) return;
   for (const row of ctx.db.inventory_overflow.by_identity.filter(identity)) {
     if (row.contents === undefined || runtimeItemContainerSize(contentRegistry(ctx), row.itemKind) !== 'large') continue;
     ctx.db.inventory_overflow.id.delete(row.id);
@@ -22479,6 +22523,7 @@ function launchBoatAt(
   const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
   forgetOuting(ctx.db, boatId);
+  ctx.db.ship_outfit.boatId.delete(boatId);
   ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity,
     sailingSkills(ctx, position.identity).stowage);
   ctx.db.world_npc.insert({
@@ -22642,6 +22687,7 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
     });
     if(!seatDecision.allowed)throw new SenderError(seatDecision.code);
   }
+  requireOffDeck(ctx,ctx.sender);
   requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
   if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
   const movementInput=ctx.db.player_input.identity.find(ctx.sender);
@@ -25082,7 +25128,7 @@ export const steerShip = spacetimedb.reducer(
   { boatId: t.u64(), sequence: t.u32(), throttle: t.u8(), steer: t.i8(), pole: t.i8(), anchor: t.i8() },
   (ctx, { boatId, sequence, throttle, steer, pole, anchor }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? sailingShip(boat.kind) : null;
+    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? shipOf(ctx.db, boat) : null;
     const position = ctx.db.player_position.identity.find(ctx.sender), clock = ctx.db.world_clock.id.find(0);
     // An order that was on its way while the pilot stepped off is no mistake.
     if (boat === null || ship === null || position === null || clock === null) return;
@@ -25163,6 +25209,71 @@ export const cartAction = spacetimedb.reducer(
   },
 );
 
+/** Fits a storm sail, a broader rudder and the like to the ship the caller steers. The part is used up. */
+export const fitShipPart = spacetimedb.reducer({ itemKind: t.string() }, (ctx, { itemKind }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if ((itemsWithPlayer(ctx, ctx.sender).get(itemKind) ?? 0) < 1) throw new SenderError('item_missing');
+  removePlayerCarriedItem(ctx, withSenderErrors(() => fitPart(ctx.db, ctx.sender, mountedNpcFor(ctx, ctx.sender), itemKind)), 1, ctx.sender);
+});
+
+/** Pays for the passage that lies at this quay and goes aboard. */
+export const takePassage = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  if (position === null || advancePlayerStats(ctx, ctx.sender, tick).healthCenti <= 0) throw new SenderError('player_not_ready');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('dismount_first');
+  if (ctx.db.player_seat.identity.find(ctx.sender) !== null || ctx.db.rail_rider.identity.find(ctx.sender) !== null) throw new SenderError('stand_before_action');
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  clearBowCharge(ctx, ctx.sender); cancelFishingCastFor(ctx, ctx.sender, tick); resetHearthSeatMovement(ctx, ctx.sender);
+  const to = withSenderErrors(() => boardPassage(ctx.db, contentRegistry(ctx), ctx.sender, position, tick));
+  ctx.db.player_position.identity.update({ ...position, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick: tick });
+});
+const crewedShip = (ctx: WorldReducerContext, boat: WorldNpcRow | null): CrewedShip | null => boat === null || boat.health === 0 ? null
+  : { kind: boat.kind, spaceId: boat.spaceId, x: boat.x, y: boat.y, heading: ctx.db.ship_helm.boatId.find(boat.id)?.heading ?? facingHeading(parseDirection(boat.facing) ?? 'right') };
+function outOfTheWater(ctx: WorldReducerContext, who: Identity): void {
+  const row = ctx.db.player_position.identity.find(who), bank = row === null ? null : nearestBank(collisionForSpace(ctx, row.spaceId), row);
+  if (row !== null && bank !== null) teleportPlayer(ctx, row, row.spaceId, bank.x, bank.y);
+}
+/** Goes along on a ship that somebody else steers, while it lies still or is only poled. */
+export const joinShip = spacetimedb.reducer({ boatId: t.u64() }, (ctx, { boatId }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, boat = ctx.db.world_npc.id.find(boatId);
+  const ship = boat === null ? null : sailingShip(boat.kind), mount = runtimeNpcMount(contentRegistry(ctx), boat);
+  if (position === null || advancePlayerStats(ctx, ctx.sender, tick).healthCenti <= 0) throw new SenderError('player_not_ready');
+  if (boat === null || ship === null || mount === null || boat.health === 0 || boat.spaceId !== position.spaceId) throw new SenderError('mount_not_ready');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('dismount_first');
+  if (boat.rider === undefined) throw new SenderError('crew_no_helmsman');
+  if (ctx.db.player_seat.identity.find(ctx.sender) !== null || ctx.db.rail_rider.identity.find(ctx.sender) !== null) throw new SenderError('stand_before_action');
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  if (!isMountWithinReach(position, boat, mount)) throw new SenderError('mount_out_of_range');
+  if (Math.abs(ctx.db.ship_helm.boatId.find(boatId)?.speed ?? 0) > ship.poleSpeed) throw new SenderError('ship_under_way');
+  clearBowCharge(ctx, ctx.sender); cancelFishingCastFor(ctx, ctx.sender, tick); resetHearthSeatMovement(ctx, ctx.sender);
+  const out = withSenderErrors(() => joinCrew(ctx.db, ctx.sender, boat, who => ctx.db.player_public.identity.find(who)?.online === true));
+  if (out !== null) outOfTheWater(ctx, out);
+  const to = crewAt(crewedShip(ctx, boat)!, ctx.db.passage_rider.identity.find(ctx.sender)!.place);
+  ctx.db.player_position.identity.update({ ...position, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick: tick });
+});
+/** Goes ashore again while the craft still lies at the quay; the fare comes back. From a friend's ship one steps off wherever its helmsman could. */
+export const quitPassage = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  if (position === null) throw new SenderError('player_not_ready');
+  const crewed = crewShip(ctx.db.passage_rider.identity.find(ctx.sender)?.passage ?? '');
+  if (crewed !== null) {
+    const boat = ctx.db.world_npc.id.find(crewed), helm = ctx.db.ship_helm.boatId.find(crewed), ship = boat === null ? null : sailingShip(boat.kind);
+    if (boat !== null && ship !== null) {
+      if (Math.abs(helm?.speed ?? 0) > ship.poleSpeed) throw new SenderError('ship_under_way');
+      const ground = collisionForSpace(ctx, boat.spaceId), water = waterCollisionForSpace(ctx, boat.spaceId);
+      const way = wayOff(boat, boatFacingForDirection(parseDirection(boat.facing) ?? 'right'), helm === null ? null : sailingOf(helm), shoreForSpace(ctx, boat.spaceId, ground, water), keptOpen(runtimeHearthFerryNetwork(contentRegistry(ctx)), boat.spaceId), ground);
+      if (way.by !== 'foot') throw new SenderError('crew_no_landing');
+      teleportPlayer(ctx, position, boat.spaceId, way.at.x, way.at.y);
+    } else outOfTheWater(ctx, ctx.sender);
+    return;
+  }
+  const { passage, end } = withSenderErrors(() => leavePassage(ctx.db, contentRegistry(ctx), ctx.sender, tick)), to = ashore(passage, end, collisionForSpace(ctx, position.spaceId));
+  teleportPlayer(ctx, position, to.spaceId, to.x, to.y);
+});
+
 function applyMountLifecycle(
   ctx: WorldReducerContext,
   npcId: bigint,
@@ -25227,6 +25338,8 @@ function applyMountLifecycle(
     throw new SenderError('horses_outdoors_only');
   }
   if (!mutate) return;
+  // Whoever was aboard already takes the free helm, or a boat beside the ship.
+  if (action === 'mount') ctx.db.passage_rider?.identity.delete(ctx.sender);
   // Older boats have no launcher record. Only the first successful rider initializes their empty hold.
   if (mount.adapter === 'boat' && action === 'mount') {
     ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
@@ -25274,6 +25387,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
   if (position === null || clock === null) throw new SenderError('player_not_ready');
+  requireOffDeck(ctx, ctx.sender);
   requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
   const horse = mountedNpcFor(ctx, ctx.sender);
   const horseMount = runtimeNpcMount(contentRegistry(ctx), horse);
@@ -26851,6 +26965,7 @@ function outdoorProjectileSegmentAllowed(policy:CombatRegionPolicy|undefined,spa
 
 function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
   attackOrigin?:{x:number;y:number}):boolean {
+  if(npc.kind===SERPENT)return serpentOpen(ctx.db,npc)&&ctx.db.player_position.identity.find(attacker)?.spaceId===npc.spaceId;
   const profile=ctx.db.outdoor_enemy_profile.npcId.find(npc.id);
   const player=ctx.db.player_position.identity.find(attacker);
   if(profile===null||player===null||npc.health===0||npc.spaceId!==TOPSIDE_SPACE_ID||player.spaceId!==npc.spaceId)return false;
@@ -26876,6 +26991,11 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   damageCenti:number,critical:boolean,tick:bigint,attackOrigin?:{x:number;y:number},
   xpTrack: 'combat' | 'magic' = 'combat'):number {
   if(!outdoorEnemyDamageAllowed(ctx,npc,attacker,attackOrigin))return 0;
+  if(npc.kind===SERPENT){
+    noteFight(ctx,attacker,tick);
+    return hurtSerpent(ctx.db,contentRegistry(ctx),npc,attacker,damageCenti,critical,tick,{ experience:(who,amount)=>{grantSkillExperience(ctx,who,xpTrack,BigInt(amount));},
+      dealt:(who,centi)=>recordPlayerStatistic(ctx,who,'damage_dealt',BigInt(centi),tick,SERPENT), slain:who=>recordDefeat(ctx,who,[],SERPENT,tick) });
+  }
   const profile=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!;
   if(damageCenti<=0)return 0;
   struckBy(ctx.db,npc.id,ctx.db.player_position.identity.find(attacker),tick,spellWorldNumbers(contentRegistry(ctx)).revealTicks);
@@ -29332,6 +29452,7 @@ function runOneHertzTickMaintenance(
   updateCounters: ReturnType<typeof emptyTickUpdateCounters>,
 ): void {
   if (maintenanceAuthorityTick % BigInt(AUTHORITY_HZ) !== 0n) return;
+  sweepSeaHunts(ctx.db, maintenanceAuthorityTick);
   // Trade actions revalidate range synchronously; this cadence only expires
   // idle sessions and closes the UI after players move apart.
   for (const trade of ctx.db.player_trade_session.iter()) {
@@ -29991,8 +30112,16 @@ export const stepWorld = spacetimedb.reducer(
 
     tickStageTiming(telemetryTimingSample, 'movement');
     letOutAbsent(ctx.db, identity => onlinePlayerByIdentity.has(identity.toHexString()));
+    tickPassages(ctx.db, wildlifeRegistry, authorityTick, {
+      position: who => ctx.db.player_position.identity.find(who),
+      carry: (who, to) => { const row = ctx.db.player_position.identity.find(who)!; ctx.db.player_position.identity.update({ ...row, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick }); },
+      land: (who, to) => { teleportPlayer(ctx, ctx.db.player_position.identity.find(who)!, to.spaceId, to.x, to.y); },
+      ground: spaceId => collisionForSpace(ctx, spaceId),
+      ship: id => crewedShip(ctx, ctx.db.world_npc.id.find(id)),
+      overboard: who => outOfTheWater(ctx, who),
+    });
     for (const row of onlinePlayers) {
-      if (ctx.db.player_seat.identity.find(row.identity) !== null || ctx.db.rail_rider.identity.find(row.identity)) continue;
+      if (ctx.db.player_seat.identity.find(row.identity) !== null || ctx.db.rail_rider.identity.find(row.identity) || ctx.db.passage_rider.identity.find(row.identity)) continue;
       const collision = collisionBySpace.get(row.spaceId);
       if (collision === undefined) continue;
       const input = ctx.db.player_input.identity.find(row.identity);
@@ -30042,13 +30171,14 @@ export const stepWorld = spacetimedb.reducer(
         && (input.low || input.settleDirection.includes('~')) && !handsOccupiedFor(ctx, row.identity);
       let helm = mannedHelm(ctx.db, mount, row.identity);
       if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
-      const ship = helm === null || mount === null ? null : sailingShip(mount.kind);
-      if (helm !== null && ship !== null) {
+      const ship = helm === null || mount === null ? null : shipOf(ctx.db, mount);
+      if (helm !== null && ship !== null && mount !== null) {
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
-        const wind = windHeading(windVectorForMode(isWindDirectionMode(direction) ? direction : 'auto', authorityTick));
         const state = sailHelm(ctx.db, helm, ship, { x: row.x, y: row.y, facing: player.facing, spaceId: row.spaceId }, bare,
-          { wind, legs: skills.legs, trim: skills.trim }, authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+          sailingWeather(seaOf(contentRegistry(ctx), row.spaceId), isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', isWindDirectionMode(direction) ? direction : 'auto', calendarTick, skills),
+          authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+        haulNet(ctx.db, wildlifeRegistry, mount, state, row, state, calendarTick, authorityTick);
         player = { ...player, position: { x: state.x, y: state.y }, 
           // On a ship that lies still the pilot may look and aim where they like.
           facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };
@@ -30101,7 +30231,7 @@ export const stepWorld = spacetimedb.reducer(
         const sailing = medium === 'water' && drained.intents.length > 0
           ? sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)) : null;
         const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
-        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', authorityTick);
+        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', calendarTick);
         const statuses = mounted ? [] : statusesOf(ctx.db, row, authorityTick);
         const fairWind = sailing === null ? 0 : fairWindPercent(wildlifeRegistry, ctx.db.player_effect.by_identity.filter(row.identity), authorityTick);
         for (const intent of drained.intents) {
@@ -30241,6 +30371,7 @@ export const stepWorld = spacetimedb.reducer(
         rememberRoom(ctx, contentRegistry(ctx), row.identity, row, nextPosition);
         discoverPlayerRegion(ctx, row.identity, row, nextPosition,
           medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
+        if (medium === 'water') rememberSea(ctx, seaServices, wildlifeRegistry, row.identity, row, nextPosition);
       }
       const positionUpdated = updateRowWhenChanged(row, nextPosition, [
         'x', 'y', 'chunkX', 'chunkY', 'facing', 'moving',
@@ -30251,6 +30382,23 @@ export const stepWorld = spacetimedb.reducer(
       if (!positionUpdated) updateCounters.playerPositionNoopSkips += 1;
       if (clearAction && row.actionKind.startsWith('work_')) stopBenchWork(benchWork, ctx, row.identity);
       if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick, row);
+      if (medium === 'water' && mount !== null) {
+        const steered = helm === null ? null : ctx.db.ship_helm.boatId.find(mount.id);
+        sailPastDrift(ctx.db, wildlifeRegistry, mount, sailingShip(mount.kind)?.beam ?? 16, { x: nextPosition.x, y: nextPosition.y, heading: steered?.heading ?? facingHeading(nextPosition.facing as Direction), speed: steered?.speed ?? (moved ? 1 : 0) },
+          row, bare, { weather: isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick, tick: authorityTick });
+        const hunted = steered === null ? null : shipOf(ctx.db, mount);
+        if (steered !== null && hunted !== null) stepSeaHunt(ctx.db, wildlifeRegistry, mount, hunted, steered, row, bare, calendarTick, authorityTick, {
+          mend: id => { const hull = ctx.db.world_npc.id.find(id), whole = hull === null ? 0 : runtimeNpcDefinition(contentRegistry(ctx), hull)?.health ?? 0; if (hull !== null && hull.health > 0 && hull.health < whole) updateWorldNpc(ctx, { ...hull, health: hull.health + 1, lastHitCritical: false, authorityTick }); },
+          // A ram takes the way off her as well.
+          hit: (id, hurt) => {
+            const hull = ctx.db.world_npc.id.find(id); if (hull === null) return false;
+            if (hull.health <= hurt) { sinkBoat(ctx, hull, authorityTick); return false; }
+            updateWorldNpc(ctx, { ...hull, health: hull.health - hurt, lastHitCritical: false, authorityTick });
+            const now = ctx.db.ship_helm.boatId.find(id); if (now !== null) ctx.db.ship_helm.boatId.update({ ...now, speed: Math.trunc(now.speed / 3), authorityTick });
+            return true;
+          },
+        });
+      }
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);
         const tileY = Math.floor(player.position.y / TILE_SIZE_FIXED);
@@ -30393,14 +30541,16 @@ export const stepWorld = spacetimedb.reducer(
       const flyingOn = launch.piercedNpcId !== 0n;
       // Hulls precede riders at an overlapping landing point so an arrow can
       // sink an occupied boat instead of being swallowed by the rider hitbox.
+      // Whoever shoots from a deck hits neither that ship nor the people on it.
+      const deck = deckUnder(ctx, projectile.owner);
       for (const npc of flyingOn ? [] : npcsBySpace.get(projectile.spaceId) ?? []) {
-        if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
+        if (npc.id === deck || runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
         targets.push({ kind: 'npc', id: npc.id.toString(), ...boatProjectileBounds(npc) });
       }
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
         const player = ctx.db.player_position.identity.find(previousPlayer.identity);
         if (player === null || player.spaceId !== projectile.spaceId) continue;
-        if (player.identity.isEqual(projectile.owner) || triesScene(ctx, player.identity) || protectedInScene(ctx, questServices, player.identity, authorityTick)) continue;
+        if (player.identity.isEqual(projectile.owner) || deck !== null && deckUnder(ctx, player.identity) === deck || triesScene(ctx, player.identity) || protectedInScene(ctx, questServices, player.identity, authorityTick)) continue;
         const online = [
           ...ctx.db.connection_presence_v2.by_identity.filter(player.identity),
         ].length > 0;
@@ -30417,7 +30567,7 @@ export const stepWorld = spacetimedb.reducer(
           && runtimeCreatureIsHuntable(wildlifeRegistry, profile.species);
         const validRogueEnemy = rogueProfile !== null
           && rogueRunForIdentity(ctx, projectile.owner)?.id === rogueProfile.runId;
-        const validOutdoorEnemy=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null;
+        const validOutdoorEnemy=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null||npc.kind===SERPENT&&serpentOpen(ctx.db,npc);
         if (npc.health === 0 || (!validWildlife && !validRogueEnemy && !validOutdoorEnemy)) continue;
         targets.push({
         kind: 'npc', id: npc.id.toString(),
@@ -30514,7 +30664,7 @@ export const stepWorld = spacetimedb.reducer(
             pierced = launch.piercing && !flyingOn;
             const chargedDamage=launch.damageCenti;
             const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
-            if(ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null) {
+            if(npc.kind===SERPENT||ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null) {
               damageOutdoorEnemy(ctx,npc,projectile.owner,chargedDamage,launch.critical,authorityTick,anchorAbove(from));
             } else if (rogueProfile !== null
               && rogueRunForIdentity(ctx, projectile.owner)?.id === rogueProfile.runId) {
@@ -30801,7 +30951,7 @@ export const stepWorld = spacetimedb.reducer(
     const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
     const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
     for (const snapshotNpc of occupiedNpcs) {
-      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id)) continue;
+      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (currentNpc === null) continue;
       const npc = currentNpc.residentAction || currentNpc.residentMood
@@ -32210,6 +32360,7 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
   }
   if (q.op === 'board') {
     const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    requireOffDeck(ctx, ctx.sender);
     requireCombatActionReady(ctx, ctx.sender, tick);
     if (
       (ctx.db.player_jump_state.identity.find(ctx.sender)?.untilTick ?? 0n) >= tick ||

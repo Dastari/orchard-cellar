@@ -1,0 +1,72 @@
+{
+  "name": "icon_ship_trading_ketch",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....cccc.......",
+        ".....6hhc.......",
+        ".....6b372......",
+        "....283779266...",
+        "...2b83a7326622.",
+        "..2ba8baa326732.",
+        "..2378ba33969372",
+        ".2e3a8ba33969372",
+        ".233a8ekdd769392",
+        ".23de82iid409770",
+        "0400g86ffjg86240",
+        "0444444444444440",
+        "0555555555555550",
+        ".01111111111110.",
+        ".01111111111110.",
+        "..000000000000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#7c372c",
+    "2": "#3a2c26",
+    "3": "#4a9fe2",
+    "4": "#f0ac68",
+    "5": "#a95838",
+    "6": "#260f1c",
+    "7": "#e8d8b4",
+    "8": "#331522",
+    "9": "#2b70bf",
+    "a": "#f8efd2",
+    "b": "#8fd2fa",
+    "c": "#2a0720",
+    "d": "#16204e",
+    "e": "#fffbea",
+    "f": "#5a3012",
+    "g": "#2f1220",
+    "h": "#3f0a2a",
+    "i": "#fff8c4",
+    "j": "#3c1e14",
+    "k": "#5c4a3c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_trading_ketch.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_trading_ketch.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

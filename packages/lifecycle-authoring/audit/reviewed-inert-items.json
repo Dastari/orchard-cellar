@@ -328,7 +328,20 @@
       "advertisedCapabilities": [],
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
-        "item:field_map"
+        "item:field_map",
+        "item:sea_chart"
+      ]
+    },
+    {
+      "classification": "fitted_ship_part",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Fitted to a ship by its own request at the helm; using it on land does nothing.",
+      "itemIds": [
+        "item:broad_rudder",
+        "item:copper_sheathing",
+        "item:stern_lantern",
+        "item:storm_sail"
       ]
     },
     {

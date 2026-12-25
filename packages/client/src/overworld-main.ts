@@ -8,6 +8,10 @@ import { isSpyglass, SPYGLASS } from '@orchard/sim/spyglass';
 import { Spyglass, spyglassKey } from './spyglass-glass.js';
 import { drawRaisedSpyglass, drawSpyglassHealth, SpyglassRing } from './spyglass-ring.js';
 import './exploration-map.css';
+import './sea-chart.css';
+import { openSeaChart } from './sea-chart.js';
+import { SeaChartNews } from './sea-chart-news.js';
+import { seaKnown, type SeaKnown } from '@orchard/sim/sea-chart';
 import { RegionWalk } from './region-walk.js';
 import { ownFighterLevel } from './enemy-levels.js';
 import { ownStatuses, statusEffects } from './combat-statuses.js';
@@ -178,7 +182,7 @@ import { madeItemKinds } from '@orchard/sim/trades';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
-import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent } from '@orchard/sim';
+import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -246,6 +250,7 @@ import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey 
 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
 import { SeaWaves } from '@orchard/engine/sea-waves';
+import { StreamWater } from '@orchard/engine/stream-water';
 import { collisionCellIndex } from '@orchard/sim/movement';
 import { ShipWater } from '@orchard/engine/ship-water';
 import type { ShipPose } from '@orchard/engine/ship-art';
@@ -374,13 +379,21 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
-import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
-import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
+import { ANCHOR_REFUSALS, SeaNews, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow } from './ship-helm.js';
+import { facingHeading, headingFacing, headingOf, keptOpen, sailingShip } from '@orchard/sim/sailing';
+import { crewPlaces, crewShip } from '@orchard/sim/sea-passage';
+import { BEFORE_CREW, PASSAGE_FAILURES, PassageClock, aboardAt, aloftDepth, crewAboard, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
+import { SeaHaul, drawGullShade, drawSeaSight, seaScene, type SeaScene } from './sea-sights.js';
+import { SERPENT, SerpentCalls, SerpentView, ramLine } from './sea-serpent-view.js';
+import { SeaVoices } from './sea-sounds.js';
+import type { SeaLifeView } from '@orchard/engine/sea-life';
+import { SHIP_PARTS, fittedShip, netOut, shipPartOf, sternLight } from '@orchard/sim/ship-parts';
+import { foulWeather, sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { dockTiles, type Shore } from '@orchard/sim/landing';
 import { streetlampState } from '@orchard/sim/streetlamp';
 import { CART_FAILURES, cartCollision, CartDriver, cartHoldNumber, cartInteractions, CartViews, enqueueCarts } from './horse-carts.js';
-import { BOAT_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
-import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
+import { BOAT_FAILURES, PART_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
+import { ShipViews, drawShip, shipArtOf, shipHullOf, type Boat } from './ship-view.js';
 import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
@@ -401,6 +414,7 @@ setLoadingScreenStage({
 });
 const groundCache = new GroundChunkCache();
 const seaWaves = new SeaWaves();
+const streamWater = new StreamWater();
 const shipWater = new ShipWater();
 const lightmap = new TileLightmap();
 const atlasPresentation = new GameplayLightingPresentation();
@@ -776,10 +790,39 @@ function carriedInstruments(snapshot: OverworldView): ReturnType<typeof mapInstr
     snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
 }
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
+/** The values of the round map's memory that are water: a field map keeps a biome as its number and one. */
+const CHART_WATERS: ReadonlySet<number> = new Set(SURVIVAL_BIOMES.flatMap((biome, index) => ['water', 'freshwater', 'waterfall', 'oasis_water'].includes(biome) ? [index + 1] : []));
+let seaRead: { readonly marks: OverworldView['ownSeaKnown']; readonly sea: ReturnType<typeof seaHere>; readonly known: SeaKnown } | undefined;
+function knownSea(snapshot: OverworldView): SeaKnown {
+  const marks = snapshot.ownSeaKnown, sea = seaHere(snapshot);
+  if (seaRead?.marks !== marks || seaRead.sea !== sea) seaRead = { marks, sea, known: seaKnown(sea ?? { streams: [] }, marks.filter(({ spaceId }) => spaceId === TOPSIDE_SPACE_ID)) };
+  return seaRead.known;
+}
+const hasSeaChart = (snapshot: OverworldView): boolean => [...reachableCarriedRows(snapshot.content.registry, snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets)]
+  .some(({ itemKind, quantity }) => itemKind === 'sea_chart' && quantity > 0);
+
+/** Opens the Sea Chart for whoever holds it, and with the map key aboard or without a Field Map. */
+function readSeaChart(): void {
+  if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
+  if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) { setToast('Read your chart outdoors', 'info', 120); return; }
+  const memory = explored;
+  dropInput();
+  chart = { memory, scope: onlinePlayersScope(), ...openSeaChart({
+    fonts: art.ui, title: liveItemDefinition(latestSnapshot, 'sea_chart')?.displayName ?? 'Sea Chart', memory, waters: CHART_WATERS, regions: landRegions, known: () => knownSea(latestSnapshot),
+    place: () => ({ x: (predicted?.position.x ?? 0) / TILE_SIZE_FIXED, y: (predicted?.position.y ?? 0) / TILE_SIZE_FIXED }),
+    marked: () => runtimeSkillCapabilities(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot)).minimapPlayerTracking,
+  }, () => { chart = undefined; canvas.focus(); }) };
+}
+/** Nothing that was pressed or held goes on under an open map. */
+function dropInput(): void {
+  keys.clear(); releaseDefenseHold(); touchControls.reset(); worldTouchInput.reset(); void cancelBowChargePresentation(); clearPointerPresentation();
+}
 
 function readChart() {
   if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
-  if (!carriedInstruments(latestSnapshot).fieldMap) {
+  const { fieldMap } = carriedInstruments(latestSnapshot);
+  if ((!fieldMap || sailing(latestSnapshot)) && hasSeaChart(latestSnapshot)) { readSeaChart(); return; }
+  if (!fieldMap) {
     setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
@@ -788,12 +831,7 @@ function readChart() {
     return;
   }
   const memory = explored;
-  keys.clear();
-  releaseDefenseHold();
-  touchControls.reset();
-  worldTouchInput.reset();
-  void cancelBowChargePresentation();
-  clearPointerPresentation();
+  dropInput();
   const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
   chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
     () => { chart = undefined; canvas.focus(); }, landRegions()) };
@@ -1192,7 +1230,10 @@ function helmedShip(snapshot: OverworldView): WorldNpc | null {
 const shipViews = new ShipViews();
 const gameHelm = new GameHelm(kitArt);
 let helmExplained = false;
-const helmWeather = (snapshot: OverworldView) => seaWeather(windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), sailingSkills(snapshot));
+const seaNews = new SeaNews(), seaChartNews = new SeaChartNews();
+const tilePlace = (x: number, y: number): Vec2Fixed => ({ x: Math.round(x * TILE_SIZE_FIXED), y: Math.round(y * TILE_SIZE_FIXED) });
+const seaHere = (snapshot: OverworldView) => seaOf(snapshot.content.registry, activeSpaceDefinition.spaceId);
+const helmWeather = (snapshot: OverworldView) => sailingWeather(seaHere(snapshot), worldWeatherMode(), worldWindDirection(), calendarTickForSnapshot(snapshot), sailingSkills(snapshot));
 /** Shows the helm of the ship this player steers, and gives the thumbs its controls. */
 function presentHelm(snapshot: OverworldView, width: number, height: number): void {
   const { state, ship } = shipHelm;
@@ -1201,6 +1242,41 @@ function presentHelm(snapshot: OverworldView, width: number, height: number): vo
   touchControls.setHelm(model);
   gameHelm.update(touchControlsBlocked() ? null : model, { width, height, touch: touchControls.available, preferences: controlPreferences(), hud: overworldUi.hudPlaces,
     others: questTracker.isActive && overworldUi.questTrackerVisible ? [questTracker.currentBounds] : [] });
+}
+const passageClock = new PassageClock();
+const ownPassage = (snapshot: OverworldView): PassageRider | null => { for (const rider of network.passageRiders()) if (rider.identity.toHexString() === snapshot.identityHex) return rider; return null; };
+/** Where a ship with a crew is on this screen, and which way it points. A ship somebody steers is drawn with its helmsman, any other for itself. `alpha`: how far between two steps. */
+function shipUnderCrew(snapshot: OverworldView, boatId: bigint, own: Vec2Fixed | null, alpha: number): { readonly boat: WorldNpc; readonly at: Vec2Fixed; readonly heading: number } | null {
+  const boat = snapshot.npcs.get(boatId), pilot = boat?.rider?.toHexString();
+  if (boat === undefined || boat.spaceId !== activeSpaceDefinition.spaceId) return null;
+  const mine = pilot !== undefined && pilot === snapshot.identityHex, now = pilot === undefined ? npcDisplay.get(boatId) : remoteDisplay.get(pilot), before = pilot === undefined ? previousNpcDisplay.get(boatId) : previousRemoteDisplay.get(pilot);
+  return { boat, at: mine && own !== null ? own : now === undefined ? boat : interpolateFixedPosition(before ?? now, now, alpha), heading: (mine ? shipHelm.state?.heading : undefined) ?? network.shipHelmOf(boatId)?.heading ?? facingHeading(boat.facing as Direction) };
+}
+/** Where a rider of a ferry, a balloon or a friend's ship stands on this screen. */
+function rideAt(snapshot: OverworldView, rider: PassageRider, tick: number, own: Vec2Fixed | null, alpha: number): ReturnType<typeof aboardAt> {
+  const crewed = crewShip(rider.passage);
+  if (crewed === null) return aboardAt(snapshot.content.registry, rider, activeSpaceDefinition.spaceId, tick);
+  const under = shipUnderCrew(snapshot, crewed, own, alpha);
+  return under === null ? null : crewAboard(under.boat.kind, under.at, under.heading, rider.place);
+}
+const seaHaul = new SeaHaul(), seaVoices = new SeaVoices(), serpentView = new SerpentView(), serpentCalls = new SerpentCalls(), NO_SEA: SeaScene = { low: [], high: [], standing: [], lights: [] };
+/** The animals, buoys, lights and drifting goods of the sea in sight. */
+function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number, calendarTick: bigint, water: CollisionMap): SeaScene {
+  const sea = seaHere(snapshot);
+  if (sea === null) return NO_SEA;
+  const { season, hour } = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK), open = (x: number, y: number) => { const at = collisionCellIndex(water, Math.floor(x), Math.floor(y)); return at >= 0 && water.blocked[at] === 0; };
+  const nets = [...snapshot.npcs.values()].filter(({ id, kind }) => netOut(kind, network.shipHelmOf(id) as Parameters<typeof netOut>[1])).map(({ x, y }) => ({ x: x / TILE_SIZE_FIXED, y: y / TILE_SIZE_FIXED }));
+  return seaScene(view, { sea, spaceId: activeSpaceDefinition.spaceId, seconds, season, hour, foul: foulWeather(worldWeatherMode(), calendarTick), calm: reducedMotionPreference.matches,
+    deep: (x, y) => open(x, y) && open(x - 3, y) && open(x + 3, y) && open(x, y - 3) && open(x, y + 3), drifting: network.seaDrift(), nets });
+}
+/** How full a ship looks. The world says so, except for one that was loaded before it began to. */
+const shipLoad = (snapshot: OverworldView, boatId: bigint): ShipPose['load'] =>
+  Math.min(3, network.shipOutfitOf(boatId)?.load ?? (snapshot.shipHolds?.get(boatId)?.cells.length ? 1 : 0)) as ShipPose['load'];
+/** A part for a ship is used at its helm. */
+function fitPart(snapshot: OverworldView, itemKind: string): void {
+  const ship = localMount(snapshot), part = shipPartOf(itemKind)!, name = liveItemDefinition(snapshot, itemKind)?.displayName ?? sentenceCase(itemKind);
+  if (ship === null || sailingShip(ship.kind) === null) { setToast('Board your ship first, then fit it from the helm', 'failure'); return; }
+  showResult(network.fitShipPart(itemKind), `${name} fitted. The ship ${SHIP_PARTS[part]!.words}`, undefined, PART_FAILURES);
 }
 function useAnchor(): void {
   const down = shipHelm.state?.anchor === 'up', refusal = shipHelm.anchor();
@@ -2462,9 +2538,9 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   function* enemies() {
     for (const npc of snapshot.npcs) {
       const outdoor = snapshot.outdoorEnemyProfiles?.get(npc.id);
-      if (outdoor || snapshot.rogueEnemyProfiles.get(npc.id)) {
+      if (outdoor || npc.kind === SERPENT || snapshot.rogueEnemyProfiles.get(npc.id)) {
         yield { x: npc.x, y: npc.y, health: npc.health, spaceId: npc.spaceId, wanderDirection: npc.wanderDirection,
-          elite: outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
+          elite: npc.kind === SERPENT || outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
       }
     }
   }
@@ -2490,7 +2566,7 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   const mount = localMount(snapshot);
   const ship = mount !== null ? sailingShip(mount.kind) : null;
   const helmState = ship === null ? null : (shipHelm.state ?? (mount !== null ? network.watchHelm(mount.id) : null));
-  const [windX, windY] = windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n);
+  const [windX, windY] = windVectorForMode(worldWindDirection(), calendarTickForSnapshot(snapshot));
   const windBlowing = Math.hypot(windX, windY) > 0;
   const inHarbourMouth = player !== null && topside
     && keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), TOPSIDE_SPACE_ID)
@@ -3447,7 +3523,7 @@ function update(): void {
       fishing: snapshot.fishingCast?.startedTick, cursor: snapshot.inventoryCursor?.itemKind, equipped: selectedItem(snapshot),
       itemTags: kind => liveItemDefinition(snapshot, kind)?.tags,
       voiceOf: id => snapshot.wildlifeProfiles.get(id)?.species ?? snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind,
-      hostile: id => !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
+      hostile: id => network.seaHuntOf(id) !== null || !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
       npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.rideSound(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
       ...(roomsShown?.spaceId === activeSpaceDefinition.spaceId
         ? { hidden: (x: number, y: number) => roomsShown!.hides(x / FIXED_UNITS_PER_PIXEL, y / FIXED_UNITS_PER_PIXEL) }
@@ -3537,7 +3613,7 @@ function update(): void {
   if (turned !== null) showResult(turned, null);
   const vessel = helmedShip(snapshot);
   if (steeringChoice.changed(readShipSteering())) setToast('The steering changes the next time you board a ship', 'info', 180);
-  const wished = spyglass.looking || defending || climbing || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking || sceneStage.held ? 'idle' : directionFromKeys();
+  const wished = spyglass.looking || defending || climbing || industry.riding() || ownPassage(snapshot) !== null || snapshot.rogueRun?.phase === 'reward' || delve.talking || sceneStage.held ? 'idle' : directionFromKeys();
   // A ship under sail has orders of its own; its pilot does not walk.
   const direction = vessel === null ? wished : 'idle';
   const mount = localMount(snapshot);
@@ -3568,13 +3644,23 @@ function update(): void {
     : (tileX, tileY) => terrainBiomeAt(renderTerrainFor(snapshot), tileX, tileY));
   const authoritative = network.ownPosition();
   const helmed = network.watchHelm(vessel?.id ?? null), sailed = shipHelm.update(vessel === null ? null : {
-    boatId: vessel.id, kind: vessel.kind, row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
+    boatId: vessel.id, ship: fittedShip(vessel.kind, network.shipOutfitOf(vessel.id)?.parts), row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
     direction: wished, water: bare, keepOpen: keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId), weather: helmWeather(snapshot),
   });
   if (sailed?.state != null && !helmExplained) {
     helmExplained = true;
     setToast(helmHint(touchControls.available), 'info', 360);
   }
+  const news = seaNews.tell(shipHelm.state, shipHelm.ship, helmWeather(snapshot));
+  if (news !== null) setToast(news, 'info', 240);
+  const drawn = seaChartNews.tell(snapshot.connected ? snapshot.identityHex : null, snapshot.ownSeaKnown, seaHere(snapshot), hasSeaChart(snapshot));
+  if (drawn !== null) setToast(drawn, 'info', 300);
+  const afloat = localMount(snapshot), hauled = seaHaul.tell(afloat !== null && snapshot.shipHolds?.has(afloat.id) === true ? afloat.id : null, afloat === null ? [] : cargoShown(snapshot.shipHolds?.get(afloat.id), snapshot.filledCells)?.cells ?? [], predicted.position,
+    seaHere(snapshot) === null ? [] : network.seaDrift(), performance.now() / 1_000, itemKind => liveItemDefinition(snapshot, itemKind)?.displayName ?? sentenceCase(itemKind));
+  if (hauled !== null) setToast(hauled, 'info', 200);
+  const aboardShip = afloat?.id ?? crewShip(ownPassage(snapshot)?.passage ?? ''), huntedBy = aboardShip === null ? null : [...network.seaHunts()].find(({ boatId }) => boatId === aboardShip) ?? null;
+  const call = serpentCalls.tell(huntedBy, huntedBy === null ? '' : snapshot.npcs.get(huntedBy.npcId)?.displayName ?? 'Something large');
+  if (call !== null) setToast(call, 'info', 220);
   if (vessel !== null && shipHelm.tiedUp()) {
     stepOffBoat(snapshot, vessel);
   }
@@ -3583,7 +3669,8 @@ function update(): void {
     if (previous !== null) previous = { ...previous, position: rebaseInterpolationPosition(previous.position, from, to) };
     if (Math.hypot(from.x - to.x, from.y - to.y) > 24 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to, glideSeconds(sailed.corrected));
   }
-  if (authoritative !== null && sailed?.state == null) {
+  const ride = ownPassage(snapshot), passageTick = passageClock.step(visualTickClock.renderTick), carried = ride === null ? null : rideAt(snapshot, ride, passageTick, null, 1);
+  if (authoritative !== null && sailed?.state == null && carried === null) {
     const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision, cartDriver.active ? cartDriver : undefined);
     if (reconciliation !== null) {
       if (previous !== null && predicted !== null) {
@@ -3619,8 +3706,10 @@ function update(): void {
     const { direction: stepped, permille: stepPermille } = stepWithStatus(mounted ? [] : ownStatuses(network.spellStates(), snapshot.identityHex, activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n),
       direction === 'idle' ? null : direction, pacePermille);
     const boatPermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
-      windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), direction === 'idle' ? null : direction, fairWindPercent(snapshot.content.registry, snapshot.effects, snapshot.clock?.authorityTick ?? 0n)) : 1_000;
-    predicted = sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
+      windVectorForMode(worldWindDirection(), calendarTickForSnapshot(snapshot)), direction === 'idle' ? null : direction, fairWindPercent(snapshot.content.registry, snapshot.effects, snapshot.clock?.authorityTick ?? 0n)) : 1_000;
+    if (carried !== null) presentationCorrection.clear();
+    predicted = carried !== null ? { ...predicted, position: { x: Math.round(carried.x), y: Math.round(carried.y) }, facing: carried.facing, moving: false }
+      : sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
       : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : cartDriver.active ? cartDriver.step(predicted, direction === 'idle' ? null : direction) : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
       : stepPermille !== 1_000
@@ -4697,7 +4786,7 @@ function targetMeleeCombatTarget(
   for (const npc of snapshot.npcs) {
     const profile = wildlifeProfile(snapshot, npc.id);
     const rogueEnemy = snapshot.rogueEnemyProfiles.get(npc.id) ?? snapshot.outdoorEnemyProfiles?.get(npc.id);
-    if (npc.health <= 0 || (rogueEnemy === undefined
+    if (npc.health <= 0 || (rogueEnemy === undefined && npc.kind !== SERPENT
       && (profile === null || !runtimeCreatureIsHuntable(
         snapshot.content.registry, profile.species,
       )))) continue;
@@ -4896,7 +4985,8 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
   const wildlifeStats = profile === null ? null
     : runtimeResolveCreatureStats(snapshot.content.registry, profile.species);
   if (profile !== null && wildlifeStats === null) return undefined;
-  const maximumHealth = outdoorProfile !== undefined
+  const hunting = npc.kind === SERPENT ? network.seaHuntOf(npc.id) : null;
+  const maximumHealth = hunting !== null ? hunting.maximumHealth : outdoorProfile !== undefined
     ? outdoorProfile.maximumHealth
     : authoredHealth !== undefined
     ? authoredHealth
@@ -4912,7 +5002,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     targetId: targetKey(target),
     displayName,
     ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
-      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
+      ...(outdoorProfile === undefined && rogueProfile === undefined && hunting === null ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -5372,6 +5462,30 @@ worldInteractions.register('spell-pages', () => spellPageInteractions(network.ow
   showResult(network.claimSpellPage(spot.trailSlug, spot.spotId), 'Picked up a spell page');
 }));
 worldInteractions.register('room-words', snapshot => localMount(snapshot) !== null ? [] : roomWords(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, words => setToast(words)));
+worldInteractions.register('passage', snapshot => {
+  const offer = predicted === null || localMount(snapshot) !== null ? null : passageOffer(snapshot.content.registry, ownPassage(snapshot), predicted.position, activeSpaceDefinition.spaceId, visualTickClock.renderTick);
+  if (offer === null) return [];
+  return [{ kind: 'ferry', stableId: 'passage', x: offer.x, y: offer.y, prompt: offer.prompt, exclusive: offer.kind === 'ashore' || offer.kind === 'under_way', activate: () => {
+    if (offer.kind === 'board') showResult(network.takePassage(), null, undefined, PASSAGE_FAILURES);
+    else if (offer.kind === 'ashore') showResult(network.quitPassage(), 'You step ashore and have your fare back', undefined, PASSAGE_FAILURES);
+    else setToast(offer.prompt, 'info', 120);
+  } }];
+});
+worldInteractions.register('crew', snapshot => {
+  if (predicted === null || localMount(snapshot) !== null) return [];
+  const at = predicted.position, { registry } = snapshot.content, ride = ownPassage(snapshot), own = ride === null ? null : crewShip(ride.passage);
+  if (own !== null) {
+    const boat = snapshot.npcs.get(own), free = boat !== undefined && boat.rider === undefined;
+    return [{ kind: 'boat', stableId: 'crew', x: at.x, y: at.y, prompt: free ? '[E] Take the helm' : '[E] Step ashore', exclusive: true, activate: () => {
+      if (free) showResult(network.interactEntity('npc', own, 'use'), 'You take the helm', undefined, BOAT_FAILURES); else showResult(network.quitPassage(), null, undefined, PASSAGE_FAILURES);
+    } }];
+  }
+  return ride !== null ? [] : [...snapshot.npcs].flatMap(boat => {
+    const mount = boat.rider === undefined || crewPlaces(boat.kind) === 0 ? null : runtimeNpcMount(registry, boat);
+    return mount === null || boat.health === 0 || !isMountWithinReach(at, boat, mount) ? [] : [{ kind: 'boat' as const, stableId: `crew:${boat.id}`, x: boat.x, y: boat.y, prompt: `[E] Go aboard with ${profileName(snapshot.profiles, boat.rider!.toHexString())}`,
+      activate: () => { showResult(network.joinShip(boat.id), null, undefined, PASSAGE_FAILURES); } }];
+  });
+});
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
 worldInteractions.register('horse-carts', snapshot => {
   if (predicted === null || activeSpaceDefinition.environment === 'indoor') return [];
@@ -6384,6 +6498,15 @@ function renderFrame(alpha = 1): void {
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const sightCrop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
       scale, localX, projectedLocalY, sight?.radius);
+  const seaScenery = seaSceneNow(snapshot, { left: cameraX / 16 - 2, top: cameraY / 16 - 2, right: (cameraX + frame.layout.width / scale) / 16 + 2, bottom: (cameraY + frame.layout.height / scale) / 16 + 5 },
+    weatherVisualTick * AUTHORITY_TICK_MS / 1_000, renderWeatherTick, boatCollision);
+  const craftTick = passageClock.frame(alpha), riders = new Map([...network.passageRiders()].map(rider => [rider.identity.toHexString(), rider])), crewed = new Set([...riders.values()].map(({ passage }) => crewShip(passage))), craftSeconds = weatherVisualTick * AUTHORITY_TICK_MS / 1_000, craftHour = calendarAtTick(Number(renderWeatherTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour;
+  const crafts = passageCrafts(snapshot.content.registry, activeSpaceDefinition.spaceId, craftTick, { left: cameraX / 16, top: cameraY / 16, right: (cameraX + frame.layout.width / scale) / 16, bottom: (cameraY + frame.layout.height / scale) / 16 })
+    .map((craft, index) => craft.passage.craft === 'balloon' ? { craft, pose: null } : { craft, pose: ferryPose(craft, index, helmWeather(snapshot).wind, craftHour, reducedMotionPreference.matches ? 0 : craftSeconds) });
+  const hunts = [...network.seaHunts()].filter(({ spaceId, phase }) => spaceId === activeSpaceDefinition.spaceId && phase !== 'gone'); serpentView.keep(new Set(hunts.map(({ npcId }) => npcId)));
+  for (const { event, x, y } of seaVoices.hear(craftSeconds, seaScenery, crafts.flatMap(({ craft, pose }) => pose === null ? [] : [{ id: craft.passage.id, x: craft.now.x, y: craft.now.y, lying: craft.now.waiting }])))
+    worldSounds.at(event, { x: x * TILE_SIZE_FIXED, y: y * TILE_SIZE_FIXED }, activeSpaceDefinition.spaceId);
+  for (const { craft, pose } of crafts) { const hull = pose === null ? null : shipHullOf(craft.passage.look); if (pose !== null && hull !== null) shipWater.note({ id: `passage:${craft.passage.id}`, x: craft.x, y: craft.y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); }
   const drawGround = (): void => {
     const groundStartedAt = performance.now();
     const crop = sightCrop;
@@ -6397,10 +6520,11 @@ function renderFrame(alpha = 1): void {
     }
     try {
       if (groundWidth && groundHeight) {
-        const seaMs = weatherVisualTick * AUTHORITY_TICK_MS, seaWind = { x: renderWeather.windDirectionX, y: renderWeather.windDirectionY, strength: renderWeather.wind };
+        const seaAround = seaHere(snapshot), foul = foulWeather(worldWeatherMode(), renderWeatherTick), seaMs = weatherVisualTick * AUTHORITY_TICK_MS, seaWind = { x: renderWeather.windDirectionX, y: renderWeather.windDirectionY, strength: renderWeather.wind };
         groundCache.moveSea(seaMs, seaWind);
         renderItems += groundCache.draw(context, art, terrain, groundX, groundY, scale, groundWidth, groundHeight);
-        renderItems += seaWaves.draw(context, terrain, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, seaMs, seaWind);
+        renderItems += seaWaves.draw(context, terrain, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, seaMs, seaWind, seaAround === null ? undefined : { quiet: (x, y) => (seaAround.streamAt(tilePlace(x, y))?.part ?? 0) >= 380, swell: (x, y) => seaAround.swellAt(tilePlace(x, y), foul) / 1_000 });
+        if (seaAround !== null) renderItems += streamWater.draw(context, seaAround.streams, (x, y) => seaAround.streamAt(tilePlace(x, y)), headingOf(renderWeather.windDirectionX * 1_000, renderWeather.windDirectionY * 1_000), groundX, groundY, scale, groundWidth / scale, groundHeight / scale, seaMs, reducedMotionPreference.matches);
         renderItems += drawAnimatedTerrain(
           context,
           art,
@@ -6419,6 +6543,10 @@ function renderFrame(alpha = 1): void {
           const at = collisionCellIndex(boatCollision, tileX, tileY);
           return at >= 0 && boatCollision.blocked[at] === 0;
         }, reducedMotionPreference.matches);
+        for (const { craft, pose } of crafts) if (pose === null) renderItems += drawSeaSight(context, balloonSights(craft, craftSeconds, craftHour).shade, groundX, groundY, scale);
+        for (const sight of seaScenery.high) drawGullShade(context, sight, groundX, groundY, scale);
+        for (const sight of seaScenery.low) renderItems += drawSeaSight(context, sight, groundX, groundY, scale);
+        for (const hunt of hunts) { const line = ramLine(hunt); if (line !== null) drawEnemyAttackTelegraph(context, line, renderAuthorityTick, groundX, groundY, scale, (_x, y) => y); }
         renderItems += drawInsetGround(
           context,
           art.dirtTerrace,
@@ -6505,10 +6633,12 @@ function renderFrame(alpha = 1): void {
       const layout = snapshot.homesteadLayouts.get(spaceId);
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
+    aboard: (id: string) => { const rider = riders.get(id); return rider === undefined ? null : rideAt(snapshot, rider, craftTick, renderedLocal, alpha); },
+    crewed: (boatId: bigint) => crewed.has(boatId),
     shipPose: (boat: Boat, facing: Direction, moving: boolean) => shipViews.pose(boat, boat.id === shipHelm.boat ? shipHelm.state === null ? null : { ...shipHelm.state, pilot: true } : shipRow(boat.id), sea.wind,
-      { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
+      { facing, moving }, shipLoad(snapshot, boat.id), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
       // Hook for drawing the rowing boat on deck: once deck state is published, subtract ships whose boat is out.
-      sailingShip(boat.kind)?.boat != null),
+      sailingShip(boat.kind)?.boat != null, sternLight(network.shipOutfitOf(boat.id)?.parts)),
     shipOnWater: (boat: Boat, pose: ShipPose, x: number, y: number) => { const hull = shipHullOf(boat.kind); if (hull !== null) shipWater.note({ id: String(boat.id), x, y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); },
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
@@ -6691,6 +6821,28 @@ function renderFrame(alpha = 1): void {
   }
   climbingRopes.enqueue({ context, terrain, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, enqueue: painter.enqueueWorldDepth,
     visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible) });
+  for (const { craft, pose } of crafts) {
+    const tie = `passage:${craft.passage.id}`, art = pose === null ? null : shipArtOf(craft.passage.look);
+    if (pose !== null && art !== null) {
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y, tie, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false, part: 'under' }); } });
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + BEFORE_CREW, tie: `${tie}:sails`, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false, part: 'over' }); } });
+      const lamp = ferryLight(craft, pose); if (lamp !== null && inSight(lamp.worldX, lamp.worldY)) pointLights.push(painter.projectedLight(lamp, craft.y));
+    } else if (pose === null) {
+      const { back, front } = balloonSights(craft, craftSeconds, craftHour), flying = aloftDepth(craft.up);
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying, tie, draw: () => { drawSeaSight(context, back, cameraX, cameraY, scale); } });
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying + 3, tie: `${tie}:front`, draw: () => { drawSeaSight(context, front, cameraX, cameraY, scale); } });
+    }
+  }
+  const serpents = hunts.flatMap(hunt => {
+    const now = npcDisplay.get(hunt.npcId) ?? snapshot.npcs.get(hunt.npcId); if (now === undefined) return [];
+    const at = interpolateFixedPosition(previousNpcDisplay.get(hunt.npcId) ?? now, now, alpha); return serpentView.sights(hunt, { x: at.x / TILE_SIZE_FIXED, y: at.y / TILE_SIZE_FIXED }, Number(renderAuthorityTick), craftSeconds);
+  });
+  for (const [height, sights] of [['standing', [...seaScenery.standing, ...serpents]], ['high', seaScenery.high]] as const) sights.forEach((sight, one) => {
+    // A bird flies over whatever lies on the water below it.
+    const footY = sight.y * 16 + (height === 'high' ? 40 : 0);
+    painter.enqueueWorldDepth(sight.x * 16, sight.y * 16, { footY, tie: `sea:${height}:${one}`, draw: () => { drawSeaSight(context, sight, cameraX, cameraY, scale); } });
+  });
+  for (const light of seaScenery.lights) if (inSight(light.worldX, light.worldY)) pointLights.push(painter.projectedLight(light, light.worldY));
   travel.stage.pushLights(pointLights);
   travel.stage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver, mapYOfDrawn);
   latestLightCount = pointLights.length;
@@ -8744,6 +8896,8 @@ window.addEventListener('keydown', (event) => {
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
+    if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
+    if (shipPartOf(selectedUseKind) !== null) { fitPart(snapshot, selectedUseKind); event.preventDefault(); return; }
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
@@ -9615,6 +9769,8 @@ function performWorldPointerAction(
   }
   if (event.button === 0 && worldPointerAvailable && !homesteadBuildMode) {
     const tool = selectedItem(latestSnapshot);
+    if (tool === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
+    if (shipPartOf(tool) !== null) { fitPart(latestSnapshot, tool); event.preventDefault(); return; }
     if (tool === 'field_map') {
       readChart(); event.preventDefault(); return;
     }

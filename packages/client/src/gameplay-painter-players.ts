@@ -27,7 +27,8 @@ import { worldPlayerIsOffline } from './player-presence.js';
 import { withFigureGuise, withPlayerArt } from '@orchard/engine/player-figure';
 import { shroudFinish, shroudSolid, shroudStepOf } from '@orchard/engine/shroud';
 import type { CastStance } from './spell-bar.js';
-import { drawShip, shipArtOf } from './ship-view.js';
+import { drawShip, shipArtOf, shipLight } from './ship-view.js';
+import { BEFORE_CREW } from './passages.js';
 import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -56,7 +57,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
-  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater'
+  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater' | 'crewed'
 > & {
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
@@ -119,16 +120,17 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : interpolateFixedPosition(previousDisplay, display, alpha);
     const jumpState = snapshot.playerJumps.get(id);
     const jumpPresentation = playerJumpPose(input.terrain, jumpState, player, renderTickClock.renderTick), climb = jumpPresentation?.climb;
-    const xFixed = seated ? seated.anchor.x*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.x : jumpPresentation?.x
+    const aboard = input.aboard?.(id) ?? null;
+    const xFixed = aboard ? aboard.x : seated ? seated.anchor.x*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.x : jumpPresentation?.x
       ?? (local ? renderedLocal?.x ?? player.x : renderedRemote?.x ?? player.x);
-    const yFixed = seated ? (seated.anchor.y+seated.placement.shape.seatPoseOffsetPixels!)*FIXED_UNITS_PER_PIXEL : bench ? bench.y*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.y : jumpPresentation?.y
+    const yFixed = aboard ? aboard.y : seated ? (seated.anchor.y+seated.placement.shape.seatPoseOffsetPixels!)*FIXED_UNITS_PER_PIXEL : bench ? bench.y*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.y : jumpPresentation?.y
       ?? (local ? renderedLocal?.y ?? player.y : renderedRemote?.y ?? player.y);
-    const footYFixed = seated ? seated.anchor.y*FIXED_UNITS_PER_PIXEL : bench ? bench.footY*FIXED_UNITS_PER_PIXEL : jumpPresentation?.footY ?? yFixed;
+    const footYFixed = aboard ? aboard.footY : seated ? seated.anchor.y*FIXED_UNITS_PER_PIXEL : bench ? bench.footY*FIXED_UNITS_PER_PIXEL : jumpPresentation?.footY ?? yFixed;
     const x = xFixed / FIXED_UNITS_PER_PIXEL;
     const y = yFixed / FIXED_UNITS_PER_PIXEL;
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? bench?.footY ?? terrainContactWorldYForPlayer(footY);
-    const playerProjection = climb?.lift ?? projectionAt(x, terrainContactY);
+    const playerProjection = aboard?.up ?? climb?.lift ?? projectionAt(x, terrainContactY);
     renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
     const inView = worldPointVisible(x, y, visible);
     const inLightView = collectLights && !offline && worldPointVisible(x, y, lightVisible);
@@ -185,7 +187,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const localEquipped = local ? selectedItem(snapshot) : player.equippedKind;
     const defending = player.actionKind === 'dodge' || player.actionKind === 'block';
     const stance = offline ? null : input.castStance?.(id) ?? null;
-    const facing = climb?.facing ?? (stance?.facing && mount === null ? stance.facing : local && !defending
+    const facing = aboard?.facing ?? climb?.facing ?? (stance?.facing && mount === null ? stance.facing : local && !defending
       ? liveEquippedItemFacing(snapshot, localEquipped, authoritativeFacing,
         bowChargeStartedAtMs !== null || holding.out(id, equipped, renderTickClock.renderTick) ? cursorFacing() : null)
       : authoritativeFacing);
@@ -196,7 +198,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const displayedDy = local
       ? (renderedLocal?.y ?? player.y) - (previousPredicted?.position.y ?? renderedLocal?.y ?? player.y)
       : (display?.y ?? player.y) - (previousDisplay?.y ?? display?.y ?? player.y);
-    const moving = !offline && presentationMoving(
+    const moving = !offline && aboard === null && presentationMoving(
       local,
       predicted?.moving,
       displayedDx,
@@ -251,6 +253,10 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     // The water at a ship is drawn with the ground, so it has to know of the ship before anything of this frame is drawn.
     const ship = mount === null || runtimeNpcMount(snapshot.content.registry, mount)?.adapter !== 'boat' ? null : shipArtOf(mount.kind), pose = ship === null || mount === null ? null : shipPose(mount, mountFacing, moving);
     if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
+    const lantern = ship === null || pose === null || !collectLights || !worldPointVisible(x, y, lightVisible) ? null : shipLight(ship, pose, x, y);
+    if (lantern !== null) pointLights.push(projectedLight(lantern));
+    const crewed = ship !== null && mount !== null && input.crewed?.(mount.id) === true;
+    if (crewed && pose !== null) enqueueWorldDepth(x, footY, { footY: footY + BEFORE_CREW, tie: `player:${id}:sails`, draw: () => { drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false, part: 'over' }); } });
     enqueueWorldDepth(x, footY, {
       footY,
       // On a bench one sits before its back edge, whatever the names of the two say.
@@ -299,7 +305,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const elapsedMs = localAction?.elapsedMs ?? (local || remoteDrawing || actionKind !== 'ranged_weapon' ? undefined
           : (renderTick - Number(actionStartedTick)) * AUTHORITY_TICK_MS + DRAWN_ALREADY_MS);
         const animation = controller.update(
-          xFixed, yFixed - (climb?.lift ?? 0) * FIXED_UNITS_PER_PIXEL, actionKind, actionStartedTick, renderTick,
+          xFixed, yFixed - (aboard?.up ?? climb?.lift ?? 0) * FIXED_UNITS_PER_PIXEL, actionKind, actionStartedTick, renderTick,
           locomotionAsset.metadata.animations[walkAnimation]?.length ?? 6,
           locomotionAsset.metadata.animationMeta?.[walkAnimation]?.fps ?? 8,
           actionFrames,
@@ -332,7 +338,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
               if (ship !== null && pose !== null) {
-                drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false,
+                drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false, ...(crewed && { part: 'under' }),
                   helmsman: (feetX, feetY) => { drawOverworldAvatar(context, art, feetX, feetY, facing, false, 0, cameraX, cameraY, scale, actionFrame, actionVisual, appearance, undefined, undefined, undefined, undefined, undefined, held); } });
               } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
                 drawOverworldBoatMountedAction(
@@ -428,7 +434,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'
-        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined, climb);
+        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined, aboard === null ? climb : { level: 0, lift: aboard.up });
     }
   }
 }

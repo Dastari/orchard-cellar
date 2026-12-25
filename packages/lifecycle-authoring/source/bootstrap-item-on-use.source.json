@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 40,
+  "revision": 41,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -711,6 +711,16 @@
         "useAt"
       ],
       "source": "if (context.event.type === 'useWith') {\n  const target = context.snapshot.target;\n  if (target === undefined || !('entityType' in target)\n    || target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else if (context.event.type === 'useAt') {\n  if (context.event.actionId === 'cast') {\n    const targetTile = context.tile;\n    if (targetTile === undefined) context.block('fishing_requires_water');\n    else context.emit({ fishing: { action: 'cast', poolId: context.event.targetId, at: targetTile } });\n  } else if (context.event.actionId === 'reel') context.emit({ fishing: { action: 'reel' } });\n  else context.pass();\n} else context.pass();"
+    },
+    {
+      "itemId": "item:fishing_smack",
+      "id": "item:fishing_smack.place",
+      "event": "onUse",
+      "prompt": "LAUNCH SMACK",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:fishing_smack', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:flamberge",
@@ -1443,6 +1453,16 @@
         "place"
       ],
       "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
+      "itemId": "item:mail_cutter",
+      "id": "item:mail_cutter.place",
+      "event": "onUse",
+      "prompt": "LAUNCH CUTTER",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:mail_cutter', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:marlow_book",
@@ -2442,6 +2462,16 @@
         "worldItemUse"
       ],
       "source": "const lit = context.item.snapshot.state?.lit !== false;\ncontext.emit({ toggleState: 'lit' });\ncontext.emit({ setLight: { enabled: !lit } });"
+    },
+    {
+      "itemId": "item:trading_ketch",
+      "id": "item:trading_ketch.place",
+      "event": "onUse",
+      "prompt": "LAUNCH KETCH",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:trading_ketch', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:treading_tub",

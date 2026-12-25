@@ -1545,6 +1545,16 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
 
+export const OwnSeaKnown = __t.object("OwnSeaKnown", {});
+export type OwnSeaKnown = __Infer<typeof OwnSeaKnown>;
+
+export const OwnSeaKnownRecord = __t.object("OwnSeaKnownRecord", {
+  spaceId: __t.u16(),
+  mark: __t.string(),
+  bits: __t.u64(),
+});
+export type OwnSeaKnownRecord = __Infer<typeof OwnSeaKnownRecord>;
+
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
@@ -1624,6 +1634,15 @@ export const Parcel = __t.object("Parcel", {
   label: __t.option(__t.string()),
 });
 export type Parcel = __Infer<typeof Parcel>;
+
+export const PassageRider = __t.object("PassageRider", {
+  identity: __t.identity(),
+  passage: __t.string(),
+  toEnd: __t.u8(),
+  place: __t.u8(),
+  paid: __t.u32(),
+});
+export type PassageRider = __Infer<typeof PassageRider>;
 
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),
@@ -2037,6 +2056,15 @@ export const PlayerSceneSeen = __t.object("PlayerSceneSeen", {
   seenAtTick: __t.u64(),
 });
 export type PlayerSceneSeen = __Infer<typeof PlayerSceneSeen>;
+
+export const PlayerSeaKnown = __t.object("PlayerSeaKnown", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  mark: __t.string(),
+  bits: __t.u64(),
+});
+export type PlayerSeaKnown = __Infer<typeof PlayerSeaKnown>;
 
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
@@ -2466,6 +2494,38 @@ export const SceneTrial = __t.object("SceneTrial", {
 });
 export type SceneTrial = __Infer<typeof SceneTrial>;
 
+export const SeaDrift = __t.object("SeaDrift", {
+  id: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  kind: __t.string(),
+  left: __t.u8(),
+  sinksAtTick: __t.u64(),
+  diveTick: __t.u64(),
+});
+export type SeaDrift = __Infer<typeof SeaDrift>;
+
+export const SeaHunt = __t.object("SeaHunt", {
+  npcId: __t.u64(),
+  boatId: __t.u64(),
+  spaceId: __t.u16(),
+  lair: __t.string(),
+  phase: __t.string(),
+  sinceTick: __t.u64(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  toX: __t.i32(),
+  toY: __t.i32(),
+  missed: __t.u8(),
+  struck: __t.bool(),
+  maximumHealth: __t.u32(),
+  seenTick: __t.u64(),
+});
+export type SeaHunt = __Infer<typeof SeaHunt>;
+
 export const SessionChatNotice = __t.object("SessionChatNotice", {
   id: __t.u64(),
   recipientIdentity: __t.identity(),
@@ -2531,6 +2591,13 @@ export const ShipHold = __t.object("ShipHold", {
   container: __t.option(__t.u64()),
 });
 export type ShipHold = __Infer<typeof ShipHold>;
+
+export const ShipOutfit = __t.object("ShipOutfit", {
+  boatId: __t.u64(),
+  load: __t.u8(),
+  parts: __t.array(__t.string()),
+});
+export type ShipOutfit = __Infer<typeof ShipOutfit>;
 
 export const ShipmentNotice = __t.object("ShipmentNotice", {
   lotId: __t.string(),

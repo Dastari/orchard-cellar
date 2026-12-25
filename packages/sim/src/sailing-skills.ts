@@ -1,4 +1,5 @@
 import { mountedSpeed } from './boats.js';
+import { sailingShip } from './sailing.js';
 import { movePlayerAtSpeed, movePlayerAtSpeedPermille } from './movement.js';
 import type { CollisionMap, Direction, PlayerState } from './state.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
@@ -25,8 +26,6 @@ export function sailingSkillEffects(registry: ContentRegistry, ranks: Readonly<R
   };
 }
 
-/** The boat that sails; the others are rowed. */
-export const SAILING_BOAT_KIND = 'orchard_sloop';
 export const SEA_LEGS_PERCENT = 5;
 export const SAIL_TRIM_PERCENT = 4;
 /** Fair Wind, a spell that was called on the quay; how much it gives is in `spell-world-numbers.ts`. */
@@ -42,7 +41,7 @@ export function boatSpeedPermille(
   const [courseX, courseY] = directionUnitVector(direction);
   const across = Math.abs(windX * courseY - windY * courseX) > Math.hypot(windX, windY) * Math.SQRT1_2 - 1e-9;
   return 1000 + skills.legs * SEA_LEGS_PERCENT * 10 + fairWindPercent * (boatKind === SAILING_BOAT_KIND ? 20 : 10)
-    + (boatKind === SAILING_BOAT_KIND && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
+    + (sailingShip(boatKind) !== null && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
 }
 
 /** One step of somebody riding or sailing. The world and the client's prediction both call it. */

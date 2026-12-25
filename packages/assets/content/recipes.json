@@ -1305,6 +1305,33 @@
     ]
   },
   {
+    "id": "recipe:broad_rudder",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:broad_rudder",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_fittings",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:brilliant_ruby",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2474,6 +2501,36 @@
     "pattern": [
       [
         "item:copper_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:copper_sheathing",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:copper_sheathing",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:nails",
+        "item:copper_bar",
+        "item:nails"
+      ],
+      [
+        "item:copper_bar",
+        "item:copper_bar",
+        "item:copper_bar"
+      ],
+      [
+        "item:nails",
+        "item:copper_bar",
+        "item:nails"
       ]
     ]
   },
@@ -3787,6 +3844,36 @@
         null,
         "item:fiber",
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fishing_smack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fishing_smack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:rope",
+        "item:string"
+      ],
+      [
+        "item:plank",
+        "item:boat",
+        "item:string"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
       ]
     ]
   },
@@ -18407,6 +18494,36 @@
     ]
   },
   {
+    "id": "recipe:mail_cutter",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mail_cutter",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rope",
+        "item:linen_cloth",
+        "item:linen_cloth"
+      ],
+      [
+        "item:nails",
+        "item:orchard_sloop",
+        "item:nails"
+      ],
+      [
+        "item:copper_bar",
+        "item:plank",
+        "item:copper_bar"
+      ]
+    ]
+  },
+  {
     "id": "recipe:mail_mittens",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -20422,6 +20539,29 @@
     ]
   },
   {
+    "id": "recipe:sea_chart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sea_chart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:compass",
+        "item:ink"
+      ],
+      [
+        "item:parchment",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
     "id": "recipe:shed",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22242,6 +22382,36 @@
     ]
   },
   {
+    "id": "recipe:stern_lantern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:stern_lantern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:copper_bar",
+        null
+      ],
+      [
+        "item:glass_pane",
+        "item:lantern",
+        "item:glass_pane"
+      ],
+      [
+        null,
+        "item:copper_bar",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:sticks",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22555,6 +22725,36 @@
         "item": "item:glass_pane",
         "count": 4
       }
+    ]
+  },
+  {
+    "id": "recipe:storm_sail",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:storm_sail",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rope",
+        "item:rope",
+        "item:rope"
+      ],
+      [
+        "item:linen_cloth",
+        "item:leather",
+        "item:linen_cloth"
+      ],
+      [
+        "item:linen_cloth",
+        "item:leather",
+        "item:linen_cloth"
+      ]
     ]
   },
   {
@@ -22940,6 +23140,36 @@
         null,
         "item:iron_rod",
         null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:trading_ketch",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:trading_ketch",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:linen_cloth",
+        "item:rope"
+      ],
+      [
+        "item:iron_fittings",
+        "item:orchard_sloop",
+        "item:iron_fittings"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
       ]
     ]
   },

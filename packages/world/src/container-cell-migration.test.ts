@@ -1,3 +1,4 @@
+import { showLoad } from './ship-outfit.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,7 @@ import * as cells from './container-cells.js';
 import * as filled from './filled-containers.js';
 import { holdTables } from './memory-table.fixture.js';
 import { ownHold } from './ship-cargo.js';
-vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 /**
  * Uncapped Storage step 4b: the one-time moves into `player_container_cell` and `placeable_container_cell`, run by the
@@ -321,7 +322,7 @@ describe('open-menu moves on container cells', () => {
     const holds = holdTables();
     if (options.ship) holds.ship_hold.insert({ ...options.ship, owner: alice, container: undefined });
     const full = {
-      ...db, ...holds, freight_lot: table<Row>('id'),
+      ...db, ...holds, ship_outfit: table<Row>('boatId'), freight_lot: table<Row>('id'),
       player_skill_node: { by_identity: { filter: () => Object.entries(options.ranks ?? {}).map(([nodeId, rank]) => ({ nodeId, rank })) } },
       world_clock: { id: { find: () => ({ authorityTick: 10n }) } },
       active_chest: { identity: { find: () => null } },
@@ -340,7 +341,7 @@ describe('open-menu moves on container cells', () => {
       spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       requireAuthorizedSender: () => ({ role: 'player' }),
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
-      checkManifest, riddenShipHold: () => options.ship ? ownHold(holds as never, alice as never, options.ship.boatId) : null,
+      checkManifest, showLoad, riddenShipHold: () => options.ship ? ownHold(holds as never, alice as never, options.ship.boatId) : null,
       requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => options.stash === true,
       activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }), hearthStashFrameRestrictions: () => ({}),
       advancePlayerStats: () => {}, updateEquippedForIdentity: () => {}, refreshSenderQuestsFromInventory: () => {},

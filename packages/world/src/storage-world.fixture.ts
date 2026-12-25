@@ -1,3 +1,4 @@
+import { showLoad } from './ship-outfit.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as sim from '@orchard/sim';
@@ -47,7 +48,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
   const plain = (primary: string, indexes: Record<string, (found: Row) => unknown> = {}, unique: readonly string[] = []) => memoryTable(primary, indexes, unique, log);
   const db = {
     inventory_migration: plain('identity'), player_survival: plain('identity'), player_stats: plain('identity'), player_public: plain('identity'),
-    player_seat: plain('identity'), rail_rider: plain('identity'), rail_network: plain('spaceId'),
+    player_seat: plain('identity'), rail_rider: plain('identity'), passage_rider: plain('identity'), rail_network: plain('spaceId'),
     player_container_cell: plain('id', { by_identity: byOwner, by_identity_container: found => [found['identity'], found['container']] }),
     placeable_container_cell: plain('id', { by_placeable: byPlaceable }), container: plain('id', { by_owner: found => found['owner'] }, ['number']),
     world_placeable_slot: plain('id', { by_placeable: byPlaceable }), placeable_container_copy: plain('placeableId'),
@@ -56,7 +57,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     active_placeable: plain('identity', { by_placeable: byPlaceable }), active_chest: plain('identity'), player_position: plain('identity'),
     inventory_overflow: plain('id', { by_identity: byOwner }), inventory_overflow_retry: plain('identity'), inventory_cursor: plain('identity'),
     player_skill_node: plain('id', { by_identity: byOwner }), world_clock: plain('id'), membership: plain('identity'), freight_lot: plain('id'),
-    ship_hold: plain('id', { by_owner: found => found['owner'] }, ['boatId']), world_npc: plain('id', { by_rider: found => found['rider'] }),
+    ship_hold: plain('id', { by_owner: found => found['owner'] }, ['boatId']), ship_outfit: plain('boatId'), world_npc: plain('id', { by_rider: found => found['rider'] }),
     world_item: plain('id'), player_trade_offer: plain('id', { by_trade: found => found['tradeId'] }), player_wallet: plain('identity'),
     parcel: plain('id', { by_sender: found => found['sender'], by_recipient: found => found['recipient'] }),
     player_friend: plain('id', { by_asker: found => found['asker'], by_asked: found => found['asked'] }), account_active_character: plain('account'),
@@ -94,7 +95,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
     'requirePostUser', 'sendParcel', 'takeParcel', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
-    ...sim, ...cells, ...filled, ownHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
+    ...sim, ...cells, ...filled, ownHold, showLoad, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),
     spellSlotRestrictions: () => undefined, settleSpellSlots: nothing, requireAuthorizedSender: nothing, accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: nothing, hearthStashSessionAvailable: () => true, activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }),
