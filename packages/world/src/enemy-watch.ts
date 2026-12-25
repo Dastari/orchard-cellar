@@ -44,13 +44,15 @@ export type EnemyMood =
 export type CampMoods = ReadonlyMap<bigint, EnemyMood>;
 
 /** One look of a whole camp. Whoever is sure of somebody calls out, and those who hear it are awake as well. */
-export function watchCamp(ctx: Context, watch: Watch, watchers: readonly Watcher[], among: readonly Player[], tick: bigint): CampMoods {
+export function watchCamp(ctx: Context, watch: Watch, watchers: readonly Watcher[], among: readonly Player[], tick: bigint,
+  /** Somebody was found out who was not known before. */ noticed?: (player: Player) => void): CampMoods {
   for (const watcher of watchers) {
     const { npc, senses } = watcher;
     if (ctx.db.enemy_alarm.npcId.find(npc.id) !== null) continue;
     const found = watch.look(npc, senses, false, among, watcher.noticeOf);
     if (found.mood !== 'sure') continue;
     alarmEnemy(ctx, npc.id, found.towards, tick);
+    noticed?.(found.towards);
     const called = watcher.callTiles === undefined ? [] : watchers.filter(other => other.npc.id !== npc.id && other.npc.health > 0 && !far(other.npc, npc, watcher.callTiles!));
     for (const other of new Set([...within(watchers, npc, 'call'), ...called])) if (ctx.db.enemy_alarm.npcId.find(other.npc.id) === null) alarmEnemy(ctx, other.npc.id, found.towards, tick);
   }

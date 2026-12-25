@@ -24,6 +24,8 @@ import type { UiButtonModifiers } from './kit/components/button.js';
 import { uiPurseLabel } from './kit/components/purse.js';
 import { uiFixed } from './kit/layout/box.js';
 import { shopFullness, shopWishRows } from './shop-fullness.js';
+import { unionChoice, unionPanel, unionStep, type GuildStanding, type UnionStep } from './farmers-union-panel.js';
+import { farmersUnion, memberBuyPrice, memberSale, openShelves, paidRank } from '@orchard/sim/farmers-union';
 import { UiElement, type UiElementKey } from './kit/runtime/element.js';
 import { UiRoot } from './kit/runtime/root.js';
 export interface NpcInteractionModel {
@@ -46,6 +48,9 @@ export interface NpcInteractionModel {
     readonly sellPriceOverrides?: Readonly<Record<string, number>>;
     /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
     readonly shopSale?: ShopSaleState;
+    /** The guilds the player has to do with, and the real time their dues are counted by. */
+    readonly guilds?: readonly GuildStanding[];
+    readonly realMicros?: bigint;
     /** Changes whenever the carried inventory does; the Sell tab's work is cached by it (0 or omitted: never cached). */
     readonly inventoryRevision?: number;
     /** The player's selected hotbar slot, marked on the Sell tab's footer hotbar. */
@@ -91,6 +96,8 @@ export interface NpcInteractionCallbacks {
     readonly fulfillVillageOrder?: (offer: VillageOrderOffer) => Promise<void>;
     /** Opens the board with the jobs of the person one speaks with. */
     readonly openWork?: () => void;
+    readonly payUnionDues?: (periods: number) => Promise<void>;
+    readonly leaveGuild?: (guildId: string) => Promise<void>;
     readonly chooseDialogueOption: (choiceId: string) => void;
     readonly closeDialogue: () => void;
     /** Sorts the player's backpack (the merchant's Sell pane offers the same sort as every inventory pane). */
@@ -169,6 +176,9 @@ function itemPresentationName(itemKind: string, registry?: ContentRegistry): str
         : definition.displayName;
 }
 /** A stable retained root; the game runtime owns blocking priority and native input. */
+/** What one came back for stands first, then what is new; everything else keeps its place. */
+const questsFirst = (choices: readonly NpcChoice[]): readonly NpcChoice[] => (['complete', 'offer', undefined] as const).flatMap(sign => choices.filter(choice => choice.questMarker === sign));
+
 export class NpcInteractionUi {
     readonly root: UiRoot;
     readonly sealFlow = new HearthSealFlow();
@@ -188,6 +198,10 @@ export class NpcInteractionUi {
     private sealsOpen = false;
     private sealPage = 0;
     private ordersOpen = false;
+    private unionOpen = false;
+    private unionStep: UnionStep | null = null;
+    private unionPending = false;
+    private unionNotice = '';
     private inspectingItemKind: string | null = null;
     private readonly host: UiElement;
     private viewKey = '';
@@ -207,6 +221,8 @@ export class NpcInteractionUi {
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
     get shopOpen(): boolean { return this.node?.mode === 'shop'; }
+    /** Where the open window begins: a short message goes above it, not behind it. Null while nothing is open. */
+    get windowTop(): number | null { const open = this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
     get filterValue(): string { return this.filterText; }
     focus(): void { if (this.active)
         this.root.focus.set(this.host, 'keyboard'); }
@@ -231,6 +247,10 @@ export class NpcInteractionUi {
             this.notice = '';
             this.sealsOpen = false;
             this.ordersOpen = false;
+            this.unionOpen = false;
+            this.unionStep = null;
+            this.unionPending = false;
+            this.unionNotice = '';
             this.sealPage = 0;
             this.inspectingItemKind = null;
             this.pointed = '';
@@ -329,7 +349,7 @@ export class NpcInteractionUi {
     private starredLines(registry: ContentRegistry, lines: readonly MerchantCartLine[]) {
         const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice])), capacity = this.backpackCapacity();
         const carried = (this.model?.inventory ?? []).filter(slot => isAccessibleCarriedCell(slot, capacity) && isOccupiedCell(slot));
-        return starredSale(registry, lines.flatMap(line => plainestFirst(carried, line.itemKind, line.quantity)), itemKind => prices.get(itemKind) ?? 0);
+        return memberSale(registry, starredSale(registry, lines.flatMap(line => plainestFirst(carried, line.itemKind, line.quantity)), itemKind => prices.get(itemKind) ?? 0), this.model?.npcId, this.unionRank());
     }
     /** What one of the picked goods brings on average, for its line in the ledger. */
     private pickedPrice(row: ShopRow): number {
@@ -347,7 +367,23 @@ export class NpcInteractionUi {
         const registry = this.model?.contentRegistry, stars = registry === undefined ? undefined : villageOrderDefinition(registry, id)?.stars;
         return `${quantity} ${itemPresentationName(itemKind, registry)}${stars === undefined ? '' : stars === STARS_MAXIMUM ? `, ${stars} stars` : `, ${stars} ${stars === 1 ? 'star' : 'stars'} or more`}`;
     }
+    /** The rank the shops of the farmers' union go by. The world decides by the same rule. */
+    private unionRank(): number {
+        const registry = this.model?.contentRegistry;
+        return registry === undefined ? 0 : paidRank(farmersUnion(registry), this.model?.guilds ?? [], this.model?.realMicros ?? 0n);
+    }
+    private askUnion(): void {
+        const step = this.unionStep, registry = this.model?.contentRegistry, rules = registry === undefined ? null : farmersUnion(registry);
+        if (step === null || rules === null || this.unionPending) return;
+        const epoch = this.epoch, current = () => epoch === this.epoch && !this.root.disposed;
+        this.unionPending = true; this.unionNotice = ''; this.refresh();
+        void (step.kind === 'pay' ? this.callbacks.payUnionDues!(step.periods) : this.callbacks.leaveGuild!(rules.guild))
+            .then(() => { if (current()) this.unionStep = null; }, () => { if (current()) this.unionNotice = 'That did not work. Nothing was paid.'; })
+            .finally(() => { if (current()) { this.unionPending = false; this.refresh(); } });
+    }
     private panelModel(): UiMerchantPanelModel | null {
+        if (this.unionOpen && this.model?.contentRegistry !== undefined)
+            return unionPanel({ registry: this.model.contentRegistry, guilds: this.model.guilds ?? [], npcId: this.model.npcId, nowMicros: this.model.realMicros ?? 0n, balanceBronze: this.model.balanceBronze, step: this.unionStep, pending: this.unionPending, notice: this.unionNotice });
         if (this.sealsOpen) {
             const flow = this.sealFlow, review = flow.review;
             return { id: review ? `seal:${review.recipeId}:${review.expectedContentHash}` : `seals:${this.sealPage}`, title: 'Legendary recipe exchange', lines: review ? [review.title, `Unlock recipe: ${review.expectedSeals} guardian seals`, 'Seals must be in your hotbar or backpack.', 'Close the shop; press O to claim rewards.', 'Learn once; craft copies at a workbench.'] : flow.offers.length ? [] : ['No legendary recipes available.'], rows: review ? [] : flow.offers.slice(this.sealPage * 6, this.sealPage * 6 + 6).map((offer, index) => ({ id: offer.recipeId, label: `${index + 1}. ${offer.title}`, detail: `${offer.expectedSeals} seals` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'Unlock' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'Back' : 'Close', page: this.sealPage, pages: Math.max(1, Math.ceil(flow.offers.length / 6)) };
@@ -366,7 +402,11 @@ export class NpcInteractionUi {
     private selectPanel(id: string): void { if (this.sealsOpen)
         this.sealFlow.select(id);
     else if (this.ordersOpen)
-        this.orderFlow.select(id); this.refresh(); }
+        this.orderFlow.select(id);
+    else if (this.unionOpen && !this.unionPending) {
+        this.unionStep = unionStep(id);
+        this.unionNotice = '';
+    } this.refresh(); }
     private confirmPanel(event: UiButtonModifiers = {}): void {
         if (this.sealsOpen && this.callbacks.unlockHearthLegendaryRecipe) {
             const epoch = this.epoch;
@@ -378,6 +418,8 @@ export class NpcInteractionUi {
             void this.orderFlow.deliver(this.callbacks.fulfillVillageOrder).finally(() => { if (epoch === this.epoch && !this.root.disposed)
                 this.refresh(); });
         }
+        else if (this.unionOpen)
+            this.askUnion();
         else if (this.inspectingItemKind && !this.transactionPending) {
             const row = this.allShopRows('buy').find(row => row.itemKind === this.inspectingItemKind);
             if (row)
@@ -397,6 +439,12 @@ export class NpcInteractionUi {
             this.orderFlow.cancel();
         else
             this.ordersOpen = false;
+    }
+    else if (this.unionOpen) {
+        if (!close && this.unionStep !== null && !this.unionPending)
+            this.unionStep = null;
+        else
+            this.unionOpen = false;
     }
     else if (this.inspectingItemKind)
         this.inspectingItemKind = null;
@@ -452,12 +500,12 @@ export class NpcInteractionUi {
         }
         if (event.key === 'Enter' && this.root.focus.current?.kind === 'button')
             return false;
-        if (this.sealsOpen || this.ordersOpen) {
+        if (this.sealsOpen || this.ordersOpen || this.unionOpen) {
             if (event.key === 'Enter' && this.panelModel()?.canConfirm) {
                 this.confirmPanel();
                 return true;
             }
-            if (this.ordersOpen && event.key.toLowerCase() === 'x') {
+            if ((this.ordersOpen || this.unionOpen) && event.key.toLowerCase() === 'x') {
                 this.back(true);
                 return true;
             }
@@ -534,6 +582,10 @@ export class NpcInteractionUi {
         this.ordersOpen = true;
         this.refresh();
     }
+    else if (id === '__union') {
+        this.unionOpen = true;
+        this.refresh();
+    }
     else
         this.callbacks.chooseDialogueOption(id); }
     get shopState(): NpcShopState {
@@ -569,7 +621,10 @@ export class NpcInteractionUi {
                 const shop = registry.shops.get(`shop:${shopId}`);
                 if (shop === undefined || shop.retired === true)
                     return [];
-                return shop.offers.flatMap(({ item }): ShopRow[] => {
+                const shelves = openShelves(registry, this.model.guilds ?? [], this.model.realMicros ?? 0n), npcId = this.model.npcId, rank = this.unionRank();
+                return shop.offers.flatMap(({ item, membersOf }): ShopRow[] => {
+                    if (membersOf !== undefined && !shelves.includes(membersOf))
+                        return [];
                     const itemKind = item.slice('item:'.length);
                     const definition = registry.items.get(item);
                     if (definition === undefined || definition.retired === true || definition.economy.buy === null)
@@ -577,7 +632,7 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: definition.economy.buy,
+                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, definition.economy.buy),
                             maximumQuantity: definition.maxStack,
                         }];
                 });
@@ -709,6 +764,18 @@ export class NpcInteractionUi {
             && this.model.knownRecipeIds !== undefined && this.model.nodeId === 'shop'
             && npc !== null;
     }
+    private unionChoices(): readonly NpcChoice[] {
+        const name = this.callbacks.payUnionDues && this.callbacks.leaveGuild && this.model?.questTalk?.standIn === undefined ? unionChoice(this.model?.contentRegistry, this.model?.npcId) : null;
+        return name === null ? [] : [{ id: '__union', label: name, nextNodeId: null }];
+    }
+    /** What a person does besides talking: orders, work and the union. It is asked at the beginning of a talk and never stands
+     * between a question and its answers. The union comes last, before the goodbye. */
+    private withDeskChoices(first: boolean, choices: readonly NpcChoice[]): readonly NpcChoice[] {
+        if (!first) return choices;
+        return [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []),
+            ...(this.model?.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []),
+            ...choices.slice(0, -1), ...this.unionChoices(), ...choices.slice(-1)];
+    }
     private allDialogueChoices(): readonly NpcChoice[] {
         if (this.model === null)
             return [];
@@ -719,7 +786,8 @@ export class NpcInteractionUi {
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         return node?.mode === 'dialogue'
-            ? [...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })), ...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...(this.model.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []), ...node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
+            ? questsFirst([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })),
+                ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry)))])
             : [];
     }
 }

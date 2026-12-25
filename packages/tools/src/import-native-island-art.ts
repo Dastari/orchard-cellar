@@ -1,8 +1,10 @@
 /** v1.0.0 — Exact native manual-placement banks and missing volcanic scenery. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng } from './assets/png.js';
+import type { AssetSource } from './assets/types.js';
+import { isOwnDrawing } from './own-drawing.js';
 
 const root = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const directory = 'references/art/kenmi/cute-fantasy/volcano/';
@@ -25,6 +27,8 @@ export const islandArtImports = [
 
 export function importNativeIslandArt(): void {
   for (const specification of islandArtImports) {
+    const target = resolve(root,`packages/assets/${specification.category}/${specification.name}.${specification.category==='tiles'?'tile':'sprite'}.json`);
+    if (existsSync(target) && isOwnDrawing(JSON.parse(readFileSync(target,'utf8')) as AssetSource)) { console.log(`${specification.name}: drawn anew, kept`); continue; }
     const sourcePath = 'sourceDirectory' in specification
       ? `references/art/kenmi/cute-fantasy/${specification.sourceDirectory}/${specification.sheet}`
       : directory + specification.sheet;
@@ -55,7 +59,7 @@ export function importNativeIslandArt(): void {
       tags:['source.cute_fantasy','scenery.cinderwake','native.manual-placement'],
       ...(shadows.length===1?{bakedShadowColor:shadows[0]}:{}),
       placement:{layer:specification.category==='tiles'?'ground':'object',footprint:[1,1],blocksMovement:false,builderAvailable:false},approved:true};
-    writeFileSync(resolve(root,`packages/assets/${specification.category}/${specification.name}.${specification.category==='tiles'?'tile':'sprite'}.json`),JSON.stringify(asset,null,2)+'\n');
+    writeFileSync(target,JSON.stringify(asset,null,2)+'\n');
     console.log(`${specification.name}: ${frames.length} exact native frames`);
   }
   const fall = resolve(root,'packages/assets/tiles/tile_cf_volcanic_lavafall.tile.json');

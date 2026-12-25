@@ -7,7 +7,7 @@ import { stepNpcTowardPoint, stepWanderingNpc, type WanderingNpcState } from './
 import { seasonAtCalendarTick } from './season-ticks.js';
 import { farmStars, starsForPoints } from './stars.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from './state.js';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, clockHoursAtCalendarTick } from './time.js';
 
 /** The animals of a farm (wiki Roadmap/Farm Helpers and Vineyards): bought young, at home in a barn or a coop, grown in a
  * few days. They graze by themselves, need hay in winter and like a hand on the neck. Nothing ever kills them or drives
@@ -133,7 +133,7 @@ export const barnDoor = (home: { readonly tileX: number; readonly tileY: number 
 export const INSIDE_BARN = 'inside_barn';
 /** The hours in which the animals are in: from evening until the sun is up. */
 export function barnHours(rules: FarmLivestockFields, calendarTick: bigint): boolean {
-  const hour = Number((calendarTick > 0n ? calendarTick : 0n) % BigInt(AUTHORITY_TICKS_PER_DAY)) * 24 / AUTHORITY_TICKS_PER_DAY;
+  const hour = clockHoursAtCalendarTick(calendarTick) % 24;
   return hour >= rules.inAtHour || hour < rules.outAtHour;
 }
 

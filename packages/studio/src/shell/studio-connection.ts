@@ -171,6 +171,8 @@ export interface StudioPreviousMaps { readonly live: number; readonly maps: read
 
 export interface StudioLiveAdapter {
   setDeveloperMode?(enabled: boolean): Promise<void>;
+  /** Who somebody is, for the list of what went live. Null: not known, or not yet. */
+  nameOf?(identity: string): string | null;
   /** Embedded hosts keep drafts on the borrowed connection instead of in browser storage. */
   readonly contentDrafts?: import('../tools/items/contracts.js').ItemsDraftPersistenceAdapter;
   view(): StudioConnectionView;

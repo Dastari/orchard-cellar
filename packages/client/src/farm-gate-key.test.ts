@@ -21,6 +21,6 @@ describe('F at the gate of a farm', () => {
   it('is asked before the swing, and with the words of the place', () => {
     const source = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
     expect(source.indexOf('if (swingGate !== null)')).toBeLessThan(source.indexOf("if (swingIntent === 'swing')"));
-    expect(source).toContain("onFarmLand() ? 'the farm to visitors' : 'farm gate'");
+    expect(source).toContain('`[F] ${FARM_WAY_WORDS[nextFarmWay(farmGate.way)].offer}`');
   });
 });

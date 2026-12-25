@@ -55,6 +55,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     for(let x=camp.tileX-camp.radiusTiles-3;x<=camp.tileX+camp.radiusTiles+3;x++)elevations[y*width+x]=camp.elevation;
   const collision={width,height:width,blocked,elevations,obstacles:[]};
   let policy:sim.CombatRegionPolicy|undefined=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
+  const counted:string[]=[];
   const scopeQueries:unknown[]=[];let collisionBuilds=0,waterBuilds=0;
   const scoped=()=>({by_chunk:{filter:(scope:unknown)=>{scopeQueries.push(scope);return [];}}});
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
@@ -80,14 +81,14 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     advancePlayerStats:()=>db.player_stats.identity.find(sender),resolvedStatsForRow:()=>({maxHealthCenti:10000,maxVigourCenti:10000}),
     resolveDefendedPlayerHit:(_ctx:unknown,_identity:unknown,_tick:unknown,_origin:unknown,damageCenti:number)=>({damageCenti,vigourCenti:0}),
     enemyPace:()=>100,enemyHeld:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},...combatStatus,
-    protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
+    recordWhenKnown:(_ctx:unknown,_who:unknown,kind:string)=>counted.push(kind),protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
     teleportPlayer:(_ctx:unknown,row:Row,spaceId:number,x:number,y:number)=>db.player_position.identity.update({...row,spaceId,x,y}),
     combatRecovery:(_ctx:unknown,identity:Identity,tick:bigint,readyTick:bigint)=>db.player_combat_state.identity.update({identity,tick,readyTick}),
   },actualAttacks,boundedCollision);
   /** Noon on open grass. */
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}));
-  return {api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {counted,api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -408,7 +409,7 @@ describe('a camp that looks and listens',()=>{
   it('never notices somebody who stands still behind it, however near and however bright the day',()=>{
     const {f,enemy}=basaltCamp();expect(npc(f,enemy).x).toBe(715.5*f.unit);
     run(f,100,1100,at(f,715.5,203.5));
-    expect(f.db.enemy_alarm.rows.size).toBe(0);expect(f.camp(basalt).activated).toBe(false);
+    expect(f.db.enemy_alarm.rows.size).toBe(0);expect(f.camp(basalt).activated).toBe(false);expect(f.counted).toEqual([]);
     expect(['watching','turning']).toContain(npc(f,enemy).wanderDirection);
   });
   it('is suspicious of somebody in front of it first, and attacks when it is sure',()=>{
@@ -419,7 +420,8 @@ describe('a camp that looks and listens',()=>{
       if(f.db.enemy_alarm.rows.size>0)awake=tick;}
     expect(first).toBeGreaterThan(0);expect(awake-first).toBeGreaterThanOrEqual(10);expect(awake-first).toBeLessThanOrEqual(60);
     expect(f.camp(basalt).activated).toBe(true);
-    run(f,awake+1,awake+200,player);expect(f.db.enemy_attack.rows.size+Number(npc(f,enemy).y!==205.5*f.unit)).toBeGreaterThan(0);
+    // Once, however long it goes on seeing them.
+    run(f,awake+1,awake+200,player);expect(f.counted).toEqual(['times_noticed']);expect(f.db.enemy_attack.rows.size+Number(npc(f,enemy).y!==205.5*f.unit)).toBeGreaterThan(0);
   });
   it('goes and looks where it heard steps behind it, and comes home when there is nobody',()=>{
     const {f,enemy}=basaltCamp(),home=npc(f,enemy).y;

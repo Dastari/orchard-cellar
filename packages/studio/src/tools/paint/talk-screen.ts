@@ -6,7 +6,7 @@ import { itemsHeadFromConnection, itemsHistoryFromConnection } from '../items/co
 import type { DefinitionDiff } from '../items/contracts.js';
 import { studioPeopleModel } from '../items/live-model.js';
 import type { StudioFrameApp } from './app.js';
-import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { definitionName, plainName, without } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { answersNow, answerWith, leadsTo, letterName, letterOf, movedAnswer, newAnswer, newLetter, questAnswer, questInTalk, talkFaults, TalkSession, talkTree, tryTalk, withAnswer, withLetter, withoutAnswer, withoutLetter, withQuest, withShopLetter, type TalkQuestState, type TalkTry } from './talk-session.js';
@@ -76,7 +76,7 @@ export class TalkScreen implements ContentPage {
       ui.window({ id: 'talk.page', title: page.title, frame: this.job === 'talk' || page.close ? 'letter' : this.job === 'shop' ? 'crate' : 'window', ...(page.close ? { onClose: page.close } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 4 }, children: page.children })];
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'talk.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `talk.job.${id}`, label: name, picture: id === 'talk' ? face : { icon }, chosen: this.job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.map!.backdrop({ tileX: person.home.tileX, tileY: person.home.tileY }, .55), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, windows), ...this.#floats(session, room)]), this.#shelf(people, person, room)]),
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop({ tileX: person.home.tileX, tileY: person.home.tileY }, .55), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, windows), ...this.#floats(session, room)]), this.#shelf(people, person, room)]),
     ]);
   }
   #scroll(children: UiElement[]): UiElement { return ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, children); }
@@ -193,7 +193,7 @@ export class TalkScreen implements ContentPage {
   #floats(session: TalkSession, room: number): UiElement[] {
     const floats: UiElement[] = [], corner = (window: UiElement) => ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [window]);
     if (this.panel === 'publish') floats.push(corner(contentPublishWindow(this, session))); if (this.panel === 'before') floats.push(corner(contentBeforeWindow(this, session)));
-    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [ui.studio.note({ id: 'talk.news', width: 260, ...news })]));
+    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [contentNews(this, news)]));
     return floats;
   }
 }

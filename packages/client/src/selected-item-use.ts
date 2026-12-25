@@ -237,6 +237,12 @@ export function selectedItemUsePrompt(
   return selectedItemUseAction(definition) === null ? null : selectedItemLifecyclePrompt(definition, 'secondary', key);
 }
 
+/** Whether the words of the key come from what the tool would do in front of the player, not from the item. A farm tool names
+ * the tile (`farmActionPrompt`): "Use hoe" would hide "Till soil" and "Step closer". */
+export function selectedItemSpeaksOfItsTarget(definition: ItemContentDefinition | null | undefined): boolean {
+  return selectedContextualWorldToolAction(definition) !== null || selectedFarmToolAction(definition) !== null;
+}
+
 /** Hotbar use equips a switchable light (from the selected hotbar cell into the Off Hand) before invoking its
  * equipment lifecycle. */
 export function selectedLightEquipRequest(

@@ -61,6 +61,11 @@ export function dayProgressAtClockTime(hour: number, minute = 0): number {
   return sinceDayStart / minutesPerDay;
 }
 
+/** Hours on the clock at a tick of the calendar, counted on over the days: 33 is nine in the morning of the second day.
+ * The first day begins at `GAME_DAY_START_HOUR`, not at midnight. Take the rest by 24 for the hour people see. */
+export const clockHoursAtCalendarTick = (calendarTick: bigint): number =>
+  GAME_DAY_START_HOUR + Number(calendarTick > 0n ? calendarTick : 0n) * GAME_HOURS_PER_DAY / AUTHORITY_TICKS_PER_DAY;
+
 export function calendarAtTick(tick: number): CalendarTime {
   const safeTick = Math.max(0, Math.floor(tick));
   const totalDay = Math.floor(safeTick / TICKS_PER_DAY);

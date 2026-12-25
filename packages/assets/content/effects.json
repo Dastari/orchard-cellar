@@ -61,6 +61,224 @@
     "course": "drink"
   },
   {
+    "id": "effect:cranberry_rice",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cranberry Rice",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.cranberry_rice.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "family": "course.health_regen",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:cranberry_rice_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cranberry Rice, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.cranberry_rice_1_star.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:cranberry_rice_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cranberry Rice, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.cranberry_rice_2_star.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:cranberry_rice_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cranberry Rice, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.cranberry_rice_3_star.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 1800,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:cranberry_rice_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cranberry Rice, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.cranberry_rice_4_star.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 2100,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:cranberry_rice_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cranberry Rice, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.cranberry_rice_5_star.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "family": "course.vigour_regen",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_1_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_2_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_3_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1800,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_4_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2100,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_5_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
     "id": "effect:fair_wind",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1159,6 +1377,115 @@
     "course": "drink"
   },
   {
+    "id": "effect:saffron_rice",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Saffron Rice",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.saffron_rice.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 800,
+        "family": "course.max_mana",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:saffron_rice_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Saffron Rice, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.saffron_rice_1_star.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:saffron_rice_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Saffron Rice, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.saffron_rice_2_star.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:saffron_rice_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Saffron Rice, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.saffron_rice_3_star.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1400,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:saffron_rice_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Saffron Rice, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.saffron_rice_4_star.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1700,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:saffron_rice_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Saffron Rice, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.saffron_rice_5_star.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 2000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
     "id": "effect:select_apple_wine",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1295,6 +1622,24 @@
         "target": "vigourRegen",
         "layer": "pctAdd",
         "value": 2200,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:valerian_tea",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Valerian Tea",
+    "maxStacks": 1,
+    "durationTicks": 24000,
+    "modifiers": [
+      {
+        "id": "effect.valerian_tea.health_regen",
+        "target": "healthRegen",
+        "layer": "pctAdd",
+        "value": 600,
         "source": "effect"
       }
     ],

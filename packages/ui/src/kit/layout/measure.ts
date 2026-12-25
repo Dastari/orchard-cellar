@@ -36,7 +36,7 @@ export function measureUiElement(node: UiElement, available: UiSize): UiMeasurem
   // basis decides which line it occupies. Use the same allocator as arrange,
   // then measure text and nested rows at their actual allocated widths.
   let wrappedPreferred: UiSize | undefined;
-  if (node.style.display === 'flex' && node.style.direction !== 'column' && node.style.wrap && children.length) {
+  if (node.style.display === 'flex' && node.style.direction !== 'column' && node.style.wrap && children.length > 1) {
     // Justification only moves items within their line, so measure the packed lines (BUG-036): laying out
     // with the row's own justify spread centred or end-aligned items across all of the available width.
     const bounds = { x: 0, y: 0, ...inner }, packed = { ...node.style, justify: 'start' as const };

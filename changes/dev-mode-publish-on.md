@@ -1,1 +1,0 @@
-- The map can be published from inside the game. In Developer Mode the button says Publish instead of Draft only; a map can be named and a former one brought back there too. In twelve tries on a copy of the island the world stood still for 0.23 seconds at most.

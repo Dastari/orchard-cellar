@@ -801,6 +801,9 @@ interface MapLightingIndex {
 }
 let lightingIndexes = new WeakMap<MapObjectRecords, MapLightingIndex>();
 
+/** Pixels south of the foot of a wall from where the lamp on it lights the ground: clear of the wall, which would keep the light to itself. */
+const DOOR_LAMP_BEFORE_WALL = 6;
+
 // Resolve the immutable part of each placement once per loaded window. Keep
 // animation clocks, flicker and materialized streetlamp ownership live.
 function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry): MapLightingIndex {
@@ -862,7 +865,9 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       const fires: readonly MapEmitter['component'][] = windows.length > 0
         ? windows
         : own === null ? [own]
-          : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles }))];
+          : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles })),
+            // The house stands in the light of the lamp on its own wall. So a lamp on the ground floor shines a second time from just before the wall, and lights the way to the door.
+            ...part?.storey === 1 && part.raise === 0 ? [{ ...own, offsetY: DOOR_LAMP_BEFORE_WALL }] : []];
       const schedule: MapEmitter['schedule'] = windows.length > 0
         ? 'window'
         : isClockLampAsset(assetName) ? 'lamp' : 'always';

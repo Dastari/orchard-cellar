@@ -381,6 +381,17 @@
           ]
         },
         {
+          "item": "item:cranberry",
+          "season": "autumn",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "heath"
+          ]
+        },
+        {
           "item": "item:cucumber",
           "season": "summer",
           "lands": [
@@ -392,6 +403,17 @@
             "redearth",
             "leaffloor",
             "jmoss"
+          ]
+        },
+        {
+          "item": "item:date",
+          "season": "autumn",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "oasis"
           ]
         },
         {
@@ -583,6 +605,17 @@
           ]
         },
         {
+          "item": "item:prickly_pear",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "oasis"
+          ]
+        },
+        {
           "item": "item:pumpkin",
           "season": "autumn",
           "lands": [
@@ -607,6 +640,45 @@
             "volcanic_ash",
             "ash",
             "cinder"
+          ]
+        },
+        {
+          "item": "item:rice",
+          "season": "summer",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:rye",
+          "season": "winter",
+          "lands": [
+            "snow",
+            "thinsnow",
+            "frozen",
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath"
+          ]
+        },
+        {
+          "item": "item:saffron",
+          "season": "autumn",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "oasis",
+            "highland",
+            "dirt_terrace"
           ]
         },
         {
@@ -662,6 +734,21 @@
             "snow",
             "thinsnow",
             "frozen"
+          ]
+        },
+        {
+          "item": "item:valerian",
+          "season": "spring",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "lawn"
           ]
         },
         {
@@ -1061,8 +1148,124 @@
             "effect:omelette_4_star",
             "effect:omelette_5_star"
           ]
+        },
+        {
+          "item": "item:cranberry_rice",
+          "stars": [
+            "effect:cranberry_rice_1_star",
+            "effect:cranberry_rice_2_star",
+            "effect:cranberry_rice_3_star",
+            "effect:cranberry_rice_4_star",
+            "effect:cranberry_rice_5_star"
+          ]
+        },
+        {
+          "item": "item:date_cake",
+          "stars": [
+            "effect:date_cake_1_star",
+            "effect:date_cake_2_star",
+            "effect:date_cake_3_star",
+            "effect:date_cake_4_star",
+            "effect:date_cake_5_star"
+          ]
+        },
+        {
+          "item": "item:saffron_rice",
+          "stars": [
+            "effect:saffron_rice_1_star",
+            "effect:saffron_rice_2_star",
+            "effect:saffron_rice_3_star",
+            "effect:saffron_rice_4_star",
+            "effect:saffron_rice_5_star"
+          ]
         }
       ]
+    }
+  },
+  {
+    "id": "balance:farm_visits",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Who may come onto a farm: the way of a new farm, whether strangers may knock, and how long a knock, a visit and a refusal last.",
+    "profile": "farm_visits",
+    "fields": {
+      "firstWay": "friends",
+      "knocking": true,
+      "heardEverywhere": false,
+      "heardTicks": 2400,
+      "visitTicks": 55200,
+      "refusedTicks": 6000
+    }
+  },
+  {
+    "id": "balance:farmers_union",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "The union of the farmers: the dues in real time, and what a member has for them.",
+    "profile": "farmers_union",
+    "fields": {
+      "guild": "guild:farmers",
+      "duesDays": 14,
+      "mostPeriods": 6,
+      "duesByRank": [
+        400,
+        1000,
+        2500,
+        5000,
+        10000
+      ],
+      "remindDays": 3,
+      "graceDays": 7,
+      "discountPercent": 10,
+      "discountTags": [
+        "item.seed",
+        "item.crop",
+        "animal.goods"
+      ],
+      "bonusByRank": [
+        5,
+        6,
+        7,
+        8,
+        10
+      ],
+      "bonusTags": [
+        "item.crop",
+        "animal.goods"
+      ],
+      "vendors": [
+        "npc:farmer_bob",
+        "npc:willow_storekeeper",
+        "npc:willow_cook",
+        "npc:willow_innkeeper"
+      ],
+      "dutyGoods": 20,
+      "dutyStanding": 10
+    }
+  },
+  {
+    "id": "balance:farmhands",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Hired hands of a farm: their wage and hours, how far and how fast they work, and the best stars their goods can have.",
+    "profile": "farmhands",
+    "fields": {
+      "wagePerHour": 15,
+      "mostDays": 7,
+      "fromHour": 7,
+      "untilHour": 18,
+      "mostHands": 4,
+      "workTiles": 14,
+      "chestTiles": 8,
+      "speedFixed": 14,
+      "workTicks": 50,
+      "lookTicks": 40,
+      "lostTicks": 240,
+      "basket": 24,
+      "mostStars": 3
     }
   },
   {
@@ -1298,6 +1501,120 @@
     "value": 2500,
     "unit": "count",
     "description": "The most the blows of an enemy far above do to a player, in thousandths."
+  },
+  {
+    "id": "balance:mail",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The mail: what a letter costs and how long it takes, how many fit, where the post boxes of the places stand, and the letters the people of the world write.",
+    "profile": "mail",
+    "fields": {
+      "stampBronze": 20,
+      "minutes": 10,
+      "expressBronze": 500,
+      "expressMinutes": 1,
+      "mostPerDay": 20,
+      "mostUnread": 3,
+      "mostKept": 60,
+      "mostCharacters": 600,
+      "reachTiles": 2,
+      "boxes": [
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 175,
+          "tileY": 398
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 206,
+          "tileY": 395
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 400,
+          "tileY": 317
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 654,
+          "tileY": 209
+        }
+      ],
+      "letters": [
+        {
+          "id": "order_brought",
+          "from": "npc:willow_storekeeper",
+          "title": "Thank you",
+          "text": "{goods}, and all of it in time. I had not dared to count on it. The coins you have already; this is only to say that people noticed.\n\nThere will be a new list next week."
+        },
+        {
+          "id": "wish_done",
+          "from": "npc:willow_innkeeper",
+          "title": "It is done",
+          "text": "{wish}: paid for to the last coin and put up this morning. Come and look at it when you are next in the village.\n\nWe could not have done it without you."
+        },
+        {
+          "id": "union_dues",
+          "from": "guild:farmers",
+          "title": "Your dues",
+          "text": "{farmer}, your dues with the union run out in a few days. You can pay for the next {days} days with this letter, or at any shop that belongs to us.\n\nIf you would rather not, do nothing. Your membership rests then. You owe us nothing, and your rank waits for you."
+        }
+      ]
+    }
+  },
+  {
+    "id": "balance:market_stalls",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The stalls on the square of Willowharbour that members of the Farmers' Union rent: where they stand, what they cost and how much fits on them.",
+    "profile": "market_stalls",
+    "fields": {
+      "guild": "guild:farmers",
+      "space": "space:island",
+      "reachTiles": 2,
+      "rentBronze": 200,
+      "mostDays": 14,
+      "mostGoods": 8,
+      "mostPriceBronze": 1000000,
+      "stalls": [
+        {
+          "id": "orchard",
+          "name": "Orchard Stall",
+          "tileX": 169,
+          "tileY": 395
+        },
+        {
+          "id": "baker",
+          "name": "Red Stall",
+          "tileX": 174,
+          "tileY": 395
+        },
+        {
+          "id": "cloth",
+          "name": "Blue Stall",
+          "tileX": 162,
+          "tileY": 399
+        },
+        {
+          "id": "honey",
+          "name": "Golden Stall",
+          "tileX": 182,
+          "tileY": 399
+        },
+        {
+          "id": "quay",
+          "name": "Quay Stall",
+          "tileX": 196,
+          "tileY": 391
+        }
+      ]
+    }
   },
   {
     "id": "balance:mist_reveal_ticks",

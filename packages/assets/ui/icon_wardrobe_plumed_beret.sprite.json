@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_plumed_beret",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....01122220...",
+        "....01122222200.",
+        "...0112223222220",
+        "..01123330002220",
+        "..01233456777000",
+        "..012345568887..",
+        "..7124558888667.",
+        "..71245888666667",
+        ".7499488686666a7",
+        "..7bc48886666aa7",
+        ".ddce4486666aaa7",
+        "dffggfh44446aaa7",
+        ".dddffhhhhii4a7.",
+        "....ddddhhiiid..",
+        "........ddddd...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ffffff",
+    "2": "#bbb1ae",
+    "3": "#f3eee0",
+    "4": "#2a1448",
+    "5": "#d0a0ec",
+    "6": "#7341a4",
+    "7": "#1c0c34",
+    "8": "#a068cc",
+    "9": "#574e60",
+    "a": "#4a2678",
+    "b": "#fff0a0",
+    "c": "#f99c1c",
+    "d": "#090814",
+    "e": "#d9690c",
+    "f": "#7b8094",
+    "g": "#0f0e1e",
+    "h": "#50536c",
+    "i": "#33344e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_plumed_beret.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_plumed_beret.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

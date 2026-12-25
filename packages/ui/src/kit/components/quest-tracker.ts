@@ -9,10 +9,11 @@ export const UI_QUEST_INK = Object.freeze({ outline: '#000000', header: '#ffe36e
 export interface UiQuestTrackerEntry {
   readonly id: string; readonly title: string; readonly complete: boolean; readonly objectives: readonly string[];
 }
-export const UI_QUEST_TRACKER_METRICS = Object.freeze({ width: 170, header: 16, line: 11, gap: 4, padding: 2, rowPadding: 1 });
+export const UI_QUEST_TRACKER_METRICS = Object.freeze({ width: 170, header: 16, line: 11, gap: 4, padding: 2, rowPadding: 1,
+  /** At the right end of the rows, for the scrollbar of a long list. */ scroll: 8 });
 /** The lines one goal needs: a long goal goes on in a second line, so its last word (often the name) stays readable. */
 export function uiQuestTrackerGoalLines(objective: string, width: number = UI_QUEST_TRACKER_METRICS.width): readonly string[] {
-  const available = width - 14, lines = wrapPixelText(`- ${objective}`, Math.max(1, available));
+  const available = width - UI_QUEST_TRACKER_METRICS.scroll - 14, lines = wrapPixelText(`- ${objective}`, Math.max(1, available));
   return lines.length <= 2 ? lines : [lines[0]!, fitPixelText(lines.slice(1).join(' '), available)];
 }
 export function uiQuestTrackerEntryHeight(entry: UiQuestTrackerEntry, width: number = UI_QUEST_TRACKER_METRICS.width): number {
@@ -45,7 +46,7 @@ export function uiQuestTracker(options: UiQuestTrackerOptions): UiQuestTrackerEl
       drawOutlinedPixelText(context, art.pixel, 'Quests', r.x + 15, r.y + 5, { color: hovered || focused ? UI_QUEST_INK.lit : UI_QUEST_INK.header, outlineColor: UI_QUEST_INK.outline });
     },
   });
-  const list = uiScrollArea({ width: 'grow', height: 'grow', gap: 2 }, []);
+  const list = uiScrollArea({ width: 'grow', height: 'grow', gap: 2, padding: { right: UI_QUEST_TRACKER_METRICS.scroll } }, []);
   const tracker = uiFlex({ width: uiFixed(UI_QUEST_TRACKER_METRICS.width),
     height: uiFixed(uiQuestTrackerHeight(options.entries, options.collapsed ?? false)),
     gap: 2, ...options.layout }, [header, list]);

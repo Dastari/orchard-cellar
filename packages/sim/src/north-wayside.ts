@@ -52,7 +52,7 @@ export const WAYSIDE = {
   /** 0 for the dry land, 1 for the bogs. */
   hammock: desert({ looks: 2 }),
   saddle_post: desert(), buried_chest: desert({ looks: 2 }), digger_flag: desert({ looks: 4 }), bolt_glass: desert({ looks: 3 }), sun_dial: desert({ looks: 2 }), lamp_heap: desert(), sand_mirror: desert({ flat: true }), telescope: desert({ looks: 2 }),
-  crumb_table: desert(),
+  crumb_table: desert(), sitting_rock: desert(),
   root_harp: jungle(), bean_cloth: jungle({ flat: true }), frog_sign: jungle(),
   /** 0 on a branch, 1 grey ones on an iron rail (Fire Flank). */
   towel_line: jungle({ looks: 2 }),
@@ -63,6 +63,7 @@ export const WAYSIDE = {
   /** 0 as high as a chair, 1 as tall as a man (Pale Wood). */
   tuning_fork: mushroom({ looks: 2 }),
   cap_scale: mushroom(), cork_stack: mushroom(), rim_lantern: mushroom({ lit: true }), ear_trumpet: mushroom(),
+  vine_ring: fire(), copper_tent: fire(), iron_rods: fire(),
   hammer_heap: fire(), stopped_clock: fire(), warm_bench: fire({ lit: true }), covered_skull: fire(), hood_hooks: fire(),
   /** 0 whole, 1 in two halves. */
   anvil: fire({ looks: 2 }),
@@ -72,6 +73,7 @@ export const WAYSIDE = {
   warm_slag: fire({ lit: true }),
   /** A ring, a key, a spoon, a horse shoe: laid one after another they make a path. */
   mould_step: fire({ flat: true, looks: 4 }),
+  weather_cock: snow({ moves: true }), warn_sign: snow(),
   soup_pot: snow({ moves: true }), snow_man: snow(), hat_drift: snow(), frozen_net: snow(), wheel_post: snow(), lid_hole: snow(), ice_sledge: snow(), ice_ribs: snow(),
   ice_hut: snow({ lit: true }), hung_glove: snow({ moves: true }),
   /** By night only one of the two burns. */
@@ -80,6 +82,8 @@ export const WAYSIDE = {
   /** One walks through. */
   bell_arch: pale({ moves: true }),
   moon_lantern: pale({ lit: true }), stone_ear: pale(),
+  half_boat: pale(),
+  mud_window: dead({ flat: true, lit: true }), mud_bell: dead(),
   clapper_row: dead({ moves: true }), boat_board: dead(), ribbon_bar: dead({ moves: true }), mud_house: dead({ lit: true }),
   /** One walks through. */
   bone_gate: dead(),

@@ -30,7 +30,7 @@ export function giveToVillage(ctx: Pick<WorldReducerContext, 'db' | 'timestamp'>
 }
 
 /** Puts up what is paid, once, when nothing and nobody is in the way. The world owns it, like the street lamps, so nobody can take it. */
-export function raiseVillageWorks(ctx: Pick<WorldReducerContext, 'db' | 'databaseIdentity'>, registry: ContentRegistry, free: (spaceId: number, tileX: number, tileY: number) => boolean): void {
+export function raiseVillageWorks(ctx: Pick<WorldReducerContext, 'db' | 'databaseIdentity'>, registry: ContentRegistry, free: (spaceId: number, tileX: number, tileY: number) => boolean, stands?: (gift: { readonly name: string }) => void): void {
   for (const work of ctx.db.village_work.iter()) {
     if (work.standing || work.doneMicros === undefined) continue;
     const found = villageWorkByKey(registry, work.id), spaceId = found === null ? undefined : registry.spaces.get(found.board.fields.space)?.spaceId;
@@ -42,6 +42,7 @@ export function raiseVillageWorks(ctx: Pick<WorldReducerContext, 'db' | 'databas
       definitionId: object, stateJson: '{}',
     });
     ctx.db.village_work.id.update({ ...work, standing: true });
+    stands?.(found.gift);
   }
 }
 

@@ -33,6 +33,7 @@ export interface CharacterEquipmentItem {
   readonly quantity: number;
   readonly durability?: number;
   readonly lit?: boolean;
+  /** The colours it was dyed in, as `red/-/-/linen`. */ readonly dyes?: string;
 }
 
 /** Something that works on the player for a while. */

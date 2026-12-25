@@ -1,2 +1,0 @@
-- The lands to come will not look the same twice: many kinds of trees in several shapes each (tall, broad, split, leaning, broken by the wind), rocks in twelve forms for each of eleven lands, heather, gorse, ferns, cotton grass and driftwood.
-- A few big things to steer by in every land: piled rocks, stone arches one walks through, a hollow giant tree, a stone table, columns of dark rock and of ice, and the ribs of an old ship.

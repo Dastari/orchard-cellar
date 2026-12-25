@@ -1,5 +1,3 @@
-import { gameCanOpen } from './embedded-tools.js';
-import { everybody } from './people-session.js';
 import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource, type UiStudioStageName } from '@orchard/ui/studio';
 import { terrainProjectedDepthForElevation, WALK_SOLES, type TerrainArray, type WalkArea } from '@orchard/engine';
@@ -146,18 +144,7 @@ export class MapScreen {
     if (tile !== null && job === 'stairs') { const plan = session.stairsAt(tile); if (plan?.command) session.placeStairs(plan); else { session.news = { state: 'refused', title: 'No steps fit here', words: plan?.error === 'transition_path_length_mismatch' ? 'This cliff is too high for one flight. Put a ledge in between.' : plan?.error ? 'They need a straight cliff with flat ground above and below.' : 'There is no cliff here.' }; this.app.refresh(); } return true; }
     if (tile !== null && (job === 'things' || job === 'walls') && session.thing) { this.#rowStart = tile; session.hover = tile; return true; }
     const near = session.places.length > 0 || session.survey ? this.#pinAt(point) : -1; if (near >= 0) { session.chosenPlace = near; this.app.refresh(); return true; }
-    if (this.app.game && tile && job === 'look' && gameCanOpen(this.app, '/author/npcs')) {
-      const npc = session.standing(session.controller.liveMarkers()).find(marker => marker.entityKind === 'npc'
-        && marker.tileX === tile.tileX && marker.tileY === tile.tileY);
-      const draft = npc && this.app.people.session;
-      const person = npc && draft && everybody(draft).find(entry => entry.id === npc.definitionId || entry.runtimeId === npc.id);
-      if (person) {
-        this.#touches.clear();
-        this.app.people.show(person.id, 'looks');
-        this.app.go('people');
-        return true;
-      }
-    }
+    if (this.app.game && tile && job === 'look' && this.app.pressWorld(tile)) { this.#touches.clear(); return true; }
     const thing = tile === null || job === 'compare' || job === 'check' ? null : session.thingUnder(tile);
     if (thing) { this.selected = thing.id; this.#moving = { id: thing.id, start: point, went: false }; this.app.refresh(); return true; }
     if (this.selected !== null) { this.selected = null; this.app.refresh(); } this.#pan = { point, camera: { ...this.view } }; return true;

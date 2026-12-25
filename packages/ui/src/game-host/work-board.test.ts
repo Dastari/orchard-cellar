@@ -37,7 +37,7 @@ it('stays inside every screen and cuts no button, on every page', () => {
 // The letters of a phone with three device pixels to a point are a third larger than those of one with two. The supper is
 // inside the inn and the cart outside, so the two never share the row of tabs.
 it('cuts no word of a button, a tab or a heading on a phone, whatever its letters', () => {
-  const places = [{ id: 'landing', name: 'The ferry landing', here: true, actions: [{ id: 'sell', label: 'Sell 1 apple for 1 bronze', short: 'Sell 1 apple' }, { id: 'back', label: 'Give the fish back' }] }, { id: 'no', name: 'Give up work', here: false, actions: [{ id: 'refuse', label: 'Give up the lunch job', short: 'No lunch job' }] }];
+  const places = [{ id: 'landing', name: 'The ferry landing', here: true, actions: [{ id: 'sell', label: 'Sell 1 apple', bronze: 1 }, { id: 'back', label: 'Give the fish back' }] }, { id: 'no', name: 'Give up work', here: false, actions: [{ id: 'refuse', label: 'Give up the lunch job', short: 'No lunch job' }] }];
   for (const [scale, dpr] of [[1, 2], [1, 3], [1, 2.625], [2, 1]] as const) for (const [width, height] of [[390, 797], [360, 740], [320, 640], [844, 390]] as const) for (const tab of ['jobs', 'supper', 'cart', 'places'] as const) {
     setPixelTextDensity(scale, dpr); const { window, node } = board(), base = model(), where = `${scale}x${dpr} ${width}x${height} ${tab}`;
     window.update(model({ places, said: { text: 'Finish your current order first', good: false }, ...(tab === 'supper' ? { supper: { ...base.supper!, mood: 'Willow Cook: in a hurry' }, cart: null } : { supper: null }) }), { width, height, touch: true }, tab); window.root.arrange();
@@ -51,6 +51,13 @@ it('cuts no word of a button, a tab or a heading on a phone, whatever its letter
       }
     }); window.dispose();
   }
+});
+
+it('shows what a sale brings beside its button, on every screen', () => {
+  const places = [{ id: 'landing', name: 'The ferry landing', here: true, actions: [{ id: 'sell', label: 'Sell 1 apple', bronze: 1 }] }];
+  for (const [width, height, touch] of SCREENS) { const { window, node } = board(); window.update(model({ places }), { width, height, touch }, 'places'); window.root.arrange();
+    const where = `${width}x${height}`, page = node('work.page')!.rect, button = node('work.place.landing.sell')!, coins = window.root.entries().map(({ element }) => element).filter(({ kind }) => kind === 'currency'); expect(coins, where).toHaveLength(1);
+    expect(button.label, where).toBe('Sell 1 apple for 1b'); expect(coins[0]!.rect.x, where).toBeGreaterThanOrEqual(button.rect.x + button.rect.width); expect(coins[0]!.rect.x + coins[0]!.rect.width, where).toBeLessThanOrEqual(page.x + page.width); window.dispose(); }
 });
 
 it('leaves the words of a job room on a phone', () => {

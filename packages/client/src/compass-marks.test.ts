@@ -31,6 +31,11 @@ describe('where a quest wants its player', () => {
     expect(questGoalPlace({ npcs: new Map() }, quest, false, index => index < 2, live)).toEqual(place(40, 50));
     expect(questGoalPlace({ npcs: new Map() }, quest, true, () => true, live)).toEqual(place(40, 50));
   });
+  it('leads to a thing to work on, and to a place to stay at', () => {
+    const work = { id: 'cart', kind: 'work', label: 'Mend it', npcId: 77n, steps: [{ does: 'Clear it' }] } as const, stay = { id: 'time', kind: 'stay', label: 'Hold it', place: 'place:field', seconds: 9, spaceId: 0, x: 30 * TILE_SIZE_FIXED, y: 31 * TILE_SIZE_FIXED, radiusFixed: 1 } as const;
+    const near = (id: bigint) => id === 77n ? { spaceId: 0, x: 20 * TILE_SIZE_FIXED, y: 21 * TILE_SIZE_FIXED } : undefined, both = { ...quest, objectives: [work, stay] };
+    expect(questGoalPlace({ npcs: new Map() }, both, false, () => false, near)).toEqual(place(20, 21)); expect(questGoalPlace({ npcs: new Map() }, both, false, index => index === 0, near)).toEqual(place(30, 31));
+  });
   it('has no place for work that can be done anywhere, or for a person nobody knows', () => {
     expect(questGoalPlace({ npcs: new Map() }, { ...quest, objectives: [quest.objectives[0]!] }, false, () => false, live)).toBeNull();
     expect(questGoalPlace({ npcs: new Map() }, quest, true, () => true, () => undefined)).toBeNull();

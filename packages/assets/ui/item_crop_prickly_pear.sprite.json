@@ -1,0 +1,60 @@
+{
+  "name": "item_crop_prickly_pear",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......660.......",
+        "......6333066...",
+        "......0333386...",
+        ".....04433336...",
+        "....047411110...",
+        "....444417120...",
+        "...0441111220...",
+        "...0411112270...",
+        "...0411122250...",
+        "...0111122250...",
+        "...0111223550...",
+        "...011222575....",
+        "....02225550....",
+        ".....025500.....",
+        "......000......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c0a28",
+    "1": "#dc5c74",
+    "2": "#b83464",
+    "3": "#4c0e38",
+    "4": "#ffd8d0",
+    "5": "#841c50",
+    "6": "#0c2426",
+    "7": "#fff9b4",
+    "8": "#d0e4b4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_crop_prickly_pear.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crop_prickly_pear.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

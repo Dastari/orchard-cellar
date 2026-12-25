@@ -1077,6 +1077,12 @@ it('a house painted tile by tile is drawn as one house, throws one shadow for ea
   expect(casters).toHaveLength(15 + mapObjectLightOccluders({ ...records, objects: records.objects.slice(-1) }, { version: 1 } as TerrainArray, directSampler, registry, 0).length);
 
   const light = (storey: number) => mapObjectPointLights({ ...map(storey), objects: map(storey).objects.slice(0, -1) }, registry, tick(22), false, undefined, tick(22));
-  expect(light(1)).toHaveLength(1);
+  expect(light(2)).toHaveLength(1);
   expect(light(2)[0]).toMatchObject({ worldX: light(1)[0]!.worldX, worldY: light(1)[0]!.worldY - HOUSE_STOREY });
+  // On the ground floor it also lights the ground before the wall, which stands in its own light otherwise.
+  const foot = 3 * 16, [onWall, onGround, ...more] = light(1);
+  expect(more).toEqual([]);
+  expect(onWall!.worldY).toBeLessThan(foot);
+  expect(onGround).toMatchObject({ worldX: onWall!.worldX, radiusTiles: onWall!.radiusTiles, receiverDirectionWorldY: foot });
+  expect(onGround!.worldY).toBeGreaterThan(foot);
 });

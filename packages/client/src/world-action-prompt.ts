@@ -4,6 +4,8 @@
 export function worldActionPrompt(nearby: string | null, contextual: string | null): string | null {
   if (nearby === null) return contextual;
   if (contextual === null || nearby === contextual) return nearby;
+  // Why the tool in hand can do nothing here matters only while nothing else can be done: "Milk the cow", not "Till soil before watering".
+  if (nearby.includes('[E]') && !/\[[A-Z]+\]/.test(contextual)) return nearby;
   const eAction = /\[E\][\s\S]*?(?=\s+\[[A-Z]+\]|$)/g;
   const primary = nearby.match(eAction)?.[0]?.trim() ?? nearby;
   const secondary = contextual.replace(eAction, '').trim();

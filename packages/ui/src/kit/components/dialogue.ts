@@ -5,7 +5,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { uiWindow } from './window.js';
-import { uiChoiceButton, uiPortraitWell } from './social.js';
+import { uiChoiceButton, uiChoiceFits, uiPortraitWell } from './social.js';
 import { uiFlex, uiStack } from './layout.js';
 import { uiRichText, uiText } from './text.js';
 import { uiSprite } from './media.js';
@@ -155,7 +155,9 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
                     choices.append(uiText(choice.tooltip, { wrap: true, layout: { width: 'grow', shrink: 0 } }));
                 continue;
             }
-            choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
+            // The hint lies over the next answer, so it only says what the row itself does not.
+            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker ? 24 : 8);
+            choices.append(uiTooltip(() => [said() ? null : choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
         }
     };
     const handleDialogueKey = (code: string) => {

@@ -8,6 +8,8 @@ import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { hayInRack, nestLook, rackLook } from './farm-animals.js';
+import { farmSignLook } from './farm-visits.js';
+import { hutLook, INSIDE_HUT } from './farmhands.js';
 import { treadingTubLook } from '@orchard/sim/vines';
 import { placedPosts } from '@orchard/sim/object-bounds';
 import { isClockLampAsset } from '@orchard/sim/streetlamp';
@@ -33,7 +35,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
   'visible' | 'enqueueWorldDepth' | 'drawSouthFacingReceiver' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'projectionAt' | 'targetableEntities' |
-  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests'
+  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests' | 'farmhands'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -47,7 +49,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
   const {
     snapshot, debugEntitiesHidden, visible, enqueueWorldDepth, drawSouthFacingReceiver,
     context, art, cameraX, cameraY, scale,
-    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel, eggsInNests,
+    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel, eggsInNests, farmhands,
   } = input;
   let {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
@@ -285,7 +287,10 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
       const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
       const feeder = authoredDefinition?.components.farming?.feeder;
-      const yardLook = feeder !== undefined ? rackLook(hayInRack(placeable.stateJson), feeder.capacity)
+      const hutHand = authoredDefinition?.components.farming?.hut === true ? farmhands.find(({ hutId }) => hutId === placeable.id) : undefined;
+      const yardLook = authoredDefinition?.components.farming?.hut === true
+        ? hutLook(hutHand, hutHand !== undefined && snapshot.npcs.get(hutHand.npcId)?.wanderDirection === INSIDE_HUT, hour) : feeder !== undefined ? rackLook(hayInRack(placeable.stateJson), feeder.capacity)
+        : authoredDefinition?.components.farming?.visitSign === true ? farmSignLook(snapshot.homesteads.get(placeable.spaceId))
         : authoredDefinition?.components.farming?.nest !== undefined ? nestLook(eggsInNests.get(placeable.id) ?? 0) : tubLook;
       enqueueWorldDepth(x, footY, {
         footY,

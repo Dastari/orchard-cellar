@@ -16,7 +16,7 @@ const read = (quest: QuestContentDefinition): QuestContentDefinition => { expect
 const CODE = /\b(?:item|npc|quest|recipe|spell|statistic|crop):|undefined|NaN|_/u;
 
 describe('every quest of the game on the board', () => {
-  it('there are twenty-four', () => { expect(ids).toHaveLength(24); });
+  it('all of the content are there, none twice', () => { expect(new Set(ids).size).toBe(ids.length); expect([...ids].sort()).toEqual([...content.values()].filter(({ kind }) => kind === 'quest').map(({ id }) => id).sort()); expect(ids.length).toBeGreaterThan(0); });
   it.each(ids)('%s is drawn whole, in words', id => {
     const quest = get(id), { cards, lines } = questBoard(quest, words); expect(cards.map(card => card.id)).toEqual([ASKED, ...quest.stages.map(stage => stage.id), ...quest.endings.map(ending => ending.id)]);
     expect(lines).toHaveLength(1 + quest.stages.reduce((sum, stage) => sum + stage.lines.length, 0)); for (const card of cards) for (const said of [card.title, ...card.rows.map(({ text }) => text)]) expect(said).not.toMatch(CODE);
@@ -30,8 +30,9 @@ describe('every quest of the game on the board', () => {
     expect(walk.over).toBe(true); expect(walk.told.at(-1)).toMatch(/^Ends: /u); expect(walk.player.paid.some(({ kind }) => kind === 'reward')).toBe(true);
   });
   const inPeople = ids.filter(id => get(id).offer === undefined);
+  it('no new quest leaves its talk with the people: only the ten old ones do', () => { expect(inPeople).toHaveLength(10); });
   it.each(inPeople)('%s has its letters: asked, accepted, reminded, thanked', id => { const letters = questLetters(live, id); expect(new Set(letters.map(({ moment }) => moment))).toEqual(new Set(['asks', 'accepted', 'reminds', 'thanks'])); expect(talkGaps(live, get(id))).toEqual([]); });
-  it('has the talk of the others in the quest itself, and nothing is missing there', () => { const own = ids.filter(id => !inPeople.includes(id)); expect(own).toHaveLength(14); for (const id of own) { expect(questLetters(live, id)).toEqual([]); expect(talkGaps(live, get(id))).toEqual([]); } });
+  it('has the talk of the others in the quest itself, and nothing is missing there', () => { const own = ids.filter(id => !inPeople.includes(id)); expect(own.length).toBeGreaterThan(0); for (const id of own) { expect(questLetters(live, id)).toEqual([]); expect(talkGaps(live, get(id))).toEqual([]); } });
   it('calls the people a quest brings along by their names, and says so when they are sealed', () => {
     const quest = get('quest:marlow_important_book'), [stage, ...rest] = quest.stages, shows = [{ kind: 'person', id: 'o1', name: 'A Stranger' }] as unknown as readonly QuestShown[];
     expect(words.of({ ...quest, stages: [{ ...stage!, shows }, ...rest] }).person('own:o1')).toBe('A Stranger'); expect(words.of({ ...quest, stages: [{ ...stage!, shows: 'sealed' }, ...rest] }).person('own:o1')).toBe('Somebody of this quest'); expect(words.of(quest).person('npc:marlow')).toBe('Marlow');

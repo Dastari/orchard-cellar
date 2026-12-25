@@ -1,7 +1,7 @@
 import { drawCart, drawCartBar, drawCartLantern, cartLantern, shaftPin, shownRing, type ShownCart } from '@orchard/engine/horse-cart-view';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { PointLight } from '@orchard/engine/lighting';
-import { FIXED_UNITS_PER_PIXEL as PX, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '@orchard/sim';
+import { cartHoldNumber, FIXED_UNITS_PER_PIXEL as PX, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '@orchard/sim';
 import {
   cartForItem, cartGivesWay, cartMayStand, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, COUPLE_REACH, directionStep, drive, horseGround, isCartRoad,
   type CartKind, type CartLink, type CartTeam,
@@ -14,9 +14,7 @@ import type { WorldInteraction } from './world-interactions.js';
 
 /** Horse carts on the screen: the team one drives, the carts of others, what they look like and what E does at them. What is true is said by the world. */
 
-/** Numbers of cart holds, as in the world's `horse-carts.ts`. */
-export const CART_HOLD_BASE = 1n << 48n;
-export const cartHoldNumber = (cartId: bigint): bigint => CART_HOLD_BASE + cartId;
+export { cartHoldNumber };
 const kindOf = (row: HorseCart): CartKind => cartSpec(row.kind)?.kind ?? 'farm';
 const built = (row: HorseCart): boolean => row.step >= (cartSpec(row.kind)?.steps.length ?? 0);
 const chainOf = (rows: readonly HorseCart[], lead: bigint): HorseCart[] => rows.filter(row => row.lead === lead).sort((a, b) => a.place - b.place);

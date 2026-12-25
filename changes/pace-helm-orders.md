@@ -1,1 +1,0 @@
-- Steering a ship no longer makes the world slow for everybody: each order at the helm used to look at the whole map.

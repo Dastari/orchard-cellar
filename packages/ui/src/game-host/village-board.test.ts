@@ -6,7 +6,6 @@ import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/a
 import type { UiKitArt } from '../kit/components/art.js';
 import { GameVillageBoard, type GameBoardModel, type GameBoardRow } from './village-board.js';
 import { giftButtonId, type GameBoardGifts } from './village-gifts.js';
-import type { GameBoardParcels, GameParcelStack } from './village-parcels.js';
 
 const registry = bootstrapContentRegistry();
 const row = (id: string, itemKind: string, quantity: number, carried: number, from: string, reason: string, totalBronze: number, done = false): GameBoardRow => ({
@@ -128,57 +127,6 @@ describe('the page with gifts to the village', () => {
       const { made, press } = page(undefined, {}, { width, height }); press('village-board:page:gifts');
       const canvas = createCanvas(width * 2, height * 2), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D; context.imageSmoothingEnabled = false; context.scale(2, 2); context.fillStyle = '#41754f'; context.fillRect(0, 0, width, height);
       made.draw(context); writeFileSync(`${folder}/${name}.png`, canvas.toBuffer('image/png'));
-    }
-  });
-});
-
-describe('the page with the post', () => {
-  const stack = (id: string, itemKind: string, quantity: number): GameParcelStack => ({ id, itemKind, itemName: registry.items.get(`item:${itemKind}`)!.displayName, quantity, durability: 0 });
-  const post: GameBoardParcels = { incoming: [{ ...stack('7', 'raw_fish', 6), caption: 'From Ada', ready: true }, { ...stack('8', 'rope', 4), caption: 'From Ben, 4 minutes left', ready: false }],
-    sent: [{ ...stack('5', 'pumpkin', 12), caption: 'To Ada, waits for them', ready: true }], friends: [{ id: 'aa', name: 'Ada' }, { id: 'bb', name: 'Ben' }],
-    bag: [stack('hotbar:0', 'beetroot', 24), stack('hotbar:4', 'corn', 9), stack('backpack:1', 'copper_bar', 3), stack('backpack:2', 'brick', 64)], postageBronze: 100n, purseBronze: 4_000n, travelMinutes: 10, full: false };
-  const page = (change: Partial<GameBoardParcels> = {}, screen = { width: 640, height: 360 }) => {
-    const kinds = [...post.incoming, ...post.sent, ...post.bag].map(({ itemKind }) => itemKind);
-    const artwork = Object.fromEntries(kinds.map((kind) => { const { asset } = registry.items.get(`item:${kind}`)!.icon; return [kind, uiTestAsset(asset, asset.startsWith('icon_') ? 'ui' : 'props')]; }));
-    const send = vi.fn<(friend: string, stack: GameParcelStack) => Promise<void>>(() => Promise.resolve()), take = vi.fn<(id: string) => Promise<void>>(() => Promise.resolve());
-    const made = new GameVillageBoard(art, { artwork, contentRegistry: () => registry, onBring: () => Promise.resolve(), onSend: send, onTake: take, onClose: vi.fn() }); open.push(made);
-    const show = (now: Partial<GameBoardParcels>) => made.update({ title: 'Notice board', groups: [], parcels: { ...post, ...now } }, screen); show(change);
-    const node = (id: string) => made.root.entries().find(({ element }) => element.id === `village-board:${id}`)?.element;
-    const press = (id: string) => { made.root.focus.set(node(id)!, 'keyboard'); made.root.key({ key: 'Enter' }); };
-    press('page:parcels'); return { made, send, take, node, press, show };
-  };
-  const answered = async () => { await Promise.resolve(); await Promise.resolve(); };
-
-  it('sends what was chosen to the friend that was chosen, and nothing before both are', async () => {
-    const { node, press, send, show } = page();
-    expect(node('page:parcels')!.props['label']).toBe('Parcels 1'); expect(node('send')!.disabled).toBe(true);
-    press('friend:bb'); expect(node('send')!.disabled).toBe(true);
-    press('stack:hotbar:4'); expect(node('send')!.disabled).toBe(false);
-    press('send'); expect(send).toHaveBeenCalledExactlyOnceWith('bb', post.bag[1]); expect(node('send')!.disabled).toBe(true);
-    await answered(); show({ bag: post.bag.slice(0, 1) }); expect(node('send')!.disabled).toBe(true);
-  });
-  it('gives out a parcel that is here, not one on its way, and gives back what somebody sent', async () => {
-    const { node, press, take } = page(); expect([node('take:7')!.disabled, node('take:8')!.disabled]).toEqual([false, true]);
-    press('take:7'); expect(take).toHaveBeenLastCalledWith('7'); await answered(); press('take:5'); expect(take).toHaveBeenLastCalledWith('5');
-  });
-  it('offers nothing to send without postage, a friend, room in the post or something to send', () => {
-    const poor = page({ purseBronze: 99n }); poor.press('friend:aa'); poor.press('stack:hotbar:0'); expect(poor.node('send')!.disabled).toBe(true);
-    for (const change of [{ friends: [] }, { full: true }, { bag: [] }]) expect(page(change).node('send')).toBeUndefined();
-  });
-  it('has buttons and slots people can press, on a phone too', () => {
-    const { node } = page({}, { width: 360, height: 420 });
-    for (const [id, least] of [['page:parcels', 48], ['friend:aa', 20], ['stack:hotbar:0', 16], ['send', 48], ['take:7', 48]] as const) { expect(node(id)!.rect.width).toBeGreaterThan(least); expect(node(id)!.rect.x + node(id)!.rect.width).toBeLessThanOrEqual(360); }
-  });
-  it.runIf(process.env['BOARD_PICTURE'])('draws a picture for people', async () => {
-    useUiTestDetailArt();
-    for (const [name, width, height] of [['parcels', 640, 400], ['parcels-phone', 360, 420]] as const) {
-      const { made, press } = page({}, { width, height }); press('friend:aa'); press('stack:hotbar:4');
-      const canvas = createCanvas(width * 2, height * 2), context = canvas.getContext('2d');
-      for (let turn = 0; turn < 3; turn += 1) {
-        context.setTransform(2, 0, 0, 2, 0, 0); context.imageSmoothingEnabled = false; context.fillStyle = '#3f7550'; context.fillRect(0, 0, width, height);
-        made.draw(context as unknown as CanvasRenderingContext2D); await new Promise((resolve) => setTimeout(resolve, 150));
-      }
-      writeFileSync(`${process.env['BOARD_PICTURE']!}/${name}.png`, canvas.toBuffer('image/png'));
     }
   });
 });

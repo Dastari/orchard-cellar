@@ -289,7 +289,9 @@ describe('world rejoin snapshot normalization', () => {
       'ownPartyInvites',
       'villageWork', 'villageThanks',
       'seaDrift', 'seaHunt', 'passageRider',
+      'ownFarmVisits',
       'fishBest',
+      'ownFarmhands',
       'ownRest',
     ]);
     const tables = rawTables();
@@ -431,6 +433,16 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(having([parcel]), having([parcel]))).toEqual([]);
     expect(compareWorldRejoinSnapshots(having([parcel]), having([{ ...parcel, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:ownParcels']);
     const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownParcels'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('keeps the goods and the rent of a market stall exact over an update, also from a world without a market', () => {
+    const before = snapshot(), good = { id: 1n, owner: 'identity-a', itemKind: 'wheat', quantity: 12, priceBronze: 5n };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), marketGood: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([good]), having([good]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([good]), having([{ ...good, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:marketGood']);
+    expect(() => having([{ ...good, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:marketGood');
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall' && name !== 'ownMarketTill'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 

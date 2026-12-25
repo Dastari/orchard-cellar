@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_bulwark_helm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "00.....012233210",
+        "40...55466633241",
+        "0405578498a66441",
+        "0b44c8c49cac4496",
+        "0bb44cc49cc44996",
+        ".0bbb44494499966",
+        ".5bbbbbdd9999962",
+        ".5cccbbdd99ccc62",
+        ".58cccccccccce62",
+        ".5888accccffee62",
+        ".588aaaccfffee11",
+        "..58ccaccfcce511",
+        "..5accaccfcce5..",
+        "..5accffffcce5..",
+        "...544fffe995...",
+        "....55549555...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#2c081c",
+    "2": "#b52a36",
+    "3": "#f56c55",
+    "4": "#fff0a0",
+    "5": "#0d0c1a",
+    "6": "#420c26",
+    "7": "#c2cfde",
+    "8": "#8493b0",
+    "9": "#f99c1c",
+    "a": "#5b6789",
+    "b": "#ffcb3a",
+    "c": "#15162b",
+    "d": "#5a1a1c",
+    "e": "#262a47",
+    "f": "#3c4366"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bulwark_helm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bulwark_helm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

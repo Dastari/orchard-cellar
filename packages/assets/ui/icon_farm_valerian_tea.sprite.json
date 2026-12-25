@@ -1,0 +1,63 @@
+{
+  "name": "icon_farm_valerian_tea",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00..0......",
+        ".....00.000.....",
+        "....060.02......",
+        "....06...20.....",
+        "....0200060.....",
+        "..00111111100...",
+        ".01188555551100.",
+        ".011555555511140",
+        ".061111111113040",
+        "..66219114430040",
+        "..061777144314a0",
+        "..0611b11443100.",
+        ".0612212444100..",
+        "022211221112220.",
+        ".03333313333300.",
+        "..00000000000..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1e2440",
+    "1": "#3c4664",
+    "2": "#f7f8f4",
+    "3": "#aebfd0",
+    "4": "#dfe7ea",
+    "5": "#e09c3c",
+    "6": "#ffffff",
+    "7": "#6a2c54",
+    "8": "#f4c868",
+    "9": "#fad8dc",
+    "a": "#7486a4",
+    "b": "#ecb4c4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_valerian_tea.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_valerian_tea.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

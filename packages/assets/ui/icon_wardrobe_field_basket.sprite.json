@@ -1,0 +1,74 @@
+{
+  "name": "icon_wardrobe_field_basket",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000..010...000.",
+        ".0210.0330.0210.",
+        ".02345546554310.",
+        "..044746687660..",
+        ".95777777777759.",
+        ".9aaaaaaaaaaaa9.",
+        "9aaabcddddebfff9",
+        ".9ggddggggcdgf9.",
+        "..hgdgijjigdgh..",
+        "..hgdgijklgdgh..",
+        "..hgdgijjigdgh..",
+        "..hgdgijklgdgh..",
+        "..hgdgijjigdgh..",
+        "...hggijklggh...",
+        "...hiiijjlllh...",
+        "...hhhhhhhhhh..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#3cb64a",
+    "2": "#cbf28e",
+    "3": "#0c3b40",
+    "4": "#ffa184",
+    "5": "#2c081c",
+    "6": "#f56c55",
+    "7": "#420c26",
+    "8": "#b52a36",
+    "9": "#1e0b16",
+    "a": "#e59f68",
+    "b": "#2a0f1a",
+    "c": "#c97345",
+    "d": "#a04c36",
+    "e": "#73302a",
+    "f": "#4c1d22",
+    "g": "#5a3012",
+    "h": "#3c1e14",
+    "i": "#f0c446",
+    "j": "#cc9428",
+    "k": "#ffe67e",
+    "l": "#96601c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_field_basket.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_field_basket.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,5 +1,0 @@
-- Woodwork has its own benches now: a Treadle Lathe, a Steam Box and a Joiner's Bench. Make handles, long shafts, bent wood, chests, barrels, a Turned Bowl, a Fine Casket and a Master's Cabinet.
-- Smiths have new goods to sell: a Coat Hook, a Fine Lantern Bracket and a Master's Iron Rose.
-- Fourteen new skills in the Journeyman tree: six for Woodwork and eight for Smithing. Skilled smiths need fewer blows, and their metal stays bright longer.
-- New buyers in Willowharbour: Tavi, Ada, Mara, Rowan and Bram each ask for goods of the trades and pay a bonus for a full order.
-- Finished goods belong in your home too. Hang the Banner, the Curtains, the Master's Tapestry, the Coat Hook and the Fine Lantern Bracket on a wall. Set out cushions, the Turned Bowl, the Jewelled Egg and the Iron Rose. The Fine Casket and the Master's Cabinet hold your things.

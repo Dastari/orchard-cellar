@@ -36,7 +36,9 @@ export type QuestConditionContent =
   | { readonly weather: string }
   | { readonly moon: string }
   | { readonly partySizeAtLeast: number }
-  | { readonly inPlace: string };
+  | { readonly inPlace: string }
+  /** How much lies in a store that all players fill together. */
+  | { readonly storeHolds: { readonly store: string; readonly item: `item:${string}`; readonly atLeast: number } };
 
 export interface QuestRewardContent {
   readonly bronze: number;
@@ -69,6 +71,14 @@ export interface QuestOwnResourceContent {
   readonly item: `item:${string}`;
 }
 
+export interface QuestWorkStepContent {
+  /** What the key does, such as "Fit a new wheel". */
+  readonly does: string;
+  readonly takes?: readonly QuestItemAmountContent[];
+  /** How the thing looks from then on. */
+  readonly look?: QuestShownLook;
+}
+
 interface QuestGoalBase {
   readonly id: string;
   readonly label: string;
@@ -83,7 +93,12 @@ export type QuestGoalContent = QuestGoalBase & (
   | { readonly kind: 'furnishing'; readonly category: HearthFurnishingCategory }
   | { readonly kind: 'collect'; readonly items: readonly QuestItemAmountContent[] }
   | { readonly kind: 'statistic'; readonly statisticKind: string; readonly subjectKind: string; readonly count: number; readonly ownResource?: QuestOwnResourceContent; readonly anySubject?: true; readonly place?: `place:${string}` }
-  | { readonly kind: 'give'; readonly npcs: readonly QuestPersonRef[]; readonly item: `item:${string}`; readonly count: number }
+  /** `store`: it goes into a store that all players fill together, and what anybody brings counts for everybody. */
+  | { readonly kind: 'give'; readonly npcs: readonly QuestPersonRef[]; readonly item: `item:${string}`; readonly count: number; readonly store?: string }
+  /** One press of the key after the other beside a thing of the quest's own: mend it, load it, open it, spoil it. */
+  | { readonly kind: 'work'; readonly thing: `own:${string}`; readonly steps: readonly QuestWorkStepContent[] }
+  /** Seconds spent at a named place. A line that asks for "not there" decides what leaving means. */
+  | { readonly kind: 'stay'; readonly place: `place:${string}`; readonly seconds: number }
   | { readonly kind: 'action'; readonly actionKind: string; readonly count: number }
   /** A named place, or a spot on the map for a goal that no named place fits. */
   | { readonly kind: 'location'; readonly place: `place:${string}` }
@@ -98,7 +113,8 @@ export type QuestLineTriggerContent =
   | { readonly kind: 'handIn' }
   | { readonly kind: 'choice'; readonly choice: string; readonly needsGoals?: boolean }
   | { readonly kind: 'timeout' }
-  | { readonly kind: 'event'; readonly counter: QuestCounterContent; readonly count: number }
+  /** `place`: only what happens there. */
+  | { readonly kind: 'event'; readonly counter: QuestCounterContent; readonly count: number; readonly place?: `place:${string}` }
   | { readonly kind: 'when' }
   /** The scene of the stage is over. `ends`: only when it ended in this way. */
   | { readonly kind: 'scene'; readonly ends?: string };
@@ -283,6 +299,7 @@ const CONDITIONS: Readonly<Record<string, (source: Reader) => QuestConditionCont
   moon: (source) => ({ moon: source.text('moon') }),
   partySizeAtLeast: (source) => ({ partySizeAtLeast: source.integer('partySizeAtLeast', 1) }),
   inPlace: (source) => ({ inPlace: source.text('inPlace') }),
+  storeHolds: (source) => { const part = source.object('storeHolds'); return { storeHolds: part.end({ store: part.slug('store'), item: part.id('item', 'item'), atLeast: part.integer('atLeast', 1) }) }; },
 };
 function parseCondition(value: unknown, path: string): QuestConditionContent {
   const source = new Reader(value, path), keys = Object.keys(value as object), read = CONDITIONS[keys[0] ?? ''];
@@ -324,6 +341,10 @@ function parseOwnResource(value: unknown, path: string): QuestOwnResourceContent
     tileX: source.integer('tileX', Number.MIN_SAFE_INTEGER), tileY: source.integer('tileY', Number.MIN_SAFE_INTEGER), item: source.id('item', 'item') });
 }
 
+function parseWorkStep(value: unknown, path: string): QuestWorkStepContent {
+  const source = new Reader(value, path);
+  return source.end({ does: source.text('does'), ...source.maybe('takes', (key) => source.list(key, itemAmount)), ...source.maybe('look', (key) => parseLook(source.raw(key), source.at(key))) });
+}
 function readGoal(source: Reader): QuestGoalContent {
   const kind = source.text('kind'), shared: QuestGoalBase = {
     id: source.text('id'), label: source.text('label'),
@@ -335,7 +356,9 @@ function readGoal(source: Reader): QuestGoalContent {
     case 'collect': return { ...shared, kind, items: source.list('items', itemAmount) };
     case 'statistic': return { ...shared, kind, statisticKind: source.text('statisticKind'), subjectKind: source.subject('subjectKind'), count: source.integer('count', 1), ...source.maybe('ownResource', (key) => parseOwnResource(source.raw(key), source.at(key))),
       ...(source.has('anySubject') ? { anySubject: source.flag('anySubject') || fail(source.at('anySubject'), 'is true or not there') } as { anySubject: true } : {}), ...source.maybe('place', (key) => source.id(key, 'place')) };
-    case 'give': return { ...shared, kind, npcs: source.list('npcs', person), item: source.id('item', 'item'), count: source.integer('count', 1) };
+    case 'give': return { ...shared, kind, npcs: source.list('npcs', person), item: source.id('item', 'item'), count: source.integer('count', 1), ...source.maybe('store', (key) => source.slug(key)) };
+    case 'work': return { ...shared, kind, thing: source.id('thing', 'own'), steps: source.list('steps', parseWorkStep) };
+    case 'stay': return { ...shared, kind, place: source.id('place', 'place'), seconds: source.integer('seconds', 1) };
     case 'action': return { ...shared, kind, actionKind: source.text('actionKind'), count: source.integer('count', 1) };
     case 'location': return source.has('place') ? { ...shared, kind, place: source.id('place', 'place') } : { ...shared, kind, spaceId: source.integer('spaceId'), x: source.integer('x', Number.MIN_SAFE_INTEGER), y: source.integer('y', Number.MIN_SAFE_INTEGER), radiusFixed: source.integer('radiusFixed', 1) };
     case 'talk': return { ...shared, kind, npcs: source.list('npcs', person), count: source.integer('count', 1) };
@@ -350,7 +373,7 @@ function readTrigger(source: Reader): QuestLineTriggerContent {
   const kind = source.one('kind', ['done', 'handIn', 'choice', 'timeout', 'event', 'when', 'scene']);
   if (kind === 'scene') return { kind, ...source.maybe('ends', (key) => source.slug(key)) };
   if (kind === 'choice') return { kind, choice: source.text('choice'), ...source.maybe('needsGoals', (key) => source.flag(key)) };
-  if (kind === 'event') return { kind, counter: counter(source.raw('counter'), source.at('counter')), count: source.integer('count', 1) };
+  if (kind === 'event') return { kind, counter: counter(source.raw('counter'), source.at('counter')), count: source.integer('count', 1), ...source.maybe('place', (key) => source.id(key, 'place')) };
   return { kind };
 }
 function parseLine(value: unknown, path: string): QuestLineContent {
@@ -402,7 +425,7 @@ function parseShown(value: unknown, path: string): QuestShown {
   }
   const name = source.text('name');
   return source.end(kind === 'person'
-    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')) }
+    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')), ...source.maybe('follows', only) }
     : { ...at, name, kind, look: parseLook(source.raw('look'), source.at('look')), ...source.maybe('line', (key) => source.text(key)), ...source.maybe('quiet', only) });
 }
 /** The list as it is written, or the mark that stands in its place. */
@@ -452,7 +475,7 @@ function parseSceneStep(value: unknown, path: string): QuestSceneStep {
 export function parseQuestScene(value: unknown, path = 'scene'): QuestSceneWritten {
   if (typeof value === 'string') return readQuestMark(value) === null ? fail(path, 'expected object') : value;
   const source = new Reader(value, path);
-  const figure = (entry: unknown, at: string): QuestShownFigure => { const made = parseShown(entry, at); return isQuestFigure(made) ? made : fail(`${at}.kind`, 'is somebody or something of the scene'); };
+  const figure = (entry: unknown, at: string): QuestShownFigure => { const made = parseShown(entry, at); if ('follows' in made) fail(`${at}.follows`, 'is not for a scene'); return isQuestFigure(made) ? made : fail(`${at}.kind`, 'is somebody or something of the scene'); };
   const scene = source.end({ spaceId: source.integer('spaceId'), tileX: source.integer('tileX'), tileY: source.integer('tileY'), withinTiles: source.integer('withinTiles', 1), ...source.maybe('when', (key) => source.list(key, parseCondition)),
     cast: source.list('cast', figure), steps: source.list('steps', parseSceneStep) });
   if (scene.cast.length > QUEST_SCENE_LIMITS.cast) fail(`${path}.cast`, `expected ${QUEST_SCENE_LIMITS.cast} at most`);

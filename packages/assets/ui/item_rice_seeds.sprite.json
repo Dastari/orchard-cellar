@@ -1,0 +1,66 @@
+{
+  "name": "item_rice_seeds",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..355555555553..",
+        "..367767676763..",
+        "..367767676763..",
+        "..388888888883..",
+        "..09aabccbaa20..",
+        "..09abcc11ba20..",
+        "..09bc14441b20..",
+        "..091114444120..",
+        "..0b1e1d444420..",
+        "..09c1ed414120..",
+        "..09b1d1114120..",
+        "..09acdde11a20..",
+        "..092211112220..",
+        "..092222222220..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#5a4550",
+    "2": "#d2a26c",
+    "3": "#16304c",
+    "4": "#5a3012",
+    "5": "#e0f4f0",
+    "6": "#6cacc4",
+    "7": "#4484a8",
+    "8": "#6a3a2c",
+    "9": "#fff4da",
+    "a": "#f8e2b8",
+    "b": "#bfa28e",
+    "c": "#fffaee",
+    "d": "#0d3340",
+    "e": "#1f8449"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_rice_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_rice_seeds.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

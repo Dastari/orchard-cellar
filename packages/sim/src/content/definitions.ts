@@ -1,5 +1,7 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
+import { parseDyeFields, type DyeContentDefinition, type DyeDefinitionId } from './dye-definition.js';
+import { parseGearSetFields, type GearSetContentDefinition, type GearSetDefinitionId } from './gear-set-definition.js';
 import { parseZoneFields, type ZoneContentDefinition, type ZoneDefinitionId } from './zone-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
 import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type CombatAbilityDefinitionId } from './combat-ability-definition.js';
@@ -51,11 +53,12 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields, FarmLivestockFields,
+  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields, FarmersUnionFields, MarketStallsFields,
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
   BoardPostFields,
+  MailFields,
   BoardListFields,
   BoardThanksFields,
   VillageBoardFields,
@@ -120,7 +123,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'combat_ability', 'zone', 'sea',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -164,6 +167,8 @@ export type ContentDefinitionId =
   | PlaceDefinitionId
   | LandRulesDefinitionId
   | GuildDefinitionId
+  | GearSetDefinitionId
+  | DyeDefinitionId
   | CombatAbilityDefinitionId
   | ZoneDefinitionId;
 
@@ -383,6 +388,8 @@ export interface ShopOfferDefinition {
   readonly item: ItemDefinitionId;
   readonly stock?: number;
   readonly markupBasisPoints?: number;
+  /** Only somebody who belongs to this guild, and has paid its dues, sees it and may buy it. */
+  readonly membersOf?: `guild:${string}`;
 }
 
 export interface ShopContentDefinition extends DefinitionBase<'shop', ShopDefinitionId> {
@@ -499,6 +506,8 @@ export type SupportedContentDefinition =
   | PlaceContentDefinition
   | LandRulesContentDefinition
   | GuildContentDefinition
+  | GearSetContentDefinition
+  | DyeContentDefinition
   | CombatAbilityContentDefinition
   | ZoneContentDefinition
   | SeaContentDefinition;
@@ -1009,6 +1018,16 @@ export function parsePlaceDefinition(json: string | unknown): PlaceContentDefini
   return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
 }
 
+export function parseDyeDefinition(json: string | unknown): DyeContentDefinition {
+  const source = definitionRecord(json, 'dye');
+  return Object.freeze({ ...base(source, 'dye'), ...parseDyeFields(source) }) as DyeContentDefinition;
+}
+
+export function parseGearSetDefinition(json: string | unknown): GearSetContentDefinition {
+  const source = definitionRecord(json, 'gear_set');
+  return Object.freeze({ ...base(source, 'gear_set'), ...parseGearSetFields(source) }) as GearSetContentDefinition;
+}
+
 export function parseCombatAbilityDefinition(json: string | unknown): CombatAbilityContentDefinition {
   const source = definitionRecord(json, 'combat_ability');
   return Object.freeze({ ...base(source, 'combat_ability'), ...parseCombatAbilityFields(source) }) as CombatAbilityContentDefinition;
@@ -1029,6 +1048,11 @@ export function parseSeaDefinition(json: string | unknown): SeaContentDefinition
   return Object.freeze({ ...base(source, 'sea'), ...parseSeaFields(source) }) as SeaContentDefinition;
 }
 
+const guildId = (value: unknown, path: string): `guild:${string}` => {
+  const id = stringValue(value, path);
+  return id.startsWith('guild:') ? id as `guild:${string}` : fail('invalid_type', path, 'expected a guild');
+};
+
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
   const source = definitionRecord(json, 'shop');
   const currency = record(source.currency, '$.currency');
@@ -1043,6 +1067,7 @@ export function parseShopDefinition(json: string | unknown): ShopContentDefiniti
         ...(entry.markupBasisPoints === undefined ? {} : {
           markupBasisPoints: integer(entry.markupBasisPoints, `$.offers[${index}].markupBasisPoints`),
         }),
+        ...(entry.membersOf === undefined ? {} : { membersOf: guildId(entry.membersOf, `$.offers[${index}].membersOf`) }),
       };
     }),
     currency: { kind: 'bronze' as const },
@@ -1116,6 +1141,66 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
       return Object.freeze({ item: itemId(row.item, `${path}.item`), stars: stars as readonly `effect:${string}`[] });
     })),
   });
+}
+
+function parseFarmersUnionFields(value: unknown): FarmersUnionFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const words = (key: string) => Object.freeze(array(source[key], `${at}.${key}`).map((entry, index) => stringValue(entry, `${at}.${key}[${index}]`)));
+  const guild = stringValue(source.guild, `${at}.guild`), vendors = words('vendors');
+  if (!guild.startsWith('guild:')) fail('invalid_type', `${at}.guild`, 'expected a guild');
+  if (vendors.length === 0 || vendors.some((id) => !id.startsWith('npc:'))) fail('invalid_type', `${at}.vendors`, 'expected people');
+  const ranks = (key: string, least: number, most: number) => {
+    const five = Object.freeze(array(source[key], `${at}.${key}`).map((entry, index) => integer(entry, `${at}.${key}[${index}]`, least, most)));
+    return five.length === 5 && five.every((value, index) => value >= (five[index - 1] ?? 0)) ? five : fail('invalid_type', `${at}.${key}`, 'expected five numbers that never fall');
+  };
+  const fields: FarmersUnionFields = { guild: guild as `guild:${string}`, duesDays: whole('duesDays', 1, 60), mostPeriods: whole('mostPeriods', 1, 26), duesByRank: ranks('duesByRank', 1, 1_000_000),
+    remindDays: whole('remindDays', 0, 30), graceDays: whole('graceDays', 0, 60), discountPercent: whole('discountPercent', 0, 50), discountTags: words('discountTags'),
+    bonusByRank: ranks('bonusByRank', 0, 50), bonusTags: words('bonusTags'), vendors: vendors as readonly `npc:${string}`[], dutyGoods: whole('dutyGoods', 1, 10_000), dutyStanding: whole('dutyStanding', 0, 100) };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
+function parseMarketStallsFields(value: unknown): MarketStallsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const guild = stringValue(source.guild, `${at}.guild`), space = stringValue(source.space, `${at}.space`);
+  if (!guild.startsWith('guild:')) fail('invalid_type', `${at}.guild`, 'expected a guild');
+  if (!space.startsWith('space:')) fail('invalid_type', `${at}.space`, 'expected a space');
+  const stalls = Object.freeze(array(source.stalls, `${at}.stalls`).map((entry, index) => {
+    const here = `${at}.stalls[${index}]`, row = record(entry, here);
+    if (Object.keys(row).some((key) => !['id', 'name', 'tileX', 'tileY'].includes(key))) fail('invalid_type', here, 'unknown field of a stall');
+    return Object.freeze({ id: stringValue(row.id, `${here}.id`), name: stringValue(row.name, `${here}.name`), tileX: integer(row.tileX, `${here}.tileX`, 0, 65_535), tileY: integer(row.tileY, `${here}.tileY`, 0, 65_535) });
+  }));
+  const fields: MarketStallsFields = { guild: guild as `guild:${string}`, space: space as `space:${string}`, reachTiles: whole('reachTiles', 1, 4), rentBronze: whole('rentBronze', 0, 1_000_000),
+    mostDays: whole('mostDays', 1, 60), mostGoods: whole('mostGoods', 1, 24), mostPriceBronze: whole('mostPriceBronze', 1, 100_000_000), stalls };
+  if (stalls.length === 0 || new Set(stalls.map(({ id }) => id)).size !== stalls.length) fail('invalid_type', `${at}.stalls`, 'expected stalls with an id of their own');
+  // Somebody who stands between two stalls must know which one they are served at.
+  if (stalls.some((one, index) => stalls.slice(index + 1).some((other) => Math.max(Math.abs(one.tileX - other.tileX), Math.abs(one.tileY - other.tileY)) <= fields.reachTiles))) fail('invalid_type', `${at}.stalls`, 'expected stalls out of reach of each other');
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
+function parseFarmVisitsFields(value: unknown): FarmVisitsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string) => integer(source[key], `${at}.${key}`, 20, 1_000_000);
+  const { firstWay, knocking, heardEverywhere } = source;
+  if (firstWay !== 'mine' && firstWay !== 'friends' && firstWay !== 'everybody') return fail('invalid_type', `${at}.firstWay`, 'expected mine, friends or everybody');
+  if (typeof knocking !== 'boolean') return fail('invalid_type', `${at}.knocking`, 'expected true or false');
+  if (typeof heardEverywhere !== 'boolean') return fail('invalid_type', `${at}.heardEverywhere`, 'expected true or false');
+  const fields: FarmVisitsFields = { firstWay, knocking, heardEverywhere, heardTicks: whole('heardTicks'), visitTicks: whole('visitTicks'), refusedTicks: whole('refusedTicks') };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
+function parseFarmhandsFields(value: unknown): FarmhandsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const fields = {
+    wagePerHour: whole('wagePerHour', 1, 10_000), mostDays: whole('mostDays', 1, 62), fromHour: whole('fromHour', 0, 22), untilHour: whole('untilHour', 1, 24),
+    mostHands: whole('mostHands', 1, 16), workTiles: whole('workTiles', 1, 64), chestTiles: whole('chestTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
+    workTicks: whole('workTicks', 1, 1_200), lookTicks: whole('lookTicks', 1, 1_200), lostTicks: whole('lostTicks', 20, 12_000),
+    basket: whole('basket', 1, 99), mostStars: whole('mostStars', 0, 4),
+  };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  if (fields.untilHour <= fields.fromHour) fail('invalid_type', `${at}.untilHour`, 'the day ends after it begins');
+  return Object.freeze(fields);
 }
 
 function parseFarmLivestockFields(value: unknown): FarmLivestockFields {
@@ -1202,6 +1287,36 @@ function parseVillageBoardFields(value: unknown): VillageBoardFields {
     tileY: integer(source.tileY, `${at}.tileY`, 0, 1_000_000), reachTiles: integer(source.reachTiles, `${at}.reachTiles`, 1, 16), lists: Object.freeze(lists) });
 }
 
+function parseMailFields(value: unknown): MailFields {
+  const at = '$.fields', source = record(value, at);
+  onlyKeys(source, at, ['stampBronze', 'minutes', 'expressBronze', 'expressMinutes', 'mostPerDay', 'mostUnread', 'mostKept', 'mostCharacters', 'reachTiles', 'boxes', 'letters']);
+  const number = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const named = <Id extends string>(entry: unknown, path: string, ...kinds: readonly string[]) => {
+    const id = stringValue(entry, path);
+    if (!kinds.some((kind) => id.startsWith(`${kind}:`))) fail('invalid_type', path, `expected the id of ${kinds.join(' or ')}`);
+    return id as Id;
+  };
+  const boxes = array(source.boxes, `${at}.boxes`).map((entry, index): MailFields['boxes'][number] => {
+    const path = `${at}.boxes[${index}]`, box = record(entry, path);
+    onlyKeys(box, path, ['object', 'space', 'tileX', 'tileY']);
+    return Object.freeze({ object: named<`object:${string}`>(box.object, `${path}.object`, 'object'), space: named<`space:${string}`>(box.space, `${path}.space`, 'space'),
+      tileX: integer(box.tileX, `${path}.tileX`, 0, 1_000_000), tileY: integer(box.tileY, `${path}.tileY`, 0, 1_000_000) });
+  });
+  const letters = array(source.letters, `${at}.letters`).map((entry, index): MailFields['letters'][number] => {
+    const path = `${at}.letters[${index}]`, letter = record(entry, path);
+    onlyKeys(letter, path, ['id', 'from', 'title', 'text']);
+    const id = stringValue(letter.id, `${path}.id`);
+    if (!/^[a-z][a-z0-9_]*$/u.test(id)) fail('invalid_type', `${path}.id`, 'expected a plain id');
+    return Object.freeze({ id, from: named<`npc:${string}`>(letter.from, `${path}.from`, 'npc', 'guild'), title: stringValue(letter.title, `${path}.title`), text: stringValue(letter.text, `${path}.text`) });
+  });
+  if (new Set(letters.map(({ id }) => id)).size !== letters.length) fail('invalid_type', `${at}.letters`, 'expected letters with ids of their own');
+  const fields = { stampBronze: number('stampBronze', 0, 1_000_000), minutes: number('minutes', 0, 1_440), expressBronze: number('expressBronze', 1, 1_000_000), expressMinutes: number('expressMinutes', 0, 1_440),
+    mostPerDay: number('mostPerDay', 1, 1_000), mostUnread: number('mostUnread', 1, 100), mostKept: number('mostKept', 1, 500), mostCharacters: number('mostCharacters', 1, 2_000), reachTiles: number('reachTiles', 1, 16),
+    boxes: Object.freeze(boxes), letters: Object.freeze(letters) };
+  if (fields.expressMinutes >= fields.minutes) fail('invalid_type', `${at}.expressMinutes`, 'express has to be sooner');
+  return Object.freeze(fields);
+}
+
 function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
   const at = '$.fields', source = record(value, at);
   const known = ['tags', 'together', 'countBy', 'step', 'percents', 'restPercent', 'hours', 'sparedItem'];
@@ -1251,9 +1366,34 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
         ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
       });
     }
+    if (profile === 'farmers_union') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmersUnionFields(source.fields),
+      });
+    }
+    if (profile === 'market_stalls') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseMarketStallsFields(source.fields),
+      });
+    }
+    if (profile === 'farm_visits') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmVisitsFields(source.fields),
+      });
+    }
+    if (profile === 'farmhands') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmhandsFields(source.fields),
+      });
+    }
     if (profile === 'village_board') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseVillageBoardFields(source.fields),
+      });
+    }
+    if (profile === 'mail') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseMailFields(source.fields),
       });
     }
     if (profile === 'shop_appetite') {
@@ -1616,6 +1756,8 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'place': return parsePlaceDefinition(json);
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
+    case 'gear_set': return parseGearSetDefinition(json);
+    case 'dye': return parseDyeDefinition(json);
     case 'combat_ability': return parseCombatAbilityDefinition(json);
     case 'zone': return parseZoneDefinition(json);
     case 'sea': return parseSeaDefinition(json);

@@ -258,6 +258,21 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.view().shipHolds?.size).toBe(0);
   });
 
+  it('keeps the orders of a merchant after a delivery, when the old rows go after the new ones have come', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); applyTopsideCore(first); await flush();
+    const table = first.table('ownVillageOrders');
+    const order = { id: 'store_saddle', npcId: 8n, itemKind: 'saddle', quantity: 1, totalBronze: 190n, revision: 0n, learnedMeals: [] };
+    const next = { ...order, revision: 1n };
+    table.inserted[0]!({ event: { id: 'first' } }, order); await flush();
+    table.inserted[0]!({ event: { id: 'sold' } }, next);
+    table.deleted[0]!({ event: { id: 'sold' } }, { ...order }); await flush();
+    expect(network.view().villageOrders?.get('store_saddle')).toEqual(next);
+    table.deleted[0]!({ event: { id: 'gone' } }, { ...next }); await flush();
+    expect(network.view().villageOrders?.size).toBe(0);
+  });
+
   it('rehydrates the owner sloop hold on a fresh connection, including slot sixteen', async () => {
     const network = create(); await flush();
     const hold = { boatId: 100n, id: 9n, owner: identity, capacity: 16, cells: [

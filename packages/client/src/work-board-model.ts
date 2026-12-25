@@ -42,7 +42,7 @@ export function workPlaces(registry: WorkRegistry, here: (site: 'kitchen' | 'lan
   const place = (id: 'kitchen' | 'landing' | 'farm', actions: readonly UiWorkAction[]): UiWorkPlace => ({ id, name: sentence(placeName(registry, id)!), here: here(id), actions });
   return [
     place('kitchen', [town('Take the fish job', 'accept'), town('Hand over 3 fish', 'receipt'), town('Serve supper', 'serve'), town('Give 1 orchard tea', 'stock/tea'), town('Take the lunch job', 'lunch/accept'), town('Hand over lunch', 'lunch/receipt'), town('Serve lunch', 'lunch/serve')]),
-    place('landing', [town('Collect 3 fish', 'dispatch'), town('Give the fish back', 'return'), town('Give 3 raw fish', 'stock'), town('Sell 1 apple for 1 bronze', 'sell/apple', undefined, 'Sell 1 apple'), town('Sell 1 pear for 1 bronze', 'sell/pear', undefined, 'Sell 1 pear')]),
+    place('landing', [town('Collect 3 fish', 'dispatch'), town('Give the fish back', 'return'), town('Give 3 raw fish', 'stock'), { ...town('Sell 1 apple', 'sell/apple'), bronze: 1 }, { ...town('Sell 1 pear', 'sell/pear'), bronze: 1 }]),
     place('farm', [town('Plant 2 carrot and 1 potato seed', 'plant', undefined, 'Plant 3 seeds'), town('Harvest and seal', 'harvest'), town('Open the barrel', 'open'), town('Make lunch', 'cook'), town('Fill up the inn', 'restock'), town('Collect lunch', 'lunch/dispatch'), town('Give the lunch back', 'lunch/return')]),
     { id: 'anywhere', name: 'Give up work', here: true, actions: [town('Give up the fish job', 'refuse', 'danger', 'No fish job'), town('Give up the lunch job', 'lunch/refuse', 'danger', 'No lunch job')] },
   ];
@@ -53,7 +53,7 @@ export function workCart(shipment: WorkShipment | null, stable: boolean): UiWork
   const under = shipment !== null && !['collected', 'recovered'].includes(shipment.status);
   if (!stable && !under) return null;
   const step = (label: string, action: string, tone?: UiWorkAction['tone']): UiWorkAction => ({ id: JSON.stringify({ kind: 'cart', action }), label, ...(tone ? { tone } : {}) });
-  if (!under) return { text: 'Send two apples by cart and boat. Which harbour shall have them?', actions: [step('Bell Lake', 'orchard'), step('Cinderwake', 'cinderwake')] };
+  if (!under) return { text: 'Send two apples by cart and boat. Stand close to Bramble and choose the harbour.', actions: [step('Bell Lake', 'orchard'), step('Cinderwake', 'cinderwake')] };
   const port = shipment.destination === 'orchard' ? 'the north coast of Bell Lake' : 'Cinderwake';
   switch (shipment.status) {
     case 'cart_in_transit': return { text: 'Bramble is pulling your apples to the pier.', actions: [step('Back to the stable', 'cancel', 'danger')] };
@@ -73,7 +73,7 @@ export function workSupper(now: InnServiceProjection, speaker?: string): UiWorkS
     good: now.delivery.status === 'missed' || now.delivery.status === 'late' ? 'needs' : 'working', served: `${now.counts.mealsServed} of ${now.targetBookings} served`, mood: `${cook}: ${MOODS[now.nellMood]}`,
     dishes: now.menu.dishes.map(dish => ({ name: dish.label, note: dishNote(dish.dish, dish.available, now), bronze: dish.priceBronze, sprite: dish.sprite, out: dish.status === 'sold_out' })),
     seats: now.seats.map(seat => { const [, table, place] = /^table-(\w+)-seat-(\w+)$/u.exec(seat.seatId) ?? [], action = seatActionForViewer(seat, now);
-      return { id: seat.seatId, name: table && place ? `Table ${table}, seat ${place}` : sentence(seat.seatId.replaceAll('-', ' ')), state: PHASES[seat.phase],
+      return { id: seat.seatId, name: table && place ? `Table ${table}, seat ${place}` : sentence(seat.seatId.replaceAll('-', ' ')), state: seat.phase === 'booked' && !seat.guestLabel ? PHASES.cleared : PHASES[seat.phase],
         guest: seat.guestLabel ? `${seat.guestLabel}${seat.dish ? `, ${dishLabel(seat.dish as InnDish)}` : ''}` : seat.turnedAwayReason ? 'A guest' : 'Nobody yet',
         ...(seat.phase === 'eating' ? { eaten: seat.eatProgress } : {}), ...(seat.provenanceSummary ? { note: mealNote(seat.provenanceSummary) } : {}), ...(action ? { action: town(action.label, action.action, 'success') } : {}) }; }),
     voices: supperVoices(now, speaker) };

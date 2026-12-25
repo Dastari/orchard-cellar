@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_oilskin_coat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "....12233441....",
+        "..115623346711..",
+        ".15858666677991.",
+        ".15588aa9a77991.",
+        "155588aa9a779991",
+        ".17788aa9a77771.",
+        ".16667777776661.",
+        ".186886666696a1.",
+        ".15588666679981.",
+        "13b5588889799b41",
+        "11b5886666799b11",
+        "..158866667791..",
+        "..158888897791..",
+        ".1c222233344dd1.",
+        "..111111111111.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#3e200f",
+    "2": "#7b8094",
+    "3": "#50536c",
+    "4": "#33344e",
+    "5": "#fffbd2",
+    "6": "#5e3412",
+    "7": "#d6962a",
+    "8": "#fff08c",
+    "9": "#9c6216",
+    "a": "#f8c84a",
+    "b": "#0f0e1e",
+    "c": "#b3b8c4",
+    "d": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_oilskin_coat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_oilskin_coat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
