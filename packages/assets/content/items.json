@@ -22636,6 +22636,26 @@
     }
   },
   {
+    "id": "item:long_shaft",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Shaft",
+    "icon": {
+      "asset": "item_pole_shaft"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:long_skirt",
     "kind": "item",
     "schemaVersion": 1,
@@ -24870,26 +24890,6 @@
     "economy": {
       "buy": null,
       "sell": 78
-    }
-  },
-  {
-    "id": "item:pole_shaft",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Long Shaft",
-    "icon": {
-      "asset": "item_pole_shaft"
-    },
-    "maxStack": 99,
-    "tags": [
-      "item.resource",
-      "item.crafted",
-      "material.wood",
-      "wood.turned"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 3
     }
   },
   {
