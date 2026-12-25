@@ -22,7 +22,7 @@ async function order(what: string, run: (common: { reason: string; clientMutatio
     turn += 1; const clientMutationId = `weapons-${Date.now()}-${turn}`, common = { reason: 'weapon film', clientMutationId }; await run({ ...common, dryRun: true, expectedBaseVersion: await base(), previewFingerprint: undefined });
     let preview; for (let wait = 0; wait < 50 && !preview; wait += 1) { preview = [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId); if (!preview) await sleep(100); }
     if (!preview) throw new Error('no preview'); await run({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint }); return;
-  } catch (error) { if (attempt >= 6) throw new Error(`${what}: ${String(error)}`); await sleep(300); }
+  } catch (error) { if (attempt >= 6) throw new Error(`${what}: ${String(error)}`, { cause: error }); await sleep(300); }
 }
 /* eslint-disable @typescript-eslint/no-explicit-any -- playwright-core comes from outside the workspace */
 const { chromium } = await import(join(globSync(join(homedir(), '.npm/_npx/*/node_modules/playwright-core'))[0]!, 'index.mjs')) as any;

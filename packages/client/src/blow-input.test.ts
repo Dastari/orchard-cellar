@@ -31,7 +31,7 @@ describe('the hand at a weapon', () => {
   });
   it('keeps a press that comes shortly before the arm is free, and drops one that comes long before', () => {
     const { told, book, input, run } = hand(); input.press('light', book, 0); input.release(10); run(0, 160); // free at 150 + 100 + 200
-    input.press('light', book, 165); input.release(170); run(170, 700); expect(told).toHaveLength(2 * 1 + 0 + (450 - 165 <= 280 ? 2 : 0));
+    input.press('light', book, 165); input.release(170); run(170, 700); expect(told).toHaveLength(2); // 285 ms too early; a press is kept for 280
     input.press('light', book, 800); input.release(810); run(810, 960); const before = told.length; input.press('light', book, 1_100); input.release(1_110); run(1_110, 1_500); expect(told.length).toBe(before + 2);
   });
   it('tells the world when a wind-up comes to nothing, and begins nothing that is refused', () => {

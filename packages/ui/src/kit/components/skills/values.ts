@@ -51,7 +51,7 @@ function bladeRhythm(): number {
 /** The skills whose effect is a rule and not a stat. Every number comes from the rule itself; a skill that only switches something on
  * says in a word what is there before and after. */
 const RULES: Readonly<Record<string, SkillValue>> = {
-  weapon_arts: opens('the special blow of a weapon', 'not yours', 'on R'),
+  weapon_arts: opens('the special blow of a weapon', 'not yours', 'on Y'),
   power_swing: { what: 'damage after a rest', at: rank => percent(rank > 0 ? POWER_SWING_DAMAGE_PERCENT : 100) },
   shield_discipline: { what: 'Vigour to guard', at: rank => percent(rank > 0 ? SHIELD_DISCIPLINE_DRAIN_PERCENT : 100) },
   piercing_shot: { what: 'the arrow flies on', at: rank => some(rank, () => tiles(Math.round(PIERCING_FLIGHT_TICKS * PIERCING_SPEED_PIXELS_PER_TICK / 16))) },

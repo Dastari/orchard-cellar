@@ -1210,7 +1210,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 79,
+    "experience": 85,
     "output": {
       "item": "item:braided_whip",
       "count": 1
@@ -1520,7 +1520,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 20,
+    "experience": 28,
     "blows": {
       "draw": 4,
       "flatten": 3,
@@ -1561,7 +1561,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 28,
+    "experience": 37,
     "blows": {
       "draw": 3,
       "flatten": 6,
@@ -1602,7 +1602,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 25,
+    "experience": 29,
     "blows": {
       "draw": 6,
       "flatten": 5,
@@ -2044,7 +2044,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 57,
+    "experience": 64,
     "blows": {
       "draw": 3,
       "flatten": 1,
@@ -2208,7 +2208,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 121,
+    "experience": 119,
     "blows": {
       "draw": 4,
       "flatten": 4,
@@ -2249,7 +2249,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 123,
+    "experience": 121,
     "blows": {
       "draw": 6,
       "flatten": 8,
@@ -2290,7 +2290,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 123,
+    "experience": 121,
     "blows": {
       "draw": 2,
       "flatten": 10,
@@ -2354,7 +2354,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 121,
+    "experience": 119,
     "blows": {
       "draw": 2,
       "flatten": 5,
@@ -2395,7 +2395,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 123,
+    "experience": 121,
     "blows": {
       "draw": 2,
       "flatten": 12,
@@ -3826,7 +3826,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 89,
+    "experience": 93,
     "blows": {
       "draw": 2,
       "flatten": 3,
@@ -3929,7 +3929,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 84,
+    "experience": 86,
     "blows": {
       "draw": 6,
       "flatten": 4,
@@ -18405,7 +18405,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 42,
+    "experience": 49,
     "output": {
       "item": "item:iron_shod_staff",
       "count": 1
@@ -18475,7 +18475,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 40,
+    "experience": 50,
     "blows": {
       "draw": 2,
       "flatten": 9,
@@ -18714,7 +18714,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 25,
+    "experience": 35,
     "blows": {
       "draw": 3,
       "flatten": 4,
@@ -19181,7 +19181,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 23,
+    "experience": 30,
     "output": {
       "item": "item:leather_whip",
       "count": 1
@@ -19293,7 +19293,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 62,
+    "experience": 71,
     "output": {
       "item": "item:long_ash_bow",
       "count": 1
@@ -19424,7 +19424,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 94,
+    "experience": 97,
     "output": {
       "item": "item:long_yew_bow",
       "count": 1
@@ -20119,7 +20119,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 123,
+    "experience": 121,
     "output": {
       "item": "item:moon_silver_bow",
       "count": 1
@@ -20154,7 +20154,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 118,
+    "experience": 111,
     "blows": {
       "draw": 4,
       "flatten": 5,
@@ -20195,7 +20195,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 121,
+    "experience": 119,
     "output": {
       "item": "item:moon_silver_staff",
       "count": 1
@@ -20294,7 +20294,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 18,
+    "experience": 35,
     "output": {
       "item": "item:oak_buckler",
       "count": 1
@@ -20329,7 +20329,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 18,
+    "experience": 32,
     "output": {
       "item": "item:oak_maul",
       "count": 1
@@ -20578,7 +20578,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 96,
+    "experience": 99,
     "output": {
       "item": "item:painted_shield",
       "count": 1
@@ -21244,7 +21244,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 86,
+    "experience": 91,
     "blows": {
       "draw": 3,
       "flatten": 9,
@@ -21422,7 +21422,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 82,
+    "experience": 87,
     "output": {
       "item": "item:rider_bow",
       "count": 1
@@ -22095,7 +22095,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 116,
+    "experience": 115,
     "blows": {
       "draw": 2,
       "flatten": 8,
@@ -22177,7 +22177,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 116,
+    "experience": 115,
     "blows": {
       "draw": 5,
       "flatten": 7,
@@ -22317,7 +22317,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 82,
+    "experience": 87,
     "output": {
       "item": "item:serpent_staff",
       "count": 1
@@ -22930,7 +22930,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 89,
+    "experience": 93,
     "blows": {
       "draw": 2,
       "flatten": 8,
@@ -23077,7 +23077,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 74,
+    "experience": 75,
     "blows": {
       "draw": 4,
       "flatten": 4,
@@ -23352,7 +23352,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 30,
+    "experience": 33,
     "blows": {
       "draw": 6,
       "flatten": 2,
@@ -24159,7 +24159,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 50,
+    "experience": 52,
     "blows": {
       "draw": 2,
       "flatten": 8,
@@ -24241,7 +24241,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 55,
+    "experience": 59,
     "blows": {
       "draw": 5,
       "flatten": 4,
@@ -24282,7 +24282,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 52,
+    "experience": 48,
     "blows": {
       "draw": 5,
       "flatten": 3,
@@ -24669,7 +24669,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 118,
+    "experience": 114,
     "blows": {
       "draw": 3,
       "flatten": 2,
@@ -24751,7 +24751,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 118,
+    "experience": 114,
     "blows": {
       "draw": 6,
       "flatten": 1,
@@ -24833,7 +24833,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 116,
+    "experience": 112,
     "blows": {
       "draw": 4,
       "flatten": 2,
@@ -25042,7 +25042,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 59,
+    "experience": 69,
     "blows": {
       "draw": 2,
       "flatten": 11,
@@ -25083,7 +25083,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 30,
+    "experience": 45,
     "output": {
       "item": "item:tall_oak_shield",
       "count": 1
@@ -25915,7 +25915,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 91,
+    "experience": 95,
     "blows": {
       "draw": 5,
       "flatten": 7,
@@ -26250,7 +26250,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 86,
+    "experience": 88,
     "blows": {
       "draw": 3,
       "flatten": 6,
@@ -26291,7 +26291,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 84,
+    "experience": 86,
     "blows": {
       "draw": 3,
       "flatten": 5,
