@@ -3,6 +3,7 @@ import { HOME_FLOORS, HOME_INLAYS, HOME_ROUND_INLAYS, HOME_WALLS } from './home-
 import { COURT_FLOORS, COURT_INLAYS, COURT_WALLS } from './court-room-patterns.js';
 import { LODGE_FLOORS, LODGE_INLAYS, LODGE_WALLS } from './lodge-room-patterns.js';
 import { DRAIN_FLOORS, DRAIN_WALLS } from './drain-room-patterns.js';
+import { VILLAGE_FLOORS, VILLAGE_INLAYS, VILLAGE_WALLS } from './room-plan-village-patterns.js';
 import { HOUSE_FLOORS, HOUSE_INLAYS, HOUSE_WALLS } from './room-plan-house-patterns.js';
 import { ASHGUARD_FLOORS, ASHGUARD_INLAYS, ASHGUARD_WALLS } from './room-plan-ashguard-patterns.js';
 import { UNION_FLOORS, UNION_INLAYS, UNION_WALLS } from './room-plan-union-patterns.js';
@@ -96,7 +97,7 @@ export const ROOM_WALL_PATTERNS: Readonly<Record<RoomWall, WallPattern>> = {
   panelled: panelled({ low: 17, seed: 2 }), hall: panelled({ low: 19, seed: 4, panel: 13 }), study: panelled({ low: 17, panel: 12 }),
   passage: panelled({ low: 17, base: .42 }), stone: plinth, crimson_cloth: panelled({ low: 15, panel: 10, cloth: crimson }),
   violet_cloth: panelled({ low: 17, panel: 10, cloth: violet }), teal_cloth: panelled({ low: 17, panel: 10, cloth: teal }),
-  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }), ...HOUSE_WALLS, ...UNION_WALLS, ...ASHGUARD_WALLS, ...HOME_WALLS, ...COURT_WALLS, ...LODGE_WALLS, ...DRAIN_WALLS,
+  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }), ...HOUSE_WALLS, ...UNION_WALLS, ...ASHGUARD_WALLS, ...HOME_WALLS, ...COURT_WALLS, ...LODGE_WALLS, ...DRAIN_WALLS, ...VILLAGE_WALLS,
 };
 /** How high the wood of a wall goes; the years leave it alone. */
 const WOOD: Partial<Record<RoomWall, number>> = { panelled: 17, hall: 19, study: 17, passage: 17, crimson_cloth: 15, violet_cloth: 17, teal_cloth: 17, glass: 11, dome: 17 };
@@ -158,6 +159,7 @@ export const ROOM_FLOOR_PATTERNS: Readonly<Record<RoomFloor, (shapes: readonly R
   ...Object.fromEntries(Object.entries(HOUSE_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof HOUSE_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(UNION_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof UNION_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(ASHGUARD_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof ASHGUARD_FLOORS, () => FloorPattern>,
+  ...Object.fromEntries(Object.entries(VILLAGE_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof VILLAGE_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(HOME_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof HOME_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(COURT_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof COURT_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(LODGE_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof LODGE_FLOORS, () => FloorPattern>,
@@ -323,7 +325,7 @@ const ROUND_INLAYS: Readonly<Record<RoomRoundInlay, (circle: Circle) => InlayPat
   moon_circle: moonCircle, rune_ward: ward(GLOW.rune, 8), hex_ward: ward(GLOW.hex, 7), seven_ward: ward(GLOW.rune, 7), chalk_ward: chalkWard, brass_ring: brassRing, hearth,
   teal_rug: rimmedRug(teal, 24), crimson_rug: roundRug(crimson, 20), violet_rug: roundRug(violet, 20), ...HOME_ROUND_INLAYS,
 };
-const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet), brass_bow: brassBow, ...HOUSE_INLAYS, ...UNION_INLAYS, ...ASHGUARD_INLAYS, ...HOME_INLAYS, ...COURT_INLAYS, ...LODGE_INLAYS };
+const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet), brass_bow: brassBow, ...HOUSE_INLAYS, ...UNION_INLAYS, ...ASHGUARD_INLAYS, ...HOME_INLAYS, ...COURT_INLAYS, ...LODGE_INLAYS, ...VILLAGE_INLAYS };
 /** Holes and a frayed edge, where a pattern was worn away. */
 function holes({ look, shape }: RoomInlay): (x: number, y: number) => boolean {
   if (shape.length === 4) {

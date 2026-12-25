@@ -4,7 +4,7 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
 import { ART_STYLES } from '../art-styles.js';
-import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_HOURS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
+import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_HOURS, ROOM_HOUSE_KINDS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
@@ -1166,6 +1166,10 @@ function parseRoomPlan(value: unknown): RoomPlan {
     }),
   };
   const yes = (entry: unknown, path: string): true => { if (entry !== true) throw new ContentParseError('invalid_type', path, 'expected true, or nothing'); return true; };
+  const houseOf = (entry: unknown): NonNullable<RoomPlan['house']> => {
+    const house = object(entry, '$.roomPlan.house'), tile = (value: unknown, path: string) => numbers(value, path, [2]) as unknown as readonly [number, number];
+    return { kind: oneOf(house.kind, '$.roomPlan.house.kind', ROOM_HOUSE_KINDS), service: tile(house.service, '$.roomPlan.house.service'), approach: tile(house.approach, '$.roomPlan.house.approach') };
+  };
   const wear = (entry: unknown, path: string) => {
     if (entry === undefined) return {};
     const worn = object(entry, path), point = (value: unknown, where: string) => numbers(value, where, [2]) as unknown as readonly [number, number];
@@ -1183,6 +1187,7 @@ function parseRoomPlan(value: unknown): RoomPlan {
   return Object.freeze({
     ...(plan.dark === undefined ? {} : { dark: yes(plan.dark, '$.roomPlan.dark') }),
     ...(plan.night === undefined ? {} : { night: numbers(plan.night, '$.roomPlan.night', [3]) as unknown as NonNullable<RoomPlan['night']> }),
+    ...(plan.house === undefined ? {} : { house: houseOf(plan.house) }),
     arrival: numbers(plan.arrival, '$.roomPlan.arrival', [2]) as unknown as RoomPlan['arrival'],
     exit: numbers(plan.exit, '$.roomPlan.exit', [2]) as unknown as RoomPlan['exit'],
     rooms: array(plan.rooms, '$.roomPlan.rooms').map((entry, index) => {

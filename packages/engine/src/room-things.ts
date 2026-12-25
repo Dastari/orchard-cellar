@@ -10,6 +10,7 @@ import { drawAuthoredOverworldObject } from './overworld-art.js';
 import { coveredShare, coverOpacity } from './person-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import { FITTING_SHADOW, fittingPaint } from './room-fitting-paint.js';
+import { roomMotes } from './room-dust.js';
 import { nearFittings } from './room-fittings.js';
 import { insidePicture } from './window-lights.js';
 
@@ -106,6 +107,15 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
         if (clear < 1) context.globalAlpha = before;
       } });
   }));
+  roomMotes(plan, now, night).forEach(({ x, y, foot, alpha }, index) => {
+    if (near(x, y, 8)) enqueue(x, foot, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-mote:${index}`, draw: () => {
+      const before = context.globalAlpha, fill = context.fillStyle, size = Math.max(1, Math.round(scale / 2));
+      context.globalAlpha = before * alpha * (appeared?.(x, foot) ?? 1);
+      context.fillStyle = '#fff3cf';
+      context.fillRect(Math.round((x - cameraX) * scale), Math.round((y - cameraY) * scale), size, size);
+      context.globalAlpha = before; context.fillStyle = fill;
+    } });
+  });
 }
 const lamps = new WeakMap<RoomPlan, Partial<Record<'day' | 'night', readonly PointLight[]>>>();
 /** The light that is everywhere in a planned room now. `night` are the hours in which windows are lit. */

@@ -7,6 +7,7 @@ import { homeTrim, rimPiece } from './home-room-patterns.js';
 import { courtTrim } from './court-room-patterns.js';
 import { lodgeTrim } from './lodge-room-patterns.js';
 import { drainTrim } from './drain-room-patterns.js';
+import { villageTrim } from './room-plan-village-patterns.js';
 import { ashguardTrim } from './room-plan-ashguard-patterns.js';
 import { unionBrass, unionTrim } from './room-plan-union-patterns.js';
 import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
@@ -52,7 +53,7 @@ type Look = (x: number, y: number, foot: number) => Colour;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]] as const;
 /** The floor of a room or a doorway with everything let into it. */
 function floorOf(floor: FloorPattern, inlays: readonly InlayPattern[], room?: RoomPlanRoom): Look {
-  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? unionBrass(look) ?? ashguardTrim(look) ?? homeTrim(look) ?? courtTrim(look) ?? lodgeTrim(look) ?? drainTrim(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
+  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? unionBrass(look) ?? ashguardTrim(look) ?? homeTrim(look) ?? courtTrim(look) ?? lodgeTrim(look) ?? drainTrim(look) ?? villageTrim(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
   return (x, y, foot) => {
     for (const inlay of inlays) { const colour = inlay(x, y); if (colour !== null) return colour; }
     for (const patch of patches) if (roomHolds(patch, x, y)) {
@@ -86,7 +87,7 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     if (roomHolds(room, x, y)) kind[at] = FLOOR; else if (beside.some(next => roomHolds(next, x, y))) other[at] = 1;
   }
   const open = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && (kind[j * W + i] === FLOOR || other[j * W + i] === 1);
-  const rim = houseTrim(room.wall) ?? unionTrim(room.wall) ?? ashguardTrim(room.wall) ?? homeTrim(room.wall) ?? courtTrim(room.wall) ?? lodgeTrim(room.wall) ?? drainTrim(room.wall) ?? stone, piece = rimPiece(room.wall), sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
+  const rim = houseTrim(room.wall) ?? unionTrim(room.wall) ?? ashguardTrim(room.wall) ?? homeTrim(room.wall) ?? courtTrim(room.wall) ?? lodgeTrim(room.wall) ?? drainTrim(room.wall) ?? villageTrim(room.wall) ?? stone, piece = rimPiece(room.wall), sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
   /** Whether floor begins `step` pixels to the side behind an upright edge; the wall there shows its top, not its face. */
   const upright = (i: number, j: number): boolean => uprights.length > 0 && [1, -1].some(way => {
     for (let step = 1; step <= RIM; step++) if (open(i + way * step, j)) {
@@ -192,7 +193,7 @@ function postColour(trim: readonly Colour[], across: number, down: number): Colo
   return tone(trim, down < 3.6 ? .2 : across < 1.4 ? .84 : across < 3 ? .6 : .4);
 }
 function doorColour(door: RoomPlanDoor, floor: Look, x: number, y: number): Colour | null {
-  const trim = houseTrim(door.floor) ?? unionTrim(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? courtTrim(door.floor) ?? lodgeTrim(door.floor) ?? drainTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? unionBrass(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? courtTrim(door.floor) ?? lodgeTrim(door.floor) ?? drainTrim(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
+  const trim = houseTrim(door.floor) ?? unionTrim(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? courtTrim(door.floor) ?? lodgeTrim(door.floor) ?? drainTrim(door.floor) ?? villageTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? unionBrass(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? courtTrim(door.floor) ?? lodgeTrim(door.floor) ?? drainTrim(door.floor) ?? villageTrim(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
   if (door.posts === 'side') {
     if (post < 4.4 && y > top - POST && y < top + .6) return postColour(trim, post, y - top + POST);
     if (y < top || y > bottom) return null;

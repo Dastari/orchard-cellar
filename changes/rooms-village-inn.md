@@ -1,0 +1,4 @@
+- The older houses of Willowharbour have new rooms: the Willow Lantern, the smithy with its forge and bellows, the general store, the carpenter's and the furnisher's shops, the cottages and the farmhouse, the guild hall, the barn and the greenhouse. Everybody still lives and works where you know them.
+- By day the light comes in through the windows. At night there are fires, lanterns and candles.
+- Ada sells six new books of plans, with 50 pieces of furniture from these houses that you can make yourself.
+- People of the village sit down now: on the chairs at the table for supper, in the wing chair by the fire, on the settle in the smithy.

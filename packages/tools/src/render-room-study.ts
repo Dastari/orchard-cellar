@@ -1,10 +1,12 @@
 /** Draws a space of planned rooms with the renderer of the game, for a look beside its approved picture. No network, no player data.
- * Run: npx tsx packages/tools/src/render-room-study.ts <space id or plan.json> <out.png> [--style=<style>] [--unlit] [--native] [--day | --time=18:30] [--webgl] [--player=<tile x>,<tile y>] [--seen=<room>,<room>] [--check]
+ * Run: npx tsx packages/tools/src/render-room-study.ts <space id or plan.json> <out.png> [--style=<style>] [--unlit] [--native] [--day | --time=18:30] [--webgl] [--player=<tile x>,<tile y>] [--seen=<room>,<room>] [--check] [--seated]
  * `--check`: left the game, with people who walked as far as they can to every piece; right the ground: footprints and walls red,
  * free floor that something covers blue, what floats above everybody green, and the feet of the same people white.
  * A plan of your own is a file with `sizeTiles`, `ambient` and `roomPlan`, as in `spaces.json`; it never enters the game.
  * Windows show the night unless it is `--day`; `--time` asks the game's own hours. The light of a room is the same at all hours, unless its plan has another for the night.
  * `--seen` shows the rooms as somebody finds them who has been in these only; the plan need not be `dark` for it.
+ * `--film=16,250`: also 16 pictures, 250 ms apart, as `<out>-00.png` and on: what burns, turns and drifts in the room.
+ * `--seated`: somebody of the village on every seat, as they rest there in the game.
  * `--style` turns all its rooms into another style, for a set that has more than one.
  * Needs `npm run assets:build` once, and Chrome.
  */
@@ -47,7 +49,7 @@ function areas() {
   for (const wanted of ['north', 'south', 'west', 'east']) for (const { side, x, y } of places) if (side === wanted && !people.some(other => Math.abs(other.x - x) < 12 && Math.abs(other.y - y) < 14)) people.push({ x, y });
   return { boxes, people, blocked: [...roomPlanCollisionForSpace(registry, registry.spaces.get(spaceId)!.spaceId)!.blocked] };
 }
-const settings = { check: flag('check') === undefined ? null : areas(), space: spaceId, own, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, time: flag('time')?.split('=')[1]?.split(':').map(Number) ?? null, webgl: flag('webgl') !== undefined, seen: flag('seen')?.split('=')[1]?.split(',') ?? null, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
+const settings = { check: flag('check') === undefined ? null : areas(), space: spaceId, own, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, time: flag('time')?.split('=')[1]?.split(':').map(Number) ?? null, webgl: flag('webgl') !== undefined, seated: flag('seated') !== undefined, film: flag('film')?.split('=')[1]?.split(',').map(Number) ?? null, seen: flag('seen')?.split('=')[1]?.split(',') ?? null, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
 
 const scene = `
 import {TileLightmap} from '/packages/engine/src/lighting.ts';
@@ -69,6 +71,8 @@ import {WebGLWorldPassBackend} from '/packages/engine/src/webgl/world-pass-webgl
 import {shineLightFields} from '/packages/engine/src/light-field.ts';
 import {createGameplayPainter,sortGameplayWorldDepthItems} from '/packages/client/src/gameplay-painter.ts';
 import {bootstrapContentRegistry} from '/packages/sim/src/index.ts';
+import {residentSeats} from '/packages/client/src/resident-seats.ts';
+import {drawSeatedResident,villagers,warmResidentSheets} from '/packages/client/src/gameplay-residents.ts';
 const settings=${JSON.stringify(settings)},post=body=>fetch('/__room-result',{method:'POST',body:JSON.stringify(body)});
 try{
  const art=await loadOverworldArt();const lazyArt=await import('/packages/engine/src/lazy-art.ts');lazyArt.warmLazyArt(art,6);await lazyArt.loadAllLazyArt();
@@ -88,7 +92,8 @@ try{
    setWorldAssetPresentation(ctx,worldAtlasVariants,'omit-baked-shadow');
    setGroundLightSource(ctx,(source,x,y,level)=>lighting.groundSource(source,x,y,level));
  }
- let missing=0,painted=0;const crowd=[...settings.check?.people??[],...settings.player?[{x:settings.player[0]*16,y:settings.player[1]*16}]:[]];
+ const seats=settings.seated?residentSeats(registry,space.spaceId):[],people=[...villagers.values()];if(settings.seated)await Promise.all([1,2,4].map(density=>warmResidentSheets(density).catch(()=>{})));
+ let missing=0,painted=0,now=0;const crowd=[...settings.check?.people??[],...settings.player?[{x:settings.player[0]*16,y:settings.player[1]*16}]:[]];
  const paint=(fade)=>{
    missing=0;gpu?.begin({cssWidth:canvas.width,cssHeight:canvas.height,dpr:1,zoom:scale,deviceZoom:scale,integerScale:scale,worldScale:'smooth',width:canvas.width,height:canvas.height});if(!gpu)installCanvasDetail(ctx,scale,()=>{missing++;});
    if(settings.lit){lightmap.prepare(terrain,left,top,scale,canvas.width,canvas.height,ambient,lights,createLightOcclusionMap(terrain,[],[],[],art.cliff),'unified',true);lighting.begin(sky,[],[],lightmap,left,top,width,height);}
@@ -97,10 +102,11 @@ try{
    if(dark)drawRoomCover(ctx,dark.cover,left,top,scale);
    const {worldDepthItems,enqueueWorldDepth}=createGameplayPainter({terrain,context:ctx,scale,seasonalDynamic:settings.lit,
      projectionAt:(x,y)=>terrainProjectedDepthAtFoot(terrain,x,y),drawWorldReceiver:(x,y,draw,face='south')=>settings.lit?lighting.drawReceiver(ctx,x,y,0,face,draw):draw()});
-   enqueueRoomThings(registry,dark?.plan??space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
+   enqueueRoomThings(registry,dark?.plan??space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now,night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
    // The tables on which quests lay their things out.
    for(const {id,tileX,tileY} of space.surfaces??[]){const x=tileX*16+8,y=(tileY+1)*16;enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'surface:'+id,draw:()=>{const table=()=>drawOverworldPoiDecoration(ctx,art,'marlow_tent_table',x,y,left,top,scale);if(settings.lit)lighting.drawReceiver(ctx,x,y,0,'south',table);else table();}});}
    crowd.forEach(({x,y},index)=>enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'player:'+index,draw:()=>drawOverworldAvatar(ctx,art,x,y,'down',false,0,left,top,scale,null)}));
+   seats.forEach((seat,index)=>{enqueueWorldDepth(seat.x,seat.depth,{footY:seat.depth,elevationLayer:0,depthPhase:'entity',tie:'seated:'+index,draw:()=>drawSeatedResident(ctx,people[index%people.length].work,seat,0,left,top,scale)});});
    sortGameplayWorldDepthItems(worldDepthItems);for(const item of worldDepthItems)item.draw();
    if(settings.lit)shineLightFields(ctx,lights,left,top,scale);
    gpu?.composite(page,canvas.width,canvas.height);
@@ -126,7 +132,9 @@ try{
    // The foot box of everybody, as the game asks about it.
    both.fillStyle='#ffffff';for(const {x,y} of settings.check.people)both.fillRect(canvas.width+(x-4-left)*scale,(y-12-top)*scale,8*scale,6*scale);
  }
- await post({png:shown.toDataURL('image/png'),width:shown.width,height:shown.height,missing,painted});
+ const png=shown.toDataURL('image/png'),film=[];
+ if(settings.film)for(let picture=0;picture<settings.film[0];picture++){now=picture*settings.film[1];paint(true);film.push(canvas.toDataURL('image/png'));}
+ await post({png,film,width:shown.width,height:shown.height,missing,painted});
 }catch(error){await post({error:String(error?.stack??error)});}
 `;
 let finish!: (body: string) => void;
@@ -153,11 +161,13 @@ const chrome = spawn(process.env['CHROME_BIN'] ?? '/usr/bin/google-chrome', ['--
 let timer: ReturnType<typeof setTimeout> | undefined;
 try {
   const late = new Promise<never>((_done, reject) => { timer = setTimeout(() => reject(new Error('the picture took longer than five minutes')), 300_000); });
-  const { png, error, ...facts } = JSON.parse(await Promise.race([result, late])) as { png?: string; error?: string; width?: number; height?: number; missing?: number; painted?: number };
+  const { png, film = [], error, ...facts } = JSON.parse(await Promise.race([result, late])) as { png?: string; film?: readonly string[]; error?: string; width?: number; height?: number; missing?: number; painted?: number };
   if (error !== undefined || png === undefined) throw new Error(error ?? 'no picture');
   const file = resolve(target);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, Buffer.from(png.slice('data:image/png;base64,'.length), 'base64'));
+  const write = (path: string, picture: string) => writeFile(path, Buffer.from(picture.slice('data:image/png;base64,'.length), 'base64'));
+  await write(file, png);
+  for (const [index, picture] of film.entries()) await write(file.replace(/(\.png)?$/, `-${String(index).padStart(2, '0')}.png`), picture);
   console.log(file, JSON.stringify(facts));
 } finally {
   clearTimeout(timer); chrome.kill(); await server.close();

@@ -798,6 +798,24 @@
       },
       {
         "item": "item:old_drains_plans"
+      },
+      {
+        "item": "item:inn_plans"
+      },
+      {
+        "item": "item:smithy_plans"
+      },
+      {
+        "item": "item:store_plans"
+      },
+      {
+        "item": "item:joiner_plans"
+      },
+      {
+        "item": "item:loom_plans"
+      },
+      {
+        "item": "item:yard_plans"
       }
     ],
     "currency": {

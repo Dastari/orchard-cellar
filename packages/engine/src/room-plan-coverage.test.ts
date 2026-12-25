@@ -9,6 +9,7 @@ import { homeTrim } from './home-room-patterns.js';
 import { courtTrim } from './court-room-patterns.js';
 import { lodgeTrim } from './lodge-room-patterns.js';
 import { drainTrim } from './drain-room-patterns.js';
+import { villageTrim } from './room-plan-village-patterns.js';
 import { unionBrass } from './room-plan-union-patterns.js';
 import { hash, ROOM_FLOOR_PATTERNS, ROOM_WALL_PATTERNS } from './room-plan-patterns.js';
 import { tone } from './room-plan-tones.js';
@@ -72,7 +73,7 @@ describe('the set of walls and floors is complete', () => {
 
   it('joins any two floors with a brass strip, and draws none along a wall', () => {
     for (const floor of ROOM_FLOORS) for (const other of ROOM_FLOORS) if (floor !== other) for (const shape of [[80, 112, 24], [64, 96, 128, 144]] as const) {
-      const strip = houseBrass(other) ?? unionBrass(other) ?? ashguardTrim(other) ?? homeTrim(other) ?? courtTrim(other) ?? lodgeTrim(other) ?? drainTrim(other), brass = strip === undefined ? 0xd49c36 : tone(strip, .62);
+      const strip = houseBrass(other) ?? unionBrass(other) ?? ashguardTrim(other) ?? homeTrim(other) ?? courtTrim(other) ?? lodgeTrim(other) ?? drainTrim(other) ?? villageTrim(other), brass = strip === undefined ? 0xd49c36 : tone(strip, .62);
       const room: RoomPlanRoom = { id: 'room', shapes: [[32, 80, 128, 144]], height: 24, wall: 'stone', floor, patches: [{ floor: other, shapes: [shape] }] };
       const { pixels } = paintRoomPlan(planOf(room), 96, 200, 48, 48), join = pixels.filter(colour => colour === brass).length;
       expect(join, `${floor} to ${other}`).toBeGreaterThan(shape.length === 3 ? 20 : 0);

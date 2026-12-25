@@ -3,6 +3,7 @@
  *   npx tsx scripts/willowharbour-village/play.ts <state directory> <step...>
  * Steps: old (publish the map of apply/live-state.json) · seed (put things of a player on it) · rows (read all rows) ·
  *        new (publish candidate-delta.json as Studio does) · doors · walk · day · night · phone · phone-night · at:x,y ·
+ *        rooms (into the houses of VILLAGE_ROOMS, `[{"space":"willow_inn","hour":12,"corners":[[16,24],[13,24]]}]`: through the door, along the corners, a picture at each that does not end in 0) ·
  *        row (a boat in the harbour: in, tied up, ashore, aboard again, out, and into the northern basin and out)
  */
 import { execFile } from 'node:child_process';
@@ -68,7 +69,7 @@ async function player(kind: 'desktop' | 'phone', slot: string) {
   const look = async (): Promise<{ id: string; spaceId: number; x: number; y: number; missing: number; pending: unknown } | null> => page.evaluate(`(() => { const o = window.__orchardOverworld; if (!o) return null; const s = o.snapshot(), p = o.predictedPosition(), hex = v => v?.toHexString?.() ?? String(v);
     const me = s.players?.find(q => hex(q.identity) === s.identityHex); if (!me || !p) return null; const c = o.diagnostics().chunks ?? {}; return { id: s.identityHex, spaceId: Number(me.spaceId), x: Number(p.x) / 256, y: Number(p.y) / 256, missing: c.collision?.missingChunks ?? 0, pending: c.runtime?.pendingRevision ?? null }; })()`).catch(() => null);
   const until = async <T>(what: string, read: () => Promise<T | null | false>, ms = 30_000): Promise<T> => { const end = Date.now() + ms; for (;;) { const value = await read(); if (value) return value; if (Date.now() > end) { await page.screenshot({ path: join(shots, 'failed.png') }); throw new Error(`${what}: ${JSON.stringify(await look())} ${errors.slice(-3).join(' | ')}`); } await sleep(100); } };
-  const first = await until('playing', look, 90_000);
+  const first = await until('playing', look, Number(process.env.VILLAGE_JOIN_MS ?? 90_000));
   // A new character names itself first.
   await sleep(1500); await page.keyboard.type(`Tester ${String.fromCharCode(65 + Date.now() % 26, 97 + Math.floor(Date.now() / 26) % 26, 97 + Math.floor(Date.now() / 676) % 26)}`, { delay: 30 }); await page.keyboard.press('Enter'); await sleep(1500); await page.keyboard.press('Escape'); await page.evaluate('window.__orchardOverworld.openWindow(null)');
   const go = async (x: number, y: number) => { const refused = await owner.teleport(first.id, x, y); if (refused) throw new Error(`teleport ${x},${y}: ${refused}`); await until(`arrived ${x},${y}`, async () => { const at = await look(); return at && at.spaceId === 0 && Math.abs(at.x - x) < 1.5 && Math.abs(at.y - y) < 1.5 && at.missing === 0 ? at : null; }); };
@@ -110,6 +111,13 @@ for (const step of steps) {
     const doors = [...registry.spaces.values()].flatMap(space => (space.portals ?? []).filter(p => p.toSpace === space.id && (process.env.VILLAGE_DOORS ? process.env.VILLAGE_DOORS.split(' ').includes(`${p.fromTileX},${p.fromTileY}`) : p.fromTileX >= 64 && p.fromTileX <= 223 && p.fromTileY >= 320 && p.fromTileY <= 479)).map(p => ({ space, x: p.fromTileX, y: p.fromTileY })));
     for (const { space, x, y } of doors) { try { await me.go(x, y + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); const at = await me.look(); return at?.spaceId === space.spaceId; }, 15_000); await me.shot(`inside-${space.id.split(':')[1]}`, 1800);
       await me.page.keyboard.press('KeyE'); await me.until('outside', async () => { const at = await me.look(); return at?.spaceId === 0 && Math.abs(at.x - x) < 2 && Math.abs(at.y - y) < 3; }, 12_000); say('ok', space.name, `${x},${y}`); } catch (error) { say('FAULT', space.name, String(error)); process.exitCode = 1; } }
+    say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
+  else if (step === 'rooms') { const me = await player('desktop', 'rooms');
+    for (const { space: id, hour, corners } of JSON.parse(process.env.VILLAGE_ROOMS!) as { space: string; hour: number; corners: [number, number, 0?][] }[]) { const space = registry.spaces.get(`space:${id}`)!, door = space.portals!.find(p => p.toSpace === space.id)!;
+      try { await clock(hour); await me.go(door.fromTileX, door.fromTileY + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); return (await me.look())?.spaceId === space.spaceId; }, 20_000);
+        await sleep(Number(process.env.VILLAGE_SETTLE ?? 4000)); await me.shot(`${id}-${hour}-0`);
+        for (const [index, to] of corners.entries()) { const at = (await me.look())!, stuck = await me.page.evaluate(DRIVE, { corners: [[at.x - 0.5, at.y - 0.88], [to[0], to[1]]], slack: 0.12, stallMs: WALK_STALL_TIMEOUT_MS }) as string | null; if (to[2] !== 0) await me.shot(`${id}-${hour}-${index + 1}`, 600); if (stuck) throw new Error(`stuck ${stuck}`); say('ok', id, `${hour}h`, to.join(',')); }
+      } catch (error) { say('FAULT', id, `${hour}h`, String(error)); process.exitCode = 1; } }
     say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (step === 'walk') { await clock(12); const me = await player('desktop', 'walk'); let from = STREETS[0]![1], tiles = 0; await me.go(...from);
     for (const [name, to] of STREETS.slice(1)) { const end = path(from, to).at(-1)!; let stuck: string | null = null;
