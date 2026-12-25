@@ -65,7 +65,7 @@ const stacks = (map: MapDocumentV3): Built => { const built = buildStacks(map, a
 const ashguard = (map: MapDocumentV3): Built => ({ ...buildAshguard(map, tables, registry, name => { const known = art.assets.find(one => one.name === name); if (known === undefined) throw new Error(`run \`npm run assets:build\` first: ${name} is missing`); return known; }, art.revision), label: 'the Ashguard hall', goals: ASHGUARD_GOALS });
 const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, path, forest, shores, stacks, ashguard }, names = need('--place').split(',');
 let document = base; const built: Built[] = []; for (const name of names) { const make = PLACES[name]; if (make === undefined) throw new Error(`unknown place ${name}`); const next = await make(document); document = next.document; built.push(next); }
-const target = parseMapDocumentV3(JSON.stringify(document), landmarks), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces)), wrong: string[] = [];
+const target = parseMapDocumentV3(JSON.stringify(document), landmarks), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces), tables), wrong: string[] = [];
 if (names.includes('forest')) { const open = await openGround(target); if (open.size > 0) wrong.push(`${open.size} tiles are not closed as the ${KIND} forest is painted, such as ${[...open.keys()].slice(0, 8).join('; ')}`); }
 for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) wrong.push(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 300)}`); }
 

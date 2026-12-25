@@ -34,9 +34,10 @@ export function islandDoorTiles(spaces: ContentRegistry['spaces']): ReadonlySet<
 const FOUR = [[0, 1], [1, 0], [-1, 0], [0, -1]] as const;
 /** Fewer tiles than this that hang together are a gap in a wood, and not the open land. */
 const OPEN_LAND = 300;
-/** The tiles that stay as `target` has them, because `whole` has a wood, a wall or water on a door that `target` opened: the door, and one way from it to the open land. */
-function waysFromDoors(target: MapDocumentV3, whole: MapDocumentV3, doors: ReadonlySet<string>): ReadonlySet<string> {
-  const now = createIslandWalker(target), then = createIslandWalker(whole), at = (tile: string) => tile.split(',').map(Number) as [number, number], kept = new Set<string>();
+/** The tiles that stay as `target` has them, because `whole` has a wood, a wall or water on a door that `target` opened: the door and one way from it to the open
+ * land, and the open tiles on both sides of it, for in a gap one tile wide everybody catches on the trees. */
+function waysFromDoors(target: MapDocumentV3, whole: MapDocumentV3, doors: ReadonlySet<string>): { readonly way: ReadonlySet<string>; readonly sides: ReadonlySet<string> } {
+  const now = createIslandWalker(target), then = createIslandWalker(whole), at = (tile: string) => tile.split(',').map(Number) as [number, number], kept = new Set<string>(), sides = new Set<string>();
   /** From `start` over every tile one can walk to and back from, until `done`; the way there. */
   const go = ({ walk }: typeof now, start: string, done: (tile: string, count: number) => boolean): string[] | null => {
     const from = new Map<string, string | null>([[start, null]]);
@@ -49,18 +50,21 @@ function waysFromDoors(target: MapDocumentV3, whole: MapDocumentV3, doors: Reado
   const open = (tile: string) => go(then, tile, (_, count) => count >= OPEN_LAND) !== null;
   for (const door of doors) if (!open(door)) {
     // Without a way in `target` either, the door was shut in before the change too.
-    for (const tile of go(now, door, open) ?? []) kept.add(tile);
+    for (const tile of go(now, door, open) ?? []) { const [x, y] = at(tile); kept.add(tile); for (const [a, b] of FOUR) if (now.walk(x, y, a, b) && now.walk(x + a, y + b, -a, -b)) sides.add(`${x + a},${y + b}`); }
   }
-  return kept;
+  return { way: kept, sides };
 }
 /** The map to go back to: the one from before. The world still has some old built stairs that it would not take today; one of them that `target` took away
  * comes back as plain steps in the same place, with the same way up. What `target` took off a tile of `doors` stays away: nobody may be shut in a room.
- * A door that `target` opened in a wood keeps its ground and a way out of the wood. */
-export function wayBackFrom(target: MapDocumentV3, whole: MapDocumentV3, doors: ReadonlySet<string> = new Set()): MapDocumentV3 {
-  const ways = doors.size === 0 || target === whole ? new Set<string>() : waysFromDoors(target, whole, doors), free = new Set([...doors, ...ways]);
+ * A door that `target` opened in a wood keeps its ground and a way out of the wood. Wild trees stand hidden under the painted ones; those of `tables` that
+ * `target` took off this way, or from right beside it, stay away as well. */
+export function wayBackFrom(target: MapDocumentV3, whole: MapDocumentV3, doors: ReadonlySet<string> = new Set(), tables: RowTables = {}): MapDocumentV3 {
+  const { way, sides } = doors.size === 0 || target === whole ? { way: [], sides: [] } : waysFromDoors(target, whole, doors), ways = new Set([...way, ...sides]), free = new Set([...doors, ...way]);
   const kept = new Set(target.objects.map(({ id }) => id)), inTheWay = ({ id, tileX, tileY }: MapDocumentV3['objects'][number]) => !kept.has(id) && free.has(`${tileX},${tileY}`);
   const cells = { ...whole.cells }; for (const tile of ways) { const cell = target.cells[tile]; if (cell === undefined) delete cells[tile]; else cells[tile] = cell; }
-  const base = ways.size > 0 || whole.objects.some(inTheWay) ? { ...whole, cells, objects: whole.objects.filter(object => !inTheWay(object)) } : whole;
+  const beside = new Set([...ways].flatMap(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => `${x + a},${y + b}`)); }));
+  const taken = new Set(target.generatedSuppressions), before = new Set(whole.generatedSuppressions), away = ways.size === 0 ? [] : (tables.world_resource ?? []).filter(({ tileX, tileY }) => beside.has(`${String(tileX)},${String(tileY)}`)).map(({ id }) => `resource-${String(id)}`).filter(name => taken.has(name) && !before.has(name));
+  const base = ways.size > 0 || whole.objects.some(inTheWay) ? { ...whole, cells, objects: whole.objects.filter(object => !inTheWay(object)), generatedSuppressions: away.length > 0 ? [...whole.generatedSuppressions, ...away].sort() : whole.generatedSuppressions } : whole;
   const place = ({ contourLevel, direction, lowerTileX, lowerTileY }: MapDocumentV3['transitions'][number]) => [contourLevel, direction, lowerTileX, lowerTileY].join(), still = new Set(target.transitions.filter(({ kind }) => kind === 'stairs').map(place));
   return base.transitions.every(one => one.kind !== 'stairs' || still.has(place(one))) ? base : { ...base, transitions: base.transitions.map(one => one.kind === 'stairs' && !still.has(place(one)) ? { ...one, kind: 'slope' as const } : one) };
 }
@@ -70,7 +74,7 @@ export function makeMapChange(words: readonly string[], { island: { minX, minY, 
   const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] | null };
   const { tables } = JSON.parse(readFileSync(resolve(words[at + 1]!), 'utf8')) as { tables: RowTables };
   const { registry, report } = buildContentRegistry([...state.contentRows ?? bootstrapContentRows()]); if (!report.valid) throw new Error('the live content is not valid');
-  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces));
+  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces), tables);
   for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 
   const survey = (map: MapDocumentV3) => new Set(surveyMapDocument(map, box).flatMap(({ kind, detail, tiles }) => tiles.map(tile => `${kind} (${detail}) at ${tile.join(',')}`))), before = survey(base), after = survey(target);
