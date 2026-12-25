@@ -1,8 +1,8 @@
 import { Player, type SongSource } from 'soundplan';
 import { releaseFile } from '@orchard/ui/release-file';
-import type { MusicPlayback, RecordedCueEntry } from './cue-playback.js';
+import type { MusicPlayback } from '@orchard/engine/audio/cue-playback';
+import type { PerformanceOptions } from '@orchard/engine/audio/audio-bus';
 
-const root = '/generated/music/soundplan/';
 // Measured full-intensity levels, before applying the recording manifest's
 // target. All other mapped performances measure -20 LUFS.
 const performanceLufs: Record<string, number> = { s101: -17.6, s002: -13.2, s004: -21.1 };
@@ -12,26 +12,10 @@ const scores = new Map([
   ['island_day.mp3', 's006'], ['farm.mp3', 's007'], ['houses.mp3', 's008'], ['full_sail.mp3', 's210'],
 ]);
 
-interface Options {
-  context: AudioContext;
-  destination: AudioNode;
-  entry: RecordedCueEntry;
-  song: string;
-  rule: string | null;
-  loop: boolean;
-  position: number;
-  intensity: number;
-  fade: number;
-  signal: AbortSignal;
-  timeoutMs: number;
-  ended: () => void;
-  failed: (seconds: number) => void;
-}
-
 function phraseUrl(id: string, file: string): string {
   const shared = id === 's101' && file.startsWith('s001-');
   if ((!shared && !file.startsWith(id + '-')) || !/^s\d{3}-[a-z0-9-]+\.opus$/u.test(file)) throw Error('Invalid phrase');
-  return releaseFile(root + file);
+  return releaseFile(`/generated/music/soundplan/${file}`);
 }
 
 /** Recorded cues persist in seconds. No extra synth or peak print over the recorded mix. */
@@ -51,7 +35,7 @@ export class SoundplanPlayback implements MusicPlayback {
   private retired = false;
   private disposed = false;
 
-  private constructor(private options: Options, private id: string, private score: SongSource) {
+  private constructor(private options: PerformanceOptions, private id: string, private score: SongSource) {
     const { context, destination, entry, song, rule, loop, intensity } = options;
     this.song = song;
     this.rule = rule;
@@ -67,12 +51,12 @@ export class SoundplanPlayback implements MusicPlayback {
     return new Player(this.options.context, this.output, file => phraseUrl(this.id, file));
   }
 
-  static async start(options: Options): Promise<SoundplanPlayback> {
+  static async start(options: PerformanceOptions): Promise<SoundplanPlayback> {
     const { context, entry, loop, position, signal, timeoutMs } = options;
     const id = scores.get(entry.file);
     if (!id) throw Error('No performance for cue');
     const ready = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
-    const response = await fetch(releaseFile(root + id + '.song.json'), { signal: ready });
+    const response = await fetch(releaseFile(`/generated/music/soundplan/${id}.song.json`), { signal: ready });
     if (!response.ok) throw Error('Score unavailable');
     let score = await response.json() as SongSource;
     ready.throwIfAborted();

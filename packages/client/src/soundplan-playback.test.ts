@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { SoundplanPlayback } from './soundplan-playback.js';
 
 const decks = vi.hoisted(() => [] as {
+  resolve: (file: string) => string;
   position: number;
   missed: number;
   load: ReturnType<typeof vi.fn>;
@@ -22,13 +23,13 @@ vi.mock('soundplan', () => ({
     ramp = vi.fn();
     setIntensity = vi.fn();
     tap = () => ({ gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: this.ramp } });
-    constructor() { decks.push(this); }
+    constructor(_context: AudioContext, _output: AudioNode, readonly resolve: (file: string) => string) { decks.push(this); }
   },
 }));
 
 function setup(name: string, file: string) {
   vi.useFakeTimers();
-  const score = JSON.parse(readFileSync(new URL('../../../assets/music/soundplan/' + name + '.song.json', import.meta.url), 'utf8'));
+  const score = JSON.parse(readFileSync(new URL('../../assets/music/soundplan/' + name + '.song.json', import.meta.url), 'utf8'));
   const fetcher = vi.fn(async () => ({ ok: true, json: async () => score }));
   vi.stubGlobal('fetch', fetcher);
   const clock = {
@@ -51,6 +52,7 @@ function setup(name: string, file: string) {
 afterEach(() => {
   decks.length = 0;
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -99,4 +101,14 @@ it('rejects a stale score before starting a player', async () => {
   const { options } = setup('s011', 'camp.mp3');
   await expect(SoundplanPlayback.start(options)).rejects.toThrow('Wrong performance');
   expect(decks).toHaveLength(0);
+});
+
+it('versions both the score and the shared opening phrase with the current release', async () => {
+  vi.stubEnv('VITE_PWA_BUILD_ID', 'new/build');
+  const { score, options, fetcher } = setup('s101', 'camp.mp3');
+  const deck = await SoundplanPlayback.start(options);
+  expect(fetcher).toHaveBeenCalledWith('/generated/music/soundplan/s101.song.json?build=new%2Fbuild', expect.anything());
+  const opening = score.recording[0].clips[0].file;
+  expect(decks[0]!.resolve(opening)).toBe('/generated/music/soundplan/s001-a00.opus?build=new%2Fbuild');
+  deck.dispose();
 });

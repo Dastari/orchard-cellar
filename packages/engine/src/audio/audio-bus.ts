@@ -17,6 +17,7 @@ import {
   ScorePlayback,
   type CueSource,
   type MusicPlayback,
+  type RecordedCueEntry,
   type RecordedMediaHost,
   type RecordedMusicManifest,
 } from './cue-playback.js';
@@ -235,7 +236,25 @@ function sameMusicContext(left: MusicContext, right: MusicContext): boolean {
     && left.tags.every((tag, index) => right.tags[index] === tag);
 }
 
+export interface PerformanceOptions {
+  context: AudioContext;
+  destination: AudioNode;
+  entry: RecordedCueEntry;
+  song: string;
+  rule: string | null;
+  loop: boolean;
+  position: number;
+  intensity: number;
+  fade: number;
+  signal: AbortSignal;
+  timeoutMs: number;
+  ended: () => void;
+  failed: (seconds: number) => void;
+}
+
 export interface AudioBusOptions {
+  /** Optional client playback backend. A failed start falls back to the recorded file. */
+  readonly startPerformance?: (options: PerformanceOptions) => Promise<MusicPlayback>;
   readonly ambienceEnabled?: boolean;
   readonly mediaHost?: RecordedMediaHost;
   readonly recordingTimeoutMs?: number;
@@ -246,6 +265,7 @@ export class AudioBus implements GameAudio {
   private readonly ambienceEnabled: boolean;
   private readonly mediaHost: RecordedMediaHost | undefined;
   private readonly recordingTimeoutMs: number;
+  private readonly startPerformance: AudioBusOptions['startPerformance'];
   private readonly fixedManifest: RecordedMusicManifest | null | undefined;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -307,6 +327,7 @@ export class AudioBus implements GameAudio {
       this.mediaHost = options.mediaHost;
       this.recordingTimeoutMs = options.recordingTimeoutMs ?? DEFAULT_RECORDING_LOAD_TIMEOUT_MS;
       this.fixedManifest = options.recordedManifest;
+      this.startPerformance = options.startPerformance;
     }
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('pagehide', this.onPageHide);
@@ -763,11 +784,9 @@ export class AudioBus implements GameAudio {
     const resolved = resolveCueSource(song, manifest);
 
     if (resolved.source === 'recording') {
-      if (!skipPhrases && typeof location !== 'undefined' && new URLSearchParams(location.search).get('soundplan') === '1') {
+      if (!skipPhrases && this.startPerformance) {
         try {
-          const { SoundplanPlayback } = await import('./soundplan-playback.js');
-          if (abort.signal.aborted || !this.context || !this.music) return;
-          const performance = await SoundplanPlayback.start({
+          const performance = await this.startPerformance({
             context: this.context, destination: this.music, entry: resolved.entry, song, loop, rule,
             position: positionSeconds, intensity: this.liveLevel, fade: fadeSeconds,
             signal: abort.signal, timeoutMs: this.recordingTimeoutMs,
