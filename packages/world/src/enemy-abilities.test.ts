@@ -146,7 +146,7 @@ describe('a boss goes through its phases', () => {
   });
   it('gets up first when it lay still until now, and cannot be hit while it does', () => {
     const f = fight({ a: blow }, { phases: [{ name: 'One', abilities: ['combat_ability:a'], enterClip: 'rise', cueTicks: 30 }] as unknown as NonNullable<HearthEnemyProfile['phases']> });
-    f.run(100, 129); expect(f.attack()).toBeNull(); expect(fightTakes(f.ctx, 5n, 10, 129n, false)).toBe(0);
+    f.run(100, 129); expect(f.attack()).toBeNull(); expect(f.npc().wanderDirection).toBe('phase_1'); expect(fightTakes(f.ctx, 5n, 10, 129n, false)).toBe(0);
     f.step(130n); expect(f.attack()?.ability).toBe('a'); expect(fightTakes(f.ctx, 5n, 10, 130n, false)).toBe(10);
   });
   it('may take less in a phase, and takes as much as anybody while it stands open', () => {

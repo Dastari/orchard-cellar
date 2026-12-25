@@ -81,9 +81,9 @@ function activeEncountersByRuntimeId(registry:ContentRegistry):ReadonlyMap<strin
 }
 
 /** Only what is written, so that an enemy of the old kind stays as it was. */
-function fightFields({abilities,phases,rank,group,resist,onDeath}:EnemyContentDefinition):EnemyFightFields {
+function fightFields({abilities,phases,rank,group,resist}:EnemyContentDefinition):EnemyFightFields {
   return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),
-    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist}),...(onDeath===undefined?{}:{onDeath})};
+    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist})};
 }
 
 /** Explicit definition references never fall back to a same-slug bootstrap

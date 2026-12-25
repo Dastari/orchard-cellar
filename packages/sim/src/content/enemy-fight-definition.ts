@@ -12,8 +12,6 @@ export interface EnemyFightFields {
   readonly group?: EnemyGroup;
   /** Permille taken off a status; 1000 is immune. */
   readonly resist?: Partial<Readonly<Record<CombatStatusKind, number>>>;
-  /** Happens where it falls. */
-  readonly onDeath?: CombatAbilityDefinitionId;
 }
 export const ENEMY_RANKS = ['common', 'strong', 'elite', 'boss'] as const;
 export type EnemyRank = typeof ENEMY_RANKS[number];
@@ -85,7 +83,7 @@ function parsePhase(value: unknown, index: number): EnemyPhase {
 }
 
 export function parseEnemyFightFields(source: Record<string, unknown>): EnemyFightFields {
-  const row = StrictReader.of(source, '$'), { abilities, phases, onDeath } = source;
+  const row = StrictReader.of(source, '$'), { abilities, phases } = source;
   if (phases !== undefined && (!Array.isArray(phases) || phases.length < 1 || phases.length > 8)) refuse('$.phases', 'expected 1 to 8 phases');
   return {
     ...(abilities === undefined ? {} : { abilities: parseAbilityIds(abilities, '$.abilities') }),
@@ -96,7 +94,6 @@ export function parseEnemyFightFields(source: Record<string, unknown>): EnemyFig
       ...group.maybe('keepTiles', name => group.number(name, 0.5, 16)), ...group.maybe('fleeBelowPermille', name => group.whole(name, 1, 999)),
     }))),
     ...row.maybe('resist', key => row.part(key, resist => Object.assign({}, ...COMBAT_STATUS_KINDS.map(kind => resist.maybe(kind, name => resist.whole(name, 0, 1_000)))) as Partial<Record<CombatStatusKind, number>>)),
-    ...(onDeath === undefined ? {} : { onDeath: parseAbilityIds([onDeath], '$.onDeath')[0]! }),
   };
 }
 export function parseArena(value: unknown): EncounterArena {
@@ -118,6 +115,5 @@ export function enemyAbilityReferences(enemy: EnemyFightFields): readonly (reado
       ...phase.abilities.map((id, index) => [`phases[${at}].abilities[${index}]`, id] as const),
       ...(phase.opens === undefined ? [] : [[`phases[${at}].opens`, phase.opens] as const]),
     ]),
-    ...(enemy.onDeath === undefined ? [] : [['onDeath', enemy.onDeath] as const]),
   ];
 }

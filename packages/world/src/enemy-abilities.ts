@@ -149,7 +149,10 @@ export function takeTurn(ground: FightGround, npc: Npc, profile: Profile, author
   const begins = authored.phases?.[0]?.enterClip !== undefined && ctx.db.enemy_fight.npcId.find(npc.id) === null;
   let fight = fightOf(ctx, npc, tick);
   // One that lay still until now gets up first, and cannot be hit while it does.
-  if (begins) ctx.db.enemy_fight.npcId.update(fight = { ...fight, cueUntil: tick + BigInt(authored.phases![0]!.cueTicks ?? 20) });
+  if (begins) {
+    ctx.db.enemy_fight.npcId.update(fight = { ...fight, cueUntil: tick + BigInt(authored.phases![0]!.cueTicks ?? 20) });
+    ground.moveNpc({ ...npc, moving: false, wanderDirection: 'phase_1', authorityTick: tick });
+  }
   if (tick < fight.cueUntil || tick < fight.openUntil) return 'acts';
   if (tick < profile.nextAttackTick) return 'waits';
   const healthPermille = Math.ceil(npc.health * 1000 / profile.maximumHealth), adds = helpersOf(ctx, ground.encounterId);
