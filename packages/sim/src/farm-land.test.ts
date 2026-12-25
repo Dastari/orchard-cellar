@@ -135,9 +135,11 @@ describe('farm land of the live island', () => {
     expect(readFarmLand(Uint8Array.of(9, 1, 2))).toBeNull();
   });
   it('is quick enough to work out while a deed is held over the map', () => {
-    const start = performance.now();
+    // The time this thread really works. The clock on the wall also counts the wait for a processor that other jobs hold.
+    const start = process.threadCpuUsage();
     for (const { tileX, tileY } of plots.slice(0, 12)) grow(tileX, tileY);
-    expect((performance.now() - start) / 12).toBeLessThan(250);
+    const { user, system } = process.threadCpuUsage(start);
+    expect((user + system) / 1000 / 12).toBeLessThan(250);
   });
 });
 
