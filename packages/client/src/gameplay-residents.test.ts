@@ -52,8 +52,8 @@ beforeAll(async () => {
   vi.stubGlobal('fetch', await wardrobeFetch());
   vi.stubGlobal('ImageData', ImageData);
   vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
-  await warmResidentSheets(1, registry.npcs.values());
-  await warmResidentSheets(2, registry.npcs.values());
+  await warmResidentSheets(1);
+  await warmResidentSheets(2);
 }, 30_000);
 afterAll(() => vi.unstubAllGlobals());
 
