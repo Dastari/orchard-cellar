@@ -3,6 +3,7 @@
  * It is the very test arrows use, so whatever stops an arrow stops a look. The things of a place are sorted into squares
  * of eight tiles, and only the squares between the two are asked: seven times as quick as asking all of them. */
 import { firstProjectileBlock, shotObstructed, type ProjectilePoint } from './ranged.js';
+import { collisionOnLevel, standsUp, type Standing } from './deck.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
 
 const SQUARE = 8 * TILE_SIZE_FIXED;
@@ -11,9 +12,9 @@ const squareKey = (x: number, y: number): number => (y + 4_096) * 16_384 + x + 4
 const LAMP_FITTING = TILE_SIZE_FIXED;
 
 export interface SightLines {
-  readonly blocked: (from: ProjectilePoint, to: ProjectilePoint) => boolean;
+  readonly blocked: (from: Standing, to: Standing) => boolean;
   /** Whether a wall keeps the light of this lamp from a spot. The lamp's own post does not. */
-  readonly shaded: (spot: Vec2Fixed, lamp: Vec2Fixed) => boolean;
+  readonly shaded: (spot: Standing, lamp: Vec2Fixed) => boolean;
 }
 
 /** Sorts nothing until somebody asks. Make one for each place and tick. */
@@ -48,7 +49,7 @@ export function sightLines(collision: CollisionMap): SightLines {
   return {
     blocked: (from, to) => shotObstructed(from, to, between(from, to)),
     shaded: (spot, lamp) => {
-      const hit = firstProjectileBlock(spot, lamp, between(spot, lamp));
+      const hit = firstProjectileBlock(spot, lamp, collisionOnLevel(between(spot, lamp), standsUp(spot, spot.deck, collision)));
       return hit !== null && Math.hypot(hit.x - lamp.x, hit.y - lamp.y) > LAMP_FITTING;
     },
   };

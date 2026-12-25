@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { PLAYER_HITBOX_FOOT_OFFSET as FOOT, terrainPlaneCollisionBytesForElevationGrid, TILE_SIZE_FIXED as TILE, type CollisionMap } from '@orchard/sim';
-import { hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
+import { deckLayer, PLAYER_HITBOX_FOOT_OFFSET as FOOT, terrainPlaneCollisionBytesForElevationGrid, TILE_SIZE_FIXED as TILE, type CollisionMap } from '@orchard/sim';
+import { deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 
 type Row = Record<string, unknown>;
 const SIZE = 40, middle = (x: number, y: number) => ({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 + FOOT });
@@ -78,5 +78,29 @@ describe('hanging and taking a rope', () => {
     w.state.room = true; takeRope(w.as(hazel, 20, 30, 'up'), w.services, 1n);
     expect([w.ropes, w.bags.get(hazel)]).toEqual([[], 3]);
     expect(() => takeRope(w.as(hazel, 20, 30, 'up'), w.services, 1n)).toThrow('rope_gone');
+  });
+});
+
+describe('a rope at the edge of a deck', () => {
+  const decked = (closed = false): CollisionMap => { const map = hill(0); return { ...map, blocked: map.blocked.map((_, index) => closed && index >= 13 * SIZE ? 1 : 0),
+    decks: deckLayer([{ id: 'wall', tileX: 10, tileY: 10, height: 3, rows: ['......', '......', '......'], ends: [{ tileX: 10, tileY: 11, side: 'w', way: 'ladder' }] }])! }; };
+  const stand = (w: ReturnType<typeof world>, one: typeof hazel, x: number, y: number, facing: string, deck: boolean) => { const ctx = w.as(one, x, y, facing) as { db: { player_position: { identity: { find: (who: object) => Row } } } }; ctx.db.player_position.identity.find(one)['deck'] = deck; return ctx as never; };
+  it('is the only way down, and everybody may use it in both directions', () => {
+    const w = world(); w.state.map = decked();
+    const above = { ...middle(12, 12), deck: true };
+    expect(deckRopeWay(w.db, 0, above, 'down', w.state.map)).toBeNull();
+    hangRope(stand(w, hazel, 12, 12, 'down', true), w.services);
+    expect(w.ropes).toMatchObject([{ tileX: 12, tileY: 12, direction: 'up', steps: 3 }]);
+    expect(deckRopeWay(w.db, 0, above, 'down', w.state.map)).not.toBeNull();
+    expect(deckRopeWay(w.db, 0, { ...middle(13, 12), deck: true }, 'down', w.state.map)).toBeNull();
+    const way = deckRopeUp(stand(w, rowan, 12, 13, 'up', false), w.services, 1n);
+    expect([way.to.deck, way.direction]).toEqual([true, 'up']);
+    for (const [x, y, deck] of [[13, 13, false], [12, 12, false], [12, 12, true]] as const) expect(() => deckRopeUp(stand(w, rowan, x, y, 'up', deck), w.services, 1n)).toThrow('out_of_range');
+    expect(() => deckRopeUp(stand(w, rowan, 12, 13, 'up', false), w.services, 9n)).toThrow('rope_gone');
+  });
+  it('is refused over water with a reason, and costs nothing then', () => {
+    const w = world(); w.state.map = decked(true);
+    expect(() => hangRope(stand(w, hazel, 12, 12, 'down', true), w.services)).toThrow('rope_no_landing');
+    expect([w.ropes, w.bags.get(hazel)]).toEqual([[], 3]);
   });
 });

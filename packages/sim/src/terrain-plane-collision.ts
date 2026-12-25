@@ -10,6 +10,7 @@
  * module state). `packages/engine/src/generator-free-modules.test.ts` enforces the boundary. */
 import type { MapFeatureKind, MapSurfaceKind, TerrainOverride } from './map-document.js';
 import type { CellPart } from './map-cell-parts.js';
+import type { MapDeck } from './map-decks.js';
 import {
   resolveRaisedTerrainContoursAt,
   raisedTerrainProjectionRowsPerLevel,
@@ -44,6 +45,10 @@ export interface CompiledMapDocument {
   /** One byte per cell, 1 blocked (the CollisionMap.blocked convention). */
   readonly blocked: Uint8Array;
   readonly transitions: readonly TerrainTransition[];
+  /** Present only on a map with decks. */
+  readonly decks?: readonly MapDeck[];
+  /** Cells whose ground a low deck closes (part of `blocked`). */
+  readonly closedByDecks?: ReadonlySet<number>;
 }
 
 const compiledElevationRangeCache = new WeakMap<

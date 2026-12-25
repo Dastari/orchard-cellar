@@ -160,7 +160,7 @@ export function npcLook(definition: NpcContentDefinition | null, activity: strin
 }
 
 type Point = { x: number; y: number };
-export type PlayerAnchor = Point & { lift?: number; hand?: Point; tip?: Point; holding?: boolean };
+export type PlayerAnchor = Point & { lift?: number; deck?: boolean; hand?: Point; tip?: Point; holding?: boolean };
 // Row of the chin in the 64 px idle frame, whose feet stand on row 47.
 const SLEEPER_CHIN = 32;
 const bedsByRegistry = new WeakMap<ContentRegistry, Map<number, ReadonlyMap<string, number>>>();

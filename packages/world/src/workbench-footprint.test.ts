@@ -111,7 +111,7 @@ it('allows use and pickup facing the second cell, but rejects other spaces and t
   const position = { x: 11.5 * sim.TILE_SIZE_FIXED, y: 12 * sim.TILE_SIZE_FIXED, facing: 'up', spaceId: 10 };
   const faced = sim.facedTileTarget(position.x, position.y, 'up');
   const ctx = { sender: {}, db: { player_position: { identity: { find: () => position } } } };
-  const validate = production('assertBehaviourTargetReach', { ...sim, SenderError: Error,
+  const validate = production('assertBehaviourTargetReach', { ...sim, deckBetween: () => false, SenderError: Error,
     contentRegistry: () => registry, parseDirection: () => 'up' });
   const target = { kind: 'placeable', snapshot: { entityType: 'object', definitionId: 'object:workbench',
     tags: ['station.workbench'], state: {}, tile: { spaceId: '10', x: faced.tileX - 1, y: faced.tileY } } };

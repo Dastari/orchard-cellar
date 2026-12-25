@@ -29,6 +29,7 @@ export function mapTraversalChannels(
     const resolved = role?.medium ?? fallback;
     medium[index] = RULE_MEDIA.indexOf(resolved);
     solidBlocked[index] = Number(cell?.collision === 'force_block'
+      || (fallback === 'land' && compiled.closedByDecks?.has(index) === true)
       || (cell?.collision !== 'force_walk' && (role?.blocksMovement
         ?? (cell?.ledge === true || (fallback === 'land' && (compiled.blocked[index] ?? 0) !== 0)))));
   }

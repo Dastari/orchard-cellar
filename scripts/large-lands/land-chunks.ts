@@ -109,7 +109,7 @@ MaterializedWorldChunks & { readonly fit: MapPictureFit; readonly terrain: Terra
       collisions: { ground: meta(world.ground), water: meta(world.water) } }),
     channels: json(Object.fromEntries(Object.entries(channels).map(([name, value]) => [name, { type: value instanceof Int16Array ? 'i16' : 'u8', planes: value.length / length }]))),
     surfacePalette: json(MAP_SURFACE_KINDS), featurePalette: json(MAP_FEATURE_KINDS), biomePalette: json(SURVIVAL_BIOMES), surfaceFamilyPalette: json(TERRAIN_SURFACE_FAMILY_IDS),
-    document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs, extent: mapRecordsExtent(document), generatedSuppressions: [], entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions }),
+    document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs, extent: mapRecordsExtent(document), generatedSuppressions: [], entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions, decks: document.decks }),
   };
   const row = { mapId: `land-${spaceId}`, revision: document.revision, documentJson: '', contentHash: worldChunkHash(new TextEncoder().encode(serializeMapDocumentV3(document))) };
   const bare = { terrain, document, channels, records, metadata, collisions: { ...clients, serverGround: world.ground, serverWater: world.water },

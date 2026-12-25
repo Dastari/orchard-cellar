@@ -1,6 +1,8 @@
 export { toolSwingContains, toolSwingChunks, type ToolSwingGeometry } from './tool-swing.js';
 export * from './foe-body.js';
 export * from './movement.js';
+export * from './deck.js';
+export * from './map-decks.js';
 export * from './climb.js';
 export * from './climbing-rope.js';
 export * from './climbing-strength.js';
@@ -102,6 +104,7 @@ export * from './terrain-paint.js';
 export { landIsWritten, landOfCell, LAND_BELT_WIDEST, LAND_PARTS, type LandPaint, type LandPart, type LandUsual } from './land-paint.js';
 export { clearWildGrowth, grownPlantGone, wildKindOf, type ClearedGround, type ClosedGround, type GrownPlant, type WildKind, type WildRow } from './wild-growth.js';
 export * from './bridge-brush.js';
+export * from './deck-brush.js';
 export * from './terrain-placement.js';
 export * from './map-document.js';
 export * from './map-document-v3.js';

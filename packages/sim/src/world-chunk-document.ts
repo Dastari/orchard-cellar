@@ -11,7 +11,7 @@ import type { MapDocumentV3 } from './map-document-v3.js';
  * only). The inverse of what the materializer writes:
  *
  * - `metadata.document` (every manifest): id, provenance, layers, prefabs,
- *   generatedSuppressions, entityStates, combatRegions, regions;
+ *   generatedSuppressions, entityStates, combatRegions, regions, decks;
  * - the entity lists as ordered chunk records (every chunk): objects, landmarks,
  *   scenery, anchors, resourcePlacements, stairRun;
  * - the chunk `cellParts` (every chunk): authored cell part stacks;
@@ -40,7 +40,7 @@ type DocumentListKey = keyof typeof WORLD_CHUNK_DOCUMENT_LIST_RECORDS;
 const LIST_KEYS = Object.keys(WORLD_CHUNK_DOCUMENT_LIST_RECORDS) as DocumentListKey[];
 /** Top-level keys every manifest already carries in `metadata.document`. */
 export const WORLD_CHUNK_DOCUMENT_METADATA_KEYS = Object.freeze([
-  'id', 'provenance', 'layers', 'prefabs', 'generatedSuppressions', 'entityStates', 'combatRegions', 'regions',
+  'id', 'provenance', 'layers', 'prefabs', 'generatedSuppressions', 'entityStates', 'combatRegions', 'regions', 'decks',
 ] as const);
 const METADATA_KEYS: readonly string[] = WORLD_CHUNK_DOCUMENT_METADATA_KEYS;
 /** The JSON path class of every authored cell (`cells` is keyed by `x,y`). */

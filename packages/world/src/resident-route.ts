@@ -7,12 +7,15 @@ import {
   stairPacedPosition,
   TILE_SIZE_FIXED as tile,
   runtimeTraversalPolicy,
+  standsUp,
+  stepped,
   traversalSolidGeometry,
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
 
-export type Point = { x: number; y: number };
+/** `deck`: on a deck above open ground. */
+export type Point = { x: number; y: number; deck?: boolean };
 export type Site = Point & { spaceId: number };
 export function site(spaceId: number, x: number, y: number): Site {
   return { spaceId, x: (x + 0.5) * tile, y: (y + 0.5) * tile + foot };
@@ -54,9 +57,9 @@ export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_S
   for (let i = 0; i < steps && !same(p, to); i++) {
     const next = { x: p.x + clamp(to.x - p.x), y: p.y + (p.x === to.x ? clamp(to.y - p.y) : 0) };
     if (!movementPositionAllowed(p, next, map)) return null;
-    p = next;
+    p = stepped<Point>(p, next, map);
   }
-  return { x: p.x, y: p.y };
+  return map.decks === undefined && from.deck !== true ? { x: p.x, y: p.y } : { x: p.x, y: p.y, deck: p.deck === true };
 }
 
 // Each search sees one collision snapshot. Lazily narrow the obstacle list
@@ -108,13 +111,16 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
   const open = new Map<number, Node[]>();
   const seen = new Set<string>();
   let best = Infinity;
-  function add(parent: Node | null, p: Point) {
-    const key = p.x + '/' + p.y;
+  // On and below a deck are two places, and only one of them is the goal.
+  const goalUp = standsUp(goal, goal.deck, map);
+  function add(parent: Node | null, to: Point) {
+    const p = stepped<Point>(parent ?? from, to, map);
+    const key = p.x + '/' + p.y + (p.deck === true ? '/up' : '');
     if (seen.has(key)) return;
     const cost = Math.abs(goal.x - p.x) + Math.abs(goal.y - p.y);
     let bucket = open.get(cost);
     if (!bucket) open.set(cost, (bucket = []));
-    bucket.push({ x: p.x, y: p.y, parent, key });
+    bucket.push(map.decks === undefined ? { x: p.x, y: p.y, parent, key } : { x: p.x, y: p.y, deck: p.deck === true, parent, key });
     best = Math.min(best, cost);
   }
   const x = Math.floor(from.x / tile),
@@ -141,7 +147,7 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
     }
     if (seen.has(n.key) || !advance(edgeMap(n), n.parent ?? from, n, (2 * tile) / pixel)) continue;
     seen.add(n.key);
-    if (same(n, goal)) {
+    if (same(n, goal) && (n.deck === true) === goalUp) {
       const path: Point[] = [];
       for (let p: Node | null = n; p; p = p.parent) {
         const last = path[path.length - 1];

@@ -1,5 +1,6 @@
 import type { ContentRegistry } from './content/registry.js';
 import { solidPartBoxes } from './map-cell-parts.js';
+import { standsOnDeck } from './map-decks.js';
 import { TILE_SIZE_FIXED, type CollisionObstacle, type MovementMedium } from './state.js';
 import { mapLandmarkCollisionObstacle, type MapDocumentV3 } from './map-document-v3.js';
 import { mapLandmarkFeetObstacles, mapObjectBlocksWater, mapObjectCollisionObstacles } from './object-bounds.js';
@@ -29,6 +30,7 @@ export function authoredMapObstacles(
 ): readonly AuthoredMapObstacle[] {
   const result: AuthoredMapObstacle[] = [];
   for (const object of document.objects) {
+    if (standsOnDeck(document.decks, object)) continue;
     if (medium === 'ground' || (medium === 'water' && mapObjectBlocksWater(document, object))) {
       for (const obstacle of mapObjectCollisionObstacles(document, object)) result.push({ sourceId: `object:${object.id}`, obstacle });
     }
