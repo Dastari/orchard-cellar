@@ -719,6 +719,7 @@ import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village
 import { comeBackRested, goAway, withRest } from './rested.js';
 import { isShovel, readTreasureMap } from './treasure-maps.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
+import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, writeLetter } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
 import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
@@ -1760,6 +1761,22 @@ const parcel = table(
     /** The stars of the goods. */
     label: t.option(t.string()).default(undefined),
   },
+);
+
+/** A letter (`mail.ts`). Without a `sender` it comes from the world: `from` is then an npc or a guild. Who gets it and who wrote it are accounts. */
+const letter = table(
+  { name: 'letter', indexes: [{ accessor: 'by_recipient', algorithm: 'btree', columns: ['recipient'] }] },
+  {
+    id: t.u64().primaryKey().autoInc(), recipient: t.identity(), sender: t.option(t.identity()), from: t.string(), title: t.string(), text: t.string(),
+    sentMicros: t.i64(), arrivesMicros: t.i64(), readMicros: t.option(t.i64()), billBronze: t.u64(), billKey: t.string(), paidMicros: t.option(t.i64()),
+  },
+);
+/** What an account has chosen about its letters, and how many it has sent on a day. */
+const mail_choice = table({ name: 'mail_choice' }, { account: t.identity().primaryKey(), friendsOnly: t.bool(), sentDay: t.u32(), sent: t.u32() });
+/** Whose letters an account does not take. */
+const mail_shut_out = table(
+  { name: 'mail_shut_out', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
+  { id: t.u64().primaryKey().autoInc(), account: t.identity(), writer: t.identity() },
 );
 
 /** Parties are intentionally small, durable authority records. Mining is the
@@ -3900,6 +3917,9 @@ const spacetimedb = schema({
   village_work,
   village_gift,
   parcel,
+  letter,
+  mail_choice,
+  mail_shut_out,
   fish_record,
   heaviest_fish,
   player_rest,
@@ -9287,6 +9307,27 @@ export const ownParcels = spacetimedb.view(
   { name: 'own_parcels', public: true },
   t.array(t.row('OwnParcel', { id: t.u64().primaryKey(), incoming: t.bool(), name: t.string(), itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(), arrivesMicros: t.i64(), label: t.option(t.string()) })),
   (ctx) => ownParcelRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
+);
+
+export const ownLetters = spacetimedb.view(
+  { name: 'own_letters', public: true },
+  t.array(t.row('OwnLetter', {
+    id: t.u64().primaryKey(), writer: t.option(t.identity()), name: t.string(), from: t.string(), title: t.string(), text: t.string(), read: t.bool(),
+    sentMicros: t.i64(), arrivesMicros: t.i64(), billBronze: t.u64(), paid: t.bool(),
+  })),
+  (ctx) => ownLetterRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
+);
+
+export const ownMailChoice = spacetimedb.view(
+  { name: 'own_mail_choice', public: true },
+  t.option(mail_choice.rowType),
+  (ctx) => ctx.db.mail_choice.account.find(accountOf(ctx.sender)) ?? undefined,
+);
+
+export const ownShutOut = spacetimedb.view(
+  { name: 'own_shut_out', public: true },
+  t.array(t.row('OwnShutOut', { id: t.u64().primaryKey(), name: t.string() })),
+  (ctx) => ownShutOutRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
 );
 
 export const ownFishRecords = spacetimedb.view(
@@ -24657,7 +24698,7 @@ export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expe
   const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
   if (wallet === null) throw new SenderError('wallet_not_ready');
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const { order, npc, containers, nextBalanceBronze } = bringBoardOrder(ctx, contentRegistry(ctx), {
+  const { order, days, npc, containers, nextBalanceBronze } = bringBoardOrder(ctx, contentRegistry(ctx), {
     account: accountOf(ctx.sender), orderId, expectedTotalBronze, balanceBronze: wallet.balanceBronze, containers: inventory.containers,
     place: { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) },
   }, (code) => { throw new SenderError(code); });
@@ -24670,6 +24711,8 @@ export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expe
   recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(order.quantity), tick, order.itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', order.totalBronze, tick);
   recordPlayerStatistic(ctx, ctx.sender, 'village_orders_brought', 1n, tick);
+  // The big orders of the week are worth a line; one for each basket of carrots would only fill the mailbox.
+  if (days >= 7 && npc !== undefined) sendWorldLetter(ctx, contentRegistry(ctx), { recipient: accountOf(ctx.sender), letter: 'order_brought', from: npc.id, words: { goods: contentRegistry(ctx).items.get(`item:${order.itemKind}`)?.displayName ?? '' } });
 });
 
 /** Whether a gift of the village can stand here now: no placed thing, chest, tree or stone, and nobody on it. */
@@ -24700,7 +24743,7 @@ export const giveToVillage = spacetimedb.reducer({ board: t.string(), amountBron
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', amountBronze, tick);
 });
 
-/** Who may use the post at a notice board now, and where they stand. */
+/** Who may use the post at a mailbox or a notice board now, and where they stand. */
 function requirePostUser(ctx: WorldReducerContext): { readonly spaceId: number; readonly tileX: number; readonly tileY: number } {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
@@ -24711,10 +24754,10 @@ function requirePostUser(ctx: WorldReducerContext): { readonly spaceId: number; 
   return { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
 }
 
-/** A whole stack out of the bag to a friend, left at the notice board. */
+/** A whole stack out of the bag to a friend, handed in at a post box or the notice board. `board` names either (`mailbox:` and its number). */
 export const sendParcel = spacetimedb.reducer(
-  { board: t.string(), friend: t.identity(), inventoryContainer: t.string(), inventoryIndex: t.u32(), itemKind: t.string(), quantity: t.u16() },
-  (ctx, { board, friend, inventoryContainer, inventoryIndex, itemKind, quantity }) => {
+  { board: t.string(), friend: t.identity(), inventoryContainer: t.string(), inventoryIndex: t.u32(), itemKind: t.string(), quantity: t.u16(), express: t.bool() },
+  (ctx, { board, friend, inventoryContainer, inventoryIndex, itemKind, quantity, express }) => {
     const place = requirePostUser(ctx), wallet = ctx.db.player_wallet.identity.find(ctx.sender), inventory = loadPlayerInventory(ctx, ctx.sender);
     if (wallet === null) throw new SenderError('wallet_not_ready');
     if ((inventoryContainer !== 'hotbar' && inventoryContainer !== 'backpack')
@@ -24723,7 +24766,7 @@ export const sendParcel = spacetimedb.reducer(
     // What lies there now must be what the player saw when they pressed.
     if (source.itemKind === 'empty' || source.itemKind !== itemKind || source.quantity !== quantity) throw new SenderError('trade_item_unavailable');
     if (hasContents(source)) throw new SenderError('container_not_empty');
-    const balanceBronze = sendParcelFor(ctx, contentRegistry(ctx), { board, place, sender: accountOf(ctx.sender), recipient: accountOf(friend), stack: source, balanceBronze: wallet.balanceBronze },
+    const balanceBronze = sendParcelFor(ctx, contentRegistry(ctx), { board, place, sender: accountOf(ctx.sender), recipient: accountOf(friend), stack: source, balanceBronze: wallet.balanceBronze, express },
       (code) => { throw new SenderError(code); });
     putInventoryCell(ctx, { ...source, itemKind: 'empty', quantity: 0, durability: 0, lit: true });
     ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze });
@@ -24739,6 +24782,60 @@ export const takeParcel = spacetimedb.reducer({ board: t.string(), id: t.u64() }
   const place = requirePostUser(ctx), row = takeParcelFor(ctx, contentRegistry(ctx), { board, place, account: accountOf(ctx.sender), id }, (code) => { throw new SenderError(code); });
   insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...row, id: `parcel:${row.id}` }], false, 'parcel_no_room');
   refreshPlayerQuests(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+});
+
+/** Takes coins for the post out of the purse of who sends. */
+function payPost(ctx: WorldReducerContext, pay: (balanceBronze: bigint) => bigint): void {
+  const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  if (wallet === null) throw new SenderError('wallet_not_ready');
+  const balanceBronze = pay(wallet.balanceBronze);
+  ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze });
+  if (balanceBronze < wallet.balanceBronze) recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', wallet.balanceBronze - balanceBronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+}
+
+/** Writes to a person: to one that is known (a friend, or who wrote before), or to the name of any of their characters. */
+export const sendLetter = spacetimedb.reducer(
+  { box: t.string(), person: t.option(t.identity()), name: t.string(), text: t.string(), express: t.bool() },
+  (ctx, { box, person, name, text, express }) => {
+    const place = requirePostUser(ctx), registry = contentRegistry(ctx), refuse = (code: string): never => { throw new SenderError(code); };
+    mailboxBeside(ctx.db, registry, box, place, refuse);
+    const recipient = person === undefined ? accountByName(ctx.db, name, refuse) : ctx.db.player_public.identity.find(person) === null ? refuse('letter_no_such_name') : accountOf(person);
+    payPost(ctx, (balanceBronze) => writeLetter(ctx, registry, { sender: accountOf(ctx.sender), recipient, text, express, balanceBronze }, refuse));
+  },
+);
+
+/** Opens a letter that has come. Its words are sent to the reader from then on. */
+export const openLetter = spacetimedb.reducer({ box: t.string(), id: t.u64() }, (ctx, { box, id }) => {
+  const place = requirePostUser(ctx), refuse = (code: string): never => { throw new SenderError(code); };
+  mailboxBeside(ctx.db, contentRegistry(ctx), box, place, refuse); openLetterFor(ctx, accountOf(ctx.sender), id, refuse);
+});
+
+/** Throws a letter away. */
+export const dropLetter = spacetimedb.reducer({ box: t.string(), id: t.u64() }, (ctx, { box, id }) => {
+  const place = requirePostUser(ctx), refuse = (code: string): never => { throw new SenderError(code); };
+  mailboxBeside(ctx.db, contentRegistry(ctx), box, place, refuse); dropLetterFor(ctx, accountOf(ctx.sender), id, refuse);
+});
+
+/** Pays what a letter of the world asks for. */
+export const payLetterBill = spacetimedb.reducer({ box: t.string(), id: t.u64() }, (ctx, { box, id }) => {
+  const place = requirePostUser(ctx), refuse = (code: string): never => { throw new SenderError(code); };
+  mailboxBeside(ctx.db, contentRegistry(ctx), box, place, refuse);
+  payPost(ctx, (balanceBronze) => payLetterBillFor(ctx, accountOf(ctx.sender), id, balanceBronze, refuse).balanceBronze);
+});
+
+/** No more letters from who wrote this one; and yes again. */
+export const shutOutWriter = spacetimedb.reducer({ letter: t.u64() }, (ctx, { letter: id }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  shutOutWriterFor(ctx, accountOf(ctx.sender), id, (code) => { throw new SenderError(code); });
+});
+export const letInWriter = spacetimedb.reducer({ id: t.u64() }, (ctx, { id }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  letWriterIn(ctx.db, accountOf(ctx.sender), id, (code) => { throw new SenderError(code); });
+});
+/** Whether only friends may write. */
+export const setLettersFromFriendsOnly = spacetimedb.reducer({ friendsOnly: t.bool() }, (ctx, { friendsOnly }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  setFriendsOnly(ctx.db, accountOf(ctx.sender), friendsOnly);
 });
 
 /** Knowledge and seal consumption commit in the same reducer transaction. */
@@ -29765,7 +29862,9 @@ export const stepWorld = spacetimedb.reducer(
     }
     if (authorityTick % 100n === 0n) {
       keepVillageBoards(ctx, contentRegistry(ctx));
-      raiseVillageWorks(ctx, contentRegistry(ctx), (spaceId, tileX, tileY) => villageTileFree(ctx, spaceId, tileX, tileY));
+      const freeTile = (spaceId: number, tileX: number, tileY: number) => villageTileFree(ctx, spaceId, tileX, tileY), registry = contentRegistry(ctx);
+      raiseVillageWorks(ctx, registry, freeTile, ({ name }) => { for (const { account } of ctx.db.village_gift.iter()) sendWorldLetter(ctx, registry, { recipient: account, letter: 'wish_done', words: { wish: name } }); });
+      raisePostBoxes(ctx, registry, freeTile);
     }
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
