@@ -27,6 +27,22 @@ describe('drawn monsters', () => {
       }
     }
   });
+  it('warns at least half a second, rests after a blow and leaves only goods that somebody works with', () => {
+    const { enemies, combatAbilities } = bootstrapContentRegistry();
+    const rows = ['recipes', 'processes', 'machines'].map(file => JSON.parse(readFileSync(new URL(`../../assets/content/${file}.json`, import.meta.url), 'utf8')) as unknown);
+    // What comes out of the work is not a use of it.
+    const worked = JSON.stringify(rows, (key, value: unknown) => key.startsWith('output') ? undefined : value);
+    for (const [kind] of FOE_ACTORS) {
+      const row = [...enemies.values()].find(enemy => enemy.npcKind === kind)!;
+      expect(row.abilities, kind).toHaveLength(2);
+      for (const id of row.abilities!) {
+        expect(combatAbilities.get(id)!.windUpTicks, id).toBeGreaterThanOrEqual(10);
+        expect(combatAbilities.get(id)!.recoveryTicks, id).toBeGreaterThan(5);
+      }
+      expect(row.drops?.length, kind).toBeGreaterThan(0);
+      for (const { item } of row.drops!) expect(worked, `${kind} leaves ${item}`).toContain(`"${item}"`);
+    }
+  });
   it('spreads an attack over the ticks the server counts', () => {
     expect(foeBlowMoment(blow, 99n)).toBeNull();
     expect(foeBlowMoment(blow, 100n)).toMatchObject({ clip: 'attack', part: 'tell', progress: 0 });

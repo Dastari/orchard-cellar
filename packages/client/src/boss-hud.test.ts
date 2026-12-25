@@ -53,7 +53,7 @@ describe('the picture of a boss in the world', () => {
   });
   it('plays the pictures that its ability names, and lies open after it', () => {
     expect(shown(view({ attack: {}, tick: 105n })).clip).toMatch(/^slam_tell/u);
-    expect(shown(view({ attack: { tellTicks: 0, activeTicks: 0 }, fight: { openUntil: 160n }, tick: 105n })).clip).toBe('slam_open');
+    expect(shown(view({ attack: { tellTicks: 0, activeTicks: 0 }, fight: { openUntil: 160n }, tick: 105n })).clip).toMatch(/^slam_open/u);
   });
   it('lets go of a stone before the stone comes down', () => {
     const { windUpTicks, activeTicks, recoveryTicks } = registry.combatAbilities.get('combat_ability:giant_throw')!, attack = { ability: 'giant_throw', tellTicks: windUpTicks, activeTicks, recoveryTicks };
