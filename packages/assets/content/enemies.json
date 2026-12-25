@@ -730,7 +730,7 @@
     "runtimeKind": "parasol_queen",
     "displayName": "The Parasol Queen",
     "npcKind": "parasol_queen",
-    "health": 1150,
+    "health": 1000,
     "damageCenti": 1500,
     "pattern": "charge",
     "rangeTiles": 4,

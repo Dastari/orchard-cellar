@@ -128,6 +128,7 @@ import { drawAbilityWarning, drawEnemyPatch } from '@orchard/engine/ability-tele
 import { BossSounds } from './boss-sounds.js';
 import { enqueueBossBlows, isBossKind } from './boss-view.js';
 import { BossHud, bossPlateOf } from './boss-hud.js';
+import { BossLean, bossLeanTo } from './boss-camera.js';
 import { foeMissilesOf } from './foe-moment.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
@@ -1812,6 +1813,7 @@ retainedUi.register({ id: 'character-name', priority: 1000, root: characterNameP
   active: () => retainedUiAvailable() && characterNamePrompt.isActive, blocking: () => true });
 const overlayRoots = overworldUi.enableRetainedOverlays(kitArt);
 const bossHud = new BossHud(kitArt);
+const bossLean = new BossLean();
 const delve: DelveGate = new DelveGate({
   art: kitArt,
   open: () => !interfaceHidden && worldClientReady() && !overworldUi.blockingUpdatePromptVisible,
@@ -6160,12 +6162,15 @@ function renderFrame(alpha = 1): void {
   sceneStage.update(snapshot.connected ? snapshot.ownScene : null, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: calmMotion });
   const sceneCam = far === null && !lightingPreview ? sceneStage.camera(localX, projectedLocalY, (x, y) => terrainProjectedElevationAtFoot(terrain, x, y)) : null;
   const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
+  const greatFoe = bossHud.shown === null || calmMotion || sceneCam !== null || far !== null ? undefined : snapshot.npcs.get(bossHud.shown);
+  const lean = bossLean.next(bossLeanTo(greatFoe === undefined ? null : { x: greatFoe.x / FIXED_UNITS_PER_PIXEL, y: greatFoe.y / FIXED_UNITS_PER_PIXEL,
+    high: (snapshot.content.registry.enemies.get(`enemy:${greatFoe.kind}`)?.body?.highTiles ?? 0) * 16 }, { x: localX, y: localY }, { width: viewportWidth, height: viewportHeight }), renderStarted);
   const cameraX = snapGameplayCamera(
-    lightingPreview?.cameraX ?? (far && far.x - viewportWidth / 2) ?? cameraAxisOffset((sceneCam?.x ?? localX) + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
+    lightingPreview?.cameraX ?? (far && far.x - viewportWidth / 2) ?? cameraAxisOffset((sceneCam?.x ?? localX) + lean.x + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
   );
   const cameraY = snapGameplayCamera(
     // The plate of a Delve run hangs over the north wall, where a door may be.
-    lightingPreview?.cameraY ?? (far && projectedLocalY - viewportHeight / 2) ?? cameraAxisOffsetWithStartPadding((sceneCam?.y ?? projectedLocalY) + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
+    lightingPreview?.cameraY ?? (far && projectedLocalY - viewportHeight / 2) ?? cameraAxisOffsetWithStartPadding((sceneCam?.y ?? projectedLocalY) + lean.y + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
   // Names and speech stand on the same world-pass pixel as the figure under them.
   const anchorOffsetX = (worldX: number): number => gameplayAnchorOffset(worldX, cameraX, scale);

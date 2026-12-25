@@ -2,3 +2,4 @@
 - A great foe has a plate with its face and its Health at the top of the screen.
 - A sword or an arrow now hits a great foe wherever it touches it, not only at its middle.
 - Every great foe leaves something nobody else has, for a trophy in your home.
+- While you stand at the feet of a great foe, the view leans up so that you see its head.
