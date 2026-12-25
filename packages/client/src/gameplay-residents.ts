@@ -187,11 +187,12 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   const inset = beds.get(tileX + ':' + (tileY - 1));
   return inset === undefined ? null : { x: tileX * 16 + 8 + inset, y: tileY * 16 - 19 + 47 - SLEEPER_CHIN };
 }
+export type SeatFacing = 'down' | 'up' | 'left' | 'right';
 /** Against the foot of the seat: the floor under somebody who sits, by the side they look to. */
-const ON_SEAT: Readonly<Partial<Record<Direction, readonly [x: number, y: number]>>> = { down: [0, 4], up: [0, -1], left: [-3, 0], right: [3, 0] };
-export function drawSeatedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, seat: { readonly x: number; readonly foot: number; readonly facing: Direction }, clock: number,
+const ON_SEAT: Readonly<Record<SeatFacing, readonly [x: number, y: number]>> = { down: [0, 4], up: [0, -1], left: [-3, 0], right: [3, 0] };
+export function drawSeatedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, seat: { readonly x: number; readonly foot: number; readonly facing: SeatFacing }, clock: number,
   cameraX: number, cameraY: number, scale: number) {
-  const [right, lower] = ON_SEAT[seat.facing] ?? [0, 0];
+  const [right, lower] = ON_SEAT[seat.facing];
   return look && drawFigure(context, { figure: look.figure, task: 'sit' }, seat.x + right, seat.foot + lower, seat.facing, false, clock, cameraX, cameraY, scale);
 }
 export function drawTuckedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, pillow: Point,

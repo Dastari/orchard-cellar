@@ -1,7 +1,8 @@
-import { deckLayer, footTile, PLAYER_HITBOX_FOOT_OFFSET, projectileTraversalCollision, standsUp, TILE_SIZE_FIXED as T, type CollisionMap, type MapDeck } from '@orchard/sim';
+import { bootstrapContentRegistry, deckLayer, footTile, PLAYER_HITBOX_FOOT_OFFSET, projectileTraversalCollision, standsUp, TILE_SIZE_FIXED as T, type CollisionMap, type MapDeck } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import { arrived, atHeight, deckParts, reachesHull, setDownUp } from './decks.js';
 import { advance, route, site, walk, type Point } from './resident-route.js';
+import { residentStride } from './residents.js';
 
 const SIZE = 24;
 /** Three steps above open ground, with a stair at both ends and a door on it. */
@@ -85,6 +86,14 @@ describe('residents and a deck', () => {
     const goal = at(11, 12, true), up = follow(ground(), at(5, 12), goal)!;
     expect(up.end).toEqual({ x: goal.x, y: goal.y, deck: true });
     expect(follow(ground(), at(5, 14), at(11, 12))!.end).toEqual({ x: goal.x, y: goal.y, deck: false });
+  });
+
+  it('keep their stride on it and below it', () => {
+    const stride = residentStride(bootstrapContentRegistry()), map = ground();
+    const ticks = (from: Point, to: Point, on = map): number[] => { const far: number[] = []; for (let i = 0; i < 12; i += 1) { const next = walk(on, from, to, stride)!; far.push(Math.abs(next.x - from.x) + Math.abs(next.y - from.y)); from = next; } return far; };
+    // The stride of today is no whole number of pixels, so every tick ends in a shorter step.
+    expect(stride % 16).not.toBe(0);
+    for (const far of [ticks(at(9, 12, true), at(13, 12, true)), ticks(at(9, 12), at(13, 12)), ticks(at(9, 12), at(13, 12), ground([]))]) expect(new Set(far)).toEqual(new Set([stride]));
   });
 
   it('walk as ever where there is no deck', () => {

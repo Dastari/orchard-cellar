@@ -1,5 +1,6 @@
 import { enemyAttackPhaseAt } from '@orchard/sim/combat-actions';
-import { HUNT_TICKS } from '@orchard/sim/sea-serpent';
+import { HUNT_TICKS, huntWarning } from '@orchard/sim/sea-serpent';
+import { USUAL_TRAVEL_PACE as pace } from '@orchard/sim/travel-pace';
 import { describe, expect, it } from 'vitest';
 import coil from '../../assets/props/sea_serpent_coil.sprite.json' with { type: 'json' };
 import head from '../../assets/props/sea_serpent_head.sprite.json' with { type: 'json' };
@@ -39,8 +40,8 @@ describe('the serpent on the screen', () => {
   });
 });
 it('shows its ram as every enemy shows a charge: first the warning, then the blow', () => {
-  expect(ramLine(row())).toBeNull(); const line = ramLine(row({ phase: 'warn' }))!, blow = ramLine(row({ phase: 'ram', sinceTick: 100n + BigInt(HUNT_TICKS.warn) }))!;
-  expect(enemyAttackPhaseAt(line, 100n + BigInt(HUNT_TICKS.warn) - 1n)).toBe('tell'); expect(enemyAttackPhaseAt(blow, 100n + BigInt(HUNT_TICKS.warn))).toBe('active'); expect(blow.startedTick).toBe(line.startedTick);
+  const warning = huntWarning(pace); expect(ramLine(row(), pace)).toBeNull(); const line = ramLine(row({ phase: 'warn' }), pace)!, blow = ramLine(row({ phase: 'ram', sinceTick: 100n + BigInt(warning) }), pace)!;
+  expect(enemyAttackPhaseAt(line, 100n + BigInt(warning) - 1n)).toBe('tell'); expect(enemyAttackPhaseAt(blow, 100n + BigInt(warning))).toBe('active'); expect(blow.startedTick).toBe(line.startedTick);
 });
 it('calls out each turn of a hunt once', () => {
   const calls = new SerpentCalls(), tell = (phase: string, missed = 0) => calls.tell({ ...row({ phase }), missed, struck: false }, 'Sea Serpent');

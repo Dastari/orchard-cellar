@@ -41,9 +41,9 @@ const LANES: Readonly<Record<string, readonly SkillLane[]>> = {
   industry: [{ id: 'works', name: 'Works' }, { id: 'rail', name: 'Belts and rail' }, { id: 'power', name: 'Power' }, { id: 'fire', name: 'Fire' }, { id: 'liquids', name: 'Liquids' }],
 };
 const LANE_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries({
-  bow: ['archery_basics', 'steady_draw', 'critical_eye', 'piercing_shot', 'multishot', 'perfect_volley'],
+  bow: ['archery_basics', 'steady_draw', 'critical_eye', 'piercing_shot', 'multishot', 'perfect_volley', 'hunters_stride'],
   blade: ['blade_training', 'quick_recovery', 'power_swing', 'blade_dancer'],
-  guard: ['battle_conditioning', 'weapon_arts', 'shield_discipline', 'battle_hardened'],
+  guard: ['battle_conditioning', 'weapon_arts', 'shield_discipline', 'battle_hardened', 'soft_step'],
   works: ['ind_crank', 'ind_eye', 'ind_oil', 'ind_gears', 'ind_pattern', 'ind_engineer'], rail: ['ind_belt', 'ind_flow', 'ind_timetable'],
   power: ['ind_wind', 'ind_steam', 'ind_night'], fire: ['ind_stoker', 'ind_bellows', 'ind_pour', 'ind_foundry'],
   liquids: ['ind_cooper', 'ind_joints', 'ind_still'],
