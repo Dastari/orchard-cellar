@@ -9,7 +9,7 @@ const SIZE = 24, TILE = TILE_SIZE_FIXED;
 /** Banks of height 2 in the west and the east, low ground between them, and a deck of three rows from bank to bank. */
 const BRIDGE: MapDeck = { id: 'bridge', tileX: 8, tileY: 10, height: 2, rows: ['######', '......', '......', '######'],
   ends: [11, 12].flatMap(tileY => [{ tileX: 8, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 13, tileY, side: 'e' as const, way: 'level' as const }]) };
-function ground(decks: readonly MapDeck[] | undefined, height = (x: number, _y: number) => x < 8 || x > 13 ? 2 : 0, blocked = (_x: number, _y: number) => false): CollisionMap {
+function ground(decks: readonly MapDeck[] | undefined, height: (x: number, y: number) => number = (x) => x < 8 || x > 13 ? 2 : 0, blocked: (x: number, y: number) => boolean = () => false): CollisionMap {
   const cells = Array.from({ length: SIZE * SIZE }, (_, at) => [at % SIZE, Math.floor(at / SIZE)] as const), layer = deckLayer(decks);
   return { width: SIZE, height: SIZE, blocked: Uint8Array.from(cells, ([x, y]) => blocked(x, y) ? 1 : 0), elevations: Int16Array.from(cells, ([x, y]) => height(x, y)), terrainTransitions: [], ...(layer === undefined ? {} : { decks: layer }) };
 }

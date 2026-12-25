@@ -1,4 +1,4 @@
-/** The brush for bridges: one stroke over a river lays a whole bridge from bank to bank, as wide as the road that arrives. It only knows maps,
+/** The brush for bridges: one stroke over a river, or over a valley, lays a whole bridge from bank to bank, as wide as the road that arrives. It only knows maps,
  * neither a screen nor a tool.
  *
  * The stroke says where and which way; the banks are found by themselves, so it may stop short of them or run past. A press on the water without
@@ -8,7 +8,7 @@
 import { deckGround, deckOfTiles } from './deck-brush.js';
 import { deckCharAt, type MapDeck } from './map-decks.js';
 import { bridgePrefab, bridgePrefabId, isBridgePrefabId } from './bridge-prefabs.js';
-import { bridgeDeck, bridgePieces, type BridgeKind, type BridgePlace, type BridgePlan } from './bridge-set.js';
+import { bridgeDeck, bridgePieces, BRIDGE_HIGH, type BridgeKind, type BridgePlace, type BridgePlan } from './bridge-set.js';
 import type { HousePicture } from './house-prefabs.js';
 import { mapCellKey, resolvedMapCellAt } from './map-document.js';
 import { resolvedMapBiomeAt, terrainDocumentForMapV3, type MapDocumentV3, type MapObjectInstance } from './map-document-v3.js';
@@ -61,6 +61,7 @@ export function bridgePlanFor(document: MapDocumentV3, from: MapPoint, to: MapPo
     let first = at, last = at; while (last - first < BRIDGE_MOST && ground(along, first - 1, side).water) first -= 1; while (last - first < BRIDGE_MOST && ground(along, last + 1, side).water) last += 1;
     return [first, last];
   };
+  const valley = valleyPlan(ground, from, to, choice); if (valley !== null) return valley;
   const wide = Math.abs(to.tileX - from.tileX), high = Math.abs(to.tileY - from.tileY);
   let along = high > wide;
   if (wide === 0 && high === 0) {
@@ -102,6 +103,34 @@ export function bridgePlanFor(document: MapDocumentV3, from: MapPoint, to: MapPo
   const paving = [ground(along, west - 1, first).road, ground(along, east + 1, first).road].find(road => road !== null) ?? null;
   return { kind: choice.kind, place: choice.place, deck: bridgeDeck(choice.kind, choice.place, paving), along, tileX: along ? first : west, tileY: along ? west : first, span, width, lanterns: choice.lanterns };
 }
+/** The bridge from hill to hill, in plain words why there is none, or null when the stroke does not leave a hill. */
+function valleyPlan(ground: (along: boolean, at: number, side: number) => Ground, from: MapPoint, to: MapPoint, choice: BridgeChoice): BridgePlan | string | null {
+  const start = ground(false, from.tileX, from.tileY), end = ground(false, to.tileX, to.tileY), height = Math.min(start.elevation, end.elevation), along = Math.abs(to.tileY - from.tileY) > Math.abs(to.tileX - from.tileX);
+  if (!start.inside || !end.inside || start.water || end.water) return null;
+  const low = (at: number, side: number): boolean => ground(along, at, side).elevation < height, first_ = along ? Math.min(from.tileY, to.tileY) : Math.min(from.tileX, to.tileX), last_ = along ? Math.max(from.tileY, to.tileY) : Math.max(from.tileX, to.tileX), own = along ? from.tileX : from.tileY;
+  let begin = first_; while (begin <= last_ && !low(begin, own)) begin += 1;
+  if (begin > last_) return null;
+  if (along) return 'A bridge over a valley runs from west to east.';
+  const other = to.tileY, road = roadAt(side => (at => ground(false, at, side)), own, begin, -1); let first = Math.min(own, other), width = Math.abs(other - own) + 1;
+  if (choice.width !== null || width === 1) {
+    width = choice.width ?? road?.[1] ?? 2; first = road === null ? own : road[1] >= width ? Math.min(Math.max(own, road[0]), road[0] + road[1] - width) : road[0];
+  }
+  if (width > BRIDGE_WIDEST) return `A bridge is ${BRIDGE_WIDEST} tiles wide at most.`;
+  let west = begin, east = begin;
+  for (let side = first - 1; side <= first + width; side += 1) {
+    let left = begin; while (!low(left, side) && left <= last_) left += 1;
+    let right = left; while (right - left < BRIDGE_MOST && low(right + 1, side)) right += 1;
+    while (begin - left < BRIDGE_MOST && low(left - 1, side)) left -= 1;
+    west = Math.min(west, left); east = Math.max(east, right);
+  }
+  const span = east - west + 1; if (span > BRIDGE_MOST) return `The valley is too wide here: a bridge crosses ${BRIDGE_MOST} tiles at most.`;
+  for (let side = first - 1; side <= first + width; side += 1) for (let at = west - 1; at <= east + 1; at += 1) {
+    const { inside, elevation } = ground(false, at, side);
+    if (!inside) return 'The edge of the map is too near.';
+    if (at < west || at > east) { if (elevation !== height) return 'Both hills must be equally high where the bridge ends.'; } else if (elevation !== height && elevation !== height - BRIDGE_HIGH) return `A valley under a bridge is ${BRIDGE_HIGH} steps deep.`;
+  }
+  return { kind: choice.kind, place: choice.place, deck: bridgeDeck(choice.kind, choice.place, road === null ? null : ground(false, begin - 1, first).road), along: false, tileX: west, tileY: first, span, width, lanterns: choice.lanterns, high: true };
+}
 /** The road that comes to the water in this line: its first line, and how many. */
 function roadAt(lines: (side: number) => (at: number) => Ground, own: number, bank: number, out: number): readonly [number, number] | null {
   for (let step = 1; step <= ROAD_NEAR; step += 1) {
@@ -127,13 +156,14 @@ export function layBridge(document: MapDocumentV3, plan: BridgePlan, pictures: H
     if (object.layer === 'ground' && mapObjectIsGroundDecal(document, object) || wildKindOf(names.get(object.prefabId)?.asset ?? '') !== null) continue;
     if (mapObjectOccupiedCells(document, object).some(cell => covered.has(mapCellKey(cell.tileX, cell.tileY)))) return { ok: false, why: `Something stands in the way: ${names.get(object.prefabId)?.title ?? object.prefabId}.`, tiles: closed };
   }
-  const elevation = resolvedMapCellAt(terrain, plan.tileX, plan.tileY).elevation, fresh = new Map<string, MapPrefabDocumentV2>(), revisions = new Map(document.prefabs.map(({ id, revision }) => [id, revision]));
+  // Banks are as high as the river, and hills as high as the way from one to the other.
+  const { tileX: bankX, tileY: bankY } = place(-1, 0), height = resolvedMapCellAt(terrain, bankX, bankY).elevation, fresh = new Map<string, MapPrefabDocumentV2>(), revisions = new Map(document.prefabs.map(({ id, revision }) => [id, revision]));
   const added = bridgePieces(plan).map((piece, index): MapObjectInstance => {
     const prefabId = bridgePrefabId(piece); let prefabRevision = revisions.get(prefabId);
     if (prefabRevision === undefined) { const prefab = bridgePrefab(piece, pictures); fresh.set(prefabId, prefab); revisions.set(prefabId, prefabRevision = prefab.revision); }
-    return { ...upright, id: `bridge-${stamp}-${String(index).padStart(3, '0')}`, prefabId, prefabRevision, tileX: piece.tileX, tileY: piece.tileY, elevation, layer: piece.layer };
+    return { ...upright, id: `bridge-${stamp}-${String(index).padStart(3, '0')}`, prefabId, prefabRevision, tileX: piece.tileX, tileY: piece.tileY, elevation: piece.pier === undefined ? height : resolvedMapCellAt(terrain, piece.tileX, piece.tileY).elevation, layer: piece.layer };
   });
-  const deck = bridgeDeckOver(document, added, `bridge-${stamp}`);
+  const deck = bridgeDeckOver(document, added, height, `bridge-${stamp}`);
   if (deck === null) return { ok: false, why: 'The banks leave no room for a way over here.', tiles: closed };
   return { ok: true, change: { plan, prefabs: [...fresh.values()], added, deck, closed } };
 }
@@ -165,23 +195,23 @@ export function withoutBridge(document: MapDocumentV3, at: MapPoint): MapDocumen
   const next = { ...document, cells, objects: document.objects.filter(({ id }) => !gone.has(id)), decks }; if (decks.length === 0) delete (next as { decks?: unknown }).decks;
   return next;
 }
-/** The deck of a bridge of the set: its way is the floor and its walls the parapets, wherever water is below. `name` is no other deck's. */
-export function bridgeDeckOver(document: MapDocumentV3, pieces: readonly Pick<MapObjectInstance, 'tileX' | 'tileY' | 'layer' | 'prefabId'>[], name: string): MapDeck | null {
-  const ground = deckGround(document), chars = new Map<string, '.' | '#'>(); let height = 0;
+/** The deck of a bridge of the set: its way is the floor and its walls the parapets, wherever water or lower land is below. `name` is no other deck's. */
+export function bridgeDeckOver(document: MapDocumentV3, pieces: readonly Pick<MapObjectInstance, 'tileX' | 'tileY' | 'layer' | 'prefabId'>[], height: number, name: string): MapDeck | null {
+  const ground = deckGround(document), chars = new Map<string, '.' | '#'>();
   for (const { tileX, tileY, layer, prefabId } of pieces) {
-    const below = ground(tileX, tileY), key = mapCellKey(tileX, tileY); if (below === null || !below.water || prefabId.startsWith('bridge-lantern-')) continue;
-    height = below.elevation; if (layer === 'ground' || !chars.has(key)) chars.set(key, layer === 'ground' ? '.' : '#');
+    const below = ground(tileX, tileY), key = mapCellKey(tileX, tileY); if (below === null || (!below.water && below.elevation >= height) || /^bridge-lantern-|-pier-\d+$/u.test(prefabId)) continue;
+    if (layer === 'ground' || !chars.has(key)) chars.set(key, layer === 'ground' ? '.' : '#');
   }
   return deckOfTiles(document, chars, height, name);
 }
 /** An older bridge as a deck: the river runs through below it again, and boats with it. Null when there is none here, or it is one already. */
 export function bridgeAsDeck(document: MapDocumentV3, at: MapPoint, name: string): MapDocumentV3 | null {
   const names = new Set(bridgeUnder(document, at) ?? []), pieces = document.objects.filter(({ id }) => names.has(id)), cells: Record<string, MapDocumentV3['cells'][string]> = { ...document.cells };
-  let river = false;
+  const ground = deckGround(document); let height: number | null = null;
   for (const { layer, tileX, tileY } of pieces) {
     const key = mapCellKey(tileX, tileY), cell = cells[key]; if (layer !== 'ground' || cell === undefined || !underOldWay(cell)) continue;
-    cells[key] = riverAgain(cell); river = true;
+    height = ground(tileX, tileY)!.elevation; cells[key] = riverAgain(cell);
   }
-  const next = { ...document, cells }, deck = river ? bridgeDeckOver(next, pieces, name) : null;
+  const next = { ...document, cells }, deck = height === null ? null : bridgeDeckOver(next, pieces, height, name);
   return deck === null ? null : { ...next, decks: [...document.decks ?? [], deck] };
 }

@@ -6,6 +6,8 @@ import {
   activeSpaceGroundWalkableTiles, authoredMapObstacles, compiledMapTerrainPlaneCollisionBytes, homesteadTentObstacles, mapObjectUnderBoxes, standingObjectObstacles, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
   type CollisionMap, type CollisionObstacle, type CompiledMapDocument, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
+import { collisionOnLevel, deckLayer, type DeckLayer } from '@orchard/sim/deck';
+import { deckView } from '@orchard/engine/deck-view';
 import type { UiRect } from '@orchard/ui/studio';
 import type { MapEditorLiveMarker } from './editor-controller.js';
 import { WALK_COLOURS } from './spatial-colours.js';
@@ -61,7 +63,7 @@ interface Piece { readonly canvas: HTMLCanvasElement; readonly areas: Uint8Array
 export class WalkView {
   readonly #pieces = new Map<string, Piece>(); #seen: readonly unknown[] = []; #marks = ''; #version = 0; #ground: { readonly terrain: TerrainArray; readonly landmarks: unknown; readonly walk: WalkGround } | null = null; #collision: CollisionMap | null = null;
   #stage: CanvasRenderingContext2D | null = null; #box: { left: number; top: number; right: number; bottom: number } | null = null;
-  #asked = 0;
+  #asked = 0; #layer: DeckLayer | undefined;
   constructor(readonly repaint: () => void) {}
   /** The page is being painted now: ask for the next picture only when this one is done. */
   #later(): void { cancelAnimationFrame(this.#asked); this.#asked = requestAnimationFrame(this.repaint); }
@@ -74,6 +76,8 @@ export class WalkView {
     const same = now.every((entry, index) => entry === this.#seen[index]) && marks === this.#marks; this.#seen = [...now, markers]; if (same) return; this.#marks = marks;
     if (this.#ground?.terrain !== terrain || this.#ground.landmarks !== document.landmarks) this.#ground = { terrain, landmarks: document.landmarks, walk: walkGroundCollision(terrain, document, registry) };
     this.#collision = { ...this.#ground.walk.map, obstacles: [...authoredMapObstacles(document, 'ground', registry ?? undefined).map(({ obstacle }) => obstacle), ...liveWalkObstacles(markers, new Set(document.generatedSuppressions), registry)] }; this.#version++;
+    // A deck is walked on: that is what one sees of the place. The ground below it is seen with the deck away.
+    this.#layer = deckLayer(document.decks); if (this.#layer !== undefined) this.#collision = collisionOnLevel({ ...this.#collision, decks: this.#layer }, true);
   }
   /** Draws what is ready, and works on the rest for a moment. True: all of it is there. */
   draw(context: CanvasRenderingContext2D, viewport: UiRect, camera: { readonly x: number; readonly y: number; readonly zoom: number }, source: WalkSource): boolean {
@@ -109,7 +113,7 @@ export class WalkView {
   }
   #make(x: number, y: number, source: WalkSource): boolean {
     const part = { x: x * PIECE - BODY.side, y: y * PIECE - BODY.up, width: PIECE + BODY.side * 2, height: PIECE + BODY.up + BODY.down }, stage = this.#stageOf(part.width, part.height); if (!stage || !this.#collision) return false;
-    const drawings = source.drawings(stage, part); if (!drawings) return false; const { sorted, terrain } = drawings, cover = new WalkCover(part.x, part.y, part.width, part.height);
+    const drawings = source.drawings(stage, part); if (!drawings) return false; const { sorted } = drawings, terrain = deckView(drawings.terrain, this.#layer)?.terrain ?? drawings.terrain, cover = new WalkCover(part.x, part.y, part.width, part.height);
     stage.clearRect(0, 0, part.width, part.height);
     sorted.forEach((item, rank) => {
       this.#box = null; item.draw(); const box = this.#box as { left: number; top: number; right: number; bottom: number } | null; if (!box) return;

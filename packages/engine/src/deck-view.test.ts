@@ -1,7 +1,7 @@
 import { deckLayer } from '@orchard/sim/deck';
 import type { MapDeck } from '@orchard/sim/map-decks';
 import { describe, expect, it, vi } from 'vitest';
-import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckView, pieceOnDeck } from './deck-view.js';
+import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckShadeItems, deckView, pieceOnDeck } from './deck-view.js';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainElevationAt, terrainProjectedDepthAtFoot } from './terrain-sampling.js';
@@ -81,5 +81,15 @@ describe('the picture of a deck', () => {
       expect(lines.indexOf('mark')).toBeGreaterThan(lines.indexOf(height === 0 ? 'floor' : 'floor:row:2'));
       expect(lines.indexOf('mark')).toBeLessThan(lines.indexOf('who'));
     }
+  });
+
+  it('throws its shade on the ground right below it, over what lies there and under who walks there', () => {
+    const land = ground(), all = { left: 0, top: 0, right: 400, bottom: 400 }; land.elevations[12 * SIZE + 6] = 2;
+    const shade = (height: number, seen = all) => { const context = { fillRect: vi.fn() }, items = [...deckShadeItems(deckView(land, deckLayer([deck(height)]))!, land, seen, { ...at, context: context as unknown as CanvasRenderingContext2D })]; for (const { item } of items) item.draw(); return { items, rects: context.fillRect.mock.calls }; };
+    // Six tiles wide and four rows deep; where the land comes up to the floor there is no below.
+    expect(shade(3).rects).toEqual([[64, 160, 96, 16], [64, 176, 96, 16], [64, 192, 32, 16], [112, 192, 48, 16], [64, 208, 96, 16]]);
+    expect(shade(1).rects).toEqual([]); expect(shade(3, { ...all, right: 40 }).rects).toEqual([]);
+    const [{ item }] = shade(3).items as [{ item: WorldDepthItem }], road: WorldDepthItem = { ...item, mapY: item.mapY! - 0.5, tie: 'road' };
+    expect(order([person(10, 'who'), { ...item, tie: 'shade' }, road])).toEqual(['road', 'shade', 'who']);
   });
 });

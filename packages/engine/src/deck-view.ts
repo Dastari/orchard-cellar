@@ -90,3 +90,25 @@ export function* deckFloorItems(view: DeckView, ground: TerrainArray, item: Worl
     yield { ...item, tie: first === last ? item.tie : `${item.tie}:row:${row - first}`, mapY: laidMapY(view, ground, deck, x, row), draw, cover: () => cover };
   }
 }
+
+/** The shade that a deck throws on the ground right below it, a run of tiles at a time. A low one has only water below, in its own dark. */
+export function* deckShadeItems(view: DeckView, ground: TerrainArray, visible: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+  at: { readonly context: CanvasRenderingContext2D; readonly cameraX: number; readonly cameraY: number; readonly scale: number }): Generator<{ readonly x: number; readonly footY: number; readonly item: WorldDepthItem }> {
+  for (const deck of view.layer.decks) {
+    if (view.low.has(deck) || deck.tileX * TILE > visible.right || (deck.tileX + deck.rows[0]!.length) * TILE < visible.left || deck.tileY * TILE > visible.bottom || (deck.tileY + deck.rows.length) * TILE < visible.top) continue;
+    for (const [down, row] of deck.rows.entries()) for (let from = 0; from < row.length;) {
+      const tileY = deck.tileY + down, level = terrainElevationAt(ground, deck.tileX + from, tileY); let to = from + 1;
+      if (row[from] === ' ' || deck.height - level < DECK_HEADROOM) { from = to; continue; }
+      while (to < row.length && row[to] !== ' ' && terrainElevationAt(ground, deck.tileX + to, tileY) === level) to += 1;
+      const left = (deck.tileX + from) * TILE, right = (deck.tileX + to) * TILE, top = tileY * TILE, x = left + TILE / 2, footY = top + TILE;
+      yield { x, footY, item: { footY, mapY: terrainLyingMapY(ground, x, footY) + 0.5, depthPhase: 'surface', tie: `deck-shade:${deck.id}:${down}:${from}`, draw: () => {
+        const { context, cameraX, cameraY, scale } = at, x0 = Math.round((left - cameraX) * scale), y0 = Math.round((top - cameraY) * scale);
+        context.fillStyle = SHADE;
+        context.fillRect(x0, y0, Math.round((right - cameraX) * scale) - x0, Math.round((footY - cameraY) * scale) - y0);
+      } } };
+      from = to;
+    }
+  }
+}
+/** The ground shadow of all things of the map. */
+const SHADE = '#00000064';

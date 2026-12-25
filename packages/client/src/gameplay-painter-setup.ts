@@ -24,7 +24,7 @@ import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
-import { belowDeckMapY, deckFloorItems, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
+import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -141,6 +141,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       draw:()=>drawWorldReceiver((lobby.points.exit.tileX+.5)*16,
         (lobby.points.exit.tileY+.5)*16,door.draw)});
   }
+  if (decks !== undefined) for (const { x, footY, item } of deckShadeItems(decks, terrain, visible, { context, cameraX, cameraY, scale })) enqueueWorldDepth(x, footY, item);
   if (!debugEntitiesHidden && hasPublishedGround(activeSpaceDefinition)) {
     renderItems += enqueueMapObjects(topsideMapRecords, {
       context,
