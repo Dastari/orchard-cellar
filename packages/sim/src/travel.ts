@@ -1,3 +1,4 @@
+import { collisionAt, stepped, type Standing } from './deck.js';
 import type { ContentRegistry } from './content/registry.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, positionCollidesObstacle, positionCollidesOnlyHorseJumpableTerrain, positionCollidesTerrain, terrainPlaneAtPosition } from './movement.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
@@ -92,9 +93,9 @@ export const tileAnchor = (tileX: number, tileY: number): Vec2Fixed => ({ x: (ti
 export const anchorTile = ({ x, y }: Vec2Fixed): { tileX: number; tileY: number } => ({ tileX: Math.floor(x / TILE_SIZE_FIXED), tileY: Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED) });
 type Allowed = (tileX: number, tileY: number) => boolean;
 /** Steps of a quarter tile, exactly as a walker would take them. */
-function walks(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): boolean {
+function walks(from: Standing, to: Vec2Fixed, map: CollisionMap): boolean {
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) / (TILE_SIZE_FIXED / 4))); let at = from;
-  for (let i = 1; i <= steps; i += 1) { const next = { x: Math.round(from.x + (to.x - from.x) * i / steps), y: Math.round(from.y + (to.y - from.y) * i / steps) }; if (positionCollides(next, map) || !movementPositionAllowed(at, next, map)) return false; at = next; }
+  for (let i = 1; i <= steps; i += 1) { const next: Standing = { x: Math.round(from.x + (to.x - from.x) * i / steps), y: Math.round(from.y + (to.y - from.y) * i / steps) }; if (!movementPositionAllowed(at, next, map)) return false; at = stepped(at, next, map); if (positionCollides(at, map)) return false; }
   return true;
 }
 /** Free ground from which one can walk on: at least this many tiles hang together. Nobody lands inside a fence or a crevice. */
@@ -154,8 +155,10 @@ function firstWalkable(from: Vec2Fixed, places: readonly Vec2Fixed[], map: Colli
  * Walls, fences, gates and edges of the land stop it. A brook or something out of `natural` (trees, stumps, rocks) does
  * not, as long as there is level ground behind it to which one could also have walked.
  */
-export function blinkTarget(from: Vec2Fixed, aim: Vec2Fixed, map: CollisionMap, tiles: number = TRAVEL.blink.tiles, natural: readonly CollisionObstacle[] = []): Vec2Fixed | null {
+export function blinkTarget(from: Standing, aim: Vec2Fixed, ground: CollisionMap, tiles: number = TRAVEL.blink.tiles, natural: readonly CollisionObstacle[] = []): Vec2Fixed | null {
   const dx = aim.x - from.x, dy = aim.y - from.y, length = Math.hypot(dx, dy); if (length < TILE_SIZE_FIXED / 4) return null;
+  // From a deck one stays on it, and its rails stop one.
+  const map = collisionAt(from, ground);
   const reach = Math.min(length, tiles * TILE_SIZE_FIXED), steps = Math.ceil(reach / (TILE_SIZE_FIXED / 8)), plane = terrainPlaneAtPosition(from, map), far = reach + 2 * TILE_SIZE_FIXED;
   const near = (map.obstacles ?? []).filter(box => box.right >= from.x - far && box.left <= from.x + far && box.bottom >= from.y - far && box.top <= from.y + far);
   const local: CollisionMap = { ...map, obstacles: near }, bare: CollisionMap = { ...map, obstacles: near.filter(box => !natural.some(other => sameBox(box, other))) };
@@ -177,7 +180,7 @@ export function blinkTarget(from: Vec2Fixed, aim: Vec2Fixed, map: CollisionMap, 
 
 /** Why a door of light may not stand on that tile, or null. `near`: doors, beds, counters and stones, in tiles. */
 export type PortalRefusal = 'too_far' | 'blocked' | 'too_near';
-export function refusePortalPlace(caster: Vec2Fixed, tile: { tileX: number; tileY: number }, map: CollisionMap, near: Iterable<{ tileX: number; tileY: number }>): PortalRefusal | null {
+export function refusePortalPlace(caster: Standing, tile: { tileX: number; tileY: number }, map: CollisionMap, near: Iterable<{ tileX: number; tileY: number }>): PortalRefusal | null {
   const foot = tileAnchor(tile.tileX, tile.tileY); if (!withinTiles(caster, foot, TRAVEL.portal.reachTiles + .5)) return 'too_far';
   // The tile itself and the one before it must be free, and the caster must be able to walk there.
   if (positionCollides(foot, map) || positionCollides(tileAnchor(tile.tileX, tile.tileY + 1), map) || terrainPlaneAtPosition(foot, map) !== terrainPlaneAtPosition(caster, map) || !walks(caster, tileAnchor(tile.tileX, tile.tileY + 1), map)) return 'blocked';
@@ -187,7 +190,7 @@ export function refusePortalPlace(caster: Vec2Fixed, tile: { tileX: number; tile
 const SIGHT: Readonly<Record<string, readonly [number, number]>> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** Where the door opens: two or three steps off, rather before the caster than behind, and rather not between the caster
  * and the one who looks on, because a door is taller than a person. */
-export function portalPlace(caster: Vec2Fixed, facing: string, map: CollisionMap, near: readonly { tileX: number; tileY: number }[]): { tileX: number; tileY: number } | PortalRefusal {
+export function portalPlace(caster: Standing, facing: string, map: CollisionMap, near: readonly { tileX: number; tileY: number }[]): { tileX: number; tileY: number } | PortalRefusal {
   const at = anchorTile(caster), [lookX, lookY] = SIGHT[facing] ?? [0, 1], tiles: { tileX: number; tileY: number; cost: number }[] = [];
   for (let x = -3; x <= 3; x += 1) for (let y = -3; y <= 3; y += 1) {
     const far = Math.hypot(x, y); if (far < 1.9 || far > TRAVEL.portal.reachTiles) continue;

@@ -49,7 +49,7 @@ export type MovementMedium = 'ground' | 'water' | 'air';
 
 export interface CollisionMap {
   /** Whether something bigger than a foot box has room there. With `from` it is a step, and whoever is caught may leave. */
-  readonly clearance?: (position: Vec2Fixed, from?: Vec2Fixed) => boolean;
+  readonly clearance?: (position: Vec2Fixed & { readonly deck?: boolean }, from?: Vec2Fixed & { readonly deck?: boolean }) => boolean;
   /** Additive D6 semantic channels. Absent on legacy/unbackfilled geometry. */
   readonly traversalChannels?: import('./traversal.js').MediumCollisionChannels;
   readonly width: number;
@@ -90,6 +90,12 @@ export interface CollisionMap {
   readonly decks?: import('./deck.js').DeckLayer;
   /** This is the map as somebody on a deck meets it: `decks` are laid over the ground (`collisionOnLevel`). */
   readonly onDeck?: true;
+  /** On water: the decks that no mast passes below. */
+  readonly overhead?: import('./deck.js').DeckLayer;
+  /** Where flying things are judged and `blocked` is open over water: what closes the ground to people. Only on a map with decks. */
+  readonly footing?: Uint8Array;
+  /** Who walks here is a rider or pulls a cart, which not every deck bears. */
+  readonly weight?: 'horse' | 'cart';
 }
 
 export interface CollisionObstacle {

@@ -1,5 +1,7 @@
 import { authorityObstacleKey } from './chunk-runtime.js';
 import type { CombatRegion } from './combat-regions.js';
+import { deckLayer } from './deck.js';
+import { worldChunkMapDecks } from './map-decks.js';
 import type { CollisionMap, CollisionObstacle } from './state.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import type { MediumCollisionChannels } from './traversal.js';
@@ -274,7 +276,7 @@ export class AuthorityCollisionBuilder {
     const channels = chunkAuthorityTraversalChannels(this.#meta), groundMeta = this.#meta.collisions.ground;
     const traversalChannels: MediumCollisionChannels | undefined = channels.ground || channels.water
       ? { width, height, medium: this.arrays['medium']!, solidBlocked: this.arrays['solidBlocked']! } : undefined;
-    const origin = window ? { originX, originY } : {};
+    const origin = window ? { originX, originY } : {}, decks = deckLayer(worldChunkMapDecks(this.#manifest));
     // Field set and order are the compiled server runtime's (compiledLiveIslandRuntime),
     // plus the origin for a window: the server spreads the overlay over its base map.
     const ground: CollisionMap = {
@@ -289,6 +291,7 @@ export class AuthorityCollisionBuilder {
       terrainPlaneBlocked: this.arrays['authority.ground.terrainPlaneBlocked'] as Uint8Array,
       horseJumpableTerrain: flags('authority.ground.horseJumpableTerrain'),
       obstacles: groundObstacles.authored,
+      ...(decks === undefined ? {} : { decks }),
     };
     const water: CollisionMap = {
       ...(traversalChannels === undefined || !channels.water ? {} : { traversalChannels }),
@@ -299,6 +302,7 @@ export class AuthorityCollisionBuilder {
       // SW-D1: the water horse-jump mask is all false and is not materialized.
       horseJumpableTerrain: new Uint8Array(cells),
       obstacles: waterObstacles.authored,
+      ...(decks === undefined ? {} : { overhead: decks }),
     };
     return { ground, water, baseObstacles: { ground: groundObstacles.base, water: waterObstacles.base }, suppressedObstacleKeys,
       orderIssues: this.#orderIssues };

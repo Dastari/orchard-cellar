@@ -6,7 +6,7 @@ import {
   type PlayerState,
   type Vec2Fixed,
 } from './state.js';
-import { collisionForStep, collisionOnLevel, deckAfterStep, deckAt, deckEndBetween, standsUp } from './deck.js';
+import { collisionAt, collisionForStep, collisionOnLevel, deckAfterStep, deckAt, deckEndBetween, deckTooWeak, footTile, standsUp, stepped, type Standing } from './deck.js';
 import { terrainElevationAt, terrainStairFlightAt, terrainStairFlights, terrainStairPacePermille, terrainWalkingStepAllowed } from './terrain-elevation.js';
 
 const CARDINAL_SPEED = FIXED_UNITS_PER_PIXEL;
@@ -72,7 +72,8 @@ function tileIsHorseJumpableTerrain(map: CollisionMap, tileX: number, tileY: num
   return (map.horseJumpableTerrain?.[index] ?? 0) !== 0;
 }
 
-export function positionCollidesTerrain(position: Vec2Fixed, map: CollisionMap): boolean {
+export function positionCollidesTerrain(position: Standing, level: CollisionMap): boolean {
+  const map = collisionAt(position, level);
   const { left, right, top, bottom } = playerHitboxBounds(position);
   const tileLeft = Math.floor(left / TILE_SIZE_FIXED);
   const tileRight = Math.floor(right / TILE_SIZE_FIXED);
@@ -110,7 +111,8 @@ function terrainCollisionOverlapArea(position: Vec2Fixed, map: CollisionMap): nu
   return area;
 }
 
-export function positionCollidesObstacle(position: Vec2Fixed, map: CollisionMap): boolean {
+export function positionCollidesObstacle(position: Standing, level: CollisionMap): boolean {
+  const map = collisionAt(position, level);
   const { left, right, top, bottom } = playerHitboxBounds(position);
   return map.obstacles?.some((obstacle) => (
     left <= obstacle.right && right >= obstacle.left && top <= obstacle.bottom && bottom >= obstacle.top
@@ -150,7 +152,7 @@ export const PLAYER_JUMP_DURATION_TICKS = 10;
  * elevation delta unlocked in the Explorer tree. Ordinary open ground never
  * becomes a teleport shortcut. */
 export function findPlayerJumpLanding(
-  player: Vec2Fixed,
+  player: Standing,
   facing: Direction,
   map: CollisionMap,
   maximumGapTiles: number,
@@ -162,7 +164,7 @@ export function findPlayerJumpLanding(
     : facing.includes('down') || facing === 'down' ? 1 : 0;
   if (horizontal === 0 && vertical === 0) return null;
   // A deck is left at its ends only.
-  if (map.onDeck === true && deckAt(map, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor((player.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)) !== undefined) return null;
+  if (standsUp(player, player.deck, map)) return null;
   const gapLimit = Math.max(0, Math.min(3, Math.floor(maximumGapTiles)));
   const cliffLimit = Math.max(0, Math.min(3, Math.floor(maximumCliffLevels)));
   const startPlane = terrainPlaneAtPosition(player, map);
@@ -174,7 +176,8 @@ export function findPlayerJumpLanding(
       x: player.x + horizontal * TILE_SIZE_FIXED * distance,
       y: player.y + vertical * TILE_SIZE_FIXED * distance,
     };
-    if (positionCollidesObstacle(candidate, map)) return null;
+    // Nor does one get onto it by a jump.
+    if (positionCollidesObstacle(candidate, map) || standsUp(candidate, undefined, map)) return null;
     if (positionCollidesTerrain(candidate, map)) {
       blockedTiles += 1;
       if (!positionCollidesOnlyHorseJumpableTerrain(candidate, map)) gapOnly = false;
@@ -192,7 +195,8 @@ export function findPlayerJumpLanding(
 
 /** True only when the hitbox touches blocked tiles explicitly classified as
  * safe for a horse to jump. Missing semantic data deliberately fails closed. */
-export function positionCollidesOnlyHorseJumpableTerrain(position: Vec2Fixed, map: CollisionMap): boolean {
+export function positionCollidesOnlyHorseJumpableTerrain(position: Standing, level: CollisionMap): boolean {
+  const map = collisionAt(position, level);
   const { left, right, top, bottom } = playerHitboxBounds(position);
   const corners = [
     [Math.floor(left / TILE_SIZE_FIXED), Math.floor(top / TILE_SIZE_FIXED)],
@@ -212,7 +216,8 @@ export function positionCollidesOnlyHorseJumpableTerrain(position: Vec2Fixed, ma
   return touchesBlockedTerrain;
 }
 
-export function positionCollides(position: Vec2Fixed, map: CollisionMap): boolean {
+export function positionCollides(position: Standing, level: CollisionMap): boolean {
+  const map = collisionAt(position, level);
   if (positionCollidesTerrain(position, map)) return true;
   return positionCollidesObstacle(position, map);
 }
@@ -222,14 +227,6 @@ function movementCrossesBlockedElevation(
   to: Vec2Fixed,
   map: CollisionMap,
 ): boolean {
-  if (map.fixedTerrainPlane !== undefined) return false;
-  // Legacy maps expose height for rendering but still encode their authored
-  // ramps in `blocked`. New/generated/editor maps opt into strict contour
-  // validation by supplying the transition channel; an empty list therefore
-  // deliberately means that no height crossing is allowed.
-  if (map.elevations === undefined || map.terrainTransitions === undefined) return false;
-  const elevations = map.elevations;
-  const transitions = map.terrainTransitions;
   const fromTileX = Math.floor(from.x / TILE_SIZE_FIXED);
   const fromTileY = Math.floor((from.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED);
   const toTileX = Math.floor(to.x / TILE_SIZE_FIXED);
@@ -241,6 +238,14 @@ function movementCrossesBlockedElevation(
     if (fromDeck !== undefined && toDeck !== undefined) return fromDeck !== toDeck;
     if (fromDeck !== undefined || toDeck !== undefined) return !deckEndBetween(decks, fromTileX, fromTileY, toTileX, toTileY);
   }
+  if (map.fixedTerrainPlane !== undefined) return false;
+  // Legacy maps expose height for rendering but still encode their authored
+  // ramps in `blocked`. New/generated/editor maps opt into strict contour
+  // validation by supplying the transition channel; an empty list therefore
+  // deliberately means that no height crossing is allowed.
+  if (map.elevations === undefined || map.terrainTransitions === undefined) return false;
+  const elevations = map.elevations;
+  const transitions = map.terrainTransitions;
   if ((fromTileX !== toTileX || fromTileY !== toTileY) && !terrainWalkingStepAllowed(
     elevations,
     map.width,
@@ -304,7 +309,8 @@ const CLIFF_LIP = 8 * FIXED_UNITS_PER_PIXEL;
 /** Resolves an actor's terrain plane from its physical ground-contact point.
  * This is deliberately position-derived: teleports, respawns, and ordinary
  * walking all land on the same height without relying on transition history. */
-export function terrainPlaneAtPosition(position: Vec2Fixed, map: CollisionMap): number {
+export function terrainPlaneAtPosition(position: Standing, map: CollisionMap): number {
+  if (map.decks !== undefined && map.onDeck !== true && standsUp(position, position.deck, map)) return deckAt(map, ...footTile(position))!.height;
   if (map.fixedTerrainPlane !== undefined) return map.fixedTerrainPlane;
   if (map.elevations === undefined) return 0;
   return terrainElevationAt(
@@ -319,9 +325,10 @@ export function terrainPlaneAtPosition(position: Vec2Fixed, map: CollisionMap): 
 /** Shared actor-plane guard. Every grounded mover must use this instead of a
  * destination-only collision check so contour edges block at its current
  * height while lower-plane actors remain free behind projected wall art. */
-export function movementPositionAllowed(from: Vec2Fixed, to: Vec2Fixed, level: CollisionMap): boolean {
+export function movementPositionAllowed(from: Standing, to: Standing, level: CollisionMap): boolean {
   const map = collisionForStep(from, to, level);
-  if (map.clearance && !map.clearance(to, from)) return false;
+  if (map.onDeck === true && deckTooWeak(map, to)) return false;
+  if (map.clearance && !(map.decks === undefined ? map.clearance(to, from) : map.clearance({ ...to, deck: map.onDeck === true }, { ...from, deck: map.onDeck === true }))) return false;
   if (movementCrossesBlockedElevation(from, to, map) || !obstacleMovementAllowed(from, to, map)) return false;
   const destinationOverlap = terrainCollisionOverlapArea(to, map);
   if (destinationOverlap === 0) return true;
@@ -361,6 +368,8 @@ export function playerInteractionOrigin(position: Vec2Fixed): Vec2Fixed {
 function verticalStep(step: number, position: Vec2Fixed, map: CollisionMap): number {
   const transitions = map.terrainTransitions;
   if (step === 0 || transitions === undefined || transitions.length === 0 || map.fixedTerrainPlane !== undefined) return step;
+  // The stairs of the ground are not on the deck over them.
+  if (map.onDeck === true && deckAt(map, ...footTile(position)) !== undefined) return step;
   const flights = terrainStairFlights(transitions), tileX = Math.floor(position.x / TILE_SIZE_FIXED);
   const from = position.y - PLAYER_HITBOX_FOOT_OFFSET - 1, to = from + step;
   const flight = terrainStairFlightAt(flights, tileX, Math.floor(from / TILE_SIZE_FIXED))
@@ -379,23 +388,20 @@ function verticalStep(step: number, position: Vec2Fixed, map: CollisionMap): num
 
 /** The step of an animal, a person or an enemy from one place to the next, at the pace players keep on stairs. Whoever flies does not need it.
  * It never comes to nothing: the pace may only make a walker slower, not hold it on a step for good. */
-export function stairPacedPosition(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): Vec2Fixed {
-  const step = to.y - from.y, paced = verticalStep(step, from, map);
+export function stairPacedPosition(from: Standing, to: Vec2Fixed, map: CollisionMap): Vec2Fixed {
+  const step = to.y - from.y, paced = verticalStep(step, from, collisionAt(from, map));
   return paced === step ? to : { x: to.x, y: from.y + (paced === 0 ? Math.sign(step) : paced) };
 }
 
 /** Steps a player over a map that may have decks, and keeps the level they are on. */
 function stepper(player: PlayerState, map: CollisionMap) {
-  let position = player.position, up = standsUp(player.position, player.deck, map), view = collisionOnLevel(map, up);
+  let position: Standing = map.decks !== undefined && standsUp(player.position, player.deck, map) ? { ...player.position, deck: true } : player.position;
+  const start = position;
   return {
     get position() { return position; },
-    get view() { return view; },
-    try(to: Vec2Fixed): void {
-      if (!movementPositionAllowed(position, to, view)) return;
-      if (map.decks !== undefined) { up = deckAfterStep(position, to, up, map); view = collisionOnLevel(map, up); }
-      position = to;
-    },
-    done: (facing: Direction): PlayerState => ({ position, facing, moving: position !== player.position, location: player.location, ...(up && map.decks !== undefined ? { deck: true as const } : {}) }),
+    try(to: Vec2Fixed): void { if (movementPositionAllowed(position, to, map)) position = stepped(position, to, map); },
+    done: (facing: Direction): PlayerState => ({ position: position.deck === undefined ? position : { x: position.x, y: position.y }, facing, moving: position !== start, location: player.location,
+      ...(position.deck === true ? { deck: true as const } : {}) }),
   };
 }
 
@@ -403,7 +409,7 @@ function movePlayerStep(player: PlayerState, direction: Direction | null, map: C
   if (direction === null) return { ...player, moving: false };
   const vector = DIRECTION_VECTORS[direction], walk = stepper(player, map);
   if (vector.x !== 0) walk.try({ x: walk.position.x + vector.x, y: walk.position.y });
-  if (vector.y !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(vector.y, walk.position, walk.view) });
+  if (vector.y !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(vector.y, walk.position, collisionAt(walk.position, map)) });
   return walk.done(direction);
 }
 
@@ -444,7 +450,7 @@ export function movePlayerAtSpeedPermille(
     const stepX = Math.sign(remainingX) * Math.min(Math.abs(remainingX), maximumSubstep);
     const stepY = Math.sign(remainingY) * Math.min(Math.abs(remainingY), maximumSubstep);
     if (stepX !== 0) walk.try({ x: walk.position.x + stepX, y: walk.position.y });
-    if (stepY !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(stepY, walk.position, walk.view) });
+    if (stepY !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(stepY, walk.position, collisionAt(walk.position, map)) });
     remainingX -= stepX;
     remainingY -= stepY;
   }

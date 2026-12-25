@@ -1,3 +1,4 @@
+import { mapBetween, type Standing } from './deck.js';
 import { firstProjectileTerrainHit } from './ranged.js';
 import type { CollisionMap } from './state.js';
 import { AUTHORITY_HZ } from './net-timing.js';
@@ -88,7 +89,9 @@ export function resolveHeldBlock(vigourCenti:number,rawDamageCenti:number,mitiga
 
 /** Enemy ground attacks must respect authored thin obstacles as well as tiles.
  * The player arrow helper checks terrain only, so it cannot be used alone here. */
-export function combatSegmentObstructed(from:CombatPoint,to:CombatPoint,collision:CollisionMap):boolean {
+export function combatSegmentObstructed(from:Standing,to:Standing,ground:CollisionMap):boolean {
+  const collision=mapBetween(from,to,ground);
+  if(collision===null)return true;
   if(firstProjectileTerrainHit(from,to,collision)!==null)return true;
   for(const bounds of collision.obstacles??[]) {
     let entry=0,exit=1;

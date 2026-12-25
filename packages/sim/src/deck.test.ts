@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arrivesUp, collisionOnLevel, deckError, deckLayer, parseMapDecks, sameLevel, standsUp, type MapDeck } from './deck.js';
+import { arrivesUp, collisionOnLevel, deckLayer, sameLevel, standsUp } from './deck.js';
+import { deckError, parseMapDecks, type MapDeck } from './map-decks.js';
 import { findPlayerJumpLanding, movePlayerAtSpeedPermille, PLAYER_HITBOX_FOOT_OFFSET, terrainPlaneAtPosition } from './movement.js';
 import { firstProjectileBlock } from './ranged.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from './state.js';

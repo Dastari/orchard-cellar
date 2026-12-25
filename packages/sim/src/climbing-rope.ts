@@ -3,6 +3,7 @@
  * goes as high as the arm is trained (`climbing-strength.ts`), let down from above it reaches eight steps. Everybody may climb it, and it hangs until its owner takes it back. Climbing itself is the same
  * push against the wall as with the skill (`climb.ts`): a rope only says how high the wall may be.
  */
+import type { Standing } from './deck.js';
 import { climbAhead, climbFacing, climbTile, findClimbDownLanding, findClimbUpLanding, isClimbDirection, type ClimbDirection } from './climb.js';
 import { terrainPlaneAtPosition } from './movement.js';
 import type { CollisionMap, Vec2Fixed } from './state.js';
@@ -29,7 +30,7 @@ function looks(facing: string): readonly ClimbDirection[] {
 }
 
 /** Where the rope comes to hang if somebody lets it down or throws it up here, so many steps at most, or null where neither works. */
-export function findRopePlace(from: Vec2Fixed, facing: string, map: CollisionMap, thrownSteps: number): RopePlace | null {
+export function findRopePlace(from: Standing, facing: string, map: CollisionMap, thrownSteps: number): RopePlace | null {
   const [startX, startY] = climbTile(from), level = terrainPlaneAtPosition(from, map);
   for (const direction of looks(facing)) {
     const [dx, dy] = climbAhead(direction), down = findClimbDownLanding(from, direction, map);

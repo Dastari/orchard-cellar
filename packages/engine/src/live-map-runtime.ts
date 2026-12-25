@@ -89,7 +89,7 @@ export function liveIslandUsesGeneratedTerrain(document: MapDocumentV3): boolean
     || document.defaultCliffFamily !== 'stone_1'
     || document.defaultSurfaceFamily !== 'grass_1'
     || Object.keys(document.cells).length !== 0
-    || (document.stairRuns?.length ?? 0) !== 0) return false;
+    || (document.stairRuns?.length ?? 0) !== 0 || document.decks !== undefined) return false;
   const generated = survivalTerrainTransitions(
     document.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED,
   );

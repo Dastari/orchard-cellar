@@ -275,7 +275,7 @@ export function captureWorldChunkSnapshot(row: LiveMapDocumentRow, registry: Con
     biomePalette: json(SURVIVAL_BIOMES), surfaceFamilyPalette: json(TERRAIN_SURFACE_FAMILY_IDS),
     // Authored global policy and definitions are retained losslessly, separate from terrain.
     document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs, extent: mapRecordsExtent(document),
-      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions }),
+      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions, decks: document.decks }),
   } };
 }
 export interface MaterializedWorldChunks { readonly manifest: WorldChunkManifest; readonly blobs: readonly Uint8Array[]; }
