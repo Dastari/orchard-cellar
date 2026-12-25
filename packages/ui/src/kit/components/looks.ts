@@ -6,8 +6,8 @@ import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
 import { personLook, wornItemLook } from '../../wardrobe/index.js';
 import { anyLooks, catalogueChoices, chosenLooksWord, isLooksColour, LOOKS_PART_WORDS, openLooksTabs, type LooksChoices, type LooksPart, type LooksTabId } from './looks/choices.js';
 import type { LooksDraft } from './looks/draft.js';
-import { LooksFigures, paintLooksColour, paintLooksMirror, paintLooksTile, prefetchLooks } from './looks/figure.js';
-import { looksHeading, showLooksPart, type LooksBoard, type LooksPicked, type LooksRoom, type LooksRules } from './looks/picker.js';
+import { LOOKS_HAIR, LooksFigures, looksPeople, paintLooksColour, paintLooksMirror, paintLooksTile, prefetchLooks } from './looks/figure.js';
+import { looksHeading, showLooksPart, type LooksBoard, type LooksFigurePart, type LooksPicked, type LooksRoom, type LooksRules } from './looks/picker.js';
 import { UiElement } from '../runtime/element.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { uiGameBook, type UiGameBookChapter, type UiGameBookPage } from './character-book.js';
@@ -79,14 +79,14 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
     const around = ({ x, y, w, h }: LooksRoom) => ({ x: x - ROOM, y: y - ROOM, w: w + 2 * ROOM, h: h + 2 * ROOM }), face = ({ w, h }: LooksRoom): UiRect => ({ x: ROOM / 2, y: ROOM / 2, width: w / 2, height: h / 2 });
     return {
       heading: (x, y, w, title, chosen) => { parts.push(spot(`look.heading.${title}`, `${title}: ${chosen}`, { x, y, w, h: 22 }, ({ context, art }) => { if (art) paintUiHeading(context, art, PAPER, 0, 0, w / 2, title, { right: chosen }); })); },
-      tile: (place, part, { kind, word }, chosen, pick) => { parts.push(spot(`look.${part}.${kind}`, `${LOOKS_PART_WORDS[part]}: ${word}`, around(place), ({ context, art }, state) => { if (art) paintLooksTile(context, art, figures, face(place), shown, part, kind, { ...state, chosen }); }, pick, { selected: chosen })); },
+      tile: (place, part, { kind, word }, chosen, pick) => { parts.push(spot(`look.${part}.${kind}`, `${LOOKS_PART_WORDS[part]}: ${word}`, around(place), ({ context, art }, state) => { if (art) paintLooksTile(context, art, figures, face(place), part, kind, { ...state, chosen }); }, pick, { selected: chosen })); },
       colour: (place, part, { kind, word }, chosen, pick) => { parts.push(spot(`look.${part}.${kind}`, `${LOOKS_PART_WORDS[part]}: ${word}`, around(place), ({ context }, state) => { paintLooksColour(context, face(place), shown, part, kind, { ...state, chosen }); }, pick, { selected: chosen })); },
     };
   };
   const right = (parts: SkillPart[]): void => {
     const picked: LooksPicked = { looks: draft.shown, choices }, board = boardFor(parts), { single } = page, r = box(plan.choices), all = partsOf(), HEAD = 26;
     const show = (part: LooksPart, y: number, h: number, rules: LooksRules): number => { looksHeading(board, r.x, y, r.w, part, picked); return HEAD + showLooksPart(board, { x: r.x + ROOM, y: y + HEAD, w: r.w - 2 * ROOM, h }, part, picked, rules, choose); };
-    const rules = (most: number, colour: number): LooksRules => ({ gap: 6, most, tall: 1.2, loose: 24, from: 'left', colour, ...(tiles.length > 1 ? { columns: Math.max(...tiles.map(part => choices[part].length)) } : {}) });
+    const rules = (most: number, colour: number, hair = false): LooksRules => ({ gap: 6, most, tall: hair ? 1.4 : 1.2, ...(hair ? { holds: { w: LOOKS_HAIR.wide, h: LOOKS_HAIR.bottom - LOOKS_HAIR.top } } : {}), loose: 24, from: 'left', colour, ...(tiles.length > 1 ? { columns: Math.max(...tiles.map(part => choices[part].length)) } : {}) });
     // How high the colours below the figures are, and what stays between two parts.
     const colourHigh = (part: LooksPart): number => part === 'eyes' ? single ? 144 : 120 : single ? 144 : 48, GAP = 12;
     const colours = all.filter(isLooksColour), tiles = all.filter(part => !isLooksColour(part));
@@ -94,9 +94,8 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
     let y = r.y;
     for (const part of tiles) {
       const most = part === 'skin' ? Math.min(216, Math.floor((r.w - 2 * ROOM - 12) / 3)) : part === 'beard' ? single ? 148 : 88 : part === 'hairKind' ? 120 : 92;
-      // As drawn: three rows of hair on a phone, four on a spread; the rest of the page stays free.
-      const high = part === 'skin' ? 2 * most + 6 : part === 'beard' ? single ? 262 : 88 : part === 'hairKind' ? single ? 312 : 326 : 92;
-      y += show(part, y, Math.min(each, high), rules(most, 0)) + GAP;
+      const high = part === 'skin' ? 2 * most + 6 : part === 'beard' ? single ? 262 : 88 : part === 'hairKind' ? 312 : 92;
+      y += show(part, y, Math.min(each, high), rules(most, 0, part === 'hairKind')) + GAP;
     }
     for (const part of colours) y += show(part, y, colourHigh(part), rules(0, single || part === 'eyes' ? 88 : 40)) + GAP;
   };
@@ -105,16 +104,21 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
   const pickTab = (id: LooksTabId): void => { if (id === tab) return; tab = id; show(); };
   const worn = () => gear ? Object.fromEntries(model.equipment.flatMap(item => { const look = wornItemLook(item.itemKind); return look ? [look] : []; })) : {};
 
+  const shownParts = () => partsOf().filter((part): part is LooksFigurePart => !isLooksColour(part));
   const show = (): void => {
+    figures.dress('mirror', new Map([['self', { look: { ...personLook(draft.shown), worn: worn() }, facing: TURNS[facing]! }]]));
+    for (const part of shownParts()) figures.dress(part, looksPeople(draft.shown, part, choices[part].map(({ kind }) => kind)));
     const parts: SkillPart[] = [], chosen: SkillPart[] = page.single ? parts : [], { mirror, scale, foot, turn: arrow } = plan, all = tabs(), size = foot.h > 30 ? 'lg' : 'sm', { shown } = draft, direction = TURNS[facing]!;
     parts.push(spot('look.mirror', `${model.displayName} in the mirror: ${LOOKS_PART_WORDS.hairKind} ${chosenLooksWord(choices, shown, 'hairKind')}`, box(mirror), ({ context, art }) => {
       if (!art) return;
       paintLooksMirror(context, art, { x: 0, y: 0, width: mirror.width, height: mirror.height }, scale, (middle, soles) => {
-        if (!figures.person(context, gear ? 'mirror:gear' : 'mirror', { ...personLook(shown), worn: worn() }, direction, scale, middle, soles))
+        if (!figures.draw(context, 'mirror', 'self', () => ({ scale, middle, foot: soles })))
           options.renderPortrait?.(context, shown, direction, { x: middle - 16 * scale, y: soles - 40 * scale, width: 32 * scale, height: 40 * scale });
       });
+      // The other tabs' art comes after that of this one.
+      const key = JSON.stringify(shown); if (key !== prefetched && figures.settled(['mirror', ...shownParts()])) { prefetched = key; prefetchLooks(shown, choices); }
       drawPixelText(context, art.pixel, fitPixelText(model.displayName, mirror.width - 74, 1, art.pixel.headerFont), 10, 9, { font: 'header', color: PAPER.text });
-    }, undefined, { appearance: shown, facing: direction, gear }));
+    }, undefined, { appearance: shown, facing: direction, gear, scale }));
     parts.push(spot('look.gear', gear ? 'Gear shown' : 'Gear hidden', box({ x: mirror.x + mirror.width - 52, y: mirror.y + (page.single ? 0 : 3), width: 50, height: page.single ? 30 : 24 }), ({ context, art }, state) => {
       if (!art) return; const y = page.single ? 9 : 6; paintUiCheck(context, art, 6, y, gear); drawPixelText(context, art.pixel, 'Gear', 21, y + 3, { color: state.hovered || state.focused ? PAPER.accent : PAPER.text });
       if (state.focused) { context.fillStyle = PAPER.accent; context.fillRect(6, y + 14, 34, .5); }
@@ -133,8 +137,6 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
     button('look.undo', 'Undo all', 'Undo all', { x: foot.x[1], y: foot.y, width: foot.w, height: foot.h }, 'turn', () => { draft.undoAll(); if (!draft.undoable) part('look.random')?.requestFocus(); }, !draft.undoable);
     stages[0].show(parts); stages[1].show(page.single ? [] : chosen);
     for (const { host } of stages) host.invalidateRoot?.(false);
-    const key = JSON.stringify(shown);
-    if (key !== prefetched) { prefetched = key; prefetchLooks(shown, choices); }
   };
   const book = uiGameBook({ id: 'game.looks', active: 'look', left: stages[0].host, right: stages[1].host, page, first: height => height, face: options.face, onNavigate: options.onNavigate, onClose: options.onClose });
 
