@@ -1,7 +1,7 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
-import { parseSeaFields, type SeaContentDefinition, type SeaDefinitionId } from './sea-definition.js';
+import { parseSeaFields, type SeaContentDefinition } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
