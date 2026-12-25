@@ -34,3 +34,14 @@ it('shows the medals won lately, newest first, and what is nearest to its next o
   expect(labels('statistics\\.near')[0]).toContain(`Strawberry, ${harvest[1]! - 1n} of ${harvest[1]!}`);
   root.dispose();
 });
+
+it('keeps the counters of the house out of the book, and gives a player who has just begun three medals to go after', () => {
+  const root = new UiRoot({ scale: 1 }); root.resize(640, 480);
+  const frame = uiStatistics({ page: { width: 280, height: 248, single: false }, model: { statistics: [...['connections_opened', 'world_entries', 'character_names_chosen', 'admin_teleports', 'time_played'].map(statisticKind => ({ statisticKind, subjectKind: '', value: 1n })), { statisticKind: 'items_dropped', subjectKind: 'wood', value: 1n }] } });
+  root.mount(frame); const labels = (from: string) => { root.arrange(); return root.entries().map(({ element }) => element).filter(({ id }) => id.startsWith(from)).map(({ label }) => label); };
+  expect(labels('statistics.record:')).toHaveLength(1); expect(labels('statistics.record:')[0]).toMatch(/^Time Played/u);
+  expect(labels('statistics.near.')).toEqual(['Crops Harvested, 0 of 1', 'Fish Caught, 0 of 1', 'Items Crafted, 0 of 1']);
+  // What is begun stands first, and only the places that are left are filled.
+  frame.updateStatistics({ statistics: [{ statisticKind: 'crops_harvested', subjectKind: 'carrot', value: 4n }, { statisticKind: 'enemies_defeated', subjectKind: 'skeleton', value: 8n }] });
+  expect(labels('statistics.near.')).toEqual(['Enemies Defeated, Skeleton, 8 of 10', 'Crops Harvested, Carrot, 4 of 10', 'Fish Caught, 0 of 1']); root.dispose();
+});

@@ -38,10 +38,13 @@ export function paintValueCard(pen: SkillPen, w: number, h: number, options: { r
   lines.forEach((line, index) => pen.text(12, y + 24 + index * 17, line, { colour: g.muted }));
   if (options.bars) { const { count, full, fresh } = options.bars, bar = Math.floor((w - 24 - (count - 1) * 3) / count); for (let index = 0; index < count; index += 1) pen.bar(12 + index * (bar + 3), h - 18, bar, index < full ? 1 : 0, index >= fresh ? 'work' : 'power'); }
 }
+/** Before the first rank, in the measure of what comes: 0, 0% or 0 tiles, so that it reads as one line with the thing below. */
+export const nothingYet = (coming: string): string => { const found = /^\+?\d+(?:\.\d+)?(.*)$/u.exec(coming); return found ? `0${found[1]!.replace(/^ tile$/u, ' tiles')}` : 'not learnt yet'; };
 export function valueCards(view: SkillPageView, skill: SkillView): { readonly now: Parameters<typeof paintValueCard>[3]; readonly next: Parameters<typeof paintValueCard>[3] } | null {
   const value = view.value(skill.id); if (!value || !skillWords(view, skill)) return null;
   const { g } = view, full = skill.rank >= skill.max, next = Math.min(skill.max, skill.rank + Math.max(1, skill.planned)), at = (rank: number) => rankWithGear(view, skill, rank), bars = (filled: number) => skill.max > 1 ? { bars: { count: skill.max, full: filled, fresh: skill.rank } } : {};
-  return { now: { head: 'Now', ...(skill.rank > 0 ? { right: `rank ${at(skill.rank)}` } : {}), value: value.at(at(skill.rank)), what: value.what, ink: skill.rank > 0 ? g.text : g.muted, ...bars(skill.rank) },
+  const before = value.at(at(skill.rank)), now = before === 'none' ? nothingYet(value.at(at(next))) : before;
+  return { now: { head: 'Now', ...(skill.rank > 0 ? { right: `rank ${at(skill.rank)}` } : {}), value: now, what: value.what, ink: skill.rank > 0 ? g.text : g.muted, ...bars(skill.rank) },
     next: { head: full ? 'In full' : 'Next', right: `rank ${at(full ? skill.rank : next)}`, value: value.at(at(full ? skill.rank : next)), what: value.what, ink: full ? g.accent : g.good, ...bars(full ? skill.rank : next) } };
 }
 

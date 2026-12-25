@@ -97,13 +97,13 @@ it('draws the Records chapter when a statistic arrives twice for the same subjec
   const f = fixture();
   // The same statistic and subject in two subscription rows: the ledger shows one line, with the larger value.
   f.update({ statistics: { statistics: [
-    { statisticKind: 'connections_opened', subjectKind: '', value: 3n },
+    { statisticKind: 'appearance_changes', subjectKind: '', value: 3n },
     { statisticKind: 'time_played', subjectKind: '', value: 400n },
-    { statisticKind: 'connections_opened', subjectKind: '', value: 5n },
+    { statisticKind: 'appearance_changes', subjectKind: '', value: 5n },
   ] } });
   f.ui.openWindow = 'statistics';
   const root = f.roots.statistics; root.arrange();
-  const records = root.entries().filter(entry => entry.element.id === 'statistics.record:connections_opened:');
+  const records = root.entries().filter(entry => entry.element.id === 'statistics.record:appearance_changes:');
   expect(records).toHaveLength(1);
   expect(records[0]!.element.props['value']).toBe('5');
   const canvas = createCanvas(800, 600);
@@ -114,7 +114,7 @@ it('keeps a broken retained view a hard error in tests and development (BUG-066)
   expect(uiFailurePolicy()).toBe('throw');
   const f = fixture();
   const screen = (f.ui as unknown as { statisticsScreen: { update(): void } }).statisticsScreen;
-  screen.update = () => { throw new Error('Duplicate UI id: statistics.record:connections_opened:'); };
+  screen.update = () => { throw new Error('Duplicate UI id: statistics.record:appearance_changes:'); };
   expect(() => { f.ui.openWindow = 'statistics'; f.update({}); }).toThrow('Duplicate UI id');
 });
 it('contains a broken retained view in production: the frame, Escape and the other windows keep working (BUG-063, BUG-066)', () => {
@@ -123,7 +123,7 @@ it('contains a broken retained view in production: the frame, Escape and the oth
   try {
     const f = fixture();
     // Any kit invariant failure inside the Records view (the owner's was a duplicate UI id).
-    const broken = () => { throw new Error('Duplicate UI id: statistics.record:connections_opened:'); };
+    const broken = () => { throw new Error('Duplicate UI id: statistics.record:appearance_changes:'); };
     const screen = (f.ui as unknown as { statisticsScreen: { update(): void; draw(): void } }).statisticsScreen;
     screen.update = broken; screen.draw = broken;
     f.roots.statistics.arrange = broken;

@@ -122,7 +122,7 @@ let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); });
 const screens: StatisticsScreen[] = [];
 afterEach(() => { screens.splice(0).forEach(screen => screen.dispose()); vi.unstubAllGlobals(); });
-/** Eighteen per-item records (Crafting) plus two General records, so the book opens on General with two categories. */
+/** Eighteen per-item records (Crafting) plus two General records, one of which is a counter for the house and never shown. */
 const records: PlayerStatisticModel[] = [
   { statisticKind: 'time_played', subjectKind: '', value: 400n },
   { statisticKind: 'world_entries', subjectKind: '', value: 3n },
@@ -153,7 +153,7 @@ describe('production retained statistics adapter', () => {
     expect(f.root.focus.current?.id).toBe('statistics.category.general');
     expect(f.node('statistics.category.general').props['selected']).toBe(true);
     expect(f.heading()).toBe('About you');
-    expect(f.recordIds()).toEqual(['statistics.record:time_played:', 'statistics.record:world_entries:']);
+    expect(f.recordIds()).toEqual(['statistics.record:time_played:']);
     expect(f.said('statistics.record:time_played:')).toMatch(/^Time Played 20s, next /);
     f.press('statistics.category.farming'); expect(f.recordIds()).toEqual([]); expect(f.said('statistics.none')).toBe('Nothing here yet');
     f.root.key({ key: 'PageDown' }); expect(f.heading()).toBe('The world'); f.root.key({ key: 'PageUp' }); f.root.key({ key: 'PageUp' }); expect(f.heading()).toBe('About you');
@@ -251,7 +251,7 @@ describe('production retained statistics adapter', () => {
     f.press('book.tab.statistics'); expect(f.navigate).toHaveBeenCalledTimes(2);
     f.root.key({ key: 'Escape' }); expect(f.close).toHaveBeenCalledOnce();
     const root = f.screen.root; f.screen.update(null); expect(f.screen.active).toBe(false);
-    f.screen.update({ statistics: [] }); f.screen.focus(); expect(f.screen.root).toBe(root); expect(f.said('statistics.lately.none')).toBe('Nothing yet'); expect(f.said('statistics.none')).toBe('Nothing here yet');
+    f.screen.update({ statistics: [] }); f.screen.focus(); expect(f.screen.root).toBe(root); expect(f.said('statistics.lately.none')).toBe('Nothing yet'); expect(f.said('statistics.near.0')).toBe('Crops Harvested, 0 of 1'); expect(f.find('statistics.near.3')).toBeUndefined(); expect(f.said('statistics.none')).toBe('Nothing here yet');
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
     f.screen.draw(createCanvas(640, 400).getContext('2d') as unknown as CanvasRenderingContext2D);
     f.screen.dispose(); expect(root.disposed).toBe(true);

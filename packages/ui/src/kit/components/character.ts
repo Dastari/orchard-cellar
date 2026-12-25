@@ -1,7 +1,7 @@
 import type { ContentRegistry, Direction, PlayerAppearanceSelection, SkillTrack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
-import { availableSkillPoints, skillExperienceForLevel, skillLevelForExperience } from '@orchard/sim/skill-trees';
+import { SKILL_NODE_DEFINITIONS, availableSkillPoints, skillExperienceForLevel, skillLevelForExperience } from '@orchard/sim/skill-trees';
 import { ATTRIBUTE_IDS } from '@orchard/sim/stats';
 import type { LoadedAsset } from '../../assets.js';
 import type { CharacterEffect, CharacterEquipmentItem, CharacterScreenModel } from '../../character-screen.js';
