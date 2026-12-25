@@ -35,10 +35,13 @@ const settle = async () => { await Promise.resolve(); await Promise.resolve(); }
 describe('the window with friends and the party', () => {
   it('sends what is pressed with its group and row, one thing at a time', async () => {
     let done!: () => void;
-    const { press, act, node } = company(vi.fn(() => new Promise<void>((resolve) => { done = resolve; })));
+    const { made, press, act, node } = company(vi.fn(() => new Promise<void>((resolve) => { done = resolve; })));
     press('asked:9:yes'); expect(act).toHaveBeenCalledWith('asked', '9', 'yes');
     expect(node('others:x:ask')!.disabled).toBe(true); press('others:x:ask'); expect(act).toHaveBeenCalledTimes(1);
+    expect(made.root.focus.current?.id).toBe('company');
     done(); await settle(); expect(node('others:x:ask')!.disabled).toBe(false);
+    // The keys are on the button again that was pressed.
+    expect(made.root.focus.current?.id).toBe('company:do:asked:9:yes');
   });
   it('asks once more before something ends, and forgets the question when something else is pressed', async () => {
     const { press, act, node } = company();

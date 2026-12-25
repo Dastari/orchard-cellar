@@ -7,6 +7,7 @@ import { uiWindow } from '../kit/components/window.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
+import { WindowFocus } from './window-focus.js';
 import { WINDOW_SAID_HEIGHT, WindowSaid } from './window-said.js';
 
 export interface GameCompanyAction {
@@ -38,11 +39,13 @@ export class GameCompany {
   private readonly list = uiScrollArea({ id: 'company:list', width: 'grow', height: 'fit', gap: 6, maxHeight: uiFixed(240) });
   private readonly said = new WindowSaid('company:said');
   private readonly window;
+  private readonly keys: WindowFocus;
   constructor(art: UiKitArt, private readonly options: GameCompanyOptions) {
     this.root = new UiRoot({ art, scale: 1, label: 'Friends and party' });
     this.window = uiWindow({ id: 'company', title: 'Friends and party', onClose: () => options.onClose(), layout: { direction: 'column' },
       children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.list, this.said.element])] });
     this.window.focusable = true;
+    this.keys = new WindowFocus(this.root, this.window, 'company:do:');
     this.window.setStyle({ visible: false, zLayer: 'modal' });
     this.root.mount(new UiElement({ id: 'company.stage', style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow' }, children: [this.window],
       onKeyCapture: (event) => {
@@ -55,7 +58,7 @@ export class GameCompany {
   /** `null` closes the window. `said` is what the game says now: the window lies over the place where it says it. */
   update(groups: readonly GameCompanyGroup[] | null, view: { readonly width: number; readonly height: number }, said: string | null = null): void {
     const opened = this.groups === null && groups !== null;
-    if (groups === null && this.groups !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.shown = ''; this.asked = null; }
+    if (groups === null && this.groups !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.keys.forget(); this.shown = ''; this.asked = null; }
     this.groups = groups;
     this.window.setStyle({ visible: groups !== null });
     if (groups === null) return;
@@ -82,8 +85,7 @@ export class GameCompany {
       ...group.rows.map((row) => this.row(group.id, row)),
     ]));
     this.root.arrange(); this.list.scroll.y = Math.min(scrolled, this.list.scroll.maxY);
-    // Buttons are made anew: the keys stay on the same one, or in the window when it is gone.
-    if (focused?.startsWith('company:do:')) this.root.focus.set(this.root.entries().find(({ element }) => element.id === focused && !element.disabled)?.element ?? this.window);
+    this.keys.keep(focused);
   }
   private row(group: string, row: GameCompanyRow): UiElement {
     return uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0, padding: { left: 6, right: 2 } }, [
