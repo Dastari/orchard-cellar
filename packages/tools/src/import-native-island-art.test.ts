@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe,it,expect } from 'vitest';
 import { islandArtImports } from './import-native-island-art.js';
 import { decodePng } from './assets/png.js';
+import { isOwnDrawing,ownDrawingFaults } from './own-drawing.js';
 import { compileEmissiveFrames } from './assets/emissive.js';
 import { framesForAsset,resolveColor } from './assets/pixels.js';
 import type { AssetSource,PaletteSource } from './assets/types.js';
@@ -13,6 +14,12 @@ describe('Native island art provenance and emission',()=>{
     const suffix=specification.category==='tiles'?'tile':'sprite';
     const asset=JSON.parse(readFileSync(resolve(root,`packages/assets/${specification.category}/${specification.name}.${suffix}.json`),'utf8')) as AssetSource;
     expect(asset.approved).toBe(true);expect(asset.sourcePaletteMode).toBe('exact');
+    if(isOwnDrawing(asset)){
+      // Drawn anew: no longer a crop, but the exact copy of its own sheet in the size of the crop.
+      expect(asset.size).toEqual(specification.size);
+      expect(ownDrawingFaults(asset,decodePng(readFileSync(resolve(root,asset.sourcePath!)))).every(wrong=>wrong===0)).toBe(true);
+      return;
+    }
     expect(asset.sourcePath).toBe(`references/art/kenmi/cute-fantasy/${'sourceDirectory' in specification?specification.sourceDirectory:'volcano'}/`+specification.sheet);
     expect(asset.importedFrom).toBe(specification.sheet.split('/').at(-1));
     const grids=framesForAsset(asset).base!;
