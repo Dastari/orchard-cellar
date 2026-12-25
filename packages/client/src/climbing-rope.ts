@@ -20,16 +20,17 @@ export interface RopePart { readonly footY: number; readonly level: number; read
 /** Beside a hill the rope hangs right outside its edge. */
 const BESIDE = 9.5, HOOK_BESIDE = 3.5;
 
-/** The pieces of a rope from the ground at `level` up its wall. */
-export function ropeParts({ tileX, tileY, direction, steps }: RopePlace, level: number): readonly RopePart[] {
+/** The pieces of a rope from the ground at `level` up its wall. Over the parapet along the north or the south side of a deck
+ * (`over`) nobody stands on the tile of the hook, so there the rope comes before the parapet and still behind whoever is at its foot. */
+export function ropeParts({ tileX, tileY, direction, steps }: RopePlace, level: number, over = false): readonly RopePart[] {
   const x = tileX * TILE + TILE / 2, bottom = (row: number): number => (tileY + row + 1) * TILE;
   // Whoever stands on the edge stands before the hook. Whoever is at the foot of the wall, or on it, hides the rope.
-  const behindEverybody = tileY * TILE + 1, run = (from: number, to: number, at: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, row) => ({ frame: 'middle' as const, x: at, bottom: bottom(from + row) }));
+  const behindEverybody = over && (direction === 'up' || direction === 'down') ? bottom(0) + 2 : tileY * TILE + 1, run = (from: number, to: number, at: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, row) => ({ frame: 'middle' as const, x: at, bottom: bottom(from + row) }));
   // A wall on the far side of a hill cannot be seen.
   if (direction === 'down') return [{ footY: behindEverybody, level: level + steps, pieces: [{ frame: 'edge_back', x, bottom: bottom(0) }] }];
   if (direction === 'up') return [
     { footY: behindEverybody, level: level + steps, pieces: [{ frame: 'edge', x, bottom: bottom(0) }] },
-    { footY: bottom(0) + .5, level, pieces: [...run(1 - steps, 0, x), { frame: 'foot', x, bottom: bottom(1) }] },
+    { footY: bottom(0) + (over ? 2.5 : .5), level, pieces: [...run(1 - steps, 0, x), { frame: 'foot', x, bottom: bottom(1) }] },
   ];
   const side = direction === 'left' ? 1 : -1, at = x + side * BESIDE;
   return [{ footY: behindEverybody, level, pieces: [{ frame: side > 0 ? 'edge_right' : 'edge_left', x: x + side * HOOK_BESIDE, bottom: bottom(-steps) }, ...run(1 - steps, -1, at), { frame: 'foot', x: at, bottom: bottom(0) }] }];
@@ -46,6 +47,8 @@ export interface RopeScene {
   readonly context: CanvasRenderingContext2D; readonly terrain: TerrainArray; readonly spaceId: number;
   readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   readonly visible: (x: number, y: number) => boolean;
+  /** Whether a parapet of a deck stands on this tile. */
+  readonly parapet?: (tileX: number, tileY: number) => boolean;
   readonly enqueue: (x: number, footY: number, item: WorldDepthItem, sampleY: number, receiver: undefined, shadowY: undefined, shadow: undefined, hanging: { readonly level: number; readonly lift: number }) => void;
 }
 /** What somebody can do at a wall now. */
@@ -77,7 +80,7 @@ export class ClimbingRopes {
       if (row.spaceId !== scene.spaceId || !scene.visible(row.tileX * TILE + TILE / 2, (row.tileY + 1) * TILE)) continue;
       const hung = ropeOnWall(scene.terrain, row), art = hung === null ? undefined : this.picture();
       if (hung === null || art === undefined) continue;
-      ropeParts(hung.place, hung.level).forEach((part, index) => scene.enqueue(row.tileX * TILE + TILE / 2, part.footY, {
+      ropeParts(hung.place, hung.level, scene.parapet?.(row.tileX, row.tileY)).forEach((part, index) => scene.enqueue(row.tileX * TILE + TILE / 2, part.footY, {
         footY: part.footY, tie: `rope:${row.id}:${index}`, draw: () => {
           for (const { frame, x, bottom } of part.pieces) drawAuthoredOverworldObject(scene.context, art, frame, 0, x, bottom - 1, scene.cameraX, scene.cameraY, scene.scale);
         },
@@ -126,8 +129,8 @@ export class ClimbingRopes {
     }
     // Where one hangs already there is no second one to hang: the hint of the wall says how to go on.
     if (place === null || this.hangs(spaceId, place) > 0) return null;
-    const [tileX, tileY] = climbTile(player.position);
-    if (place.tileX === tileX && place.tileY === tileY) return `[F] Let the rope down, ${high(place.steps)}`;
+    const [tileX, tileY] = climbTile(player.position), foot = ropeFoot(place);
+    if (foot.tileX !== tileX || foot.tileY !== tileY) return `[F] Let the rope down, ${high(place.steps)}`;
     return place.steps > able.throwSteps ? `This wall is ${high(place.steps)}. You can throw a rope ${able.throwSteps}` : `[F] Throw the rope up, ${high(place.steps)}${chance(place.steps, able)}`;
   }
   /** Before a wall one may climb, by a rope that hangs there or by skill: how high it is and whether the strength will do. */

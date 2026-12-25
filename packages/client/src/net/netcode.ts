@@ -191,6 +191,10 @@ export interface SampledRemote {
   readonly extrapolated: boolean;
 }
 
+/** An animal, a resident, a boat or a foe as the buffer keeps it. */
+export const npcSnapshot = ({ authorityTick, x, y, facing, deck }: Pick<RemoteSnapshot, 'authorityTick' | 'x' | 'y' | 'facing' | 'deck'>): RemoteSnapshot =>
+  ({ authorityTick, x, y, facing, actionKind: 'none', actionStartedTick: 0n, equippedKind: 'empty', equippedLit: true, ...(deck === true && { deck }) });
+
 export class RemoteSnapshotBuffer {
   private snapshots: RemoteSnapshot[] = [];
 

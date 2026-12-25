@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { deckLayer } from '@orchard/sim/deck';
 import { bootstrapContentRegistry, PLAYER_HITBOX_FOOT_OFFSET as FOOT, runtimeTilesetResolver, SURVIVAL_BIOMES, terrainPlaneCollisionBytesForElevationGrid, TILE_SIZE_FIXED as TILE, type ClimbDirection, type CollisionMap, type RopePlace } from '@orchard/sim';
 import type { GroundChunkCache } from '@orchard/engine/ground-cache';
 import type { OverworldArt } from '@orchard/engine/overworld-art';
@@ -36,6 +37,12 @@ describe('the pictures of a rope', () => {
   it('hang outside the hill, the same way on both sides', () => {
     const place = { tileX: 10, tileY: 19, steps: 4 }, [right, left] = (['left', 'right'] as const).map(direction => ropeParts({ ...place, direction }, 0)[0]!.pieces.map(({ x }) => x - 168));
     expect(right).toEqual(left!.map(x => -x)); expect(right!.at(-1)).toBeGreaterThan(8);
+  });
+  it('hang before the parapet of a deck, and behind whoever stands at their foot', () => {
+    const place = { tileX: 10, tileY: 19, steps: 2 }, foot = 20 * 16;
+    for (const direction of ['up', 'down'] as const) for (const { footY } of ropeParts({ ...place, direction }, 0, true)) { expect(footY).toBeGreaterThan(foot); expect(footY).toBeLessThan(foot + 6); }
+    for (const direction of ['left', 'right'] as const) expect(ropeParts({ ...place, direction }, 0, true)).toEqual(ropeParts({ ...place, direction }, 0));
+    expect(ropeParts({ ...place, direction: 'up' }, 0, true).map(({ level, pieces }) => [level, pieces])).toEqual(ropeParts({ ...place, direction: 'up' }, 0).map(({ level, pieces }) => [level, pieces]));
   });
   it('are gone with the wall', () => {
     expect(ropeOnWall(terrain(4), row(10, 19, 'up', 4))).toEqual({ place: { tileX: 10, tileY: 19, direction: 'up', steps: 4 }, level: 0 });
@@ -107,5 +114,16 @@ describe('the keys', () => {
     expect([asks(12, 20, 'up'), asks(12, 19, 'down')]).toEqual([null, null]);
     expect([asks(13, 20, 'up'), asks(12, 20, 'up', 5)]).toEqual(['[F] Throw the rope up, 2 steps high', '[F] Throw the rope up, 2 steps high']);
     expect([ropes.use('axe'), host.hang.mock.calls.length, ropes.use('climbing_rope'), host.hang.mock.calls.length]).toEqual([false, 0, true, 1]);
+  });
+  it('says at the edge of a deck what the rope does there, over a parapet as well, and why it does nothing over water', () => {
+    const { ropes, host } = make([row(13, 6, 'up', 2, other)]), wet = land(3), flat = { ...wet, elevations: new Int16Array(SIZE * SIZE), blocked: Uint8Array.from(wet.blocked, (_, index) => index === 7 * SIZE + 15 ? 1 : 0),
+      decks: deckLayer([{ id: 'bridge', tileX: 10, tileY: 4, height: 2, rows: ['......', '......', '######'], ends: [] }])! }, map = () => flat, stands = (x: number, y: number, deck: boolean) => ({ ...at(x, y), deck });
+    const says = (x: number, y: number, deck: boolean, facing: string) => ropes.prompt('climbing_rope', 0, { position: stands(x, y, deck), facing }, map, () => ({ ...NEW, throwSteps: 2 }));
+    expect([says(12, 5, true, 'down'), says(12, 4, true, 'up'), says(12, 7, false, 'up'), says(15, 5, true, 'down'), says(13, 5, true, 'down')])
+      .toEqual(['[F] Let the rope down, 2 steps high', '[F] Let the rope down, 2 steps high', '[F] Throw the rope up, 2 steps high', 'No dry, open ground below: no place for a rope', null]);
+    expect(ropes.wallHint(0, { position: stands(13, 5, true), facing: 'down' }, map, () => NEW)).toBe('Push on to climb down the rope, 2 steps high');
+    // Up again with the key, from the foot only.
+    const up = ropes.interactions('me', 0, stands(13, 7, false), map, () => NEW); expect(up.map(({ prompt }) => prompt)).toEqual(['[E] Climb the rope, 2 steps high']); up[0]!.activate!(); expect(host.climb).toHaveBeenCalledWith(7n);
+    expect(ropes.interactions('me', 0, stands(12, 7, false), map, () => NEW)).toEqual([]);
   });
 });

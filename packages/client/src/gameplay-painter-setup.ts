@@ -24,7 +24,7 @@ import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
-import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
+import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -33,7 +33,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
-> & { decks?: DeckView | undefined; sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
+> & { decks?: DeckView | undefined; localOnDeck?: boolean; sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -164,8 +164,10 @@ function buildPrepareGameplayPainter(input: Inputs) {
         deckLift: (elevation, worldX, worldFootY) => pieceOnDeck(decks, elevation, worldX, worldFootY) ? terrainProjectedDepthForElevation(terrain, elevation) : undefined,
         enqueue: (worldX, worldFootY, item, piece) => {
           if (piece === undefined || !pieceOnDeck(decks, piece.elevation, worldX, worldFootY)) enqueueWorldDepth(worldX, worldFootY, item);
-          else if (item.depthPhase !== 'surface') enqueueOnDeck(worldX, worldFootY, item);
-          else for (const row of deckFloorItems(decks, terrain, item, piece, worldX, worldFootY, { context, cameraX, cameraY, scale })) enqueueOnDeck(worldX, worldFootY, row);
+          else {
+            const flat = item.depthPhase === 'surface', opens = input.localOnDeck !== true || pieceHidesWhoIsUp(piece, flat, worldFootY, localCutawayElevation);
+            for (const { cover, ...part } of flat ? deckFloorItems(decks, terrain, item, piece, worldX, worldFootY, { context, cameraX, cameraY, scale }) : [item]) enqueueOnDeck(worldX, worldFootY, opens && cover !== undefined ? { ...part, cover } : part);
+          }
         },
       }),
     });

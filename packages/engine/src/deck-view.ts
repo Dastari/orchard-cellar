@@ -54,6 +54,12 @@ export const pieceOnDeck = (view: DeckView, elevation: number, x: number, footY:
 /** Whether the floor hides somebody below it (not `high`) from a player who stands `up` there. The one below opens the floor for their own eyes only. */
 export const floorHides = (view: DeckView | undefined, up: boolean, high: boolean, x: number, footY: number): boolean => view !== undefined && up && !high && deckOver(view, x, footY) !== undefined;
 
+/** The picture of a parapet, with its posts, is no higher than this over its foot, in pixels. It reaches to the waist, like a fence. */
+const PARAPET = 40;
+/** Whether a piece of a deck can hide somebody who stands on a floor of this height, so that it opens round them. The floor under the feet cannot, nor a
+ * parapet beside it. A tower on the deck, or another deck above, does. */
+export const pieceHidesWhoIsUp = (piece: MapPiece, flat: boolean, footY: number, ownFloor: number): boolean => piece.elevation > ownFloor || !flat && footY - piece.top > PARAPET;
+
 /** The row at which a piece of a deck is laid. A low deck comes as a whole before whoever is on it, and after all boats below it. */
 function laidMapY(view: DeckView, ground: TerrainArray, deck: MapDeck, x: number, row: number): number {
   return view.low.has(deck) ? Math.max(deck.tileY * TILE, terrainLyingMapY(ground, x, (row + 1) * TILE) + 2) : row * TILE;

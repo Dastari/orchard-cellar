@@ -1,7 +1,7 @@
 import { deckLayer } from '@orchard/sim/deck';
 import type { MapDeck } from '@orchard/sim/map-decks';
 import { describe, expect, it, vi } from 'vitest';
-import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckShadeItems, deckView, floorHides, pieceOnDeck } from './deck-view.js';
+import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckShadeItems, deckView, floorHides, pieceHidesWhoIsUp, pieceOnDeck } from './deck-view.js';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainElevationAt, terrainProjectedDepthAtFoot } from './terrain-sampling.js';
@@ -31,6 +31,12 @@ describe('the picture of a deck', () => {
   it('hides who is below only from whoever stands on it, and only right below', () => {
     const view = deckView(ground(), deckLayer([deck(3)])), x = 5 * 16 + 8, footY = 12 * 16;
     expect([floorHides(view, true, false, x, footY), floorHides(view, false, false, x, footY), floorHides(view, true, true, x, footY), floorHides(view, true, false, 16, footY), floorHides(undefined, true, false, x, footY)]).toEqual([true, false, false, false, false]);
+  });
+
+  it('does not open the floor under the feet nor a parapet for whoever is up, but a tower and a deck above them', () => {
+    const footY = 12 * 16, piece = (elevation: number, height: number) => ({ elevation, left: 0, right: 16, top: footY - height, bottom: footY });
+    expect([pieceHidesWhoIsUp(piece(3, 64), true, footY, 3), pieceHidesWhoIsUp(piece(3, 36), false, footY, 3)]).toEqual([false, false]);
+    expect([pieceHidesWhoIsUp(piece(3, 64), false, footY, 3), pieceHidesWhoIsUp(piece(5, 16), true, footY, 3), pieceHidesWhoIsUp(piece(5, 16), false, footY, 3)]).toEqual([true, true, true]);
   });
 
   it('knows its own pieces by their height, and leaves what stands below it on the ground', () => {

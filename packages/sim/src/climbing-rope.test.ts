@@ -87,9 +87,19 @@ describe('a rope over the edge of a deck', () => {
       expect(findRopePlace(middle(...foot), back, map, 3)).toEqual(place); expect(findRopePlace(middle(...foot), back, map, 2)).toBeNull();
     }
   });
-  it('does not hang over a parapet, at an end, in the middle or below the deck', () => {
+  it('hangs from a parapet of one tile, and leads over it both ways', () => {
+    const map = decked(), place = { tileX: 13, tileY: 12, direction: 'up', steps: 3 };
+    expect([findRopePlace(up(13, 11), 'down', map, 0), findRopePlace(middle(13, 13), 'up', map, 3), findRopePlace(middle(13, 13), 'up', map, 2)]).toEqual([place, place, null]);
+    const down = deckRope(up(13, 11), 'down', map), again = deckRope(middle(13, 13), 'up', map); if (down === null || typeof down === 'string' || again === null || typeof again === 'string') throw new Error('no rope');
+    expect([climbTile(down.to), standsUp(down.to, down.to.deck, map), climbTile(again.to), again.to.deck]).toEqual([[13, 13], false, [13, 11], true]);
+    expect(deckRopeRefusal(up(13, 11), 'down', decked(3, (_, y) => y >= 13))).toBe('ground');
+    // A wall two tiles deep is no parapet.
+    const deep = { ...land(() => 0), decks: deckLayer([{ id: 'wall', tileX: 10, tileY: 10, height: 3, rows: ['......', '######', '######'], ends: [] }])! };
+    expect([deckRope(up(13, 10), 'down', deep), deckRope(middle(13, 13), 'up', deep)]).toEqual([null, null]);
+  });
+  it('does not hang at an end, in the middle or below the deck', () => {
     const map = decked();
-    expect([deckRope(up(13, 11), 'down', map), deckRope(up(10, 11), 'left', map), deckRope(up(11, 11), 'down', map), deckRope(middle(11, 11), 'down', map), deckRope(middle(12, 12), 'right', map)]).toEqual([null, null, null, null, null]);
+    expect([deckRope(up(10, 11), 'left', map), deckRope(up(11, 11), 'down', map), deckRope(middle(11, 11), 'down', map), deckRope(middle(12, 12), 'right', map)]).toEqual([null, null, null, null]);
   });
   it('says why not: nobody goes into water or a wall, or further than a rope is long', () => {
     const wet = decked(3, (_, y) => y >= 13);

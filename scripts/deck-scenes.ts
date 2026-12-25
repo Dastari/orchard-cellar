@@ -80,13 +80,32 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     await goes(stage, ida, 'KeyS', () => y(stage, ida) >= low[1] + 3); await stage.sleep(500); await ida.shot('day-boat-low-through'); await leaves(stage, leo);
   },
   async deckarrow(stage) {
-    const [mia, ned] = await pair(stage, 'Mia', 'Ned'); await ontoBridge(stage, mia); await lever(mia, 'lure', 'pig'); await stage.sleep(400); const { id } = [...stage.owner.db.worldNpc.iter()].filter(one => one.kind === 'pig').sort((a, b) => Math.hypot(a.x - row(stage, mia).x, a.y - row(stage, mia).y) - Math.hypot(b.x - row(stage, mia).x, b.y - row(stage, mia).y))[0]!, pig = () => stage.owner.db.worldNpc.id.find(id); await goes(stage, mia, 'KeyD', () => x(stage, mia) >= under + 5);
-    await comes(ned, under, high[1] + 5); for (const who of [mia, ned]) { await lever(who, 'hotbar', 'bow', 1, 0); await lever(who, 'bag', 'arrow', 60, 3); await who.key('Digit1'); }
-    const whole = pig()!.health, shoot = async (who: Traveller, dx: number, dy: number): Promise<void> => { for (let shot = 0; shot < 4; shot += 1) { const { width, height } = who.page.viewportSize(), zoom: number = await who.page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 2'); await who.page.mouse.move(width / 2 + dx * 16 * zoom, height / 2 + dy * 16 * zoom, { steps: 3 }); await who.page.mouse.down(); await stage.sleep(900); await who.page.mouse.up(); await stage.sleep(350); if (shot === 0) await who.shot(`arrow-${who.name.slice(0, 3)}`); await stage.sleep(500); } };
-    await shoot(ned, 0, -5); check(pig()?.health === whole, 'arrows from below reach nobody on the bridge', { whole, now: pig()?.health }); await mia.shot('arrow-pig'); await shoot(mia, -5, -1.4); check((pig()?.health ?? 0) < whole, 'an arrow along the bridge does', { whole, now: pig()?.health }); await leaves(stage, mia, ned);
+    const [mia, ned] = await pair(stage, 'Mia', 'Ned'); await comes(ned, under, high[1] + 5); await ontoBridge(stage, mia, under - 2);
+    for (const who of [mia, ned]) { await lever(who, 'hotbar', 'bow', 1, 0); await lever(who, 'bag', 'arrow', 60, 3); await who.key('Digit1'); }
+    // The pig is set down anew before every shot, on the bridge right over the road: an animal does not wait for arrows.
+    const pigs = () => [...stage.owner.db.worldNpc.iter()].filter(one => one.kind === 'pig' && Math.abs(one.x / 256 - under - .5) < 2 && Math.abs(one.y / 256 - way) < 2), health = () => pigs().reduce((sum, one) => sum + one.health, 0);
+    // An arrow comes down where the pointer is, so it is aimed at the body, as if both stood on the same level.
+    const shoot = async (who: Traveller): Promise<{ before: number; after: number; there: number }> => {
+      let before = 0, after = 0, there = 0;
+      for (let shot = 0; shot < 4; shot += 1) {
+        const dx = under + .5 - x(stage, who), dy = y(stage, mia) - y(stage, who) - .9, { width, height } = who.page.viewportSize(), zoom: number = await who.page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 2');
+        await who.page.mouse.move(width / 2 + dx * 16 * zoom, height / 2 + dy * 16 * zoom, { steps: 3 }); await who.page.mouse.down(); await stage.sleep(700); await lever(mia, 'lure', 'pig', Math.round(under + .5 - x(stage, mia))); await stage.sleep(200);
+        if (pigs().some(one => one.deck)) there += 1; before += health(); await who.page.mouse.up(); await stage.sleep(350); if (shot === 0) await who.shot(`arrow-${who.name.slice(0, 3)}`); await stage.sleep(350); after += health();
+      }
+      return { before, after, there };
+    };
+    const below = await shoot(ned); check(below.there === 4 && below.after === below.before, 'arrows from below reach nobody on the bridge', below);
+    const along = await shoot(mia); check(along.there > 0 && along.after < along.before, 'an arrow along the bridge does', along); await leaves(stage, mia, ned);
   },
   async deckrope(stage) {
     const [ora] = await pair(stage, 'Ora', 'Pia'); await ontoBridge(stage, ora); await lever(ora, 'hotbar', 'climbing_rope', 1, 0); await ora.key('Digit1'); await ora.key('KeyS', 500); await stage.sleep(500); await ora.shot('rope-at-the-edge');
-    await ora.key('KeyE'); await stage.sleep(2500); await ora.shot('rope-after'); say('after the rope', place(stage, ora)); await leaves(stage, ora);
+    await ora.key('KeyS', 900); await stage.sleep(400); check(place(stage, ora).up, 'nobody goes over the edge without a rope', place(stage, ora));
+    await ora.key('KeyF'); await stage.sleep(900); await ora.shot('rope-hangs'); await goes(stage, ora, 'KeyS', () => !place(stage, ora).up); await stage.sleep(2000); await ora.shot('rope-below'); check(!place(stage, ora).up && y(stage, ora) > high[1] + 1.5, 'down by the rope', place(stage, ora));
+    // On a busy computer the climb down may still be going on.
+    for (let press = 0; press < 6 && !place(stage, ora).up; press += 1) { await ora.key('KeyE'); await stage.sleep(500); await ora.shot('rope-climbing'); await stage.sleep(1500); }
+    await stage.sleep(1000); await ora.shot('rope-up-again'); check(place(stage, ora).up, 'and up again on the same rope', place(stage, ora));
+    // Over the river there is no ground to land on, and the prompt says so.
+    await lever(ora, 'hotbar', 'climbing_rope', 1, 0); await ora.key('Digit1'); await goes(stage, ora, 'KeyD', () => x(stage, ora) >= river[0] + 2.5); await ora.key('KeyS', 500); await stage.sleep(500); await ora.shot('rope-over-water');
+    await ora.key('KeyF'); await stage.sleep(700); await ora.key('KeyS', 900); await stage.sleep(1500); check(place(stage, ora).up, 'no rope over the water', place(stage, ora)); await leaves(stage, ora);
   },
 };
