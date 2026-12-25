@@ -1,0 +1,9 @@
+- The coop, shed, silo and both greenhouses are drawn anew, with real boards, roofs and glass.
+- Beds, tables, chairs, clocks, stoves, plants and all the other old furniture are drawn anew in the same detail as the newer rooms. Everything stands exactly where you put it.
+- The beehive, the wild hives, the cooking fire, the archery target and the red market stall are drawn anew. The cooking fire flickers and throws sparks.
+- The workbench, chest, furnace, anvil, torch, sprinkler, fruit press and signpost are drawn anew. The lid of a chest really swings open.
+- The old cottages, farmhouses, the river hut, the carpenter, the grey barn and the windmill are drawn anew. Their windows light up in the evening where they always did.
+- On the land of fire the trees with leaves of flame, the basalt columns, the crystals, the ember flowers and the thorn bushes are drawn anew. Some bushes still smoulder.
+- Stones and reeds in the water, the pond, the fountain on the square, the cellar ladder, the cave timber and three old floors are drawn anew.
+- Horses have a mane of single locks, a shining coat with muscles under it and a round shadow, in all five colours, also under a rider and before a cart.
+- The cinder ore in your bag glows in its cracks.
