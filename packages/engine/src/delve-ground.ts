@@ -17,7 +17,7 @@ export interface DelveGround {
 }
 /** The dark inside the rock, the same colour the wall sheets end in. */
 export const DELVE_DARK: Readonly<Record<string, string>> = Object.freeze({
-  cave: '#12131e', volcanic: '#150c10', dungeon: '#0e0d1c', roots: '#150e12', ice: '#0f1a30', drowned: '#0a1518', caps: '#170f1c',
+  cave: '#12131e', volcanic: '#150c10', dungeon: '#0e0d1c', roots: '#150e12', ice: '#0f1a30', drowned: '#0a1518', caps: '#170f1c', sands: '#1c1210',
 });
 export const DELVE_GROUND_ASSET_NAMES: readonly string[] = Object.freeze(['tile_delve_shade', ...DELVE_CLIFF_FAMILY_IDS.flatMap(family => ['wall', 'floor', 'patch', 'shallow', 'deep'].map(part => `tile_${family}_${part}`))]);
 

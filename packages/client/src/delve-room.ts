@@ -10,12 +10,12 @@ import {
 } from '@orchard/sim';
 
 type Hue = 'amber' | 'blue' | 'green' | 'violet';
-const HUES: Readonly<Record<DelveTheme, Hue>> = { cave: 'amber', volcanic: 'amber', dungeon: 'violet', roots: 'green', ice: 'blue', drowned: 'green', caps: 'blue' };
+const HUES: Readonly<Record<DelveTheme, Hue>> = { cave: 'amber', volcanic: 'amber', dungeon: 'violet', roots: 'green', ice: 'blue', drowned: 'green', caps: 'blue', sands: 'amber' };
 const LIGHTS: Readonly<Record<Hue, RgbColor>> = { amber: { r: 255, g: 172, b: 92 }, blue: { r: 132, g: 198, b: 255 }, green: { r: 128, g: 240, b: 168 }, violet: { r: 184, g: 138, b: 255 } };
 /** What floats in the air: its colour, and whether it rises. */
 const AIR: Readonly<Record<DelveTheme, { readonly colour: string; readonly rises: boolean }>> = {
   cave: { colour: '#f4dcae', rises: false }, volcanic: { colour: '#ff9a48', rises: true }, dungeon: { colour: '#c9b8f4', rises: false },
-  roots: { colour: '#c8f59a', rises: true }, ice: { colour: '#eefaff', rises: false }, drowned: { colour: '#a8f0dc', rises: true }, caps: { colour: '#bfeaf6', rises: false },
+  roots: { colour: '#c8f59a', rises: true }, ice: { colour: '#eefaff', rises: false }, drowned: { colour: '#a8f0dc', rises: true }, caps: { colour: '#bfeaf6', rises: false }, sands: { colour: '#f6e2b0', rises: false },
 };
 /** Sign over a door, by what waits behind it. */
 const SIGNS: Readonly<Record<string, string>> = {

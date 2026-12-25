@@ -11,7 +11,7 @@ import {resolveHearthFixtureRenderer} from './hearth-fixture-presentation.js';
 export const DELVE_THINGS:Readonly<Record<string,{readonly asset:string;readonly frames:number;readonly ticks:number;
   readonly light?:{readonly lift:number;readonly radiusTiles:number;readonly strengthPerMille:number;readonly flame:boolean}}>>={
   delve_shaft:{asset:'prop_delve_shaft',frames:8,ticks:4,light:{lift:12,radiusTiles:4.5,strengthPerMille:900,flame:false}},
-  delve_board:{asset:'prop_delve_board',frames:7,ticks:16,light:{lift:5,radiusTiles:3,strengthPerMille:760,flame:false}},
+  delve_board:{asset:'prop_delve_board',frames:8,ticks:16,light:{lift:5,radiusTiles:3,strengthPerMille:760,flame:false}},
   delve_rack:{asset:'prop_delve_rack',frames:8,ticks:3,light:{lift:6,radiusTiles:3,strengthPerMille:760,flame:false}},
   delve_arms:{asset:'prop_delve_arms',frames:1,ticks:20},
   delve_fire:{asset:'prop_delve_fire',frames:4,ticks:3,light:{lift:6,radiusTiles:6,strengthPerMille:1000,flame:true}},

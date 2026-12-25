@@ -309,6 +309,33 @@
     }
   },
   {
+    "id": "combat_ability:delve_quicksand",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Quicksand",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.4,
+    "count": 4,
+    "spreadTiles": 3,
+    "everyTicks": 4,
+    "windUpTicks": 20,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 190,
+    "patch": {
+      "ground": "rubble",
+      "ticks": 150,
+      "everyTicks": 10,
+      "damagePermille": 100,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
     "id": "combat_ability:delve_rockfall",
     "kind": "combat_ability",
     "schemaVersion": 1,
@@ -385,6 +412,28 @@
       "when": "blocked",
       "ticks": 50,
       "damageTakenPermille": 1500
+    }
+  },
+  {
+    "id": "combat_ability:delve_sink",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The sand gives way",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 5,
+    "windUpTicks": 24,
+    "activeTicks": 4,
+    "recoveryTicks": 20,
+    "cooldownTicks": 160,
+    "use": {
+      "minTiles": 1.6,
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pullTiles": 2.5,
+      "blockable": false
     }
   },
   {

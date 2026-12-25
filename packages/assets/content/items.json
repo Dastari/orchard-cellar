@@ -4115,6 +4115,24 @@
     }
   },
   {
+    "id": "item:delve_chart_sands",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Stepped Tomb",
+    "icon": {
+      "asset": "icon_item_delve_chart_sands"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
     "id": "item:delve_chart_volcanic",
     "kind": "item",
     "schemaVersion": 1,
@@ -4151,6 +4169,26 @@
     "economy": {
       "buy": null,
       "sell": 0
+    }
+  },
+  {
+    "id": "item:desert_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Desert Glass",
+    "icon": {
+      "asset": "icon_item_desert_glass"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
     }
   },
   {
@@ -5798,6 +5836,26 @@
     "economy": {
       "buy": null,
       "sell": 230
+    }
+  },
+  {
+    "id": "item:furniture_delve_dune_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dune Lamp",
+    "icon": {
+      "asset": "prop_delve_dune_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 260
     }
   },
   {

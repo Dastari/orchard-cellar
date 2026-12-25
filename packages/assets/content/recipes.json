@@ -3877,6 +3877,38 @@
     ]
   },
   {
+    "id": "recipe:furniture_delve_dune_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 30,
+    "output": {
+      "item": "item:furniture_delve_dune_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_piece",
+        "item:gold_piece",
+        "item:gold_piece"
+      ],
+      [
+        "item:desert_glass",
+        null,
+        "item:desert_glass"
+      ],
+      [
+        "item:desert_glass",
+        null,
+        "item:desert_glass"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_delve_rime_lamp",
     "kind": "recipe",
     "schemaVersion": 1,

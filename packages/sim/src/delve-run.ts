@@ -33,8 +33,8 @@ export function delveThemePlan(seed: number, charted?: DelveTheme): readonly Del
     plan.push(pool[roll(pool.length)]!);
   };
   if (charted === undefined) take(['cave', 'roots']); else plan.push(charted);
-  take(['ice', 'drowned', 'volcanic', 'caps']);
-  take(['dungeon', 'volcanic', 'ice', 'drowned', 'caps']);
+  take(['ice', 'drowned', 'volcanic', 'caps', 'sands']);
+  take(['dungeon', 'volcanic', 'ice', 'drowned', 'caps', 'sands']);
   while (plan.length < DELVE_FLOORS) take(DELVE_THEMES);
   return plan;
 }
@@ -86,10 +86,10 @@ export function delveWaveCount(roomNumber: number, kind: DelveRoomKind): number 
 
 const GUARDIANS: Readonly<Record<DelveTheme, string>> = {
   cave: 'Cavern Guardian', volcanic: 'Caldera Guardian', dungeon: 'Crypt Guardian',
-  roots: 'Hollow Guardian', ice: 'Rime Guardian', drowned: 'Drowned Guardian', caps: 'Threadbound Guardian',
+  roots: 'Hollow Guardian', ice: 'Rime Guardian', drowned: 'Drowned Guardian', caps: 'Threadbound Guardian', sands: 'Buried Guardian',
 };
 /** Whose creatures live where nobody has written a list yet. */
-const KIN: Readonly<Partial<Record<DelveTheme, 'cave' | 'volcanic' | 'dungeon'>>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon', caps: 'cave' };
+const KIN: Readonly<Partial<Record<DelveTheme, 'cave' | 'volcanic' | 'dungeon'>>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon', caps: 'cave', sands: 'dungeon' };
 /** Every ground can lie on every floor, so its creatures are as strong as the floor asks: on the first like those of the
  * cavern, on the second like those of the caldera, from the third on like those of the crypt. */
 const FLOOR_MEASURE = ['cave', 'volcanic', 'dungeon'] as const;
