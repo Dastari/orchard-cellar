@@ -40,12 +40,12 @@ export interface CropDefinition {
 }
 
 /** The compiled projection preserves authored source-sheet order. Definitions
- * tagged as quest-only, and the herbs for spells, remain available to runtime lookup
+ * tagged as quest-only, the herbs for spells and the crops of the far lands remain available to runtime lookup
  * without entering the standard merchant/art compatibility catalogue. */
 const BOOTSTRAP_CROPS = BOOTSTRAP_COMPILED_CONTENT.crops;
 export const AUTHORED_CROP_DEFINITIONS: readonly CropDefinition[] = BOOTSTRAP_CROPS;
 export const CROP_DEFINITIONS: readonly CropDefinition[] = Object.freeze(
-  BOOTSTRAP_CROPS.filter((definition) => !definition.tags?.some((tag) => tag === 'crop.quest' || tag === 'crop.herb')),
+  BOOTSTRAP_CROPS.filter((definition) => !definition.tags?.some((tag) => tag === 'crop.quest' || tag === 'crop.herb' || tag === 'crop.far')),
 );
 /** Bootstrap-only compatibility projection. Live authority must resolve crops
  * from its active ContentRegistry via runtimeCropDefinition*. */
@@ -347,3 +347,8 @@ export const CROP_HARVEST_ECONOMY = Object.freeze(Object.fromEntries(
     harvestItemKind, bootstrapItemEconomy(harvestItemKind),
   ]),
 ));
+
+/** From when growth counts that is written down now. A crop that was full already keeps the tick at which it was, so a
+ * late picker is not told that it stood dry. */
+export const ripeSince = (crop: { readonly growthTicks: bigint; readonly growthUpdatedAtTick: bigint }, full: bigint, tick: bigint): bigint =>
+  crop.growthTicks >= full ? crop.growthUpdatedAtTick : tick;

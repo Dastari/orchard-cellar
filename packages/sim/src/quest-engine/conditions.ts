@@ -27,6 +27,7 @@ export interface QuestFacts extends QuestProgressSource {
   readonly moon?: string;
   readonly partySize?: number;
   readonly inPlace?: (placeId: string) => boolean;
+  readonly storeHolds?: (store: string, itemKind: string) => number;
 }
 
 /** Undefined means the authority cannot tell. */
@@ -85,6 +86,7 @@ function truth(condition: QuestCondition, facts: QuestFacts): boolean | undefine
   if ('weather' in condition) return facts.weather === undefined ? undefined : facts.weather === condition.weather;
   if ('moon' in condition) return facts.moon === undefined ? undefined : facts.moon === condition.moon;
   if ('partySizeAtLeast' in condition) return facts.partySize === undefined ? undefined : facts.partySize >= condition.partySizeAtLeast;
+  if ('storeHolds' in condition) { const { store, itemKind, atLeast } = condition.storeHolds, holds = facts.storeHolds?.(store, itemKind); return holds === undefined ? undefined : holds >= atLeast; }
   return facts.inPlace?.(condition.inPlace);
 }
 

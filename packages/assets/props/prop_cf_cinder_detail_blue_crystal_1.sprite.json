@@ -13,45 +13,39 @@
     "base": [
       [
         "................",
-        "................",
-        "..........00....",
-        ".........0110...",
-        "....00...0120...",
-        "...0110.0300....",
-        "...0120.040.....",
-        "....040.040.00..",
-        "..00.0304500110.",
-        ".01100405500120.",
-        ".01200530503006.",
-        ".600340400406666",
-        ".666050500506666",
-        "..6666050666666.",
-        "....666666666...",
-        "......6666......"
+        "......0.........",
+        ".....010........",
+        ".....010....0...",
+        "....03820..010..",
+        "....01120..010..",
+        ".0..01320.0110..",
+        ".00001340.0320..",
+        ".0820132000320..",
+        ".012032401040.0.",
+        ".01243201304000.",
+        "..0260003600010.",
+        "..0207a01607060.",
+        "...00550225900..",
+        "........00.5....",
+        "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#1a131bff",
-    "1": "#8fd3ffff",
-    "2": "#4d9be6ff",
-    "3": "#0098dcff",
-    "4": "#4d65b4ff",
-    "5": "#484a77ff",
-    "6": "#00000064"
+    "0": "#0e1c3c",
+    "1": "#c4ecf8",
+    "2": "#4f94c8",
+    "3": "#84c4e4",
+    "4": "#2f64a0",
+    "5": "#0d0c18",
+    "6": "#1c3a6c",
+    "7": "#bcc0c6",
+    "8": "#f4fdff",
+    "9": "#46465e",
+    "a": "#8b8fa0"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/volcano/Volcano_Props/Volcano_Plants.png",
-  "importedFrom": "Volcano_Plants.png",
-  "sourceRegions": {
-    "base": [
-      [
-        0,
-        64,
-        16,
-        16
-      ]
-    ]
-  },
+  "sourcePath": "packages/assets/detail/structures/prop_cf_cinder_detail_blue_crystal_1.hd2.png",
+  "importedFrom": "prop_cf_cinder_detail_blue_crystal_1.hd2.png",
   "frameKinds": {
     "base": "variant"
   },
@@ -61,7 +55,6 @@
     "scenery.cinderwake",
     "native.manual-placement"
   ],
-  "bakedShadowColor": "#00000064",
   "placement": {
     "layer": "object",
     "footprint": [
@@ -71,5 +64,11 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "approved": true
+  "approved": true,
+  "animationLoop": {
+    "base": true
+  },
+  "animationFps": {
+    "base": 1
+  }
 }

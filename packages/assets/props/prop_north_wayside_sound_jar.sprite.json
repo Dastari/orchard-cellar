@@ -1,0 +1,86 @@
+{
+  "name": "prop_north_wayside_sound_jar",
+  "category": "props",
+  "size": [
+    24,
+    23
+  ],
+  "anchor": [
+    10,
+    20
+  ],
+  "frames": {
+    "base": [
+      [
+        "........9999............",
+        ".......9kfff9...........",
+        ".......9ggfj9...........",
+        "......hbggfa8h..........",
+        "......2bbaaa82..........",
+        "....22dbacc88d22........",
+        "...200dblccc8d552.......",
+        "..2000dbbcc88d5552......",
+        "..20000baaa8855002......",
+        "..2500000ii0000032S.....",
+        "..2110000000000332SSSS..",
+        "..2111110101013332SSSSS.",
+        "..2111113131333332SSSSSS",
+        "..2111113131333332SSSSSS",
+        ".201111131313333352SSSSS",
+        ".705111131313333352SSSSS",
+        "20005717313131355552SSSS",
+        "20400474774470455552SSS.",
+        "20000470470770075522SS..",
+        ".2267664004407045774.4..",
+        ".4.246e4606046144444.4..",
+        "...6e265646222266.666...",
+        ".....66e66e.....6.66e..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#f2ecf6",
+    "1": "#b0a2c4",
+    "2": "#3a2e54",
+    "3": "#8474a0",
+    "4": "#6a4c94",
+    "5": "#d4cae0",
+    "6": "#40306a",
+    "7": "#9a78b8",
+    "8": "#6a9aa0",
+    "9": "#171019",
+    "a": "#a0ccc8",
+    "b": "#ffffff",
+    "c": "#b45ca4",
+    "d": "#5a4a78",
+    "e": "#241a3c",
+    "f": "#a78a72",
+    "g": "#cbb092",
+    "h": "#26424c",
+    "i": "#3c6470",
+    "j": "#82675a",
+    "k": "#ead6b6",
+    "l": "#e094c4",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_sound_jar.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_sound_jar.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

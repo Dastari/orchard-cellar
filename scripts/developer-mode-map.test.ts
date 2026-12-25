@@ -18,11 +18,13 @@ describe('the embedded map', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('keeps map uploads and restores paused without blocking inspection or content changes', async () => {
+  it('passes map writes on, and with publishing off holds uploads and restores without blocking inspection or content changes', async () => {
     const write = vi.fn(), read = vi.fn(), publishContentChangeSet = vi.fn();
-    const adapter = gameMapAdapter({
+    const live = {
       publishMap: write, bringBackMap: write, nameMap: write, previousMaps: read, publishContentChangeSet,
-    } as unknown as Parameters<typeof gameMapAdapter>[0]);
+    } as unknown as Parameters<typeof gameMapAdapter>[0];
+    expect(gameMapAdapter(live)).toBe(live);
+    const adapter = gameMapAdapter(live, false);
     await expect(adapter.publishMap!({} as never, '', 1)).rejects.toThrow('paused');
     await expect(adapter.bringBackMap!('1', 2)).rejects.toThrow('paused');
     await expect(adapter.nameMap!(2, 'Test')).rejects.toThrow('paused');
@@ -31,13 +33,18 @@ describe('the embedded map', () => {
     expect(adapter.publishContentChangeSet).toBe(publishContentChangeSet);
   });
 
-  it('keeps a draft across visits only for the current connection', () => {
+  it('keeps a draft across visits only for the same account', () => {
     const connection = {} as DbConnection;
     mapDrafts(connection).setItem('draft', 'garden');
     expect(mapDrafts(connection).getItem('draft')).toBe('garden');
     expect(mapDrafts({} as DbConnection).getItem('draft')).toBeNull();
     mapDrafts(connection).removeItem('draft');
     expect(mapDrafts(connection).getItem('draft')).toBeNull();
+    // The line broke and came back: the same account goes on, another one finds nothing.
+    const by = (hex: string) => ({ identity: { toHexString: () => hex } }) as unknown as DbConnection;
+    mapDrafts(by('a')).setItem('draft', 'orchard');
+    expect(mapDrafts(by('a')).getItem('draft')).toBe('orchard');
+    expect(mapDrafts(by('b')).getItem('draft')).toBeNull();
   });
 
   it('borrows the running subscription, verifies the head, and follows a restore without re-reading unchanged chunks', async () => {
@@ -72,8 +79,8 @@ describe('the embedded map', () => {
     await expect(adapter.bringBackMap!('6', 8)).rejects.toThrow('not_connected');
   });
 
-  it('keeps DEVELOPER_MAP_PUBLISHING false across all three pause gates and enables repaint in embedded publish', async () => {
-    expect(DEVELOPER_MAP_PUBLISHING).toBe(false);
+  it('publishes from the game with repaint, and keeps the one switch in all three gates', async () => {
+    expect(DEVELOPER_MAP_PUBLISHING).toBe(true);
     for (const rel of [
       '../packages/studio/src/tools/paint/top-band.ts',
       '../packages/studio/src/embedded/map.ts',

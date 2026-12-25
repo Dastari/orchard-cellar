@@ -27,8 +27,8 @@ describe('bench fruit press artwork', () => {
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
         if (overlay[y]![x] === '.') continue;
         expect(base[y]![x]).not.toBe('.');
-        const inBasket = y >= 14 && y <= 15 && x >= 10 && x < 20;
-        const inBucket = y === 26 && x >= 21 && x < 25;
+        const inBasket = y >= 13 && y <= 18 && x >= 10 && x <= 20;
+        const inBucket = y >= 24 && y <= 25 && x >= 20 && x <= 24;
         expect(inBasket || inBucket, `${name}: changes machinery at ${x},${y}`).toBe(true);
         if (inBasket) fruitPixels++;
         if (inBucket) juicePixels++;

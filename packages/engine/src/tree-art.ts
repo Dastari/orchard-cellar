@@ -4,7 +4,7 @@ import { lazyAssetRecord } from './lazy-art.js';
 
 /** Every kind of tree has a drawing of its own for each stage and for the stump of each stage
  * (wiki: Art/Art Bible/Trees). Growing changes the picture only: all of them stand on one foot. */
-const TREE_KINDS = ['oak', 'birch', 'spruce', 'apple', 'cherry', 'peach', 'pear', 'palm', 'acacia', 'ashwood', 'cactus'] as const;
+const TREE_KINDS = ['oak', 'birch', 'spruce', 'apple', 'cherry', 'peach', 'pear', 'palm', 'date', 'acacia', 'ashwood', 'cactus'] as const;
 const FULL_GROWN: Readonly<Record<string, string>> = { ashwood: 'resource_cf_hearth_ashwood', cactus: 'resource_cf_cactus' };
 const STAGE = { small: 'sapling', medium: 'young', big: 'mature' } as const;
 const STUMP = { small: 'stump_small', medium: 'stump_medium', big: 'stump' } as const;
@@ -16,6 +16,10 @@ export function treeArtName(kind: string, stage: TreeGrowthStage, chopped = fals
   if (!chopped && stage === 'big' && FULL_GROWN[tree] !== undefined) return FULL_GROWN[tree]!;
   return `tree_cf_${tree}_${(chopped ? STUMP : STAGE)[stage]}`;
 }
+
+/** Vines on their posts, a sprite each with every look of the year (`vineLook`), and the bunches that hang on them. */
+export const VINE_ART: readonly string[] = ['vine_red', 'vine_white', 'vine_golden'];
+export const VINE_GRAPES: readonly string[] = ['grape', 'white_grape', 'golden_grape'];
 
 export const TREE_ART_NAMES: readonly string[] = TREE_KINDS.flatMap(kind => [false, true].flatMap(chopped =>
   (['small', 'medium', 'big'] as const).map(stage => treeArtName(kind, stage, chopped))));

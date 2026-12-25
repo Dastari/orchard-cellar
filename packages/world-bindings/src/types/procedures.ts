@@ -34,6 +34,7 @@ import * as LiveMapChunkHistoryCopyStatusProcedure from "../live_map_chunk_histo
 import * as PreviewStudioScopeProcedure from "../preview_studio_scope_procedure";
 import * as PreviousLiveMapDocumentProcedure from "../previous_live_map_document_procedure";
 import * as PreviousLiveMapsProcedure from "../previous_live_maps_procedure";
+import * as PublishLandChunksProcedure from "../publish_land_chunks_procedure";
 import * as PublishLiveMapInStepsProcedure from "../publish_live_map_in_steps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "../read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "../read_live_map_publication_base_procedure";
@@ -103,6 +104,8 @@ export type PreviousLiveMapDocumentArgs = __Infer<typeof PreviousLiveMapDocument
 export type PreviousLiveMapDocumentResult = __Infer<typeof PreviousLiveMapDocumentProcedure.returnType>;
 export type PreviousLiveMapsArgs = __Infer<typeof PreviousLiveMapsProcedure.params>;
 export type PreviousLiveMapsResult = __Infer<typeof PreviousLiveMapsProcedure.returnType>;
+export type PublishLandChunksArgs = __Infer<typeof PublishLandChunksProcedure.params>;
+export type PublishLandChunksResult = __Infer<typeof PublishLandChunksProcedure.returnType>;
 export type PublishLiveMapInStepsArgs = __Infer<typeof PublishLiveMapInStepsProcedure.params>;
 export type PublishLiveMapInStepsResult = __Infer<typeof PublishLiveMapInStepsProcedure.returnType>;
 export type ReadLiveMapChunkHistoryArgs = __Infer<typeof ReadLiveMapChunkHistoryProcedure.params>;

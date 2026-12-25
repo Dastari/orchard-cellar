@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_bulwark_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0000000000000",
+        "..01111111112330",
+        "...0144555662330",
+        "...014455566230.",
+        "...014455566778.",
+        "....87777777998.",
+        "....89abbcc7998.",
+        "...8a9abbcc7998.",
+        "..879a9bbcc7998.",
+        ".8157a9bbcc7998.",
+        "01557a9bbcc7998.",
+        "55557aabbccc7998",
+        "222277777777c778",
+        "ddddddddddddeefg",
+        "ededededededeefg",
+        "ggggggggggggggg."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#5a1a1c",
+    "3": "#9c3812",
+    "4": "#ffcb3a",
+    "5": "#f99c1c",
+    "6": "#d9690c",
+    "7": "#15162b",
+    "8": "#0d0c1a",
+    "9": "#262a47",
+    "a": "#8493b0",
+    "b": "#5b6789",
+    "c": "#3c4366",
+    "d": "#3c3745",
+    "e": "#14111d",
+    "f": "#262230",
+    "g": "#0b0913"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bulwark_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bulwark_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -8,6 +8,7 @@
  * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
  * `rope_drive` and `shaft_trestle` stand in two places. The trestle has two more drawings, for one tile of water and for its posts.
  * `chute` and `bucket_lift` go over a cliff. The first drawing is that of the first foot: the head of the chute, the foot of the lift.
+ * What lies in `out/machines-lane` says beside its drawing how the game keeps it (`game`: folder of the detail art, tags, placement).
  * `storm_jar` comes from the spellbook's folder with a small icon of its own. `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
  */
 import { existsSync } from 'node:fs';
@@ -27,6 +28,7 @@ interface Drawing {
   /** The older name for `frames`. */
   readonly groups?: Readonly<Record<string, number>>;
   readonly fps?: number | Readonly<Record<string, number>>;
+  readonly game?: { readonly detail: string } & Readonly<Record<string, unknown>>;
 }
 
 const ICON: Drawing = { size: [16, 16], anchor: [8, 14], frames: { base: 1 } };
@@ -96,6 +98,12 @@ for (const name of names) {
     }), 'crops');
     continue;
   }
+  const lane = join(art, 'out/machines-lane', name);
+  if (existsSync(`${lane}.json`)) {
+    const { game: { detail, ...settings } = { detail: 'machines' } } = JSON.parse(await readFile(`${lane}.json`, 'utf8')) as Drawing;
+    await add(name, lane, detail, () => ({ placement, ...settings }));
+    continue;
+  }
   if (name.startsWith('lodestone')) {
     await add(`prop_${name}`, join(art, 'out/spellbook', name), 'structures', () => ({ tags: ['magic'], placement: { ...placement, footprint: [3, 1], blocksMovement: true } }));
     continue;
@@ -115,17 +123,19 @@ for (const name of names) {
   }
   // The stations of the five trades lie in a folder of their own.
   const first = (...paths: string[]) => paths.find((path) => existsSync(`${path}.hd2.png`)) ?? paths[0]!;
-  const machine = first(join(art, 'out/supply/new', name), join(art, 'out/trades', name)), icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`));
+  const machine = first(join(art, 'out/tradework', name), join(art, 'out/supply/new', name), join(art, 'out/trades', name));
+  const icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/tradework', `icon_${name}`), join(art, 'out/trades', `icon_${name}`), join(art, 'out/machines-lane', `icon_${name}`));
   const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
   // A station worked by hand is placed by its left tile, a machine of a workshop by the middle of its ground.
-  const placed = machine.includes('/trades/') || ['sawbench', 'cauldron', 'ore_mortar', 'bookbinders_bench'].includes(name);
+  const placed = /\/trade(s|work)\//u.test(machine) || ['sawbench', 'cauldron', 'ore_mortar', 'bookbinders_bench', 'tanning_vat', 'spinning_wheel', 'hand_loom', 'sieve', 'jewellers_bench', 'treadle_lathe'].includes(name);
   if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint: drawn, anchor: [x, y] }) => {
     // The mortar and its post stand on one tile and a half.
     const footprint: typeof drawn = name === 'ore_mortar' ? [2, 1] : drawn;
     return {
       ...(placed ? { anchor: [x - ((footprint?.[0] ?? 1) - 1) * 8, y] } : {}),
-      placement: { ...placement, footprint, blocksMovement: true },
+      // One steps over a belt bridge as over any belt.
+      placement: { ...placement, footprint, blocksMovement: name !== 'belt_bridge' },
     };
   });
   if (found[1]) await add(`item_${name}`, icon, 'icons', () => ({

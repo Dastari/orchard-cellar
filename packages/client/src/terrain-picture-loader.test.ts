@@ -56,6 +56,28 @@ describe('pictures of painted ground', () => {
     expect(loader.image(names[0]!)).toBe(picture);
   });
 
+  it('loads the ground nearest to the player first, also when they have jumped away meanwhile', async () => {
+    const all = Array.from({ length: 12 }, (_, mark) => png(mark)), names = all.map(terrainPictureHash), loaded: number[] = [], free: (() => void)[] = [];
+    let near: { tileX: number; tileY: number } | null = { tileX: 8, tileY: 8 };
+    const loader = new TerrainPictureLoader({ load: name => new Promise(done => { const at = names.indexOf(name); loaded.push(at); free.push(() => { done(all[at]!); }); }), decode: async () => picture, near: () => near });
+    const next = async (): Promise<number> => { free.shift()!(); await settled(); return loaded.at(-1)!; };
+    // Six go at once. The others wait: 6 far, 7 close by, 8 under the feet, 9 and 11 at the place of the jump, 10 beside it.
+    for (let at = 0; at < 6; at += 1) loader.image(names[at]!, { squareX: 0, squareY: 0 });
+    for (const [at, squareX, squareY] of [[6, 9, 0], [7, 1, 0], [8, 0, 0], [9, 20, 20], [10, 21, 20], [11, 20, 20]] as const) loader.image(names[at]!, { squareX, squareY });
+    expect(loaded).toEqual([0, 1, 2, 3, 4, 5]);
+    expect([await next(), await next()]).toEqual([8, 7]);
+    near = { tileX: 328, tileY: 328 };
+    expect([await next(), await next(), await next()]).toEqual([9, 11, 10]);
+    near = null; expect(await next()).toBe(6);
+  });
+
+  it('keeps the order of asking while nobody knows where the player is', async () => {
+    const names = Array.from({ length: 9 }, (_, mark) => terrainPictureHash(png(mark))), loaded: string[] = [];
+    const loader = new TerrainPictureLoader({ load: async name => { loaded.push(name); return png(names.indexOf(name)); }, decode: async () => picture });
+    names.forEach((name, at) => loader.image(name, { squareX: 9 - at, squareY: 0 })); for (let turn = 0; turn < 4; turn += 1) await settled();
+    expect(loaded).toEqual(names);
+  });
+
   it('asks the world only where the origin does not have the picture', async () => {
     const world = vi.fn(async () => bytes), fetchBlob = vi.fn(async (path: string): Promise<Uint8Array> => { if (path === chunkBlobPath(0, hash)) throw new Error('chunk_fetch_404'); return bytes; });
     expect(await terrainPictureBytes(world, fetchBlob)(hash)).toEqual(bytes);

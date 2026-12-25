@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_knit_mittens",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0000.......",
+        "...00111200.....",
+        "...031112240....",
+        "..0331112240....",
+        "..0331112244000.",
+        "..03311122441140",
+        "..03311122444440",
+        "..0331112254440.",
+        "..033111224440..",
+        "..033111224440..",
+        "..06666666660...",
+        "...057777780....",
+        "...957777789....",
+        "...957777789....",
+        "...957777789....",
+        "....9999999....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#f56c55",
+    "2": "#dc4a42",
+    "3": "#ffa184",
+    "4": "#b52a36",
+    "5": "#ffffff",
+    "6": "#420c26",
+    "7": "#ddd6c9",
+    "8": "#bbb1ae",
+    "9": "#332c3e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_knit_mittens.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_knit_mittens.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

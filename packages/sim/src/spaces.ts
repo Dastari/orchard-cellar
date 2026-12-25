@@ -10,7 +10,7 @@ export interface RgbColor {
   readonly b: number;
 }
 
-export type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' | 'delve_lobby' | 'village_interior' | 'room_plan' | 'roguelike' | 'debug_flat';
+export type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' | 'delve_lobby' | 'village_interior' | 'room_plan' | 'roguelike' | 'debug_flat' | 'land';
 export type SpaceEnvironment = 'outdoor' | 'indoor' | 'underground';
 
 export interface SpaceRunEntrance {
@@ -111,6 +111,9 @@ export const homesteadTentTile = (home: { readonly homeTileX?: number | undefine
   home.homeTileX && home.homeTileY ? { tileX: home.homeTileX, tileY: home.homeTileY } : HOMESTEAD_TENT_TILE;
 
 export const SPACES: readonly SpaceDefinition[] = BOOTSTRAP_COMPILED_CONTENT.spaces;
+
+/** Whether the ground of a space is a chunk publication: the island, and every land beside it (wiki: Architecture/Large Lands). */
+export const hasPublishedGround = (space: { readonly spaceId: number; readonly generator?: string | undefined }): boolean => space.spaceId === TOPSIDE_SPACE_ID || space.generator === 'land';
 
 const STATIC_SPACES = new Map(SPACES.map((space) => [space.spaceId, space] as const));
 

@@ -1,11 +1,12 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { calendarAtTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
+import { calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
-  abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
+  abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, questLineCounter, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
   type QuestEffect, type QuestFacts, type QuestGoal, type QuestGraph, type QuestOwnResource, type QuestRecord, type QuestRun, type QuestStep, type QuestWords,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
+import { asksFor, countStores, storeHolds } from './quest-steps.js';
 
 /**
  * Where each character stands in each quest. Design: wiki `Roadmap/Quest System`.
@@ -138,8 +139,8 @@ function store(ctx: Context, identity: Identity, graph: QuestGraph, run: QuestRu
 export function questFacts(ctx: Context, s: QuestServices, identity: Identity): QuestFacts {
   const counts = s.counts(ctx, identity);
   // A talk that lies open is worked out again whenever something it read has changed, and the clock changes all the time.
-  let read: ReturnType<typeof calendarAtTick> | undefined;
-  const calendar = () => read ??= calendarAtTick(Number(s.calendarTick(ctx)));
+  let read: ReturnType<typeof calendarAtAuthorityTick> | undefined;
+  const calendar = () => read ??= calendarAtAuthorityTick(s.calendarTick(ctx));
   const stateOf = (questId: string) => {
     const state = ctx.db.player_quest.id.find(questRowId(identity, questId))?.state;
     return state === 'active' || state === 'complete' || state === 'turned_in' ? state : 'available';
@@ -157,7 +158,7 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
     ...(bronze === undefined ? {} : { bronze }),
     skillRank: (skill) => s.skillRank(ctx, identity, skill), knowsSpell: (spell) => s.knowsSpell(ctx, identity, spell), knowsRecipe: (recipe) => s.knowsRecipe(ctx, identity, recipe),
     ...s.guildFacts(ctx, identity),
-    get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; }, inPlace,
+    get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; }, inPlace, storeHolds: (store, itemKind) => Number(storeHolds(ctx, store, itemKind)),
   };
 }
 
@@ -231,6 +232,7 @@ function move(ctx: Context, s: QuestServices, doing: Doing, before: QuestRun | n
         // Somebody who stands where the new stage sends them is there. A quest just taken is looked at with its talk.
         const place = step.changes.some(({ kind }) => kind === 'stage') ? ctx.db.player_position.identity.find(identity) : null;
         if (place !== null) lookAtPlaces(ctx, s, place, graph, step.run, tick);
+        countStores(ctx, s, identity, graph, step.run, tick);
       } else for (const table of [ctx.db.quest_world_item, ctx.db.player_quest_reach_presence] as const) {
         for (const row of [...table.by_identity.filter(identity)]) if (row.questId === graph.id) table.id.delete(row.id);
       }
@@ -260,6 +262,8 @@ const waitsFor = (topics: readonly string[], count: string): boolean => topics.s
 /** Looks at the running quests of a character. With `count`, only at those that may move because of it. */
 export function refreshQuests(ctx: Context, s: QuestServices, identity: Identity, tick: bigint, count?: { readonly kind: string; readonly subject: string }): void {
   let facts: QuestFacts | undefined;
+  // What others brought since the last look. The count looks at the quest again by itself.
+  if (count === undefined) for (const { graph, run } of [...running(ctx, s, identity, (entry) => asksFor(entry).store)]) if (!moving.has(questRowId(identity, graph.id))) countStores(ctx, s, identity, graph, run, tick);
   for (const { graph, run } of running(ctx, s, identity)) {
     const id = questRowId(identity, graph.id);
     if (moving.has(id) || (count !== undefined && !waitsFor(questTopics(graph, run), `statistic:${count.kind}:${count.subject}`))) continue;
@@ -273,21 +277,26 @@ const ownWork = new WeakMap<ContentRegistry, ReadonlySet<string>>();
 function workOfItsOwn(registry: ContentRegistry): ReadonlySet<string> {
   let kinds = ownWork.get(registry);
   if (kinds === undefined) {
-    const goals = [...registry.quests.values()].filter(({ retired }) => retired !== true).flatMap(({ stages }) => stages.flatMap((stage) => stage.goals));
-    ownWork.set(registry, kinds = new Set(goals.flatMap((goal) => goal.kind === 'statistic' && (goal.place !== undefined || goal.anySubject === true) ? [goal.statisticKind] : [])));
+    const stages = [...registry.quests.values()].filter(({ retired }) => retired !== true).flatMap((quest) => quest.stages);
+    ownWork.set(registry, kinds = new Set([
+      ...stages.flatMap(({ goals }) => goals.flatMap((goal) => goal.kind === 'statistic' && (goal.place !== undefined || goal.anySubject === true) ? [goal.statisticKind] : [])),
+      ...stages.flatMap(({ lines }) => lines.flatMap(({ trigger }) => trigger.kind === 'event' && trigger.place !== undefined ? [trigger.counter.statisticKind] : [])),
+    ]));
   }
   return kinds;
 }
-/** Work was done: goals that ask where, or do not ask with what, count it for themselves. */
+/** Work was done: goals and lines that ask where, or do not ask with what, count it for themselves. */
 export function countQuestWork(ctx: Context, s: QuestServices, identity: Identity, tick: bigint, kind: string, subject: string, amount: bigint): void {
   const registry = s.registry(ctx);
   if (!workOfItsOwn(registry).has(kind)) return;
   const area = placeAreas(registry), stands = ctx.db.player_position.identity.find(identity);
-  for (const { graph, run } of running(ctx, s, identity)) for (const goal of openQuestGoals(graph, run)) {
-    if (goal.kind !== 'statistic' || !questKeepsOwnCount(goal) || goal.statisticKind !== kind || (goal.anySubject !== true && goal.subjectKind !== subject)) continue;
-    const at = goal.place === undefined ? undefined : area(goal.place);
-    if (goal.place !== undefined && (at === undefined || stands === null || !placeContains(at, stands))) continue;
-    s.record(ctx, identity, QUEST_OWN_COUNTER, amount, tick, `${graph.id}:${goal.id}`);
+  const here = (place: string): boolean => { const at = area(place); return at !== undefined && stands !== null && placeContains(at, stands); };
+  for (const { graph, run } of running(ctx, s, identity)) {
+    // Both of this stage: a goal it completes may move the quest on.
+    const { lines = [] } = questStage(graph, run.stage) ?? {}, found: string[] = [];
+    for (const { id, trigger } of lines) if (trigger.kind === 'event' && trigger.place !== undefined && trigger.counter.statisticKind === kind && trigger.counter.subjectKind === subject && here(trigger.place)) found.push(questLineCounter(graph.id, id, trigger).subjectKind);
+    for (const goal of openQuestGoals(graph, run)) if (goal.kind === 'statistic' && questKeepsOwnCount(goal) && goal.statisticKind === kind && (goal.anySubject === true || goal.subjectKind === subject) && (goal.place === undefined || here(goal.place))) found.push(`${graph.id}:${goal.id}`);
+    for (const key of found) s.record(ctx, identity, QUEST_OWN_COUNTER, amount, tick, key);
   }
 }
 

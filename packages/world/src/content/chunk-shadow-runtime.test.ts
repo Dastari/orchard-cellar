@@ -3,7 +3,7 @@ import {expect,it} from 'vitest';
 import {CHUNK_MANIFEST_MAX_LENGTH} from '@orchard/sim/chunk-runtime';
 import {runtimeChunkFixture} from '@orchard/sim/chunk-runtime-fixture';
 import {checkedChunk} from './checked-chunks.js';
-import {SHADOW_PUBLICATION_REFUSAL_CODES,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication,ShadowChunkCollisionCache} from './chunk-shadow-runtime.js';
+import {planChunkStage,SHADOW_PUBLICATION_REFUSAL_CODES,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication,ShadowChunkCollisionCache} from './chunk-shadow-runtime.js';
 /** What the check of these bytes finds, as at the hand-in. */
 const checked=(read:()=>Uint8Array|undefined)=>()=>{const bytes=read();return bytes&&checkedChunk(validateShadowBlob(bytes),bytes.length);};
 it('publishes only complete verified data at the exact map/content/CAS revision',()=>{
@@ -78,8 +78,24 @@ it('takes a manifest up to the one shared limit and refuses one character more',
  expect(publish(1024*1024+1)).toEqual(manifest); // The map of 0.108 was the first one above the old limit.
  expect(publish(CHUNK_MANIFEST_MAX_LENGTH)).toEqual(manifest);
  expect(()=>publish(CHUNK_MANIFEST_MAX_LENGTH+1)).toThrow('chunk_manifest_too_large');
- // Both reducers ask the shared constant, no number of their own.
+ // All three reducers, also the one of a land, ask the shared constant, no number of their own.
  const index=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
- expect(index.match(/manifestJson\.length > CHUNK_MANIFEST_MAX_LENGTH/gu)).toHaveLength(2);
+ expect(index.match(/manifestJson\.length > CHUNK_MANIFEST_MAX_LENGTH/gu)).toHaveLength(3);
  expect(index).not.toMatch(/manifestJson\.length > \d/u);
+});
+
+it('has room for a whole land in the north, handed in twice, and refuses one chunk too many',()=>{
+ const {manifest}=runtimeChunkFixture(),current={mapRevision:3,mapHash:'map-3',contentHash:'content-1',shadowRevision:0};
+ /** 1,344 x 1,152 tiles are 21 x 18 chunks. */
+ const land=(count:number,byteLength:number)=>{
+  const chunks=Array.from({length:count},(_,at)=>({cx:at%21,cy:Math.floor(at/21),contentHash:at.toString(16).padStart(64,'0'),byteLength}));
+  const known=new Map(chunks.map(head=>[head.contentHash,{...head,spaceId:BigInt(manifest.spaceId),assetRevision:manifest.assetRevision,picturesJson:'[]'}]));
+  return validateShadowPublication({manifestJson:JSON.stringify({...manifest,width:21*64,height:18*64,chunks}),contentHash:'content-1',expectedRevision:0},current,hash=>known.get(hash)).chunks.length;
+ };
+ const each=Math.ceil(88_900_000/378),full=256;
+ expect(land(378,each)).toBe(378);
+ expect(land(full,1024*1024)).toBe(full);
+ expect(()=>land(full+1,1024*1024)).toThrow('chunk_shadow_publication_too_large');
+ const waiting=Array.from({length:2*378-1},(_,at)=>({contentHash:String(at),stagedAtMicros:0n,byteLength:each}));
+ expect(planChunkStage(waiting,new Set(),1n,each).allowed).toBe(true);
 });

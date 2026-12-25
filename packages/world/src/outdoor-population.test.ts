@@ -3,13 +3,17 @@ import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import * as enemyAbilities from './enemy-abilities.js';
+import * as enemyLevel from './enemy-level.js';
+import * as combatStatus from './combat-status.js';
 import * as enemyWatch from './enemy-watch.js';
+import * as spellGuards from './spell-guards.js';
 import {watchTick} from './watching.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
   const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
-    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
+    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','fightGround','callOutdoorHelper','growArena','campLevel','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
   const definitions=names.map(name=>{
@@ -35,6 +39,7 @@ function table(primary:string){
     update:(row:Row)=>{rows.set(String(row[primary]),row);return row;}};
   return {rows,id:key,npcId:key,identity:key,insert:(row:Row)=>{if(key.find(row[primary]))throw new Error('duplicate');return key.update(row);},
     by_encounter:{filter:(id:string)=>[...rows.values()].filter(row=>row.encounterId===id)},
+    by_space:{filter:(space:number)=>[...rows.values()].filter(row=>row.spaceId===space)},
     by_chunk:{filter:(scope:readonly number[])=>[...rows.values()].filter(row=>row.spaceId===scope[0]&&row.chunkX===scope[1]&&row.chunkY===scope[2])},
     by_target:{filter:(id:Identity)=>[...rows.values()].filter(row=>(row.targetIdentity as Identity).isEqual(id))}};
 }
@@ -50,13 +55,14 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     for(let x=camp.tileX-camp.radiusTiles-3;x<=camp.tileX+camp.radiusTiles+3;x++)elevations[y*width+x]=camp.elevation;
   const collision={width,height:width,blocked,elevations,obstacles:[]};
   let policy:sim.CombatRegionPolicy|undefined=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
-  const scopeQueries:unknown[]=[];let collisionBuilds=0;
+  const counted:string[]=[];
+  const scopeQueries:unknown[]=[];let collisionBuilds=0,waterBuilds=0;
   const scoped=()=>({by_chunk:{filter:(scope:unknown)=>{scopeQueries.push(scope);return [];}}});
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
     membership:table('identity'),world_seed:table('id'),world_clock:table('id'),player_stats:table('identity'),player_combat_state:table('identity'),
     inventory_slot:table('id'),player_wallet:table('identity'),player_effect:effectTable(),
-    player_cover:table('identity'),player_input:table('identity'),npc_doubt:table('npcId'),enemy_alarm:table('npcId'),world_placeable:scoped()};
+    player_cover:table('identity'),player_input:table('identity'),npc_doubt:table('npcId'),enemy_alarm:table('npcId'),enemy_fight:table('npcId'),player_skill_track:effectTable(),player_container_cell:{by_identity:{filter:()=>[]}},enemy_patch:table('id'),spell_state:table('id'),world_placeable:scoped()};
   const sender=Identity.fromString('a'.repeat(64));
   const player={identity:sender,spaceId:sim.TOPSIDE_SPACE_ID,x:676.5*unit,y:203.5*unit,moving:false,low:false,shroud:0,
     actionKind:'none',actionStartedTick:0n,equippedKind:'empty',equippedLit:false,chunkX:42,chunkY:12};
@@ -65,24 +71,24 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,...enemyWatch,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),
+  const api=production({...sim,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},
-    waterCollisionForSpace:()=>collision,
+    waterCollisionForSpace:()=>{waterBuilds++;return collision;},
     collisionForSpace:()=>{collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
     chunkAt:(value:number)=>Math.floor(value/(unit*16)),parseNpcFacing:(value:string)=>value,requireAuthorizedSender:()=>{},stepCommittedRogueAttack:()=>true,
     updateWorldNpc:(_ctx:unknown,row:Row)=>db.world_npc.id.update(row),console:{warn:()=>{}},
     advancePlayerStats:()=>db.player_stats.identity.find(sender),resolvedStatsForRow:()=>({maxHealthCenti:10000,maxVigourCenti:10000}),
     resolveDefendedPlayerHit:(_ctx:unknown,_identity:unknown,_tick:unknown,_origin:unknown,damageCenti:number)=>({damageCenti,vigourCenti:0}),
-    enemyPace:()=>100,enemyHeld:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},
-    protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
+    enemyPace:()=>100,enemyHeld:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},...combatStatus,
+    recordWhenKnown:(_ctx:unknown,_who:unknown,kind:string)=>counted.push(kind),protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
     teleportPlayer:(_ctx:unknown,row:Row,spaceId:number,x:number,y:number)=>db.player_position.identity.update({...row,spaceId,x,y}),
     combatRecovery:(_ctx:unknown,identity:Identity,tick:bigint,readyTick:bigint)=>db.player_combat_state.identity.update({identity,tick,readyTick}),
   },actualAttacks,boundedCollision);
   /** Noon on open grass. */
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}));
-  return {api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {counted,api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -104,6 +110,14 @@ describe('outdoor population authority',()=>{
       expect((query as number[])[0]).toBe(sim.TOPSIDE_SPACE_ID);
     }
     f.tick(21n,[]);expect(f.collisionBuilds()).toBe(1);
+  });
+  it('gathers only round the camps somebody is near, and never asks for the water under them',()=>{
+    const f=fixture(false,true);f.spawn();f.scopeQueries.length=0;
+    for(let tick=100n;tick<110n;tick++)f.tick(tick,[{...f.player,x:715.5*f.unit,y:209.5*f.unit}]);
+    expect(f.collisionBuilds()).toBe(11);expect(f.waterBuilds()).toBe(0);
+    const chunks=new Set(f.scopeQueries.map(query=>(query as number[]).slice(1).join())),near=(tileX:number,tileY:number)=>chunks.has([Math.floor(tileX/16),Math.floor(tileY/16)].join());
+    const away=sim.HEARTH_ENCOUNTERS.find(camp=>camp.id==='cinder-caldera-warden')!;
+    expect(near(715,209)).toBe(true);expect(near(away.tileX,away.tileY)).toBe(false);
   });
   it('prewarms the beginner pack before a first ferry arrival and keeps it on the shore approach',()=>{
     const f=fixture();f.spawn();
@@ -395,7 +409,7 @@ describe('a camp that looks and listens',()=>{
   it('never notices somebody who stands still behind it, however near and however bright the day',()=>{
     const {f,enemy}=basaltCamp();expect(npc(f,enemy).x).toBe(715.5*f.unit);
     run(f,100,1100,at(f,715.5,203.5));
-    expect(f.db.enemy_alarm.rows.size).toBe(0);expect(f.camp(basalt).activated).toBe(false);
+    expect(f.db.enemy_alarm.rows.size).toBe(0);expect(f.camp(basalt).activated).toBe(false);expect(f.counted).toEqual([]);
     expect(['watching','turning']).toContain(npc(f,enemy).wanderDirection);
   });
   it('is suspicious of somebody in front of it first, and attacks when it is sure',()=>{
@@ -406,7 +420,8 @@ describe('a camp that looks and listens',()=>{
       if(f.db.enemy_alarm.rows.size>0)awake=tick;}
     expect(first).toBeGreaterThan(0);expect(awake-first).toBeGreaterThanOrEqual(10);expect(awake-first).toBeLessThanOrEqual(60);
     expect(f.camp(basalt).activated).toBe(true);
-    run(f,awake+1,awake+200,player);expect(f.db.enemy_attack.rows.size+Number(npc(f,enemy).y!==205.5*f.unit)).toBeGreaterThan(0);
+    // Once, however long it goes on seeing them.
+    run(f,awake+1,awake+200,player);expect(f.counted).toEqual(['times_noticed']);expect(f.db.enemy_attack.rows.size+Number(npc(f,enemy).y!==205.5*f.unit)).toBeGreaterThan(0);
   });
   it('goes and looks where it heard steps behind it, and comes home when there is nobody',()=>{
     const {f,enemy}=basaltCamp(),home=npc(f,enemy).y;
@@ -444,5 +459,146 @@ describe('a camp that looks and listens',()=>{
     const camp=[...f.db.outdoor_enemy_profile.by_encounter.filter('cinder-terrace-kiln')].map(row=>String(row.npcId));
     expect([...f.db.enemy_alarm.rows.keys()].sort()).toEqual(camp.sort());
     expect(f.camp('cinder-caldera-warden')).toMatchObject({phase:'dormant',activated:false});
+  });
+});
+describe('an arena',()=>{
+  const id='cinder-south-basalt',arena={resetTicks:160,healthPermillePerPlayer:700,damagePermillePerPlayer:80,mostPlayers:3};
+  const withArena=()=>{const registry=sim.bootstrapContentRegistry(),encounters=new Map(registry.encounters);
+    for(const [key,row] of encounters)if(row.runtimeId===id)encounters.set(key,{...row,arena});
+    const f=fixture(false,false,{...registry,encounters} as sim.ContentRegistry);f.spawn();f.wake(id);
+    const who=(letter:string,x=715.5)=>({...f.player,identity:Identity.fromString(letter.repeat(64)),x:x*f.unit,y:209.5*f.unit});
+    const enemy=()=>{const profile=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)][0]!;return {profile,npc:f.db.world_npc.id.find(profile.npcId)!};};
+    return {f,who,enemy};};
+  it('grows with each who comes in, keeps the share of Health, and never shrinks',()=>{
+    const {f,who,enemy}=withArena(),before=enemy().profile;f.tick(100n,[who('a')]);
+    expect(enemy().profile.maximumHealth).toBe(before.maximumHealth);
+    f.db.world_npc.id.update({...enemy().npc,health:Number(enemy().npc.health)/2});f.db.outdoor_encounter.id.update({...f.camp(id),healthCenti:Number(enemy().npc.health)*100});
+    f.tick(101n,[who('a'),who('b')]);
+    const most=Math.round(Number(before.maximumHealth)*1.7),left=Math.ceil(Number(before.maximumHealth)/2*1.7);
+    expect(enemy().profile).toMatchObject({maximumHealth:most,damageCenti:Math.round(Number(before.damageCenti)*1.08)});
+    expect(enemy().npc.health).toBe(left);expect(f.camp(id)).toMatchObject({players:2,maximumHealthCenti:most*100,healthCenti:left*100});
+    f.tick(102n,[who('a')]);expect(enemy().profile.maximumHealth).toBe(most);
+    f.tick(103n,['a','b','c','d'].map(letter=>who(letter)));expect(f.camp(id).players).toBe(3);
+  });
+  it('grows no further than a row can hold',()=>{
+    const {f,who,enemy}=withArena();f.db.outdoor_enemy_profile.npcId.update({...enemy().profile,maximumHealth:60_000});f.db.world_npc.id.update({...enemy().npc,health:60_000});
+    f.db.outdoor_encounter.id.update({...f.camp(id),healthCenti:6_000_000,maximumHealthCenti:6_000_000});f.tick(100n,[who('a'),who('b')]);
+    expect(enemy().profile.maximumHealth).toBe(65_535);expect(enemy().npc.health).toBe(65_535);expect(f.camp(id).healthCenti).toBe(6_553_500);
+  });
+  it('waits its own time, then begins anew at once, whoever stands at its edge',()=>{
+    const {f,who,enemy}=withArena();f.tick(100n,[who('a'),who('b')]);f.hurt(id);
+    const edge=who('a',735.5);f.tick(259n,[edge]);expect(f.camp(id).phase).toBe('active');
+    for(let tick=260n;tick<330n;tick++)f.tick(tick,[edge]);
+    const {profile,npc}=enemy();
+    expect(f.camp(id)).toMatchObject({phase:'active',players:1,generation:1n});expect(npc.health).toBe(profile.maximumHealth);
+    expect(f.camp(id).healthCenti).toBe(Number(profile.maximumHealth)*100);
+  });
+});
+describe('levels of a camp',()=>{
+  const id='cinder-south-basalt';
+  /** The camp in a zone of these levels, and a player of a level who wears nothing. */
+  const zoned=(levels:readonly [number,number]|undefined,own:number)=>{
+    enemyLevel.forgetLevels();const registry=sim.bootstrapContentRegistry();
+    const zone={id:'zone:test',kind:'zone',schemaVersion:1,name:'Test',space:'space:island',levels,biome:'moor',areas:[[[0,0],[831,0],[831,831],[0,831]]]};
+    const f=fixture(false,false,levels===undefined?registry:{...registry,zones:new Map([['zone:test',zone]])} as never);
+    f.db.player_skill_track.insert({identity:f.player.identity,track:'combat',experience:sim.skillExperienceForLevel(own,sim.runtimeProgression(registry))});
+    f.spawn();
+    const enemy=()=>{const profile=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)][0]!;return {profile,npc:f.db.world_npc.id.find(profile.npcId)!};};
+    const at=(x:number,y:number,more:Row={})=>({...f.player,x:x*f.unit,y:y*f.unit,...more});
+    const run=(from:number,to:number,where:Row)=>{f.db.player_position.identity.update(where as never);for(let tick=from;tick<=to;tick++)f.tick(BigInt(tick),[f.db.player_position.identity.find(f.player.identity) as never]);};
+    /** The first tick on which it knows of somebody who stands there. */
+    const noticed=(from:number,to:number,where:Row)=>{for(let tick=from;tick<=to;tick++){run(tick,tick,where);if(f.db.enemy_alarm.rows.size>0)return tick;}return null;};
+    return {f,enemy,at,run,noticed};};
+  it('come from the zone and make its Health, and there are none without a zone',()=>{
+    const plain=zoned(undefined,8),high=zoned([40,40],8),row=plain.enemy().profile;
+    expect(row.level).toBe(0);expect(high.enemy().profile.level).toBe(40);
+    expect(high.enemy().profile.maximumHealth).toBe(Math.round(Number(row.maximumHealth)*1.04**39));expect(high.enemy().npc.health).toBe(high.enemy().profile.maximumHealth);
+    expect(high.f.camp(id).healthCenti).toBe(Number(high.enemy().npc.health)*100);
+  });
+  it('one far above notices from further away, one far below lets somebody walk past its nose',()=>{
+    const sees=(levels:readonly [number,number]|undefined,own:number,y:number)=>{const w=zoned(levels,own);return w.noticed(100,300,w.at(715.5,y))!==null;};
+    const sight=sim.runtimeHearthEnemyDefinition(sim.bootstrapContentRegistry(),zoned(undefined,8).enemy().profile.enemyKind as string)!.senses.sightTiles,edge=205.5+sight+.6;
+    expect([sees(undefined,8,edge),sees([8,8],8,edge),sees([40,40],8,edge)]).toEqual([false,false,true]);
+    expect([sees([8,8],8,208.5),sees([8,8],40,208.5)]).toEqual([true,false]);
+  });
+  it('somebody far below may still sneak past behind its back',()=>{
+    const w=zoned([40,40],8);w.run(100,500,w.at(715.5,202.5,{low:true,moving:true}));
+    expect(w.f.db.enemy_alarm.rows.size).toBe(0);
+  });
+  it('does not notice somebody who has just woken after a knockout, for a while',()=>{
+    const w=zoned([40,40],8);combatStatus.wakeUnseen(w.f.ctx as never,sim.bootstrapContentRegistry(),{identity:w.f.player.identity,spaceId:sim.TOPSIDE_SPACE_ID},100n);
+    expect(w.noticed(100,700,w.at(715.5,208.5))).toBeGreaterThanOrEqual(500);
+    const seen=zoned([40,40],8);expect(seen.noticed(100,700,seen.at(715.5,208.5))).toBeLessThan(200);
+  });
+  it('a beaten camp of a zone comes back when nobody sees it, one without levels only when nobody is far around',()=>{
+    const back=(levels:readonly [number,number]|undefined,away:number)=>{const w=zoned(levels,8),old=w.f.camp(id);
+      w.f.db.outdoor_encounter.id.update({...old,phase:'completed',healthCenti:0,respawnAfterTick:200n,lastNearbyTick:100n});
+      w.run(780,800,w.at(715.5+away,205.5));return w.f.camp(id).generation;};
+    expect([back([8,8],60),back([8,8],50),back(undefined,60)]).toEqual([2n,1n,1n]);
+  });
+  it('one far below fights back when it is struck',()=>{
+    const w=zoned([8,8],40);w.f.wake(id);w.run(100,300,w.at(715.5,209.5));
+    expect(w.f.db.enemy_alarm.rows.size).toBe(1);expect(w.f.camp(id).activated).toBe(true);
+  });
+});
+describe('elites of a camp',()=>{
+  const id='cinder-south-basalt',base=sim.bootstrapContentRegistry(),encounter=[...base.encounters.values()].find(row=>row.runtimeId===id)!;
+  const world=(elite?:string)=>{
+    enemyLevel.forgetLevels();
+    const f=fixture(true,false,elite===undefined?base:{...base,encounters:new Map<string,unknown>([...base.encounters,[encounter.id,{...encounter,members:encounter.members.map((member,slot)=>slot===0?{...member,elite}:member)}]])} as never);f.spawn();
+    const profiles=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)];return {f,profile:profiles[0]!,npc:f.db.world_npc.id.find(profiles[0]!.npcId)!,members:profiles.length};};
+  it('one named by its camp has more Health, hits harder, wears its word and pays more',()=>{
+    const plain=world(),{f,profile,npc,members}=world('combat_ability:elite_stomp');
+    expect(plain.profile.elite).toBe('');expect(profile.elite).toBe('elite_stomp');
+    expect(npc.health).toBe(Math.round(Number(plain.npc.health)*2.5));expect(profile.damageCenti).toBe(Math.round(Number(plain.profile.damageCenti)*1.3));
+    expect(npc.displayName).toBe(`Heavy ${String(plain.npc.displayName)}`);
+    expect(Number(f.camp(id).healthCenti)-Number(plain.f.camp(id).healthCenti)).toBe((Number(npc.health)-Number(plain.npc.health))*100);
+    const paid=(camp:Row)=>(JSON.parse(String(camp.rewardJson)) as sim.EncounterRewardProfile);
+    expect(paid(f.camp(id)).combatExperience).toBe(Math.round(paid(plain.f.camp(id)).combatExperience*(1+2/members)));
+    expect(paid(f.camp(id)).drops).toHaveLength(paid(plain.f.camp(id)).drops.length*2);
+  });
+  it('plays its ability, and between two of them the blows of its kind',()=>{
+    const {f,profile,npc}=world('combat_ability:elite_stomp'),patterns=new Set<string>();f.wake(id);
+    for(let tick=100;tick<500;tick++){
+      const now=f.db.world_npc.id.find(npc.id)!;f.tick(BigInt(tick),[{...f.player,x:Number(now.homeX)+f.unit,y:Number(now.homeY)}]);
+      const attack=f.db.enemy_attack.npcId.find(profile.npcId);if(attack!==null){patterns.add(String(attack.ability||attack.pattern));if(!attack.ability&&tick%30===0)f.db.enemy_attack.npcId.delete(profile.npcId);}
+    }
+    expect([...patterns]).toContain('elite_stomp');expect(patterns.size).toBeGreaterThan(1);
+  });
+  it('a new life of a camp draws anew, and pays what the content says today',()=>{
+    const {f}=world('combat_ability:elite_stomp'),old=f.camp(id);
+    f.db.outdoor_encounter.id.update({...old,phase:'completed',healthCenti:0,respawnAfterTick:0n,rewardJson:JSON.stringify({revision:'long-ago',combatExperience:1,drops:[]})});
+    f.tick(6000n,[]);expect(f.camp(id).generation).toBe(2n);expect(f.camp(id).rewardJson).toBe(old.rewardJson);
+  });
+});
+describe('a group in a camp',()=>{
+  const id='cinder-ash-shore',base=sim.bootstrapContentRegistry(),kind='enemy:ember_slime';
+  const world=(group:object)=>{const enemies=new Map<string,unknown>([...base.enemies,[kind,{...base.enemies.get(kind as never)!,group}]]);
+    const f=fixture(false,false,{...base,enemies} as never);f.spawn();const ids=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)].map(row=>row.npcId as bigint);
+    return {f,ids,npc:(at:number)=>f.db.world_npc.id.find(ids[at])!};};
+  const far=(a:Row,b:Row)=>Math.hypot(Number(a.x)-Number(b.x),Number(a.y)-Number(b.y))/sim.TILE_SIZE_FIXED;
+  it('runs to its friend once when it is hurt, and then fights on',()=>{
+    const {f,ids,npc}=world({fleeBelowPermille:500});f.wake(id);
+    f.db.world_npc.id.update({...npc(0),health:Math.floor(Number(npc(0).health)*.4)});
+    const player={...f.player,x:Number(npc(0).x)-3*f.unit,y:Number(npc(0).y)},before=far(npc(0),npc(1));
+    for(let tick=100n;tick<140n;tick++)f.tick(tick,[player]);
+    expect(npc(0).wanderDirection).toBe('retreat');expect(f.db.enemy_attack.npcId.find(ids[0])).toBeNull();expect(far(npc(0),npc(1))).toBeLessThan(before-.5);
+    for(let tick=140n;tick<240n;tick++)f.tick(tick,[player]);
+    expect(npc(0).wanderDirection).not.toBe('retreat');expect(f.db.enemy_fight.npcId.find(ids[0])).toMatchObject({fleeUntil:160n});
+  });
+  it('a guard stays at its place, whoever stands beyond it',()=>{
+    const {f,npc}=world({role:'guard',keepTiles:.5});f.wake(id);const player={...f.player,x:Number(npc(0).homeX)-5*f.unit,y:Number(npc(0).homeY)};
+    for(let tick=100n;tick<200n;tick++)f.tick(tick,[player]);
+    expect(far(npc(0),{x:npc(0).homeX,y:npc(0).homeY})).toBeLessThan(.6);
+    const free=world({});free.f.wake(id);for(let tick=100n;tick<200n;tick++)free.f.tick(tick,[player]);
+    expect(far(free.npc(0),{x:npc(0).homeX,y:npc(0).homeY})).toBeGreaterThan(1);
+  });
+  it('sleeps while nobody is near: a camp is read once a second, and wakes at once',()=>{
+    const {f}=world({}),reads={count:0},filter=f.db.outdoor_enemy_profile.by_encounter.filter;
+    f.db.outdoor_enemy_profile.by_encounter.filter=(key:string)=>{reads.count++;return filter(key);};
+    f.tick(100n,[]);reads.count=0;for(let tick=101n;tick<=300n;tick++)f.tick(tick,[]);
+    // Four camps and the sleeping guardian, ten seconds.
+    expect(reads.count).toBeLessThanOrEqual(5*10);
+    f.wake(id);const near={...f.player,x:678*f.unit,y:206.5*f.unit};f.tick(301n,[near]);expect(f.camp(id).activated).toBe(true);
   });
 });

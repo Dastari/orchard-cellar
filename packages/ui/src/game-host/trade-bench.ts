@@ -1,15 +1,17 @@
-import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry } from '@orchard/sim';
+import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry, RecipeDefinition } from '@orchard/sim';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import {
   EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
   pageMendMaterials, spellTrailProgress, trailBindTicks,
 } from '@orchard/sim/grimoire';
-import { itemDefinition } from '@orchard/sim/item-containers';
+import { itemContainerContentResolver, itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
-import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
-import { benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
+import { BLOW_TICKS, BRIGHT_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
+import { benchWorkTerms, LIQUOR_TAG, SOAKED_TAG, type BenchWorkTerms, type SoakPlace } from '@orchard/sim/bench-work';
+import { benchNeeds, benchPieces, benchRecipes, makePiece, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
+import { labelStars, STARS_MAXIMUM, takesStars } from '@orchard/sim/stars';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import {
@@ -21,6 +23,7 @@ import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type Ui
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { sentenceCase } from '../wording.js';
+import { spanText, uiBenchWork, uiVat, workSecondsOf, type BenchViewParts, type BenchWorkFacts, type UiBenchWorkElement, type UiVatElement } from './bench-work.js';
 import { inventoryMenuZoom } from './inventory-menus.js';
 
 /** What the open bench is and what the player brings to it. */
@@ -34,6 +37,8 @@ export interface TradeBenchFacts {
   /** Smithing: whether a Forge Hearth and a Quench Trough stand near enough. */ readonly hearth?: boolean; readonly trough?: boolean;
   /** The piece this character has on the anvil, and the heats left in the fuel on the hearth. */
   readonly hot?: { readonly piece: HotPiece; readonly fuelHeats: number } | null;
+  /** The piece this character works on at this very bench. */ readonly work?: BenchWorkFacts | null;
+  /** The places of a tanning vat. */ readonly soaking?: readonly SoakPlace[];
   /** Bookbinder's Bench mending/binding data when `balance:grimoire_spell_pages_enabled` is on. */
   readonly bookbinding?: {
     readonly placeableId: bigint;
@@ -71,19 +76,24 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
     const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' ')), level = item?.equip?.itemLevel;
     const locked = recipe.requiresKnowledge === true && !known.has(recipe.id)
       ? recipeKnowledgeRequirementText(registry, recipe.id, 'You do not know this yet')
-      : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined : 'You need a skill for this';
-    const dish = courseNote(registry, recipe.output.itemKind)?.split('\n');
-    const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`].filter(Boolean).join(', ');
+      : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined
+        : recipe.tradeRanks !== undefined && recipe.trade !== undefined ? `Needs ${recipe.tradeRanks} ranks in ${TRADE_NAMES[recipe.trade]}` : 'You need a skill for this';
+    const seconds = workSecondsOf(registry, recipe.id, ranks);
+    // What the finest goods in the bag would give, by the world's own rule.
+    const best = takesStars(registry, recipe.output.itemKind) ? makePiece(carried, recipe, itemContainerContentResolver(registry), registry, ranks) : null;
+    const label = best?.ok === true ? best.label : undefined, dish = courseNote(registry, recipe.output.itemKind, label)?.split('\n');
+    const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`, seconds === null ? '' : `${spanText(seconds)} each`].filter(Boolean).join(', ');
     const record = recipe.trade === undefined ? undefined : bookOf(recipe.trade);
     return {
-      id: recipe.id, name: name(recipe.output.itemKind), output: recipe.output, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || dish?.[0] || 'Goods',
+      id: recipe.id, name: name(recipe.output.itemKind), output: label === undefined ? recipe.output : { ...recipe.output, label }, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || dish?.[0] || 'Goods',
       gives: [
         ...(item?.combat === undefined ? [] : [`Damage ${item.combat.baseDamageCenti / 100}`]),
         ...(item?.modifiers ?? []).map(equipmentModifierLabel),
         ...(dish ?? []),
         ...(item?.durability === undefined ? [] : [`Lasts ${item.durability.max} uses`]),
       ],
-      quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),
+      // Goods with stars: the stars are the quality.
+      quality: result.quality !== 'common' ? sentenceCase(result.quality) : label !== undefined ? `${labelStars(label)} of ${STARS_MAXIMUM} stars` : 'Plain',
       needs: needs.map((need) => ({ ...need, name: name(need.itemKind) })), pieces: benchPieces(needs, benchBatchMaximum),
       experience: result.experience, firstBonus: result.firstBonus,
       ...(result.firstBonus > 0 ? { firstPieceFactor } : {}),
@@ -94,9 +104,16 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
   }).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 }
 
+/** How many things with a tag are carried where a bench may take them. */
+const carriedTagged = ({ registry, carried }: TradeBenchFacts, tag: string): number => [carried.hotbar, carried.backpack, ...(carried.pouches ?? [])]
+  .flatMap(({ slots }) => slots).reduce((total, stack) => total + (stack && registry.items.get(`item:${stack.itemKind}`)?.tags.includes(tag) === true ? stack.quantity : 0), 0);
+
 export interface TradeBenchCommands {
   readonly make: (recipeId: string, pieces: number) => void; readonly close: () => void;
   readonly key: (code: string) => boolean;
+  /** Begins work that takes its time at the open bench, and puts it down again. */
+  readonly work?: (recipeId: string, pieces: number) => void; readonly stopWork?: () => void;
+  readonly layHide?: () => void; readonly takeHide?: (place: number) => void;
   readonly forge?: (recipeId: string) => void; readonly pump?: () => void; readonly strike?: (blow: Blow) => void;
   readonly quench?: () => void; readonly putDown?: () => void;
   readonly mendPage?: (placeableId: bigint, trailSlug: string, pageNumber: number) => void;
@@ -125,6 +142,8 @@ export class TradeBenchWindow {
   private bench: UiTradeBenchElement | null = null;
   private forge: UiForgeElement | null = null;
   private bookbinding: UiBookbindingElement | null = null;
+  private working: UiBenchWorkElement | null = null;
+  private vat: UiVatElement | null = null;
   private bindingMode = false;
   private selectedTrail: string | null = null;
   private forgeKey = '';
@@ -140,7 +159,7 @@ export class TradeBenchWindow {
   private readonly selected = new Map<string, string>();
   constructor(art: UiKitArt, private readonly commands: TradeBenchCommands,
     private readonly artwork?: Readonly<Record<string, LoadedAsset>>, private readonly now: () => number = () => performance.now()) { this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' }); }
-  get active(): boolean { return this.bench !== null || this.forge !== null || this.bookbinding !== null; }
+  get active(): boolean { return this.bench !== null || this.forge !== null || this.bookbinding !== null || this.working !== null || this.vat !== null; }
   update(facts: TradeBenchFacts | null, screen: TradeBenchScreen): void {
     if (screen.tick !== undefined) this.clock.sync(screen.tick, this.now());
     const before = this.facts, parts = facts === null ? [] : Object.keys(facts) as (keyof TradeBenchFacts)[];
@@ -152,15 +171,28 @@ export class TradeBenchWindow {
     if (!bindingAvailable) this.bindingMode = false;
     else if (facts.bookbinding?.job != null) this.bindingMode = true;
     const showBinding = bindingAvailable && this.bindingMode && forging === null;
-    if (facts === null || facts.station !== before?.station || (forging !== null) !== (this.forge !== null) || showBinding !== (this.bookbinding !== null)) {
-      if (this.forge !== null && facts !== null) this.listed = this.now();
+    const work = facts?.work ?? null, soaks = (facts?.soaking?.length ?? 0) > 0;
+    if (facts === null || facts.station !== before?.station || (work?.recipeId ?? null) !== (before?.work?.recipeId ?? null) || soaks !== (this.vat !== null) || (forging !== null) !== (this.forge !== null) || showBinding !== (this.bookbinding !== null)) {
+      if ((this.forge !== null || this.working !== null) && facts !== null) this.listed = this.now();
       this.clear();
     }
     const zoom = inventoryMenuZoom(screen.touch, screen.width, screen.height, true);
     this.root.setZoom(zoom); this.root.resize(screen.width, screen.height);
     if (facts === null) return;
     const iconAnimation = ({ itemKind }: { readonly itemKind: string }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle';
-    if (forging !== null) {
+    const viewParts: BenchViewParts = { artwork: this.artwork, iconAnimation, tick: () => this.clock.at(this.now()), onClose: this.commands.close };
+    if (work !== null && facts.registry.compiled.recipes[work.recipeId] !== undefined) {
+      if (this.working === null) {
+        this.working = uiBenchWork(facts.registry, facts.title, work, { ...viewParts, onStop: () => this.commands.stopWork?.() });
+        this.mount(this.working, 'end');
+      } else this.working.updateWork(work);
+    } else if (soaks) {
+      const vat = { places: facts.soaking!, ranks: facts.ranks, station: facts.station, hides: carriedTagged(facts, SOAKED_TAG), liquor: carriedTagged(facts, LIQUOR_TAG) };
+      if (this.vat === null) {
+        this.vat = uiVat(facts.registry, facts.title, vat, { ...viewParts, onLay: () => this.commands.layHide?.(), onTake: (place) => this.commands.takeHide?.(place) });
+        this.mount(this.vat);
+      } else this.vat.updateVat(vat);
+    } else if (forging !== null) {
       if (this.forge === null) {
         this.forge = uiForge({ model: forging, artwork: this.artwork, iconAnimation, motion: () => this.motion(), onStrike: (blow) => this.strike(blow),
           onPump: () => this.commands.pump?.(), onQuench: () => this.commands.quench?.(), onPutDown: () => this.commands.putDown?.(), onClose: this.commands.close });
@@ -187,7 +219,7 @@ export class TradeBenchWindow {
       } else this.bookbinding.updateBookbinding(bindModel);
     } else if (this.bench === null) {
       this.bench = uiTradeBench({ model: this.model(facts, bindingAvailable), artwork: this.artwork, iconAnimation,
-        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: (id, pieces) => { if (this.settled()) this.commands.make(id, pieces); }, onForge: (id) => { if (this.settled()) this.commands.forge?.(id); },
+        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: (id, pieces) => { if (this.settled()) this.begin(id, pieces); }, onForge: (id) => { if (this.settled()) this.commands.forge?.(id); },
         onOpenBinding: () => { this.bindingMode = true; this.update(this.facts, screen); }, onClose: this.commands.close });
       this.mount(this.bench);
     } else this.bench.updateBench(this.model(facts, bindingAvailable));
@@ -197,16 +229,22 @@ export class TradeBenchWindow {
     this.bookbinding?.arrangeBookbinding(width, height, screen.touch);
     this.root.arrange();
   }
+  /** What takes its time begins at the bench; the rest is made at once. */
+  private begin(id: string, pieces: number): void {
+    if (this.facts?.registry.compiled.recipes[id]?.workSeconds !== undefined) this.commands.work?.(id, pieces);
+    else this.commands.make(id, pieces);
+  }
   private settled(): boolean { return this.now() - this.listed >= SETTLE_MS; }
   private clear(): void {
     if (!this.active) return;
     this.root.input.cancelPointers(); this.root.focus.set(null);
     for (const child of [...this.root.tree.children]) child.dispose();
-    this.bench = null; this.forge = null; this.bookbinding = null; this.forgeKey = ''; this.struck = null; this.next = null;
+    this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.forgeKey = ''; this.struck = null; this.next = null;
   }
-  private mount(view: UiElement): void {
+  /** The window of work in hand stands low, so the bench and the hands stay in sight. */
+  private mount(view: UiElement, justify: 'center' | 'end' = 'center'): void {
     this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
-      pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [view])],
+      pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 32 } : {}) }, [view])],
       onKeyCapture: (event) => {
         if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
         const key = event.key.toLowerCase();
@@ -313,20 +351,30 @@ export class TradeBenchWindow {
     return { id: 'bookbinding', title: `${facts.title} · Binding`, trails, selected: chosen, job };
   }
 
+  /** What the skills of the smith change about this piece. */
+  private termsOf(recipe: RecipeDefinition): BenchWorkTerms {
+    const { registry, ranks } = this.facts!;
+    if (this.terms?.recipe !== recipe || this.terms.ranks !== ranks) this.terms = { recipe, ranks, are: benchWorkTerms(registry, recipe, ranks) };
+    return this.terms.are;
+  }
+  private terms: { readonly recipe: RecipeDefinition; readonly ranks: TradeBenchFacts['ranks']; readonly are: BenchWorkTerms } | null = null;
+
   /** The piece on the anvil as it is now, or null when none lies on this one. */
   private forgeModel(): UiForgeModel | null {
     const facts = this.facts, hot = facts?.hot; if (!facts || !hot) return null;
     const recipe = facts.registry.compiled.recipes[hot.piece.recipeId], piece = this.pieces.find(({ id }) => id === hot.piece.recipeId);
     if (recipe?.blows === undefined || recipe.station !== facts.station || piece === undefined) return null;
+    const terms = this.termsOf(recipe);
     const burns = [facts.carried.backpack, facts.carried.hotbar, ...(facts.carried.pouches ?? [])].some(({ slots }) => slots.some((stack) => HEARTH_FUEL.some(({ itemKind }) => itemKind === stack?.itemKind)));
     return { id: 'trade-bench', title: facts.title, name: piece.name, line: piece.line, output: piece.output,
-      heat: metalHeat(hot.piece, this.clock.at(this.now())).heat, pumps: hot.piece.pumps, heats: hot.piece.heats, needed: recipe.blows, done: hot.piece.done,
+      heat: metalHeat(hot.piece, this.clock.at(this.now()), terms.brightTicks).heat, pumps: hot.piece.pumps, heats: hot.piece.heats, needed: terms.blows ?? recipe.blows, done: hot.piece.done,
       noFuel: hot.fuelHeats === 0 && !burns, hearth: facts.hearth === true, trough: facts.trough === true, experience: piece.experience, cleanExperience: piece.forge?.experience ?? piece.experience };
   }
-  private motion(): { readonly leftTicks: number; readonly swingMs: number | null } {
-    const now = this.now(), piece = this.facts?.hot?.piece, state = piece ? metalHeat(piece, this.clock.at(now)) : null;
+  private motion(): { readonly leftTicks: number; readonly brightTicks: number; readonly swingMs: number | null } {
+    const now = this.now(), piece = this.facts?.hot?.piece, recipe = piece && this.facts!.registry.compiled.recipes[piece.recipeId];
+    const { brightTicks } = recipe ? this.termsOf(recipe) : { brightTicks: BRIGHT_TICKS }, state = piece ? metalHeat(piece, this.clock.at(now), brightTicks) : null;
     // The bar runs on from bright into red, so it asks for the time until the metal is dark.
-    return { leftTicks: state === null ? 0 : Number(state.leftTicks + (state.heat === 'bright' ? RED_TICKS : 0n)), swingMs: this.struck === null ? null : now - this.struck };
+    return { leftTicks: state === null ? 0 : Number(state.leftTicks + (state.heat === 'bright' ? RED_TICKS : 0n)), brightTicks: Number(brightTicks), swingMs: this.struck === null ? null : now - this.struck };
   }
   /** By the clock on the wall and by the world's own, which runs slower on a busy server. */
   private hammerFree(now: number): boolean {
@@ -341,6 +389,7 @@ export class TradeBenchWindow {
   }
   /** Shows what changed since the last picture, and lets a kept blow fall when the hammer is free. */
   private step(): void {
+    this.vat?.stepVat();
     if (this.forge === null) return;
     if (this.next !== null && this.hammerFree(this.now())) { const blow = this.next; this.next = null; this.strike(blow); }
     const model = this.forgeModel(); if (model === null) return;
@@ -358,5 +407,5 @@ export class TradeBenchWindow {
     return true;
   }
   draw(context: CanvasRenderingContext2D): void { if (!this.active) return; this.step(); this.root.drawInContext(context); }
-  dispose(): void { this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; }
+  dispose(): void { this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; }
 }

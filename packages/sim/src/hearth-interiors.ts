@@ -4,7 +4,9 @@ import {BOOTSTRAP_SPACE_DEFINITIONS} from './content/bootstrap-spaces.js';
 import type {ContentRegistry} from './content/registry.js';
 import {hearthFurnitureCells,hearthFurnitureObstacle,type HearthFurniturePlacement} from './hearth-furniture-placement.js';
 import {hearthFurnitureShapeForPlaceable} from './hearth-furniture-state.js';
+import {roomPlanHome} from './living/room-homes.js';
 import {positionCollides} from './movement.js';
+import {roomPlanCollisionForSpace} from './room-plan-space.js';
 import {fixtureObstacles} from './object-bounds.js';
 import {FIXED_UNITS_PER_PIXEL,type CollisionMap} from './state.js';
 
@@ -49,7 +51,12 @@ const number36=(value:string)=>Number.parseInt(value,36);
 const numbers=(value:string)=>[...value].map(number36);
 const KINDS={i:'inn',g:'general-store',c:'carpenter',f:'furnisher',s:'smith',u:'guild',h:'garden-cottage',o:'orchard-cottage',b:'barn',p:'greenhouse',n:'river-hut',r:'river-cottage',a:'farmhouse'} as const;
 
+/** The house of a village in a space, whichever way its rooms are written: as a list of tiles, or as a floor plan that says which house it is.
+ * Services and residents ask this; what draws or blocks goes by the generator of the space and asks `hearthInteriorForSpace`. */
 export function runtimeHearthInteriorForSpace(registry:ContentRegistry,spaceId:number):HearthInterior|null{
+  return listedInterior(registry,spaceId)??roomPlanHome(registry,spaceId);
+}
+function listedInterior(registry:ContentRegistry,spaceId:number):HearthInterior|null{
   const catalog=activeInteriorCatalog(registry);
   const spaces=[...registry.spaces.values()].filter(space=>space.retired!==true&&space.spaceId===spaceId);
   if(catalog===null||spaces.length!==1)return null;
@@ -94,7 +101,7 @@ export function runtimeHearthInteriorForSpace(registry:ContentRegistry,spaceId:n
 
 export function activeHearthInteriors(registry:ContentRegistry):readonly HearthInterior[]{
   return [...registry.spaces.values()].filter(space=>space.retired!==true&&space.hearthInterior!==undefined)
-    .map(space=>runtimeHearthInteriorForSpace(registry,space.spaceId)).filter((entry):entry is HearthInterior=>entry!==null);
+    .map(space=>listedInterior(registry,space.spaceId)).filter((entry):entry is HearthInterior=>entry!==null);
 }
 const bootstrapCatalog=BOOTSTRAP_SPACE_DEFINITIONS.find(space=>space.retired!==true
   &&space.hearthInteriorCatalog!==undefined)?.hearthInteriorCatalog;
@@ -117,7 +124,7 @@ export function hearthInteriorForSpace(spaceId:number):HearthInterior|undefined;
 export function hearthInteriorForSpace(registry:ContentRegistry,spaceId:number):HearthInterior|null;
 export function hearthInteriorForSpace(registryOrSpaceId:ContentRegistry|number,spaceId?:number):HearthInterior|null|undefined{
   return typeof registryOrSpaceId==='number'?HEARTH_INTERIORS.find(interior=>interior.spaceId===registryOrSpaceId)
-    :runtimeHearthInteriorForSpace(registryOrSpaceId,spaceId!);
+    :listedInterior(registryOrSpaceId,spaceId!);
 }
 export function hearthInteriorNativePlacements(interior:HearthInterior):readonly HearthFurniturePlacement[];
 export function hearthInteriorNativePlacements(registry:ContentRegistry,interior:HearthInterior):readonly HearthFurniturePlacement[];
@@ -174,16 +181,15 @@ const collisionFor=(interior:HearthInterior,registry:ContentRegistry=bootstrapCo
 export function hearthInteriorCollision(spaceId:number):CollisionMap;
 export function hearthInteriorCollision(registry:ContentRegistry,spaceId:number):CollisionMap|null;
 export function hearthInteriorCollision(registryOrSpaceId:ContentRegistry|number,spaceId?:number):CollisionMap|null{
-  const interior=typeof registryOrSpaceId==='number'?hearthInteriorForSpace(registryOrSpaceId)
-    :runtimeHearthInteriorForSpace(registryOrSpaceId,spaceId!);
-  if(!interior){
-    if(typeof registryOrSpaceId==='number')throw new Error(`Unknown village interior: ${registryOrSpaceId}`);
-    return null;
-  }
-  return collisionFor(interior,typeof registryOrSpaceId==='number'?bootstrapContentRegistry():registryOrSpaceId);
+  const [registry,space]=typeof registryOrSpaceId==='number'?[bootstrapContentRegistry(),registryOrSpaceId]:[registryOrSpaceId,spaceId!];
+  const interior=listedInterior(registry,space);
+  if(interior)return collisionFor(interior,registry);
+  const planned=roomPlanHome(registry,space)===null?null:roomPlanCollisionForSpace(registry,space);
+  if(planned===null&&typeof registryOrSpaceId==='number')throw new Error(`Unknown village interior: ${space}`);
+  return planned;
 }
 /** Rooms are redesigned between releases. Someone saved where a wall or cupboard now stands gets the doormat; anyone standing clear gets null. */
 export function hearthInteriorRescueTile(registry:ContentRegistry,position:{readonly spaceId:number;readonly x:number;readonly y:number}):{readonly tileX:number;readonly tileY:number}|null{
-  const interior=runtimeHearthInteriorForSpace(registry,position.spaceId);
+  const interior=listedInterior(registry,position.spaceId);
   return interior&&positionCollides(position,collisionFor(interior,registry))?interior.arrival:null;
 }

@@ -1,0 +1,60 @@
+{
+  "name": "prop_north_wayside_iron_mat",
+  "category": "props",
+  "size": [
+    25,
+    16
+  ],
+  "anchor": [
+    12,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "333333333333333333333333.",
+        "0133330133444134402132340",
+        "0004110000110004110202110",
+        "2204110000110000110220110",
+        "0110200110044112200110000",
+        "0110000110044112200110000",
+        "0000112002110000114002112",
+        "0200112002110000114000110",
+        "0110002112220110004110440",
+        "0110002112000110000112200",
+        "0000112200110004110022110",
+        "0220110220112000110222110",
+        "2200000220000000222220020",
+        ".........................",
+        ".........................",
+        "........................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "ground",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#535968",
+    "1": "#16141c",
+    "2": "#363a48",
+    "3": "#a9b0b6",
+    "4": "#7a8290"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_iron_mat.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_iron_mat.hd2.png"
+}

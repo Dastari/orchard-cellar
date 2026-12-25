@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(34);
-    expect(items).toHaveLength(1016);
-    expect(callbackIds).toHaveLength(250);
-    expect(inertIds).toHaveLength(261);
+    expect(lifecycleSource.revision).toBe(48);
+    expect(items).toHaveLength(1344);
+    expect(callbackIds).toHaveLength(289);
+    expect(inertIds).toHaveLength(391);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1016,
-      dataGraphItemCount: 181,
-      transactionItemCount: 249,
-      lifecycleRevision: 34,
+      bootstrapItemCount: 1344,
+      dataGraphItemCount: 208,
+      transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
+      lifecycleRevision: 48,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 250,
-      inertItemCount: 261,
+      authoredCallbackCount: 289,
+      inertItemCount: 391,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,15 +199,15 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(181);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(312);
-  // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house and the three island homes teach a whole room at once.
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(208);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(428);
+  // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains and the houses of the village teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
-  const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];
+  const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut|sunken_court|wood_lodge|old_drains|inn|smithy|store|joiner|loom|yard)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];
   for(const id of actionOwners.dataGraph.itemIds) {
-    const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish');
+    const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish'), food=!dish&&item.tags.includes('item.food');
     expect(item.retired,id).not.toBe(true);
-    expect(item.tags,id).toContain(styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':'item.document');
+    expect(item.tags,id).toContain(styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':food?'item.food':'item.document');
     const selected={kind:id.slice(5),definitionId:id,tags:item.tags,count:1,containerId:'hotbar',slot:0};
     const tile={spaceId:'0',x:2,y:3,tags:[]};
     const result=raiseEvent(runtime,{type:'secondary',actor:{entityType:'player',id:'alice'},selectedItem:selected},createReadOnlySnapshot({
@@ -219,17 +219,22 @@ it('proves the additional action owners against the actual registry and resolved
     if(id.endsWith('_wine')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'wine_drunk',subject:kind}}]}); continue; }
     // A good dish: its effect, one dish less, less hunger, one more in the count of eaten food.
     if(dish){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
-    const plans=/^item:(?:(?:tower|old_house)_\w+|garden|tent|farm_kitchen|shore_hut)_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
+    // A tea: its effect, one cup less, one more in the count. It fills nobody.
+    if(food&&item.food===undefined){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
+    // Fruit and what an animal gives: eaten as it is, and some of it does good for a while.
+    if(food){ const kind=id.slice(5), good=item.onUse.flatMap(({effects})=>effects.filter((effect)=>'applyEffect' in effect)); expect(result,id).toEqual({effects:[{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}},...good]}); continue; }
+    const plans=/^item:(?:(?:tower|old_house)_\w+|garden|tent|farm_kitchen|shore_hut|sunken_court|wood_lodge|old_drains|inn|smithy|store|joiner|loom|yard)_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
-  // Every piece of the sets, of the garden and of the island homes can be learned, from one book only.
-  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34);
+  // Every piece of the sets, of the garden, of the island homes, of the sunken court, of the wood lodge and of the old drains can be learned, from one book only.
+  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34 + 18 + 30 + 6 + 50);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   // Mark and the lodestones work on the memory stones, and nothing else does.
   const stones: string[] = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
-  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', ...stones.sort(), 'item:wisp_scroll']); expect(stones).toHaveLength(7);
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:wayfarer_charms', 'item:thunderhead_book', 'item:lamp_charms', 'item:river_charms', 'item:shelter_charms', 'item:ground_charms', 'item:daybreak_book', 'item:mirror_charms', 'item:starfall_book', ...stones.sort(),
+    'item:warm_breeze_scroll', 'item:fair_wind_scroll', 'item:arrow_shell_scroll', 'item:root_bridge_scroll', 'item:mist_scroll', 'item:wisp_scroll', 'item:lantern_scroll', 'item:mend_scroll', 'item:ward_scroll', 'item:calm_scroll']); expect(stones).toHaveLength(7);
   const { primers, scrolls } = spellBook(built.registry);
   expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
   for (const id of actionOwners.spellTransactions.itemIds) {

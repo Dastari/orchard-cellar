@@ -18,6 +18,7 @@ import type {
   LootRollResult,
   LootScalar,
 } from '../../content/loot-definition.js';
+import type { FishingHour } from '../../fish-kinds.js';
 import type { Modifier } from '../../modifiers.js';
 import type { MiningYieldResult, MiningYieldState } from '../../mining.js';
 import { effectsResult } from '../handler.js';
@@ -239,6 +240,7 @@ export function resolveFishingLoot(
   modifiers: readonly Modifier[] = [],
   lootId: `loot:${string}` = RESOURCE_LOOT_IDS.fish_pool!,
   profile?: CharacterCombatBalanceProfile,
+  hour?: FishingHour,
 ): FishingLootResult {
   const rolledQuality = profile === undefined
     ? fishingCatchQuality(seedParts, dexterity, modifiers)
@@ -247,7 +249,8 @@ export function resolveFishingLoot(
   const result = rollLoot(definitions, {
     lootId,
     seedParts,
-    context: { values: { quality } },
+    // `luck` counts what `quality` says, for a table that wants "good or better".
+    context: { values: { quality, luck: quality === 'rare' ? 2 : quality === 'good' ? 1 : 0, ...hour } },
   });
   return { quality, drops: result.drops };
 }

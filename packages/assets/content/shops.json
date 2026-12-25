@@ -99,6 +99,48 @@
         "item": "item:grape_seeds"
       },
       {
+        "item": "item:rye_seeds"
+      },
+      {
+        "item": "item:rice_seeds"
+      },
+      {
+        "item": "item:cranberry_seeds"
+      },
+      {
+        "item": "item:prickly_pear_seeds"
+      },
+      {
+        "item": "item:date_seed"
+      },
+      {
+        "item": "item:red_vine_cutting"
+      },
+      {
+        "item": "item:white_vine_cutting"
+      },
+      {
+        "item": "item:golden_vine_cutting"
+      },
+      {
+        "item": "item:pruning_shears"
+      },
+      {
+        "item": "item:lamb"
+      },
+      {
+        "item": "item:calf"
+      },
+      {
+        "item": "item:chick"
+      },
+      {
+        "item": "item:sheep_shears"
+      },
+      {
+        "item": "item:hay"
+      },
+      {
         "item": "item:fireleaf_seeds"
       },
       {
@@ -109,6 +151,18 @@
       },
       {
         "item": "item:hedge_cutting"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
       }
     ],
     "currency": {
@@ -137,6 +191,9 @@
       },
       {
         "item": "item:fishing_rod"
+      },
+      {
+        "item": "item:anglers_notebook"
       },
       {
         "item": "item:bow"
@@ -226,6 +283,27 @@
       },
       {
         "item": "item:clay"
+      },
+      {
+        "item": "item:fishing_smack"
+      },
+      {
+        "item": "item:mail_cutter"
+      },
+      {
+        "item": "item:trading_ketch"
+      },
+      {
+        "item": "item:storm_sail"
+      },
+      {
+        "item": "item:broad_rudder"
+      },
+      {
+        "item": "item:copper_sheathing"
+      },
+      {
+        "item": "item:stern_lantern"
       }
     ],
     "currency": {
@@ -756,6 +834,33 @@
       },
       {
         "item": "item:shore_hut_plans"
+      },
+      {
+        "item": "item:sunken_court_plans"
+      },
+      {
+        "item": "item:wood_lodge_plans"
+      },
+      {
+        "item": "item:old_drains_plans"
+      },
+      {
+        "item": "item:inn_plans"
+      },
+      {
+        "item": "item:smithy_plans"
+      },
+      {
+        "item": "item:store_plans"
+      },
+      {
+        "item": "item:joiner_plans"
+      },
+      {
+        "item": "item:loom_plans"
+      },
+      {
+        "item": "item:yard_plans"
       }
     ],
     "currency": {
@@ -950,6 +1055,12 @@
         "item": "item:arrow"
       },
       {
+        "item": "item:smoked_glass"
+      },
+      {
+        "item": "item:sea_chart"
+      },
+      {
         "item": "item:wool"
       },
       {
@@ -1122,6 +1233,18 @@
       },
       {
         "item": "item:furniture_rustic_hay_stack_plan"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
       }
     ],
     "currency": {

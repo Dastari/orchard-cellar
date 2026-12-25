@@ -2,6 +2,7 @@ import {
   animalCareAction, ANIMAL_CARE_REACH_FIXED, beehiveHoneycombs, crystalBedPieces, directionUnitVector, farmingSkillEffects, placeableObjectDefinition,
   runtimeCreatureDefinition, runtimeItemDefinition, TILE_SIZE_FIXED, wildHiveHoneycombs, type ContentRegistry, type Direction,
 } from '@orchard/sim';
+import { standsInTub, treadFruit } from '@orchard/sim/vines';
 import type { WorldInteraction } from './world-interactions.js';
 
 interface FarmAnimal {
@@ -25,6 +26,10 @@ export interface FarmLifeView {
   readonly speciesOf: (npcId: bigint) => string | undefined;
   readonly placeables: Iterable<FarmPlaceable>;
   readonly hives: Iterable<FarmHive>;
+  /** What the flowers round a hive add to its pace, in percent. */
+  readonly beePace?: (hive: FarmPlaceable) => number;
+  /** What the player holds, for the tub. */
+  readonly held?: { readonly itemKind: string; readonly quantity: number; readonly label?: string | undefined } | null | undefined;
   readonly friends: Iterable<{ readonly npcId: bigint; readonly untilTick: bigint }>;
   readonly produce: Iterable<{ readonly npcId: bigint; readonly readyTick: bigint }>;
 }
@@ -32,11 +37,12 @@ export interface FarmLifeView {
 export interface FarmLifeActions {
   readonly gatherHoneycomb: (kept: boolean, id: bigint, success: string) => void;
   readonly tendAnimal: (id: bigint, success: string) => void;
+  readonly treadFruit: (tubId: bigint, success: string) => void;
   readonly notReady: (message: string) => void;
 }
 
-/** What E offers a farmer with the right skills: honeycomb from hives, and care for farm animals; and crystals from a bed
- * to anyone. Without the skills nothing else is offered, so nobody meets a prompt that cannot work. The server decides every action again. */
+/** What E offers a farmer with the right skills: honeycomb from hives, and care for farm animals; crystals from a bed and
+ * the treading tub to anyone. Without the skills nothing else is offered, so nobody meets a prompt that cannot work. The server decides every action again. */
 export function farmLifeInteractions(view: FarmLifeView, actions: FarmLifeActions): WorldInteraction<never>[] {
   const skills = farmingSkillEffects(view.registry, view.skillRanks);
   const offered: WorldInteraction<never>[] = [];
@@ -55,6 +61,19 @@ export function farmLifeInteractions(view: FarmLifeView, actions: FarmLifeAction
       ? () => actions.gatherHoneycomb(true, row.id, `Gathered ${grown}`)
       : () => actions.notReady('No crystals yet. They are still growing.'));
   }
+  for (const row of view.placeables) {
+    const tub = row.spaceId !== view.spaceId || row.carriedBy !== undefined ? undefined : placeableObjectDefinition(view.registry, row)?.components.farming?.treadingTub;
+    const x = (row.tileX + 0.5) * TILE_SIZE_FIXED, y = (row.tileY + 0.5) * TILE_SIZE_FIXED;
+    if (tub === undefined || !near(x, y)) continue;
+    const plan = !view.held ? null : treadFruit(view.registry, tub, view.held);
+    const say = (prompt: string, message: string) => offer(`tub:${row.id}`, x, y, prompt, () => actions.notReady(message));
+    if (!standsInTub(row, view.player)) say('Look at the treading tub', 'Step into the tub with fruit in your hand, and tread it with your feet.');
+    else if (plan === null) say('Tread fruit', `Take at least ${tub.fruitPerTread} grapes in your hand, or other fruit for the press.`);
+    else {
+      const name = (runtimeItemDefinition(view.registry, view.held!.itemKind)?.displayName ?? 'fruit').toLowerCase();
+      offer(`tub:${row.id}`, x, y, `Tread ${plan.fruit} ${name}`, () => actions.treadFruit(row.id, `Trodden: ${plan.goods.map(({ itemKind, quantity }) => `${quantity} ${(runtimeItemDefinition(view.registry, itemKind)?.displayName ?? itemKind).toLowerCase()}`).join(', ')}`));
+    }
+  }
   if (skills.beekeeping) {
     const hive = (kept: boolean, row: FarmPlaceable | FarmHive, combs: number) => {
       const x = row.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y = row.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
@@ -71,7 +90,7 @@ export function farmLifeInteractions(view: FarmLifeView, actions: FarmLifeAction
       if (row.spaceId !== view.spaceId || row.carriedBy !== undefined
         || !near((row.tileX + 0.5) * TILE_SIZE_FIXED, (row.tileY + 0.5) * TILE_SIZE_FIXED)) continue;
       const beehive = placeableObjectDefinition(view.registry, row)?.components.farming?.beehive;
-      if (beehive !== undefined) hive(true, row, beehiveHoneycombs(beehive, row.processStartTick ?? 0n, view.authorityTick, skills).combs);
+      if (beehive !== undefined) hive(true, row, beehiveHoneycombs(beehive, row.processStartTick ?? 0n, view.authorityTick, skills, view.beePace?.(row) ?? 0).combs);
     }
   }
   if (skills.herdKeeper > 0 || skills.animalFriend > 0) {

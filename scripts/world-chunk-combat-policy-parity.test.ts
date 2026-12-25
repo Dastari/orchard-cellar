@@ -46,7 +46,7 @@ function serverCombatFunctions(dependencies: Record<string, unknown>): {
   liveIslandCombatPolicy(ctx: unknown): LiveIslandCollisionRuntime['combatPolicy'] | undefined;
 } {
   const source = ts.createSourceFile('index.ts', readFileSync(new URL('../packages/world/src/index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveIslandCombatPolicy'];
+  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'publishedRuntime', 'liveIslandCombatPolicy'];
   const text = names.map(name => {
     const fn = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
     if (fn === undefined) throw new Error(`missing ${name}`);

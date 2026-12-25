@@ -1,0 +1,66 @@
+{
+  "name": "item_crop_valerian",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....222........",
+        "....24a12.......",
+        "...2041a042.....",
+        "..24401b012.....",
+        "..241b041bb.....",
+        ".240000000112...",
+        ".24104a110a012..",
+        "..2194119090012.",
+        "...332198000001.",
+        "...cc7758101109.",
+        "..333cc7555122..",
+        ".36667765d533...",
+        "...336688537733.",
+        "......3e8766663.",
+        ".......58e3333..",
+        ".......5d5......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#6a2c54",
+    "1": "#ecb4c4",
+    "2": "#3e1a38",
+    "3": "#0b2532",
+    "4": "#fad8dc",
+    "5": "#1c1624",
+    "6": "#1f8449",
+    "7": "#86d64c",
+    "8": "#2a2030",
+    "9": "#a05478",
+    "a": "#fff4f0",
+    "b": "#d088a4",
+    "c": "#42b045",
+    "d": "#5c6444",
+    "e": "#12574a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_crop_valerian.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crop_valerian.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

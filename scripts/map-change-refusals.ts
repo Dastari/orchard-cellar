@@ -28,6 +28,8 @@ export const WORLD_BEHAVIORS: ReadonlySet<string> = new Set(['gate:world.gate', 
 /** `code` is what the world answers. `person`: only somebody standing there is in the way, who will walk on. */
 export interface WorldRefusal { readonly code: string; readonly why: string; readonly person?: true }
 const codeOf = (error: unknown): string => error instanceof Error ? error.message : String(error);
+/** What the world answered. A procedure puts words of its own before the code. */
+export const refusalWords = (error: unknown): string => codeOf(error).replace(/^The module instance encountered a fatal error: /u, '');
 type Row = Readonly<Record<string, unknown>>;
 type Tree = ResourcePlacementRow & EditableResourceRow;
 

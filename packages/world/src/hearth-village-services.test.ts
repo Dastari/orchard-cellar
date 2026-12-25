@@ -1,9 +1,12 @@
 import {describe,it,expect} from 'vitest';
 import {bootstrapContentRegistry,HEARTH_INTERIORS,hearthInteriorCollision,positionCollides,TILE_SIZE_FIXED,merchantOffers,itemEconomyDefinition} from '@orchard/sim';
+import {roomPlanHomes} from '@orchard/sim/living/room-homes';
 import {authoredNpcRowPlan,authoredNpcProfilePlan} from './behaviour/npc.js';
 
 const registry=bootstrapContentRegistry();
 const villagers=[...registry.npcs.values()].filter(npc=>npc.id.startsWith('npc:willow_'));
+/** Lists of tiles, and houses drawn from a floor plan. */
+const HOUSES=[...HEARTH_INTERIORS,...roomPlanHomes(registry).filter(house=>house.kind!=='room')];
 describe('Willowharbour authored services',()=>{
   it('provides eight service identities and four residents without replacing starter NPCs',()=>{
     expect(villagers).toHaveLength(12);
@@ -15,9 +18,9 @@ describe('Willowharbour authored services',()=>{
     expect(registry.npcs.get('npc:marlow')?.runtimeId).toBe('2');
     expect(registry.npcs.get('npc:fisherman_fin')?.runtimeId).toBe('7');
   });
-  it.each(HEARTH_INTERIORS.filter(interior=>villagers.some(npc=>npc.home.spaceId===interior.spaceId)))('$kind has active content geometry and an accessible living service NPC',interior=>{
+  it.each(HOUSES.filter(interior=>villagers.some(npc=>npc.home.spaceId===interior.spaceId)))('$kind has active content geometry and an accessible living service NPC',interior=>{
     const space=registry.spaces.get(`space:willow_${interior.kind.replaceAll('-','_')}`);
-    expect(space).toMatchObject({spaceId:interior.spaceId,generator:'village_interior',weather:false,environment:'indoor'});
+    expect(space).toMatchObject({spaceId:interior.spaceId,generator:HEARTH_INTERIORS.includes(interior)?'village_interior':'room_plan',weather:false,environment:'indoor'});
     const collision=hearthInteriorCollision(interior.spaceId);
     const occupants=villagers.filter(npc=>npc.home.spaceId===interior.spaceId);
     expect(occupants.length).toBeGreaterThan(0);

@@ -42,8 +42,8 @@ describe('the map of a release', () => {
   it('can leave a step out, by its name', () => {
     expect([...leftOutSteps(RELEASE_STEPS.join())]).toEqual(RELEASE_STEPS); expect(leftOutSteps(undefined).size).toBe(0);
     expect(() => leftOutSteps('ramps')).toThrow('names no step of this release: ramps');
-    // Everything of 0.108 is live.
-    expect(() => leftOutSteps('woods')).toThrow('woods');
+    // Everything of 0.108 and 0.109 is live.
+    expect(() => leftOutSteps('woods')).toThrow('woods'); expect(() => leftOutSteps('country-house')).toThrow('country-house');
   });
 
   it('is made again for whatever a step plans around, and not because somebody took a step', () => {

@@ -1,0 +1,61 @@
+{
+  "name": "fruit_cf_date",
+  "category": "props",
+  "size": [
+    10,
+    12
+  ],
+  "anchor": [
+    5,
+    1
+  ],
+  "frames": {
+    "ripe": [
+      [
+        "....00....",
+        "...000....",
+        "..02432...",
+        ".0010350..",
+        ".01020010.",
+        ".00202020.",
+        ".01601000.",
+        ".0021010..",
+        "..017210..",
+        "...02100..",
+        "...010....",
+        "....0....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "ripe": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c1016",
+    "1": "#c4642a",
+    "2": "#eaa040",
+    "3": "#a07a4c",
+    "4": "#e6cc94",
+    "5": "#4a1a18",
+    "6": "#86341c",
+    "7": "#fbdc88"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "fruit_cf_date.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/fruit_cf_date.hd2.png",
+  "approved": true,
+  "tags": [
+    "item.fruit",
+    "item.fruit.date",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

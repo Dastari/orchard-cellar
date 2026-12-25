@@ -21,9 +21,9 @@ describe('homestead build registry', () => {
     expect([...homesteadBuildDefinitions(registry).keys()].sort()).toEqual(outdoors.sort());
     const residenceOnly = [...placeableKinds(registry)].filter(kind =>
       registry.objects.get(`object:${kind}`)?.components.placement?.spaces.every(space => space === 'residence'));
-    expect(residenceOnly).toHaveLength(312);
+    expect(residenceOnly).toHaveLength(428);
     expect(residenceOnly).toContain('delver_memorial_planter');
-    expect(residenceOnly.filter(kind => kind !== 'delver_memorial_planter')).toHaveLength(311);
+    expect(residenceOnly.filter(kind => kind !== 'delver_memorial_planter')).toHaveLength(427);
     for (const kind of residenceOnly) expect(runtimeHomesteadBuildDefinition(registry, kind)).toBeNull();
   });
 

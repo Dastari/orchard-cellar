@@ -16,7 +16,7 @@ export const QUEST_EFFECTS_TODAY: Readonly<Record<EffectKind, boolean>> = {
 export const QUEST_CONDITIONS_TODAY: Readonly<Record<ConditionWord, boolean>> = {
   allOf: true, anyOf: true, not: true, questState: true, questEnding: true, hasItem: true, bronzeAtLeast: true, skillRank: true, statisticAtLeast: true,
   knowsSpell: true, knowsRecipe: true, timeOfDay: true, season: true, inPlace: true,
-  guild: true, noGuild: true, standing: true,
+  guild: true, noGuild: true, standing: true, storeHolds: true,
   memory: false, wears: false, weather: false, moon: false, partySizeAtLeast: false,
 };
 

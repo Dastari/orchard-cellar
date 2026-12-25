@@ -1,0 +1,65 @@
+{
+  "name": "item_prickly_pear_seeds",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...2222222222...",
+        "..266666666662..",
+        "..235535353532..",
+        "..235535353532..",
+        "..299999999992..",
+        "..0abb8478bb10..",
+        "..0ab874c44b10..",
+        "..0a874ccc4810..",
+        "..0a7766334710..",
+        "..087463354710..",
+        "..0a74335d4710..",
+        "..0a84355d7810..",
+        "..0ab744447b10..",
+        "..0a1188881110..",
+        "..0a1111111110..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#d2a26c",
+    "2": "#2c0a28",
+    "3": "#dc5c74",
+    "4": "#5a4550",
+    "5": "#b83464",
+    "6": "#ffd8d0",
+    "7": "#fffaee",
+    "8": "#bfa28e",
+    "9": "#6a3a2c",
+    "a": "#fff4da",
+    "b": "#f8e2b8",
+    "c": "#4c0e38",
+    "d": "#841c50"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_prickly_pear_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_prickly_pear_seeds.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {activeHearthEncounterDefinitions,HEARTH_ENCOUNTERS,
-  runtimeHearthEncounterDefinition,runtimeHearthEnemyDefinition,runtimeRogueEnemyAttackPattern,runtimeRogueEnemyKind} from './hearth-encounters.js';
+  runtimeHearthEncounterDefinition,runtimeHearthEnemyDefinition,runtimeRogueEnemyAttackPattern,runtimeRogueEnemyKind,rankOf} from './hearth-encounters.js';
 import {loadBootstrapPackDefinitions} from './content/bootstrap-pack-loader.js';
 import {bootstrapContentRows} from './content/bootstrap-registry.js';
 import {buildContentRegistry} from './content/registry.js';
@@ -16,8 +16,25 @@ describe('reviewed Cinderwake encounter sites',()=>{
       if(spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers.has(drop.itemKind))continue;
       expect(item.maxStack).toBeGreaterThan(1);
       expect(item.icon.asset).toBeTruthy();
-      expect(item.tags).toContain('item.material');
+      // Beasts leave hide, bone and meat; a stone hurler leaves stone and ore.
+      expect(item.tags.some(tag=>['item.material','item.resource','item.food'].includes(tag)),drop.itemKind).toBe(true);
     }
+  });
+  it('adds what each member leaves to the reward of its camp',()=>{
+    const rows=bootstrapContentRows().map(row=>{
+      if(row.id!=='encounter:cinder_ash_shore')return row;
+      const json=JSON.parse(row.json as string) as {members:object[]};
+      return {...row,json:{...json,members:[{enemy:'enemy:moor_wolf',tileX:676,tileY:203},{enemy:'enemy:moor_wolf',tileX:678,tileY:203},{enemy:'enemy:moor_tusker',tileX:680,tileY:206}]}};
+    });
+    const built=buildContentRegistry(rows);expect(built.report.errors).toEqual([]);
+    const drops=runtimeHearthEncounterDefinition(built.registry,'cinder-ash-shore')!.reward.drops.map(drop=>drop.itemKind);
+    expect(drops.slice(0,2)).toEqual(['basalt','ember_essence']);
+    expect(drops.filter(kind=>kind==='raw_hide')).toHaveLength(3);expect(drops).toContain('raw_pork');
+  });
+  it('refuses an enemy that leaves something that does not exist',()=>{
+    const rows=bootstrapContentRows().map(row=>row.id==='enemy:moor_wolf'
+      ?{...row,json:{...JSON.parse(row.json as string) as object,drops:[{item:'item:no_such_thing',minimum:1,maximum:1,chanceBasisPoints:1}]}}:row);
+    expect(buildContentRegistry(rows).report.errors.some(error=>JSON.stringify(error).includes('no_such_thing'))).toBe(true);
   });
   it('makes the Warden opt-in and guarantees its seal independently of random drops',()=>{
     const warden=HEARTH_ENCOUNTERS.find(row=>row.id==='cinder-caldera-warden')!;
@@ -118,4 +135,12 @@ describe('reviewed Cinderwake encounter sites',()=>{
       expect.objectContaining({code:'ambiguous_interaction',definitionId:conflicting.id,path:'aliases'}),
     ]));
   });
+});
+
+it('ranks an enemy by its row, or by what its older fields mean',()=>{
+  const pursue={engine:'pursue'} as never,warden={engine:'warden'} as never;
+  expect(rankOf({strong:false,behavior:pursue})).toBe('common');
+  expect(rankOf({strong:true,behavior:pursue})).toBe('strong');
+  expect(rankOf({strong:true,behavior:warden})).toBe('boss');
+  expect(rankOf({rank:'elite',strong:false,behavior:pursue})).toBe('elite');
 });

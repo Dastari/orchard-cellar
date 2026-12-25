@@ -12,7 +12,7 @@ import { changeAnswer, changeLetter, questLetters, removeTalk, talkGaps, type Le
 import { stageTitle } from '../quests/words.js';
 import type { StudioFrameApp } from './app.js';
 import { QuestScenes } from './quest-screen-scene.js';
-import { contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import type { TalkSession } from './talk-session.js';
 
 const JOBS = [['board', 'Board', 'swap'], ['facts', 'Who asks', 'info'], ['talk', 'Talk', 'list'], ['scenes', 'Scenes', 'eye'], ['try', 'Try it', 'play'], ['check', 'Check', 'check']] as const;
@@ -236,6 +236,6 @@ export class QuestScreen implements ContentPage {
   #floats(session: TalkSession, free: number): UiElement[] {
     const floats: UiElement[] = [], beside = { position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } } as const;
     if (this.panel === 'publish' && !this.desk.picking && !this.making) floats.push(ui.flex(beside, [contentPublishWindow(this, session)])); if (this.panel === 'before' && !this.desk.picking && !this.making) floats.push(ui.flex(beside, [contentBeforeWindow(this, session)]));
-    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error.replace(/^\$[^:]*: /u, 'The game cannot read that: ') } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((free - 260) / 2))), bottom: uiFixed(24) } }, [ui.studio.note({ id: 'quest.news', width: 260, ...news })])); return floats;
+    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error.replace(/^\$[^:]*: /u, 'The game cannot read that: ') } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((free - 260) / 2))), bottom: uiFixed(24) } }, [contentNews(this, news)])); return floats;
   }
 }

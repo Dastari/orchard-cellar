@@ -1,6 +1,6 @@
 {
   "name": "@orchard/tools",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -57,7 +57,9 @@
     "import:kit-hero": "tsx src/import-kit-hero.ts",
     "import:wardrobe": "tsx src/import-wardrobe.ts",
     "import:villagers": "tsx src/import-villagers.ts",
+    "import:clothes": "tsx src/import-clothes.ts",
     "import:wardrobe-icons": "tsx src/import-wardrobe-icons.ts",
+    "import:spell-icons": "tsx src/import-spell-icons.ts",
     "extract:premium-icons": "tsx src/extract-premium-icons.ts",
     "ui:assets": "tsx src/copy-ui-public.ts",
     "actions:baseline": "tsx src/action-baseline.ts"

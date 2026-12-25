@@ -1,0 +1,61 @@
+{
+  "name": "icon_farm_date",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........3.......",
+        ".......383......",
+        ".......333......",
+        ".....339683.....",
+        "....33333333....",
+        "...0463330440...",
+        "...55106605120..",
+        "..071145417120..",
+        "..5111571241240.",
+        ".05114571241240.",
+        ".01124512211240.",
+        ".01222112401240.",
+        ".02220112400220.",
+        "..000.0220..00..",
+        "......0220......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c1016",
+    "1": "#c4642a",
+    "2": "#86341c",
+    "3": "#2c1c20",
+    "4": "#4a1a18",
+    "5": "#eaa040",
+    "6": "#c8a468",
+    "7": "#fbdc88",
+    "8": "#a07a4c",
+    "9": "#4a3028"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_date.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_date.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

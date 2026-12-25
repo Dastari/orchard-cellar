@@ -131,7 +131,7 @@ describe('Phase-0 content registry', () => {
     const { registry } = buildContentRegistry(bootstrapContentRows());
     const edible = [...registry.items.values()].filter(({ food }) => food !== undefined);
 
-    expect(edible).toHaveLength(59);
+    expect(edible).toHaveLength(70);
     expect(edible.every(({ onUse }) => onUse.some(({ id }) => id === 'eat'))).toBe(true);
     expect(edible.every((definition) => definition.onUse.some(({ id, effects }) => id === 'eat'
       && effects.some((effect) => 'restoreHunger' in effect
@@ -156,9 +156,10 @@ describe('Phase-0 content registry', () => {
     const deliberatelyInedibleFoodTags = [...registry.items.values()].filter((definition) => (
       definition.tags.includes('item.food')
       && definition.food === undefined
-      && definition.id !== 'item:orchard_tea'
+      && definition.id !== 'item:orchard_tea' && definition.id !== 'item:valerian_tea'
     ));
-    expect(deliberatelyInedibleFoodTags).toHaveLength(7);
+    // Seven of old, and the eight fish of the seasons: raw fish has to be cooked.
+    expect(deliberatelyInedibleFoodTags).toHaveLength(15);
     expect(deliberatelyInedibleFoodTags.every(({ onUse }) => onUse.length === 0)).toBe(true);
   });
 

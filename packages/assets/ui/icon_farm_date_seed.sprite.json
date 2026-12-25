@@ -1,0 +1,66 @@
+{
+  "name": "icon_farm_date_seed",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...2222222222...",
+        "..288888888882..",
+        "..265565656562..",
+        "..265565656562..",
+        "..299999999992..",
+        "..0bcc4334cc10..",
+        "..0bc4a33a4c10..",
+        "..0b4a3e33a410..",
+        "..0ba377373a10..",
+        "..04a37777da10..",
+        "..0b3576d77310..",
+        "..0b4dd573d410..",
+        "..0bc3a33a4c10..",
+        "..0b1144441110..",
+        "..0b1111111110..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#d2a26c",
+    "2": "#2c1016",
+    "3": "#5a4550",
+    "4": "#bfa28e",
+    "5": "#c4642a",
+    "6": "#eaa040",
+    "7": "#4a1a18",
+    "8": "#fbdc88",
+    "9": "#6a3a2c",
+    "a": "#fffaee",
+    "b": "#fff4da",
+    "c": "#f8e2b8",
+    "d": "#86341c",
+    "e": "#4a3028"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_date_seed.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_date_seed.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

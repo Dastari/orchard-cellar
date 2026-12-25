@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import * as livestock from '@orchard/sim/livestock';
 import { nextActionStartedTick } from './world-rules.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -13,6 +14,7 @@ function table<Row extends Record<string, unknown>>(key: string, rows: Row[] = [
   const byKey = new Map(rows.map(row => [row[key], row]));
   return { rows: byKey, insert: (row: Row) => { byKey.set(row[key], row); },
     [key]: { find: (id: unknown) => byKey.get(id) ?? null, update: (row: Row) => { byKey.set(row[key], row); }, delete: (id: unknown) => byKey.delete(id) },
+    by_chunk: { filter: (spaceId: unknown) => [...byKey.values()].filter(row => row['spaceId'] === spaceId) },
     by_identity: { filter: (who: { toHexString(): string }) => [...byKey.values()].filter(row => (row['identity'] as typeof who).toHexString() === who.toHexString()) } };
 }
 
@@ -30,10 +32,11 @@ function farm(ranks: Record<string, number>, species: readonly string[] = ['shee
   const friends = table<{ npcId: bigint; identity: ReturnType<typeof person>; untilTick: bigint }>('npcId');
   const produce = table<{ npcId: bigint; identity: ReturnType<typeof person>; readyTick: bigint }>('npcId');
   const context = (sender = me) => ({ sender, senderAuth: { jwt: {} }, db: {
+    world_resource: table('id'), world_crop: table('id'),
     membership: { identity: { find: () => ({}) } }, world_clock: { id: { find: () => clock } },
     player_position: { identity: { find: () => position, update: () => {} } },
     world_npc: npcs, world_wildlife_profile: profiles, world_hive: hives, world_placeable: placed, animal_friend: friends, animal_produce: produce } });
-  const dependencies: Record<string, unknown> = { ...sim, nextActionStartedTick, SenderError: Error, contentRegistry: () => registry, accountOf: (who: unknown) => who,
+  const dependencies: Record<string, unknown> = { ...sim, ...livestock, cropCalendarTick: () => 0n, nextActionStartedTick, SenderError: Error, contentRegistry: () => registry, accountOf: (who: unknown) => who,
     t: { u64: () => {}, bool: () => {} }, spacetimedb: { reducer: (_schema: unknown, reducer: unknown) => reducer },
     requireAuthorizedSender: () => {}, requireCombatActionReady: () => {}, requirePersistentInventoryAvailable: () => {},
     handsOccupiedFor: () => state.hands, mountedNpcFor: () => state.mounted ? {} : null, advancePlayerStats: () => ({ healthCenti: 100 }),

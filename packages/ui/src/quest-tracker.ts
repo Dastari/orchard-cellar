@@ -2,6 +2,7 @@ import type { UiPoint, UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
+import { hudHotbarSize } from './touch-control-layout.js';
 import { uiQuestTracker, uiQuestTrackerHeight, UI_QUEST_TRACKER_METRICS,
   type UiQuestTrackerElement, type UiQuestTrackerEntry } from './kit/components/quest-tracker.js';
 
@@ -35,7 +36,10 @@ export function questTrackerBounds(
 ): UiRect {
   const region = position === null ? model.layoutRegion : undefined;
   const width = Math.max(0, Math.min(UI_QUEST_TRACKER_METRICS.width, model.width - 8, region?.width ?? Infinity));
-  const height = Math.min(uiQuestTrackerHeight(model.entries, collapsed), Math.max(0, (model.height ?? 270) - 8), region?.height ?? Infinity);
+  // Under the map the list ends above the tool bar, and scrolls. Without this a long one grew over the tools and slid up over the map.
+  const below = position !== null || region !== undefined || model.anchorRect === undefined ? Infinity
+    : Math.max(UI_QUEST_TRACKER_METRICS.header * 3, (model.height ?? 270) - 10 - hudHotbarSize(model.width).height - (model.anchorRect.y + model.anchorRect.height + 4));
+  const height = Math.min(uiQuestTrackerHeight(model.entries, collapsed), Math.max(0, (model.height ?? 270) - 8), region?.height ?? Infinity, below);
   const defaultX = model.anchorRect === undefined
     ? model.width - width - 8 : model.anchorRect.x + model.anchorRect.width - width;
   const defaultY = model.anchorRect === undefined ? 34 : model.anchorRect.y + model.anchorRect.height + 4;

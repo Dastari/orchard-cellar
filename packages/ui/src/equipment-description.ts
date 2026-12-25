@@ -2,16 +2,18 @@ import { sentenceCase } from './wording.js';
 import type { ContentRegistry, Modifier } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT } from '@orchard/sim/container-addressing';
 import { compileEquipmentLoadout } from '@orchard/sim/equipment-loadout';
+import { wornGearSets } from '@orchard/sim/gear-sets';
 import { activeEquipmentSlotAccepts, EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 import { itemContainerContentResolver } from '@orchard/sim/item-containers';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
+import { STARS_MAXIMUM, goodsStars, readLabel, starredEffect } from '@orchard/sim/stars';
 import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
   criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
   sprintSpeed:'running speed',manaRegen:'mana regeneration',
   toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
-  hungerCost:'hunger from effort',
+  hungerCost:'hunger from effort',coldResist:'cold resistance',heatResist:'heat resistance',poisonResist:'poison resistance',
 };
 /** Attribute modifiers are whole points, not centi-units (Gear-D3); so is the bonus to the roll for a catch. */
 const attributeLabels: Partial<Record<Modifier['target'],string>> = {
@@ -30,18 +32,28 @@ export function equipmentModifierLabel(mod:Modifier):string {
   const regen=regenLabels[mod.target];
   if (regen!==undefined && mod.layer==='flat') return `${sign}${centi(mod.value)} ${regen}`;
   if (mod.target==='maxHealth' && mod.layer==='flat') return `${sign}${centi(mod.value)} health`;
-  const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
+  const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' || mod.target.endsWith('Resist') ? '%' : '';
   return `${sign}${centi(mod.value)}${unit} ${labels[mod.target]??mod.target}`;
 }
-/** What a drink or meal does for the one who takes it (Farm-D5): its stars, each bonus, and how long it lasts. */
-export function courseNote(registry:ContentRegistry, itemKind:string):string|null {
+/** What a drink or meal does for the one who takes it (Farm-D5): its stars, each bonus, and how long it lasts. What
+ * stands on this very stack counts: its stars choose the effect, as the world does (`starredEffect`). */
+export function courseNote(registry:ContentRegistry, itemKind:string, label?:string):string|null {
   const item=registry.items.get(`item:${itemKind}`);
-  const effect=(item?.onUse??[]).flatMap(use=>use.effects).flatMap(step=>'applyEffect' in step
-    ? [registry.effects.get(`effect:${step.applyEffect.effectId}`)] : []).find(effect=>effect?.course!==undefined);
+  const plain=(item?.onUse??[]).flatMap(use=>use.effects).flatMap(step=>'applyEffect' in step
+    ? [step.applyEffect.effectId] : []).find(id=>registry.effects.get(`effect:${id}`)?.course!==undefined);
+  const effect=plain===undefined?undefined:registry.effects.get(`effect:${starredEffect(registry,itemKind,label,plain)}`);
   if (item===undefined || effect===undefined) return null;
-  const stars=item.tags.find(tag=>tag.startsWith('drink.stars.'))?.slice(12), minutes=Math.round(effect.durationTicks/1200);
-  return [...(stars===undefined?[]:[`${stars} of 3 stars`]), ...effect.modifiers.map(equipmentModifierLabel),
+  const stars=goodsStars(registry,itemKind,label), minutes=Math.round(effect.durationTicks/1200);
+  return [...(stars===0?[]:[starsText(stars)]), ...effect.modifiers.map(equipmentModifierLabel),
     `Lasts ${minutes} minutes`, `One ${effect.course} at a time`].join('\n');
+}
+const starsText=(stars:number):string=>`${stars} of ${STARS_MAXIMUM} stars`;
+/** What stands on farm goods: the stars, and on a bottle the year and who filled it. Null for plain ones. */
+export function goodsNote(registry:ContentRegistry, itemKind:string, label?:string):string|null {
+  const {year,maker}=readLabel(label), course=courseNote(registry,itemKind,label), stars=goodsStars(registry,itemKind,label);
+  const from=[maker===undefined?'':`Made by ${maker}`,year===undefined?'':`year ${year}`].filter(Boolean).join(', ');
+  const lines=[course===null&&stars>0?starsText(stars):null,course,from===''?null:from[0]!.toUpperCase()+from.slice(1)].filter(line=>line!==null);
+  return lines.length===0?null:lines.join('\n');
 }
 /** The same preview serves inventory and purchase/crafting cards. It never
  * changes the player's trained ranks, selected item or inventory custody. */
@@ -74,6 +86,13 @@ export function equipmentDescriptionLines(
     if (item.ranged !== undefined) lines.push(`Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
   }
   lines.push(...(item.modifiers??[]).map(equipmentModifierLabel));
+  // What the piece does together with others, and how many of them would be worn with it.
+  const together=new Set(previewInventory.filter(row=>row.container==='equipment' && row.quantity>0).map(row=>`item:${row.itemKind}`));
+  for (const {set,count} of wornGearSets(registry.gearSets.values(),together)) {
+    if (!set.pieces.includes(item.id)) continue;
+    lines.push(`${set.displayName}: ${count} of ${set.pieces.length} worn`);
+    for (const bonus of set.bonuses) lines.push(`${bonus.worn<=count?'✓ ':''}With ${bonus.worn}: ${bonus.modifiers.map(equipmentModifierLabel).join(', ')}`);
+  }
   if (item.tool?.swing !== undefined) {
     if (item.combat === undefined && item.tool.swing.baseDamageCenti !== undefined) lines.push(`Base damage ${item.tool.swing.baseDamageCenti / 100}`);
     lines.push('F: swing in facing direction');

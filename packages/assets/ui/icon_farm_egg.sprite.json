@@ -1,0 +1,67 @@
+{
+  "name": "icon_farm_egg",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "....333..444....",
+        "...3000346666...",
+        "..300001666684..",
+        "..300011e668884.",
+        ".30001770e88894.",
+        ".30011000018994.",
+        ".3011700011e994.",
+        "..117000111e94..",
+        "..317001111b4...",
+        "...3301111bb3...",
+        "..52311c77bb222.",
+        "22a223c7a572aac2",
+        "255552acca5555d2",
+        "222225dddd22222."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#fffaf0",
+    "1": "#faeace",
+    "2": "#2e1a10",
+    "3": "#3e221a",
+    "4": "#34160e",
+    "5": "#e4c67c",
+    "6": "#ffe8cc",
+    "7": "#6a4434",
+    "8": "#f0c89a",
+    "9": "#b4744a",
+    "a": "#4a2c14",
+    "b": "#d0a888",
+    "c": "#f8e6ae",
+    "d": "#a37b38",
+    "e": "#4e2618"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_egg.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_egg.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

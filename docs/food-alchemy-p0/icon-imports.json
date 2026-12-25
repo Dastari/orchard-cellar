@@ -6046,7 +6046,7 @@
         "path": "packages/assets/props/prop_wild_hive.sprite.json",
         "sourcePR": 94,
         "sourceCommit": "90ca81af4e33e2540004148af2dd044e1901db64",
-        "sha256": "8c6364bd3e3244a35d71060d89129de89cddea74ebc0bb8dd9132e756da8e20c",
+        "sha256": "f18cd604ea9ab520d6d0d1375753d6cb8bcd0bcb68e02a4b3d4b1f232d84f0e1",
         "frameCounts": {
           "idle": 1,
           "bee_active": 4

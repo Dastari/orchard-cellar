@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_wood_bowyer",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "2222221000000022",
+        "2221110666000222",
+        "2211106000300122",
+        "1113066333001112",
+        "1130664433031112",
+        "1300604440033311",
+        "1305a00000443311",
+        "1055500d00443311",
+        "1055508009043311",
+        "10a5548080900311",
+        "1100040044409000",
+        "11070304443330bb",
+        "110700033333110c",
+        "2207003333311120",
+        "2220011111111222",
+        "2220022211222222"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#0d3c38",
+    "2": "#07202c",
+    "3": "#176040",
+    "4": "#348a42",
+    "5": "#7a322a",
+    "6": "#fbd08c",
+    "7": "#d68e4a",
+    "8": "#70b64a",
+    "9": "#f4c07a",
+    "a": "#f2b474",
+    "b": "#ff9a80",
+    "c": "#c23a50",
+    "d": "#b4cbe2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    16,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.wood_bowyer",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

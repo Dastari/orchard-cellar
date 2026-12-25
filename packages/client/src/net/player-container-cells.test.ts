@@ -6,7 +6,7 @@ import { PlayerContainerCells } from './player-container-cells.js';
 
 const identity = Identity.fromString('2'.padStart(64, '0'));
 function cell(container: string, index: number, itemKind = 'wood', quantity = 1): PlayerContainerCell {
-  return { id: `${identity.toHexString()}:${container}:${index}`, identity, container, index, itemKind, quantity, durability: 0, lit: false, contents: undefined };
+  return { id: `${identity.toHexString()}:${container}:${index}`, identity, container, index, itemKind, quantity, durability: 0, lit: false, contents: undefined, label: undefined };
 }
 const key = (row: { readonly container: string; readonly index: number }) => `${row.container}:${row.index}`;
 

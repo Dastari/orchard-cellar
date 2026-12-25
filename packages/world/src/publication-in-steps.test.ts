@@ -25,10 +25,10 @@ const file = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const source = ts.createSourceFile('index.ts', file, ts.ScriptTarget.Latest, true);
 const FUNCTIONS = ['liveMapHeadReader', 'commitLiveMapSnapshot', 'historyBlobReader', 'archiveLiveMapChunkRevision', 'liveMapRevisionDocument', 'commitRestoredLiveMapSnapshot',
   'repinnedManifest', 'preparedLiveMapPublication', 'publishMapAndChunks', 'inSteps', 'contentRows', 'rowsOfPublication', 'chunksInPortions', 'namedChunkBlobs', 'requireSamePublicationBase', 'workOnIsland', 'bringBackMap',
-  'restoredLiveMapDocument', 'restoreLiveMapFromHistory', 'chunkAuthoritySource', 'withShadowPublicationRefusals', 'commitWorldChunkShadow', 'requireSameChunkAssetRevision',
+  'restoredLiveMapDocument', 'restoreLiveMapFromHistory', 'chunkAuthoritySource', 'withShadowPublicationRefusals', 'commitWorldChunkShadow', 'replaceChunkHeads', 'requireSameChunkAssetRevision',
   'requireServableChunkPublication', 'islandBeforePublication', 'requireIslandHarmsNobody'];
 const ACTIONS = ['publishLiveMapWithChunks', 'publishLiveMapInSteps', 'bringBackLiveMap', 'bringBackLiveMapInSteps', 'previousLiveMapDocument'] as const;
-const CONSTANTS = ['blobsOfPublication', 'MAIN_ISLAND', 'CHUNKS_IN_A_PORTION'] as const;
+const CONSTANTS = ['blobsOfPublication', 'checkedChunksOf', 'MAIN_ISLAND', 'CHUNKS_IN_A_PORTION'] as const;
 const text = [...FUNCTIONS.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)),
   ...[...CONSTANTS, ...ACTIONS].map(name => { const all = source.statements.flatMap(node => ts.isVariableStatement(node) ? [...node.declarationList.declarations] : []); return `const ${all.find(node => node.name.getText(source) === name)!.getText(source)};`; })].join('\n');
 const javascript = ts.transpileModule(`${text}\nreturn { ${ACTIONS.join(', ')} };`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;

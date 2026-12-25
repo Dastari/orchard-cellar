@@ -33,7 +33,8 @@ it('keeps the first three spells exactly as they were before they had rows', () 
   expect([...book.spells].filter(([id]) => FIRST.includes(id)).map(([id, { name, price, cooldownTicks, castTicks, target, icon }]) => [id, name, price.manaCenti, cooldownTicks, castTicks, target.kind, target.range, icon])).toEqual([
     ['fire', 'Firebolt', 1200, 28, 6, 'enemy', 224, 'magic_fire_mastery'], ['rain', 'Summon Rain', 2400, 60, 6, 'tile', 208, 'magic_rain_mastery'],
     ['wisp', 'Wisp Light', 800, 40, 6, 'self', undefined, 'magic_wisp_mastery']]);
-  expect([[...book.primers], [...book.scrolls]]).toEqual([[['aether_primer', ['fire', 'rain', 'wisp']], ['flame_wall_book', ['flame_wall']], ['thunderhead_book', ['thunderhead']], ['daybreak_book', ['daybreak']]], [['wisp_scroll', 'wisp']]]);
+  expect([...book.primers]).toEqual([['aether_primer', ['fire', 'rain', 'wisp']], ['flame_wall_book', ['flame_wall']], ['wayfarer_charms', ['warm_breeze', 'calm']], ['thunderhead_book', ['thunderhead']], ['lamp_charms', ['lift', 'hanging_lantern']], ['river_charms', ['fair_wind', 'root_bridge']], ['shelter_charms', ['arrow_shell', 'mist_veil', 'stone_skin']], ['ground_charms', ['spirit_friend', 'quake']], ['daybreak_book', ['daybreak']], ['mirror_charms', ['chain_of_light', 'mirror']], ['starfall_book', ['starfall']]]);
+  expect([...book.scrolls]).toEqual([['warm_breeze_scroll', 'warm_breeze'], ['fair_wind_scroll', 'fair_wind'], ['arrow_shell_scroll', 'arrow_shell'], ['root_bridge_scroll', 'root_bridge'], ['mist_scroll', 'mist_veil'], ['wisp_scroll', 'wisp'], ['lantern_scroll', 'hanging_lantern'], ['mend_scroll', 'mend'], ['ward_scroll', 'ward'], ['calm_scroll', 'calm']]);
 });
 it('reads the shipped rows while the active content has none', () => {
   expect([...spellBook({ ...registry, spells: new Map() }).spells.keys()]).toEqual([...book.spells.keys()]);
@@ -123,8 +124,8 @@ it('finds what a row alone cannot tell', () => {
 it('protects Willowharbour with every room behind its doors, and nothing else', () => {
   const at = (spaceId: number, tileX = 10, tileY = 10) => isProtectedPlace(registry, spaceId, tileX, tileY);
   expect([at(0, 64, 320), at(0, 223, 479), at(0, 224, 400), at(0, 63, 400), at(0, 100, 319)]).toEqual([true, true, false, false, false]);
-  const rooms = [...registry.spaces.values()].filter(({ generator }) => generator === 'village_interior');
-  expect(rooms.length).toBeGreaterThan(5);
+  const rooms = [...registry.spaces.values()].filter(({ id }) => id.startsWith('space:willow_'));
+  expect(rooms.length).toBeGreaterThanOrEqual(13);
   for (const { spaceId, id } of rooms) expect(at(spaceId), id).toBe(true);
   expect([at(10_000), at(30_001)]).toEqual([false, false]);
 });

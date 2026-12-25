@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_fur_mitts",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0000.......",
+        "...00111200.....",
+        "...031112240....",
+        "..0331112240....",
+        "..0331112244000.",
+        "..03551555451140",
+        "..06665777575440",
+        "..0655655575440.",
+        "..033151225440..",
+        "..033111224440..",
+        ".8995555555998..",
+        "8999aa99a999bb8.",
+        "8aaab99aaabbbb8.",
+        "8abbbaaabcbccc8.",
+        ".888bbbbdcc888..",
+        "....8888888....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#e99d52",
+    "2": "#cc7638",
+    "3": "#f9c680",
+    "4": "#9c4a2e",
+    "5": "#3a1520",
+    "6": "#ffa184",
+    "7": "#dc4a42",
+    "8": "#332c3e",
+    "9": "#ffffff",
+    "a": "#f3eee0",
+    "b": "#ddd6c9",
+    "c": "#bbb1ae",
+    "d": "#8a8088"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_fur_mitts.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_fur_mitts.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

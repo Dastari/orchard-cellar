@@ -1,0 +1,77 @@
+{
+  "name": "item_dye_vats",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "0000000000000000",
+        "0217474115353120",
+        "0107474835353010",
+        "02074748f5353020",
+        "02074748f5353020",
+        "02074748f5353020",
+        "028a4a48fm3m3020",
+        "0189999eeggggf10",
+        "8aaaa9eeej355550",
+        "044791hhlj33iii0",
+        "0111111hl1111110",
+        "0ddcckddckddccc0",
+        "0b6621b661b66220",
+        "0b6621b662b66220",
+        ".00000000000000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#331522",
+    "2": "#86412b",
+    "3": "#8fd2fa",
+    "4": "#fb8662",
+    "5": "#2b70bf",
+    "6": "#b06436",
+    "7": "#dc4a42",
+    "8": "#2c081c",
+    "9": "#420c26",
+    "a": "#b52a36",
+    "b": "#f3bb6b",
+    "c": "#62677f",
+    "d": "#bfc4cb",
+    "e": "#d6962a",
+    "f": "#10163a",
+    "g": "#16204e",
+    "h": "#fff08c",
+    "i": "#4a9fe2",
+    "j": "#5e3412",
+    "k": "#17162a",
+    "l": "#f8c84a",
+    "m": "#214488"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_dye_vats.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_dye_vats.hd2.png"
+}

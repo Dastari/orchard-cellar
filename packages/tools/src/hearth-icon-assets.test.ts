@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { decodePng, type DecodedPng } from './assets/png.js';
 import type { AssetSource } from './assets/types.js';
+import {isOwnDrawing,ownDrawingFaults} from './own-drawing.js';
 const root=resolve(import.meta.dirname,'../../..');
 it('preserves all fifty native Raven equipment/material icon crops pixel-for-pixel',async()=>{
   const files=(await readdir(resolve(root,'packages/assets/ui'))).filter(name=>name.startsWith('icon_gear_hearth_')||name.startsWith('icon_material_'));
@@ -11,6 +12,8 @@ it('preserves all fifty native Raven equipment/material icon crops pixel-for-pix
   for(const file of files){
     const asset=JSON.parse(await readFile(resolve(root,'packages/assets/ui',file),'utf8')) as AssetSource;
     expect(asset.size).toEqual([16,16]);expect(asset.sourcePaletteMode).toBe('exact');
+    // Drawn anew: no longer a crop, but the exact copy of its own sheet.
+    if(isOwnDrawing(asset)){expect(ownDrawingFaults(asset,decodePng(await readFile(resolve(root,asset.sourcePath!)))),file).toEqual([0]);continue;}
     expect(asset.sourcePath).toContain('references/art/clockwork-raven/');
     const [sx,sy,w,h]=asset.sourceRegion!;
     expect([w,h]).toEqual([16,16]);expect(sx%16).toBe(0);expect(sy%16).toBe(0);

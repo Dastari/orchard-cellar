@@ -41,7 +41,6 @@ const result = await build({
   },
 });
 const bundle = result.output.find((x) => x.type === 'chunk').code;
-const css = result.output.find((x) => x.fileName.endsWith('.css')).source;
 const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--disable-gpu'],
@@ -76,7 +75,6 @@ try {
     await route.abort();
   });
   await page.goto('https://fixture.invalid/');
-  await page.addStyleTag({ content: css });
   await page.addScriptTag({ type: 'module', content: bundle });
   await page.waitForFunction(() => window.fixture, null, { timeout: 30000 });
   const shot = (name) => page.screenshot({ path: output + '/' + name + '.png' });
@@ -90,21 +88,21 @@ try {
   await page.keyboard.press('Enter');
   assert.deepEqual((await state()).replies, ['open']);
   await page.evaluate(() => window.fixture.board(3, 'accept'));
-  const click = (name) => page.getByRole('button', { name, exact: true }).click();
-  await click('Decline');
-  await click('Reconsider');
-  await click('Accept job');
-  await page.getByText('Move closer', { exact: true }).waitFor();
+  const click = (name) => page.evaluate((words) => window.fixture.press(words), name);
+  const says = (words) => page.waitForFunction((text) => window.fixture.work().words.some((word) => word.includes(text)), words);
+  await click('Not for me');
+  await click('Look again');
+  await click('Take it');
+  await says('Move closer');
   await shot('error');
-  await click('Accept job');
+  await click('Take it');
   await page.evaluate(() => window.fixture.board(null));
-  await page.locator('.inn-orders').waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('.inn-orders section button').count(), 0);
+  assert.equal((await page.evaluate(() => window.fixture.work())).open, false);
   await page.evaluate(() => window.fixture.board(5, 'pickup'));
-  await click('Collect cargo');
+  await click('Collect it');
   await page.evaluate(() => window.fixture.board(6, 'complete'));
-  await click('Hand over work');
-  await page.getByText('Thank you. Payment sent.').waitFor();
+  await click('Hand it over');
+  await says('Thank you. You are paid.');
   await shot('receipt');
   assert.deepEqual((await state()).orders, [
     ['accept', 3],
@@ -113,17 +111,17 @@ try {
     ['receipt', 6],
   ]);
   await page.evaluate(() => window.fixture.project());
-  await click('Accept job');
-  await page.getByRole('button', { name: 'Cancel job' }).waitFor();
+  await click('Take it');
+  await says('Give it up');
   assert.equal(await page.evaluate(() => window.fixture.phase()), 'claimed');
   await shot('claimed');
-  await click('Hand over work');
+  await click('Hand it over');
   assert.equal(await page.evaluate(() => window.fixture.phase()), 'settled');
   assert.deepEqual((await state()).orders.slice(4), [
     ['work/accept/wood1', 1],
     ['work/complete/wood1', 2],
   ]);
-  await page.locator('.inn-orders').waitFor({ state: 'hidden' });
+  assert.equal((await page.evaluate(() => window.fixture.work())).words.includes('Hand it over'), false);
   const town = await page.evaluate(() => window.fixture.studio());
   assert.equal(town.towns.length, 1);
   assert.equal(town.towns[0].shifts[0].payBronze, 41);

@@ -23,6 +23,8 @@ export interface GuildMembershipRecord {
   readonly finishedAtMicros?: bigint | undefined;
   readonly dutyDay: number;
   readonly dutyStandingCount: number;
+  /** Until when its dues are paid, for a guild that has dues. */
+  readonly paidUntilMicros?: bigint | undefined;
 }
 
 export type GuildRefusalCode =

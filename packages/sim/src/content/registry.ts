@@ -3,7 +3,12 @@ import type { WorldRulesContentDefinition } from './world-rules-definition.js';
 import type { LandRulesContentDefinition } from './land-rules-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
+import type { CombatAbilityContentDefinition } from './combat-ability-definition.js';
 import type { GuildContentDefinition } from './guild-definition.js';
+import type { DyeContentDefinition } from './dye-definition.js';
+import type { GearSetContentDefinition } from './gear-set-definition.js';
+import type { ZoneContentDefinition } from './zone-definition.js';
+import type { SeaContentDefinition } from './sea-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
 import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
@@ -120,6 +125,15 @@ export interface ContentRegistry {
   readonly landRules: ReadonlyMap<string, LandRulesContentDefinition>;
   /** Authored guild definitions. */
   readonly guilds: ReadonlyMap<string, GuildContentDefinition>;
+  /** Clothes that belong together: `gear-sets.ts` reads them. */
+  readonly gearSets: ReadonlyMap<string, GearSetContentDefinition>;
+  /** Colours for clothes: `dyeing.ts` reads them. */
+  readonly dyes: ReadonlyMap<string, DyeContentDefinition>;
+  /** What enemies and fighting people can do: `combat-ability.ts` reads them. */
+  readonly combatAbilities: ReadonlyMap<string, CombatAbilityContentDefinition>;
+  /** Parts of a land with a range of levels: ask `zoneAt` (zone-definition.ts). */
+  readonly zones: ReadonlyMap<string, ZoneContentDefinition>;
+  readonly seas: ReadonlyMap<string, SeaContentDefinition>;
   readonly contentHash: string;
   /** Temporary Phase-0 parity view. Runtime consumers can migrate one table at
    * a time without maintaining a second authored source. */
@@ -232,7 +246,12 @@ export function buildContentRegistry(
   const spellTrails = shown.filter((definition): definition is SpellTrailContentDefinition => definition.kind === 'spell_trail');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
+  const seas = shown.filter((definition): definition is SeaContentDefinition => definition.kind === 'sea');
   const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
+  const dyes = shown.filter((definition): definition is DyeContentDefinition => definition.kind === 'dye');
+  const gearSets = shown.filter((definition): definition is GearSetContentDefinition => definition.kind === 'gear_set');
+  const combatAbilities = shown.filter((definition): definition is CombatAbilityContentDefinition => definition.kind === 'combat_ability');
+  const zones = shown.filter((definition): definition is ZoneContentDefinition => definition.kind === 'zone');
   const registry: ContentRegistry = Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
     items: new ImmutableMap(items.map((definition) => [definition.id, definition] as const)),
@@ -268,7 +287,12 @@ export function buildContentRegistry(
     spellTrails: new ImmutableMap(spellTrails.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
+    seas: new ImmutableMap(seas.map(definition => [definition.id, definition] as const)),
     guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
+    dyes: new ImmutableMap(dyes.map(definition => [definition.id, definition] as const)),
+    gearSets: new ImmutableMap(gearSets.map(definition => [definition.id, definition] as const)),
+    combatAbilities: new ImmutableMap(combatAbilities.map(definition => [definition.id, definition] as const)),
+    zones: new ImmutableMap(zones.map(definition => [definition.id, definition] as const)),
     contentHash: contentDefinitionsHash(sorted),
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,
       skillTrees, effects, statistics, upgrades),

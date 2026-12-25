@@ -211,6 +211,71 @@ describe("the Ashguard hall", () => {
   });
 });
 
+describe('the sunken court', () => {
+  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:sunken_court')!, { plan } = roomPlanForSpace(registry, space.spaceId)!, map = roomPlanCollisionForSpace(registry, space.spaceId)!;
+  const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
+  it('has a valid plan and lets a visitor walk into its hall and back to the door', () => {
+    expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);
+    const result = walk(map, ...middle(plan.arrival));
+    expect([result.outside, result.reached(...middle(plan.exit))]).toEqual([false, true]);
+    for (const entry of plan.rooms) for (const shape of entry.shapes) {
+      const [x, y] = shape.length === 3 ? shape : [(shape[0] + shape[2]) / 2 | 0, (shape[1] + shape[3]) / 2 | 0];
+      const near = Array.from({ length: 81 }, (_, i) => [x + (i % 9 - 4) * 10, y + (Math.floor(i / 9) - 4) * 10] as const).filter(([a, b]) => roomShapeDistance(shape, a, b) < -4);
+      expect(near.filter(([a, b]) => result.reached(a, b)).length / near.length, entry.id).toBeGreaterThan(0.25);
+    }
+  });
+  it('is entered from the island and left onto the tile before its door', () => {
+    const portal = (kind: string) => space.portals?.find(({ portalKind }) => portalKind === kind);
+    expect(portal('sunken_court_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 303, fromTileY: 445, toTileX: plan.arrival[0], toTileY: plan.arrival[1] });
+    expect(portal('sunken_court_exit')).toMatchObject({ fromTileX: plan.exit[0], fromTileY: plan.exit[1], toSpace: 'space:island', toTileX: 303, toTileY: 446 });
+  });
+});
+
+describe('the wood lodge', () => {
+  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:wood_lodge')!, { plan } = roomPlanForSpace(registry, space.spaceId)!, map = roomPlanCollisionForSpace(registry, space.spaceId)!;
+  const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
+  it('has a valid plan and lets a visitor walk into all three rooms and back to the door', () => {
+    expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);
+    const result = walk(map, ...middle(plan.arrival));
+    expect([result.outside, result.reached(...middle(plan.exit))]).toEqual([false, true]);
+    for (const entry of plan.rooms) for (const shape of entry.shapes) {
+      const [x, y] = shape.length === 3 ? shape : [(shape[0] + shape[2]) / 2 | 0, (shape[1] + shape[3]) / 2 | 0];
+      const near = Array.from({ length: 81 }, (_, i) => [x + (i % 9 - 4) * 10, y + (Math.floor(i / 9) - 4) * 10] as const).filter(([a, b]) => roomShapeDistance(shape, a, b) < -4);
+      expect(near.filter(([a, b]) => result.reached(a, b)).length / near.length, entry.id).toBeGreaterThan(0.25);
+    }
+  });
+  it('is entered from the island and left onto the tile before its door', () => {
+    const portal = (kind: string) => space.portals?.find(({ portalKind }) => portalKind === kind);
+    expect(portal('wood_lodge_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 530, fromTileY: 499, toTileX: plan.arrival[0], toTileY: plan.arrival[1] });
+    expect(portal('wood_lodge_exit')).toMatchObject({ fromTileX: plan.exit[0], fromTileY: plan.exit[1], toSpace: 'space:island', toTileX: 530, toTileY: 500 });
+  });
+});
+
+describe('the old drains', () => {
+  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:old_drains')!, { plan } = roomPlanForSpace(registry, 65499)!, map = roomPlanCollisionForSpace(registry, 65499)!;
+  const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
+  it('has a valid plan and lets a visitor walk into it and back to the door', () => {
+    expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);
+    const result = walk(map, ...middle(plan.arrival));
+    expect([result.outside, result.reached(...middle(plan.exit))]).toEqual([false, true]);
+    for (const entry of plan.rooms) for (const shape of entry.shapes) {
+      const [x, y] = shape.length === 3 ? shape : [(shape[0] + shape[2]) / 2 | 0, (shape[1] + shape[3]) / 2 | 0];
+      const near = Array.from({ length: 81 }, (_, i) => [x + (i % 9 - 4) * 10, y + (Math.floor(i / 9) - 4) * 10] as const).filter(([a, b]) => roomShapeDistance(shape, a, b) < -4);
+      expect(near.filter(([a, b]) => result.reached(a, b)).length / near.length, entry.id).toBeGreaterThan(0.25);
+    }
+  });
+  it('is entered from the island and left onto the tile before its door', () => {
+    const portal = (kind: string) => space.portals?.find(({ portalKind }) => portalKind === kind);
+    expect(portal('old_drains_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 203, fromTileY: 401, toTileX: plan.arrival[0], toTileY: plan.arrival[1] });
+    expect(portal('old_drains_exit')).toMatchObject({ fromTileX: plan.exit[0], fromTileY: plan.exit[1], toSpace: 'space:island', toTileX: 203, toTileY: 402 });
+    // The second hatch has a ladder of its own at the other end of the tunnel.
+    const walked = walk(map, ...middle(plan.arrival)), green = portal('old_drains_green_exit')!;
+    expect(portal('old_drains_green_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 162, fromTileY: 396, toTileX: 27, toTileY: 9 });
+    expect(green).toMatchObject({ toSpace: 'space:island', toTileX: 162, toTileY: 397 });
+    expect(walked.reached(...middle([green.fromTileX, green.fromTileY]))).toBe(true);
+  });
+});
+
 describe('a wall under a ridge', () => {
   const tent = { id: 'tent', shapes: [[40, 80, 120, 160]], height: 60, eaves: 30, wall: 'tent_canvas', floor: 'trodden_earth' } as const satisfies RoomPlanRoom;
   it('is highest in the middle and falls to both sides alike', () => {

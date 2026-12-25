@@ -103,6 +103,8 @@ export interface ChunkAuthorityDispatcherOptions {
   readonly logger?: ChunkAuthorityLogger;
   /** Island guard: the survival world dimensions. Tests may use a small island. */
   readonly worldSize?: { readonly width: number; readonly height: number };
+  /** A land of its own instead of the island: its own space and name, any size up to `worldSize`, no generated base and no map row beside it. */
+  readonly land?: { readonly spaceId: number; readonly mapId: string };
 }
 
 export interface ChunkAuthorityStatus {
@@ -137,6 +139,7 @@ function message(error: unknown): string {
 export class ChunkAuthorityDispatcher {
   readonly #logger: ChunkAuthorityLogger;
   readonly #worldSize: { readonly width: number; readonly height: number };
+  readonly #land: ChunkAuthorityDispatcherOptions['land'];
   #manifestCache: ManifestEntry | null = null;
   #runtimeCache: RuntimeEntry | null = null;
   /** Decoded chunks of the resident island and those handed in for the next one, by the hash of their bytes: the clock would wait while they are read
@@ -149,6 +152,7 @@ export class ChunkAuthorityDispatcher {
   constructor(options: ChunkAuthorityDispatcherOptions = {}) {
     this.#logger = options.logger ?? consoleChunkAuthorityLogger;
     this.#worldSize = options.worldSize ?? { width: SURVIVAL_WORLD_SIZE, height: SURVIVAL_WORLD_SIZE };
+    this.#land = options.land;
   }
 
   /**
@@ -194,7 +198,7 @@ export class ChunkAuthorityDispatcher {
   #resolveUnchecked(source: ChunkAuthoritySource, shadow: ChunkShadowRowView | null): ChunkRuntimeResolution {
     if (shadow === null) return { ok: false, reason: 'shadow_missing', key: 'none' };
     const preKey = `${shadow.revision}:${shadow.contentHash}`;
-    if (shadow.mapId !== LIVE_ISLAND_MAP_ID) return { ok: false, reason: 'shadow_map_mismatch', detail: shadow.mapId, key: preKey };
+    if (shadow.mapId !== (this.#land?.mapId ?? LIVE_ISLAND_MAP_ID)) return { ok: false, reason: 'shadow_map_mismatch', detail: shadow.mapId, key: preKey };
     // A publication always pins an existing live map row; without one there is nothing to describe.
     const liveMap = source.liveMap();
     if (liveMap === null) return { ok: false, reason: 'map_row_missing', key: preKey };
@@ -206,7 +210,7 @@ export class ChunkAuthorityDispatcher {
     // The resource records also depend on generator code: a module that bumps SURVIVAL_WORLD_VERSION
     // (the reconcile trigger) must not reconcile from records an older generator produced (#230 review).
     // That is refused before any blob is decoded; only a republish (the release lane does it) serves again.
-    const generator = chunkResourceGeneratorMismatch(manifest);
+    const generator = this.#land === undefined ? chunkResourceGeneratorMismatch(manifest) : undefined;
     if (generator !== undefined) {
       this.#runtimeCache = null;
       return { ok: false, reason: 'stale_generator', detail: generator, key: preKey };
@@ -276,9 +280,10 @@ export class ChunkAuthorityDispatcher {
         // (stageWorldChunkBlob, publishWorldChunkShadow) uses requireWorldOwner, which admits
         // admins as well as the owner; whether that is narrow enough is a question to settle
         // before `on`. S5b checks the metadata against the live document at publish time.
-        if (raw['spaceId'] !== TOPSIDE_SPACE_ID) entry = fail('guard_space', String(raw['spaceId']));
-        else if (raw['width'] !== this.#worldSize.width || raw['height'] !== this.#worldSize.height) entry = fail('guard_size', `${String(raw['width'])}x${String(raw['height'])}`);
-        else if (provenance === null || !mapDocumentUsesSurvivalIslandBase({ provenance } as unknown as Pick<MapDocumentV3, 'provenance'>)) entry = fail('guard_base');
+        if (raw['spaceId'] !== (this.#land?.spaceId ?? TOPSIDE_SPACE_ID)) entry = fail('guard_space', String(raw['spaceId']));
+        else if (this.#land === undefined ? raw['width'] !== this.#worldSize.width || raw['height'] !== this.#worldSize.height
+          : !(Number(raw['width']) <= this.#worldSize.width && Number(raw['height']) <= this.#worldSize.height)) entry = fail('guard_size', `${String(raw['width'])}x${String(raw['height'])}`);
+        else if (this.#land === undefined && (provenance === null || !mapDocumentUsesSurvivalIslandBase({ provenance } as unknown as Pick<MapDocumentV3, 'provenance'>))) entry = fail('guard_base');
         else {
           let manifest: WorldChunkManifest | null = null;
           try {

@@ -1,6 +1,11 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
+import { parseDyeFields, type DyeContentDefinition, type DyeDefinitionId } from './dye-definition.js';
+import { parseGearSetFields, type GearSetContentDefinition, type GearSetDefinitionId } from './gear-set-definition.js';
+import { parseZoneFields, type ZoneContentDefinition, type ZoneDefinitionId } from './zone-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
+import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type CombatAbilityDefinitionId } from './combat-ability-definition.js';
+import { parseSeaFields, type SeaContentDefinition } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
@@ -48,8 +53,15 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
+  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields, FarmersUnionFields, MarketStallsFields,
   ShopAppetiteFields,
   ShopWishFields,
+  BoardGiftFields,
+  BoardPostFields,
+  MailFields,
+  BoardListFields,
+  BoardThanksFields,
+  VillageBoardFields,
   SupportCapCapability,
 } from './balance-definition.js';
 import {
@@ -111,7 +123,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -154,7 +166,11 @@ export type ContentDefinitionId =
   | SpellTrailDefinitionId
   | PlaceDefinitionId
   | LandRulesDefinitionId
-  | GuildDefinitionId;
+  | GuildDefinitionId
+  | GearSetDefinitionId
+  | DyeDefinitionId
+  | CombatAbilityDefinitionId
+  | ZoneDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -240,6 +256,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     readonly costCenti: number;
     readonly minimumSwingTicks: number;
   };
+  /** A fish with a weight: every catch is weighed between the two (wiki Systems/Fishing). */
+  readonly fish?: { readonly leastGrams: number; readonly mostGrams: number };
   readonly food?: {
     readonly restoreCenti: number;
     readonly cookedFrom?: ItemDefinitionId;
@@ -305,6 +323,12 @@ interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDef
   readonly experience?: number;
   /** The blows the piece needs when it is forged hot. Without them it is only made cold. */
   readonly blows?: BlowCounts;
+  /** Seconds one piece takes by hand at its station, with somebody standing there. Without it making is instant. */
+  readonly workSeconds?: number;
+  /** Seconds the goods lie by themselves, for example a hide in the vat. The station says what it does with them. */
+  readonly waitSeconds?: number;
+  /** Fine work: ranks needed in all skills of this trade together. */
+  readonly tradeRanks?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
   readonly output: ItemQuantity;
@@ -364,6 +388,8 @@ export interface ShopOfferDefinition {
   readonly item: ItemDefinitionId;
   readonly stock?: number;
   readonly markupBasisPoints?: number;
+  /** Only somebody who belongs to this guild, and has paid its dues, sees it and may buy it. */
+  readonly membersOf?: `guild:${string}`;
 }
 
 export interface ShopContentDefinition extends DefinitionBase<'shop', ShopDefinitionId> {
@@ -479,7 +505,12 @@ export type SupportedContentDefinition =
   | SpellTrailContentDefinition
   | PlaceContentDefinition
   | LandRulesContentDefinition
-  | GuildContentDefinition;
+  | GuildContentDefinition
+  | GearSetContentDefinition
+  | DyeContentDefinition
+  | CombatAbilityContentDefinition
+  | ZoneContentDefinition
+  | SeaContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -675,6 +706,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   const durability = source.durability === undefined ? undefined : record(source.durability, '$.durability');
   const vigour = source.vigour === undefined ? undefined : record(source.vigour, '$.vigour');
   const food = source.food === undefined ? undefined : record(source.food, '$.food');
+  const fish = source.fish === undefined ? undefined : record(source.fish, '$.fish'), leastGrams = fish === undefined ? 0 : integer(fish.leastGrams, '$.fish.leastGrams', 1, 1_000_000);
   const fuel = source.fuel === undefined ? undefined : record(source.fuel, '$.fuel');
   const tool = source.tool === undefined ? undefined : record(source.tool, '$.tool');
   const swing = tool?.swing === undefined ? undefined : record(tool.swing, '$.tool.swing');
@@ -785,6 +817,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       costCenti: integer(vigour.costCenti, '$.vigour.costCenti'),
       minimumSwingTicks: integer(vigour.minimumSwingTicks, '$.vigour.minimumSwingTicks', 1),
     } }),
+    ...(fish === undefined ? {} : { fish: { leastGrams, mostGrams: integer(fish.mostGrams, '$.fish.mostGrams', leastGrams, 1_000_000) } }),
     ...(food === undefined ? {} : { food: {
       restoreCenti: integer(food.restoreCenti, '$.food.restoreCenti'),
       ...(food.cookedFrom === undefined ? {} : { cookedFrom: itemId(food.cookedFrom, '$.food.cookedFrom') }),
@@ -856,11 +889,16 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
   const trade = source.trade === undefined ? undefined : stringValue(source.trade, '$.trade');
   if (trade !== undefined && !(TRADES as readonly string[]).includes(trade)) fail('invalid_type', '$.trade', `unknown trade ${trade}`);
   if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
+  if ((source.workSeconds !== undefined || source.waitSeconds !== undefined) && station === undefined) fail('invalid_type', '$.workSeconds', 'a recipe that takes time needs a station');
+  if (source.tradeRanks !== undefined && trade === undefined) fail('invalid_type', '$.tradeRanks', 'fine work needs a trade');
   const shared = {
     ...base(source, 'recipe'),
     ...(trade === undefined ? {} : { trade: trade as TradeId }),
     ...(source.experience === undefined ? {} : { experience: integer(source.experience, '$.experience', 1) }),
     ...(source.blows === undefined ? {} : { blows: blowCounts(source.blows) }),
+    ...(source.workSeconds === undefined ? {} : { workSeconds: integer(source.workSeconds, '$.workSeconds', 1) }),
+    ...(source.waitSeconds === undefined ? {} : { waitSeconds: integer(source.waitSeconds, '$.waitSeconds', 1) }),
+    ...(source.tradeRanks === undefined ? {} : { tradeRanks: integer(source.tradeRanks, '$.tradeRanks', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {
@@ -980,10 +1018,40 @@ export function parsePlaceDefinition(json: string | unknown): PlaceContentDefini
   return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
 }
 
+export function parseDyeDefinition(json: string | unknown): DyeContentDefinition {
+  const source = definitionRecord(json, 'dye');
+  return Object.freeze({ ...base(source, 'dye'), ...parseDyeFields(source) }) as DyeContentDefinition;
+}
+
+export function parseGearSetDefinition(json: string | unknown): GearSetContentDefinition {
+  const source = definitionRecord(json, 'gear_set');
+  return Object.freeze({ ...base(source, 'gear_set'), ...parseGearSetFields(source) }) as GearSetContentDefinition;
+}
+
+export function parseCombatAbilityDefinition(json: string | unknown): CombatAbilityContentDefinition {
+  const source = definitionRecord(json, 'combat_ability');
+  return Object.freeze({ ...base(source, 'combat_ability'), ...parseCombatAbilityFields(source) }) as CombatAbilityContentDefinition;
+}
+
 export function parseGuildDefinition(json: string | unknown): GuildContentDefinition {
   const source = definitionRecord(json, 'guild');
   return Object.freeze({ ...base(source, 'guild'), ...parseGuildFields(source) }) as GuildContentDefinition;
 }
+
+export function parseZoneDefinition(json: string | unknown): ZoneContentDefinition {
+  const source = definitionRecord(json, 'zone');
+  return Object.freeze({ ...base(source, 'zone'), ...parseZoneFields(source) }) as ZoneContentDefinition;
+}
+
+export function parseSeaDefinition(json: string | unknown): SeaContentDefinition {
+  const source = definitionRecord(json, 'sea');
+  return Object.freeze({ ...base(source, 'sea'), ...parseSeaFields(source) }) as SeaContentDefinition;
+}
+
+const guildId = (value: unknown, path: string): `guild:${string}` => {
+  const id = stringValue(value, path);
+  return id.startsWith('guild:') ? id as `guild:${string}` : fail('invalid_type', path, 'expected a guild');
+};
 
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
   const source = definitionRecord(json, 'shop');
@@ -999,6 +1067,7 @@ export function parseShopDefinition(json: string | unknown): ShopContentDefiniti
         ...(entry.markupBasisPoints === undefined ? {} : {
           markupBasisPoints: integer(entry.markupBasisPoints, `$.offers[${index}].markupBasisPoints`),
         }),
+        ...(entry.membersOf === undefined ? {} : { membersOf: guildId(entry.membersOf, `$.offers[${index}].membersOf`) }),
       };
     }),
     currency: { kind: 'bronze' as const },
@@ -1021,6 +1090,231 @@ function parseShopWishFields(value: unknown): ShopWishFields {
     npc: npc as ShopWishFields['npc'], choices: Object.freeze(choices), days: integer(source.days, `${at}.days`, 1, 28),
     limit: integer(source.limit, `${at}.limit`, 1, 1_000), percent: integer(source.percent, `${at}.percent`, 101, 1_000),
   });
+}
+
+function parseFarmStarsFields(value: unknown): FarmStarsFields {
+  const at = '$.fields', source = record(value, at);
+  const known = ['tags', 'steps', 'crop', 'tree', 'vine', 'pruneYears', 'pressMostStars', 'fullSkillLevel', 'dryGraceTicks', 'ripeTicks', 'treeFoodTicks', 'loves', 'fruitStarsInBottle', 'prices', 'hungerPercents', 'effects'];
+  if (Object.keys(source).some((key) => !known.includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const texts = (entry: unknown, path: string) => {
+    const values = array(entry, path).map((text, index) => stringValue(text, `${path}[${index}]`));
+    if (values.length < 1) fail('invalid_type', path, 'expected at least one name');
+    return Object.freeze(values);
+  };
+  // One number for each star, never less for more stars.
+  const ladder = (entry: unknown, path: string, count: number, minimum: number, maximum: number) => {
+    const values = array(entry, path).map((number, index) => integer(number, `${path}[${index}]`, minimum, maximum));
+    if (values.length !== count || values.some((number, index) => index > 0 && number < values[index - 1]!)) fail('invalid_type', path, `expected ${count} rising numbers`);
+    return Object.freeze(values);
+  };
+  const points = <Key extends string>(name: string, keys: readonly Key[]) => {
+    const row = record(source[name], `${at}.${name}`);
+    if (Object.keys(row).some((key) => !(keys as readonly string[]).includes(key))) fail('invalid_type', `${at}.${name}`, 'unknown points');
+    const values = Object.fromEntries(keys.map((key) => [key, integer(row[key], `${at}.${name}.${key}`, 0, 100)])) as Record<Key, number>;
+    if ((Object.values(values) as number[]).reduce((sum, number) => sum + number, 0) !== 100) fail('invalid_type', `${at}.${name}`, 'the points must be 100 together');
+    return Object.freeze(values);
+  };
+  const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+  return Object.freeze({
+    tags: texts(source.tags, `${at}.tags`), steps: ladder(source.steps, `${at}.steps`, 5, 1, 100),
+    crop: points('crop', ['soil', 'season', 'water', 'ripe', 'food', 'skill']), tree: points('tree', ['soil', 'season', 'food', 'prune', 'skill']),
+    vine: points('vine', ['soil', 'slope', 'season', 'food', 'prune', 'skill']), pruneYears: integer(source.pruneYears, `${at}.pruneYears`, 1, 10),
+    pressMostStars: integer(source.pressMostStars, `${at}.pressMostStars`, 1, 5),
+    fullSkillLevel: integer(source.fullSkillLevel, `${at}.fullSkillLevel`, 1, 1_000),
+    dryGraceTicks: integer(source.dryGraceTicks, `${at}.dryGraceTicks`, 0, 10_000_000),
+    ripeTicks: integer(source.ripeTicks, `${at}.ripeTicks`, 0, 100_000_000),
+    treeFoodTicks: integer(source.treeFoodTicks, `${at}.treeFoodTicks`, 1, 100_000_000),
+    loves: Object.freeze(array(source.loves, `${at}.loves`).map((entry, index) => {
+      const path = `${at}.loves[${index}]`, row = record(entry, path), season = seasons.find((name) => name === row.season);
+      if (season === undefined) return fail('invalid_type', `${path}.season`, 'expected a season');
+      return Object.freeze({ item: itemId(row.item, `${path}.item`), season, lands: texts(row.lands, `${path}.lands`) });
+    })),
+    fruitStarsInBottle: ladder(source.fruitStarsInBottle, `${at}.fruitStarsInBottle`, 6, 0, 5),
+    prices: Object.freeze(array(source.prices, `${at}.prices`).map((entry, index) => {
+      const path = `${at}.prices[${index}]`, row = record(entry, path);
+      return Object.freeze({ tags: texts(row.tags, `${path}.tags`), percents: ladder(row.percents, `${path}.percents`, 5, 100, 10_000) });
+    })),
+    hungerPercents: ladder(source.hungerPercents, `${at}.hungerPercents`, 5, 100, 1_000),
+    effects: Object.freeze(array(source.effects, `${at}.effects`).map((entry, index) => {
+      const path = `${at}.effects[${index}]`, row = record(entry, path), stars = texts(row.stars, `${path}.stars`);
+      if (stars.length !== 5 || stars.some((id) => !id.startsWith('effect:'))) fail('invalid_type', `${path}.stars`, 'expected five effects');
+      return Object.freeze({ item: itemId(row.item, `${path}.item`), stars: stars as readonly `effect:${string}`[] });
+    })),
+  });
+}
+
+function parseFarmersUnionFields(value: unknown): FarmersUnionFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const words = (key: string) => Object.freeze(array(source[key], `${at}.${key}`).map((entry, index) => stringValue(entry, `${at}.${key}[${index}]`)));
+  const guild = stringValue(source.guild, `${at}.guild`), vendors = words('vendors');
+  if (!guild.startsWith('guild:')) fail('invalid_type', `${at}.guild`, 'expected a guild');
+  if (vendors.length === 0 || vendors.some((id) => !id.startsWith('npc:'))) fail('invalid_type', `${at}.vendors`, 'expected people');
+  const ranks = (key: string, least: number, most: number) => {
+    const five = Object.freeze(array(source[key], `${at}.${key}`).map((entry, index) => integer(entry, `${at}.${key}[${index}]`, least, most)));
+    return five.length === 5 && five.every((value, index) => value >= (five[index - 1] ?? 0)) ? five : fail('invalid_type', `${at}.${key}`, 'expected five numbers that never fall');
+  };
+  const fields: FarmersUnionFields = { guild: guild as `guild:${string}`, duesDays: whole('duesDays', 1, 60), mostPeriods: whole('mostPeriods', 1, 26), duesByRank: ranks('duesByRank', 1, 1_000_000),
+    remindDays: whole('remindDays', 0, 30), graceDays: whole('graceDays', 0, 60), discountPercent: whole('discountPercent', 0, 50), discountTags: words('discountTags'),
+    bonusByRank: ranks('bonusByRank', 0, 50), bonusTags: words('bonusTags'), vendors: vendors as readonly `npc:${string}`[], dutyGoods: whole('dutyGoods', 1, 10_000), dutyStanding: whole('dutyStanding', 0, 100) };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
+function parseMarketStallsFields(value: unknown): MarketStallsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const guild = stringValue(source.guild, `${at}.guild`), space = stringValue(source.space, `${at}.space`);
+  if (!guild.startsWith('guild:')) fail('invalid_type', `${at}.guild`, 'expected a guild');
+  if (!space.startsWith('space:')) fail('invalid_type', `${at}.space`, 'expected a space');
+  const stalls = Object.freeze(array(source.stalls, `${at}.stalls`).map((entry, index) => {
+    const here = `${at}.stalls[${index}]`, row = record(entry, here);
+    if (Object.keys(row).some((key) => !['id', 'name', 'tileX', 'tileY'].includes(key))) fail('invalid_type', here, 'unknown field of a stall');
+    return Object.freeze({ id: stringValue(row.id, `${here}.id`), name: stringValue(row.name, `${here}.name`), tileX: integer(row.tileX, `${here}.tileX`, 0, 65_535), tileY: integer(row.tileY, `${here}.tileY`, 0, 65_535) });
+  }));
+  const fields: MarketStallsFields = { guild: guild as `guild:${string}`, space: space as `space:${string}`, reachTiles: whole('reachTiles', 1, 4), rentBronze: whole('rentBronze', 0, 1_000_000),
+    mostDays: whole('mostDays', 1, 60), mostGoods: whole('mostGoods', 1, 24), mostPriceBronze: whole('mostPriceBronze', 1, 100_000_000), stalls };
+  if (stalls.length === 0 || new Set(stalls.map(({ id }) => id)).size !== stalls.length) fail('invalid_type', `${at}.stalls`, 'expected stalls with an id of their own');
+  // Somebody who stands between two stalls must know which one they are served at.
+  if (stalls.some((one, index) => stalls.slice(index + 1).some((other) => Math.max(Math.abs(one.tileX - other.tileX), Math.abs(one.tileY - other.tileY)) <= fields.reachTiles))) fail('invalid_type', `${at}.stalls`, 'expected stalls out of reach of each other');
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
+function parseFarmVisitsFields(value: unknown): FarmVisitsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string) => integer(source[key], `${at}.${key}`, 20, 1_000_000);
+  const { firstWay, knocking, heardEverywhere } = source;
+  if (firstWay !== 'mine' && firstWay !== 'friends' && firstWay !== 'everybody') return fail('invalid_type', `${at}.firstWay`, 'expected mine, friends or everybody');
+  if (typeof knocking !== 'boolean') return fail('invalid_type', `${at}.knocking`, 'expected true or false');
+  if (typeof heardEverywhere !== 'boolean') return fail('invalid_type', `${at}.heardEverywhere`, 'expected true or false');
+  const fields: FarmVisitsFields = { firstWay, knocking, heardEverywhere, heardTicks: whole('heardTicks'), visitTicks: whole('visitTicks'), refusedTicks: whole('refusedTicks') };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
+function parseFarmhandsFields(value: unknown): FarmhandsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const fields = {
+    wagePerHour: whole('wagePerHour', 1, 10_000), mostDays: whole('mostDays', 1, 62), fromHour: whole('fromHour', 0, 22), untilHour: whole('untilHour', 1, 24),
+    mostHands: whole('mostHands', 1, 16), workTiles: whole('workTiles', 1, 64), chestTiles: whole('chestTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
+    workTicks: whole('workTicks', 1, 1_200), lookTicks: whole('lookTicks', 1, 1_200), lostTicks: whole('lostTicks', 20, 12_000),
+    basket: whole('basket', 1, 99), mostStars: whole('mostStars', 0, 4),
+  };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  if (fields.untilHour <= fields.fromHour) fail('invalid_type', `${at}.untilHour`, 'the day ends after it begins');
+  return Object.freeze(fields);
+}
+
+function parseFarmLivestockFields(value: unknown): FarmLivestockFields {
+  const at = '$.fields', source = record(value, at), bees = record(source.bees, `${at}.bees`);
+  const whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const fields = {
+    startCare: whole('startCare', 0, 100), leastCare: whole('leastCare', 0, 100), contentCare: whole('contentCare', 0, 100), plentyCare: whole('plentyCare', 0, 100),
+    careFed: whole('careFed', 0, 100), careHungry: whole('careHungry', 0, 100), careStroked: whole('careStroked', 0, 100), careForgotten: whole('careForgotten', 0, 100),
+    skillPoints: whole('skillPoints', 0, 100), catchUpDays: whole('catchUpDays', 1, 100), mostAnimals: whole('mostAnimals', 1, 100),
+    outAtHour: whole('outAtHour', 0, 23), inAtHour: whole('inAtHour', 1, 24), roamTiles: whole('roamTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
+    bees: Object.freeze({
+      reachTiles: integer(bees.reachTiles, `${at}.bees.reachTiles`, 1, 32), percentEach: integer(bees.percentEach, `${at}.bees.percentEach`, 0, 100),
+      percentSort: integer(bees.percentSort, `${at}.bees.percentSort`, 0, 100), mostPercent: integer(bees.mostPercent, `${at}.bees.mostPercent`, 0, 500),
+    }),
+  };
+  if (Object.keys(source).some((key) => !(key in fields)) || Object.keys(bees).some((key) => !(key in fields.bees))) fail('invalid_type', at, 'unknown balance field');
+  if (fields.outAtHour >= fields.inAtHour) fail('invalid_type', `${at}.inAtHour`, 'the animals go out before they come in');
+  return Object.freeze(fields);
+}
+
+function onlyKeys(source: Readonly<Record<string, unknown>>, at: string, keys: readonly string[]): void {
+  if (Object.keys(source).some((key) => !keys.includes(key))) fail('invalid_type', at, 'unknown balance field');
+}
+
+function parseVillageBoardFields(value: unknown): VillageBoardFields {
+  const at = '$.fields', source = record(value, at);
+  onlyKeys(source, at, ['space', 'tileX', 'tileY', 'reachTiles', 'lists', 'gifts', 'thanks', 'leastGiftBronze', 'post']);
+  const lists = array(source.lists, `${at}.lists`).map((entry, index): BoardListFields => {
+    const path = `${at}.lists[${index}]`, list = record(entry, path);
+    onlyKeys(list, path, ['id', 'npc', 'reason', 'days', 'posted', 'leastPercent', 'mostPercent', 'fullOrders', 'usedOrders', 'choices']);
+    const id = stringValue(list.id, `${path}.id`), npc = stringValue(list.npc, `${path}.npc`);
+    if (!/^[a-z][a-z0-9_]{0,31}$/u.test(id)) fail('invalid_type', `${path}.id`, 'expected a short id');
+    if (!npc.startsWith('npc:')) fail('invalid_type', `${path}.npc`, 'expected an npc');
+    const choices = array(list.choices, `${path}.choices`).map((option, position) => {
+      const here = `${path}.choices[${position}]`, choice = record(option, here);
+      onlyKeys(choice, here, ['item', 'quantity', 'bonusBronze']);
+      return Object.freeze({ item: itemId(choice.item, `${here}.item`), quantity: integer(choice.quantity, `${here}.quantity`, 1, 999),
+        bonusBronze: integer(choice.bonusBronze, `${here}.bonusBronze`, 0, 1_000_000) });
+    });
+    const posted = integer(list.posted, `${path}.posted`, 1, 8);
+    if (choices.length < posted || new Set(choices.map(({ item }) => item)).size !== choices.length) {
+      fail('invalid_type', `${path}.choices`, 'expected enough different goods');
+    }
+    const leastPercent = integer(list.leastPercent, `${path}.leastPercent`, 100, 1_000);
+    return Object.freeze({
+      id, npc: npc as BoardListFields['npc'], reason: stringValue(list.reason, `${path}.reason`),
+      days: integer(list.days, `${path}.days`, 1, 28), posted, leastPercent,
+      mostPercent: integer(list.mostPercent, `${path}.mostPercent`, leastPercent, 1_000),
+      fullOrders: integer(list.fullOrders, `${path}.fullOrders`, 1, 1_000), usedOrders: integer(list.usedOrders, `${path}.usedOrders`, 1, 1_000),
+      choices: Object.freeze(choices),
+    });
+  });
+  if (lists.length < 1 || new Set(lists.map(({ id }) => id)).size !== lists.length) fail('invalid_type', `${at}.lists`, 'expected lists with ids of their own');
+  const gifts = array(source.gifts ?? [], `${at}.gifts`).map((entry, index): BoardGiftFields => {
+    const path = `${at}.gifts[${index}]`, gift = record(entry, path), id = stringValue(gift.id, `${path}.id`);
+    onlyKeys(gift, path, ['id', 'name', 'reason', 'costBronze', 'things']);
+    if (!/^[a-z][a-z0-9_]{0,31}$/u.test(id)) fail('invalid_type', `${path}.id`, 'expected a short id');
+    const things = array(gift.things, `${path}.things`).map((thing, position) => {
+      const here = `${path}.things[${position}]`, placed = record(thing, here), object = stringValue(placed.object, `${here}.object`);
+      onlyKeys(placed, here, ['object', 'tileX', 'tileY']);
+      if (!object.startsWith('object:')) fail('invalid_type', `${here}.object`, 'expected an object');
+      return Object.freeze({ object: object as `object:${string}`, tileX: integer(placed.tileX, `${here}.tileX`, 0, 32_767), tileY: integer(placed.tileY, `${here}.tileY`, 0, 32_767) });
+    });
+    if (things.length < 1 || things.length > 16) fail('invalid_type', `${path}.things`, 'expected 1 to 16 things');
+    return Object.freeze({ id, name: stringValue(gift.name, `${path}.name`), reason: stringValue(gift.reason, `${path}.reason`),
+      costBronze: integer(gift.costBronze, `${path}.costBronze`, 1), things: Object.freeze(things) });
+  });
+  if (new Set(gifts.map(({ id }) => id)).size !== gifts.length) fail('invalid_type', `${at}.gifts`, 'expected gifts with ids of their own');
+  const thanks = array(source.thanks ?? [], `${at}.thanks`).map((entry, index): BoardThanksFields => {
+    const path = `${at}.thanks[${index}]`, title = record(entry, path);
+    onlyKeys(title, path, ['title', 'givenBronze']);
+    return Object.freeze({ title: stringValue(title.title, `${path}.title`), givenBronze: integer(title.givenBronze, `${path}.givenBronze`, 1) });
+  });
+  if (thanks.length > 32 || thanks.some(({ givenBronze }, index) => index > 0 && givenBronze <= thanks[index - 1]!.givenBronze)) fail('invalid_type', `${at}.thanks`, 'expected titles from the smallest gift to the largest');
+  const space = stringValue(source.space, `${at}.space`);
+  if (!space.startsWith('space:')) fail('invalid_type', `${at}.space`, 'expected a space');
+  const post = source.post === undefined ? undefined : record(source.post, `${at}.post`);
+  if (post !== undefined) onlyKeys(post, `${at}.post`, ['postageBronze', 'travelMinutes', 'mostWaiting']);
+  const letters: BoardPostFields | undefined = post === undefined ? undefined : Object.freeze({
+    postageBronze: integer(post.postageBronze, `${at}.post.postageBronze`, 0, 1_000_000), travelMinutes: integer(post.travelMinutes, `${at}.post.travelMinutes`, 0, 1_440),
+    mostWaiting: integer(post.mostWaiting, `${at}.post.mostWaiting`, 1, 100) });
+  return Object.freeze({ ...(letters === undefined ? {} : { post: letters }), gifts: Object.freeze(gifts), thanks: Object.freeze(thanks), leastGiftBronze: integer(source.leastGiftBronze ?? 100, `${at}.leastGiftBronze`, 1),
+    space: space as VillageBoardFields['space'], tileX: integer(source.tileX, `${at}.tileX`, 0, 1_000_000),
+    tileY: integer(source.tileY, `${at}.tileY`, 0, 1_000_000), reachTiles: integer(source.reachTiles, `${at}.reachTiles`, 1, 16), lists: Object.freeze(lists) });
+}
+
+function parseMailFields(value: unknown): MailFields {
+  const at = '$.fields', source = record(value, at);
+  onlyKeys(source, at, ['stampBronze', 'minutes', 'expressBronze', 'expressMinutes', 'mostPerDay', 'mostUnread', 'mostKept', 'mostCharacters', 'reachTiles', 'boxes', 'letters']);
+  const number = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const named = <Id extends string>(entry: unknown, path: string, ...kinds: readonly string[]) => {
+    const id = stringValue(entry, path);
+    if (!kinds.some((kind) => id.startsWith(`${kind}:`))) fail('invalid_type', path, `expected the id of ${kinds.join(' or ')}`);
+    return id as Id;
+  };
+  const boxes = array(source.boxes, `${at}.boxes`).map((entry, index): MailFields['boxes'][number] => {
+    const path = `${at}.boxes[${index}]`, box = record(entry, path);
+    onlyKeys(box, path, ['object', 'space', 'tileX', 'tileY']);
+    return Object.freeze({ object: named<`object:${string}`>(box.object, `${path}.object`, 'object'), space: named<`space:${string}`>(box.space, `${path}.space`, 'space'),
+      tileX: integer(box.tileX, `${path}.tileX`, 0, 1_000_000), tileY: integer(box.tileY, `${path}.tileY`, 0, 1_000_000) });
+  });
+  const letters = array(source.letters, `${at}.letters`).map((entry, index): MailFields['letters'][number] => {
+    const path = `${at}.letters[${index}]`, letter = record(entry, path);
+    onlyKeys(letter, path, ['id', 'from', 'title', 'text']);
+    const id = stringValue(letter.id, `${path}.id`);
+    if (!/^[a-z][a-z0-9_]*$/u.test(id)) fail('invalid_type', `${path}.id`, 'expected a plain id');
+    return Object.freeze({ id, from: named<`npc:${string}`>(letter.from, `${path}.from`, 'npc', 'guild'), title: stringValue(letter.title, `${path}.title`), text: stringValue(letter.text, `${path}.text`) });
+  });
+  if (new Set(letters.map(({ id }) => id)).size !== letters.length) fail('invalid_type', `${at}.letters`, 'expected letters with ids of their own');
+  const fields = { stampBronze: number('stampBronze', 0, 1_000_000), minutes: number('minutes', 0, 1_440), expressBronze: number('expressBronze', 1, 1_000_000), expressMinutes: number('expressMinutes', 0, 1_440),
+    mostPerDay: number('mostPerDay', 1, 1_000), mostUnread: number('mostUnread', 1, 100), mostKept: number('mostKept', 1, 500), mostCharacters: number('mostCharacters', 1, 2_000), reachTiles: number('reachTiles', 1, 16),
+    boxes: Object.freeze(boxes), letters: Object.freeze(letters) };
+  if (fields.expressMinutes >= fields.minutes) fail('invalid_type', `${at}.expressMinutes`, 'express has to be sooner');
+  return Object.freeze(fields);
 }
 
 function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
@@ -1060,6 +1354,46 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'shop_wish') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseShopWishFields(source.fields),
+      });
+    }
+    if (profile === 'farm_stars') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmStarsFields(source.fields),
+      });
+    }
+    if (profile === 'farm_livestock') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
+      });
+    }
+    if (profile === 'farmers_union') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmersUnionFields(source.fields),
+      });
+    }
+    if (profile === 'market_stalls') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseMarketStallsFields(source.fields),
+      });
+    }
+    if (profile === 'farm_visits') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmVisitsFields(source.fields),
+      });
+    }
+    if (profile === 'farmhands') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmhandsFields(source.fields),
+      });
+    }
+    if (profile === 'village_board') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseVillageBoardFields(source.fields),
+      });
+    }
+    if (profile === 'mail') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseMailFields(source.fields),
       });
     }
     if (profile === 'shop_appetite') {
@@ -1422,6 +1756,11 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'place': return parsePlaceDefinition(json);
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
+    case 'gear_set': return parseGearSetDefinition(json);
+    case 'dye': return parseDyeDefinition(json);
+    case 'combat_ability': return parseCombatAbilityDefinition(json);
+    case 'zone': return parseZoneDefinition(json);
+    case 'sea': return parseSeaDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }
@@ -1497,6 +1836,7 @@ export {
   type CharacterCombatBalanceContentDefinition,
   type CharacterCombatBalanceTuple,
   type ScalarBalanceContentDefinition,
+  type FarmStarsContentDefinition,
   type ShopAppetiteContentDefinition,
   type ShopWishContentDefinition,
   type SupportCapCapability,
@@ -1543,6 +1883,7 @@ export {
   type GuildReentryPriceKind,
   type GuildReentryRule,
 } from './guild-definition.js';
+export type { CombatAbilityContentDefinition, CombatAbilityDefinitionId } from './combat-ability-definition.js';
 
 // Authoring schemas derive from the types parsed by this module.
 export * from './field-schema.js';

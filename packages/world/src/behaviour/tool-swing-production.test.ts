@@ -45,7 +45,7 @@ function fixture(kind = 'axe') {
     TOOL_SWING_RESISTANCE: new Set(['target_not_ready']),
     requireAuthorizedSender: vi.fn(), requireUsableTool: vi.fn(), handsOccupiedFor: () => false,
     mountedNpcFor: () => null, contentRegistry: () => registry,
-    collisionForSpace: () => ({ obstacles: [] }), liveIslandCollisionRuntime: () => null, combatElevationAt: () => 0,
+    collisionForSpace: () => ({ obstacles: [] }), liveIslandCollisionRuntime: () => null, publishedRuntime: () => null, combatElevationAt: () => 0,
     combatSegmentObstructed: (_a: unknown, point: { y: number }) => point.y < position.y,
     validateToolVigourSpend: vi.fn(), spendToolVigour: spend, wearInventoryTool: wear,
     nextActionStartedTick: (_old: bigint, tick: bigint) => tick, recordPlayerStatistic: vi.fn(),
@@ -202,7 +202,7 @@ describe('sword skills in the production swing', () => {
       const attack = { npcId: 1n, ...sim.commitEnemyAttack('charge', 1n, startedTick, { x: 0, y: 0 }, { x: 100, y: 0 }, 500) };
       const update = vi.fn();
       production('interruptEnemyAttack', { ...sim, contentRegistry: () => registry, attackCommitmentFromRow: (row: unknown) => row,
-        runtimeHearthEnemyDefinition: () => ({ behavior: { engine } }) })({ db: {
+        isWarden: () => engine !== null && sim.rankOf({ strong: false, behavior: { engine } } as never) === 'boss' })({ db: {
         enemy_attack: { npcId: { find: () => attack, update } },
         outdoor_enemy_profile: { npcId: { find: () => engine === null ? null : { enemyKind: 'x' } } },
       } }, 1n, 105n);
@@ -335,7 +335,7 @@ describe('axe breaks an empty rowing boat', () => {
       contentRegistry: () => registry,
       collisionForSpace: () => ground,
       waterCollisionForSpace: () => water,
-      liveIslandCollisionRuntime: () => null,
+      liveIslandCollisionRuntime: () => null, publishedRuntime: () => null,
       combatElevationAt: () => 0,
       validateToolVigourSpend: vi.fn(),
       spendToolVigour: spend,

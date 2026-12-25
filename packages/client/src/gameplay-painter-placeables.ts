@@ -7,6 +7,10 @@ import { selectAtlasFrame } from '@orchard/ui';
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
+import { hayInRack, nestLook, rackLook } from './farm-animals.js';
+import { farmSignLook } from './farm-visits.js';
+import { hutLook, INSIDE_HUT } from './farmhands.js';
+import { treadingTubLook } from '@orchard/sim/vines';
 import { placedPosts } from '@orchard/sim/object-bounds';
 import { isClockLampAsset } from '@orchard/sim/streetlamp';
 import { crystalBedPieces } from '@orchard/sim/farming-skills';
@@ -31,7 +35,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
   'visible' | 'enqueueWorldDepth' | 'drawSouthFacingReceiver' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'projectionAt' | 'targetableEntities' |
-  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel'
+  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests' | 'farmhands'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -45,7 +49,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
   const {
     snapshot, debugEntitiesHidden, visible, enqueueWorldDepth, drawSouthFacingReceiver,
     context, art, cameraX, cameraY, scale,
-    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel,
+    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel, eggsInNests, farmhands,
   } = input;
   let {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
@@ -279,8 +283,17 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
           draw: () => { if (flat) draw(); else drawSouthFacingReceiver(x, footY, draw); },
         }, footY, flat ? 'flat' : 'south');
       }
-      enqueueWorldDepth(x, y, {
-        footY: y,
+      // Whoever treads stands inside: the tub lies behind their legs, and its front wall is a part of its own.
+      const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
+      const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
+      const feeder = authoredDefinition?.components.farming?.feeder;
+      const hutHand = authoredDefinition?.components.farming?.hut === true ? farmhands.find(({ hutId }) => hutId === placeable.id) : undefined;
+      const yardLook = authoredDefinition?.components.farming?.hut === true
+        ? hutLook(hutHand, hutHand !== undefined && snapshot.npcs.get(hutHand.npcId)?.wanderDirection === INSIDE_HUT, hour) : feeder !== undefined ? rackLook(hayInRack(placeable.stateJson), feeder.capacity)
+        : authoredDefinition?.components.farming?.visitSign === true ? farmSignLook(snapshot.homesteads.get(placeable.spaceId))
+        : authoredDefinition?.components.farming?.nest !== undefined ? nestLook(eggsInNests.get(placeable.id) ?? 0) : tubLook;
+      enqueueWorldDepth(x, footY, {
+        footY,
         tie: `placeable:${placeable.id}`,
         // A fence reaches to the waist and hides nobody.
         ...(connectionFamily === undefined || connectionFamily === null ? { cover: () => (authoredDefinition !== null
@@ -296,8 +309,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
-                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
+                context, authoredSprite.asset, yardLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
+                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
                 x, y, cameraX, cameraY,

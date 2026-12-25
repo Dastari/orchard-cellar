@@ -1,6 +1,6 @@
 /* global window, document */
 import { bootstrapContentRegistry } from '@orchard/sim';
-import { loadUiKitArt } from '@orchard/ui/game';
+import { GameWorkBoard, loadUiKitArt } from '@orchard/ui/game';
 import { UiRoot } from '@orchard/ui/studio';
 import { NpcInteractionUi } from '../packages/ui/src/npc-interaction-ui';
 import {
@@ -11,7 +11,7 @@ import {
   npcLook,
   residentActivity,
 } from '../packages/client/src/gameplay-residents';
-import { installInnOrders } from '../packages/client/src/inn-orders';
+import { WorkDesk } from '../packages/client/src/inn-orders';
 import {
   contractMarker,
   openContract,
@@ -130,6 +130,7 @@ function project() {
       notice: contractMarker + JSON.stringify({ offers: offer ? [offer] : [], reputation: 2 }),
     },
   };
+  showWork();
 }
 const network = {
   innBoard: null,
@@ -153,7 +154,30 @@ const network = {
     }
   },
 };
-installInnOrders(network, () => true);
+const desk = new WorkDesk(network);
+let work = null;
+const workBoard = new GameWorkBoard(art, {
+  contentRegistry: () => registry,
+  onAction: (id) => void desk.act(id),
+  onClose: () => workBoard.update(null, { width: 0, height: 0, touch: false }),
+});
+/** Shows what the world says now, as the game does in each frame. */
+function showWork() {
+  work ??= canvas(700, 480);
+  work.clearRect(0, 0, 700, 480);
+  workBoard.update(network.innBoard === null ? null : desk.model(issuer), { width: 700, height: 480, touch: false });
+  workBoard.draw(work);
+}
+desk.onChange = showWork;
+/** Presses the button with these words. */
+function pressWork(label) {
+  showWork();
+  const button = workBoard.root.entries().find(({ element }) => element.kind === 'button' && element.label === label && !element.disabled)?.element;
+  if (!button) throw Error('No button ' + label);
+  const { x, y, width, height } = button.clip;
+  const point = { x: x + width / 2, y: y + height / 2 };
+  for (const type of ['down', 'up']) workBoard.root.pointer({ type, point, pointerId: 1, button: 0 });
+}
 function board(revision, action) {
   window.removeEventListener('keydown', key);
   ctx.canvas.hidden = true;
@@ -184,6 +208,7 @@ function board(revision, action) {
             notice: contractMarker + JSON.stringify({ offers: [offer], reputation: 2 }),
           },
         };
+  showWork();
 }
 function studio() {
   main.replaceChildren();
@@ -221,6 +246,11 @@ window.fixture = {
   board,
   studio,
   project,
+  press: pressWork,
+  work: () => ({
+    open: workBoard.open,
+    words: workBoard.root.entries().map(({ element }) => element.label),
+  }),
   phase: () => job.phase,
   state: () => ({
     replies,

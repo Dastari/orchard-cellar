@@ -17,7 +17,7 @@ describe('bootstrap content export', () => {
       'crops.json', 'creatures.json', 'spawns.json', 'spaces.json', 'skill-trees.json',
       'effects.json', 'statistics.json', 'upgrades.json', 'balance-groups.json',
       'objects.json', 'resources.json', 'loadouts.json',
-      'enemies.json', 'encounters.json', 'world-rules.json', 'gear.json', 'machines.json', 'spells.json', 'spell-trails.json', 'places.json', 'land-rules.json', 'guilds.json',
+      'enemies.json', 'encounters.json', 'world-rules.json', 'gear.json', 'machines.json', 'spells.json', 'spell-trails.json', 'places.json', 'land-rules.json', 'guilds.json', 'gear-sets.json', 'dyes.json', 'combat-abilities.json', 'zones.json', 'seas.json',
     ]);
 
     const definitions = first.flatMap(({ json }) => (
@@ -36,7 +36,8 @@ describe('bootstrap content export', () => {
     expect(registry.statistics.size).toBeGreaterThan(50);
     expect(registry.resources.size).toBeGreaterThan(20);
     expect(registry.loadouts.size).toBe(1);
-    expect(registry.enemies.size).toBe(6);
+    expect(registry.enemies.size).toBe(definitions.filter(({ kind }) => kind === 'enemy').length);
+    expect(registry.enemies.size).toBeGreaterThan(8);
     expect(registry.encounters.size).toBe(5);
   });
 });

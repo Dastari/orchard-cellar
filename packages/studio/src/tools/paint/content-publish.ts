@@ -45,22 +45,37 @@ export interface ContentPage {
 
 /** Sending the changes to everybody, and taking an earlier one back. */
 export class ContentGoLive {
-  sending = false; error: string | null = null; sure = false; chosen: bigint | null = null; #waits: bigint | null = null;
+  sending = false; error: string | null = null; sure = false; chosen: bigint | null = null; #waits: bigint | null = null; #leaves = false;
+  /** What went live from this page last: the change that follows this revision, in this draft. */
+  #last: { readonly session: ContentSession; readonly after: bigint; readonly back: boolean } | null = null;
   constructor(readonly screen: ContentPage) {}
-  async go(session: ContentSession, words: string): Promise<void> {
+  /** What one press takes back, or null. A change that made a thing or a quest is not taken back so fast: players may have it already. */
+  get undoable(): { readonly session: ContentSession; readonly revision: bigint; readonly note: string; readonly again: boolean } | null {
+    const last = this.#last; if (last === null || this.sending) return null; const { session, after, back } = last, { model } = session, entry = model.history().find(({ parentRevision }) => parentRevision === after); if (!entry || session.changes.length > 0 || model.snapshot().access !== 'write') return null;
+    try { const { diffs } = model.previewRevision(entry.revision, 'restore_inverse'); return diffs.length > 0 && wipedOut(diffs).length === 0 && wipedOut(diffs, 'quest').length === 0 ? { session, revision: entry.revision, note: entry.note || `Change ${entry.revision}`, again: back } : null; } catch { return null; }
+  }
+  undo(): void { const { undoable } = this; if (undoable) void this.takeBack(undoable.session, undoable.revision, undoable.note); }
+  /** `leaves`: whoever sent it goes back to playing as soon as everybody has it. */
+  async go(session: ContentSession, words: string, leaves = false): Promise<void> {
     const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changeTitle(session, session.changes);
-    this.sending = true; this.error = null; this.#waits = headRevision; screen.app.refresh();
-    try { await model.publish(`${this.screen.name}.${crypto.randomUUID()}`, note); this.arrived(); } catch (error: unknown) { this.sending = false; this.#waits = null; this.error = contentRefusal(error); }
+    this.sending = true; this.error = null; this.#waits = headRevision; this.#leaves = leaves; this.#last = { session, after: headRevision, back: false }; screen.app.refresh();
+    try { await model.publish(`${this.screen.name}.${crypto.randomUUID()}`, note); this.arrived(); } catch (error: unknown) { this.sending = false; this.#leaves = false; this.#last = null; this.#waits = null; this.error = contentRefusal(error); }
     screen.app.refresh();
+  }
+  /** What everybody would have, on this screen only. The draft stays as it is. */
+  try(session: ContentSession): void {
+    try { const { upserts, deletes } = session.model.buildPublishRequest(`${this.screen.name}.try`, 'Try'); if (this.screen.app.game?.tryContent?.({ upserts: JSON.parse(upserts), deletes: JSON.parse(deletes) }) === true) { this.screen.panel = null; return; } this.error = 'The game cannot show this draft.'; } catch (error: unknown) { this.error = contentRefusal(error); }
+    this.screen.app.refresh();
   }
   /** It is live when the world shows it, not when it was sent. */
   arrived(): void {
-    if (this.#waits === null) return; const session = this.screen.session, state = session?.model.snapshot(); if (!state || state.headRevision === this.#waits || state.dirty) return;
-    this.#waits = null; this.sending = false; this.chosen = null; this.screen.note.setValue(''); this.screen.panel = null; this.screen.news = { state: 'ready', title: 'It is live', words: 'Everybody has it now.' }; this.screen.app.refresh();
+    if (this.#waits === null) return; const session = this.#last?.session ?? this.screen.session, state = session?.model.snapshot(); if (!state || state.headRevision === this.#waits || state.dirty) return;
+    this.#waits = null; this.sending = false; this.chosen = null; this.screen.note.setValue(''); this.screen.panel = null; this.screen.news = { state: 'ready', title: 'It is live', words: this.#last?.back ? 'It is as it was before, for everybody.' : 'Everybody has it now.' }; this.screen.app.refresh();
+    if (this.#leaves) { this.#leaves = false; this.screen.app.game?.back(); }
   }
   async takeBack(session: ContentSession, revision: bigint, words: string): Promise<void> {
-    this.sending = true; this.error = null; this.#waits = session.model.snapshot().headRevision; this.screen.app.refresh();
-    try { await session.model.restoreRevision(revision, `${this.screen.name}.${crypto.randomUUID()}`, `${words} taken back`.slice(0, 480)); this.arrived(); } catch (error: unknown) { this.sending = false; this.#waits = null; this.error = contentRefusal(error); }
+    this.sending = true; this.error = null; this.#waits = session.model.snapshot().headRevision; this.#leaves = false; this.#last = { session, after: this.#waits, back: true }; this.screen.app.refresh();
+    try { await session.model.restoreRevision(revision, `${this.screen.name}.${crypto.randomUUID()}`, `${words} taken back`.slice(0, 480)); this.arrived(); } catch (error: unknown) { this.sending = false; this.#last = null; this.screen.news = { state: 'needs', title: 'It was not taken back', words: contentRefusal(error) }; this.#waits = null; this.error = contentRefusal(error); }
     this.screen.app.refresh();
   }
 }
@@ -69,6 +84,14 @@ export class ContentGoLive {
 export const changeTitle = (session: ContentSession, diffs: readonly DefinitionDiff[]): string => { const names = diffs.map(diff => changeSubject(session, diff).name); return changesInWords(names.filter(name => !names.some(other => name === `Talk: ${other}`)).map(name => ({ name }))); };
 /** Things and quests that taking a change back would wipe out. Players may carry them or be in the middle of them, so that is refused here at once. From 0.103.0 on the world looks for the things too, not for quests. */
 export const wipedOut = (diffs: readonly DefinitionDiff[], kind: 'item' | 'quest' = 'item'): readonly string[] => diffs.flatMap(diff => diff.kind === 'delete' && diff.before?.kind === kind ? [definitionName(diff.before, diff.id)] : []);
+
+/** The note at the foot of a page. After going live it holds the one press that takes it back. */
+export function contentNews(screen: ContentPage, news: NonNullable<ContentPage['news']>, width = 260): UiElement {
+  const { undoable } = screen.goLive, away = () => { screen.news = null; screen.app.refresh(); };
+  return ui.studio.note({ id: `${screen.name}.news`, width, state: news.state, title: news.title, words: news.words, ...(news.state === 'ready' && undoable ? { actions: [ui.button({ id: `${screen.name}.news.undo`, label: undoable.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => screen.goLive.undo() }), ui.button({ id: `${screen.name}.news.good`, label: 'Good', icon: 'check', size: 'sm', onPress: away })] } : {}) });
+}
+/** Who changed it, when the world says so. */
+const byWhom = (screen: ContentPage, actor: string): string => { const name = screen.app.controller.liveAdapter()?.nameOf?.(actor); return name ? ` by ${name}` : ''; };
 
 const count = (many: number, one: string, more: string): string => `${many} ${many === 1 ? one : more}`;
 const row = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
@@ -92,7 +115,9 @@ export function contentPublishWindow(screen: ContentPage, session: ContentSessio
   return window([ui.heading(many === 0 ? 'Nothing has changed' : `${count(many, 'change', 'changes')} to ${screen.about}`), ...(many === 0 ? [ui.text('Change something first.')] : [changeRows(screen, session, state.diffs, `${screen.name}.publish`, true, most),
     ui.fact({ icon: good ? 'check' : 'warn', name: good ? 'The world can read it' : `${count(mend, 'thing', 'things')} to mend first`, value: good ? 'Good' : 'Closed', tone: good ? 'good' : 'bad' }), ...stuck.slice(0, 2).map(({ id, name, many: wrong, show }) => ui.studio.row({ id: `${screen.name}.publish.mend.${id}`, label: name, words: `${count(wrong, 'thing', 'things')} would leave a player stuck`, picture: { icon: 'warn' }, after: 'Show', onPress: show })), ...faults.slice(0, 2).map(({ message }) => ui.text(message, { wrap: true, layout: wide }))]),
     ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(state.engineGate === 'requires_update' ? [bad(screen, 'This Studio is older than the world. Load the page again.')] : []),
-    ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changeTitle(session, state.diffs), editor: screen.note, layout: wide }), ui.button({ id: `${screen.name}.publish.go`, label: 'Go live', icon: state.canPublish && good ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
+    ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changeTitle(session, state.diffs), editor: screen.note, layout: wide }), ...(app.game ? [ui.button({ id: `${screen.name}.publish.return`, label: 'Publish and return', icon: state.canPublish && good ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value, true); } })] : []),
+      ...(app.game?.tryContent ? [ui.button({ id: `${screen.name}.publish.try`, label: 'Try it, only I see it', icon: 'right', size: 'md', layout: wide, disabled: !good, onPress: () => goLive.try(session) })] : []),
+      ui.button({ id: `${screen.name}.publish.go`, label: app.game ? 'Publish and stay' : 'Go live', icon: state.canPublish && good ? 'check' : 'lock', size: app.game ? 'md' : 'lg', tone: app.game ? 'neutral' : 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
     ui.flex({ direction: 'row', gap: 4, width: 'grow', justify: 'end', shrink: 0 }, [...(many > 0 ? [away] : []), ui.button({ id: `${screen.name}.publish.before`, label: 'Changes before', icon: 'turn', size: 'sm', onPress: () => screen.toggle('before') })])]);
 }
 
@@ -103,7 +128,7 @@ export function contentBeforeWindow(screen: ContentPage, session: ContentSession
   const back = ((): readonly DefinitionDiff[] | null => { if (!chosen) return []; try { return session.model.previewRevision(chosen.revision, 'restore_inverse').diffs; } catch { return null; } })();
   const gone = wipedOut(back ?? []), quests = wipedOut(back ?? [], 'quest');
   return ui.window({ id: `${screen.name}.before`, title: 'Changes before', frame: 'notice', onClose: () => { goLive.chosen = null; screen.toggle('before'); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
-    history.length === 0 ? ui.text('Nothing has gone live before.') : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(small ? 3 : 5, history.length) * 26) }, history.slice(0, 60).map(entry => studio.row({ id: `${screen.name}.before.${entry.revision}`, label: entry.note || `Change ${entry.revision}`, words: `Change ${entry.revision}, ${when(entry.occurredAt)}`, picture: { icon: 'turn' }, chosen: chosen?.revision === entry.revision, onPress: () => { goLive.chosen = entry.revision; goLive.sure = false; app.refresh(); } }))),
+    history.length === 0 ? ui.text('Nothing has gone live before.') : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(small ? 3 : 5, history.length) * 26) }, history.slice(0, 60).map(entry => studio.row({ id: `${screen.name}.before.${entry.revision}`, label: entry.note || `Change ${entry.revision}`, words: `${when(entry.occurredAt)}${byWhom(screen, entry.actor)}`, picture: { icon: 'turn' }, chosen: chosen?.revision === entry.revision, onPress: () => { goLive.chosen = entry.revision; goLive.sure = false; app.refresh(); } }))),
     ...(chosen === null ? [studio.quiet('Press one to see what taking it back would do.', { layout: wide })] : back === null ? [ui.text('This one cannot be read here any more.', { wrap: true, layout: wide })] : back.length === 0 ? [ui.text('Everything is already as it was before it.', { wrap: true, layout: wide })] : [ui.heading('Taking it back'), changeRows(screen, session, back, `${screen.name}.back`, false, small ? 2 : 4), ...(gone.length > 0 ? [ui.text(`${gone.slice(0, 2).join(' and ')}${gone.length > 2 ? ` and ${gone.length - 2} more` : ''} would be gone, and players may carry ${gone.length === 1 ? 'it' : 'them'}. Take the recipe and the shops away instead.`, { wrap: true, layout: wide })] : []), ...(quests.length > 0 ? [ui.text(`${quests.slice(0, 2).join(' and ')} would be gone, and players may be in the middle of it.`, { wrap: true, layout: wide })] : [])]),
     ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : []),
     row([ui.button({ id: `${screen.name}.before.done`, label: 'Close', size: 'lg', layout: wide, onPress: () => { goLive.chosen = null; screen.toggle('before'); } }),

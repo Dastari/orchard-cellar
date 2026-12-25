@@ -74,10 +74,10 @@ describe('authored loot definition parity', () => {
       for (let value = 0; value < 500; value += 1) {
         for (const ranks of [[0, 0, 0], [3, 2, 1], [99, 99, 99]] as const) {
           const resolved = resolveMiningLoot(loots, state, seed(value), ...ranks);
-          // Silver, tin and coal are independent authored bonus groups. Preserve
+          // Silver, tin, coal and spider silk are independent authored bonus groups. Preserve
           // the historical primary-yield corpus; other tests exercise the
           // additional payouts, which replace no existing drop.
-          corpus.push({ ...resolved, drops: resolved.drops.filter(({ itemKind }) => !['silver_ore', 'tin_ore', 'coal'].includes(itemKind)) });
+          corpus.push({ ...resolved, drops: resolved.drops.filter(({ itemKind }) => !['silver_ore', 'tin_ore', 'coal', 'spider_silk'].includes(itemKind)) });
         }
       }
     }
@@ -96,9 +96,11 @@ describe('authored loot definition parity', () => {
   });
 
   it('matches fishing quality, depletion pity, and weighted bonuses for 1,000 seeds', () => {
+    // The fish of the seasons and the treasure maps are independent groups that replace no existing drop, as above.
+    const beside = new Set(['treasure_map', ...loots.get('loot:fishing_pool')!.groups.find(({ id }) => id === 'kind')!.entries.flatMap(({ target }) => 'item' in target ? [target.item.slice('item:'.length)] : [])]);
     const corpus = Array.from({ length: 1_000 }, (_, value) => (
       [0, 4, 9, 20].flatMap((dexterity) => (
-        [1, 2, 4].map((richness) => resolveFishingLoot(loots, seed(value), dexterity, richness))
+        [1, 2, 4].map((richness) => { const found = resolveFishingLoot(loots, seed(value), dexterity, richness); return { ...found, drops: found.drops.filter(({ itemKind }) => !beside.has(itemKind)) }; })
       ))
     ));
     expect(goldenHash(corpus)).toBe('ffbe996b');

@@ -124,11 +124,11 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
   show();
   return Object.assign(host, {
     updateLooks(next: UiLooksOptions['model']): void {
-      const another = next.playerId !== model.playerId, before = JSON.stringify([model.displayName, model.equipment.map(item => item.itemKind)]);
+      const another = next.playerId !== model.playerId, before = JSON.stringify([model.displayName, model.equipment.map(item => [item.itemKind, item.dyes])]);
       if (next.appearanceCatalog !== catalogue) { catalogue = next.appearanceCatalog; choices = catalogueChoices(catalogue); first = true; }
       model = next;
       if (another) { facing = 0; gear = false; prefetched = ''; }
-      if (another || first || before !== JSON.stringify([next.displayName, next.equipment.map(item => item.itemKind)])) { first = false; show(); }
+      if (another || first || before !== JSON.stringify([next.displayName, next.equipment.map(item => [item.itemKind, item.dyes])])) { first = false; show(); }
     },
     refreshLooks: show, focusLooks: () => { host.focusPage(); },
     setPage(next: UiGameBookPage): void { page = next; plan = planOf(page); host.setBookPage(page); },

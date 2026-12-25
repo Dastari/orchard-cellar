@@ -1,0 +1,81 @@
+{
+  "name": "prop_north_wayside_plank_bench",
+  "category": "props",
+  "size": [
+    58,
+    20
+  ],
+  "anchor": [
+    28,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "..11111111111111111111111111111111111111..................",
+        ".10jaaaaaaaaaaa00000aaa0004444000aaa0000111111111111111...",
+        "1j000000000000044444400000000000000000000000000440000001..",
+        "1a0000000000000000000000a0000000000000000000000000000001..",
+        "1000000000000000044400000000000000000000000000000000aaa1..",
+        "1aaa0000000000000000000000000000000000000000000000000001..",
+        "144422277777222222222222222222222a4444444222222222222221..",
+        "14442227777777777777222222222222224444444222222222222221..",
+        "1444222777777777777722222222222222444444422222222c217721..",
+        ".11116cccccccccc711111111111111111111116cc5i33333d6S111SS.",
+        ".....633555333dc6SSSSSSSSSSSSSSSSSSSSSS6355i33333d6SSSSSSS",
+        ".....635555333d36SSSSSSSSSSSSSSSSSSSSSS6d55533333d6SSSSSSS",
+        "....6f55i553e3dd56SSSSSSSSSSSSSSSSSSSS6g555533333dg6SSSSSS",
+        ".e..6if5e59393dgc6SeSSSSSSSeSSSSSSSSSS6ff55533333gd6SSSSSS",
+        ".e..65e995b99ggec6SSSSSSSSS9SeSeSSSSSS65fff5fe3gggd6SS9SSS",
+        "..9..65958f9b39d6S9SSSSSSSSb99S9SSSSSSS653f5f99d9d6SSS9SS.",
+        "..9.e.b65553b366SS.SSSSSeS9bb8SbSSSSSSSS6655355dbb999.....",
+        "...b9.8b6b8666b8.8......9.b8b8.8..........666b6688bbb8....",
+        "...8..8.88h...8h.8......b.b88h..............b8....8888....",
+        ".........................88h.............................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#ac8866",
+    "1": "#171019",
+    "2": "#6a4c3e",
+    "3": "#58291f",
+    "4": "#8c6a50",
+    "5": "#7a3f2c",
+    "6": "#150a14",
+    "7": "#44302c",
+    "8": "#1c4426",
+    "9": "#508438",
+    "a": "#ccac84",
+    "b": "#2e642e",
+    "c": "#1c0d18",
+    "d": "#38191f",
+    "e": "#80a648",
+    "f": "#ecbc88",
+    "g": "#c98a5a",
+    "h": "#10281a",
+    "i": "#a05e3e",
+    "j": "#e8d0a8",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_plank_bench.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_plank_bench.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

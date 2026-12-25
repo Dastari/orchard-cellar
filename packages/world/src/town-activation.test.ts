@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, hearthInteriorCollision, runtimeHearthInteriorForSpace } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, hearthInteriorCollision, runtimeHearthInteriorForSpace } from '@orchard/sim';
 import { staffedTownCandidate, townKey, type TownPackage } from '@orchard/sim/living/towns';
+import { listedHouses } from '@orchard/sim/listed-houses-fixture';
 import type { WorldReducerContext } from './index.js';
 import * as navigation from './resident-route.js';
 import { residentRoster } from './residents.js';
@@ -12,7 +13,7 @@ const target = 'east';
 const request = { target, action: 'activate', revision: 1, expectedGeneration: 0 };
 const runtimeId = '999991';
 function fixture() {
-  const base = bootstrapContentRegistry();
+  const base = listedHouses().registry;
   const actor = base.npcs.get('npc:willow_furnisher')!;
   const npcs = new Map(base.npcs);
   npcs.set('npc:guest', { ...actor, id: 'npc:guest', runtimeId });

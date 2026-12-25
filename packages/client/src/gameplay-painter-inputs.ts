@@ -58,6 +58,10 @@ export interface GameplayPainterInputs {
   readonly collectLights: boolean;
   readonly objectPresentations: LiveObjectPresentationCache;
   /** How a sailing ship is drawn; the facing and the movement count for one that is moved the old way. */
+  /** Where somebody stands who rides on a ferry or a balloon; null for everybody else. */
+  /** Whether anybody goes along on this ship besides its helmsman. */
+  readonly crewed?: (boatId: bigint) => boolean;
+  readonly aboard?: (id: string) => import('./passages.js').AboardAt | null;
   readonly shipPose: (boat: import('./ship-view.js').Boat, facing: Direction, moving: boolean) => import('@orchard/engine/ship-art').ShipPose;
   /** Tells the water where a ship lies in this frame. */
   readonly shipOnWater: (boat: import('./ship-view.js').Boat, pose: import('@orchard/engine/ship-art').ShipPose, x: number, y: number) => void;
@@ -85,7 +89,7 @@ export interface GameplayPainterInputs {
   readonly visualTickClock: VisualTickClock;
   readonly frameLightingModel: "classic" | "unified";
   readonly drawSouthFacingReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
-  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; }[];
+  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; level?: import('./enemy-levels.js').PlateLevel | undefined; }[];
   readonly worldResourcesIncludingPersonalQuest: (snapshot: OverworldView) => readonly WorldResource[];
   readonly homesteadSurroundingResources: (seed: number) => readonly RenderWorldResource[];
   readonly liveMapSuppressesGeneratedResource: (snapshot: OverworldView, id: bigint) => boolean;
@@ -94,6 +98,8 @@ export interface GameplayPainterInputs {
   readonly boatShakeRemaining: Map<bigint, number>;
   /** Veins a swing glanced off, ticks remaining; drawn as sparks without a shake. */
   readonly resourceGlanceRemaining: ReadonlyMap<bigint, number>;
+  /** Fruit on its way from a tree to whoever picked it. */
+  readonly fruitPicks?: import('./fruit-picking.js').FruitPicks;
   readonly effectPhase: number;
   readonly miningClassFromWire: (value: string, spaceId: number) => MiningNodeClass;
   readonly cropDefinitionForSnapshot: (snapshot: Pick<OverworldView, "homesteadUpgrades" | "content">, cropKind: string) => import("@orchard/sim").CropDefinition | null;
@@ -131,7 +137,11 @@ export interface GameplayPainterInputs {
   readonly projectTargetable: (entity: TargetableWorldEntity, worldX: number, worldFootY: number) => TargetableWorldEntity;
   readonly horseAnimationFrame: number;
   readonly targetableFromVisualBounds: (target: SelectedEntityTarget, bounds: WorldVisualBounds | null, fallbackX: number, fallbackY: number, fallback: { readonly halfWidth: number; readonly height: number; }) => TargetableWorldEntity;
-  readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; } | null;
+  readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; readonly family?: string } | null;
+  /** The eggs in each nest of this farm. */
+  readonly eggsInNests: ReadonlyMap<bigint, number>;
+  /** The hired hands of the farm one stands on. */
+  readonly farmhands: readonly import('./farmhands.js').Farmhand[];
   readonly NPC_HIT_FLASH_MS: number;
   readonly remoteDisplay: Map<string, SampledRemote>;
   readonly previousRemoteDisplay: Map<string, SampledRemote>;

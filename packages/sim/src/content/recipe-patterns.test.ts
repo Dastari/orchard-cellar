@@ -10,19 +10,26 @@ const recipes = [...registry.recipes.values()];
 const sell = (id: string) => registry.items.get(id as never)?.economy.sell ?? 0;
 const SHAPELESS_ALLOWED = new Set([
   'recipe:cellar_supper', 'recipe:pantry_lunch', 'recipe:orchard_tea', 'recipe:compost', 'recipe:planks', 'recipe:string',
-  'recipe:beam', 'recipe:cut_stone', 'recipe:field_grimoire', 'recipe:glue', 'recipe:ink', 'recipe:ink_pond_slime', 'recipe:paper', 'recipe:spell_pouch',
+  'recipe:beam', 'recipe:cut_stone', 'recipe:field_grimoire', 'recipe:glue', 'recipe:ink', 'recipe:ink_pond_slime', 'recipe:paper', 'recipe:buckle',
   'recipe:fire_salt', 'recipe:charged_dust', 'recipe:moon_powder', 'recipe:grave_dust', 'recipe:crystal_shard',
   'recipe:ember_phial', 'recipe:storm_glass', 'recipe:moon_oil', 'recipe:cinder_heart', 'recipe:bottled_storm', 'recipe:full_moon_draught',
   // A whole building of 42 pieces does not fit into nine cells (Guild-D4).
   'recipe:garden_pavilion',
   // Nor does a gate of 16.
   'recipe:garden_gate',
-  'recipe:flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie',
+  'recipe:flour', 'recipe:rye_flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice', 'recipe:date_cake', 'recipe:saffron_rice', 'recipe:valerian_tea',
+  // Written and bound at the book binder's bench.
+  'recipe:arrow_shell_scroll', 'recipe:calm_scroll', 'recipe:fair_wind_scroll', 'recipe:lantern_scroll', 'recipe:mend_scroll', 'recipe:mist_scroll',
+  'recipe:root_bridge_scroll', 'recipe:ward_scroll', 'recipe:warm_breeze_scroll', 'recipe:wayfarer_charms', 'recipe:lamp_charms', 'recipe:river_charms',
+  'recipe:shelter_charms', 'recipe:mirror_charms', 'recipe:ground_charms', 'recipe:starfall_book',
+  // Taken out of the crate or sack a machine packed.
+  'recipe:unpack_apple_crate', 'recipe:unpack_brick_crate', 'recipe:unpack_flour_sack', 'recipe:unpack_plank_crate',
 ]);
 /** Deliberate value-adding products and tiny material conversions. Good dishes are meant to earn (Farm-D4): each needs
  * something no shop sells, and the shops get full of them after a few a day (balance:shop_appetite_dishes). */
-const RESALE_EXEMPT = new Set(['recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore',
-  'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie']);
+// A hide in the vat becomes leather with time, as it always did in the barrel.
+const RESALE_EXEMPT = new Set(['recipe:leather_vat', 'recipe:spin_string', 'recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore',
+  'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice', 'recipe:date_cake', 'recipe:saffron_rice']);
 
 function trimmed(pattern: readonly (readonly (string | null)[])[]): string {
   const rows = pattern.map((row, y) => ({ row, y })).filter(({ row }) => row.some((cell) => cell !== null)).map(({ y }) => y);
@@ -35,7 +42,8 @@ function trimmed(pattern: readonly (readonly (string | null)[])[]): string {
 
 describe('crafting patterns', () => {
   it('keeps shapeless recipes to mixing and processing only', () => {
-    expect(recipes.filter((recipe) => recipe.recipeKind === 'shapeless').map((recipe) => recipe.id).sort())
+    // What takes its time at a trade bench, or blows on the anvil, has no grid to lay a pattern in.
+    expect(recipes.filter((recipe) => recipe.recipeKind === 'shapeless' && recipe.workSeconds === undefined && recipe.waitSeconds === undefined && recipe.blows === undefined).map((recipe) => recipe.id).sort())
       .toEqual([...SHAPELESS_ALLOWED].sort());
   });
 

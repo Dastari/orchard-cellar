@@ -6,7 +6,7 @@ import { placeArea } from './place-definition.js';
 import { questAwayIssues } from './quest-away.js';
 import { questContentEffects, questContentGoals, questContentTalks, type QuestContentDefinition } from './quest-definition.js';
 import { questOwnIssues } from './quest-own.js';
-import { isQuestOwn } from './quest-shown.js';
+import { isQuestOwn, isQuestOwnNpcId } from './quest-shown.js';
 import type { ContentValidationIssue } from './validate.js';
 
 type Content = ReadonlyMap<string, SupportedContentDefinition>;
@@ -23,7 +23,8 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
     has: (kind, id) => {
       // The content has no list of these yet.
       if (kind === 'skill') return true;
-      if (kind === 'npc') return people.has(id);
+      // The people a quest brings along are looked at with the quest (questOwnIssues).
+      if (kind === 'npc') return people.has(id) || isQuestOwnNpcId(BigInt(id));
       if (kind === 'guild') return byId.get(id)?.kind === 'guild';
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
     },
@@ -62,9 +63,11 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
   for (const { message, path } of [...questOwnIssues(quest), ...questAwayIssues(quest, byId)]) add('invalid_quest', message, path);
   for (const { goal, path } of goals) {
     if (goal.kind === 'talk' || goal.kind === 'give') goal.npcs.forEach((npc, index) => { if (!isQuestOwn(npc)) unresolved(npc, 'npc', `${path}.npcs[${index}]`); });
-    if ((goal.kind === 'location' || goal.kind === 'statistic') && 'place' in goal && goal.place !== undefined) unresolved(goal.place, 'place', `${path}.place`);
+    if ((goal.kind === 'location' || goal.kind === 'statistic' || goal.kind === 'stay') && 'place' in goal && goal.place !== undefined) unresolved(goal.place, 'place', `${path}.place`);
     if (goal.kind === 'give') goal.npcs.forEach((npc, index) => menuOf(npc, `${path}.npcs[${index}]`));
   }
+  for (const { goal, path } of goals) if (goal.kind === 'work') goal.steps.forEach(({ look }, index) => { if (look !== undefined) { if ('item' in look) unresolved(look.item, 'item', `${path}.steps[${index}].look.item`); else unresolved(look.object, 'object', `${path}.steps[${index}].look.object`); } });
+  quest.stages.forEach(({ lines }, s) => lines.forEach(({ trigger }, l) => { if (trigger.kind === 'event' && trigger.place !== undefined) unresolved(trigger.place, 'place', `stages[${s}].lines[${l}].trigger.place`); }));
   for (const { talk, path } of questContentTalks(quest)) {
     if (isQuestOwn(talk.npc)) continue;
     unresolved(talk.npc, 'npc', `${path}.npc`);

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { decodePng } from './assets/png.js';
 import type { AssetSource } from './assets/types.js';
+import { isOwnDrawing, ownDrawingFaults } from './own-drawing.js';
 const root = resolve(import.meta.dirname, '../../..');
 it('preserves complete native volcanic scenery crops, ground contact and translucent shadows', async () => {
   for (const name of ['prop_cf_cinder_blossom_small','prop_cf_cinder_blossom_large','prop_cf_cinder_violet_plant',
@@ -10,6 +11,16 @@ it('preserves complete native volcanic scenery crops, ground contact and translu
     const category = name.startsWith('building_') ? 'buildings' : 'props';
     const asset = JSON.parse(await readFile(resolve(root, `packages/assets/${category}/${name}.sprite.json`), 'utf8')) as AssetSource;
     const source = decodePng(await readFile(resolve(root, asset.sourcePath!)));
+    if (isOwnDrawing(asset)) {
+      // Drawn anew: no longer a crop, but the exact copy of its own sheet, on the same foot and with the same shadow.
+      expect(ownDrawingFaults(asset, source), name).toEqual([0]);
+      if (name === 'prop_cf_cinder_blossom_large') expect([asset.size, asset.anchor]).toEqual([[48,48],[22,41]]);
+      const last = asset.frames.base![0]!.findLastIndex(row => [...row].some(key => key !== '.' && asset.sourcePalette![key] !== asset.bakedShadowColor));
+      expect(Math.abs(last - asset.anchor[1]), name).toBeLessThanOrEqual(1);
+      expect(asset.frameKinds?.base).toBe('state'); expect(asset.bakedShadowColor).toBe('#00000064');
+      expect(asset.placement?.builderAvailable).toBe(false);
+      continue;
+    }
     const [sx, sy, width, height] = asset.sourceRegions!.base![0]!;
     if (name === 'prop_cf_cinder_blossom_large') {
       expect([sx, sy, width, height]).toEqual([32,0,48,48]);

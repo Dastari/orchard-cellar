@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_curled_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0...000..00.",
+        "...0100020300440",
+        "...0155663323440",
+        "...0155663323440",
+        "...015566332340.",
+        ".7..05566332389.",
+        "7a77b8888888889.",
+        "ac79baaccccbdd7.",
+        "8c7e88888888889.",
+        "ff9efeeggh8hii9.",
+        "fffffeegghh8ii9.",
+        "9ffffeegghh8iii9",
+        "9ffffeegghh8iii9",
+        ".9iiiiiiiii8899.",
+        "..99999999999...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#ffa184",
+    "2": "#420c26",
+    "3": "#b52a36",
+    "4": "#7c1830",
+    "5": "#f56c55",
+    "6": "#dc4a42",
+    "7": "#241016",
+    "8": "#1f0e1c",
+    "9": "#160916",
+    "a": "#fbe08c",
+    "b": "#33171c",
+    "c": "#c57a2b",
+    "d": "#965022",
+    "e": "#a26c50",
+    "f": "#d0a37c",
+    "g": "#7a4a3c",
+    "h": "#593030",
+    "i": "#3b1b28"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_curled_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_curled_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

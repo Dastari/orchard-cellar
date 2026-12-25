@@ -6,6 +6,8 @@ export const spellSounds = {
   rain: 'rain', frost_shard: 'ice', ice_path: 'ice', root_snare: 'earth', quicken: 'earth', quicken_growth: 'earth',
   daybreak: 'light', mend: 'light', ward: 'light', wisp: 'light', harvest_moon: 'light',
   blink: 'ways', hearth: 'ways', hearth_recall: 'ways', lodestone: 'ways', portal: 'ways', mark: 'ways', recall: 'ways',
+  warm_breeze: 'ways', fair_wind: 'ways', lift: 'ways', mist_veil: 'ways', spirit_friend: 'ways', root_bridge: 'earth', stone_skin: 'earth', quake: 'earth',
+  calm: 'light', hanging_lantern: 'light', chain_of_light: 'light', arrow_shell: 'light', starfall: 'light', mirror: 'ice',
   ichor_bolt: 'ichor', bone_armour: 'death', wraith_step: 'death', raise_dead: 'death', ichor: 'ichor',
 } as const;
 type School = typeof spellSounds[keyof typeof spellSounds];
@@ -29,7 +31,7 @@ export function spellAccent(id: string, phase: SoundPhase, material?: string): W
   const key = id.replace(/^spell:/u, '');
   const school = Object.hasOwn(spellSounds, key) ? spellSounds[key as keyof typeof spellSounds] : 'light';
   const voice = colours[school][spellPhases.indexOf(phase)];
-  const large = ['thunderclap', 'ember_storm', 'portal', 'raise_dead', 'daybreak'].includes(key);
+  const large = ['thunderclap', 'ember_storm', 'portal', 'raise_dead', 'daybreak', 'quake', 'starfall'].includes(key);
   const gain = phase === 'impact' ? (large ? 0.47 : 0.31) : phase === 'release' ? 0.27 : phase === 'mana' ? 0.34 : 0.17;
   if (phase === 'impact' && material) return { action: 'strike', gain: gain * 0.68, material };
   const pitch = phase === 'mana' || phase === 'cancel' ? 0.65
@@ -38,10 +40,12 @@ export function spellAccent(id: string, phase: SoundPhase, material?: string): W
 }
 
 export const machines: Readonly<Record<string, Recording>> = {
-  belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', bucket_lift: 'bucket_lift', chute: 'wood_hit', crusher: 'hammer',
+  belt_bridge: 'keys', belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', bucket_lift: 'bucket_lift', chute: 'wood_hit', crusher: 'hammer',
   gearbox: 'metal_hit', hand_mill: 'stone', hopper: 'metal_hit', loader: 'wood_hit', merger: 'keys',
   mill: 'wood_cracking', press: 'hammer', rope_drive: 'rope_drive', sawmill: 'wood_cracking', shaft: 'bough', shaft_trestle: 'bough', splitter: 'click', storm_jar: 'chime',
   steam_engine: 'steam', waterwheel: 'river', furnace: 'coals', crane: 'keys', train: 'steam',
+  windmill: 'sailcloth', horse_walk: 'hooves', hand_crank: 'keys', power_joint: 'metal_hit', clutch: 'click', power_gauge: 'click', millstone: 'stone', packing_table: 'hammer',
+  sorter: 'click', crane_arm: 'rope_pull', water_pump: 'splash', pipe: 'drip', liquid_tank: 'drip', juice_press: 'splash', essence_still: 'steam', barrel_filler: 'splash',
 };
 
 export const toolVoices: readonly (readonly [RegExp, Recording])[] = [

@@ -296,6 +296,18 @@ describe('poses', () => {
       expect(top(lit), `${stride!.group}:${frame}`).toBe(top({ group: stride!.group, index: frame })); expect(top(lit)).toBeGreaterThan(top({ group: `idle_${facing}`, index: 0 }));
     }
   });
+  it('thrusts out of the low walk: back, one step in, held, and low again, without the arc of an open swing', () => {
+    const blow = (design: string, facing: (typeof FACES)[number], low = true) => [0, 1, 2, 3, 9].map(frame => pose(holding(design), { facing, low, hold: 'ready', action: { kind: 'swing_sword', frame } }));
+    for (const facing of FACES) for (const design of ['sword_iron', 'stiletto']) {
+      const steps = blow(design, facing);
+      expect(steps.map(({ group }) => group)).toEqual(steps.map(() => `low_one_${facing}`));
+      expect(steps.map(({ stride }) => stride!.group)).toEqual(['crouch', 'sneak', 'sneak', 'crouch', 'crouch'].map(legs => `${legs}_${facing}`));
+      // Every frame has a picture of the thing: a dagger has none for the open swing.
+      for (const { group, index } of steps) expect(sheetCell(wardrobe.sheets.get(wardrobe.held[design]!.sheet)!, group, index), `${design} ${group}`).toBeDefined();
+    }
+    const right = blow('sword_iron', 'right').map(({ stride }) => stride!.shift!); expect(right[1]! - right[0]!).toBeGreaterThan(5); expect(right[3]).toBeLessThan(right[2]!);
+    expect(blow('sword_iron', 'right', false)[1]).toEqual({ group: 'swing_sword_right', index: 1 });
+  });
   it('lets nothing drag on the ground, standing or low', async () => {
     // A lantern hangs from the hand, one row lower than the soles, upright as well as low.
     const sole = 40, designs = ['hoe_plate', 'sword_iron', 'bow_long', 'staff_root', 'lantern_barn'];

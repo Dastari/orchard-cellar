@@ -47,6 +47,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], entries: [
     'I: inventory. C: crafting. P: Character. K: Skills. L: Quests. O: Expedition Rewards.',
     'Hold Tab to show online players; release it to close the list. The player-list button keeps the list open for interaction.',
+    'U: friends and party. Ask others to be friends, or to play in a party of up to five.',
     'Enter or / opens chat. N: toggle nameplates. Z: hide or restore the interface.',
     'Esc: close the current window, go back, or open the menu when no window is open.',
     'Scroll a page with the wheel or its scrollbar. Page Up and Page Down move by a page; Home and End move to its ends.',
@@ -55,10 +56,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Chat and commands', touchEntries: [
     'Tap the speech bubble to read and write, and again to put chat away. Green means unread messages.',
     'Type a message for general chat. Start with /say for nearby speech or /shout to reach farther.',
-    'Use /w followed by a name and message to whisper. Use /r to reply.',
+    'Use /w followed by a name and message to whisper. Use /r to reply, and /p to talk with your party.',
   ], entries: [
     'Plain messages go to general chat. /say makes a nearby speech bubble; /shout or /yell carries a bubble farther.',
-    '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper.',
+    '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper. /party or /p talks with your party.',
     'Tab completes chat predictions; Up and Down choose between them. Tab used inside chat belongs to chat, not the player list.',
     'The speech-bubble button collapses chat and turns green for unread messages.',
     '/baltop shows the leading player balances privately in your chat.',
@@ -155,12 +156,54 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
+  { title: 'Stars on your work', entries: [
+    'Cloth, leather, filigree, cut stones and the finished goods of a trade can have up to five stars. Skill in the trade gives one star at 3 ranks, a second at 6 and a third at 10.',
+    'Good materials add up to two more, so a five star saddle takes a skilled hand, fine leather and fine cloth. The finest goods in your bag are used first.',
+    'The bench shows the stars before you start. Luck has no part in it.',
+    'Shops pay the same for every star. Some village orders ask for two or three stars, and good work keeps its stars in your home.',
+  ], illustrations: [{ itemKind: 'saddle', caption: 'Saddle: as good as the hand and the leather.' }, { itemKind: 'fine_brooch', caption: 'Fine Brooch: wanted with three stars.' }] },
+  { title: 'Leather', entries: [
+    'Scrape a raw hide clean on a Fleshing Beam. Grind bark to tannin in a Quern and stir it into liquor in a Mixing Tub.',
+    'Lay up to four clean hides in a Tanning Vat. After 15 minutes a hide is soft leather, after 30 minutes leather, after an hour sole leather. You decide when to take it out, and liquor that was not used comes back.',
+    'At a Saddler\u2019s Bench you cut strips and sew purses and saddles. The bench works as long as you stand there. Walking away costs nothing.',
+    'Leather skills in the Journeyman tree make the vat and your hands quicker, save leather and buckles, and open the Fine Saddle and the Master\u2019s Saddle.',
+  ], illustrations: [{ itemKind: 'fleshing_beam', caption: 'Fleshing Beam: cleans hides.' }, { itemKind: 'tanning_vat', caption: 'Tanning Vat: turns hides into leather.' }] },
+  { title: 'Woodwork', entries: [
+    'Turn handles, long shafts and bowls on a Treadle Lathe, and bend wood in a Steam Box.',
+    'Fit chests, barrels and fine pieces together at a Joiner\u2019s Bench. The Fine Casket and the Master\u2019s Cabinet are for those who have learnt the trade.',
+    'Finished goods look well at home: hang a Banner, Curtains, a Coat Hook or a Lantern Bracket on a wall, and set a Turned Bowl or a Jewelled Egg on a table. The Fine Casket and the Master\u2019s Cabinet hold your things.',
+    'Woodwork skills in the Journeyman tree make every bench quicker, save planks, and turn one more handle now and then.',
+  ], illustrations: [{ itemKind: 'treadle_lathe', caption: 'Treadle Lathe: turns wood.' }, { itemKind: 'joiners_bench', caption: 'Joiner\u2019s Bench: fits the parts.' }] },
+  { title: 'Smithing skills', entries: [
+    'Smithing skills in the Journeyman tree keep metal bright longer and let a piece be finished with fewer blows. Weapons and tools have a skill of their own, and so has armour.',
+    'Others give one more nail, bolt, buckle or link, a second bronze bar, or one bar back from a large piece.',
+    'Begin with Coat Hooks at the anvil. The Fine Lantern Bracket and the Master\u2019s Iron Rose are for those who have learnt the trade.',
+  ], illustrations: [{ itemKind: 'forge_hearth', caption: 'Forge Hearth: keeps metal hot.' }, { itemKind: 'masters_rose', caption: 'Master\u2019s Iron Rose: the masterpiece of a smith.' }] },
+  { title: 'Tailoring', entries: [
+    'Spin wool, fiber and spider silk on a Spinning Wheel, and weave the thread into cloth on a Hand Loom. Spider silk hangs in old webs behind large rocks: break them and look. You can still do both at a workbench, but there no skill helps you.',
+    'Stir red dye from beetroot, yellow dye from sunflowers and blue dye from copper pieces in a Mixing Tub. Each time you need a little salt.',
+    'Sew linings, cushions, banners and curtains at a Tailor\u2019s Table. The Fine Cushion and the Master\u2019s Tapestry are for those who have learnt the trade.',
+    'Tailoring skills in the Journeyman tree make weaving quicker, give a second thread now and then, and save cloth on large pieces.',
+  ], illustrations: [{ itemKind: 'spinning_wheel', caption: 'Spinning Wheel: makes thread and yarn.' }, { itemKind: 'hand_loom', caption: 'Hand Loom: makes cloth.' }] },
+  { title: 'Jewels', entries: [
+    'Shake fourteen heaps of sand in a Sieve, and a piece of ruby stays behind.',
+    'Cut stones and draw gold and silver into filigree at a Jeweller\u2019s Bench. A ruby cut a second time with ruby dust becomes a Brilliant Ruby.',
+    'Wire Rings are for beginners. The Fine Brooch and the Master\u2019s Jewelled Egg are for those who have learnt the trade.',
+    'Jewel skills in the Journeyman tree make cutting and filigree quicker, give more chains and rings, and save cut stones.',
+  ], illustrations: [{ itemKind: 'jewellers_bench', caption: 'Jeweller\u2019s Bench: cuts stones.' }, { itemKind: 'sieve', caption: 'Sieve: finds ruby in sand.' }] },
   { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
     'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
     'Press E at it to sew a Spell Pouch from two leather and a string.',
     'Open a Spell Pouch in your inventory to show its twelve slots beside your bag. It holds only made spell ingredients, up to 99 in each slot; raw herbs stay in your bag.',
     'When you cast a spell, it opens an ingredient from a carried Spell Pouch first, then from your bag. The count on the spell bar includes what lies in your pouches.',
   ], illustrations: [{ itemKind: 'saddlers_bench', caption: 'Saddler\u2019s Bench: sews leather goods.' }, { itemKind: 'spell_pouch', caption: 'Spell Pouch: holds made spell ingredients.' }] },
+  { title: 'Dye Vats', entries: [
+    'Build Dye Vats at a workbench: a stick, a rope and a stick in the top row, and a barrel at both ends of the row below.',
+    'Put on what you want to dye and press E at the vats. Choose the piece, one of its parts and a colour. The picture shows how you would look before you pay.',
+    'Cloth takes every colour, leather only brown, mustard, linen and charcoal. Metal and gems stay as they are.',
+    'The colours are mixed from red, blue and yellow dye, salt and ink. One bath colours one part.',
+    'All pieces of that kind keep the colour when you wear them. Washing it out is free.',
+  ], illustrations: [{ itemKind: 'dye_vats', caption: 'Dye Vats: colours for what you wear.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',
@@ -390,8 +433,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
     'A blue slot means too little Mana. A crossed slot means no staff or wand. A grey slot means you have none of the ingredient it needs.',
     'Stronger spells use an ingredient as well as Mana, such as Charged Dust for Frost Shard. One is opened when the spell goes off and lasts for up to 20 casts; the number on the slot counts the casts you have left. A spell that is broken off uses nothing. Hover the slot to read what it needs.',
-    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark need only Mana. In a delve no spell uses an ingredient.',
-    'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
+    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth, Spark, Warm Breeze, Calm, Hanging Lantern and Lifting Hand need only Mana. In a delve no spell uses an ingredient.',
+    'Seven books of charms teach two or three spells each. Make them yourself and read them like the primer: Charms for the Road at Magic 6, Lamps and Light Hands at 10, and so on up to When Stars Fall at 42. They need no skill points.',
+    'Elements meet: cold freezes a wet enemy, lightning stops one for a moment, and fire runs through tall grass. The grass stands again afterwards, and nothing that belongs to anybody burns.',
+    'Press F to read a scroll. It works once and needs no staff, wand or training.',
     'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ], touchEntries: [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
@@ -399,6 +444,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
     'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand, grey means its ingredient is missing. Magic only works outdoors.',
     'Stronger spells use an ingredient as well as Mana. The number on the slot counts the casts you have left. A spell that is broken off uses nothing.',
+    'Seven books of charms teach more spells, from Magic 6 on. Make them and read them like the primer. Cold freezes a wet enemy, lightning stops one, fire runs through tall grass.',
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ] },
   { title: 'Delves', entries: [

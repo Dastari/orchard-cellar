@@ -7,6 +7,8 @@ import { FARM_PLOT, farmBuildRefusal, farmPieces, farmPlotRefusal } from './farm
 import { readFarmLand, writeFarmLand } from './farm-land-record.js';
 import { rampPlacementFindings } from './terrain-elevation.js';
 
+interface CpuTime { readonly user: number; readonly system: number }
+declare const process: { threadCpuUsage(since?: CpuTime): CpuTime };
 const island = liveIsland(), SIZE = FARM_PLOT * B;
 const grow = (tileX: number, tileY: number): FarmLand => farmLand(island, tileX * B, tileY * B, SIZE, SIZE), grown = new Map<string, FarmLand>();
 const plotLand = (tileX: number, tileY: number): FarmLand => {
@@ -135,9 +137,11 @@ describe('farm land of the live island', () => {
     expect(readFarmLand(Uint8Array.of(9, 1, 2))).toBeNull();
   });
   it('is quick enough to work out while a deed is held over the map', () => {
-    const start = performance.now();
+    // The time this thread really works. The clock on the wall also counts the wait for a processor that other jobs hold.
+    const start = process.threadCpuUsage();
     for (const { tileX, tileY } of plots.slice(0, 12)) grow(tileX, tileY);
-    expect((performance.now() - start) / 12).toBeLessThan(250);
+    const { user, system } = process.threadCpuUsage(start);
+    expect((user + system) / 1000 / 12).toBeLessThan(250);
   });
 });
 

@@ -1,0 +1,68 @@
+{
+  "name": "icon_craft_golden_vine_cutting",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......20.......",
+        "......2410...0..",
+        ".....24910.2410.",
+        "......2170.0402.",
+        "......031201942.",
+        "......01441a022.",
+        ".....0319170.22.",
+        ".....070a3000192",
+        "....05b133066022",
+        "...0155b10a60...",
+        "..077155b1a0....",
+        ".0330315db0.....",
+        ".0f03331dc8.....",
+        "..0e33660cc8....",
+        "..0e0160.888....",
+        "....000........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#30162a",
+    "2": "#0b2a2c",
+    "3": "#a65c3e",
+    "4": "#dcf48c",
+    "5": "#ffd860",
+    "6": "#7d3e34",
+    "7": "#eab077",
+    "8": "#3a1610",
+    "9": "#0f3a34",
+    "a": "#cf8450",
+    "b": "#f4ac24",
+    "c": "#fff6b4",
+    "d": "#5a2410",
+    "e": "#fff4da",
+    "f": "#f8e2b8"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_golden_vine_cutting.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_golden_vine_cutting.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

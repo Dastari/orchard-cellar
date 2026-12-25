@@ -1,9 +1,10 @@
 import type { ContainerSnapshot } from './item-containers.js';
+import { SHIP_DATA } from './sailing.js';
 import { buildDenseContainer, sameContainerCellStack, type StoredStackCodec } from './sparse-containers.js';
 
 /** Ordinary inventory, independent of any future sealed freight bays. */
 export function shipCargoCapacity(kind: string): number {
-  return kind === 'orchard_sloop' ? 16 : 8;
+  return SHIP_DATA[kind]?.hold ?? 8;
 }
 
 /** The vehicle NPC number is reusable after sinking. Address the permanent hold instead. */
@@ -19,7 +20,14 @@ export interface CargoCell {
   lit: boolean;
   /** Names what lies in a filled container. */
   contents?: bigint | undefined;
+  /** The stars on farm goods. */
+  label?: string | undefined;
 }
+
+/** Numbers of cart holds in `ship_hold.boatId`, far above every ship. */
+export const CART_HOLD_BASE = 1n << 48n;
+export const cartHoldNumber = (cartId: bigint): bigint => CART_HOLD_BASE + cartId;
+export const isCartHold = (hold: Pick<ShipCargo, 'boatId'>): boolean => hold.boatId >= CART_HOLD_BASE;
 
 export interface ShipCargo {
   readonly id: bigint;

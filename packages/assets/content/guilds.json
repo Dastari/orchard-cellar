@@ -1,1 +1,59 @@
-[]
+[
+  {
+    "id": "guild:farmers",
+    "kind": "guild",
+    "schemaVersion": 1,
+    "displayName": "Farmers' Union",
+    "attributes": [
+      "con"
+    ],
+    "skillTrack": "farming",
+    "ranks": [
+      {
+        "id": "hand",
+        "name": "Hand",
+        "requiredLevel": 1,
+        "requiredStanding": 0
+      },
+      {
+        "id": "grower",
+        "name": "Grower",
+        "requiredLevel": 8,
+        "requiredStanding": 100,
+        "trialQuest": "quest:union_first_basket"
+      },
+      {
+        "id": "steward",
+        "name": "Steward",
+        "requiredLevel": 18,
+        "requiredStanding": 400,
+        "trialQuest": "quest:union_full_pantry"
+      },
+      {
+        "id": "reeve",
+        "name": "Reeve",
+        "requiredLevel": 28,
+        "requiredStanding": 900,
+        "trialQuest": "quest:union_long_table"
+      },
+      {
+        "id": "elder",
+        "name": "Elder",
+        "requiredLevel": 40,
+        "requiredStanding": 1600,
+        "trialQuest": "quest:union_from_far_fields"
+      }
+    ],
+    "reentry": {
+      "priceKind": "none",
+      "amountsByRank": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "listedToNonMembers": true
+  }
+]

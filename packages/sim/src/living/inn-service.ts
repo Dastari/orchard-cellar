@@ -390,9 +390,9 @@ export function discoverInnLayout(interior: HearthInterior, targetBookings = DEF
     }
   }
 
-  const range = interior.furniture.find((f) => f.kind.endsWith('_cooking_range'));
+  const range = interior.furniture.find((f) => /_(?:cooking_)?range$/.test(f.kind));
   const kitchenTable = interior.furniture.find(
-    (f) => f.kind.endsWith('_writing_table') && range && Math.abs(f.tileX - range.tileX) <= 3 && Math.abs(f.tileY - range.tileY) <= 4,
+    (f) => /_(?:writing|chopping)_table$/.test(f.kind) && range && Math.abs(f.tileX - range.tileX) <= 3 && Math.abs(f.tileY - range.tileY) <= 4,
   );
   const hearth = interior.furniture.find((f) => f.kind.endsWith('_hearth')) ?? null;
 

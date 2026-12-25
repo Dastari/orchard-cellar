@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '@orchard/sim';
 import { expandBlob47 } from '../build-atlas.js';
 import { loadAssets } from './load.js';
 import { blendPixel, decodePng, encodePng, hexToRgba } from './png.js';
@@ -65,7 +66,8 @@ describe('asset pipeline', () => {
   it('keeps the full 16x32 authored height for every crop growth stage', async () => {
     const assets = await loadAssets();
     const crops = assets.filter((asset) => asset.tags?.includes('crop.growing') === true);
-    expect(crops).toHaveLength(25);
+    // One picture for every crop of the content, and none for a crop nobody can sow.
+    expect(crops.map(({ name }) => name).sort()).toEqual([...new Set([...bootstrapContentRegistry().crops.values()].map(({ asset }) => asset))].sort());
     for (const crop of crops) {
       expect(crop.size).toEqual([16, 32]);
       expect(crop.anchor).toEqual([8, 31]);

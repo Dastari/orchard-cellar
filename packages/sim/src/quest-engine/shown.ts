@@ -60,8 +60,9 @@ export function questPersonNow(npc: `npc:${string}`, shown: readonly QuestShown[
 }
 export interface QuestPersonNow { readonly gone: boolean; /** What is said first, in place of the usual words. */ readonly greeting: string | undefined; readonly standIn: QuestShownPerson | undefined }
 
-/** Whether pressing the key beside it does anything in this stage. A person with a greeting can always be spoken to. */
-export function questShownAnswers(graph: QuestGraph, run: QuestRun, entry: QuestShownFigure): boolean {
+/** Whether pressing the key beside it does anything in this stage. A person with a greeting can always be spoken to. `work`: something of a goal is still to do there. */
+export function questShownAnswers(graph: QuestGraph, run: QuestRun, entry: QuestShownFigure, work = false): boolean {
+  if (work) return true;
   if (entry.kind === 'person' && entry.greeting !== undefined) return true;
   const npcId = questOwnNpcId(graph.id, entry.id);
   return run.ending === undefined && questStage(graph, run.stage)?.talks?.some((talk) => talk.npcId === npcId) === true && (entry.kind === 'person' || entry.line !== undefined);

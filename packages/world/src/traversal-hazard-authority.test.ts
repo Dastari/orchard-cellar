@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { RULE_MEDIA, advanceHazardDamage, bootstrapContentRows, buildContentRegistry,
-  runtimeTraversalPolicy, runtimeTraversalAbilities, TILE_SIZE_FIXED, type RuntimeTraversalActor } from '@orchard/sim';
+  runtimeTraversalPolicy, runtimeTraversalAbilities, isHelper, TILE_SIZE_FIXED, type RuntimeTraversalActor } from '@orchard/sim';
 
 // Execute the actual reducer helper against an in-memory private table. This
 // catches persistence/cadence errors which a pure arithmetic test cannot see.
@@ -83,7 +83,7 @@ function sinkFixture(rogue = false, role = 'guard') {
   const run = { id: 1n, phase: 'combat', currency: 0 };
   const npc = { id: 2n, health: 10, x: 0, y: 0, spaceId: 1 };
   let savedNpc = npc;
-  let incoming = 25;
+  let incoming = 25, comesThrough = 1;
   const ctx = { db: {
     traversal_hazard_state: { iter: () => [], id: { delete: () => undefined } },
     player_position: { identity: { find: () => player } },
@@ -102,7 +102,7 @@ function sinkFixture(rogue = false, role = 'guard') {
   const dependencies = { contentRegistry: () => ({}), runtimeTraversalPolicy: () => ({ mode: 'active' }),
     advancePlayerStats: () => stats, resolvedStatsForRow: () => ({ maxHealthCenti: 100 }),
     traversalHazardDamage: () => incoming, mountedNpcFor: () => null,
-    liveIslandCombatPolicy: () => ({}), collisionForSpace: () => ({}),
+    landRuntime: () => null, liveIslandCombatPolicy: () => ({}), collisionForSpace: () => ({}),
     TOPSIDE_SPACE_ID: 1, outdoorRecoveryPosition: () => ({x:0,y:0}),
     cancelFishingCastFor: () => events.push('cancel_fishing'), noteFight: () => events.push('note_fight'), clearTraversalHazards: () => events.push('clear_hazards'),
     finishRogueRun: () => events.push('finish_run'), recoverOutdoorKnockout: () => events.push('recover'),
@@ -112,19 +112,24 @@ function sinkFixture(rogue = false, role = 'guard') {
       expect(contributor).toBe(null); events.push('encounter_damage'); return damage;
     },
     updateWorldNpc: (_ctx: unknown, value: typeof npc) => { savedNpc = value; },
-    clearOutdoorAdds: () => events.push('clear_adds'),
+    clearOutdoorAdds: () => events.push('clear_adds'), clearPatches: () => events.push('clear_ground'), forgetFight: () => events.push('forget_fight'),
+    isHelper, fightTakes: (_ctx: unknown, _id: bigint, damage: number) => damage * comesThrough,
     ROGUE_ENEMY_DEFEAT_RETENTION_TICKS: 100n,
   };
   const sink = new Function(...Object.keys(dependencies), `${sinkJs}; return stepTraversalHazards;`)(...Object.values(dependencies)) as
     (ctx: unknown, tick: bigint, players: readonly unknown[], npcs: readonly unknown[]) => void;
-  return { events, stats: () => stats, npc: () => savedNpc, damage: (value: number) => { incoming = value; },
+  return { events, stats: () => stats, npc: () => savedNpc, damage: (value: number) => { incoming = value; }, hide: () => { comesThrough = 0; },
     players: () => sink(ctx, 20n, [player], []), npcs: () => sink(ctx, 20n, [], [npc]) };
 }
 describe('hazard health sinks', () => {
-  it('marks a defeated summoned add dead without changing base encounter health', () => {
-    const f = sinkFixture(false, 'add'); f.damage(10); f.npcs();
+  it.each(['add', 'called'])('marks a defeated helper (%s) dead without changing the Health of the camp', role => {
+    const f = sinkFixture(false, role); f.damage(10); f.npcs();
     expect(f.npc().health).toBe(0);
-    expect(f.events).toEqual(['clear_hazards', 'cancel_attack', 'summon_dead']);
+    expect(f.events).toEqual(['clear_hazards', 'cancel_attack', 'forget_fight', 'summon_dead']);
+  });
+  it('does not harm an enemy that is below the ground or between two phases', () => {
+    const f = sinkFixture(); f.damage(5); f.hide(); f.npcs();
+    expect(f.npc().health).toBe(10); expect(f.events).toEqual([]);
   });
   it('applies player health once, clears regen remainder and cancels interrupted fishing', () => {
     const f = sinkFixture(); f.players();
@@ -144,6 +149,6 @@ describe('hazard health sinks', () => {
   it('updates encounter aggregate health without fabricating credit and cancels dead attacks', () => {
     const f = sinkFixture(); f.damage(10); f.npcs();
     expect(f.npc().health).toBe(0);
-    expect(f.events).toEqual(['encounter_damage', 'clear_hazards', 'cancel_attack', 'clear_adds']);
+    expect(f.events).toEqual(['encounter_damage', 'clear_hazards', 'cancel_attack', 'forget_fight', 'clear_adds', 'clear_ground']);
   });
 });

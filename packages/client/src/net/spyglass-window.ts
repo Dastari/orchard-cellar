@@ -1,3 +1,4 @@
+import { TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { SPYGLASS, spyglassCentre } from '@orchard/sim/spyglass';
 import {
   buildTopsideDynamicQueries, buildTopsideStaticQueries, chunkBoundsForTileBounds, fixedBoundsForTileBounds,
@@ -25,9 +26,9 @@ export function spyglassWindowBounds(centerX: number, centerY: number, radius: n
   const tileBounds = topsideTileBoundsForRadius(centerX, centerY, radius, worldSizeTiles);
   return { centerX, centerY, tileBounds, chunkBounds: chunkBoundsForTileBounds(tileBounds, worldSizeTiles), fixedBounds: fixedBoundsForTileBounds(tileBounds) };
 }
-export function spyglassQueries(centre: readonly [number, number], worldSizeTiles: number) {
-  const moving = buildTopsideDynamicQueries(spyglassWindowBounds(...centre, SPYGLASS_DYNAMIC_RADIUS_TILES, worldSizeTiles));
-  const fixed = buildTopsideStaticQueries(spyglassWindowBounds(...centre, SPYGLASS_STATIC_RADIUS_TILES, worldSizeTiles), worldSizeTiles);
+export function spyglassQueries(centre: readonly [number, number], worldSizeTiles: number, spaceId = TOPSIDE_SPACE_ID) {
+  const moving = buildTopsideDynamicQueries(spyglassWindowBounds(...centre, SPYGLASS_DYNAMIC_RADIUS_TILES, worldSizeTiles), [], spaceId, true);
+  const fixed = buildTopsideStaticQueries(spyglassWindowBounds(...centre, SPYGLASS_STATIC_RADIUS_TILES, worldSizeTiles), worldSizeTiles, spaceId);
   return [...moving.core, ...moving.auxiliary, ...fixed.core, ...fixed.auxiliary];
 }
 
@@ -44,14 +45,14 @@ export class SpyglassWindow {
   constructor(private readonly subscribe: SpyglassSubscribe) {}
 
   /** The tile that one looks at, or null when nobody looks. Follows the last wish: a window on its way is given up. */
-  follow(centre: readonly [number, number] | null, worldSizeTiles: number): void {
+  follow(centre: readonly [number, number] | null, worldSizeTiles: number, spaceId = TOPSIDE_SPACE_ID): void {
     if (centre === null) { this.clear(); return; }
     if (this.centre !== null && !outsideCenterDeadband(this.centre, centre[0], centre[1], SPYGLASS_DEADBAND_TILES)) return;
     this.centre = centre;
     const turn = ++this.turn;
     this.drop(this.pending); this.pending = null;
     let next: Handle | null = null;
-    next = this.subscribe(spyglassQueries(centre, worldSizeTiles), () => {
+    next = this.subscribe(spyglassQueries(centre, worldSizeTiles, spaceId), () => {
       if (turn !== this.turn) { this.drop(next); return; }
       // The new piece is there before the old one goes, so nothing blinks where the two overlap.
       const old = this.shown;
