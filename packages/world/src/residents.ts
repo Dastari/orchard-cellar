@@ -9,6 +9,7 @@ import {
 } from './resident-autonomy.js';
 export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
+  AUTHORITY_HZ,
   AUTHORITY_TICKS_PER_DAY as day,
   FIRST_HOMESTEAD_SPACE_ID,
   FIXED_UNITS_PER_PIXEL as pixel,
@@ -103,6 +104,7 @@ function buildRoster(registry: ContentRegistry) {
           }
         : null;
     const furniture = assignment && residentFurniture(housing, actor.runtimeId, assignment.interior);
+    const wait = actor.day?.waitsForNew;
     return [
       {
         role,
@@ -116,6 +118,7 @@ function buildRoster(registry: ContentRegistry) {
         start: at(start),
         end: at(end),
         pause: at(rest),
+        ...(wait && { late: { end: at(wait.until), playedTicks: BigInt(wait.playedMinutes * 60 * AUTHORITY_HZ) } }),
       },
     ];
   });
@@ -149,7 +152,24 @@ export function residentRoster(registry: ContentRegistry, cover?: ResidentHooks[
 type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'> & {
   role: string;
   stationRole: string;
+  /** Goes to bed later than the village tonight. */
+  bedtime?: number;
 };
+/** Somebody here who is still new and has never spoken to this person. */
+export function isAwaited<Id>(
+  here: readonly Id[],
+  npcId: bigint,
+  playedTicks: bigint,
+  statistic: (who: Id, kind: string, subject: string) => bigint,
+) {
+  return here.some((who) => statistic(who, 'time_played', '') < playedTicks && statistic(who, 'quest_npc_talks', String(npcId)) === 0n);
+}
+/** The same day with a longer evening, while somebody new still has to meet them. The wages stay those of the shift. */
+export function lateEvening(plan: Plan, time: number, awaited: ResidentHooks['awaited']): Plan {
+  const { late } = plan;
+  if (!late || time < plan.end || time >= late.end || !awaited?.(plan.id, late.playedTicks)) return plan;
+  return { ...plan, end: late.end, bedtime: late.end };
+}
 // Prefetch dynamic rows only near current outdoor walkers and exit landings.
 // The next step is always rechecked, even if a distant chunk was not loaded.
 export function residentStreetRows(
@@ -364,7 +384,7 @@ export function residentStep(
   // The calendar wraps at 06:00. Leave ~2 real minutes before dawn (05:00 on the 46-minute day, matching the
   // legacy 2,250-tick commute window) so Marlow reaches the fire before 06:06 without running down real-time needs.
   const early = tendsFire(plan) && time >= at(5);
-  const night = (time >= at(22) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
+  const night = (time >= (plan.bedtime ?? at(22)) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
   const p = state.person;
   const a = (state.autonomy ??= createAutonomy(p.seed));
   const pause = onBreak(plan, time);

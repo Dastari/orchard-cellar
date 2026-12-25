@@ -59,6 +59,9 @@ describe('a person\'s day and outfit', () => {
   it('knows the same looks as a player has', () => { expect(NPC_LOOKS).toEqual(APPEARANCE_FIELDS); });
   it('is read as it was written, and is not there when nobody wrote it', () => {
     const day = { hours: { from: 7, to: 15, rest: 11 }, bed: { spaceId: 65_524, tileX: 9, tileY: 13, cupboard: { tileX: 11, tileY: 12 } } };
+    const waitsForNew = { until: 1, playedMinutes: 120 };
+    expect(parseNpcDefinition({ ...smith, day: { waitsForNew } }).day).toEqual({ waitsForNew });
+    for (const wrong of [{ until: 12 }, { until: 24 }, { playedMinutes: 0 }]) expect(() => parseNpcDefinition({ ...smith, day: { waitsForNew: { ...waitsForNew, ...wrong } } })).toThrow('$.day.waitsForNew');
     const outfit = { looks, wears: { head: { piece: 'head_wizard_hat', way: 'cloth.teal/cloth.purple/metal.gold/-' }, body: { piece: 'body_long_robe' } }, holds: { piece: 'staff_orb' } };
     const written = parseNpcDefinition({ ...smith, day, outfit });
     expect(written.day).toEqual(day); expect(written.outfit).toEqual(outfit);
@@ -66,8 +69,10 @@ describe('a person\'s day and outfit', () => {
     expect(parseNpcDefinition(smith)).toEqual(smith);
     const authored = [...registry.npcs.values()];
     expect(authored.every((person) => !('outfit' in person))).toBe(true);
-    // Three people of the main island have a bed of their own; nobody else's day is written down.
-    expect(authored.filter((person) => 'day' in person).map((person) => person.id as string).sort()).toEqual(['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow']);
+    // Three people of the main island have a bed of their own, and with two more they wait for somebody new; nobody else's day is written down.
+    const own = ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow'], days = (has: 'bed' | 'waitsForNew') => authored.filter((person) => person.day?.[has]).map((person) => person.id as string).sort();
+    expect(days('bed')).toEqual(own); expect(days('waitsForNew')).toEqual([...own, 'npc:willow_carpenter', 'npc:willow_harbour_guide']);
+    expect(authored.filter((person) => 'day' in person)).toHaveLength(5);
   });
   it.each([
     [{ hours: { from: 5, to: 12 } }], [{ hours: { from: 8, to: 23 } }], [{ hours: { from: 12, to: 13 } }], [{ hours: { from: 8, to: 12, rest: 12 } }], [{ hours: { from: 8.5, to: 12 } }],

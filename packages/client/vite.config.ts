@@ -57,6 +57,27 @@ export function clientStudioBoundary(): Plugin {
   };
 }
 
+/** Everything `main.ts` imports before it knows the account. */
+export const START_MODULES = /vite\/preload-helper|\/packages\/(?:auth\/src\/|client\/src\/(?:camp-session|client-error-reporter|pwa|startup-session)\.ts$|engine\/src\/(?:gateway-handoff|loading-screen)\.ts$|sim\/src\/(?:account-characters|game-name|stored-appearance)\.ts$|ui\/src\/pwa-update\.ts$)/;
+
+/** Every visit needs these next. The page fetches and compiles them at once, beside the sign-in check, and runs them later.
+ * The camp is the first picture anybody sees, so the big files let it and its pictures go first. */
+export const PRELOADED_CHUNKS = ['camp', 'simulation', 'spacetime-runtime', 'world-bindings', 'client-network', 'canvas-rendering'] as const;
+export function preloadedChunks(): Plugin {
+  return {
+    name: 'orchard-preloaded-chunks',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler(html, { bundle }) {
+      const files = Object.values(bundle ?? {}).flatMap(output => output.type === 'chunk' ? [output] : []);
+      return PRELOADED_CHUNKS.map(name => {
+        const chunk = files.find(file => file.name === name && !file.isDynamicEntry) ?? files.find(file => file.name === name);
+        if (chunk === undefined) throw new Error(`No ${name} chunk to preload`);
+        return { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${chunk.fileName}`, ...(name !== 'camp' && { fetchpriority: 'low' }) }, injectTo: 'head' as const };
+      }).filter(({ attrs }) => !html.includes(attrs.href));
+    } },
+  };
+}
+
 // The private editor trial must never inherit the normal development proxy to port 3000.
 export function trialProxy(env: Record<string, string | undefined>) {
   const port = Number(env.ORCHARD_TRIAL_WORLD_PORT);
@@ -105,6 +126,7 @@ export default defineConfig(({ command, mode }) => {
   },
   plugins: [
     clientStudioBoundary(),
+    preloadedChunks(),
     developerBuild(pwaBuildId),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
     worldChunkServing(),
@@ -146,6 +168,11 @@ export default defineConfig(({ command, mode }) => {
         codeSplitting: {
           minSize: 10_000,
           groups: [
+            // What the page needs to ask who is there: `main.ts` and all it imports. The rest is on its way meanwhile (PRELOADED_CHUNKS).
+            // scripts/check-client-build-chunks.ts refuses a build whose first file waits for a big one.
+            { name: 'start', minSize: 0, includeDependenciesRecursively: false, test: START_MODULES },
+            // The first picture: the camp and all it reaches, without any of the game's content. The slots of a character come later.
+            { name: 'camp', test: /packages\/ui\/src\/kit\/camp\/(?!slots\.ts$)/ },
             {
               name: 'spacetime-runtime',
               test: /node_modules\/(?:spacetimedb|safe-stable-stringify|base64-js)\//,

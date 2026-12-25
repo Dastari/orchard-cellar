@@ -83,6 +83,8 @@ export interface ResidentHooks {
   cold?: boolean;
   sheltered?: boolean;
   climate?: (actor: Site) => ResidentClimate;
+  /** Is somebody in the world who has played for less than this and has never spoken to them? */
+  awaited?: (npcId: bigint, playedTicks: bigint) => boolean;
   /** Active off-duty player workshop shift target for this resident. */
   enterprise?: EnterpriseResidentTarget;
   /** Per-resident lookup for active player workshop shift targets. */
