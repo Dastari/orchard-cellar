@@ -505,8 +505,8 @@
           "things": [
             {
               "object": "object:village_birdbath",
-              "tileX": 184,
-              "tileY": 390
+              "tileX": 179,
+              "tileY": 403
             }
           ]
         },
@@ -534,7 +534,7 @@
             {
               "object": "object:garden_yew_ball",
               "tileX": 184,
-              "tileY": 392
+              "tileY": 391
             }
           ]
         },

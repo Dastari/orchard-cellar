@@ -24410,7 +24410,9 @@ function villageTileFree(ctx: WorldReducerContext, spaceId: number, tileX: numbe
   const chunk = [spaceId, Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(tileY / SURVIVAL_CHUNK_TILES)] as [number, number, number];
   const here = (row: { readonly tileX: number; readonly tileY: number }) => row.tileX === tileX && row.tileY === tileY;
   return ![...ctx.db.world_placeable.by_chunk.filter(chunk)].some((row) => row.carriedBy === undefined && here(row))
-    && ![...ctx.db.world_chest.by_chunk.filter(chunk)].some(here) && ![...ctx.db.world_resource.by_chunk.filter(chunk)].some(here)
+    && ![...ctx.db.world_chest.by_chunk.filter(chunk)].some(here)
+    // A wild tree that the drawn map has cleared away still has its row, but stands nowhere.
+    && ![...ctx.db.world_resource.by_chunk.filter(chunk)].some((row) => here(row) && !(spaceId === TOPSIDE_SPACE_ID && liveMapRuntimeGeneratedResourceSuppressed(liveIslandCollisionRuntime(ctx), row.id)))
     && ![...ctx.db.player_position.by_chunk.filter(chunk)].some(({ x, y }) => Math.floor(x / TILE_SIZE_FIXED) === tileX && Math.floor(y / TILE_SIZE_FIXED) === tileY);
 }
 
