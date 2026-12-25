@@ -12,6 +12,7 @@ import { northObjects } from '@orchard/sim/north-prefabs';
 import type { WildLand } from '@orchard/sim/north-wild';
 import { stableAssetId } from '../../packages/tools/src/assets/asset-id.js';
 import { createTileWalker } from '../../packages/sim/src/map-change.js';
+import { sightsAt } from './sights.js';
 import { workAtCrossings } from './crossings.js';
 import { fillRing, readPlan, type Box } from './plan.js';
 import { lyingInBends, wildOnLand, type WildKeep } from './wild.js';
@@ -41,18 +42,24 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const work = workAtCrossings(bare, box, draft.crossings), ground: MapDocumentV3 = { ...bare, cells: { ...bare.cells, ...work.cells } };
   const land = new Array<WildLand | null>(width * height).fill(null); for (const { id, areas } of plan.zones) if (draft.zones.includes(id) && WILD[id] !== undefined) for (const ring of areas) fillRing(ring, box, (index) => { land[index] = WILD[id]!; });
   const local = (x: number, y: number, radius: number): WildKeep => ({ tileX: Math.round(x) - box.left, tileY: Math.round(y) - box.top, radius });
-  interface HubZone { readonly zone: string; readonly hubs: readonly { readonly at: readonly [number, number]; readonly radius: number }[]; readonly areas: readonly { readonly at: readonly [number, number] }[] }
+  interface HubZone { readonly zone: string; readonly hubs: readonly { readonly at: readonly [number, number]; readonly radius: number }[]; readonly areas: readonly { readonly id: string; readonly at: readonly [number, number] }[] }
   const hubZones = option('hubs') === undefined ? [] : (JSON.parse(readFileSync(option('hubs')!, 'utf8')) as { zones: readonly HubZone[] }).zones, tiles = option('keep') === undefined ? [] : JSON.parse(readFileSync(option('keep')!, 'utf8')) as readonly (readonly [number, number])[];
+  const feetFile = JSON.parse(readFileSync('packages/assets/content/object-bounds.json', 'utf8')) as { objects: Record<string, { feet?: [number, number, number, number][] }> }, feet = (asset: string) => feetFile.objects[asset]?.feet ?? [];
   const inside = ({ tileX, tileY }: WildKeep): boolean => tileX > -20 && tileY > -20 && tileX < width + 20 && tileY < height + 20;
+  const areas = hubZones.filter(({ zone }) => draft.zones.includes(zone)).flatMap((zone) => zone.areas.map(({ id, at: [x, y] }) => { const { tileX, tileY } = local(x, y, 0); return { id, tileX, tileY }; }));
+  const sights = sightsAt(ground, areas, tiles.map(([x, y]) => local(x, y, 0)), feet);
+  /** Tiles a piece takes each way, from its feet. */
+  const reachOf = (asset: string): number => Math.max(2.4, ...feet(asset).map(([l, , r]) => Math.max(-l, r) / 16 + 1.6));
   const keep = [...hubZones.flatMap(({ hubs, areas }) => [...hubs.map(({ at: [x, y], radius }) => local(x, y, radius + 4)), ...areas.map(({ at: [x, y] }) => local(x, y, 6.5))]), ...plan.places.map(({ at: [x, y] }) => local(x, y, 5)), ...tiles.map(([x, y]) => local(x, y, 2.6)),
-    ...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY, asset }) => local(tileX, tileY, asset.endsWith('root_cave') || asset.endsWith('toll_arch') ? 6 : 3))].filter(inside);
+    ...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY, asset }) => local(tileX, tileY, asset.endsWith('root_cave') || asset.endsWith('toll_arch') ? 6 : 3)),
+    ...sights.pieces.map(({ piece: { tileX, tileY, asset } }): WildKeep => ({ tileX, tileY, radius: reachOf(asset) }))].filter(inside);
   const lying = lyingInBends(ground), wild = wildOnLand(ground, (x, y) => land[y * width + x] ?? null, keep, lying);
 
   // Everything becomes an object; a piece takes the height of its tile.
   const known = new Map(ground.prefabs.map((prefab) => [prefab.id, prefab.revision])), prefabs = [...ground.prefabs], objects: MapObjectInstance[] = [...ground.objects], levels = new Map<number, { piece: (typeof wild)[number]['piece'] }[]>();
   const height_ = (x: number, y: number): number => ground.cells[`${x},${y}`]?.elevation ?? 0;
   for (const piece of work.pieces.map((one) => ({ ...one, tileX: one.tileX - box.left, tileY: one.tileY - box.top }))) { const at = height_(piece.tileX, piece.tileY); levels.set(at, [...levels.get(at) ?? [], { piece }]); }
-  for (const { piece, elevation } of wild) { const own = levels.get(elevation); if (own === undefined) levels.set(elevation, [{ piece }]); else own.push({ piece }); }
+  for (const { piece, elevation } of [...sights.pieces, ...wild]) { const own = levels.get(elevation); if (own === undefined) levels.set(elevation, [{ piece }]); else own.push({ piece }); }
   for (const [elevation, own] of [...levels].sort(([a], [b]) => a - b)) { const made = northObjects(own.map(({ piece }) => piece), elevation, known, picture, `l${elevation}`); for (const prefab of made.prefabs) { prefabs.push(prefab); known.set(prefab.id, prefab.revision); } objects.push(...made.objects); }
   work.bridges.forEach((piece, index) => {
     const id = bridgePrefabId(piece); if (!known.has(id)) { const prefab = bridgePrefab(piece, picture); prefabs.push(prefab); known.set(id, prefab.revision); }
@@ -68,6 +75,6 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   for (const [id, own] of Object.entries(draft.crossings)) if (!own.some((index) => after[index] === 1)) faults.push(`${id} is shut`);
   let lost = 0, open = 0; for (let index = 0; index < before.length; index += 1) if (before[index] === 1) { open += 1; if (after[index] !== 1) lost += 1; const cell = ground.cells[`${index % width},${Math.floor(index / width)}`]; if (after[index] !== 1 && cell?.parts?.some(({ slot }) => slot.startsWith('path:')) === true && !work.pieces.some(({ tileX, tileY, solid }) => solid && Math.hypot(tileX - box.left - index % width, tileY - box.top - Math.floor(index / width)) < 3)) faults.push(`the way at ${index % width + box.left},${Math.floor(index / width) + box.top} is shut${objects.filter((one) => one.layer !== 'ground' && Math.hypot(one.tileX - index % width, one.tileY - Math.floor(index / width)) < 3.2).map((one) => ` ${one.prefabId}`).join()}`); }
   const count = new Map<string, number>(); for (const { piece: { asset } } of wild) { const name = asset.replace('prop_north_', ''); count.set(name, (count.get(name) ?? 0) + 1); }
-  console.log(JSON.stringify({ objects: objects.length, prefabs: prefabs.length, lying: lying.length, wild: wild.length - lying.length, crossings: work.pieces.length, bridge: work.bridges.length, open, taken: lost, left: work.left, things: Object.fromEntries([...count].sort((a, b) => b[1] - a[1])) }));
+  console.log(JSON.stringify({ objects: objects.length, prefabs: prefabs.length, lying: lying.length, wild: wild.length - lying.length, crossings: work.pieces.length, bridge: work.bridges.length, open, taken: lost, sights: sights.pieces.length, left: [...work.left, ...sights.left], things: Object.fromEntries([...count].sort((a, b) => b[1] - a[1])) }));
   for (const fault of faults.slice(0, 20)) console.log(`FAULT ${fault}`); if (faults.length > 20) console.log(`… and ${faults.length - 20} more`); process.exitCode = faults.length > 0 ? 3 : 0;
 }

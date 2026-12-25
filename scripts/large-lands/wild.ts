@@ -80,7 +80,7 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
     const land = landOf(sx, sy), planting = land === null ? undefined : PLANTING[land]; if (land === null || planting === undefined || sx % planting.large !== 0 || sy % planting.large !== 0) continue;
     for (let turn = 0; turn < 14; turn += 1) {
       const x = sx + Math.floor(dice(sx, sy, 20 + turn) * planting.large), y = sy + Math.floor(dice(sx, sy, 50 + turn) * planting.large);
-      if (landOf(x, y) !== land || !free(x, y, 3) || kept(x, y, 5) || hides(x, y, 7)) continue;
+      if (landOf(x, y) !== land || !free(x, y, 3) || fromWay[y * width + x]! < 5.5 || kept(x, y, 5) || hides(x, y, 7)) continue;
       const large = WILD_MIX[land].large, far = (asset: string): number => Math.min(999, ...single.filter((one) => one.asset === asset).map((one) => Math.hypot(one.tileX - x, one.tileY - y))), asset = [...large].sort((a, b) => far(b) - far(a) || dice(x, y, a.length) - dice(x, y, b.length))[0]!;
       if (far(asset) < planting.large * 1.4) break;
       single.push({ asset, tileX: x, tileY: y }); put(asset, x, y, 5); break;
