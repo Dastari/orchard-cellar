@@ -319,7 +319,7 @@ function digPuzzle(dig: Dig, puzzle: DelvePuzzle): void {
     const lamps = Array.from({ length: count }, (): number => 1);
     const pulls = dice.shuffled(Array.from({ length: count }, (_, index) => index)).slice(0, dice.between(1, count - 1));
     for (const pull of pulls) for (const lamp of [pull, (pull + 1) % count]) lamps[lamp] = 1 - lamps[lamp]!;
-    if (lamps.every((lamp) => lamp === 1)) { lamps[0] = 0; lamps[1] = 0; }
+    if (!lamps.includes(0)) { lamps[0] = 0; lamps[1] = 0; }
     const spread = Math.floor(18 / count);
     for (let index = 0; index < count; index += 1) {
       const x = 7 + Math.floor(spread / 2) + index * spread;

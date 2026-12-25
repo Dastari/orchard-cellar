@@ -6132,7 +6132,7 @@ function renderFrame(alpha = 1): void {
     // viewport first lets projected transparent pixels blend into solid cave
     // instead of exposing a disconnected black void.
     const family = terrain.defaultCliffFamily ?? 'stone_1';
-    context.fillStyle = terrain.delveGround !== undefined ? DELVE_DARK[terrain.delveGround.theme]
+    context.fillStyle = terrain.delveGround !== undefined ? DELVE_DARK[terrain.delveGround.theme]!
       : family === 'volcanic_interior'
       ? '#211519'
       : family.startsWith('dungeon_') ? '#131827'
