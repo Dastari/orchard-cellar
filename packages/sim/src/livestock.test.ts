@@ -5,9 +5,8 @@ import {
   animalGiftsReady, animalGoods, barnDoor, barnHours, beePace, farmAnimalGrown, farmAnimalHand, farmAnimalLook, farmFlowers, farmLivestock, homeWithRoom, INSIDE_BARN,
   livestockOfYoung, mayStroke, newFarmAnimal, settleFarmAnimals, stepFarmAnimal, strokedAnimal, givenAnimal, type FarmAnimalState, type MovingFarmAnimal,
 } from './livestock.js';
-import { DAYS_PER_SEASON } from './season-ticks.js';
 import { TILE_SIZE_FIXED, type CollisionMap } from './state.js';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
 
 const registry = bootstrapContentRegistry(), rules = farmLivestock(registry)!;
 const of = (species: string) => registry.creatures.get(`creature:${species}`)!.livestock!;
