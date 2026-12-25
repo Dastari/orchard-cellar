@@ -1,4 +1,5 @@
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { drawFightingPerson, fightOver, personEnemy } from './gameplay-people-fight.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -138,6 +139,18 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           ? drawSouthFacingReceiver(x, baseY, drawMerchant)
           : drawMerchant(),
       }, baseY, 'south', humanoidShadowContactY(baseY));
+      continue;
+    }
+    const person = personEnemy(snapshot.content.registry, snapshot.outdoorEnemyProfiles?.get(npc.id)?.enemyKind);
+    if (person !== null) {
+      const target = { kind: 'npc', id: npc.id } as const, now = Number(snapshot.clock?.authorityTick ?? npc.authorityTick) + Math.max(0, Math.min(1, alpha));
+      if (fightOver(npc, (now - Number(npc.authorityTick)) / AUTHORITY_HZ)) continue;
+      if (npc.health > 0) targetableEntities.push(projectTargetable({ target, x, y, halfWidth: 9, height: 24 }, x, y));
+      if (npc.health > 0 && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      const draw = () => drawFightingPerson(context, { definition: person, npc, facing, attack: snapshot.enemyAttacks?.get(npc.id), tick: now,
+        clock: horseAnimationFrame + Number(npc.id % 19n), hitAge: hitAge / 1_000 }, snapshot.content.registry, x, baseY, cameraX, cameraY, scale, hitActive && !readReducedFlashes());
+      enqueueWorldDepth(x, y, { footY: y, tie: `person-enemy:${npc.id}`, draw: () => { if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, baseY, draw); else draw(); } },
+        baseY, 'south', humanoidShadowContactY(baseY));
       continue;
     }
     if (rogueEnemyProfile !== undefined) {
