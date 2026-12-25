@@ -1,5 +1,6 @@
 import type { TileLightmap, LightingModel } from '@orchard/engine/lighting';
 import type { LightingQualityState } from '@orchard/engine/lighting-quality';
+import { contentStoreReport } from './content/live-content.js';
 import type { GameplayCelestialPass } from './gameplay-celestial-pass.js';
 import type { GameplayLightingPresentation } from './gameplay-lighting-presentation.js';
 import { gameplayDisplaySnapshot, type createGameplayRenderer } from './gameplay-renderer.js';
@@ -67,5 +68,6 @@ export function gameplayDiagnostics({ atlasPresentation, lightingModel, lighting
       residentGroundChunks: groundCache.residentCount,
     },
     chunks: chunks ?? null,
+    contentStore: contentStoreReport(),
   };
 }
