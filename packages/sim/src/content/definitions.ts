@@ -51,7 +51,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields, FarmersUnionFields,
+  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields, FarmersUnionFields, MarketStallsFields,
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
@@ -1139,6 +1139,25 @@ function parseFarmersUnionFields(value: unknown): FarmersUnionFields {
   return Object.freeze(fields);
 }
 
+function parseMarketStallsFields(value: unknown): MarketStallsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const guild = stringValue(source.guild, `${at}.guild`), space = stringValue(source.space, `${at}.space`);
+  if (!guild.startsWith('guild:')) fail('invalid_type', `${at}.guild`, 'expected a guild');
+  if (!space.startsWith('space:')) fail('invalid_type', `${at}.space`, 'expected a space');
+  const stalls = Object.freeze(array(source.stalls, `${at}.stalls`).map((entry, index) => {
+    const here = `${at}.stalls[${index}]`, row = record(entry, here);
+    if (Object.keys(row).some((key) => !['id', 'name', 'tileX', 'tileY'].includes(key))) fail('invalid_type', here, 'unknown field of a stall');
+    return Object.freeze({ id: stringValue(row.id, `${here}.id`), name: stringValue(row.name, `${here}.name`), tileX: integer(row.tileX, `${here}.tileX`, 0, 65_535), tileY: integer(row.tileY, `${here}.tileY`, 0, 65_535) });
+  }));
+  const fields: MarketStallsFields = { guild: guild as `guild:${string}`, space: space as `space:${string}`, reachTiles: whole('reachTiles', 1, 4), rentBronze: whole('rentBronze', 0, 1_000_000),
+    mostDays: whole('mostDays', 1, 60), mostGoods: whole('mostGoods', 1, 24), mostPriceBronze: whole('mostPriceBronze', 1, 100_000_000), stalls };
+  if (stalls.length === 0 || new Set(stalls.map(({ id }) => id)).size !== stalls.length) fail('invalid_type', `${at}.stalls`, 'expected stalls with an id of their own');
+  // Somebody who stands between two stalls must know which one they are served at.
+  if (stalls.some((one, index) => stalls.slice(index + 1).some((other) => Math.max(Math.abs(one.tileX - other.tileX), Math.abs(one.tileY - other.tileY)) <= fields.reachTiles))) fail('invalid_type', `${at}.stalls`, 'expected stalls out of reach of each other');
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
 function parseFarmVisitsFields(value: unknown): FarmVisitsFields {
   const at = '$.fields', source = record(value, at), whole = (key: string) => integer(source[key], `${at}.${key}`, 20, 1_000_000);
   const { firstWay, knocking, heardEverywhere } = source;
@@ -1299,6 +1318,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'farmers_union') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseFarmersUnionFields(source.fields),
+      });
+    }
+    if (profile === 'market_stalls') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseMarketStallsFields(source.fields),
       });
     }
     if (profile === 'farm_visits') {

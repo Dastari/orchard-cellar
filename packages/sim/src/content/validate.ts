@@ -1861,7 +1861,7 @@ export function validateContentDefinitions(
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
-  let farmStarsOwner: string | undefined, livestockOwner: string | undefined, farmhandsOwner: string | undefined, farmVisitsOwner: string | undefined, unionOwner: string | undefined;
+  let farmStarsOwner: string | undefined, livestockOwner: string | undefined, farmhandsOwner: string | undefined, farmVisitsOwner: string | undefined, marketOwner: string | undefined, unionOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
@@ -1876,6 +1876,13 @@ export function validateContentDefinitions(
       if (unionOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the union is already in ${unionOwner}`, definition.id, 'profile'));
       else unionOwner = definition.id;
       for (const id of [definition.fields.guild, ...definition.fields.vendors]) {
+        if (!definitions.some((entry) => entry.id === id && entry.retired !== true)) errors.push(issue('error', 'unresolved_reference', `${id} is not in the world`, definition.id, 'fields'));
+      }
+    }
+    if ('profile' in definition && definition.profile === 'market_stalls') {
+      if (marketOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the market is already in ${marketOwner}`, definition.id, 'profile'));
+      else marketOwner = definition.id;
+      for (const id of [definition.fields.guild, definition.fields.space]) {
         if (!definitions.some((entry) => entry.id === id && entry.retired !== true)) errors.push(issue('error', 'unresolved_reference', `${id} is not in the world`, definition.id, 'fields'));
       }
     }

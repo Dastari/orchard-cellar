@@ -112,6 +112,7 @@ import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
 import BringVillageOrderReducer from "./bring_village_order_reducer";
 import BuildFarmStairReducer from "./build_farm_stair_reducer";
+import BuyMarketGoodReducer from "./buy_market_good_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
@@ -184,6 +185,7 @@ import JoinShipReducer from "./join_ship_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
 import KnockAtHomesteadReducer from "./knock_at_homestead_reducer";
 import LayHideReducer from "./lay_hide_reducer";
+import LayOutMarketGoodReducer from "./lay_out_market_good_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
@@ -229,6 +231,7 @@ import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
 import RemoveTradeOfferItemReducer from "./remove_trade_offer_item_reducer";
 import RenameCharacterReducer from "./rename_character_reducer";
+import RentMarketStallReducer from "./rent_market_stall_reducer";
 import ReportClientErrorReducer from "./report_client_error_reducer";
 import RequestTradeReducer from "./request_trade_reducer";
 import ResetSkillTreeReducer from "./reset_skill_tree_reducer";
@@ -288,6 +291,7 @@ import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
 import TakeHideReducer from "./take_hide_reducer";
+import TakeMarketGoodReducer from "./take_market_good_reducer";
 import TakeParcelReducer from "./take_parcel_reducer";
 import TakePassageReducer from "./take_passage_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
@@ -373,6 +377,8 @@ import HorseCartRow from "./horse_cart_table";
 import HorseTeamRow from "./horse_team_table";
 import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
+import MarketGoodRow from "./market_good_table";
+import MarketStallRow from "./market_stall_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
 import OutdoorEnemyProfileRow from "./outdoor_enemy_profile_table";
@@ -843,6 +849,34 @@ const tablesSchema = __schema({
       { name: 'plant_care_resource_id_key', constraint: 'unique', columns: ['resourceId'] },
     ],
   }, PlantCareRow),
+  marketGood: __table({
+    name: 'market_good',
+    indexes: [
+      { accessor: 'id', name: 'market_good_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'market_good_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+    ],
+    constraints: [
+      { name: 'market_good_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, MarketGoodRow),
+  marketStall: __table({
+    name: 'market_stall',
+    indexes: [
+      { accessor: 'id', name: 'market_stall_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'market_stall_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+    ],
+    constraints: [
+      { name: 'market_stall_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, MarketStallRow),
   passageRider: __table({
     name: 'passage_rider',
     indexes: [
@@ -2371,6 +2405,7 @@ const reducersSchema = __reducers(
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
   __reducerSchema("bring_village_order", BringVillageOrderReducer),
   __reducerSchema("build_farm_stair", BuildFarmStairReducer),
+  __reducerSchema("buy_market_good", BuyMarketGoodReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
@@ -2443,6 +2478,7 @@ const reducersSchema = __reducers(
   __reducerSchema("jump_horse", JumpHorseReducer),
   __reducerSchema("knock_at_homestead", KnockAtHomesteadReducer),
   __reducerSchema("lay_hide", LayHideReducer),
+  __reducerSchema("lay_out_market_good", LayOutMarketGoodReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
@@ -2488,6 +2524,7 @@ const reducersSchema = __reducers(
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
   __reducerSchema("remove_trade_offer_item", RemoveTradeOfferItemReducer),
   __reducerSchema("rename_character", RenameCharacterReducer),
+  __reducerSchema("rent_market_stall", RentMarketStallReducer),
   __reducerSchema("report_client_error", ReportClientErrorReducer),
   __reducerSchema("request_trade", RequestTradeReducer),
   __reducerSchema("reset_skill_tree", ResetSkillTreeReducer),
@@ -2547,6 +2584,7 @@ const reducersSchema = __reducers(
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
   __reducerSchema("take_hide", TakeHideReducer),
+  __reducerSchema("take_market_good", TakeMarketGoodReducer),
   __reducerSchema("take_parcel", TakeParcelReducer),
   __reducerSchema("take_passage", TakePassageReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
@@ -2646,6 +2684,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
+    /** @deprecated Use `marketGood` instead. This alias will be removed in the next major version. */
+    readonly "market_good": Omit<typeof tablesSchema.schemaType.tables["marketGood"], "accessorName"> & { readonly accessorName: "market_good" };
+    /** @deprecated Use `marketStall` instead. This alias will be removed in the next major version. */
+    readonly "market_stall": Omit<typeof tablesSchema.schemaType.tables["marketStall"], "accessorName"> & { readonly accessorName: "market_stall" };
     /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
     readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
     /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
@@ -2766,6 +2808,8 @@ const tableAccessorAliases = {
   "horse_team": "horseTeam",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
+  "market_good": "marketGood",
+  "market_stall": "marketStall",
   "plant_care": "plantCare",
   "passage_rider": "passageRider",
   "player_appearance": "playerAppearance",
@@ -2863,6 +2907,10 @@ export type Tables = __TablesBase & {
   readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
+  /** @deprecated Use `marketGood` instead. This alias will be removed in the next major version. */
+  readonly "market_good": __TablesBase["marketGood"];
+  /** @deprecated Use `marketStall` instead. This alias will be removed in the next major version. */
+  readonly "market_stall": __TablesBase["marketStall"];
   /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
   readonly "plant_care": __TablesBase["plantCare"];
   /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */

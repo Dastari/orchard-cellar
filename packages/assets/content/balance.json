@@ -1503,6 +1503,55 @@
     "description": "The most the blows of an enemy far above do to a player, in thousandths."
   },
   {
+    "id": "balance:market_stalls",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The stalls on the square of Willowharbour that members of the Farmers' Union rent: where they stand, what they cost and how much fits on them.",
+    "profile": "market_stalls",
+    "fields": {
+      "guild": "guild:farmers",
+      "space": "space:island",
+      "reachTiles": 2,
+      "rentBronze": 200,
+      "mostDays": 14,
+      "mostGoods": 8,
+      "mostPriceBronze": 1000000,
+      "stalls": [
+        {
+          "id": "orchard",
+          "name": "Orchard Stall",
+          "tileX": 169,
+          "tileY": 395
+        },
+        {
+          "id": "baker",
+          "name": "Red Stall",
+          "tileX": 174,
+          "tileY": 395
+        },
+        {
+          "id": "cloth",
+          "name": "Blue Stall",
+          "tileX": 162,
+          "tileY": 399
+        },
+        {
+          "id": "honey",
+          "name": "Golden Stall",
+          "tileX": 182,
+          "tileY": 399
+        },
+        {
+          "id": "quay",
+          "name": "Quay Stall",
+          "tileX": 196,
+          "tileY": 391
+        }
+      ]
+    }
+  },
+  {
     "id": "balance:mist_reveal_ticks",
     "kind": "balance",
     "schemaVersion": 1,

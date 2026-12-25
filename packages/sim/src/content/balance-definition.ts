@@ -388,6 +388,20 @@ export interface FarmersUnionContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'farmers_union';
   readonly fields: FarmersUnionFields;
 }
+/** Stalls that members of a guild rent to sell their goods (wiki Roadmap/Guilds/Farmers' Union). One row at most. */
+export interface MarketStallsFields {
+  /** Whose members may rent, and how far from its tile a stall is served. */
+  readonly guild: `guild:${string}`; readonly space: `space:${string}`; readonly reachTiles: number;
+  /** Bronze for each real day, and how many days ahead can be paid. */
+  readonly rentBronze: number; readonly mostDays: number;
+  /** How many stacks lie on one stall, and the most that may be asked for one piece. */
+  readonly mostGoods: number; readonly mostPriceBronze: number;
+  readonly stalls: readonly { readonly id: string; readonly name: string; readonly tileX: number; readonly tileY: number }[];
+}
+export interface MarketStallsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'market_stalls';
+  readonly fields: MarketStallsFields;
+}
 /** Hired hands of a farm (wiki Roadmap/Farm Helpers and Vineyards). */
 export interface FarmhandsFields {
   /** Bronze for each hour of the day in which a hand works, and the most days that can be paid ahead. */
@@ -418,6 +432,7 @@ export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | FarmhandsContentDefinition
   | FarmVisitsContentDefinition
   | FarmersUnionContentDefinition
+  | MarketStallsContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition

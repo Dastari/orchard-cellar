@@ -1731,6 +1731,12 @@ export class OverworldConnection {
   tendFruitTree(resourceId: bigint): Promise<void> { return this.reducer((c) => c.reducers.tendFruitTree({ resourceId })); }
   /** What was done for a fruit tree on a farm, or undefined. */
   farmAnimal(npcId: bigint) { return this.gameplayReady ? this.connection?.db.farmAnimal.npcId.find(npcId) ?? undefined : undefined; }
+  get marketStalls() { return this.connection?.db.marketStall.iter() ?? []; }
+  get marketGoods() { return this.connection?.db.marketGood.iter() ?? []; }
+  rentMarketStall(days: number): Promise<void> { return this.reducer((c) => c.reducers.rentMarketStall({ days })); }
+  layOutMarketGood(good: { readonly inventoryContainer: string; readonly inventoryIndex: number; readonly itemKind: string; readonly quantity: number; readonly priceBronze: bigint }): Promise<void> { return this.reducer((c) => c.reducers.layOutMarketGood(good)); }
+  takeMarketGood(id: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeMarketGood({ id })); }
+  buyMarketGood(id: bigint, quantity: number, priceBronze: bigint): Promise<void> { return this.reducer((c) => c.reducers.buyMarketGood({ id, quantity, priceBronze })); }
   get farmVisits() { return this.connection?.db.ownFarmVisits.iter() ?? []; }
   knockAtHomestead(spaceId: number): Promise<void> { return this.reducer((c) => c.reducers.knockAtHomestead({ spaceId })); }
   answerFarmVisitor(visitor: Identity, answer: string): Promise<void> { return this.reducer((c) => c.reducers.answerFarmVisitor({ visitor, answer })); }
@@ -2051,6 +2057,8 @@ export class OverworldConnection {
       tables.ownKnownRecipes,
       tables.ownAnimalFriends,
       tables.ownFarmVisits,
+      tables.marketStall,
+      tables.marketGood,
       tables.ownPlayerIndustry,
       tables.ownHotWork,
       tables.ownBenchWork,

@@ -129,6 +129,7 @@
     "./livestock": "./src/livestock.ts",
     "./farmhands": "./src/farmhands.ts",
     "./farm-visits": "./src/farm-visits.ts",
+    "./market-stalls": "./src/market-stalls.ts",
     "./farmers-union": "./src/farmers-union.ts",
     "./trade-stars": "./src/trade-stars.ts",
     "./village-orders": "./src/village-orders.ts",

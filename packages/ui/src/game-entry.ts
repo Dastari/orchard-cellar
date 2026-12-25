@@ -10,6 +10,7 @@ export { uiFixed, uiOffset } from './kit/layout/box.js';
 
 export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManagementRequest } from './game-host/online-players.js';
 
+export { GameMarketStall, type GameMarketGood, type GameMarketModel, type GameMarketStack } from './game-host/market-stall.js';
 export { GameVillageBoard, type GameBoardGroup, type GameBoardModel, type GameBoardRow } from './game-host/village-board.js';
 export type { GameBoardGifts } from './game-host/village-gifts.js';
 export type { GameBoardParcels, GameParcel, GameParcelStack } from './game-host/village-parcels.js';

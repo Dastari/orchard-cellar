@@ -1034,6 +1034,27 @@ export const MagicPractice = __t.object("MagicPractice", {
 });
 export type MagicPractice = __Infer<typeof MagicPractice>;
 
+export const MarketGood = __t.object("MarketGood", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+  durability: __t.u16(),
+  lit: __t.bool(),
+  label: __t.option(__t.string()),
+  priceBronze: __t.u64(),
+});
+export type MarketGood = __Infer<typeof MarketGood>;
+
+export const MarketStall = __t.object("MarketStall", {
+  id: __t.string(),
+  owner: __t.identity(),
+  ownerName: __t.string(),
+  untilMicros: __t.i64(),
+  takenBronze: __t.u64(),
+});
+export type MarketStall = __Infer<typeof MarketStall>;
+
 export const Membership = __t.object("Membership", {
   identity: __t.identity(),
   role: __t.string(),

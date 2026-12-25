@@ -82,6 +82,7 @@ import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
 } from './guilds.js';
 import { buyerOf, countDelivery, memberContent, payDues } from './farmers-union.js';
+import { buyGood, layOut, market_good, market_stall, rentStall, takeBack } from './market-stalls.js';
 import { memberSale } from '@orchard/sim/farmers-union';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
@@ -4008,6 +4009,8 @@ const spacetimedb = schema({
   farm_animal,
   farmhand,
   farm_visit,
+  market_stall,
+  market_good,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
@@ -24747,18 +24750,24 @@ function requirePostUser(ctx: WorldReducerContext): { readonly spaceId: number; 
   return { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
 }
 
+/** The stack a player pressed: a whole one out of the bag, and still the one they saw. */
+function wholeStackShown(ctx: WorldReducerContext, { inventoryContainer, inventoryIndex, itemKind, quantity }: { readonly inventoryContainer: string; readonly inventoryIndex: number; readonly itemKind: string; readonly quantity: number }) {
+  const inventory = loadPlayerInventory(ctx, ctx.sender);
+  if ((inventoryContainer !== 'hotbar' && inventoryContainer !== 'backpack')
+    || inventoryIndex >= inventory.containers[inventoryContainer].capacity) throw new SenderError('trade_slot_inaccessible');
+  const source = playerCellOrVacant(ctx.db, ctx.sender, inventoryContainer, inventoryIndex);
+  if (source.itemKind === 'empty' || source.itemKind !== itemKind || source.quantity !== quantity) throw new SenderError('trade_item_unavailable');
+  if (hasContents(source)) throw new SenderError('container_not_empty');
+  return source;
+}
+
 /** A whole stack out of the bag to a friend, left at the notice board. */
 export const sendParcel = spacetimedb.reducer(
   { board: t.string(), friend: t.identity(), inventoryContainer: t.string(), inventoryIndex: t.u32(), itemKind: t.string(), quantity: t.u16() },
   (ctx, { board, friend, inventoryContainer, inventoryIndex, itemKind, quantity }) => {
-    const place = requirePostUser(ctx), wallet = ctx.db.player_wallet.identity.find(ctx.sender), inventory = loadPlayerInventory(ctx, ctx.sender);
+    const place = requirePostUser(ctx), wallet = ctx.db.player_wallet.identity.find(ctx.sender);
     if (wallet === null) throw new SenderError('wallet_not_ready');
-    if ((inventoryContainer !== 'hotbar' && inventoryContainer !== 'backpack')
-      || inventoryIndex >= inventory.containers[inventoryContainer].capacity) throw new SenderError('trade_slot_inaccessible');
-    const source = playerCellOrVacant(ctx.db, ctx.sender, inventoryContainer, inventoryIndex);
-    // What lies there now must be what the player saw when they pressed.
-    if (source.itemKind === 'empty' || source.itemKind !== itemKind || source.quantity !== quantity) throw new SenderError('trade_item_unavailable');
-    if (hasContents(source)) throw new SenderError('container_not_empty');
+    const source = wholeStackShown(ctx, { inventoryContainer, inventoryIndex, itemKind, quantity });
     const balanceBronze = sendParcelFor(ctx, contentRegistry(ctx), { board, place, sender: accountOf(ctx.sender), recipient: accountOf(friend), stack: source, balanceBronze: wallet.balanceBronze },
       (code) => { throw new SenderError(code); });
     putInventoryCell(ctx, { ...source, itemKind: 'empty', quantity: 0, durability: 0, lit: true });
@@ -24775,6 +24784,39 @@ export const takeParcel = spacetimedb.reducer({ board: t.string(), id: t.u64() }
   const place = requirePostUser(ctx), row = takeParcelFor(ctx, contentRegistry(ctx), { board, place, account: accountOf(ctx.sender), id }, (code) => { throw new SenderError(code); });
   insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...row, id: `parcel:${row.id}` }], false, 'parcel_no_room');
   refreshPlayerQuests(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+});
+
+/** A stall of the market for some real days, for paid-up members of the union; or longer on the own one. */
+export const rentMarketStall = spacetimedb.reducer({ days: t.u8() }, (ctx, { days }) => {
+  const bronze = rentStall(ctx, contentRegistry(ctx), requirePostUser(ctx), days);
+  if (bronze > 0n) recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+});
+
+/** A whole stack out of the bag onto the own stall, with a price for one piece. */
+export const layOutMarketGood = spacetimedb.reducer(
+  { inventoryContainer: t.string(), inventoryIndex: t.u32(), itemKind: t.string(), quantity: t.u16(), priceBronze: t.u64() },
+  (ctx, { inventoryContainer, inventoryIndex, itemKind, quantity, priceBronze }) => {
+    const place = requirePostUser(ctx), source = wholeStackShown(ctx, { inventoryContainer, inventoryIndex, itemKind, quantity });
+    layOut(ctx, contentRegistry(ctx), place, source, priceBronze);
+    putInventoryCell(ctx, { ...source, itemKind: 'empty', quantity: 0, durability: 0, lit: true });
+    updateEquippedForIdentity(ctx, ctx.sender, loadPlayerInventory(ctx, ctx.sender).containers);
+    refreshPlayerQuests(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  },
+);
+
+export const takeMarketGood = spacetimedb.reducer({ id: t.u64() }, (ctx, { id }) => {
+  const row = takeBack(ctx, contentRegistry(ctx), requirePostUser(ctx), id);
+  insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...row, id: `market:${row.id}` }], false, 'market_no_room');
+  refreshPlayerQuests(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+});
+
+/** Buys at the stall of another player, at the price that was shown. */
+export const buyMarketGood = spacetimedb.reducer({ id: t.u64(), quantity: t.u16(), priceBronze: t.u64() }, (ctx, { id, quantity, priceBronze }) => {
+  const { bought, bronze } = buyGood(ctx, contentRegistry(ctx), requirePostUser(ctx), id, { quantity, priceBronze });
+  insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...bought, id: `market:${id}` }], false, 'market_no_room');
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  recordPlayerStatistic(ctx, ctx.sender, 'player_trade_bronze_sent', bronze, tick);
+  refreshPlayerQuests(ctx, ctx.sender, tick);
 });
 
 /** Knowledge and seal consumption commit in the same reducer transaction. */
