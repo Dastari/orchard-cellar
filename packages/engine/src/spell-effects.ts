@@ -66,6 +66,8 @@ interface LayerBase {
   readonly lit?: boolean;
   /** Not needed to follow the spell: left out for reduced motion. */
   readonly decorative?: boolean;
+  /** Of something that goes about: only while it walks, or only while it stands. A blow of its own hides both for a moment. */
+  readonly gait?: 'walk' | 'stand';
   /** Seen through: smoke, mist, a shade on the ground. */
   readonly alpha?: number;
 }
@@ -77,6 +79,8 @@ export interface SpellSpriteLayer extends LayerBase {
   readonly every?: number;
   /** The frames are directions, from the right and clockwise: the one of the flight is shown. */
   readonly turn?: boolean;
+  /** The first half of the frames looks right, the second left. */
+  readonly sides?: boolean;
   /** Fades in four steps over the last ticks. */
   readonly fade?: number;
 }
@@ -182,6 +186,10 @@ export interface SpellEffect {
   readonly start?: 'tip' | 'caster';
   /** It goes on from one creature to the next: they are the cells of the view. */
   readonly jumps?: boolean;
+  /** It goes on from one friend to the next: these are the cells of the view. */
+  readonly friends?: boolean;
+  /** Its place walks about while it stays; `hit` is a blow that it gives. */
+  readonly roams?: boolean;
   /** It lies on whole tiles, which the cast names one after the other: they are the cells of the view. */
   readonly tiles?: boolean;
   /** It falls in strikes, each at its own place and time. */
@@ -217,6 +225,9 @@ export interface SpellView {
   /** World pixels round the middle, for a ring. */
   reach: number;
   wide: boolean;
+  /** Which way something looks that goes about, and whether it walks. */
+  heading: -1 | 1;
+  walking: boolean;
   readonly places: Readonly<Record<SpellPlace, SpellPoint>>;
   /** x, y of each cell that is touched. */
   readonly cells: Float32Array;
@@ -227,7 +238,7 @@ export interface SpellView {
 export const MAX_SPELL_CELLS = 25;
 export function createSpellView(effect: SpellEffect): SpellView {
   const point = (): SpellPoint => ({ x: 0, y: 0 });
-  return { id: 0, effect, tick: 0, start: 0, release: -1, impact: -1, cancelled: -1, ended: -1, hit: -1, charge: SPELL_CHARGE_TICKS, stay: 0, reach: 0, wide: false,
+  return { id: 0, effect, tick: 0, start: 0, release: -1, impact: -1, cancelled: -1, ended: -1, hit: -1, charge: SPELL_CHARGE_TICKS, stay: 0, reach: 0, wide: false, heading: 1, walking: false,
     places: { tip: point(), origin: point(), head: point(), aim: point(), ground: point(), caster: point(), target: point(), follower: point() },
     cells: new Float32Array(MAX_SPELL_CELLS * 2), cellAt: new Float32Array(MAX_SPELL_CELLS), cellCount: 0 };
 }
@@ -394,7 +405,7 @@ export class SpellPainter {
   private sprite(context: CanvasRenderingContext2D, view: SpellView, layer: SpellSpriteLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2): void {
     const art = 'id' in layer.art ? layer.art : layer.art[view.wide ? 1 : 0], from = layerFrom(view, layer), to = layerTo(view, layer);
     const { origin, aim } = view.places;
-    const frame = layer.turn ? Math.round(Math.atan2(aim.y - origin.y, aim.x - origin.x) / (Math.PI * 2) * art.frames + art.frames) % art.frames : layer.every === undefined ? (t - from) / Math.max(.001, to - from) * art.frames : Math.floor((t - from) / layer.every + view.id) % art.frames;
+    const half = art.frames / 2, frame = layer.sides ? (view.heading < 0 ? half : 0) + (layer.every === undefined ? Math.min(half - 1, (t - from) / Math.max(.001, to - from) * half) : Math.floor((t - from) / layer.every) % half) : layer.turn ? Math.round(Math.atan2(aim.y - origin.y, aim.x - origin.x) / (Math.PI * 2) * art.frames + art.frames) % art.frames : layer.every === undefined ? (t - from) / Math.max(.001, to - from) * art.frames : Math.floor((t - from) / layer.every + view.id) % art.frames;
     const alpha = (layer.alpha ?? 1) * (layer.fade === undefined ? 1 : Math.min(1, Math.ceil((to - t) / layer.fade * 4) / 4));
     if (alpha <= 0) return;
     context.globalAlpha = alpha; this.draw(context, art, ramp, frame, x, y, camera, density); context.globalAlpha = 1;
@@ -502,13 +513,15 @@ function phaseLength(view: SpellView, phase: SpellPhase): number {
 }
 /** Most casts gather for this many ticks. */
 export const SPELL_CHARGE_TICKS = 6;
+/** A blow that something gives which goes about. */
+export const STRIDE_TICKS = 9;
 /** The longest a cancelled or a taken away spell needs to go out. */
 export const SPELL_END_TICKS = 14;
 const layerFrom = (view: SpellView, layer: SpellLayer): number => (layer.span === 'goes' ? view.stay : 0) + (layer.from ?? 0);
 const layerTo = (view: SpellView, layer: SpellLayer): number => layer.to === undefined ? phaseLength(view, layer.phase) : (layer.span === undefined ? 0 : view.stay) + layer.to;
 /** Ticks within the phase, or within that strike, or -1 while the layer is not shown. */
 function layerTime(view: SpellView, layer: SpellLayer, options: SpellPaintOptions, strike = -1): number {
-  if (options.calm && layer.decorative) return -1;
+  if (options.calm && layer.decorative || layer.gait !== undefined && (layer.gait === 'walk' !== view.walking || view.hit >= 0 && view.tick - view.hit < STRIDE_TICKS)) return -1;
   let t = spellPhaseTime(view, layer.phase);
   // What was shed under way still burns out after the hit.
   if (layer.kind === 'trail' && layer.phase === 'flight') { t = spellPhaseTime(view, 'release'); if (t < 0 || view.impact < 0 || t > view.impact - view.release + layer.life) return -1; return t; }

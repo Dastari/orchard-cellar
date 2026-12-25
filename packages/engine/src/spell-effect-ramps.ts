@@ -23,4 +23,12 @@ export const SPELL_RAMPS = {
   thunderLit: ['#39426e', '#5a6aa6', '#8ea4e0', '#bcd0ff', '#e4efff', '#ffffff'],
   moon: ['#2c3a66', '#54679c', '#8ea2cc', '#c2cfe8', '#eaf0fb', '#ffffff'],
   spirit: ['#0c3a5c', '#12689a', '#1fa4cf', '#52dcea', '#a6fbf4', '#f2fffc'],
+  /** Air that carries dust and spray, and the same on a warm day. */
+  wind: ['#4a6a7e', '#7da0b2', '#b2d0d8', '#def0f0', '#ffffff'],
+  breeze: ['#8a4a1c', '#c87a2c', '#efb04e', '#ffdc8c', '#fff6d2'],
+  bloom: ['#6e3a66', '#b0648e', '#e39ab8', '#f8cbd8', '#fff2f2', '#ffffff'],
+  stone: ['#1f1f2a', '#37384a', '#565a70', '#7c8296', '#a7adbc', '#d4d8de'],
+  glass: ['#2c4468', '#5b82ac', '#93bcd8', '#c8e4f0', '#f2fcff', '#ffffff'],
+  mist: ['#5a6c86', '#7f93ab', '#a5b7c8', '#c9d6e0', '#e6eef2'],
+  star: ['#3a3a8a', '#6a74d8', '#a8b8ff', '#ffe9a8', '#fff8dc', '#ffffff'],
 } as const satisfies Record<string, SpellRamp>;

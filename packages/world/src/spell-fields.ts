@@ -1,9 +1,10 @@
 import { FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED as T } from '@orchard/sim';
 import { distance, readStrikes, wallPlaces, writeStrikes, type Point, type Strike } from '@orchard/sim/pixel-magic';
 import type { SpellBehaviour, SpellMoment } from './spell-kinds.js';
+import { elementsMeet, fireFalls } from './spell-elements.js';
 import { lightFires } from './spell-fires.js';
-import { npcSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
-import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, strikeEnemy } from './spell-targets.js';
+import { npcSubject, playerSubject, setSpellState, spellState, type HOLDS } from './spell-state.js';
+import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, resistedTicks, strikeEnemy } from './spell-targets.js';
 
 /** Spells that work on a place and not on one enemy: a ring, a line, a storm. And the ward. */
 const aimOf = ({ cast }: SpellMoment): Point => ({ x: cast.aimX, y: cast.aimY });
@@ -13,14 +14,14 @@ type Enemy = ReturnType<typeof enemiesNear>[number];
 export const isUndead = (kind: string): boolean => /^(?:rogue_)?skeleton|skull|ghost|wraith/u.test(kind);
 
 /** The enemies of a ring that the caster may harm, the nearest first. */
-const inRing = (moment: SpellMoment, at: Point, reach: number): Enemy[] => enemiesNear(moment, at, reach)
+export const inRing = (moment: SpellMoment, at: Point, reach: number): Enemy[] => enemiesNear(moment, at, reach)
   .filter(npc => (!moment.numbers.undeadOnly || isUndead(npc.kind)) && enemyAllowed(moment, npc, moment.cast));
 
 /** Keeps an enemy where it is; the strongest cannot be held. */
-function hold(moment: SpellMoment, npc: Enemy, ticks: number, kind: 'held' | 'felled' = 'held'): boolean {
-  const { ctx, s, tick, cast } = moment;
-  if (ticks <= 0 || !s.haltEnemy(ctx, npc.id, tick)) return false;
-  setSpellState(ctx.db, { subject: npcSubject(npc.id), kind, spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: tick + BigInt(ticks) });
+export function hold(moment: SpellMoment, npc: Enemy, ticks: number, kind: typeof HOLDS[number] = 'held'): boolean {
+  const { ctx, s, tick, cast } = moment, lasts = resistedTicks(moment, npc.id, kind, ticks);
+  if (lasts <= 0 || !s.haltEnemy(ctx, npc.id, tick)) return false;
+  setSpellState(ctx.db, { subject: npcSubject(npc.id), kind, spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: tick + BigInt(lasts) });
   return true;
 }
 
@@ -36,8 +37,10 @@ export const burst: SpellBehaviour = {
       if (ctx.db.world_npc.id.find(npc.id)?.health === 0) continue;
       // Roots hold against the push.
       if (numbers.pushTiles && !spellState(ctx.db, npcSubject(npc.id), 'held', tick)) s.pushEnemy(ctx, npc.id, aim, numbers.pushTiles, tick);
-      if (numbers.fallTicks && isWet(moment, npc.id)) hold(moment, npc, numbers.fallTicks, 'felled');
+      if (numbers.fallTicks && (numbers.fells || isWet(moment, npc.id))) hold(moment, npc, numbers.fallTicks, 'felled');
+      else elementsMeet(moment, npc);
     }
+    if (moment.row.road === 'fire') fireFalls(moment, aim);
     if (numbers.lightsFires) lightFires(moment, aim, Math.floor(numbers.reachPixels / 16));
     if (numbers.shakesFruit) for (const tree of s.resourcesNear(ctx, cast.spaceId, Math.floor(aim.x / T), Math.floor(aim.y / T), Math.floor(numbers.reachPixels / 16))) {
       if (s.shakeFruit(ctx, player, tree, tick)) struck.push(`tree:${tree.id}`);
@@ -120,8 +123,10 @@ export const storm: SpellBehaviour = {
     strikes = strikes.map((strike): Strike => {
       if (strike.tick !== now) return strike;
       const at = { x: strike.x * U, y: strike.y * U }, hit = enemiesNear(moment, at, STRUCK).find(npc => open(npc) && enemyAllowed(moment, npc, cast));
+      if (moment.row.road === 'fire') fireFalls(moment, at);
       if (!hit || strikeEnemy(moment, hit, cast.power, cast) <= 0) return strike;
       practise([String(hit.id)]);
+      elementsMeet(moment, hit);
       return { ...strike, npc: String(hit.id) };
     });
     const k = since / numbers.strikeEveryTicks;
