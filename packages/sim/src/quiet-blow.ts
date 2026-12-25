@@ -6,6 +6,9 @@ export type QuietTarget = 'common' | 'strong' | 'boss' | 'animal';
 export const FROM_BEHIND_PERMILLE: Readonly<Record<QuietTarget, number>> = { common: 3_000, strong: 2_000, boss: 1_500, animal: 2_000 };
 /** An arrow out of hiding. Nobody falls to a trick from afar as they do to a knife, and a boss not at all. */
 export const FROM_HIDING_PERMILLE = 1_500;
+/** Whoever is strong staggers and stands: no trick takes the last of their health. What is left stays at one point at least. */
+export const quietApplied = (target: QuietTarget, health: number, applied: number): number =>
+  target === 'strong' || target === 'boss' ? Math.min(applied, Math.max(0, health - 1)) : applied;
 /** What reels cannot strike for this long. */
 export const REEL_TICKS = 40;
 
