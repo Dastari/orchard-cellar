@@ -491,7 +491,7 @@ import {
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
   movePlayer,
-  boatPlacementClear, vesselCollision,
+  launchBerth, vesselCollision,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
   BOW_MAX_CHARGE_MS,
@@ -5069,6 +5069,12 @@ function nextBoatNpcId(ctx: WorldReducerContext): bigint {
   throw new SenderError('too_many_boats');
 }
 
+/** The tiles on which a boat lies already. */
+function boatTiles(ctx: WorldReducerContext, spaceId: number): (tileX: number, tileY: number) => boolean {
+  const lying = new Set<string>();
+  for (const npc of ctx.db.world_npc.by_chunk.filter(spaceId)) if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') lying.add(`${Math.floor(npc.x / TILE_SIZE_FIXED)},${Math.floor(npc.y / TILE_SIZE_FIXED)}`);
+  return (tileX, tileY) => lying.has(`${tileX},${tileY}`);
+}
 function requireBoatPlacementTile(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -5088,16 +5094,9 @@ function requireBoatPlacementTile(
   if (placement === 'invalid_tile') throw new SenderError('invalid_boat_tile');
   if (placement === 'out_of_range') throw new SenderError('boat_out_of_range');
   if (placement === 'tile_blocked') throw new SenderError('boat_requires_water');
-  const center = {
-    x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-    y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-  };
-  const kind = contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length);
-  if (!boatPlacementClear(center, water, kind)) throw new SenderError('boat_requires_water');
-  for (const npc of ctx.db.world_npc.by_chunk.filter(position.spaceId)) {
-    if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat' && Math.floor(npc.x / TILE_SIZE_FIXED) === tileX
-      && Math.floor(npc.y / TILE_SIZE_FIXED) === tileY) throw new SenderError('boat_tile_occupied');
-  }
+  const kind = contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length), taken = boatTiles(ctx, position.spaceId);
+  const center = launchBerth(position, { tileX, tileY }, water, kind, taken);
+  if (center === null) throw new SenderError(taken(tileX, tileY) ? 'boat_tile_occupied' : 'boat_requires_water');
   // Into the water as out of it: from a landing. Whoever cannot walk to one launches where they stand.
   const shore = shoreForSpace(ctx, position.spaceId, collisionForSpace(ctx, position.spaceId), water), boat = { ...center, kind };
   if (!launchesFrom(position, boat, shore) && walksToLanding(position, boat, shore)) throw new SenderError('boat_needs_landing');
@@ -22519,8 +22518,8 @@ function launchBoatAt(
   definition: NpcContentDefinition,
 ): void {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-  const x = tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
-  const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
+  const { x, y } = launchBerth(position, { tileX, tileY }, waterCollisionForSpace(ctx, position.spaceId), definition.runtimeKind ?? definition.id.slice('npc:'.length), boatTiles(ctx, position.spaceId))
+    ?? { x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 };
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
   forgetOuting(ctx.db, boatId);
   ctx.db.ship_outfit.boatId.delete(boatId);

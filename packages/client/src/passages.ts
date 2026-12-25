@@ -88,13 +88,16 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
     const here = passageEnd(passage, end), x = (here.tileX + .5) * TILE_SIZE_FIXED, y = (here.tileY + .5) * TILE_SIZE_FIXED;
     if (here.spaceId !== spaceId || Math.hypot(place.x - x, place.y - y) > PASSAGE_REACH * TILE_SIZE_FIXED) continue;
     const now = passageNow(passage, tick), round = (passage.takes + passage.waits) * AUTHORITY_HZ;
-    if (now.waiting && now.end === end) return { x, y, kind: 'board', prompt: `[E] ${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: ${coins(passage.price)}, leaves in ${clockWords(now.left)}` };
+    // One steps to where it lies: whoever stands nearer to a ship of their own boards that one.
+    if (now.waiting && now.end === end) return { x: Math.round(now.x * TILE_SIZE_FIXED), y: Math.round(now.y * TILE_SIZE_FIXED), kind: 'board', prompt: `[E] ${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: ${coins(passage.price)}, leaves in ${clockWords(now.left)}` };
     // Under way to here, or lying at the other end, or still on its way there.
     const comes = now.end === end ? now.left : now.waiting ? now.left + passage.takes * AUTHORITY_HZ : now.left + round;
     return { x, y, kind: 'away', prompt: `${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: here in ${clockWords(comes)}` };
   }
   return null;
 }
+/** What E is for where such an offer is: aboard nothing else counts, and a notice that the ferry is away stands behind everything else one can do there. */
+export const offerRank = ({ kind }: Pick<PassageOffer, 'kind'>): { readonly exclusive: boolean; readonly last: boolean } => ({ exclusive: kind === 'ashore' || kind === 'under_way', last: kind === 'away' });
 export const PASSAGE_FAILURES: readonly (readonly [string, string])[] = [
   ['passage_away', 'It has just left'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
   ['crew_no_landing', 'There is no land close enough here'], ['ship_under_way', 'Wait until the ship lies still'], ['crew_no_helmsman', 'Nobody steers this ship'], ['mount_out_of_range', 'The ship is too far away'],
