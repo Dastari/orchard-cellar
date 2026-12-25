@@ -28,6 +28,7 @@
   },
   "chain": 3,
   "mostOwned": 6,
+  "standsInTheWaySeconds": 120,
   "pace": { "horse": 1700, "person": 700, "eachCart": 90, "eachLevel": 60, "offRoad": 850, "worn": 700, "least": 450 },
   "wear": { "wayTiles": 6000, "repair": [{ "item": "plank", "count": 2 }, { "item": "nails", "count": 2 }] }
 }

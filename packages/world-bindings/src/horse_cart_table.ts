@@ -30,4 +30,5 @@ export default __t.row({
   loadKind: __t.string().name("load_kind"),
   loadLevel: __t.u8().name("load_level"),
   wear: __t.u32(),
+  authorityTick: __t.u64().name("authority_tick"),
 });

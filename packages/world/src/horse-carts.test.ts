@@ -19,7 +19,7 @@ const ground = (blocked: (x: number, y: number) => boolean = () => false): Colli
 });
 let db: Db, map: CollisionMap, bag: Map<string, number>, at: { x: number; y: number; spaceId: number; facing: Direction };
 const hands = (identity = ann, horse: bigint | null = null, busy = false): CartHands => ({
-  identity, position: at, horse: horse === null ? null : { id: horse }, busy, map: { ...map, obstacles: [...map.obstacles ?? [], ...cartObstacles(db.horse_cart.iter())] },
+  identity, position: at, horse: horse === null ? null : { id: horse }, busy, tick: 1n, map: { ...map, obstacles: [...map.obstacles ?? [], ...cartObstacles(db.horse_cart.iter(), true, 1n)] },
   mayBuild: () => undefined, count: item => bag.get(item) ?? 0,
   take: parts => { for (const { item, count } of parts) { const left = (bag.get(item) ?? 0) - count; if (left < 0) throw new Error('took_too_much'); bag.set(item, left); } },
   give: (stacks: readonly ItemStack[]) => { for (const { itemKind, quantity } of stacks) bag.set(itemKind, (bag.get(itemKind) ?? 0) + quantity); },
@@ -40,7 +40,7 @@ function made(tileX: number, tileY: number, kind = 'farm', owner = ann): bigint 
 const before = (id: bigint) => { at = { ...at, x: cart(id).x + 1.6 * T, y: cart(id).y + 70, facing: 'right' }; };
 function ride(direction: Direction, steps: number, mount: bigint | null = HORSE, identity = ann, over: CollisionMap = map): void {
   for (let i = 0; i < steps; i += 1) {
-    const haul = haulOf(db, { identity, ...at }, mount);
+    const haul = haulOf(db, { identity, ...at }, mount, 1n);
     const player: PlayerState = { position: { x: at.x, y: at.y }, facing: at.facing, moving: false, location: 'estate' };
     const next = haul === null ? player : haul.step(player, direction, over, 'dirt_terrace');
     at = { ...at, x: next.position.x, y: next.position.y, facing: next.facing };
@@ -164,12 +164,18 @@ describe('horse carts in the world', () => {
     hitchCart(db, hands(ann, HORSE), id);
     expect(standsInShafts(db, { id: HORSE, health: 9 })).toBe(true);
     expect(cart(id).driven).toBe(false);
-    expect(cartObstacles(db.horse_cart.iter())).toHaveLength(1);
+    expect(cartObstacles(db.horse_cart.iter(), true, 1n)).toHaveLength(1);
     setDriven(db, HORSE, true);
-    expect(cartObstacles(db.horse_cart.iter())).toHaveLength(0);
+    expect(cartObstacles(db.horse_cart.iter(), true, 1n)).toHaveLength(0);
     expect(standsInShafts(db, { id: 8n, health: 9 })).toBe(false);
     expect(standsInShafts(db, { id: HORSE, health: 0 })).toBe(false);
     expect(cart(id).pulledBy).toBe('');
+  });
+
+  it('gives way on shared land when it is left alone, and never on a farm', () => {
+    made(20, 20);
+    const at = (shared: boolean, tick: bigint) => cartObstacles(db.horse_cart.iter(), shared, tick).length;
+    expect([at(true, 1000n), at(true, 5000n), at(false, 5000n)]).toEqual([1, 0, 1]);
   });
 
   it('comes along through a gate where there is room, and says so where there is none', () => {

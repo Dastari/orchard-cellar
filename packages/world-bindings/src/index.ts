@@ -668,6 +668,11 @@ const tablesSchema = __schema({
       { accessor: 'by_person', name: 'horse_team_person_idx_btree', algorithm: 'btree', columns: [
         'person',
       ] },
+      { accessor: 'by_chunk', name: 'horse_team_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
     ],
     constraints: [
       { name: 'horse_team_horse_id_key', constraint: 'unique', columns: ['horseId'] },

@@ -4868,7 +4868,7 @@ function collisionForSpace(
   for (const surface of ctx.db.world_surface.by_chunk.filter(spaceId)) {
     obstacles.push(...spaceSurfaceObstacles(registry, surface));
   }
-  obstacles.push(...cartObstacles(ctx.db.horse_cart.by_chunk.filter(spaceId)));
+  obstacles.push(...cartObstacles(ctx.db.horse_cart.by_chunk.filter(spaceId), spaceId === TOPSIDE_SPACE_ID, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n));
   if (!excludeMachines) obstacles.push(...workshopObstacles(ctx.db.workshop.spaceId.find(spaceId), machineCatalogue(registry)));
   const spaceDefinition = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
   obstacles.push(...interiorFixtureObstacles(spaceDefinition?.generator ?? 'debug_flat'));
@@ -24757,7 +24757,7 @@ export const cartAction = spacetimedb.reducer(
       horse: rides ? mount : null,
       busy: handsOccupiedFor(ctx, ctx.sender) || (mount !== null && !rides) || ctx.db.player_seat.identity.find(ctx.sender) !== null || ctx.db.rail_rider.identity.find(ctx.sender) !== null
         || pullsCart(ctx.db, ctx.sender, null) !== null,
-      map: collisionForSpace(ctx, position.spaceId),
+      tick, map: collisionForSpace(ctx, position.spaceId),
       mayBuild: () => requireWorldModificationAuthorized(ctx, position),
       count: kind => carried().slots.reduce((sum, stack) => sum + (stack?.itemKind === kind ? stack.quantity : 0), 0),
       take: parts => {
@@ -29419,7 +29419,7 @@ export const stepWorld = spacetimedb.reducer(
       // Ice carries people, but no animals, carts or boats.
       const ice = mounted ? [] : icePaths(ctx.db, row.spaceId, authorityTick), movementCollision = iceCollision(bare, ice), walking = iceCollision(collision, ice);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
-      const haul = haulOf(ctx.db, row, mount?.id ?? null);
+      const haul = haulOf(ctx.db, row, mount?.id ?? null, authorityTick);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
         ctx.timestamp.microsSinceUnixEpoch,

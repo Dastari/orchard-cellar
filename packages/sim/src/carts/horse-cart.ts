@@ -1,5 +1,6 @@
 import data from './horse-carts.json' with { type: 'json' };
 import { collisionTileIsBlockedAtPlane, movePlayerAtSpeedPermille, terrainPlaneAtPosition, PLAYER_HITBOX_FOOT_OFFSET, PLAYER_HITBOX_TOP } from '../movement.js';
+import { AUTHORITY_HZ } from '../net-timing.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Direction, type PlayerState, type Vec2Fixed } from '../state.js';
 
 /**
@@ -151,6 +152,8 @@ export function lineUpWithRoom(horse: Vec2Fixed, facing: number, links: readonly
 }
 /** Two carts do not stand in each other. Ground from the axle, in pixels: across the picture, slanted, and up or down. */
 const FEET = [[12, 4], [10, 6], [8, 8]] as const;
+/** On land that belongs to everybody a cart left alone gives way after a while: nobody can shut a bridge or a door with one. */
+export const cartGivesWay = (shared: boolean, lastRolled: bigint, tick: bigint): boolean => shared && tick - lastRolled >= BigInt(data.standsInTheWaySeconds * AUTHORITY_HZ);
 /** What a standing cart blocks for everybody else. */
 export function cartObstacle({ x, y, heading }: Pick<CartLink, 'x' | 'y' | 'heading'>): CollisionObstacle {
   const [halfX, halfY] = FEET[heading % 180 === 0 ? 0 : heading % 90 === 0 ? 2 : 1]!, centre = y + CART_GROUND - PLAYER_HITBOX_FOOT_OFFSET;

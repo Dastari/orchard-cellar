@@ -1,6 +1,6 @@
 import { FIXED_UNITS_PER_PIXEL, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type ContentRegistry, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
 import {
-  cartForItem, cartHasRoom, cartLevel, cartMayStand, cartObstacle, cartPace, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, CARTS_OWNED, couple, COUPLE_REACH, directionStep, drive, harness, horseGround, isCartRoad, lineUpWithRoom,
+  cartForItem, cartGivesWay, cartHasRoom, cartLevel, cartMayStand, cartObstacle, cartPace, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, CARTS_OWNED, couple, COUPLE_REACH, directionStep, drive, harness, horseGround, isCartRoad, lineUpWithRoom,
   type CartKind, type CartLink, type CartPart, type CartPuller, type CartTeam,
 } from '@orchard/sim/horse-cart';
 import { table, t } from 'spacetimedb/server';
@@ -32,15 +32,18 @@ export const horse_cart = table(
     loadKind: t.string(), loadLevel: t.u8(),
     /** Way since the last repair. */
     wear: t.u32(),
+    /** When it last rolled. */
+    authorityTick: t.u64(),
   },
 );
 /** The team of a pulled chain: its trail, for whoever drives it. Gone when the horse is let out. */
 export const horse_team = table(
-  { name: 'horse_team', public: true, indexes: [{ accessor: 'by_person', algorithm: 'btree', columns: ['person'] }] },
+  { name: 'horse_team', public: true, indexes: [{ accessor: 'by_person', algorithm: 'btree', columns: ['person'] }, { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
   {
     lead: t.u64().primaryKey(),
     /** The horse in the shafts, or a number of its own for a person. */
     horseId: t.u64().unique(), person: t.option(t.identity()),
+    spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
     trail: t.array(t.i32()), facing: t.u8(), since: t.u16(), behind: t.array(t.i32()),
   },
 );
@@ -70,7 +73,7 @@ const moved = (row: CartRow, spaceId: number, { x, y, heading, rolled }: CartLin
 const teamOf = (row: TeamRow, chain: readonly CartRow[]): CartTeam => ({
   by: row.person === undefined ? 'horse' : 'person', trail: row.trail, facing: row.facing, since: row.since, links: chain.map((cart, i) => linkOf(cart, row.behind[i] ?? 0)),
 });
-const teamRow = ({ trail, facing, since, links }: CartTeam) => ({ trail: [...trail], facing, since: Math.round(since), behind: links.map(({ behind }) => behind) });
+const teamRow = ({ trail, facing, since, links }: CartTeam, spaceId: number) => ({ spaceId, chunkX: chunk(trail.at(-2)!), chunkY: chunk(trail.at(-1)!), trail: [...trail], facing, since: Math.round(since), behind: links.map(({ behind }) => behind) });
 
 /** Lets the horse or the person out. The carts stay where they stand, hung to each other. */
 export function letOut(db: CartDb, lead: bigint): void {
@@ -116,7 +119,7 @@ const teamFor = (db: CartDb, identity: Identity, mountId: bigint | null): TeamRo
 };
 export const pullsCart = (db: CartDb, identity: Identity, mountId: bigint | null): bigint | null => teamFor(db, identity, mountId)?.lead ?? null;
 /** The carts behind this player, or null. If the player is no longer where the shafts are (thrown, called home, carried off), they are let out. */
-export function haulOf(db: CartDb, at: { readonly identity: Identity; readonly x: number; readonly y: number; readonly spaceId: number }, mountId: bigint | null): Haul | null {
+export function haulOf(db: CartDb, at: { readonly identity: Identity; readonly x: number; readonly y: number; readonly spaceId: number }, mountId: bigint | null, tick: bigint): Haul | null {
   const row = teamFor(db, at.identity, mountId);
   if (row === null) return null;
   const chain = chainOf(db, row.lead), ground = horseGround(at), by: CartPuller = row.person === undefined ? 'horse' : 'person';
@@ -131,11 +134,11 @@ export function haulOf(db: CartDb, at: { readonly identity: Identity; readonly x
     },
     store() {
       if (team === start) return;
-      db.horse_team.lead.update({ ...row, ...teamRow(team) });
+      db.horse_team.lead.update({ ...row, ...teamRow(team, at.spaceId) });
       chain.forEach((cart, i) => {
         const link = team.links[i]!;
         if (link.x !== cart.x || link.y !== cart.y || link.heading !== cart.heading || link.rolled !== cart.rolled) {
-          db.horse_cart.id.update({ ...moved(cart, at.spaceId, link), wear: Math.min(0xffff_ffff, cart.wear + Math.abs(link.rolled - cart.rolled)) });
+          db.horse_cart.id.update({ ...moved(cart, at.spaceId, link), wear: Math.min(0xffff_ffff, cart.wear + Math.abs(link.rolled - cart.rolled)), authorityTick: tick });
         }
       });
     },
@@ -149,17 +152,17 @@ export function carryTeam(db: CartDb, identity: Identity, mountId: bigint | null
   const chain = chainOf(db, row.lead), team = lineUpWithRoom(to, directionStep(to.facing), chain.map(cart => linkOf(cart)), map, row.person === undefined ? 'horse' : 'person');
   if (team === null) return false;
   if (write) {
-    db.horse_team.lead.update({ ...row, ...teamRow(team) });
+    db.horse_team.lead.update({ ...row, ...teamRow(team, to.spaceId) });
     chain.forEach((cart, i) => db.horse_cart.id.update(moved(cart, to.spaceId, team.links[i]!)));
   }
   return true;
 }
 
-/** Carts that nobody drives stand in the way of others. */
-export function cartObstacles(rows: Iterable<CartRow>): CollisionObstacle[] {
+/** Carts that nobody drives stand in the way of others, on shared land only for a while. */
+export function cartObstacles(rows: Iterable<CartRow>, shared: boolean, tick: bigint): CollisionObstacle[] {
   const driven = new Set<bigint>(), standing: CartRow[] = [];
   for (const row of rows) { if (row.driven) driven.add(row.lead); standing.push(row); }
-  return standing.filter(({ lead }) => !driven.has(lead)).map(cartObstacle);
+  return standing.filter(({ lead, authorityTick }) => !driven.has(lead) && !cartGivesWay(shared, authorityTick, tick)).map(cartObstacle);
 }
 
 // --- what a player does with a cart ---
@@ -170,6 +173,7 @@ export interface CartHands {
   /** The horse this player rides, or null. Anything else one can ride counts as `other`. */
   readonly horse: { readonly id: bigint } | null;
   readonly busy: boolean;
+  readonly tick: bigint;
   readonly map: CollisionMap;
   /** Whether one may put things down here. Throws when not. */
   mayBuild(): void;
@@ -207,7 +211,7 @@ export function placeCart(db: HoldDb & Pick<Db, 'ship_hold'>, hands: CartHands, 
   hands.take([{ item, count: 1 }]);
   const row = db.horse_cart.insert({
     id: 0n, kind: spec.kind, step: 0, brought: [], spaceId: hands.position.spaceId, chunkX: chunk(place.x), chunkY: chunk(place.y),
-    x: place.x, y: place.y, heading: place.heading, rolled: 0, lead: 0n, place: 0, pulledBy: '', horseId: 0n, driven: false, loadKind: '', loadLevel: 0, wear: 0,
+    x: place.x, y: place.y, heading: place.heading, rolled: 0, lead: 0n, place: 0, pulledBy: '', horseId: 0n, driven: false, loadKind: '', loadLevel: 0, wear: 0, authorityTick: hands.tick,
   });
   db.horse_cart.id.update({ ...row, lead: row.id });
   openHold(db, db.ship_hold.insert({ id: 0n, boatId: cartHoldNumber(row.id), owner: hands.identity, capacity: spec.places, cells: [], container: undefined }), `cart_${spec.kind}`);
@@ -246,7 +250,7 @@ export function hitchCart(db: HoldDb, hands: CartHands, id: bigint): void {
   if (team === null) fail('cart_pulled');
   hands.stand(put.horse.x, put.horse.y, put.facing);
   const horseId = hands.horse?.id ?? PERSON_BASE + lead.id;
-  db.horse_team.insert({ lead: lead.id, horseId, person: by === 'person' ? hands.identity : undefined, ...teamRow(team) });
+  db.horse_team.insert({ lead: lead.id, horseId, person: by === 'person' ? hands.identity : undefined, ...teamRow(team, hands.position.spaceId) });
   db.horse_cart.id.update({ ...lead, pulledBy: by, horseId: hands.horse?.id ?? 0n, driven: true });
 }
 /** A collision map says nothing about what an obstacle is, so carts are found again by their place. */
@@ -274,7 +278,7 @@ export function coupleCart(db: HoldDb, hands: CartHands, id: bigint): void {
   let team: CartTeam | null = teamOf(row, chain);
   for (const [i, cart] of added.entries()) team = team && couple(team, linkOf(cart), i === 0 ? COUPLE_REACH : Infinity);
   if (team === null) fail('cart_too_far');
-  db.horse_team.lead.update({ ...row, ...teamRow(team) });
+  db.horse_team.lead.update({ ...row, ...teamRow(team, hands.position.spaceId) });
   added.forEach((cart, i) => db.horse_cart.id.update({ ...cart, lead: row.lead, place: chain.length + i }));
 }
 /** Takes this cart off the one before it. What hangs behind it stays with it. */

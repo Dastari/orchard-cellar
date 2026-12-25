@@ -717,6 +717,7 @@ export const HorseCart = __t.object("HorseCart", {
   loadKind: __t.string(),
   loadLevel: __t.u8(),
   wear: __t.u32(),
+  authorityTick: __t.u64(),
 });
 export type HorseCart = __Infer<typeof HorseCart>;
 
@@ -724,6 +725,9 @@ export const HorseTeam = __t.object("HorseTeam", {
   lead: __t.u64(),
   horseId: __t.u64(),
   person: __t.option(__t.identity()),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
   trail: __t.array(__t.i32()),
   facing: __t.u8(),
   since: __t.u16(),

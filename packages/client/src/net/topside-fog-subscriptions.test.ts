@@ -471,7 +471,7 @@ describe('OverworldConnection topside exploration fog integration', () => {
     expect(globalSql.some((sql) => sql.includes('own_shipment'))).toBe(false);
     expect(connection.subscriptions[2]!.sql.some((sql) => sql.includes('own_shipment'))).toBe(true);
     expect(network.topsideFogState().includesWillowCart).toBe(false);
-    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(28);
+    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(30);
 
     // Teleport into Willowharbour cart corridor: willow_cart joins the dynamic subscription.
     await moveAuthoritative(connection, 130, 435, TOPSIDE_SPACE_ID, 120n);
@@ -613,7 +613,7 @@ describe('OverworldConnection topside exploration fog integration', () => {
     // Walk + 60s stationary expiry + teleport guarantees:
     expect(report.walkAndExpiry.peakRetainedLeases).toBeLessThanOrEqual(TOPSIDE_MAX_RETAINED_STATIC_LEASES);
     expect(report.walkAndExpiry.settledRetainedLeasesAfter60s).toBe(0);
-    expect(report.walkAndExpiry.settledRegionalQueriesAfter60s).toBe(28);
+    expect(report.walkAndExpiry.settledRegionalQueriesAfter60s).toBe(30);
     expect(report.walkAndExpiry.teleportEvictedLeases).toBeGreaterThanOrEqual(2);
     expect(report.walkAndExpiry.totalUnsubscribes).toBeGreaterThan(0);
   });

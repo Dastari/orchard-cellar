@@ -67,6 +67,12 @@ export class PresentationCorrection {
 
 const HARD_SNAP_DISTANCE_SQUARED = (2 * TILE_SIZE_FIXED) ** 2;
 
+/** Movement that depends on more than the player, such as carts that roll along behind. */
+export interface MovementReplay {
+  begin(authoritative: PlayerState): void;
+  step(player: PlayerState, direction: Direction | null): PlayerState;
+}
+
 export class LocalPredictionBuffer {
   private commands: InputCommand[] = [];
   private steps: PredictedStep[] = [];
@@ -111,6 +117,7 @@ export class LocalPredictionBuffer {
     authoritative: PlayerState,
     lastProcessedSequence: bigint,
     collision: CollisionMap,
+    replay?: MovementReplay,
   ): ReconciliationResult {
     const acknowledged = [...this.commands]
       .reverse()
@@ -123,8 +130,9 @@ export class LocalPredictionBuffer {
     const remaining = this.steps.filter((step) => step.clientTick > this.lastAcknowledgedTick);
     this.steps = remaining;
     let replayed = authoritative;
+    replay?.begin(authoritative);
     for (const step of remaining) {
-      replayed = step.speedPermille === 1_000
+      replayed = replay !== undefined ? replay.step(replayed, step.direction === 'idle' ? null : step.direction) : step.speedPermille === 1_000
         ? movePlayer(replayed, step.direction === 'idle' ? null : step.direction, collision)
         : movePlayerAtSpeedPermille(
           replayed, step.direction === 'idle' ? null : step.direction, collision, step.speedPermille,
