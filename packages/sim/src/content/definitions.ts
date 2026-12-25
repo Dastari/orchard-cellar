@@ -1083,7 +1083,6 @@ function parseFarmLivestockFields(value: unknown): FarmLivestockFields {
     careFed: whole('careFed', 0, 100), careHungry: whole('careHungry', 0, 100), careStroked: whole('careStroked', 0, 100), careForgotten: whole('careForgotten', 0, 100),
     skillPoints: whole('skillPoints', 0, 100), catchUpDays: whole('catchUpDays', 1, 100), mostAnimals: whole('mostAnimals', 1, 100),
     outAtHour: whole('outAtHour', 0, 23), inAtHour: whole('inAtHour', 1, 24), roamTiles: whole('roamTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
-    backPercent: whole('backPercent', 0, 100),
     bees: Object.freeze({
       reachTiles: integer(bees.reachTiles, `${at}.bees.reachTiles`, 1, 32), percentEach: integer(bees.percentEach, `${at}.bees.percentEach`, 0, 100),
       percentSort: integer(bees.percentSort, `${at}.bees.percentSort`, 0, 100), mostPercent: integer(bees.mostPercent, `${at}.bees.mostPercent`, 0, 500),

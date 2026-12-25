@@ -1,0 +1,61 @@
+{
+  "name": "icon_farm_cheese",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        ".....000000.....",
+        "...0011111100...",
+        ".01111111333310.",
+        ".11116113333331.",
+        "0111111222333310",
+        "0211122574422320",
+        "0321255574444420",
+        "0332555574464420",
+        "0362555544444420",
+        ".03355526222240.",
+        "..032266668880..",
+        "...0000000000...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#50260f",
+    "1": "#fffad0",
+    "2": "#7a3c10",
+    "3": "#ffe886",
+    "4": "#ffffff",
+    "5": "#f8f5ec",
+    "6": "#ffcf48",
+    "7": "#54476a",
+    "8": "#e8a324"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_cheese.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_cheese.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

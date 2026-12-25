@@ -1,0 +1,67 @@
+{
+  "name": "icon_farm_lamb",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......11.......",
+        ".....199661.....",
+        "....92966426....",
+        "...1926448241...",
+        ".77164248248177.",
+        "7333585555850007",
+        "73bcd5533350ce07",
+        ".3b3d55335500e0.",
+        "..773353050077..",
+        "..992330000244..",
+        ".19623000002481.",
+        ".16620000002881.",
+        ".164220000228a1.",
+        ".14426622aa2aa1.",
+        "..111144aa1111..",
+        "......1111......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a3240",
+    "1": "#2c2438",
+    "2": "#54476a",
+    "3": "#564c58",
+    "4": "#e0dbd8",
+    "5": "#120e18",
+    "6": "#f8f5ec",
+    "7": "#100c14",
+    "8": "#b9b1bc",
+    "9": "#ffffff",
+    "a": "#877c96",
+    "b": "#c07a78",
+    "c": "#4a1c28",
+    "d": "#a0949a",
+    "e": "#8a4450"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_lamb.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_lamb.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

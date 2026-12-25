@@ -280,8 +280,6 @@ export interface FarmLivestockFields {
   /** Hours of the day at which they come out and go in. */
   readonly outAtHour: number; readonly inAtHour: number;
   readonly roamTiles: number; readonly speedFixed: number;
-  /** What part of its price a farmer pays for an animal that is led back, in percent. */
-  readonly backPercent: number;
   /** How far bees fly, what each flower and each sort of flower adds to their pace, and the limit. */
   readonly bees: { readonly reachTiles: number; readonly percentEach: number; readonly percentSort: number; readonly mostPercent: number };
 }

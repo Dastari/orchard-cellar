@@ -1,0 +1,62 @@
+{
+  "name": "icon_farm_fleece",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".......66.......",
+        "....22307322....",
+        "...3101004031...",
+        "..233000000112..",
+        ".20110000004402.",
+        "2130033071404112",
+        "2004031080100002",
+        "6550000590000576",
+        ".20057859875002.",
+        ".20000000000002.",
+        ".21103000011112.",
+        "..144010001111..",
+        "...2221071222...",
+        ".......66......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#54476a",
+    "1": "#e0dbd8",
+    "2": "#2c2438",
+    "3": "#ffffff",
+    "4": "#f8f5ec",
+    "5": "#df8b4b",
+    "6": "#260d1a",
+    "7": "#8a3a29",
+    "8": "#33121f",
+    "9": "#b85d35"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_fleece.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_fleece.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

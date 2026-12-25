@@ -1,0 +1,65 @@
+{
+  "name": "icon_farm_milk",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....111111.....",
+        "....12222a31....",
+        "....14222a21....",
+        "....10433721....",
+        "....12200221....",
+        "..5b0000022085..",
+        ".5b802333360885.",
+        "5950000330000585",
+        ".9946440044649c.",
+        ".59000000000085.",
+        "..544233366775..",
+        "..144233366771..",
+        "..144233366771..",
+        "..111111111111..",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1d2140",
+    "1": "#15152b",
+    "2": "#ffffff",
+    "3": "#b1c6de",
+    "4": "#dfecf5",
+    "5": "#120f1f",
+    "6": "#7f98c0",
+    "7": "#53679a",
+    "8": "#62677f",
+    "9": "#bfc4cb",
+    "a": "#f8f5ec",
+    "b": "#eef0ee",
+    "c": "#2b2c46"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_milk.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_milk.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

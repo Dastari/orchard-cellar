@@ -2152,6 +2152,7 @@
     "icon": {
       "asset": "icon_farm_cheese"
     },
+    "quality": "uncommon",
     "maxStack": 24,
     "tags": [
       "item.food",
@@ -2162,7 +2163,6 @@
       "buy": null,
       "sell": 230
     },
-    "quality": "uncommon",
     "food": {
       "restoreCenti": 3000
     },
@@ -22423,7 +22423,7 @@
       {
         "id": "eat",
         "verb": "secondary",
-        "prompt": "EAT MILK",
+        "prompt": "DRINK MILK",
         "conditions": [],
         "effects": [
           {
@@ -22997,6 +22997,7 @@
     "icon": {
       "asset": "icon_farm_omelette"
     },
+    "quality": "uncommon",
     "maxStack": 24,
     "tags": [
       "item.food",
@@ -23008,7 +23009,6 @@
       "buy": null,
       "sell": 600
     },
-    "quality": "uncommon",
     "food": {
       "restoreCenti": 4000
     },

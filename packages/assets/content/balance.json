@@ -146,7 +146,6 @@
       "inAtHour": 20,
       "roamTiles": 7,
       "speedFixed": 8,
-      "backPercent": 50,
       "bees": {
         "reachTiles": 6,
         "percentEach": 5,

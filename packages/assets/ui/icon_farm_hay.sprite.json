@@ -1,0 +1,61 @@
+{
+  "name": "icon_farm_hay",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............1...",
+        ".........1.11...",
+        "...11.1112621...",
+        "...18122336621..",
+        "..12442000330021",
+        ".100024422033061",
+        "1000000040223361",
+        "1280700554023321",
+        "1707000554003301",
+        "1000700004003501",
+        "100070005400350.",
+        ".16070054550311.",
+        "1110000645011...",
+        "11..117181......",
+        "......1111......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#c8a154",
+    "1": "#2e1a10",
+    "2": "#f8e6ae",
+    "3": "#dc2c37",
+    "4": "#f8584b",
+    "5": "#7a5628",
+    "6": "#4a2c14",
+    "7": "#a37b38",
+    "8": "#e4c67c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_hay.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_hay.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

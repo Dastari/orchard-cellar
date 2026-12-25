@@ -1,0 +1,64 @@
+{
+  "name": "icon_farm_chick",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......000.......",
+        ".....0600.......",
+        "...061112.......",
+        "...6661220......",
+        "..016922330.....",
+        ".5a12923330.....",
+        ".5b123334410..00",
+        "..51333441223020",
+        "...0134411111120",
+        "...061111222210.",
+        "...062221444410.",
+        "...02223344410..",
+        "....2233331170..",
+        ".....03337770...",
+        "....5585880.....",
+        "....555555......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a200c",
+    "1": "#5a3412",
+    "2": "#fce488",
+    "3": "#f4cc50",
+    "4": "#d89c2c",
+    "5": "#3e1018",
+    "6": "#fff8c8",
+    "7": "#a0681c",
+    "8": "#5c1a1c",
+    "9": "#120e18",
+    "a": "#ffe08a",
+    "b": "#f98516"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_chick.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_chick.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
