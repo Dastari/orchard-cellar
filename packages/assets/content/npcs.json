@@ -104,6 +104,10 @@
           "tileX": 6,
           "tileY": 6
         }
+      },
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
       }
     }
   },
@@ -173,6 +177,10 @@
           "tileX": 12,
           "tileY": 8
         }
+      },
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
       }
     }
   },
@@ -346,6 +354,10 @@
           "tileX": 13,
           "tileY": 5
         }
+      },
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
       }
     }
   },
@@ -521,6 +533,12 @@
           "sortOrder": 16
         }
       ]
+    },
+    "day": {
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
+      }
     }
   },
   {
@@ -658,7 +676,13 @@
       "quest:hearth_meet_carpenter"
     ],
     "health": 100,
-    "runtimeKind": "willow_harbour_guide"
+    "runtimeKind": "willow_harbour_guide",
+    "day": {
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
+      }
+    }
   },
   {
     "id": "npc:willow_innkeeper",

@@ -126,6 +126,13 @@ export interface NpcDayContentDefinition {
     /** Their own cupboard or wardrobe in the same house. */
     readonly cupboard?: { readonly tileX: number; readonly tileY: number };
   };
+  /** Stays at their place after the shift while somebody new, who has never spoken to them, is in the world. */
+  readonly waitsForNew?: {
+    /** The full hour at which even they go to bed: 19 to 23, or 0 to 4 in the night after. */
+    readonly until: number;
+    /** So many minutes of play make somebody no longer new. */
+    readonly playedMinutes: number;
+  };
 }
 
 interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
@@ -302,7 +309,12 @@ const personDay = (value: unknown): NpcDayContentDefinition => {
       } }),
     };
   })();
-  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }) };
+  const waitsForNew = source.waitsForNew === undefined ? undefined : (() => {
+    const wait = object(source.waitsForNew, '$.day.waitsForNew'), until = boundedInteger(wait.until, '$.day.waitsForNew.until', 0, 23);
+    if (until > 4 && until < 19) throw new Error('$.day.waitsForNew.until: expected an hour of the evening or of the night');
+    return { until, playedMinutes: boundedInteger(wait.playedMinutes, '$.day.waitsForNew.playedMinutes', 1, 1_440) };
+  })();
+  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }), ...(waitsForNew === undefined ? {} : { waitsForNew }) };
 };
 
 export function parseNpcDefinition(value: string | unknown): NpcContentDefinition {

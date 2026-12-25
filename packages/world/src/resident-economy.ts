@@ -87,6 +87,7 @@ export function tickResidentEconomy(
   compiled?: Scheduler[7],
   climate?: ResidentHooks['climate'],
   enterpriseTarget?: ResidentHooks['enterpriseTarget'],
+  awaited?: ResidentHooks['awaited'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -108,6 +109,7 @@ export function tickResidentEconomy(
     raining,
     ...(climate && { climate }),
     ...(enterpriseTarget && { enterpriseTarget }),
+    ...(awaited && { awaited }),
     ...(stop && carrier ? { delivering: BigInt(carrier.runtimeId) } : {}),
     ...residentCare(
       registry,
