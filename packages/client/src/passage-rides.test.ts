@@ -1,5 +1,5 @@
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
-import { passageNow, passageTrack, type SeaPassage } from '@orchard/sim/sea-passage';
+import { passageTrack, type SeaPassage } from '@orchard/sim/sea-passage';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import { describe, expect, it } from 'vitest';
 import { passageParts, rideHeight } from './passage-rides.js';

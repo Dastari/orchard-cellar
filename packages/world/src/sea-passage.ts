@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import { positionCollides, type CollisionMap, type ContentRegistry } from '@orchard/sim';
-import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageFacing, passageNear, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
+import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageFacing, passageNear, passageNow, passageOf, passagePlace, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { WorldReducerContext } from './index.js';

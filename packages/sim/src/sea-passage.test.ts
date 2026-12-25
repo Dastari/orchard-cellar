@@ -42,7 +42,7 @@ it('has passages in the game whose ends lie beside their quays', () => {
 });
 
 describe('a passage over uneven land', () => {
-  const [sea] = [...registry.seas!.values()], row = sea!.passages[0]!, { id: _id, kind: _kind, schemaVersion: _version, ...fields } = sea!;
+  const [sea] = [...registry.seas!.values()], row = sea!.passages[0]!, fields = Object.fromEntries(Object.entries(sea!).filter(([key]) => !['id', 'kind', 'schemaVersion'].includes(key)));
   const read = (more: object) => parseSeaFields({ ...fields, passages: [{ ...row, craft: 'cage', look: 'plain', places: 2, legs: [{ space: sea!.space, line: [[5, 9], [5, 9]], high: [0, 4] }], ...more }] }).passages[0]!;
   it('is level with the land at every corner, and goes straight up where only the height changes', () => {
     expect(read({}).legs[0]!.high).toEqual([0, 4]);
