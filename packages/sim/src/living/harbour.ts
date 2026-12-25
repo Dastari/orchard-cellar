@@ -103,7 +103,8 @@ export const livesHere = (actor: NpcContentDefinition) =>
 // `others` have a bed by their own data and no part in that economy. A bed of someone's own data
 // goes before the bed the village keeps for them; if it is gone, the village's bed counts again.
 export function villageHousing(registry: ContentRegistry) {
-  const interiors = [...activeHearthInteriors(registry), ...roomPlanHomes(registry)];
+  // The village's own houses are planned rooms. They go first: another town can have a house of the same kind.
+  const interiors = [...roomPlanHomes(registry), ...activeHearthInteriors(registry)];
   const owners = new Map<string, string>();
   const beds = new Map<string, string>();
   const own = (actor: NpcContentDefinition) => {
