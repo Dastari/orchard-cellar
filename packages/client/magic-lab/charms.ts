@@ -92,6 +92,7 @@ if (kind === 'film') {
   for (let tick = 0; tick < length; tick += 1) {
     for (const [n, id] of list.entries()) { const at = tick % acts[id]!.length; if (at === 0 && tick > 0) draws[n] = await scene(id); const canvas = draws[n]!(at); if (tick % 2 === 0) g.drawImage(canvas, n % cols * (w + 4), Math.floor(n / cols) * (h + 20) + 20); }
     if (tick % 2 === 0) film.addFrame(new Uint8Array(g.getImageData(0, 0, sheet.width, sheet.height).data.buffer), sheet.width, sheet.height, { delay: 100 });
+    if (tick === 26 || tick === 56) writeFileSync(`${out}/film-${light}-${list[0]}-${tick}.png`, sheet.toBuffer('image/png'));
   }
   writeFileSync(`${out}/film-${light}-${list[0]}.gif`, film.finish());
 } else if (kind === 'best' || kind === 'faces') {
