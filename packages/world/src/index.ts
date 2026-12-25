@@ -20784,8 +20784,14 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, whileTrying((
   }
 }));
 
+/** Nobody leaves a deck by jumping, rolling or sitting down on the quay: they step ashore. */
+function requireOffDeck(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): void {
+  if ((ctx.db.passage_rider?.identity.find(identity) ?? null) !== null) throw new SenderError('disembark_first');
+}
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
-  if (ctx.db.rail_rider?.identity.find(identity) || ctx.db.passage_rider?.identity.find(identity)) throw new SenderError('disembark_first');
+  // The crew of a friend's ship has its hands free; on a ferry one is a guest.
+  const ride = ctx.db.passage_rider?.identity.find(identity) ?? null;
+  if (ctx.db.rail_rider?.identity.find(identity) || ride !== null && crewShip(ride.passage) === null) throw new SenderError('disembark_first');
   if(ctx.db.player_seat.identity.find(identity)!==null)throw new SenderError('stand_before_action');
   if (climbsNow(ctx, identity, tick)) throw new SenderError('action_in_progress');
   const state = ctx.db.player_combat_state.identity.find(identity);
@@ -20878,6 +20884,7 @@ export const combatDefense = spacetimedb.reducer(
       ctx.db.player_combat_state.identity.update({ ...previous, sequence, holdUpdatedAtMicros: ctx.timestamp.microsSinceUnixEpoch });
       return;
     }
+    if (action === 'dodge') requireOffDeck(ctx, ctx.sender);
     requireCombatActionReady(ctx, ctx.sender, tick);
     if (ctx.db.bow_charge.identity.find(ctx.sender) !== null) throw new SenderError('cancel_bow_first');
     if (action === 'block' && !hasActiveShield(ctx, ctx.sender)) throw new SenderError('shield_required');
@@ -22401,6 +22408,7 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
     });
     if(!seatDecision.allowed)throw new SenderError(seatDecision.code);
   }
+  requireOffDeck(ctx,ctx.sender);
   requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
   if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
   const movementInput=ctx.db.player_input.identity.find(ctx.sender);
@@ -24815,9 +24823,7 @@ function applyMountLifecycle(
   const registry = contentRegistry(ctx);
   const mount = runtimeNpcMount(registry, npc);
   if (position === null || clock === null) throw new SenderError('player_not_ready');
-  // Whoever is aboard already may take the helm when it is free.
-  const fromDeck = action === 'mount' && crewShip(ctx.db.passage_rider?.identity.find(ctx.sender)?.passage ?? '') === npcId;
-  if (!fromDeck) requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
+  requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
   if (npc === null || mount === null || npc.spaceId !== position.spaceId) {
     throw new SenderError('mount_not_ready');
   }
@@ -24865,7 +24871,8 @@ function applyMountLifecycle(
     throw new SenderError('horses_outdoors_only');
   }
   if (!mutate) return;
-  if (fromDeck) ctx.db.passage_rider.identity.delete(ctx.sender);
+  // Whoever was aboard already takes the free helm, or a boat beside the ship.
+  if (action === 'mount') ctx.db.passage_rider?.identity.delete(ctx.sender);
   // Older boats have no launcher record. Only the first successful rider initializes their empty hold.
   if (mount.adapter === 'boat' && action === 'mount') {
     ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
@@ -24912,6 +24919,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
   if (position === null || clock === null) throw new SenderError('player_not_ready');
+  requireOffDeck(ctx, ctx.sender);
   requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
   const horse = mountedNpcFor(ctx, ctx.sender);
   const horseMount = runtimeNpcMount(contentRegistry(ctx), horse);
@@ -31589,6 +31597,7 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
   }
   if (q.op === 'board') {
     const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    requireOffDeck(ctx, ctx.sender);
     requireCombatActionReady(ctx, ctx.sender, tick);
     if (
       (ctx.db.player_jump_state.identity.find(ctx.sender)?.untilTick ?? 0n) >= tick ||
