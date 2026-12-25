@@ -39,6 +39,12 @@ it('leaves the words of a job room on a phone', () => {
   for (const word of words) expect(word.rect.width).toBeGreaterThan(80); window.dispose();
 });
 
+it('writes every line of the menu in full on a phone', () => {
+  const { window, node } = board(), long = { name: 'Hearth Turnip Broth With Bread', note: 'Kept for tomorrow and the day after', bronze: 20, sprite: 'fish', out: true }, full = model(); window.update(model({ supper: { ...full.supper!, dishes: [long, { ...long, out: false }] } }), { width: 390, height: 797, touch: true }, 'supper'); window.root.arrange();
+  const page = node('work.page')!.rect, lines = window.root.entries().map(({ element }) => element).filter(({ kind, label }) => kind === 'text' && (label === long.name || label === long.note)); expect(lines).toHaveLength(4);
+  for (const { rect } of lines) { expect(rect.height).toBeGreaterThan(12); expect(rect.x + rect.width).toBeLessThanOrEqual(page.x + page.width); } window.dispose();
+});
+
 it('keeps one frame on every page', () => {
   const { window, node } = board(); window.update(model(), { width: 640, height: 360, touch: false }); const before = { ...node('work-board')!.rect };
   for (const tab of ['supper', 'cart', 'places', 'jobs'] as const) { window.openTab(tab); window.root.arrange(); expect(node('work-board')!.rect, tab).toEqual(before); }

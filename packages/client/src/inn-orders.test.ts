@@ -4,7 +4,8 @@ import { encodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
 import { contractMarker, type Offer } from '../../sim/src/living/shortage-contracts.js';
 import { WorkDesk } from './inn-orders.js';
 import { sampleProjection } from './inn-service.fixture.js';
-import { townStores } from './work-board-model.js';
+import { mealNote } from './supper-words.js';
+import { townStores, workSupper } from './work-board-model.js';
 
 const registry = bootstrapContentRegistry();
 /** Copied from the board that `innBoard` of the world writes on its first day. */
@@ -51,7 +52,7 @@ it('takes a job, puts one aside without a word to the world, and hands in with t
 });
 
 it('asks the world once at a time and shows why it said no', async () => {
-  const { desk, network } = village(); let answer = (_error: Error): void => {};
+  const { desk, network } = village(); let answer: (error: Error) => void = () => {};
   network.innOrder.mockImplementation(() => new Promise((_done, no) => { answer = no; }));
   const first = press(desk, 'Take it'); expect(desk.model()!.busy).toBe(true); await press(desk, 'Take it');
   expect(network.innOrder).toHaveBeenCalledTimes(1);
@@ -107,4 +108,21 @@ it('shows supper only at the tables of the inn', async () => {
   expect(desk.firstTab).toBe('supper'); expect(supper.seats[0]).toMatchObject({ name: 'Table 1, seat 1', guest: expect.stringContaining('You'), eaten: 1, action: { label: 'Pay 20 bronze' } });
   await press(desk, 'Pay 20 bronze'); expect(network.innOrder).toHaveBeenLastCalledWith('service/pay/table-1-seat-1', 3);
   network.innBoard!.position.spaceId = 0; expect(desk.supper).toBeNull(); expect(desk.model()!.supper).toBeNull();
+});
+
+it('tells of the supper in plain words, with nothing out of the books of the world', () => {
+  const late = workSupper(sampleProjection('late_missed')), good = workSupper(sampleProjection('active'));
+  expect(late.headline).toBe('The fish came late');
+  expect(late.lines).toEqual(['You brought 3 fish, but too late. Only one could be cooked tonight. Two are kept for tomorrow.', 'Whoever gets no fish can have Farm Pantry Lunch.']);
+  expect(late.dishes.map(({ note }) => note)).toEqual(['Kept for tomorrow', '2 left', '1 bowl left', 'None left']);
+  expect(late.seats[1]).toMatchObject({ guest: 'A guest', state: 'Went home hungry' });
+  expect(good.headline).toBe('The fish came in time'); expect(good.lines).toEqual(['A neighbour brought 3 fish.']); expect(good.dishes[2]!.note).toBe('4 bowls left');
+  for (const supper of [late, good]) for (const text of [supper.headline, supper.mood, ...supper.lines, ...supper.dishes.map(({ note }) => note), ...supper.seats.flatMap(({ guest, state, note }) => [guest, state, note ?? '']), ...supper.voices.flatMap(({ name, line }) => [name, line])]) {
+    expect(text).not.toMatch(/alternate|carryover|cutoff|agreed|emergency|receipt|ledger|substitut|provenance|traced|shortfall/iu); expect(text).not.toMatch(/\w\/\w|_|\{|\b1 (?:bowls|cups|guests)\b/u); }
+  expect(workSupper(sampleProjection('active'), 'npc:willow_innkeeper').voices[0]!.line).toBe('One place has to be cleared before we close.');
+});
+
+it('makes a line for a guest out of a line of the book of receipts', () => {
+  expect(mealNote('Roast Harbour Fish with Orchard Tea (+4b) traced to delivery willowharbour/supper/0/1/6536, hauled by A neighbour for 30 bronze, cooked on the hearth, served by the kitchen, and paid 20 bronze by you.')).toBe('You paid 20 bronze. The fish came with A neighbour.');
+  expect(mealNote('Farm Pantry Lunch substituted from Otto’s farm pantry (x/1), served by the kitchen, and paid 27 bronze by a guest.')).toBe('A guest paid 27 bronze. It came from the farm.');
 });

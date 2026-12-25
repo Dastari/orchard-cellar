@@ -103,13 +103,11 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
       uiHeading('Work to be had', { icon: 'list', ...(mine.length > 0 ? {} : { right: model.standing }) }), ...(rest.length > 0 ? rest.map(job) : [quiet('Nobody needs a hand just now.', 'muted', 'board')])];
   };
 
-  const dish = (entry: UiWorkSupper['dishes'][number]): UiElement => new UiElement({ kind: 'work-dish', label: `${entry.name}, ${entry.note}`, style: { height: uiFixed(22), alignSelf: 'stretch', shrink: 0, display: 'flex', direction: 'row', justify: 'end', align: 'center' }, children: [uiCurrency({ bronze: entry.bronze })],
-    paint(element, { context, art }) {
-      if (!art || art.missingArt) return; const r = element.rect, ground = UI_GROUNDS.paper, width = Math.max(0, r.width - 60);
-      context.save(); if (entry.out) context.globalAlpha *= .5; options.dish?.(context, { x: r.x, y: r.y + 3, width: 16, height: 16 }, entry.sprite); context.restore();
-      drawPixelText(context, art.pixel, fitPixelText(entry.name, width, 1, 'bold'), r.x + 21, r.y + 2, { font: 'bold', color: entry.out ? ground.muted : ground.text });
-      drawPixelText(context, art.pixel, fitPixelText(entry.note, width, 1, 'body'), r.x + 21, r.y + 12, { color: ground.muted });
-    } });
+  /** A line of the menu: name and note wrap, so nothing is cut short. */
+  const dish = (entry: UiWorkSupper['dishes'][number]): UiElement => uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0 }, [
+    new UiElement({ kind: 'work-dish', label: `${entry.name}, ${entry.note}`, style: { width: uiFixed(16), height: uiFixed(18), shrink: 0 }, paint({ rect: r }, { context }) {
+      context.save(); if (entry.out) context.globalAlpha *= .5; options.dish?.(context, { x: r.x, y: r.y + 1, width: 16, height: 16 }, entry.sprite); context.restore(); } }),
+    uiFlex({ direction: 'column', gap: 0, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [entry.out ? quiet(entry.name) : uiText(entry.name, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }), quiet(entry.note)]), uiCurrency({ bronze: entry.bronze })]);
   const seat = (entry: UiWorkSeat): UiElement => uiCard({ kind: 'paper', layout: { gap: 2 }, children: [
     uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0 }, [uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [uiText(entry.name, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }), quiet(`${entry.guest}. ${entry.state}`)]),
       ...(entry.action && !narrow() ? [press(`seat.${entry.id}`, entry.action, { width: uiFixed(SIDE) })] : [])]),

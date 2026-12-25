@@ -4,6 +4,7 @@ import { dishLabel, innServiceMarker, type InnDish, type InnServiceProjection } 
 import type { Offer } from '../../sim/src/living/shortage-contracts.js';
 import { seatActionForViewer } from './inn-service.js';
 import { jobWords, minutesLeft, within } from './shortage-contracts.js';
+import { dishNote, mealNote, supperHeadline, supperLines, supperVoices } from './supper-words.js';
 
 /** What a press on the board means: an order for the town (`town`), a step of a shipment (`cart`), or saying no to a job, which
  * only this player's own board remembers (`aside`). */
@@ -64,17 +65,18 @@ export function workCart(shipment: WorkShipment | null, stable: boolean): UiWork
   }
 }
 
-const PHASES: Readonly<Record<InnServiceProjection['seats'][number]['phase'], string>> = { booked: 'Booked', seated: 'Waits for food', served: 'Has food', eating: 'Eats', paid: 'Has paid', dirty: 'To be cleared', cleared: 'Free', turned_away: 'Turned away' };
+const PHASES: Readonly<Record<InnServiceProjection['seats'][number]['phase'], string>> = { booked: 'Booked', seated: 'Waits for food', served: 'Has food', eating: 'Eats', paid: 'Has paid', dirty: 'To be cleared', cleared: 'Free', turned_away: 'Went home hungry' };
+const MOODS: Readonly<Record<InnServiceProjection['nellMood'], string>> = { content: 'content', busy: 'busy', strained: 'in a hurry', worried: 'worried' };
 export function workSupper(now: InnServiceProjection, speaker?: string): UiWorkSupper {
   const cook = now.dialogue.find(line => line.speakerId === 'npc:willow_cook')?.speakerName ?? 'Kitchen';
-  return { headline: now.menu.headline, lines: [now.menu.consequence, now.menu.carryoverNote, now.menu.nextDayNote].filter((line): line is string => Boolean(line)),
-    good: now.delivery.status === 'missed' || now.delivery.status === 'late' ? 'needs' : 'working', served: `${now.counts.mealsServed} of ${now.targetBookings} served`, mood: `${cook}: ${now.nellMood}`,
-    dishes: now.menu.dishes.map(dish => ({ name: dish.label, note: dish.note, bronze: dish.priceBronze, sprite: dish.sprite, out: dish.status === 'sold_out' })),
+  return { headline: supperHeadline(now), lines: supperLines(now),
+    good: now.delivery.status === 'missed' || now.delivery.status === 'late' ? 'needs' : 'working', served: `${now.counts.mealsServed} of ${now.targetBookings} served`, mood: `${cook}: ${MOODS[now.nellMood]}`,
+    dishes: now.menu.dishes.map(dish => ({ name: dish.label, note: dishNote(dish.dish, dish.available, now), bronze: dish.priceBronze, sprite: dish.sprite, out: dish.status === 'sold_out' })),
     seats: now.seats.map(seat => { const [, table, place] = /^table-(\w+)-seat-(\w+)$/u.exec(seat.seatId) ?? [], action = seatActionForViewer(seat, now);
       return { id: seat.seatId, name: table && place ? `Table ${table}, seat ${place}` : sentence(seat.seatId.replaceAll('-', ' ')), state: PHASES[seat.phase],
-        guest: seat.guestLabel ? `${seat.guestLabel}${seat.dish ? `, ${dishLabel(seat.dish as InnDish)}` : ''}` : seat.turnedAwayReason ? sentence(seat.turnedAwayReason.replaceAll('_', ' ')) : 'Nobody yet',
-        ...(seat.phase === 'eating' ? { eaten: seat.eatProgress } : {}), ...(seat.provenanceSummary ? { note: seat.provenanceSummary } : {}), ...(action ? { action: town(action.label, action.action, 'success') } : {}) }; }),
-    voices: [...now.dialogue].sort((a, b) => Number(b.speakerId === speaker) - Number(a.speakerId === speaker)).map(line => ({ name: line.speakerName, line: line.line })) };
+        guest: seat.guestLabel ? `${seat.guestLabel}${seat.dish ? `, ${dishLabel(seat.dish as InnDish)}` : ''}` : seat.turnedAwayReason ? 'A guest' : 'Nobody yet',
+        ...(seat.phase === 'eating' ? { eaten: seat.eatProgress } : {}), ...(seat.provenanceSummary ? { note: mealNote(seat.provenanceSummary) } : {}), ...(action ? { action: town(action.label, action.action, 'success') } : {}) }; }),
+    voices: supperVoices(now, speaker) };
 }
 
 const NEWS: Readonly<Record<string, string>> = { 'Fire lit. Check after two minutes.': 'The fire is lit. Look again after two minutes.', 'Serve supper to reopen orders.': 'Supper stands ready. Serve it, then there is new work.', 'Insufficient funds': 'The inn cannot pay for fish just now.', 'Landing needs fish': 'The ferry landing needs fish.',
