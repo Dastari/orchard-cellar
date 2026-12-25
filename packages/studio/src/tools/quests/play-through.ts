@@ -87,9 +87,11 @@ export function playThrough(quest: QuestContentDefinition, content: Content, liv
   const words = all.of(quest);
   const graph = graphOf(quest, content), { roads, complete } = questRoads(graph), forks = new Map(quest.stages.map(stage => [stage.id, stage.lines.length > 1]));
   const played = roads.map((road): QuestRoadPlayed => {
-    const ending = quest.endings.find(({ id }) => id === road.ending), option = ending?.chooseOne?.[0]?.id, { run, stuckAt } = playQuestRoad(graph, road, option), good = stuckAt === undefined && road.ending !== undefined && run.ending === road.ending;
+    const ending = quest.endings.find(({ id }) => id === road.ending), option = ending?.chooseOne?.[0]?.id, { run, stuckAt } = playQuestRoad(graph, road, option), last = road.stages.at(-1) ?? quest.start;
+    // A quest may begin again when something went wrong. Such a road ends where it has been before; the roads on from there are walked for themselves.
+    const round = stuckAt === undefined && road.ending === undefined && run.stage === last && road.stages.indexOf(last) < road.stages.length - 1, good = round || stuckAt === undefined && road.ending !== undefined && run.ending === road.ending;
     const turns = road.lines.flatMap(id => { const stage = quest.stages.find(({ lines }) => lines.some(line => line.id === id)), line = stage?.lines.find(entry => entry.id === id); return stage && line && forks.get(stage.id) ? [words.way(line, quest) ?? `On to ${stageTitle(quest, line.to)}`] : []; });
-    return { lines: road.lines, name: turns.length ? turns.join(', then ') : 'The way through', good, ends: good ? stageTitle(quest, road.ending!) : `Stops at ${stageTitle(quest, road.stages.at(-1) ?? quest.start)}`, pays: ending?.reward ? words.reward(ending.reward).map(({ text }) => text).join(', ') : '' };
+    return { lines: road.lines, name: turns.length ? turns.join(', then ') : 'The way through', good, ends: round ? `Comes round to ${stageTitle(quest, last)}` : good ? stageTitle(quest, road.ending!) : `Stops at ${stageTitle(quest, last)}`, pays: ending?.reward ? words.reward(ending.reward).map(({ text }) => text).join(', ') : '' };
   });
   return { faults: questFaults(quest, content, live, words), roads: played, complete, endings: new Set(roads.flatMap(({ ending }) => ending ?? [])).size };
 }
@@ -142,7 +144,10 @@ export class QuestWalk {
     if (kind === 'handIn') return answer(handInQuest(this.graph, this.run, this.player.facts, this.#tick, option));
     if (kind === 'choice') return answer(chooseInQuest(this.graph, this.run, rest.join('.'), this.player.facts, this.#tick, option));
     if (kind === 'scene') { const { trigger } = stage.lines.find(line => line.id === rest[0])!, step = trigger.kind === 'scene' ? endSceneInQuest(this.graph, this.run, trigger.ends, this.player.facts, this.#tick) : null; if (!step) { this.told.push('That does not work yet.'); return false; } this.#take(step); return true; }
-    if (kind === 'goal') { const goal = stage.goals.find(entry => entry.id === rest[0]); if (!goal) return false; this.player.work(this.graph, goal); this.told.push(`Done: ${goal.label}.`); }
+    if (kind === 'goal') { const goal = stage.goals.find(entry => entry.id === rest[0]); if (!goal) return false;
+      // Whoever goes to a place is there again, also after they had left it.
+      const there = this.quest.stages.find(({ id: at }) => at === stage.id)?.goals.find(({ id: at }) => at === goal.id); if (there?.kind === 'location' && 'place' in there && there.place !== undefined) this.player.make({ inPlace: there.place });
+      this.player.work(this.graph, goal); this.told.push(`Done: ${goal.label}.`); }
     else { const part = stage.lines.find(line => line.id === rest[0])?.conditions?.[Number(rest[1])]; if (!part) return false; this.player.make(part); }
     this.#take(refreshQuest(this.graph, this.run, this.player.facts, this.#tick)); return true;
   }

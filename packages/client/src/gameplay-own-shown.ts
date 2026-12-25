@@ -1,5 +1,6 @@
-import { drawAuthoredOverworldObject, drawOverworldItem, humanoidShadowContactY, type OverworldArt } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldObject, drawOverworldItem, humanoidShadowContactY, opaquePortraitFrame, type OverworldArt } from '@orchard/engine/overworld-art';
 import { isLoadingArt } from '@orchard/engine/lazy-art';
+import { drawArt, selectAtlasFrame } from '@orchard/ui';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { placeablePointLight } from '@orchard/engine/light-sources';
 import { TILE_SIZE_FIXED, type Direction, type NpcOutfitContentDefinition } from '@orchard/sim';
@@ -61,6 +62,17 @@ export function objectOf(content: LiveContentState, look: Extract<QuestShownLook
 }
 /** The picture that `drawOverworldItem` takes. */
 const itemArt = (art: OverworldArt, kind: string) => art.oreItems[kind] ?? art.groundItems[kind] ?? art.itemIcons[kind] ?? art.missingItem;
+/** A thing can speak too: a gull, or a pair of boots. In its talk window stands its own picture, in whole pixels. */
+export function drawOwnThing(context: CanvasRenderingContext2D, row: OwnRow, content: LiveContentState, art: OverworldArt, objects: Pick<LiveObjectPresentationCache, 'resolve'>, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
+  const look = lookOf<QuestShownLook>(row);
+  const { asset, animation } = 'item' in look ? { asset: itemArt(art, look.item.slice('item:'.length)), animation: 'base' } : objects.resolve(content, objectOf(content, look, row.npcId)).sprite ?? { asset: null, animation: '' };
+  const whole = asset === null || isLoadingArt(asset) ? null : selectAtlasFrame(asset.metadata, animation, 0);
+  if (asset === null || whole === null) return;
+  const cut = opaquePortraitFrame(asset, whole), fit = Math.min((rect.width - 4) / cut.width, (rect.height - 4) / cut.height), scale = fit < 1 ? fit : Math.floor(fit);
+  const width = Math.round(cut.width * scale), height = Math.round(cut.height * scale);
+  context.imageSmoothingEnabled = false;
+  drawArt(context, asset.image, cut.x, cut.y, cut.width, cut.height, Math.round(rect.x + (rect.width - width) / 2), Math.round(rect.y + (rect.height - height) / 2), width, height);
+}
 /** Whether the pictures of all these are here. Those that are not are fetched. */
 export function ownArtReady(looks: readonly QuestSceneLook[], content: LiveContentState, art: OverworldArt, objects: Pick<LiveObjectPresentationCache, 'resolve'>, clothes = wardrobeArt): boolean {
   const here = ({ kind, look }: QuestSceneLook): boolean => {

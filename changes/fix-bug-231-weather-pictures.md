@@ -1,0 +1,3 @@
+- Rain falls again where you can see it: drops and little splashes, by day and by night.
+- On windy days gusts and leaves blow across the land again.
+- Clouds draw their shadows over fields and roofs by day.

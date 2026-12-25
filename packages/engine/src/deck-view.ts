@@ -100,24 +100,31 @@ export function* deckFloorItems(view: DeckView, ground: TerrainArray, item: Worl
   }
 }
 
-/** The shade that a deck throws on the ground right below it, a run of tiles at a time. A low one has only water below, in its own dark. */
+/** The shade that a deck throws on the ground right below it, a run of tiles at a time. A low one has only water below, in its own dark.
+ * Where the deck ends in the south it ends short of the tile, in steps that also take its corners off. */
 export function* deckShadeItems(view: DeckView, ground: TerrainArray, visible: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
   at: { readonly context: CanvasRenderingContext2D; readonly cameraX: number; readonly cameraY: number; readonly scale: number }): Generator<{ readonly x: number; readonly footY: number; readonly item: WorldDepthItem }> {
   for (const deck of view.layer.decks) {
     if (view.low.has(deck) || deck.tileX * TILE > visible.right || (deck.tileX + deck.rows[0]!.length) * TILE < visible.left || deck.tileY * TILE > visible.bottom || (deck.tileY + deck.rows.length) * TILE < visible.top) continue;
+    const levelAt = (across: number, down: number): number => terrainElevationAt(ground, deck.tileX + across, deck.tileY + down);
+    const over = (across: number, down: number): boolean => (deck.rows[down]?.[across] ?? ' ') !== ' ';
+    const shaded = (across: number, down: number): boolean => over(across, down) && deck.height - levelAt(across, down) >= DECK_HEADROOM;
     for (const [down, row] of deck.rows.entries()) for (let from = 0; from < row.length;) {
-      const tileY = deck.tileY + down, level = terrainElevationAt(ground, deck.tileX + from, tileY); let to = from + 1;
-      if (row[from] === ' ' || deck.height - level < DECK_HEADROOM) { from = to; continue; }
-      while (to < row.length && row[to] !== ' ' && terrainElevationAt(ground, deck.tileX + to, tileY) === level) to += 1;
+      const tileY = deck.tileY + down, level = levelAt(from, down); let to = from + 1;
+      if (!shaded(from, down)) { from = to; continue; }
+      const goesOn = over(from, down + 1);
+      while (shaded(to, down) && levelAt(to, down) === level && over(to, down + 1) === goesOn) to += 1;
       const left = (deck.tileX + from) * TILE, right = (deck.tileX + to) * TILE, top = tileY * TILE, x = left + TILE / 2, footY = top + TILE;
+      const cornerLeft = over(from - 1, down) ? 0 : 1, cornerRight = over(to, down) ? 0 : 1;
       yield { x, footY, item: { footY, mapY: terrainLyingMapY(ground, x, footY) + 0.5, depthPhase: 'surface', tie: `deck-shade:${deck.id}:${down}:${from}`, draw: () => {
-        const { context, cameraX, cameraY, scale } = at, x0 = Math.round((left - cameraX) * scale), y0 = Math.round((top - cameraY) * scale);
-        context.fillStyle = SHADE;
-        context.fillRect(x0, y0, Math.round((right - cameraX) * scale) - x0, Math.round((footY - cameraY) * scale) - y0);
+        const { context, cameraX, cameraY, scale } = at, px = (value: number): number => Math.round((value - cameraX) * scale), py = (value: number): number => Math.round((value - cameraY) * scale);
+        const strip = (style: string, inset: number, y0: number, y1: number): void => { const x0 = px(left + inset * cornerLeft); context.fillStyle = style; context.fillRect(x0, py(y0), px(right - inset * cornerRight) - x0, py(y1) - py(y0)); };
+        strip(SHADE, 0, top, goesOn ? footY : top + SHADE_FULL);
+        if (!goesOn) for (const [index, style] of SHADE_ENDS.entries()) strip(style, (index + 1) * SHADE_STEP, top + SHADE_FULL + index * SHADE_STEP, top + SHADE_FULL + (index + 1) * SHADE_STEP);
       } } };
       from = to;
     }
   }
 }
-/** The ground shadow of all things of the map. */
-const SHADE = '#00000064';
+/** The ground shadow of all things of the map, how much of its last tile it covers in full, and the paler steps after that, in pixels. */
+const SHADE = '#00000064', SHADE_FULL = 5, SHADE_STEP = 2, SHADE_ENDS = ['#00000046', '#0000002d', '#00000016'];

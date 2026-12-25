@@ -1,7 +1,7 @@
 import { drawCart, drawCartBar, drawCartLantern, cartLantern, shaftPin, shownRing, type ShownCart } from '@orchard/engine/horse-cart-view';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { PointLight } from '@orchard/engine/lighting';
-import { cartHoldNumber, FIXED_UNITS_PER_PIXEL as PX, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '@orchard/sim';
+import { biomeWalked, cartHoldNumber, FIXED_UNITS_PER_PIXEL as PX, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '@orchard/sim';
 import {
   cartForItem, cartGivesWay, cartMayStand, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, COUPLE_REACH, directionStep, drive, horseGround, isCartRoad,
   type CartKind, type CartLink, type CartTeam,
@@ -62,7 +62,7 @@ export class CartDriver implements MovementReplay {
   }
   step(player: PlayerState, direction: Direction | null): PlayerState {
     if (this.team === null || this.map === null) return { ...player, moving: false };
-    const biome = this.biome(Math.floor(player.position.x / TILE_SIZE_FIXED), Math.floor(player.position.y / TILE_SIZE_FIXED));
+    const biome = biomeWalked(this.biome(Math.floor(player.position.x / TILE_SIZE_FIXED), Math.floor(player.position.y / TILE_SIZE_FIXED)), player, this.map);
     const next = drive(player, this.team, direction, this.map, cartPace(this.team.by, this.chain.map(cart => ({ level: cart.loadLevel, worn: cartWorn(cart.wear) })), isCartRoad(biome), this.travel));
     this.team = next.team; this.stuck = direction === null ? undefined : next.stuck;
     return next.player;

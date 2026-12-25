@@ -15,7 +15,7 @@ umask 077
 # loopback only, never on port 3000, with production sign-in switched off in a COPY of the module and
 # a fresh local identity as the owner. Needs `npm run assets:build` and a cached playwright-core.
 # TRAVEL_WORLD_PORT (3481) and TRAVEL_CLIENT_PORT (4481) choose the ports.
-# TRAVEL_MAP names a map document (JSON) to use in place of the made-up island. TRAVEL_SHIP_STEERING=false: ships with the old keys.
+# TRAVEL_MAP names a map document (JSON) to use in place of the made-up island, TRAVEL_GROUND_PICTURES the folder where its ground was painted. TRAVEL_SHIP_STEERING=false: ships with the old keys.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work_dir="${TRAVEL_WORLD_DIR:-/tmp/orchard-travel-world}"

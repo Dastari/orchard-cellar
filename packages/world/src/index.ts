@@ -679,6 +679,7 @@ import {
   authorityDayProgress,
   clockMinutesAtDayProgress,
   isBreadDay,
+  childAsleep,
   isChild,
   keptWhole,
   createHandlerRegistry,
@@ -955,7 +956,7 @@ import {
   type LegacyFarmRetirementSource,
 } from './legacy-farm-retirement.js';
 import { frameActionHandlerRegistrations } from '@orchard/sim';
-import { collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
+import { biomeWalked, collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
 import { arrived, atHeight, deckParts, heightAt, reachesHull, setDownUp } from './decks.js';
 import {
   claimProcessJobBehaviour,
@@ -24015,6 +24016,7 @@ export const interactNpc = spacetimedb.reducer(
       || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
+    if (childAsleep(registry, npc)) throw new SenderError('npc_asleep');
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
@@ -31406,7 +31408,7 @@ export const stepWorld = spacetimedb.reducer(
             ctx, row.identity, 'move_speed',
           );
           const worn = pathfinder === 0 ? undefined
-            : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED));
+            : biomeWalked(tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)), player, movementCollision);
           const pacePermille = footPermille(pace, {
             running: canSprint && sprintAbility !== null && sprintDefinition !== null
               ? { permille: sprintAbility.speedPermille, plain: sprintDefinition.speedPermille } : null,
@@ -31416,7 +31418,7 @@ export const stepWorld = spacetimedb.reducer(
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = haul !== null
             ? haul.step(player, walks ?? 'idle', movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
-              : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
+              : biomeWalked(tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)), player, movementCollision))
             : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
               sailing === null ? horsePermille(horsemanship) : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind), pace)
