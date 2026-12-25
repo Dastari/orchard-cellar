@@ -464,8 +464,8 @@ import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
-import PlantCareRow from "./plant_care_table";
 import PassageRiderRow from "./passage_rider_table";
+import PlantCareRow from "./plant_care_table";
 import PlayerAppearanceRow from "./player_appearance_table";
 import PlayerJumpStateRow from "./player_jump_state_table";
 import PlayerPartyRow from "./player_party_table";
@@ -791,6 +791,17 @@ const tablesSchema = __schema({
       { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, OutdoorEnemyProfileRow),
+  passageRider: __table({
+    name: 'passage_rider',
+    indexes: [
+      { accessor: 'identity', name: 'passage_rider_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, PassageRiderRow),
   plantCare: __table({
     name: 'plant_care',
     indexes: [
@@ -807,17 +818,6 @@ const tablesSchema = __schema({
       { name: 'plant_care_resource_id_key', constraint: 'unique', columns: ['resourceId'] },
     ],
   }, PlantCareRow),
-  passageRider: __table({
-    name: 'passage_rider',
-    indexes: [
-      { accessor: 'identity', name: 'passage_rider_identity_idx_btree', algorithm: 'btree', columns: [
-        'identity',
-      ] },
-    ],
-    constraints: [
-      { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
-    ],
-  }, PassageRiderRow),
   playerAppearance: __table({
     name: 'player_appearance',
     indexes: [
@@ -2620,10 +2620,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
-    /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
-    readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
     /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
     readonly "passage_rider": Omit<typeof tablesSchema.schemaType.tables["passageRider"], "accessorName"> & { readonly accessorName: "passage_rider" };
+    /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
+    readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
     /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
     readonly "player_appearance": Omit<typeof tablesSchema.schemaType.tables["playerAppearance"], "accessorName"> & { readonly accessorName: "player_appearance" };
     /** @deprecated Use `playerJumpState` instead. This alias will be removed in the next major version. */
@@ -2739,8 +2739,8 @@ const tableAccessorAliases = {
   "horse_team": "horseTeam",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
-  "plant_care": "plantCare",
   "passage_rider": "passageRider",
+  "plant_care": "plantCare",
   "player_appearance": "playerAppearance",
   "player_jump_state": "playerJumpState",
   "player_party": "playerParty",
@@ -2834,10 +2834,10 @@ export type Tables = __TablesBase & {
   readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
-  /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
-  readonly "plant_care": __TablesBase["plantCare"];
   /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
   readonly "passage_rider": __TablesBase["passageRider"];
+  /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
+  readonly "plant_care": __TablesBase["plantCare"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
   readonly "player_appearance": __TablesBase["playerAppearance"];
   /** @deprecated Use `playerJumpState` instead. This alias will be removed in the next major version. */
