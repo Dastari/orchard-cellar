@@ -10,7 +10,7 @@ export const campPrefabId = (object: string): string => object.slice('object:'.l
 
 export function campPrefab({ sign, object, asset }: CampPiece, content: (id: string) => ObjectContentDefinition | undefined, picture: HousePicture): MapPrefabDocumentV2 {
   const row = content(object); if (row === undefined) throw new Error(`${object} is no object of the game`);
-  const { assetId, revision } = picture(asset), name = row.components.sprite?.animationByState.default ?? 'base', solid = sign !== UNDERFOOT;
+  const { assetId, revision } = picture(asset), name = row.components.sprite?.animationByState?.default ?? 'base', solid = sign !== UNDERFOOT;
   const kind = CAMP_SIGNS[sign]?.family !== undefined || !solid ? 'variant' as const : asset === ANIMATED ? 'animation' as const : 'state' as const;
   return {
     schemaVersion: 2, kind: 'map_prefab', id: campPrefabId(object), title: row.displayName, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision: revision,
