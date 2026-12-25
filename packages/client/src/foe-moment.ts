@@ -1,13 +1,13 @@
 import type { FoeBlow, FoeMoment } from '@orchard/engine/foe-art';
 import { runtimeHearthEnemyDefinition } from '@orchard/sim/hearth-encounters';
-import type { CombatAbilityDefinitionId } from '@orchard/sim';
 import type { OverworldView } from './net/overworld-connection.js';
 
 type Snapshot = Pick<OverworldView, 'enemyAttacks' | 'outdoorEnemyProfiles' | 'clock' | 'content'>;
 
 /** Which pictures an attack plays: those its ability names, or `special` for the second attack of an enemy without abilities. */
 export function foeClip(snapshot: Snapshot, npcId: bigint, attack: { readonly pattern: string; readonly ability?: string }): string {
-  if (attack.ability) return snapshot.content.registry.combatAbilities.get(attack.ability as CombatAbilityDefinitionId)?.clip ?? 'attack';
+  // The server writes the short name of the ability, without its kind.
+  if (attack.ability) return snapshot.content.registry.combatAbilities.get(`combat_ability:${attack.ability}`)?.clip ?? 'attack';
   const kind = snapshot.outdoorEnemyProfiles?.get(npcId)?.enemyKind;
   const enemy = kind === undefined ? null : runtimeHearthEnemyDefinition(snapshot.content.registry, kind);
   return enemy !== null && attack.pattern !== enemy.pattern && attack.pattern === enemy.behavior.alternateAttack?.pattern ? 'special' : 'attack';
