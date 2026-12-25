@@ -43,6 +43,7 @@ import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
+import { seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
@@ -612,6 +613,8 @@ import {
   type SkillTrack,
   type VitalState,
   calendarAtTick,
+  authorityDayProgress,
+  clockMinutesAtDayProgress,
   createHandlerRegistry,
   registerPlaceableHandlers,
   registerProcessorHandlers,
@@ -30162,6 +30165,15 @@ export const stepWorld = spacetimedb.reducer(
     }
     const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
     const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
+    const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
+    if (authorityTick % SWEEP_TICKS === 0n) {
+      const near = new Set(occupiedNpcs.map(({ id }) => id));
+      for (const definition of authoredNpcsByRuntimeId.values()) {
+        if (definition.rounds === undefined || near.has(BigInt(definition.runtimeId))) continue;
+        const person = ctx.db.world_npc.id.find(BigInt(definition.runtimeId)), place = person && person.health > 0 ? unwatchedPlace(definition, person, authorityTick, roundsHour) : null;
+        if (person && place) updateWorldNpc(ctx, { ...person, ...place, chunkX: chunkAt(place.x), chunkY: chunkAt(place.y), authorityTick });
+      }
+    }
     for (const snapshotNpc of occupiedNpcs) {
       if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id)) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
@@ -30263,6 +30275,16 @@ export const stepWorld = spacetimedb.reducer(
         continue;
       }
 
+      const walker = authoredNpcsByRuntimeId.get(npc.id.toString());
+      if (walker?.rounds !== undefined) {
+        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: seenBy(outdoorPlayers, npc.spaceId) });
+        if (step !== null) {
+          updateWorldNpc(ctx, { ...npc, ...step, chunkX: chunkAt(step.x), chunkY: chunkAt(step.y), authorityTick });
+          recordTickRowTouch(updateCounters, 'npcUpdates');
+          updateCounters.nonWildlifeNpcUpdates += 1;
+        }
+        continue;
+      }
       if (wildlifeNpc) {
         if (npc.health === 0) {
           if (authorityTick < npc.nextDecisionTick) continue;

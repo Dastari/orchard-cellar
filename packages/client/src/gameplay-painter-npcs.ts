@@ -1,3 +1,4 @@
+import { drawLivingPerson, personLife } from './gameplay-people-life.js';
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { drawFightingPerson, fightOver, personEnemy } from './gameplay-people-fight.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
@@ -125,10 +126,12 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, top), name: npc.displayName });
       const look = npcLook(definition, gesture);
+      const life = personLife(definition, { activity: npc.wanderDirection, facing, moving, clock: horseAnimationFrame + Number(npc.id % 19n) });
       const drawMerchant = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
         if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
+        if (life !== null && drawLivingPerson(context, life, x, baseY, cameraX, cameraY, scale)) return;
         if (!fishing && drawWorldResident(context, look, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,

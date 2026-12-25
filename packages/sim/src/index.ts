@@ -160,6 +160,8 @@ export * from './combat-regions.js';
 export * from './camp-ground.js';
 export * from './people-yield.js';
 export type * from './content/people-enemy-definition.js';
+export * from './people-days.js';
+export type * from './content/people-life-definition.js';
 export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';

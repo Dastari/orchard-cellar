@@ -21,14 +21,17 @@ interface Picture { readonly width: number; readonly height: number; readonly da
 interface Coloured { readonly way: string; readonly kinds: Readonly<Record<string, string>> }
 interface Piece extends Coloured { readonly slot: string; readonly design: string; readonly hair?: string }
 interface Blade extends Coloured { worn(group: string, index: number, scale: number): Picture }
+interface Tool { readonly way: Readonly<Record<string, string>> }
 const art = resolve(process.argv[2] ?? ''), family = join(art, 'families/people');
 if (!existsSync(join(family, 'register.mjs'))) throw new Error('Usage: import:people -- <art/hd folder>');
 const module = async <T>(path: string): Promise<T> => await import(pathToFileURL(join(art, 'families', path)).href) as T;
-const { OWN, OWN_HELD } = await module<{ OWN: Piece[]; OWN_HELD: string[] }>('people/register.mjs');
+const { OWN, OWN_HELD, OWN_TOOLS } = await module<{ OWN: Piece[]; OWN_HELD: string[]; OWN_TOOLS: string[] }>('people/register.mjs');
 const { frameOf, hasFront } = await module<{ frameOf(piece: Piece, group: string, index: number, part?: string): Picture; hasFront(piece: Piece): boolean }>('wardrobe/pieces.mjs');
 const { BLADES } = await module<{ BLADES: Record<string, Blade> }>('held/blades.mjs');
 const rig = await module<{ groupsOf(blade: Blade): Record<string, number> }>('held/blades-rig.mjs');
 const { groupsOf } = await module<{ groupsOf(design: string): Record<string, number> }>('held/bake-holding.mjs');
+const { TOOLS } = await module<{ TOOLS: Record<string, Tool> }>('held/tools.mjs');
+const toolKit = await module<{ framesOf(tool: Tool): Record<string, number>; heldFrame(tool: Tool, group: string, index: number, scale: number): Picture }>('held/tools-kit.mjs');
 const { thingFrame, classOf } = await module<{ thingFrame(design: string, mode: string, group: string, index: number): { img: Picture }; classOf(design: string): string }>('held/holding.mjs');
 
 const root = new URL('packages/assets/wardrobe/', workspaceRoot), target = fileURLToPath(new URL('more/', root));
@@ -63,6 +66,12 @@ for (const design of OWN_HELD) {
   const swings = Object.fromEntries(Object.entries(frames(rig.groupsOf(blade), (group, index) => blade.worn(group, index, 2), name)).map(([group, cells]) => [group.replace(/^axe_/, 'swing_axe_'), cells]).filter(([group]) => /^(swing|water|fish)_/.test(group as string))) as Groups;
   written += await storeSheet(target, tables, name, { ...swings, ...frames(groupsOf(design), (group, index) => thingFrame(design, mode(group), group, index).img, name) }, 'nothing', body);
   held[design] = { way: wayOf(blade, design), carry: classOf(design), sheet: name };
+}
+for (const design of OWN_TOOLS) {
+  const tool = TOOLS[design]!, name = `held_${design}`;
+  const work = Object.fromEntries(Object.entries(toolKit.framesOf(tool)).filter(([group]) => /^(swing|water|fish)_/.test(group)));
+  written += await storeSheet(target, tables, name, { ...frames(work, (group, index) => toolKit.heldFrame(tool, group, index, 2), name), ...frames(groupsOf(design), (group, index) => thingFrame(design, mode(group), group, index).img, name) }, 'nothing', body);
+  held[design] = { way: ROLES.map(role => tool.way[role] ?? '-').join('/'), carry: classOf(design), sheet: name };
 }
 await writeFile(join(target, 'people.json'), `${JSON.stringify({ pieces, held, layouts: tables.frameLists, maps: tables.maps.map(map => map.join(' ')), sheets: tables.sheets })}\n`);
 console.log(`Imported ${Object.keys(pieces).length} pieces and ${Object.keys(held).length} weapons of the people, ${(written / 1024).toFixed(0)} KB.`);
