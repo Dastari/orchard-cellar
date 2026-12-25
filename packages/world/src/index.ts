@@ -29571,8 +29571,8 @@ export const stepWorld = spacetimedb.reducer(
       });
       if (!positionUpdated) updateCounters.playerPositionNoopSkips += 1;
       if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick, row);
-      const over = moved && mount !== null && medium === 'water' ? seaCrossing(wildlifeRegistry, nextPosition) : null;
-      if (over !== null) { sailOver(ctx, nextPosition, mount!, over); continue; }
+      const otherSea = moved && mount !== null && medium === 'water' ? seaCrossing(wildlifeRegistry, nextPosition) : null;
+      if (otherSea !== null) { sailOver(ctx, nextPosition, mount!, otherSea); continue; }
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);
         const tileY = Math.floor(player.position.y / TILE_SIZE_FIXED);

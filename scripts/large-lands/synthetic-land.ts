@@ -37,9 +37,11 @@ export function syntheticLand(folder: string, columns: number, rows: number, opt
     const group = (value as { group?: string }).group; if (group === 'authored') { const key = `${kind}/authored`; ordinals.set(key, Math.max(ordinals.get(key) ?? 0, (value as { ordinal: number }).ordinal + 1)); }
   }
   const blobs = new Map<string, Uint8Array>(), chunks: WorldChunkManifest['chunks'][number][] = [];
+  // A land of its own ends in open sea to the south, two chunks deep, as the island does.
+  const from = (cy: number) => !island && rows > 2 && cy >= rows - 2 ? down - (rows - cy) : cy % down;
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
-    const chunk = real(cx % across, cy % down), { contentHash: _hash, records: found, ...rest } = chunk, stays = island && cx < across && cy < down;
-    const dx = (cx - cx % across) * WORLD_CHUNK_SIZE, dy = (cy - cy % down) * WORLD_CHUNK_SIZE;
+    const chunk = real(cx % across, from(cy)), { contentHash: _hash, records: found, ...rest } = chunk, stays = island && cx < across && cy < down;
+    const dx = (cx - cx % across) * WORLD_CHUNK_SIZE, dy = (cy - from(cy)) * WORLD_CHUNK_SIZE;
     const records: readonly WorldChunkRecord[] = stays ? found : found.filter(({ kind }) => !ISLAND_ONLY.test(kind)).map((record) => {
       const value = moved(record.value, dx, dy, TILE_UNITS) as Record<string, ChunkJson>, boxed = 'group' in value;
       return { kind: record.kind, ordinal: next(record.kind), tileX: record.tileX + dx, tileY: record.tileY + dy, value: boxed ? { ...value, group: 'authored', ordinal: next(`${record.kind}/authored`) } : value };

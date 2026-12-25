@@ -2387,7 +2387,7 @@ let topsideMapResolution: { readonly snapshot: OverworldView; readonly spaceId: 
 function resetTopsideMapResolution(): void { topsideMapResolution = null; }
 
 /** Farms lie on the island; a land beside it numbers its tiles alike, so none of them may show there. */
-const NO_FARMS = Object.assign([] as never[], { revision: 0 });
+const NO_FARMS = Object.assign([] as never[], { revision: 0, size: 0, get: () => undefined });
 const farmPlotsHere = (snapshot: OverworldView) => farmPlotsOf(activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? snapshot.homesteads : NO_FARMS);
 
 /** Topside's authored map content: the chunk window's records while its collision serves
