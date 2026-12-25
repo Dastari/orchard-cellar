@@ -595,6 +595,16 @@ export const FarmStair = __t.object("FarmStair", {
 });
 export type FarmStair = __Infer<typeof FarmStair>;
 
+export const FishBest = __t.object("FishBest", {});
+export type FishBest = __Infer<typeof FishBest>;
+
+export const FishBestCatch = __t.object("FishBestCatch", {
+  itemKind: __t.string(),
+  grams: __t.u32(),
+  name: __t.string(),
+});
+export type FishBestCatch = __Infer<typeof FishBestCatch>;
+
 export const FishRecord = __t.object("FishRecord", {
   id: __t.string(),
   identity: __t.identity(),
@@ -664,6 +674,13 @@ export const HearthStashSlot = __t.object("HearthStashSlot", {
   lit: __t.bool(),
 });
 export type HearthStashSlot = __Infer<typeof HearthStashSlot>;
+
+export const HeaviestFish = __t.object("HeaviestFish", {
+  itemKind: __t.string(),
+  identity: __t.identity(),
+  grams: __t.u32(),
+});
+export type HeaviestFish = __Infer<typeof HeaviestFish>;
 
 export const Homestead = __t.object("Homestead", {
   spaceId: __t.u16(),

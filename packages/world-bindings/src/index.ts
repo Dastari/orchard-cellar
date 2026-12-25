@@ -342,6 +342,7 @@ import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
+import FishBestRow from "./fish_best_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -1341,6 +1342,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, ActiveRailwayRow),
+  fishBest: __table({
+    name: 'fish_best',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, FishBestRow),
   liveMapHead: __table({
     name: 'live_map_head',
     indexes: [

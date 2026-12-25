@@ -6,6 +6,7 @@ import {
   PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
+  PRE_FISH_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
@@ -286,6 +287,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownBoardOrders',
       'ownPartyInvites',
       'villageWork', 'villageThanks',
+      'fishBest',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -409,7 +411,7 @@ describe('world rejoin snapshot normalization', () => {
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFishRecords: rows }, 'identity-a') }] });
     expect(compareWorldRejoinSnapshots(having([line]), having([{ ...line, heaviestGrams: 4_000 }])).map(({ table }) => table)).toEqual(['owner:ownFishRecords']);
     const { ownFishRecords: _records, ...older } = before.identities[0]!.tables;
-    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FISH_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
   it('keeps every parcel in the post exact over an update, also from a world without a post', () => {

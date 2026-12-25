@@ -690,7 +690,7 @@ import {
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
-import { fishingHour, weighCatch } from './fish-records.js';
+import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
 import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
@@ -1753,6 +1753,9 @@ const fish_record = table(
   { name: 'fish_record', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
   { id: t.string().primaryKey(), identity: t.identity(), itemKind: t.string(), caught: t.u32(), heaviestGrams: t.u32(), lastGrams: t.u32(), firstMicros: t.i64() },
 );
+
+/** The heaviest fish of each kind anybody has caught (`fish-records.ts`). */
+const heaviest_fish = table({ name: 'heaviest_fish' }, { itemKind: t.string().primaryKey(), identity: t.identity(), grams: t.u32() });
 
 /** Two people who are friends, or a question that waits for its answer (`friends.ts`). They are accounts, not characters. */
 const player_friend = table(
@@ -3830,6 +3833,7 @@ const spacetimedb = schema({
   village_gift,
   parcel,
   fish_record,
+  heaviest_fish,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -9152,6 +9156,12 @@ export const ownFishRecords = spacetimedb.view(
   { name: 'own_fish_records', public: true },
   t.array(fish_record.rowType),
   (ctx) => [...ctx.db.fish_record.by_identity.filter(ctx.sender)],
+);
+
+export const fishBest = spacetimedb.view(
+  { name: 'fish_best', public: true },
+  t.array(t.row('FishBestCatch', { itemKind: t.string().primaryKey(), grams: t.u32(), name: t.string() })),
+  (ctx) => fishBestRows(ctx.db as unknown as WorldReducerContext['db']),
 );
 
 export const villageThanks = spacetimedb.view(

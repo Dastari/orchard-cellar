@@ -1761,7 +1761,7 @@ function fishingHourNow(): FishingHour { return fishingHour(worldCalendarTick(),
 function updateFishBook(): void {
   if (fishBookOpen && (selectedItem(latestSnapshot) !== ANGLERS_NOTEBOOK || !boardAvailable() || villageBoard.open || company.open)) fishBookOpen = false;
   const [width, height] = touchControlViewport();
-  fishBook.update(fishBookOpen ? fishBookRows(latestSnapshot.content.registry, latestSnapshot.fishRecords, fishingHourNow()) : null, { width, height });
+  fishBook.update(fishBookOpen ? fishBookRows(latestSnapshot.content.registry, latestSnapshot.fishRecords, latestSnapshot.fishBest, fishingHourNow()) : null, { width, height });
 }
 function readFishBook(): void { fishBookOpen = true; worldSounds.action('read'); updateFishBook(); retainedUi.reconcile(); }
 /** Once a frame: says what somebody has caught. */

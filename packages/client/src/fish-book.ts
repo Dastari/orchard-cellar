@@ -11,11 +11,11 @@ export function fishWeight(grams: number): string {
 }
 
 /** The lines of the notebook, in the order of the content. */
-export function fishBookRows(registry: ContentRegistry, records: Iterable<FishRecordRow>, hour: FishingHour): readonly GameFishBookRow[] {
-  const own = new Map([...records].map((row) => [row.itemKind, row]));
+export function fishBookRows(registry: ContentRegistry, records: Iterable<FishRecordRow>, best: Iterable<{ readonly itemKind: string; readonly grams: number; readonly name: string }>, hour: FishingHour): readonly GameFishBookRow[] {
+  const own = new Map([...records].map((row) => [row.itemKind, row])), heaviest = new Map([...best].map((row) => [row.itemKind, row]));
   return fishKinds(registry).map((kind) => {
-    const itemKind = kind.item.id.slice('item:'.length), record = own.get(itemKind);
-    return { itemKind, name: kind.item.displayName, when: fishTimesInWords(kind), caught: record === undefined ? null : { heaviest: fishWeight(record.heaviestGrams), count: record.caught },
+    const itemKind = kind.item.id.slice('item:'.length), record = own.get(itemKind), of = heaviest.get(itemKind);
+    return { itemKind, name: kind.item.displayName, when: fishTimesInWords(kind), caught: record === undefined ? null : { heaviest: fishWeight(record.heaviestGrams), count: record.caught }, best: of === undefined || of.name === '' ? null : `Heaviest of all: ${fishWeight(of.grams)}, ${of.name}`,
       now: kind.bites.some(({ season, night, rain }) => (season ?? hour.season) === hour.season && (night ?? hour.night) === hour.night && (rain ?? hour.rain) === hour.rain) };
   });
 }

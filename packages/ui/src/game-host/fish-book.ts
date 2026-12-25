@@ -16,6 +16,8 @@ export interface GameFishBookRow {
   readonly when: string;
   /** The heaviest one so far and how many, or nothing for a fish not caught yet. */
   readonly caught: { readonly heaviest: string; readonly count: number } | null;
+  /** The heaviest one of everybody and whose it was, in one line. */
+  readonly best: string | null;
   /** It bites at this very moment. */
   readonly now: boolean;
 }
@@ -64,11 +66,12 @@ export class GameFishBook {
   draw(context: CanvasRenderingContext2D): void { if (this.rows !== null) this.root.drawInContext(context); }
   dispose(): void { this.rows = null; this.root.dispose(); }
 
-  private row({ itemKind, name, when, caught, now }: GameFishBookRow): UiElement {
+  private row({ itemKind, name, when, caught, best, now }: GameFishBookRow): UiElement {
     return uiFlex({ id: `fish-book:fish:${itemKind}`, direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0, padding: { left: 2, right: 2 } }, [
       uiSlot({ label: name, stack: { itemKind, quantity: 1 }, artwork: this.options.artwork, contentRegistry: this.options.contentRegistry }),
       uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [
-        uiText(name, { role: 'header', overflow: 'ellipsis', layout: { width: 'grow' } }), uiText(now ? `${when}. It bites now` : when, { wrap: true, maxLines: 2, layout: { width: 'grow' } })]),
+        uiText(name, { role: 'header', overflow: 'ellipsis', layout: { width: 'grow' } }), uiText(now ? `${when}. It bites now` : when, { wrap: true, maxLines: 2, layout: { width: 'grow' } }),
+        ...(best === null ? [] : [uiText(best, { overflow: 'ellipsis', layout: { width: 'grow' } })])]),
       uiFlex({ direction: 'column', gap: 2, align: 'end', shrink: 0, width: uiFixed(84) }, caught === null ? [uiText('Not caught yet')] : [uiText(caught.heaviest, { role: 'header' }), uiText(`${caught.count} caught`)]),
     ]);
   }
