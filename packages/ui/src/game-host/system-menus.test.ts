@@ -249,7 +249,8 @@ it('opens pending rewards from the touch HUD and collects through the existing r
   expect(f.handlers.claimOutdoorReward).not.toHaveBeenCalled();
   const rewards = f.ui.enableRetainedSmall(art);
   f.runtime.register({ id: 'small-windows', root: rewards, priority: 500, active: () => f.ui.retainedSmallActive, blocking: () => true });
-  const take = { point: point(rewards, 'rewards.collect.receipt'), pointerId: 2, pointerType: 'touch', button: 0 };
+  // The window is drawn twice as large where there is room: a finger comes down in pixels of the screen.
+  const at = point(rewards, 'rewards.collect.receipt'), take = { point: { x: at.x * rewards.zoom, y: at.y * rewards.zoom }, pointerId: 2, pointerType: 'touch', button: 0 };
   f.runtime.pointer({ ...take, type: 'down' }); f.runtime.pointer({ ...take, type: 'up' });
   await Promise.resolve();
   expect(f.handlers.claimOutdoorReward).toHaveBeenCalledExactlyOnceWith('receipt');
