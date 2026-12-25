@@ -271,7 +271,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const { id } of guards) owned.add(id);
   const buyerId = npcIdOf(registry, law.buyer.npc);
   if (buyerId !== null) owned.add(buyerId);
-  const { tick, watch } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
+  const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
   // The bars that fill.
