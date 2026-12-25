@@ -232,7 +232,9 @@ const DIRECTION_VECTORS_OF = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1],
 export function stepAbility(ground: FightGround, npc: Npc, attack: Attack): boolean {
   const { ctx, tick } = ground, ability = abilityOf(ground.registry, attack.ability), cast: AbilityCast = attack;
   const elapsed = Number(tick - attack.startedTick), blow = attack.tellTicks, rest = blow + attack.activeTicks;
-  if (ability === null || npc.health === 0 || attack.spaceId !== npc.spaceId || tick > attack.lastProcessedTick + 1n || elapsed >= rest + attack.recoveryTicks) {
+  // What stands open afterwards does so even without a rest of its own.
+  const over = rest + Math.max(attack.recoveryTicks, ability?.opening?.when === 'always' ? 1 : 0);
+  if (ability === null || npc.health === 0 || attack.spaceId !== npc.spaceId || tick > attack.lastProcessedTick + 1n || elapsed >= over) {
     ctx.db.enemy_attack.npcId.delete(npc.id);
     return false;
   }
