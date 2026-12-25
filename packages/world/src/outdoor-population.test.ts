@@ -565,6 +565,24 @@ describe('elites of a camp',()=>{
     }
     expect([...patterns]).toContain('elite_stomp');expect(patterns.size).toBeGreaterThan(1);
   });
+  it('goes on with the blows of its kind when a release takes its ability away in the middle of it',()=>{
+    for(const at of ['in the cast','while it rests'] as const){
+      // As it stood in the world of 0.111: marked, shielded and with the ability among those that rest.
+      const shell={...base.combatAbilities.get('combat_ability:elite_stone_shield' as never)!,id:'combat_ability:elite_shell',use:undefined},abilities=new Map<string,unknown>([...base.combatAbilities,[shell.id,shell]]);
+      enemyLevel.forgetLevels();const members=encounter.members.map((member,slot)=>slot===0?{...member,elite:shell.id}:member);
+      const f=fixture(true,false,{...base,combatAbilities:abilities,encounters:new Map<string,unknown>([...base.encounters,[encounter.id,{...encounter,members}]])} as never);f.spawn();f.wake(id);
+      const {npcId}=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)][0]!,patterns=new Set<string>();let gone=false;
+      for(let tick=100;tick<700;tick++){
+        const now=f.db.world_npc.id.find(npcId)!;f.tick(BigInt(tick),[{...f.player,x:Number(now.homeX)+f.unit,y:Number(now.homeY)}]);
+        const attack=f.db.enemy_attack.npcId.find(npcId),fight=f.db.enemy_fight.npcId.find(npcId) as {resting:string[]}|null;
+        if(gone&&attack!==null){patterns.add(String(attack.ability||attack.pattern));if(!attack.ability&&tick%30===0)f.db.enemy_attack.npcId.delete(npcId);}
+        if(!gone&&(at==='in the cast'?attack?.ability==='elite_shell':fight?.resting.includes('elite_shell')===true&&attack?.ability!=='elite_shell')){abilities.delete(shell.id);gone=true;f.tick(BigInt(tick+1),[f.player]);expect(f.db.enemy_attack.npcId.find(npcId)?.ability??'').not.toBe('elite_shell');tick++;}
+      }
+      expect(gone,at).toBe(true);expect(patterns.size,at).toBeGreaterThan(0);expect([...patterns],at).not.toContain('elite_shell');
+      // It keeps its strength, and can be struck and fall like before.
+      expect(f.db.outdoor_enemy_profile.npcId.find(npcId)).toMatchObject({elite:'elite_shell'});expect(enemyAbilities.fightTakes(f.ctx as never,npcId as bigint,7,10_000n,false)).toBe(7);
+    }
+  });
   it('a new life of a camp draws anew, and pays what the content says today',()=>{
     const {f}=world('combat_ability:elite_stomp'),old=f.camp(id);
     f.db.outdoor_encounter.id.update({...old,phase:'completed',healthCenti:0,respawnAfterTick:0n,rewardJson:JSON.stringify({revision:'long-ago',combatExperience:1,drops:[]})});
