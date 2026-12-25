@@ -28,44 +28,43 @@
         "................",
         "................",
         "................",
-        "................",
-        "......00........",
-        "......010.......",
-        "......0110......",
-        ".......010......",
-        "....00.0210.....",
-        "....0100220.000.",
-        "....02003200120.",
-        "..000220320120..",
-        "..0203203012304.",
-        "..0320320223044.",
-        "..4030320233044.",
-        "..4444433034444.",
-        "...44444444444..",
-        ".......44444....",
+        ".......0........",
+        "......0300......",
+        "......0000......",
+        "......000000....",
+        ".....0054000....",
+        "....0004600000..",
+        "....000c000000..",
+        "..00040350200...",
+        "..0000023640....",
+        "...023020020....",
+        "....0020030SSS..",
+        "...S0322001SSSS.",
+        "...S185008b1SSS.",
+        "....179017a1SS..",
+        ".....11SS11.....",
         "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#1a131bff",
-    "1": "#966c6cff",
-    "2": "#625565ff",
-    "3": "#3e3546ff",
-    "4": "#00000064"
+    "0": "#0f0c14",
+    "1": "#0d0c18",
+    "2": "#4c3f4a",
+    "3": "#332a36",
+    "4": "#8e7c80",
+    "5": "#6b5a62",
+    "6": "#1f1a24",
+    "7": "#46465e",
+    "8": "#bcc0c6",
+    "9": "#1b1a2b",
+    "a": "#2e2d42",
+    "b": "#8b8fa0",
+    "c": "#b4a4a2",
+    "S": "#00000064"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/volcano/Volcano_Props/Volcano_Rocks.png",
-  "importedFrom": "Volcano_Rocks.png",
-  "sourceRegions": {
-    "base": [
-      [
-        96,
-        16,
-        16,
-        32
-      ]
-    ]
-  },
+  "sourcePath": "packages/assets/detail/structures/prop_cf_cinder_detail_dead_shrub_4.hd2.png",
+  "importedFrom": "prop_cf_cinder_detail_dead_shrub_4.hd2.png",
   "frameKinds": {
     "base": "variant"
   },
@@ -75,7 +74,6 @@
     "scenery.cinderwake",
     "native.manual-placement"
   ],
-  "bakedShadowColor": "#00000064",
   "placement": {
     "layer": "object",
     "footprint": [
@@ -85,5 +83,12 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "approved": true
+  "approved": true,
+  "animationLoop": {
+    "base": true
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "bakedShadowColor": "#00000064"
 }
