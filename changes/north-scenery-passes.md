@@ -4,4 +4,4 @@
 - Fallen trunks, great roots, thorns, heather, dry stone walls, ditches and more close the ways nobody can go through in the lands to come.
 - Twelve more kinds of trees and twenty-five more kinds of plants for the lands to come, each in several shapes: palms, a fig on its own roots, rowans full of berries, foxgloves, cactuses, frozen grass, and some that glow at night.
 - Drifts of white and yellow flowers, puddles, shells and weed along the high water line, and old trees cut back to their heads.
-- Seventy small things to come upon by the ways of the lands to come: nets hung up to dry, a well with a cup on a chain, a beast of chalk on a hill, a tree bent into a gate, a shelf of jam between two roots, a stone with a face, a hut on wheels, and many more.
+- A hundred and seventy small things to come upon by the ways of the lands to come: nets hung up to dry, a well with a cup on a chain, a beast of chalk on a hill, a tree bent into a gate, a frog on a sign post, a snail of stone with a crown of moss, a door like a slice of cheese, a cart full of jars, a warm iron bench, a snow man, a table with one warm plate, a house of driftwood, and many more.

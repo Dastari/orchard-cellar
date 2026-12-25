@@ -1,0 +1,113 @@
+{
+  "name": "prop_north_wayside_silk_line",
+  "category": "props",
+  "size": [
+    72,
+    44
+  ],
+  "anchor": [
+    35,
+    41
+  ],
+  "frames": {
+    "base": [
+      [
+        "......ee......................................................ee........",
+        "...eeeffeee................................................eeeffeee.....",
+        "..edddffffje..............................................edddffffje....",
+        ".edddddfffjje............................................edddddfffjje...",
+        "edddlddfffjjje..........................................eddddldfffjjje..",
+        "eddddddllljjne..........................................eddddlllfljjne..",
+        "edlldddllfjjne..........................................eddlddllffjjne..",
+        "edllddffffljne..........................................eddlldffffljne..",
+        ".eddfllffjjnngggggggggggggg................ggggggggggggggdddfflffjjne...",
+        "..efffffjjjncgqggq9cg969091gg33ggggg3ggggg9979099909g0q9geefffffjjje....",
+        "...ee2ppnee5c55665cc566igg118338111338118gg97007997000797..ee2ppnee.....",
+        ".....2kk2..5c5i665cc566i..118338118338118..70007997000797....2kk2.......",
+        ".....2kk2..5c5i665cc566i..118331118338118..70007997007997....2kk2.......",
+        ".....2442..5c5i665c5566i..118331118338118..70007997007997....2442.......",
+        ".....2442..5c5i665c5566i..118331118338118..70007997007997....2442.......",
+        ".....2442..5c56665c5i66i..183331118338118..70007990007997....2442.......",
+        ".....2442..5c56665c5i66i..183338118338118..70007970007997....2442.......",
+        ".....2442..5c56665c5i66i..183338118331118..70007970007990....2442.......",
+        ".....2442..5c56665c5i66i..183338118331118..70007970007990....2442.......",
+        ".....2442..5c56665c5i665..113338118331118..70007970007990....2442.......",
+        ".....2442..5c566i5c56665..113381183331118..70007970007990....2442.......",
+        ".....2442..5c566i5c56665..113381183338118..70007970007970....2442.......",
+        ".....2442..cc566i5c56665..113381183338118..70007970007970....2442.......",
+        ".....2442..cc566i5c56665..183381113338118..70007990007970....2442.......",
+        ".....2442..cc56655c56665..183381113338188..70079970007970....2442.......",
+        ".....2442..c556655c566i5..183381113381183..00079970007970....2442.......",
+        "....2m4442.c55665cc566i5..183381113381183..00079970007970...2m4442......",
+        "....2m44k2.c5i665cc566i5..183381183381183..00079970007970...2m44k2......",
+        "....2m44k2.c5i665cc566i5..183381183381113..00079970009970...2m44k2......",
+        "....2m44k2.c5i665cc56655..183311183381113..00079970079970...2m44k2......",
+        "....2m44k2.c5i665c5566i5..183311183381113..00079900079970...2m44k2......",
+        "....2m44k2.c5i665c5i6.....8833111.....113..00079....79970...2m44k2......",
+        "....2m44k2.c56665c5.......833311.......13..000........970...2m44k2......",
+        "....2m44k2..56665c........83338............00..........70...2m44k2......",
+        "....2m44k2......5.SSSSSSSS1SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2m44k2......",
+        "....2m44k2...SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2m44k2SSSS..",
+        ".h..2m44k2...SSSSSSSSSSSSSSSSSSSSSSSSSSSSShSSSSSSSSSSSSSSSSS2m44k2ShSSS.",
+        "..h.2h44k2..rShSSSSSSSSSSSShSShSSSSSSSSSSShSSSSSSSSSSSSSSrSS2mh4k2SSSSS.",
+        "..b.2h4bkbh.hShhSSSShSSSShShhSSShSSSSSSShShSShSSSSSSSSSSShSSbbb44hbSSSS.",
+        "...b.2b22bhhbbbbShSbSSSSShSbbbSShSSSSSSSbSbSbhShSbSSSSSShbSSbb24bbaSSS..",
+        "...a.ba..abbbbbbbbSbSSSSSbSbSbbhaSSSSSSS.Sba.bSbSbSSSSShbbababSba.a.....",
+        "....aaoa..bbaaabaa.........aaaaba.b......aaa.bba.......b.aaaao.aa.......",
+        "..........aaaaaaaao.......aaoaaaa.a........ba.a..........aa...aao.......",
+        "..........aaoo.................aa..........aa...........aao............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#d0d6de",
+    "1": "#e094c4",
+    "2": "#3a2e54",
+    "3": "#7c3478",
+    "4": "#b0a2c4",
+    "5": "#a8f0dc",
+    "6": "#2e8a86",
+    "7": "#eef0ee",
+    "8": "#b45ca4",
+    "9": "#ffffff",
+    "a": "#40306a",
+    "b": "#6a4c94",
+    "c": "#e8fff2",
+    "d": "#dc94cc",
+    "e": "#1e0a2c",
+    "f": "#b860b0",
+    "g": "#4c5068",
+    "h": "#9a78b8",
+    "i": "#58ccc4",
+    "j": "#8a3a92",
+    "k": "#8474a0",
+    "l": "#f2ecf6",
+    "m": "#d4cae0",
+    "n": "#58206a",
+    "o": "#241a3c",
+    "p": "#5a4a78",
+    "q": "#a8b0c0",
+    "r": "#ccaed8",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_silk_line.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_silk_line.hd2.png",
+  "bakedShadowColor": "#00000064"
+}
