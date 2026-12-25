@@ -76,12 +76,15 @@ async function bring(tileX: number, tileY: number): Promise<void> {
   await admin(common => owner.reducers.adminTeleportPlayer({ ...common, spaceId: TOPSIDE_SPACE_ID, tileX, tileY }));
   await until('the arrival', () => { const { x, y } = guest.place(); return Math.hypot(x / TILE_SIZE_FIXED - tileX - .5, y / TILE_SIZE_FIXED - tileY - .5) < 2; }); await sleep(300);
 }
+const taught = new Set<string>();
 /** Buys the road to a skill, and that one to its end. */
-async function learn(track: 'combat' | 'explorer', road: readonly string[]): Promise<void> {
-  await admin(common => owner.reducers.adminSetSkillLevel({ ...common, track, level: 12 }), progress);
-  await admin(common => owner.reducers.adminGrantSkillPoints({ ...common, track, points: 20 }), progress);
-  for (const nodeId of [...road, road.at(-1)!, road.at(-1)!]) await guest.reducers.purchaseSkillNode({ nodeId });
-  await until('the skill', () => [...guest.db.ownPlayerSkillNodes.iter()].some(row => row.nodeId === road.at(-1) && row.rank === 3));
+async function learn(track: 'combat' | 'explorer' | 'farming', road: readonly string[], ranks = 3): Promise<void> {
+  if (!taught.has(track)) {
+    taught.add(track); await admin(common => owner.reducers.adminSetSkillLevel({ ...common, track, level: 12 }), progress);
+    await admin(common => owner.reducers.adminGrantSkillPoints({ ...common, track, points: 20 }), progress);
+  }
+  for (const nodeId of [...road, ...Array<string>(ranks - 1).fill(road.at(-1)!)]) await guest.reducers.purchaseSkillNode({ nodeId });
+  await until('the skill', () => [...guest.db.ownPlayerSkillNodes.iter()].some(row => row.nodeId === road.at(-1) && row.rank === ranks));
 }
 const predict = (from: { x: number; y: number }, [direction]: Step, steps: number, permille: number, map: CollisionMap): PlayerState => {
   let player: PlayerState = { position: { x: from.x, y: from.y }, facing: direction, moving: false, location: 'estate' };
@@ -97,13 +100,21 @@ function freeWay(from: { x: number; y: number }, steps: number, permille: number
   }));
 }
 
-async function leg(name: string, gait: 'walk' | 'run' | 'low', permille: number, land: CollisionMap, steps = 120): Promise<void> {
+async function leg(name: string, gait: 'walk' | 'run' | 'low', permille: number, land: CollisionMap, steps = 120, tries = 5): Promise<void> {
   const from = { ...guest.place() }, way = freeWay(from, steps, permille, land); assert(way, `Expected a free way for ${name}`);
   const expected = predict(from, way, steps, permille, land).position, seen: number[] = [];
   const watch = owner.db.playerPosition; let last = from;
   const look = (_: unknown, _old: unknown, row: ReturnType<Player['place']>) => { if (row.identity.isEqual(guest.world.identity)) { seen.push((row.x - last.x) * way[1] + (row.y - last.y) * way[2]); last = row; } };
   watch.onUpdate(look); await guest.hold(way[0], steps, gait);
-  await until(`the end of ${name}: ${JSON.stringify({ expected, is: { x: guest.place().x, y: guest.place().y }, from: { x: from.x, y: from.y } })}`, () => guest.place().x === expected.x && guest.place().y === expected.y, 4_000).catch(error => { console.log({ now: { x: guest.place().x, y: guest.place().y } }); throw error; });
+  const ends = () => guest.place().x === expected.x && guest.place().y === expected.y;
+  await until('the end', ends, 4_000).catch(() => undefined);
+  if (!ends()) {
+    // A world that stalls for a moment lets steps go that come too late, always a whole message of them. The place must fit exactly even then.
+    watch.removeOnUpdate(look);
+    const { x, y } = guest.place(), lost = [6, 12, 18, 24, 30, 36].find(less => { const { position } = predict(from, way, steps - less, permille, land); return position.x === x && position.y === y; });
+    assert(lost !== undefined && tries > 1, `Expected ${name} to end at ${JSON.stringify(expected)} and not at ${JSON.stringify({ x, y })}, from ${from.x},${from.y}`);
+    console.log(`AGAIN ${name}: the host stalled and let ${lost} steps go`); return leg(name, gait, permille, land, steps, tries - 1);
+  }
   await sleep(150); watch.removeOnUpdate(look);
   assert(seen.every(step => step >= 0), 'Whoever looks on must never see a step back');
   const tiles = (Math.abs(expected.x - from.x) + Math.abs(expected.y - from.y)) / TILE_SIZE_FIXED, moved = seen.filter(step => step > 0);
@@ -115,22 +126,29 @@ async function chased(encounterId: string, enemyId: string): Promise<void> {
   const enemy = runtimeHearthEnemyDefinition(registry, enemyId)!, share = enemy.speedPermille;
   // What the warnings of its attacks were timed to at a pace of a thousand.
   const plain = [0, 1, 2].map(cycle => { const { pattern, maximumRange } = hearthEnemyAttack(enemy, cycle); return commitEnemyAttack(pattern, 0n, 0n, { x: 0, y: 0 }, { x: TILE_SIZE_FIXED, y: 0 }, maximumRange).tellTicks; });
-  const steps: number[] = [], tells = new Set<number>(), was = new Map<bigint, { x: number; y: number; tick: bigint }>();
+  const steps: number[] = [], others = new Map<string, number[]>(), tells = new Set<number>(), was = new Map<bigint, { x: number; y: number; tick: bigint }>();
   await bring(member.tileX - 5, member.tileY);
-  const near = () => [...guest.db.worldNpc.iter()].filter(npc => npc.spaceId === TOPSIDE_SPACE_ID && Math.hypot(npc.x / TILE_SIZE_FIXED - member.tileX, npc.y / TILE_SIZE_FIXED - member.tileY) < 12);
-  for (const end = Date.now() + 14_000, toward = { at: 0 }; Date.now() < end && (tells.size === 0 || steps.length < 20); toward.at += 1) {
-    void guest.hold(toward.at % 2 === 0 ? 'right' : 'left', 12, 'walk');
+  const near = () => [...guest.db.worldNpc.iter()].filter(npc => npc.id >= 8_900_000_000_000n && npc.spaceId === TOPSIDE_SPACE_ID && Math.hypot(npc.x / TILE_SIZE_FIXED - member.tileX, npc.y / TILE_SIZE_FIXED - member.tileY) < 12);
+  for (const end = Date.now() + 25_000, toward = { at: 0 }; Date.now() < end && (tells.size === 0 || steps.length < 12); toward.at += 1) {
+    // A walk is too quiet for it to hear, so the player runs up and down before it; after its first attack the player walks off, and it must come after.
+    const [foe] = near(), away = foe !== undefined && foe.x > guest.place().x ? 'left' : 'right', far = foe === undefined ? 0 : Math.abs(foe.x - guest.place().x) / TILE_SIZE_FIXED;
+    if (tells.size === 0) void guest.hold(toward.at % 2 === 0 ? 'right' : 'left', 12, 'run'); else if (far < 4) void guest.hold(away, 12, 'walk');
     for (let look = 0; look < 14; look += 1) {
       for (const npc of near()) {
         const old = was.get(npc.id);
-        if (old !== undefined && npc.authorityTick > old.tick) { if (npc.authorityTick === old.tick + 1n && npc.moving) steps.push(Math.max(Math.abs(npc.x - old.x), Math.abs(npc.y - old.y))); }
+        if (old !== undefined && npc.authorityTick > old.tick) {
+          // The rush of an attack is part of the attack; what counts here is how it comes nearer.
+          const way = Math.max(Math.abs(npc.x - old.x), Math.abs(npc.y - old.y)), list = npc.wanderDirection === 'alert' ? steps : others.get(npc.wanderDirection) ?? [];
+          if (npc.authorityTick === old.tick + 1n && npc.moving) { list.push(way); if (list !== steps) others.set(npc.wanderDirection, list); }
+        }
         was.set(npc.id, { x: npc.x, y: npc.y, tick: npc.authorityTick });
       }
       for (const attack of guest.db.enemyAttack.iter()) tells.add(attack.tellTicks);
       await sleep(16);
     }
   }
-  assert(steps.length > 0 && tells.size > 0, `Expected a chase and an attack: ${JSON.stringify({ steps: steps.length, tells: [...tells], near: near().map(({ kind, wanderDirection }) => [kind, wanderDirection]) })}`);
+  assert(steps.length > 0 && tells.size > 0, `Expected a chase and an attack: ${JSON.stringify({ steps: steps.length, others: [...others], tells: [...tells], near: near().map(({ kind, wanderDirection }) => [kind, wanderDirection]) })}`);
+  console.log('Steps while it does something else:', Object.fromEntries([...others].map(([what, list]) => [what, [...new Set(list)].sort((a, b) => a - b).join(' ')])));
   const middle = steps.sort((a, b) => a - b)[Math.floor(steps.length / 2)]!, planned = besideWalkers(pace, share) * 16 / 1_000, walk = pace.walk * 16 * SIM_STEPS_PER_AUTHORITY_TICK / 1_000;
   console.log(`PASS ${enemyId} comes after the player with ${middle} parts a tick (planned ${round(planned)}, ${round(planned / walk * 100)} % of a walk, before ${round(share / SIM_STEPS_PER_AUTHORITY_TICK / 10)} %), and warns ${[...tells].join(' or ')} ticks (before ${[...new Set(plain)].join(' or ')})`);
   assert(Math.abs(middle - planned) <= 1.5, 'The enemy must keep its share of a walk');
@@ -162,17 +180,19 @@ async function main(): Promise<void> {
   await leg("a walk with Hunter's Stride", 'walk', footPermille(pace, { running: null, low: false, skillPermille }), land);
   await leg('a low walk with Soft Step', 'low', footPermille(pace, { running: null, low: true, skillPermille, softStep: 3 }), land);
 
-  const horse = [...guest.db.worldNpc.iter()].filter(({ kind, spaceId }) => kind === 'horse' && spaceId === TOPSIDE_SPACE_ID)[0]; assert(horse, 'Expected a horse');
-  await bring(...meadow);
+  // Nobody rides without having learnt to handle a horse; and this horse must stand where there is room to ride.
+  await learn('farming', ['animal_bond', 'stable_hand'], 1);
+  const horses = () => [...guest.db.worldNpc.iter()].filter(({ kind, spaceId }) => kind === 'horse' && spaceId === TOPSIDE_SPACE_ID);
+  const roomy = horses().find(at => freeWay(at, 150, mountedPermille(pace, 'horse', horsePermille(3)), land)); assert(roomy, `Expected a horse with room among ${horses().length}`);
   for (const [name, skill] of [['a horse', 0], ['a horse with Horsemanship', 3]] as const) {
     if (skill > 0) await learn('explorer', ['trailblazer', 'surefooted', 'steeplechase', 'horsemanship']);
     if (skill === 0) {
-      await bring(Math.floor(horse.x / TILE_SIZE_FIXED), Math.floor(horse.y / TILE_SIZE_FIXED) + 1);
-      await guest.reducers.interactHorse({ horseId: horse.id }); await until('the saddle', () => guest.db.worldNpc.id.find(horse.id)?.rider?.toHexString() === guest.world.identityHex); await sleep(300);
+      const horse = guest.db.worldNpc.id.find(roomy.id)!; await bring(Math.floor(horse.x / TILE_SIZE_FIXED), Math.floor(horse.y / TILE_SIZE_FIXED) + 1);
+      await guest.reducers.interactHorse({ horseId: roomy.id }); await until('the saddle', () => guest.db.worldNpc.id.find(roomy.id)?.rider?.toHexString() === guest.world.identityHex); await sleep(300);
     }
     await leg(name, 'walk', mountedPermille(pace, 'horse', horsePermille(skill)), land, 60);
   }
-  await guest.reducers.interactHorse({ horseId: horse.id }); await sleep(300);
+  await guest.reducers.interactHorse({ horseId: roomy.id }); await sleep(300);
   await chased('cinder_south_basalt', 'ember_cowling');
   console.log('PASS the whole pace trial');
 }

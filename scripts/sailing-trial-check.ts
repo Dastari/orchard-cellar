@@ -209,7 +209,7 @@ async function run(): Promise<void> {
   const seen = () => owner.db.shipHelm.boatId.find(guest.boatId)!, broke = seen(), brokeAt = performance.now();
   console.log('Both under sail:', { guest: guest.summary(), owner: owner.summary() });
   guest.leave();
-  await until('the sails to come down by themselves', () => seen().throttle === 0 && seen().speed === 0, 15_000);
+  await until('the sails to come down by themselves', () => seen().throttle === 0 && seen().speed === 0, 15_000).catch(error => { const { speed, throttle, x, y, authorityTick } = seen(); console.log({ speed, throttle, x, y, authorityTick, now: owner.db.worldClock.id.find(0)?.authorityTick, brokeAt: broke.authorityTick }); throw error; });
   const drifted = Math.hypot(seen().x - broke.x, seen().y - broke.y) / TILE_SIZE_FIXED, rest = { x: seen().x, y: seen().y };
   console.log('PASS the line broke at full sail:', { stillAfterSeconds: round((performance.now() - brokeAt) / 1000), driftedTiles: round(drifted) });
   await sleep(1_500);
