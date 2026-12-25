@@ -35,7 +35,7 @@ export function dyeClothes(services: DyeServices, ctx: Context, { slot, part, dy
   const id = rowId(ctx.sender, itemKind), row = ctx.db.clothes_dye.id.find(id), before = row?.dyes ?? '', after = withDye(before, part, dye);
   if (after === before) throw new SenderError('dye_same_colour');
   if (bath !== null) services.carry(ctx, carried => {
-    const left = takeGoods(carried, { kind: 'shapeless', recipeId: bath.id, inputs: Object.fromEntries(bath.cost.map(({ item, count }) => [item.slice('item:'.length), count])), output: { itemKind: itemKind, quantity: 1 } });
+    const left = takeGoods(carried, { kind: 'shapeless', id: bath.id, inputs: Object.fromEntries(bath.cost.map(({ item, count }) => [item.slice('item:'.length), count])), output: { itemKind: itemKind, quantity: 1 } });
     if (left === null) throw new SenderError('dye_goods_missing'); return left;
   });
   if (after === '') ctx.db.clothes_dye.id.delete(id);
