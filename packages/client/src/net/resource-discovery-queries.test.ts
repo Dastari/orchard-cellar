@@ -220,7 +220,7 @@ describe('resource-only discovery subscriptions', () => {
 
       expect(handles[6]!.closed).toBe(true);
       expect(handles[4]!.closed).toBe(false);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(31);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(33);
       expect(handles[8]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
 
       const fishMappingRow = skillTable.rows.find((row) => row.nodeId === 'fishing_mapping')!;
@@ -228,14 +228,14 @@ describe('resource-only discovery subscriptions', () => {
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(11);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(31 + 20);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(33 + 22);
       expect(handles[8]!.closed).toBe(false);
       handles[9]!.apply();
       handles[10]!.apply();
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles[8]!.closed).toBe(true);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(30);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(32);
       expect(handles[10]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(0);
 
       // Two floors of one house: the numbers of the tiles are close, and still the rows of the new floor are asked for.
