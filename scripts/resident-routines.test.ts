@@ -5,6 +5,7 @@ import {
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
   hearthLobbyCollision,
+  roomPlanCollisionForSpace,
   activeSpaceGroundWalkableTiles,
   runtimeHearthFerryNetwork,
   compileMapDocument,
@@ -79,7 +80,7 @@ it(
     const maps = new Map<number, CollisionMap>([[0, island()]]);
     const collision = (space: number) => {
       if (!maps.has(space))
-        maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!);
+        maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
       return maps.get(space)!;
     };
     expect(new Set(plans.map((p) => p.home!.id)).size).toBe(16);
@@ -195,7 +196,7 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
   const moods = new Set<string>();
   const collision = (space: number) => {
     if (!maps.has(space))
-      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!);
+      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
     return maps.get(space)!;
   };
   for (let t = 0; t < day + 5000; ++t) {

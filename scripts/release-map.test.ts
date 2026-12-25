@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '../packages/sim/src/chunk-runtime.js';
 import { manifestRoom } from './release-map/manifest-room.js';
-import { mergeLanes, words } from './release-map/merge.js';
+import { hiddenTreesStay, mergeLanes, words } from './release-map/merge.js';
 import { quietRows } from './release-map/quiet-rows.js';
 import { LANES, leftOutSteps, RELEASE_STEPS } from './release-map/steps.js';
 import { CHANGES, parseOptions } from './willowharbour-village/publish.js';
@@ -20,6 +20,16 @@ describe('the map of a release', () => {
     // Both may bring the same thing, never two things for one place.
     expect(mapDocumentSemanticHash(mergeLanes(base, [lane('west', west), lane('again', west)], parse))).toBe(mapDocumentSemanticHash(west));
     expect(() => mergeLanes(base, [lane('west', west), lane('east', hill(base, '100,400', 2))], parse)).toThrow('west and east both change cells 100,400');
+  });
+
+  it('leaves a tree where the world has it when the map hides it', () => {
+    // An earlier map took this tree out of the way of a river. Without that place the world would put it back into the water.
+    const tree = { id: '274145', originTileX: 100, originTileY: 400, tileX: 97, tileY: 400 }, placed = (...resourcePlacements: (typeof tree)[]): MapDocumentV3 => parse(JSON.stringify({ ...base, resourcePlacements }));
+    const live = placed(tree), bare = placed(), moved = placed({ ...tree, tileX: 96 }), hides = (map: MapDocumentV3): MapDocumentV3 => ({ ...map, generatedSuppressions: [...map.generatedSuppressions, 'resource-274145'].sort() });
+    for (const made of [hides(bare), hides(moved)]) { const kept = hiddenTreesStay(live, made); expect(kept.resourcePlacements).toEqual([tree]); expect(kept.generatedSuppressions).toEqual(made.generatedSuppressions); }
+    // A tree that nobody moved before it was hidden has no place on the map, and one that shows keeps its new one.
+    expect(hiddenTreesStay(bare, hides(live)).resourcePlacements).toBeUndefined();
+    expect(hiddenTreesStay(live, moved).resourcePlacements).toEqual(moved.resourcePlacements);
   });
 
   it('is one change for the world, over every island it touches and with every piece it needs', async () => {

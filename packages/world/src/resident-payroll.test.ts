@@ -264,10 +264,12 @@ it('credits remote ferry commuters for mandatory commute distance while capping 
   const bobEarned = s.economy!.households.find((h) => h.id === household(bob.role))!.earned;
   const delveEarned = s.economy!.households.find((h) => h.id === household(delve.role))!.earned;
   const smithEarned = s.economy!.households.find((h) => h.id === household(smith.role))!.earned;
-  expect(bobEarned).toBeGreaterThanOrEqual(6);
   expect(delveEarned).toBeGreaterThanOrEqual(6);
-  expect(bobEarned).toBeGreaterThan(smithEarned);
-  expect(bobEarned).toBeLessThanOrEqual(16);
+  expect(delveEarned).toBeGreaterThan(smithEarned);
+  expect(delveEarned).toBeLessThanOrEqual(16);
+  // Bob lives where they work, so they are paid like everybody without a crossing.
+  expect(bobEarned).toBeLessThan(delveEarned);
+  expect(bobEarned).toBeGreaterThanOrEqual(smithEarned);
   expect(total(s)).toBe(550);
 
   // Full shift attendance without mid-day renewals never exceeds the 16-bronze opening warrant.

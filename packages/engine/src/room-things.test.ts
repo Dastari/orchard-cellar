@@ -5,7 +5,7 @@ import type { LoadedAsset } from '@orchard/ui';
 import { describe, expect, it } from 'vitest';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
 import { coveredShare, coverOpacity } from './person-cover.js';
-import { roomPlanLights, thingFrame } from './room-things.js';
+import { roomAmbient, roomPlanLights, thingFrame } from './room-things.js';
 
 const RADIANS = Math.PI / 180;
 describe('what stands in planned rooms', () => {
@@ -71,6 +71,26 @@ describe('what stands in planned rooms', () => {
       expect(Math.max(...colour), id).toBe(colour[channel]);
       expect(colour[channel]).toBeGreaterThan(colour[0]!);
     }
+  });
+  it('lets the day into a home by day, and lights its lamp by night', () => {
+    const registry = bootstrapContentRegistry(), day = { r: 170, g: 160, b: 150 };
+    for (const id of ['space:marlow_tent', 'space:bob_farmhouse', 'space:fin_hut'] as const) {
+      const { plan } = roomPlanForSpace(registry, registry.spaces.get(id)!.spaceId)!, [r, g, b] = plan.night!;
+      expect(roomAmbient(plan, day, false), id).toBe(day);
+      expect(roomAmbient(plan, day, true), id).toEqual({ r, g, b });
+      // How much the lamps add to one place, over the light that is everywhere.
+      const added = ([x, y]: readonly [number, number], night: boolean) => {
+        const { left, top, width, height, pixels } = roomPlanLights(plan, day, night)[0]!.field!, column = Math.floor((x - left) / 4), row = Math.floor((y - top) / 4);
+        return column < 0 || row < 0 || column >= width || row >= height ? 0 : pixels[(row * width + column) * 4]! - (night ? r : day.r);
+      };
+      const lamp = (when: 'day' | 'night') => plan.lamps!.find(row => row.when === when)!.at;
+      expect(added(lamp('night'), true), id).toBeGreaterThan(added(lamp('night'), false));
+      expect(added(lamp('day'), false), id).toBeGreaterThan(added(lamp('day'), true));
+      // Worked out once for the day and once for the night, never mixed up.
+      expect(roomPlanLights(plan, day, true)).toBe(roomPlanLights(plan, day, true));
+      expect(roomPlanLights(plan, day, false)).not.toBe(roomPlanLights(plan, day, true));
+    }
+    expect(roomAmbient(undefined, day, true)).toBe(day);
   });
   it('adds lamps up, on top of the light that is everywhere', () => {
     const plan = roomPlanForSpace(bootstrapContentRegistry(), 65518)!.plan, lamp = { at: [128, 176], radius: 64, light: 'rune', strength: 300 } as const, ambient = { r: 60, g: 60, b: 60 };

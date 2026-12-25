@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { positionCollides } from './movement.js';
-import { curveBoxes, roomPlanCollision, roomPlanProblems, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { curveBoxes, roomPlanCollision, roomPlanProblems, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, roomWallHeight, type RoomPlan, type RoomPlanRoom } from './room-plan.js';
 import { roomGapBoxes, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile } from './room-plan-space.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
 
@@ -211,6 +211,21 @@ describe("the Ashguard hall", () => {
   });
 });
 
+describe('a wall under a ridge', () => {
+  const tent = { id: 'tent', shapes: [[40, 80, 120, 160]], height: 60, eaves: 30, wall: 'tent_canvas', floor: 'trodden_earth' } as const satisfies RoomPlanRoom;
+  it('is highest in the middle and falls to both sides alike', () => {
+    expect(roomWallHeight(tent, 80)).toBeCloseTo(60);
+    expect(roomWallHeight(tent, 40)).toBeCloseTo(30);
+    for (let x = 41; x <= 80; x += 1) { expect(roomWallHeight(tent, x)).toBeGreaterThan(roomWallHeight(tent, x - 1)); expect(roomWallHeight(tent, 160 - x)).toBeCloseTo(roomWallHeight(tent, x)); }
+    expect(roomWallHeight({ shapes: tent.shapes, height: 60 }, 41)).toBe(60);
+  });
+  it('needs one rectangle, and eaves below the ridge', () => {
+    const plan = (room: RoomPlanRoom): RoomPlan => ({ arrival: [5, 8], exit: [5, 9], rooms: [room], doors: [{ bounds: [72, 160, 88, 176], floor: 'trodden_earth' }] });
+    const ridge = (room: RoomPlanRoom) => roomPlanProblems(plan(room), 16).filter(words => words.includes('ridge'));
+    expect(ridge(tent)).toEqual([]);
+    for (const wrong of [{ eaves: 70 }, { eaves: 8 }, { shapes: [[80, 120, 40]] as const }]) expect(ridge({ ...tent, ...wrong })).toHaveLength(1);
+  });
+});
 describe('solid parts and posts', () => {
   const inside = (boxes: ReturnType<typeof roomPlanWallBoxes>, x: number, y: number) => boxes.some(([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom);
   const room = { id: 'room', shapes: [[32, 80, 160, 208]] as const, solid: [[64, 128, 128, 144]] as const, height: 48, wall: 'stone', floor: 'slate' } as const;

@@ -3,7 +3,7 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
 import { ART_STYLES } from '../art-styles.js';
-import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
+import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_HOURS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
@@ -1162,13 +1162,14 @@ function parseRoomPlan(value: unknown): RoomPlan {
   };
   return Object.freeze({
     ...(plan.dark === undefined ? {} : { dark: yes(plan.dark, '$.roomPlan.dark') }),
+    ...(plan.night === undefined ? {} : { night: numbers(plan.night, '$.roomPlan.night', [3]) as unknown as NonNullable<RoomPlan['night']> }),
     arrival: numbers(plan.arrival, '$.roomPlan.arrival', [2]) as unknown as RoomPlan['arrival'],
     exit: numbers(plan.exit, '$.roomPlan.exit', [2]) as unknown as RoomPlan['exit'],
     rooms: array(plan.rooms, '$.roomPlan.rooms').map((entry, index) => {
       const path = `$.roomPlan.rooms[${index}]`, room = object(entry, path);
       return { id: string(room.id, `${path}.id`), shapes: shapes(room.shapes, `${path}.shapes`),
         ...(room.solid === undefined ? {} : { solid: array(room.solid, `${path}.solid`).map((box, at) => numbers(box, `${path}.solid[${at}]`, [4]) as unknown as RoomPlan['doors'][number]['bounds']) }),
-        height: integer(room.height, `${path}.height`, 1), wall: oneOf(room.wall, `${path}.wall`, ROOM_WALLS),
+        height: integer(room.height, `${path}.height`, 1), ...(room.eaves === undefined ? {} : { eaves: integer(room.eaves, `${path}.eaves`, 1) }), wall: oneOf(room.wall, `${path}.wall`, ROOM_WALLS),
         floor: oneOf(room.floor, `${path}.floor`, ROOM_FLOORS), ...style(room.style, `${path}.style`),
         ...(room.patches === undefined ? {} : { patches: array(room.patches, `${path}.patches`).map((item, at) => {
           const patch = object(item, `${path}.patches[${at}]`);
@@ -1195,7 +1196,7 @@ function parseRoomPlan(value: unknown): RoomPlan {
     ...(plan.lamps === undefined ? {} : { lamps: array(plan.lamps, '$.roomPlan.lamps').map((entry, index) => {
       const path = `$.roomPlan.lamps[${index}]`, lamp = object(entry, path);
       return { at: numbers(lamp.at, `${path}.at`, [2]) as unknown as readonly [number, number], radius: integer(lamp.radius, `${path}.radius`, 8), light: oneOf(lamp.light, `${path}.light`, ROOM_LIGHTS),
-        ...(lamp.strength === undefined ? {} : { strength: integer(lamp.strength, `${path}.strength`, 1) }), ...style(lamp.style, `${path}.style`) };
+        ...(lamp.strength === undefined ? {} : { strength: integer(lamp.strength, `${path}.strength`, 1) }), ...style(lamp.style, `${path}.style`), ...(lamp.when === undefined ? {} : { when: oneOf(lamp.when, `${path}.when`, ROOM_HOURS) }) };
     }) }),
   });
 }

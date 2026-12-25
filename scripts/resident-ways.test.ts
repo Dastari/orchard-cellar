@@ -1,5 +1,6 @@
-import { bootstrapContentRegistry, runtimeTraversalPolicy } from '@orchard/sim';
+import { bootstrapContentRegistry, runtimeTraversalPolicy, TILE_SIZE_FIXED as tile } from '@orchard/sim';
 import { expect, it } from 'vitest';
+import { rentalFerry } from '../packages/world/src/resident-housing.js';
 import { residentGround } from '../packages/world/src/resident-route.js';
 import { residentFaults, sampleGround } from './resident-ways.js';
 
@@ -14,8 +15,10 @@ it('lets every resident reach work, meals and rest from bed, and bed again', () 
 }, 60_000);
 
 it('would notice a dock that counts as a wall', () => {
-  const shut = residentFaults(registry, { ...map, obstacles: [...map.obstacles!, ...water.obstacles!] }).faults;
-  expect(new Set(shut.map(({ who }) => who))).toEqual(new Set(['farmer_bob', 'marlow', 'fisherman_fin', 'delve_quartermaster']));
+  // The water below the boards where the ferry lands. Only the Delve quartermaster still goes home over the sea.
+  const { x, y } = rentalFerry(registry)!.outbound.to, boards = { left: x - tile, right: x + tile, top: y - tile, bottom: y + tile };
+  const shut = residentFaults(registry, { ...map, obstacles: [...map.obstacles!, boards] }).faults;
+  expect(new Set(shut.map(({ who }) => who))).toEqual(new Set(['delve_quartermaster']));
 }, 60_000);
 
 it('takes what is solid only for boats into account once the abilities of the traversal policy decide', () => {

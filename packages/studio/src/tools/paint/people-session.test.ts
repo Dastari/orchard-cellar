@@ -41,7 +41,7 @@ describe('the day', () => {
     expect(personFaults(next, theirs, wardrobe)).toEqual([]); expect(personFaults(next, smith, wardrobe).map(({ words }) => words)).toEqual(['Somebody else sleeps in their bed']); expect(homeless(next, theirs.id).map(({ displayName }) => displayName)).toEqual([smith.displayName]);
   });
   it('tells the way to work as it is walked', () => {
-    const words = (id: string) => wayToWork(registry, who(id)).steps.map(({ icon }) => icon); expect(words('farmer_bob')).toEqual(['home', 'walk', 'ferry', 'walk', 'work']); expect(words('willow_harbour_guide')).toEqual(['home', 'walk', 'work']); expect(words('willow_innkeeper')).toEqual(['home', 'work']);
+    const words = (id: string) => wayToWork(registry, who(id)).steps.map(({ icon }) => icon); expect(words('farmer_bob')).toEqual(['home', 'walk', 'work']); expect(words('delve_quartermaster')).toContain('ferry'); expect(words('willow_harbour_guide')).toEqual(['home', 'walk', 'work']); expect(words('willow_innkeeper')).toEqual(['home', 'work']);
     for (const person of everybody(table())) expect(wayToWork(registry, person).fault).toBeNull();
     const nowhere = { ...who('willow_smith'), id: 'npc:guest', runtimeId: '77002' } as Person; expect(wayToWork(world(nowhere), nowhere).steps).toHaveLength(1);
   });
