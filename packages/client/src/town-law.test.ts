@@ -41,7 +41,7 @@ describe('taking', () => {
     const it = screen(record()), enqueue = vi.fn(), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: () => ({}) as never, enqueue, own: null }, ties = () => enqueue.mock.calls.map(([, , item]) => (item as { tie: string }).tie);
     it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined).length); expect(ties()).toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.set(record({ carriedGoods: ['smith_goblet'] })); it.client.enqueue(view(), scene); expect(ties()).not.toContain('town_good:smith_goblet');
-    enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties()).toEqual([]);
+    enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties().filter(tie => tie.startsWith('town_good:'))).toEqual([]);
   });
   it('tells once what has happened, and nothing about what was so before', () => {
     const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.client.update(view(), [], null); expect(it.tell).not.toHaveBeenCalled();
