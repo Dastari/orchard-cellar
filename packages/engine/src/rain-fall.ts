@@ -2,7 +2,7 @@
  * of it: its place follows from the clock and belongs to the world, not to the screen, and the rain stands still when the camera moves.
  * What stands on the ground is drawn with it in one order, so a splash behind a house or a tree is covered like anything else. */
 import type { LoadedAsset } from '@orchard/ui';
-import { SIM_TICKS_PER_SECOND } from '@orchard/sim';
+import { SIM_TICKS_PER_SECOND } from '@orchard/sim/state';
 import type { RainLook } from '@orchard/sim/rain-look';
 import { isLoadingArt } from './lazy-art.js';
 import type { RgbColor } from './lighting.js';

@@ -114,19 +114,19 @@ function depthsOf(kinds: Uint8Array, size: number, unit: number): Uint8Array {
 }
 
 /** Lava and embers; the ash that a tile of lava also shows gets as wet as the ash beside it. */
-const glows = (pixels: Uint8ClampedArray, at: number): boolean => pixels[at]! > 110 && pixels[at]! > pixels[at + 2]! * 1.7;
+const glows = (pixels: Uint8ClampedArray, at: number): boolean => pixels[at]! > 120 && pixels[at]! > pixels[at + 2]! * 2.2;
 
 export function paintWetGround(order: WetGroundOrder): WetGround {
-  const { size, squareX, squareY, open } = order, unit = WET_SQUARE * 32 / size, kinds = kindsOf(order), far = depthsOf(kinds, size, unit), out = new Uint8ClampedArray(size * size * 4);
+  const { size, squareX, squareY, open, pixels } = order, [softR, softG, softB, softA] = WET_SOFT, [hardR, hardG, hardB] = WET_HARD, unit = WET_SQUARE * 32 / size, kinds = kindsOf(order), far = depthsOf(kinds, size, unit), out = new Uint8ClampedArray(size * size * 4);
   const left = squareX * WET_SQUARE * 32, top = squareY * WET_SQUARE * 32;
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
     const i = y * size + x, kind = kinds[i], to = i * 4;
-    if (kind === WetTile.Soft) { [out[to], out[to + 1], out[to + 2], out[to + 3]] = WET_SOFT; continue; }
+    if (kind === WetTile.Soft) { out[to] = softR; out[to + 1] = softG; out[to + 2] = softB; out[to + 3] = softA; continue; }
     if (kind !== WetTile.Hard && (kind !== WetTile.Fire || glows(pixels, to))) continue;
     const wx = left + x * unit, wy = top + y * unit, depth = far[i]!, up = Math.round(5 / unit);
     // The edge of a wet path shines on the side the light comes from.
     if (depth >= 3 && depth <= 4 && (x < up || y < up || kinds[i - up * size - up] !== WetTile.Hard) && weatherNoise(wx / 11, wy / 11, 3) > .56) { out[to] = 196; out[to + 1] = 214; out[to + 2] = 222; out[to + 3] = 74; continue; }
-    [out[to], out[to + 1], out[to + 2]] = WET_HARD; out[to + 3] = weatherNoise(wx / 46, wy / 30, 9) > .52 ? 78 : 50;
+    out[to] = hardR; out[to + 1] = hardG; out[to + 2] = hardB; out[to + 3] = weatherNoise(wx / 46, wy / 30, 9) > .52 ? 78 : 50;
   }
   const puddles: Puddle[] = [], full = WET_SQUARE * 32, halfWide = PUDDLE_WIDTH / 2, halfHigh = PUDDLE_HEIGHT / 2;
   const depth = (x: number, y: number): number => far[Math.floor(y / unit) * size + Math.floor(x / unit)]!;
