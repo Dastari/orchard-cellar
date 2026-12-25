@@ -2351,8 +2351,8 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   });
   musicStruckEnemy = false;
   if (live.defeated) musicCombat.reset();
-  const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
-    snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
+  const harbour = player && hasPublishedGround(activeSpaceDefinition) && isProtectedPlace(
+    snapshot.content.registry, activeSpaceDefinition.spaceId, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
   const topside = hasPublishedGround(activeSpaceDefinition);
   const mount = localMount(snapshot);
   const ship = mount !== null ? sailingShip(mount.kind) : null;
@@ -2522,7 +2522,7 @@ const MATURE_TREE_GROWTH_STAGE = 3;
 function miningClassFromWire(value: string, spaceId: number): MiningNodeClass {
   return value === 'pure' || value === 'pristine' || value === 'rock' || value === 'mixed'
     ? value
-    : spaceId === TOPSIDE_SPACE_ID ? 'mixed' : 'pure';
+    : spaceId === activeSpaceDefinition.spaceId && hasPublishedGround(activeSpaceDefinition) ? 'mixed' : 'pure';
 }
 let homesteadSurroundingsKey = '';
 let cachedHomesteadResources: readonly RenderWorldResource[] = [];
@@ -4193,7 +4193,7 @@ function targetInteractionTile(): { readonly tileX: number; readonly tileY: numb
 }
 
 function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | null {
-  if (activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
+  if (!hasPublishedGround(activeSpaceDefinition)) {
     // The garden, and the cellar for what grows without light.
     const home = activeSpaceDefinition.generator === 'cellar'
       ? [...latestSnapshot.homesteads].find(({ residenceSpaceId }) => residenceSpaceId !== undefined && residenceSpaceId + 1 === activeSpaceDefinition.spaceId)
@@ -4205,9 +4205,9 @@ function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | 
   return targetInteractionTile();
 }
 
-/** Digging works on the published island only, like the server's rule. */
+/** Digging works on published ground only, the island's or a land's, like the server's rule. */
 function targetDigGround(tile: FarmToolTarget): DigGround | null {
-  if (activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) return null;
+  if (!hasPublishedGround(activeSpaceDefinition)) return null;
   const window = worldSource.window(latestSnapshot.content.registry);
   return window === undefined ? null
     : digGroundAt((tileX, tileY) => terrainBiomeAt(window.terrain, tileX, tileY), tile.tileX, tile.tileY);

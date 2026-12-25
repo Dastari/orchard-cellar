@@ -6,12 +6,27 @@ import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { activeHearthEncounterDefinitions } from './hearth-encounters.js';
 import { HEARTH_ISLANDS } from './hearth-archipelago.js';
+import { checkSpaceLandAction } from './land-rules.js';
+import { isProtectedPlace } from './protected-places.js';
 import { LAND_CAMP_REST_TICKS, LAND_CAMP_WAKE_TILES, knockoutPlaces, landCampDue } from './land-camps.js';
 
 const registry = bootstrapContentRegistry(), island = [...registry.spaces.values()].find(({ spaceId }) => spaceId === 0)!;
 const land = parseSpaceContentDefinition({ id: 'space:test_land', kind: 'space', schemaVersion: 1, spaceId: 7, name: 'Test land', sizeTiles: 512, generator: 'land', environment: 'outdoor', ambient: 'clock',
-  weather: true, audioBed: island.audioBed, knockoutPlaces: [[40, 40], [400, 300]] });
+  weather: true, audioBed: island.audioBed, knockoutPlaces: [[40, 40], [400, 300, 12]] });
 const spaces = { spaces: new Map([[land.id, land]]) };
+
+describe('the rules of a land', () => {
+  const here = { ...registry, spaces: new Map([...registry.spaces, [land.id, land]]) } as typeof registry;
+  it('is open ground like the island, where one may camp, dig ore and fell trees, and no room', () => {
+    for (const action of ['place', 'mine', 'fell', 'pick', 'fish', 'hang_rope'] as const) expect(checkSpaceLandAction(here, { spaceId: 7, role: 'visitor', action }), action).toEqual(checkSpaceLandAction(here, { spaceId: 0, role: 'visitor', action }));
+    expect(checkSpaceLandAction(here, { spaceId: 7, role: 'visitor', action: 'place' }).allowed).toBe(true);
+    expect(checkSpaceLandAction(registry, { spaceId: 7, role: 'visitor', action: 'place' }).allowed).toBe(false);
+  });
+  it('protects what lies around a peaceful place with a radius, and only that', () => {
+    expect([[400, 300], [412, 288], [413, 300], [40, 40]].map(([x, y]) => isProtectedPlace(here, 7, x!, y!))).toEqual([true, true, false, false]);
+    expect(checkSpaceLandAction(here, { spaceId: 7, isProtected: true, role: 'visitor', action: 'fight' }).allowed).toBe(false);
+  });
+});
 
 describe('camps of enemies on a land', () => {
   it('lets the beaten wake at the nearest place of the land they fell on', () => {

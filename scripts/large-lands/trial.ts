@@ -2,15 +2,18 @@
  * Measures a land in the private world of world.sh, never anywhere else.
  *   npx tsx <state>/work/scripts/large-lands/trial.ts <state directory> <publication folder> <blob folder> <step...>
  * Steps: island (publishes the map of <publication folder>/live-map-row.json for space 0) · land:<columns>x<rows> (a land of copies of its chunks) ·
+ *        chunks (the land of `chunks.ts` in LAND_FOLDER) · change:<chunks>x<times> (publishes it again with some of its chunks changed) ·
  *        restart (host off and on again; needs LAND_WORLD_DISK=1) ·
  *        cross:<column> (a boat sails from the land over the line into the sea of the island and back) ·
  *        fill:<space>:<animals> · tick:<space>:<players>:<seconds> (players walk about; median and slowest of the timed ticks, and memory of the host)
  */
 import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { bootstrapContentRegistry } from '../../packages/sim/src/index.js';
+import { decodeWorldChunk, encodeWorldChunk, type WorldChunkManifest } from '../../packages/sim/src/world-chunk.js';
 import { assertSoakTarget, connectWorld, subscribeChunkInputs, type WorldConnection } from '../chunk-authority-live-rows.js';
 import { publishFixtureMap } from '../chunk-fixture-publication.js';
 import { assembleChunkLiveIslandRuntime } from '../../packages/world/src/content/chunk-authority-runtime.js';
@@ -52,6 +55,17 @@ async function timings(seconds: number) {
   return { coreShare: Number(spent.toFixed(2)), stages: Object.fromEntries([...stages].map(([name, list]) => { list.sort((a, b) => a - b); return [name, { ticks: list.length, median: Number(list[list.length >> 1]!.toFixed(2)), slowest: Number(list.at(-1)!.toFixed(2)) }]; })) };
 }
 
+let manifestNow: WorldChunkManifest, blobsNow: Map<string, Uint8Array>;
+/** Hands in chunks and publishes the land with them, while the owner plays. */
+async function publishLand(step: string, blobs: readonly Uint8Array[]) {
+  const began = Date.now(); for (let at = 0; at < blobs.length; at += 8) await Promise.all(blobs.slice(at, at + 8).map((bytes) => owner.connection.reducers.stageWorldChunkBlob({ bytes })));
+  const stageSeconds = (Date.now() - began) / 1000; await owner.connection.reducers.heartbeat({ active: true }); await sleep(3000);
+  const publishing = Date.now(), before = await standstill(publishing - 3000, publishing), expectedRevision = [...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)?.revision ?? 0; let refused: string | null = null;
+  try { await owner.connection.reducers.publishLandChunks({ manifestJson: JSON.stringify(manifestNow), contentHash: bootstrapContentRegistry().contentHash, expectedRevision }); } catch (error) { refused = String(error); }
+  const publishSeconds = (Date.now() - publishing) / 1000; await sleep(3000);
+  say({ step, refused, handedIn: blobs.length, stageSeconds, publishSeconds, idleGapSeconds: before.longestStandstillSeconds, ...await standstill(publishing - 200, Date.now()), load: loadavg()[0], hostMb: memoryMb() });
+}
+
 for (const step of steps) {
   const [what, a = '', b = '', c = ''] = step.split(/[:x]/u), began = Date.now();
   if (what === 'island') {
@@ -71,6 +85,20 @@ for (const step of steps) {
     const published = Date.now(); await sleep(4000); const stood = await standstill(publishing - 3000, Date.now());
     const runtime = assembleChunkLiveIslandRuntime(made.manifest, (hash) => made.blobs.get(hash), { contentHash: 'trial' });
     say({ step, refused, ...stood, mb: Math.round(bytes / 2 ** 20), stageSeconds: (publishing - staged) / 1000 - 3, publishSeconds: (published - publishing) / 1000, openPlaces: keepOpen(1, made.manifest.width, made.manifest.height, runtime.ground.blocked), hostMb: memoryMb() });
+  } else if (what === 'chunks' || what === 'change') {
+    if (what === 'chunks') {
+      const from = process.env['LAND_FOLDER']!; manifestNow = JSON.parse(readFileSync(join(from, 'manifest.json'), 'utf8')) as WorldChunkManifest; blobsNow = new Map(manifestNow.chunks.map(({ contentHash }) => [contentHash, new Uint8Array(readFileSync(join(from, `${contentHash}.bin`)))]));
+      const named = new Set([...blobsNow.values()].flatMap((bytes) => decodeWorldChunk(bytes).records.flatMap(({ kind, value }) => kind === 'terrain.picture' ? (value as unknown as { images: { hash: string }[] }).images.map(({ hash }) => hash) : [])));
+      const painted = [...named]; for (let at = 0; at < painted.length; at += 32) await owner.connection.reducers.stageTerrainPictures({ pictures: painted.slice(at, at + 32).map((hash) => new Uint8Array(readFileSync(join(from, 'pictures', `${hash}.png`)))) });
+      await publishLand(step, [...blobsNow.values()]); writeFileSync(join(state, 'open-1.json'), JSON.stringify((JSON.parse(readFileSync(join(from, 'land.json'), 'utf8')) as { knockoutPlaces: [number, number][] }).knockoutPlaces));
+    } else for (let time = 0; time < Number(b || 1); time++) {
+      const fresh: Uint8Array[] = [], chunks = manifestNow.chunks.map((head, index) => {
+        if (index % Math.ceil(manifestNow.chunks.length / Number(a)) !== 0) return head;
+        const { contentHash: old, ...rest } = decodeWorldChunk(blobsNow.get(head.contentHash)!); void old; const blocked = (rest.arrays['authority.ground.blocked'] as Uint8Array).slice(), at = 66 * (2 + time % 60) + 5 + index % 50; blocked[at] = 1 - blocked[at]!;
+        const bytes = encodeWorldChunk({ ...rest, arrays: { ...rest.arrays, 'authority.ground.blocked': blocked } } as unknown as Parameters<typeof encodeWorldChunk>[0]), { contentHash } = decodeWorldChunk(bytes); fresh.push(bytes); blobsNow.set(contentHash, bytes); return { ...head, contentHash, byteLength: bytes.byteLength };
+      });
+      manifestNow = { ...manifestNow, chunks }; await publishLand(step, fresh);
+    }
   } else if (what === 'restart') {
     const old = target.hostPid; owner.connection.disconnect(); process.kill(target.pid, 'SIGUSR1');
     for (;;) { await sleep(100); try { target = readTarget(); if (target.hostPid !== old) break; } catch { /* not up again yet */ } }

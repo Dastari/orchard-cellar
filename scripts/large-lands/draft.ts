@@ -130,9 +130,16 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     }
     spans.push({ line: [foot, [cx + dx * (up + 1), cy + dy * (up + 1)]] }); meets.push({ at: [cx, cy], ends: new Map([[lower, foot], [upper, end]]) });
   }
-  for (const { id, zone, at: [lx, ly] } of plan.landings) if (grounds.has(zone) && flat(numberOf(zone)) > 0) {
-    const n = numberOf(zone), facing = facingOf([lx, ly], (x, y) => zoneAt(x, y) >= 0), [dx, dy] = { south: [0, -1], north: [0, 1], east: [-1, 0], west: [1, 0] }[facing] as [number, number];
-    const { route } = climb(id, [lx + dx * 7, ly + dy * 7], n, n, 0, { facing, reach: 12 }); spans.push({ line: route }); meets.push({ at: [lx, ly], ends: new Map([[n, route.at(-1)!]]) });
+  // A landing below a high coast lies at the nearest water, whatever tile the plan names, and its steps lead on to the nearest way of its land.
+  for (const { id, zone, at: planned } of plan.landings) if (grounds.has(zone) && flat(numberOf(zone)) > 0) {
+    const sea = (x: number, y: number): boolean => { const i = at(x, y); return i < 0 || kind[i] === SEA; };
+    let shore: Corner = planned, best = Infinity;
+    for (let y = planned[1] - 24; y <= planned[1] + 24; y += 1) for (let x = planned[0] - 24; x <= planned[0] + 24; x += 1) { const far = Math.hypot(x - planned[0], y - planned[1]); if (far < best && !sea(x, y) && zoneAt(x, y) === numberOf(zone) && [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => sea(x + dx!, y + dy!))) { best = far; shore = [x, y]; } }
+    if (best === Infinity) { notes.push(`${id}: no shore near ${planned[0]},${planned[1]}`); continue; }
+    const n = numberOf(zone), [lx, ly] = shore, facing = facingOf(shore, (x, y) => !sea(x, y)), [dx, dy] = { south: [0, -1], north: [0, 1], east: [-1, 0], west: [1, 0] }[facing] as [number, number];
+    const { route } = climb(id, [lx + dx * 5, ly + dy * 5], n, n, 0, { facing, reach: 12 }), top = route.at(-1)!; spans.push({ line: route }); meets.push({ at: planned, ends: new Map([[n, top]]) });
+    const wet = ([x, y]: Corner): boolean => { for (let k = 0; k <= 40; k += 1) { const i = at(Math.round(top[0] + (x - top[0]) * k / 40), Math.round(top[1] + (y - top[1]) * k / 40)); if (i < 0 || kind[i] === SEA || water[i]! >= 0) return true; } return false; };
+    const on = grounds.get(zone)!.ways.flatMap(({ line }) => line).filter((point) => !wet(point)).sort((p, q) => Math.hypot(p[0] - top[0], p[1] - top[1]) - Math.hypot(q[0] - top[0], q[1] - top[1]))[0]; if (on !== undefined) spans.push({ line: [top, on] });
   }
 
   // Ways: they cut through whatever stands in them.

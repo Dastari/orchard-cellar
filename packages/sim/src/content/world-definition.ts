@@ -489,8 +489,8 @@ export interface SpaceContentDefinition extends WorldDefinitionBase<'space', Spa
   readonly portals?: readonly SpacePortalContentDefinition[];
   /** Where the open sea of this land runs on in another space. */
   readonly seaJoin?: SpaceSeaJoinDefinition;
-  /** Peaceful places of this land where somebody knocked out wakes, always at the nearest. */
-  readonly knockoutPlaces?: readonly (readonly [tileX: number, tileY: number])[];
+  /** Peaceful places of this land where somebody knocked out wakes, always at the nearest. With a radius nothing may be hurt or broken so many tiles around. */
+  readonly knockoutPlaces?: readonly (readonly [tileX: number, tileY: number, radius?: number])[];
 }
 
 export interface SkillTreeContentDefinition extends WorldDefinitionBase<'skill_tree', SkillTreeDefinitionId> {
@@ -1254,8 +1254,8 @@ function parseSeaJoin(value: unknown): SpaceSeaJoinDefinition {
 
 function parseKnockoutPlaces(value: unknown): NonNullable<SpaceContentDefinition['knockoutPlaces']> {
   return Object.freeze(array(value, '$.knockoutPlaces').map((entry, index) => {
-    const path = `$.knockoutPlaces[${index}]`, fields = compactTuple(entry, path, [2]);
-    return [integer(fields[0], `${path}[0]`), integer(fields[1], `${path}[1]`)] as const;
+    const path = `$.knockoutPlaces[${index}]`, fields = compactTuple(entry, path, [2, 3]), at = [integer(fields[0], `${path}[0]`), integer(fields[1], `${path}[1]`)] as const;
+    return fields.length === 2 ? at : [...at, integer(fields[2], `${path}[2]`)] as const;
   }));
 }
 

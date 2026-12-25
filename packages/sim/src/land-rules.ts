@@ -380,13 +380,21 @@ export interface SpaceLandActionInput extends LandClassificationInput {
   readonly farmLand?: boolean | undefined;
 }
 
+/** A land beside the island is open ground like it, also where the caller only knows the number of the space. */
+function onLand(source: LandRulesSource, spaceId: number): boolean {
+  const { spaces } = (source ?? {}) as Partial<Pick<ContentRegistry, 'spaces'>>;
+  if (spaceId === TOPSIDE_SPACE_ID || spaces === undefined) return false;
+  for (const space of spaces.values()) if (space.spaceId === spaceId) return space.generator === 'land';
+  return false;
+}
+
 /** Classifies the space and evaluates the action in one call, shared by server and client. */
 export function checkSpaceLandAction(
   source: LandRulesSource,
   input: SpaceLandActionInput,
 ): LandActionDecision {
   return checkLandAction(source, {
-    land: classifyLandKind(input),
+    land: classifyLandKind(input.generator === undefined && !input.home && onLand(source, input.spaceId) ? { ...input, generator: 'land' } : input),
     role: input.role === 'visitor' ? 'visitor' : landRoleFromHomestead(input.role),
     action: input.action,
     buildAllowed: input.buildAllowed,

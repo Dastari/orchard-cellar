@@ -5715,7 +5715,7 @@ function mutableFarmTileAuthorized(
     spaceId: position.spaceId,
     generator: space?.generator,
     home,
-    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(registry, position.spaceId, tileX, tileY),
+    isProtected: isProtectedPlace(registry, position.spaceId, tileX, tileY),
     role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, position.identity),
     action,
   });
@@ -5723,7 +5723,8 @@ function mutableFarmTileAuthorized(
   if (position.spaceId === TOPSIDE_SPACE_ID) {
     return !activeWildlifeFeedReservedAt(ctx, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY);
   }
-  if (home === null) return false;
+  // On a land one digs for finds, but lays no beds in the wild.
+  if (home === null) return action === 'dig' && openGround(ctx, position.spaceId);
   // In the cellar the walls decide; only the foot of the ladder stays clear.
   return home.spaceId === position.spaceId ? homesteadPlayableTile(tileX, tileY, space?.sizeTiles)
     : space?.generator === 'cellar' && (tileX !== CELLAR_ENTRY_TILE.tileX || tileY !== CELLAR_ENTRY_TILE.tileY);
@@ -5810,7 +5811,7 @@ function requireWorldModificationAuthorized(
     spaceId: position.spaceId,
     generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
     home,
-    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
+    isProtected: isProtectedPlace(
       registry,
       position.spaceId,
       Math.floor(position.x / TILE_SIZE_FIXED),
@@ -8414,7 +8415,7 @@ function miningClassForResource(registry: ContentRegistry, resource: WorldResour
   if (authored === 'rock') return 'rock';
   if (resource.miningClass === 'pure' || resource.miningClass === 'pristine'
     || resource.miningClass === 'mixed') return resource.miningClass;
-  return resource.spaceId === TOPSIDE_SPACE_ID ? authored ?? 'mixed' : 'pure';
+  return resource.spaceId === TOPSIDE_SPACE_ID || landSpace(registry, resource.spaceId) !== null ? authored ?? 'mixed' : 'pure';
 }
 
 function miningRespawnDelayTicks(
@@ -12944,7 +12945,7 @@ function worldBehaviourEffectWriter(
         spaceId: position.spaceId,
         generator: buildHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, buildHome)?.generator,
         home: buildHome,
-        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
         role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
         action: 'place',
       });
@@ -12999,7 +13000,7 @@ function worldBehaviourEffectWriter(
         spaceId: position.spaceId,
         generator: buildHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, buildHome)?.generator,
         home: buildHome,
-        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
         role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
         action: 'place',
       });
@@ -13041,7 +13042,7 @@ function worldBehaviourEffectWriter(
         spaceId: position.spaceId,
         generator: plantHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, plantHome)?.generator,
         home: plantHome,
-        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
         role: plantHome === null ? 'visitor' : homesteadRoleFor(ctx, plantHome, position.identity),
         action: 'plant',
       });
@@ -14701,6 +14702,8 @@ function landRuntime(ctx: WorldReducerContext, spaceId: number): LiveIslandColli
   return land === null ? null : landRuntimes.select(land, ctx.db.world_chunk_head.id.find(`${spaceId}:0:0`), {
     ...chunkAuthoritySource(ctx), shadow: () => ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId)) });
 }
+/** The island or a land beside it: ground under the open sky that belongs to nobody. */
+const openGround = (ctx: WorldReducerContext, spaceId: number): boolean => spaceId === TOPSIDE_SPACE_ID || landSpace(contentRegistry(ctx), spaceId) !== null;
 /** The published ground of a space: the island's or a land's, null for rooms, caves and farms. */
 function publishedRuntime(ctx: WorldReducerContext, spaceId: number): LiveIslandCollisionRuntime | null {
   return spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : landRuntime(ctx, spaceId);
@@ -22134,9 +22137,11 @@ function validateHomesteadDeedPlacement(
   tileX: number,
   tileY: number,
 ): void {
+  // The farms stand on the main island only, also since other lands count as open ground.
+  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('homestead_topside_only');
   const foundDecision = checkSpaceLandAction(contentRegistry(ctx), {
     spaceId: position.spaceId,
-    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+    isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
     role: 'owner',
     action: 'found_farm',
   });
@@ -25278,10 +25283,10 @@ export const gatherWorldResource = spacetimedb.reducer(
       throw new SenderError('target_not_ready');
     }
     requireWorldModificationAuthorized(ctx, position);
-    if (position.spaceId === TOPSIDE_SPACE_ID) {
+    if (openGround(ctx, position.spaceId)) {
       const pickDecision = checkSpaceLandAction(contentRegistry(ctx), {
         spaceId: position.spaceId,
-        generator: 'island',
+        generator: position.spaceId === TOPSIDE_SPACE_ID ? 'island' : 'land',
         isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, resource.tileX, resource.tileY),
         role: 'visitor',
         action: 'pick',
@@ -27292,10 +27297,10 @@ function applyHarvestResourceLifecycle(
 
     const resourceDefinition = runtimeResourceDefinition(registry, resource);
     if (resourceDefinition === null) throw new SenderError('resource_definition_missing');
-    if (position.spaceId === TOPSIDE_SPACE_ID) {
+    if (openGround(ctx, position.spaceId)) {
       const harvestDecision = checkSpaceLandAction(registry, {
         spaceId: position.spaceId,
-        generator: 'island',
+        generator: position.spaceId === TOPSIDE_SPACE_ID ? 'island' : 'land',
         isProtected: isProtectedPlace(registry, position.spaceId, resource.tileX, resource.tileY),
         role: 'visitor',
         action: resourceDefinition.interaction.mode === 'mine' ? 'mine' : 'fell',
@@ -27601,10 +27606,10 @@ function applyFishingCastLifecycle(
       throw new SenderError('target_not_ready');
     }
     requireWorldModificationAuthorized(ctx, position);
-    if (position.spaceId === TOPSIDE_SPACE_ID) {
+    if (openGround(ctx, position.spaceId)) {
       const fishDecision = checkSpaceLandAction(registry, {
         spaceId: position.spaceId,
-        generator: 'island',
+        generator: position.spaceId === TOPSIDE_SPACE_ID ? 'island' : 'land',
         isProtected: isProtectedPlace(registry, position.spaceId, targetTileX, targetTileY),
         role: 'visitor',
         action: 'fish',
@@ -28176,11 +28181,11 @@ function validateFarmToolLifecycleAction(
       spaceId: position.spaceId,
       generator: farmHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, farmHome)?.generator,
       home: farmHome,
-      isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(registry, position.spaceId, tileX, tileY),
+      isProtected: isProtectedPlace(registry, position.spaceId, tileX, tileY),
       role: farmHome === null ? 'visitor' : homesteadRoleFor(ctx, farmHome, position.identity),
       action: toolLandAction,
     });
-    throw new SenderError(farmDecision.allowed ? 'homestead_owner_required' : farmDecision.code);
+    throw new SenderError(!farmDecision.allowed ? farmDecision.code : openGround(ctx, position.spaceId) ? 'action_not_allowed_here' : 'homestead_owner_required');
   }
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   if (runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')) requireFarmLand(ctx, position.spaceId, [{ tileX, tileY }], 'plough');
@@ -29979,9 +29984,12 @@ export const stepWorld = spacetimedb.reducer(
             );
           }
         } else {
+          // People of a land walk while somebody is there, on the ground that was put together for the players: a whole land in each step would be too much.
+          const land = landSpace(activeContentRegistry, space) === null ? null : collisionBySpace.get(space);
+          if (land === undefined) return null;
           const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
-          const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
-          map = residentGround(activeContentRegistry, ground, () => waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+          const ground = land ?? collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
+          map = residentGround(activeContentRegistry, ground, () => (land === null ? undefined : waterCollisionBySpace.get(space)) ?? waterCollisionForSpace(ctx, space, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null, rows?.chunkScope, ground));
           // Read the post-movement footprint, including when nobody is on the street.
           if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
         }
@@ -30003,9 +30011,8 @@ export const stepWorld = spacetimedb.reducer(
         };
         climates.set(spaceId, location);
       }
-      const biome = spaceId === TOPSIDE_SPACE_ID
-        ? tickLiveMapRuntime?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED))
-        : undefined;
+      const biome = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))
+        ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
     }, enterpriseTargetForNpc);
     const occupiedHomesteadSpaces = new Set<number>();
