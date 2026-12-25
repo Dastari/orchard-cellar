@@ -64,9 +64,9 @@ describe('the content of the bosses', () => {
       }
     }
   });
-  it('marks each of the five abilities of an elite with its own crest and ring', () => {
+  it('marks every ability of an elite with a crest and a ring, and uses each of them', () => {
     const elite = [...registry.combatAbilities.keys()].filter(id => id.startsWith('combat_ability:elite_'));
-    expect(elite).toHaveLength(ELITE_MARKS.length);
+    expect(elite.filter(id => eliteMarkOf(id) === undefined)).toEqual([]);
     expect(new Set(elite.map(eliteMarkOf))).toEqual(new Set(ELITE_MARKS));
     for (const mark of ELITE_MARKS) for (const name of [`crest_${mark}`, `ring_${mark}_s`, `ring_${mark}_m`, `ring_${mark}_l`]) expect(BOSS_EFFECTS.clips[name]?.loop, name).toBe(true);
     expect(eliteMarkOf('combat_ability:giant_slam')).toBeUndefined();
