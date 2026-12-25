@@ -202,7 +202,7 @@ export function rowPieceAt(look: RowLook, shut: NorthTiles, tileX: number, tileY
   if (!shut(tileX, tileY)) return null;
   const mask = SIDES.reduce((sum, [x, y], side) => shut(tileX + x, tileY + y) ? sum | 1 << side : sum, 0);
   if (look === 'wall' || look === 'ditch') return still(`prop_north_row_${look}`, mask * 2 + ((tileX + tileY) & 1), tileX, tileY, look === 'ditch' ? 'ground' : 'objects', true);
-  return still(`prop_north_row_${look}`, (mask === 15 ? 4 : 0) + ((tileX + (tileY & 1) * 2 + ((tileX >> 3) & 1)) & 3), tileX, tileY, 'objects', true);
+  return still(`prop_north_row_${look}`, (mask === 15 ? 4 : 0) + ((tileX + (tileY & 1) * 2 + (tileX >> 3)) & 3), tileX, tileY, 'objects', true);
 }
 
 // ---------------------------------------------------------------- stones and steps in the water
