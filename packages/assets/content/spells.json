@@ -93,6 +93,7 @@
     "budget": "area",
     "effect": "chain_lightning",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_chain_lightning"
     },
     "learn": {
@@ -148,6 +149,7 @@
     "budget": "help",
     "effect": "charge",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_charge"
     },
     "learn": {
@@ -197,6 +199,7 @@
     "budget": "area",
     "effect": "daybreak",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_daybreak"
     },
     "learn": {
@@ -260,6 +263,7 @@
     "budget": "area",
     "effect": "ember_storm",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_fire_throw",
       "impact": "spell_ember_storm"
     },
@@ -398,6 +402,7 @@
     "budget": "area",
     "effect": "flame_burst",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_fire_throw",
       "impact": "spell_flame_burst"
     },
@@ -459,6 +464,7 @@
     "budget": "area",
     "effect": "flame_wall",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_fire_throw",
       "impact": "spell_flame_wall"
     },
@@ -567,6 +573,7 @@
     "budget": "help",
     "effect": "harvest_moon",
     "sounds": {
+      "charge": "travel_hearth_charge",
       "impact": "spell_harvest_moon"
     },
     "learn": {
@@ -644,6 +651,7 @@
     "budget": "help",
     "effect": "ice_path",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_ice_path"
     },
     "learn": {
@@ -780,6 +788,7 @@
     "budget": "heal",
     "effect": "mend",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_mend"
     },
     "learn": {
@@ -870,6 +879,7 @@
     "budget": "help",
     "effect": "quicken",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_grow"
     },
     "learn": {
@@ -950,7 +960,8 @@
     "budget": "help",
     "effect": "rain",
     "sounds": {
-      "release": "wind_gust"
+      "release": "wind_gust",
+      "impact": "spell_grow"
     },
     "learn": {
       "primer": "item:aether_primer"
@@ -1037,6 +1048,7 @@
     "budget": "hold",
     "effect": "root_snare",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_root_snare"
     },
     "learn": {
@@ -1214,6 +1226,7 @@
     "budget": "area",
     "effect": "thunderhead",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_spark",
       "impact": "spell_thunderhead"
     },
@@ -1326,7 +1339,8 @@
     "budget": "help",
     "effect": "wisp",
     "sounds": {
-      "release": "ui_confirm"
+      "release": "spell_mend",
+      "impact": "spell_kindle"
     },
     "learn": {
       "primer": "item:aether_primer"

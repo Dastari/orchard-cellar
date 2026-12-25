@@ -1,5 +1,5 @@
 import { flameArt, orbArt, puffArt, ringArt, scorchArt, starArt } from './spell-effect-art.js';
-import { bloomArt, crackArt, fallingStarArt, foxArt, glintArt, gustArt, lampArt, mirrorArt, mistArt, slabArt, wovenArt } from './spell-effect-forms.js';
+import { bloomArt, crackArt, heaveArt, fallingStarArt, foxArt, glintArt, gustArt, lampArt, mirrorArt, mistArt, slabArt, wovenArt } from './spell-effect-forms.js';
 import { iceArt, shadeArt, shellArt, sigilArt } from './spell-effect-shapes.js';
 import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import { crackle, effect, gather, glow, ICE_LIGHT, MEND_LIGHT, SOLES, state } from './spell-effects-roads.js';
@@ -88,13 +88,13 @@ export const mistVeil = effect('mist_veil', MIST, 1, [...gather('mist', [1, 4], 
   { kind: 'motes', phase: 'impact', depth: 'front', at: 'ground', dy: -6, count: 12, life: 40, radius: [10, 52], squash: .4, rise: 6, sway: 5, tone: [4, 3], size: [1, 1], lit: true, decorative: true },
   { kind: 'motes', phase: 'end', depth: 'front', at: 'ground', dy: -6, count: 26, life: 14, burst: true, radius: [20, 62], squash: .45, rise: 5, tone: [4, 1], size: [3, 1], lit: true, alpha: .6 },
   { kind: 'sprite', phase: 'end', depth: 'ground', ...HAZE, art: mistArt('mist-floor', 58, [0, 3], 5), every: 7, alpha: .4, fade: 14, to: 14 },
-], [glow([206, 222, 236], 2.6)], { after: Number.POSITIVE_INFINITY, path: 'lob', lobLift: 14, aimLift: 0, aim: 'ring' });
+], [glow([206, 222, 236], 2.6), { phase: 'impact', at: 'ground', dy: -6, colour: [196, 212, 232], tiles: 5, curve: [0, 0, 20, .42, NEVER, .42] }, { phase: 'end', at: 'ground', dy: -6, colour: [196, 212, 232], tiles: 5, curve: [0, .42, 14, 0] }], { after: Number.POSITIVE_INFINITY, path: 'lob', lobLift: 14, aimLift: 0, aim: 'ring' });
 
 export const stoneSkin = effect('stone_skin', STONE, 46, [...gather('stone', [1, 5], 2.8),
   { kind: 'motes', phase: 'charge', at: 'caster', depth: 'front', count: 12, life: 14, radius: [22, 9], squash: .5, rise: 14, tone: [1, 4], size: [1.5, 2], ramp: SOIL, lit: true, decorative: true },
   { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('stone-release', 9, [2, 5], 4), to: 4, ramp: DAWN },
-  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('stone-cracks', 24, 9, [0, 3], 'open', 6), ramp: SOIL, lit: true, to: 6 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('stone-cracks-close', 24, 9, [0, 3], 'close', 6), ramp: SOIL, lit: true, from: 6, to: 46, fade: 20 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('stone-cracks', 24, 5, [0, 3], 'open', 6), ramp: SOIL, lit: true, to: 6 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('stone-cracks-close', 24, 5, [0, 3], 'close', 6), ramp: SOIL, lit: true, from: 6, to: 46, fade: 20 },
   { kind: 'motes', phase: 'impact', at: 'ground', dy: SOLES, depth: 'front', count: 22, life: 16, burst: true, radius: [4, 26], squash: .5, hop: 9, tone: [4, 1], size: [2, 1], ramp: SOIL, lit: true },
 ], [glow([255, 226, 180], 2.6), { phase: 'impact', at: 'ground', dy: -14, colour: STONE_LIGHT, tiles: 3.6, curve: [0, 1.1, 8, .6, 22, 0] }], { path: 'none', aim: 'point' });
 
@@ -120,10 +120,11 @@ export const spiritFriend = effect('spirit_friend', SPIRIT, 1, [...gather('frien
 export const quake = effect('quake', SOIL, 120, [...gather('quake', [1, 4], 3.4),
   { kind: 'motes', phase: 'charge', at: 'caster', depth: 'front', count: 26, life: 9, from: 8, radius: [14, 58], squash: .5, hop: 6, tone: [4, 2], size: [1.5, 1], lit: true },
   { kind: 'sprite', phase: 'charge', at: 'caster', depth: 'ground', dy: 2, art: ringArt('quake-warn', 30, [2, 4], 8, 1.2), every: 1.6, from: 14 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks', 72, 9, [0, 4], 'open', 8), lit: true, to: 7 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks-close', 72, 9, [0, 4], 'close', 8), lit: true, from: 7, to: 120, fade: 50 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: ringArt('quake-ring', 76, [2, 4], 9, 3.4, .52), to: 9 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: ringArt('quake-ring-second', 62, [1, 4], 9, 2.2, .52), from: 4, to: 14 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks', 72, 6, [0, 4], 'open', 8), lit: true, to: 7 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks-close', 72, 6, [0, 4], 'close', 8), lit: true, from: 7, to: 120, fade: 50 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'behind', art: heaveArt('quake-heave-back', 62, 'back', [0, 4]), lit: true, to: 40 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'front', art: heaveArt('quake-heave-front', 62, 'front', [0, 4]), lit: true, to: 40 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: ringArt('quake-ring', 78, [3, 4], 9, 1.6, .56), to: 8, alpha: .7 },
   { kind: 'motes', phase: 'impact', at: 'ground', dy: SOLES, depth: 'front', count: 54, life: 19, burst: true, radius: [10, 78], squash: .52, hop: 22, tone: [4, 1], size: [3, 1.5], lit: true },
   { kind: 'motes', phase: 'impact', at: 'ground', dy: SOLES, depth: 'front', count: 26, life: 17, burst: true, from: 6, radius: [16, 70], squash: .52, hop: 13, tone: [3, 0], size: [2.5, 1], lit: true },
   { kind: 'motes', phase: 'impact', at: 'ground', dy: SOLES, depth: 'front', count: 34, life: 34, from: 2, to: 56, radius: [14, 74], squash: .52, rise: 15, sway: 3, tone: [4, 3], size: [3, 2], lit: true, alpha: .45, decorative: true },
@@ -133,7 +134,7 @@ export const quake = effect('quake', SOIL, 120, [...gather('quake', [1, 4], 3.4)
 export const calm = effect('calm', BLOOM, 70, [...gather('calm', [1, 5], 2.4, .3),
   { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('calm-release', 7, [1, 5], 5), to: 5 },
   { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('calm-trail', 2, [2, 5], 6, 221), spacing: 6, life: 12, jitter: 6, rise: -2 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: bloomArt('calm-flower', 24, 6, [1, 5]), to: 64, alpha: .6 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: bloomArt('calm-flower', 24, 6, [1, 5]), to: 64, alpha: .88 },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: -26, count: 14, life: 34, from: 2, to: 70, radius: [3, 17], squash: .6, swirl: .4, rise: -24, sway: 4, tone: [4, 2], size: [2, 1.5] },
 ], [glow(BLOOM_LIGHT, 2.6), { phase: 'impact', at: 'ground', dy: -8, colour: BLOOM_LIGHT, tiles: 4.2, curve: [0, .3, 14, 1, 44, .6, 66, 0] }], { aimLift: 6, aim: 'point' });
 

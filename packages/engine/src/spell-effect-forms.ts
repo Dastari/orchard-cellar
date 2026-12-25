@@ -51,7 +51,7 @@ export function wovenArt(id: string, tones: Tones, state: 'grow' | 'hold' | 'sin
     // Where a strand goes under another it lies in its shade.
     const dip = lying && upright ? 0 : over ? Math.abs(dx) < 2.8 ? 1 : 0 : Math.abs(dy) < 3 ? 1 : 0;
     // Young leaves on the edge.
-    if (spellChance(seed, ix * 5 + iy + 40, over ? 3 : 4) > .72 && Math.hypot(along - (over ? ix : iy) * gap - 1.4, (over ? dy : dx) - 1) < 1.5) return d < .4 ? tones[1] : tones[1] - 1;
+    if (spellChance(seed, ix * 5 + iy + 40, over ? 3 : 4) > .9 && Math.hypot(along - (over ? ix : iy) * gap - 1.4, (over ? dy : dx) - 1) < 1.5) return d < .4 ? tones[1] : tones[1] - 1;
     return clamp((d < -.35 ? tones[0] + 3 : d > .55 ? tones[0] + 1 : tones[0] + 2) - dip - (gone > .4 ? 1 : 0), tones[0], tones[0] + 3);
   });
 }
@@ -68,7 +68,7 @@ export function mistArt(id: string, reach: number, tones: Tones, seed: number, f
 }
 /** Slabs round someone. `stone`: rough plates that hang close to the body. `glass`: polished panes that circle. */
 export function slabArt(id: string, look: 'stone' | 'glass', half: Half, tones: Tones, state: 'grow' | 'hold' | 'break', frames = 8): SpellArt {
-  const stone = look === 'stone', plates = stone ? half === 'front' ? [[-8.5, -13, 5.2, 6.4], [6.5, -9.5, 5.6, 5.4], [-2.5, -5, 5.4, 4.2], [9.5, -19, 3.8, 4.6]] : [[-10.5, -21, 4.4, 5], [0, -27, 5.6, 4.2], [11, -12.5, 4.2, 5]] : [];
+  const stone = look === 'stone', plates = stone ? half === 'front' ? [[-9.5, -11.5, 4.2, 5.6], [9.5, -10, 4.4, 5.2], [-4.6, -3.6, 4.6, 3.4], [4.8, -3, 4.4, 3.2]] : [[-11, -22, 3.8, 4.8], [0, -30, 4.8, 3.6], [11, -21, 3.8, 4.8]] : [];
   return art(id, 48, 50, frames, 42, (x, y, p, frame) => {
     let tone = -1, near = -99;
     const count = stone ? plates.length : 3;
@@ -118,20 +118,36 @@ export function foxArt(id: string, gait: Gait, tones: Tones, steps = 8): SpellAr
     const top = tail < trunk ? y - ty + (x - tx) * .25 : y - back; return d > -.9 && top < 0 ? tones[1] - 1 : top > 2 || body < trunk && y > -5 ? tones[0] + 2 : clamp(tones[0] + 3 - (spellNoise(x * .45 + 9, y * .8, 62) > .6 && top > -1 ? 1 : 0), tones[0] + 1, tones[1]);
   });
 }
-/** The ground breaks: cracks run outwards from the middle and close again. Lies flat. */
-export function crackArt(id: string, reach: number, rays: number, tones: Tones, state: 'open' | 'close', frames = 8, squash = .56): SpellArt {
+/** The ground breaks into plates: the cracks between them run outwards from the middle and close again. Lies flat. */
+export function crackArt(id: string, reach: number, plates: number, tones: Tones, state: 'open' | 'close', frames = 8, squash = .56): SpellArt {
+  const middles: [number, number][] = [[1.5, -1]], size = (reach / 72) ** .8;
+  // Rings of plates, small in the middle and broad at the rim, none in line with the next.
+  for (let ring = 1; ring <= 4; ring += 1) { const count = plates + (ring - 1) * 2, far = reach * (ring * .2 + ring * ring * .018); for (let k = 0; k < count; k += 1) {
+    const turn = (k + ring * .5 + (spellChance(71, ring, k) - .5) * .7) / count * TAU, own = far * (.86 + spellChance(72, ring, k) * .28); middles.push([Math.cos(turn) * own, Math.sin(turn) * own]);
+  } }
   return art(id, Math.ceil(reach + 3) * 2, Math.ceil(reach * squash + 3) * 2, frames, Math.ceil(reach * squash + 3), (x, y, p) => {
-    const v = y / squash, r = Math.hypot(x, v), run = state === 'open' ? reach * ease(p + 1 / frames) : reach; if (r > run) return -1;
-    const a = Math.atan2(v, x) / TAU * rays, wide = state === 'open' ? 1 : 1 - p * .85; let tone = -1;
-    for (const [shift, from, share] of [[0, 0, 1], [.5, .42, .62]] as const) {
-      if (r < reach * from) continue;
-      const near = Math.round(a + shift) - shift, own = ((near % rays) + rays) % rays, long = reach * (.72 + spellChance(71, Math.round(own * 2)) * .28); if (r > long) continue;
-      // Straight pieces with corners, as stone breaks.
-      const turn = (n: number): number => (spellChance(72, Math.round(own * 2), n) - .5) * .62, k = Math.floor(r / 13), f = r / 13 - k, bend = k === 0 ? turn(1) * f : turn(k) * (1 - f) + turn(k + 1) * f;
-      const side = (a - near - bend * (from ? .7 : 1)) / rays * TAU * r, thick = (3.6 * (1 - r / long) ** .8 + .35) * share * wide; if (Math.abs(side) > thick + 1.1) continue;
-      tone = Math.max(tone, Math.abs(side) < thick ? tones[0] + (side * Math.cos(a / rays * TAU) < -thick * .4 ? 1 : 0) : side * Math.cos(a / rays * TAU) > 0 ? tones[1] : tones[1] - 2);
+    const v = y / squash, r = Math.hypot(x, v), rough = (spellNoise(x * .22 + 30, v * .22 + 30, 73) - .5) * 5 * size, run = state === 'open' ? reach * ease(p + 1 / frames) : reach, end = run * (.78 + spellNoise(Math.atan2(v, x) * 2.2 + 9, 3, 74) * .3); if (r > end) return -1;
+    let near = 1e9, next = 1e9, nearY = 0, nextY = 0;
+    for (const [mx, my] of middles) { const d = Math.hypot(x + rough - mx, v + rough * .7 - my); if (d < near) { next = near; nextY = nearY; near = d; nearY = my; } else if (d < next) { next = d; nextY = my; } }
+    const wide = (2.7 * size * (1 - r / end) ** .7 + .28) * (state === 'open' ? 1 : 1 - p * .8), gap = (next - near) * .5; if (gap < wide) return tones[0] + (gap > wide * .6 && nearY < nextY ? 1 : 0);
+    // The lip on the far side of a crack catches the light, the near one lies in shade.
+    return gap < wide + .55 + .5 * size && r < end * .92 ? nearY > nextY ? tones[1] : tones[1] - 2 : -1;
+  });
+}
+/** Plates of ground that are thrown up on edge round the middle and sink back. */
+export function heaveArt(id: string, reach: number, half: Half, tones: Tones, frames = 14, squash = .56): SpellArt {
+  const slabs = Array.from({ length: 11 }, (_, k) => { const turn = (k + spellChance(75, k) * .5) / 11 * TAU, far = reach * (.55 + spellChance(76, k) * .4); return { x: Math.cos(turn) * far, y: Math.sin(turn) * far * squash, lean: Math.cos(turn) * .55, wide: 5 + spellChance(77, k) * 5, high: 12 + spellChance(78, k) * 11, at: far / reach * .16, k }; })
+    .filter(slab => (half === 'front') === (slab.y >= 0)).sort((a, b) => b.y - a.y), high = Math.ceil(reach * squash + 30);
+  return art(id, Math.ceil(reach + 14) * 2, high + Math.ceil(reach * squash + 4), frames, high, (x, y, p) => {
+    for (const slab of slabs) {
+      const t = (p - slab.at) / (1 - slab.at); if (t < 0) continue;
+      const up = t < .16 ? ease(t / .16) : 1 - ((t - .16) / .84) ** 1.7, tall = slab.high * up, rise = slab.y - y; if (tall < 1.5 || rise < -.6 || rise > tall) continue;
+      const u = x - slab.x - slab.lean * rise, side = u / (slab.wide * (1 - rise / slab.high * .42)), top = tall - rise + side * 2.6; if (Math.abs(side) > 1 || top < 0) continue;
+      const rough = spellNoise(x * .4 + slab.k * 7, rise * .4, 79);
+      if (Math.abs(side) > .86 || rise < .5 || top < 1) return side < 0 || top < 1 ? tones[1] : tones[0];
+      return clamp(tones[0] + (side < .15 ? 2.7 : 1.3) + rise / slab.high * .9 + (rough - .5) * 1.5, tones[0], tones[1]);
     }
-    return tone;
+    return -1;
   });
 }
 /** A star that falls from the upper left with a long thin tail, and is gone when it lands. */
@@ -154,7 +170,7 @@ export function bloomArt(id: string, reach: number, petals: number, tones: Tones
     if (r < .13 * open + .03) return tones[1];
     for (const [turn, size, shade] of [[0, .62, 1], [.5, 1, 0]] as const) {
       const k = a / TAU * petals + turn, off = Math.abs(k - Math.round(k)) * 2, edge = size * open * (1 - off ** 2.6 * .55); if (r > edge || off > .86) continue;
-      return edge - r < .07 || off > .74 ? tones[1] - 1 : off < .1 ? tones[0] + 1 + shade : clamp(tones[0] + 1 + shade + (r / edge) * 1.6 - gone, tones[0], tones[1] - 1);
+      return edge - r < .07 || off > .74 ? tones[1] - 1 : off < .1 ? tones[0] : clamp(tones[0] + shade * .8 + (r / edge) * 1.7 - gone, tones[0], tones[1] - 2);
     }
     return -1;
   });

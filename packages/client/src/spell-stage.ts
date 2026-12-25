@@ -1,5 +1,5 @@
 import { SPELL_EFFECTS, SPELL_STATE_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
-import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
+import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, spellChance, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
   type SpellDepth, type SpellEffect, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
@@ -152,6 +152,8 @@ export class SpellStage {
     slot.amount = row.amount; view.ended = -1;
     slot.seen = this.frame; slot.subject = row.subject; slot.space = row.spaceId; view.start = view.release = view.impact = since;
     view.id = since % 65536; this.stand(slot, input);
+    // Neighbouring tiles that caught fire together do not burn in step.
+    if (row.subject.startsWith('grass:')) { const own = spellChance(...tileOf(row.subject.slice(6))); view.id = Math.floor(own * 65536); view.impact = since - Math.floor(own * 8); }
   }
   private stand(slot: Slot, input: SpellSceneInput): void {
     const subject = slot.subject!, name = subject.slice(subject.indexOf(':') + 1), { places } = slot.view;
@@ -346,7 +348,9 @@ const PHASES: readonly (SpellSoundPhase | 'hit')[] = ['charge', 'cancel', 'relea
 const STATE_SOUNDS: Readonly<Record<string, StageSounds>> = { warded: { hit: 'spell_ward_hit', end: 'spell_ward_break' }, mirrored: { hit: 'spell_ward_hit', end: 'spell_ward_break' },
   stoneskin: { end: 'spell_root_snare' }, frozen: { impact: 'spell_frost_hit' }, jolted: { impact: 'spell_spark' }, reflected: { impact: 'spell_ward_hit' }, burning: { impact: 'spell_kindle' } };
 /** Of `<space>:<tileX>:<tileY>`. */
-function tileMiddle(name: string): SpellPoint { const [, x, y] = name.split(':').map(Number); return { x: x! * 16 + 8, y: y! * 16 + 8 }; }
+const tileOf = (name: string): [number, number] => { const [, x, y] = name.split(':').map(Number); return [x!, y!]; };
+/** The middle of a tile, a little aside, so that a burning field is no grid. */
+function tileMiddle(name: string): SpellPoint { const [x, y] = tileOf(name); return { x: x * 16 + 8 + (spellChance(x, y, 1) - .5) * 9, y: y * 16 + 8 + (spellChance(x, y, 2) - .5) * 7 }; }
 /** Pixels from the middle of the view. */
 const HEARD = 190;
 const TIES: readonly string[] = Array.from({ length: MAX_STAGED_SPELLS * 3 }, (_, index) => `spell:${index}`);

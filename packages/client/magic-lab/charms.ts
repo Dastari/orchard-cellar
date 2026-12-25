@@ -1,6 +1,7 @@
 /**
- * Sheets and films of the spells of the books of charms, in the real places, by day and by night.
- *   node --import tsx packages/client/magic-lab/charms.ts <art/hd> <places> <out folder> <strip|sheet|film> <spell,spell,...|all> [day|night]
+ * Sheets and films of every spell, in the real places, by day and by night. `new` = the books of charms, `old` = the 24 before them.
+ *   node --import tsx packages/client/magic-lab/charms.ts <art/hd> <places> <out folder> <strip|film|best|faces> <spell,spell,...|new|old|all> [day|night]
+ * strip: five moments of each. best: one moment of each, side by side. faces: gathering and release in all facings.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
@@ -10,7 +11,7 @@ import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import { labBook } from './book.js';
 import { creature, DAY, enlarge, loadPlace, NIGHT, ready, Scene, type Actor, type CastPlan, type LabState } from './review.js';
 
-const [art, places, out, kind, wanted, light = 'night'] = process.argv.slice(2) as [string, string, string, 'strip' | 'sheet' | 'film', string, ('day' | 'night')?];
+const [art, places, out, kind, wanted, light = 'night'] = process.argv.slice(2) as [string, string, string, 'strip' | 'film' | 'best' | 'faces', string, ('day' | 'night')?];
 const place = await loadPlace(places, 'farm', light === 'day' ? DAY : { r: NIGHT.r + 6, g: NIGHT.g + 6, b: NIGHT.b + 8 });
 const sword = await creature(art, 'enemy_cf_skeleton_swordman'), bow = await creature(art, 'enemy_cf_skeleton_bowman'), sheep = await creature(art, 'wildlife_cf_sheep_01');
 type Spot = { x: number; y: number };
@@ -20,7 +21,26 @@ const foe = (id: string, at: Spot, paint = sword, flip = true): Actor => ({ id, 
 const friend = (id: string, at: Spot, look: string, facing: Actor['facing'] = 'left'): Actor => ({ id, ...at, facing, look: { hairKind: look, shirtKind: 'farmer_blue' } as never });
 const charge = (spell: string): number => labBook.spells.get(spell)!.castTicks;
 const S = 4;
-const acts: Record<string, Act> = {
+const one = (spell: string, name: string, ticks: readonly number[], length: number, aim: Spot, cast: Partial<CastPlan> = {}, states: LabState[] = [], actors: Actor[] = [foe('2', aim)], subject?: string): [string, Act] =>
+  [spell, { name, ticks: ticks.map(tick => tick + S), length, set: () => ({ actors, cast: { aim, ...cast }, states, ...(subject === undefined ? {} : { subject }) }) }];
+const on = (id: string, kind: string, from: number, to: number, blows?: number[]): LabState => ({ subject: id === 'me' ? 'player:me' : `npc:${id}`, kind, from: from + S, to: to + S, ...(blows ? { blows: blows.map(tick => tick + S) } : {}) });
+const storm = (...falls: [number, number, number][]): string => writeStrikes(falls.map(([tick, dx, dy], i) => ({ tick, x: near(dx, dy).x, y: near(dx, dy).y, npc: String(i + 2) })) as never);
+const pack = (): Actor[] => [foe('2', near(48, -8)), foe('3', near(78, 12), bow), foe('4', near(100, -14))];
+const old: Record<string, Act> = Object.fromEntries([
+  one('fire', 'Firebolt', [4, 9, 13, 17, 34], 70, near(70, 0)), one('flame_burst', 'Flame Burst', [9, 15, 19, 25, 50], 90, near(62, 0), { flight: 5 }), one('flame_wall', 'Wall of Fire', [9, 15, 20, 50, 126], 150, near(56, 0), { flight: 2, lasts: 100 }),
+  one('ember_storm', 'Ember Storm', [14, 30, 42, 60, 94], 130, near(68, 0), { flight: 5, lasts: 90 }, [], pack(), storm([5, 48, -8], [16, 78, 12], [27, 100, -14], [38, 60, 16], [49, 84, -4])), one('kindle', 'Kindle', [4, 9, 12, 18, 30], 50, near(40, 0), {}, [], []),
+  one('spark', 'Spark', [3, 5, 7, 10, 20], 40, near(66, 0), { flight: 1 }), one('thunderclap', 'Thunderclap', [3, 5, 8, 12, 30], 60, M, { flight: 0 }, ['2', '3'].map(id => on(id, 'felled', 6, 26)), [foe('2', near(34, -10)), foe('3', near(-28, 12), sword, false)]),
+  one('charge', 'Charge', [10, 22, 32, 38, 52], 70, near(48, 0), { flight: 1 }, [], []), one('chain_lightning', 'Chain Lightning', [9, 13, 16, 20, 30], 50, near(48, -8), { flight: 1, target: '2' }, [], pack(), '2,3,4'),
+  one('thunderhead', 'Storm Call', [12, 30, 46, 66, 100], 130, near(72, -2), { flight: 1, lasts: 100 }, [], pack(), storm([14, 48, -8], [32, 78, 12], [50, 100, -14], [68, 62, 8])),
+  one('rain', 'Summon Rain', [4, 12, 24, 40, 60], 90, near(60, 0), { cells: 511 }, [], []), one('frost_shard', 'Frost Shard', [4, 10, 14, 24, 60], 90, near(70, 0), {}, [on('2', 'slowed', 13, 70)]),
+  one('root_snare', 'Root Snare', [9, 15, 22, 50, 88], 110, near(62, 0), { flight: 1 }, [on('2', 'held', 14, 86)]), one('ice_path', 'Path of Ice', [9, 16, 26, 60, 122], 140, near(60, 0), { flight: 1, lasts: 100 }, [], [], [2, 3, 4, 5, 6, 7].map(x => `${Math.floor(M.x / 16) + x}:${Math.floor(M.y / 16)}`).join(',')),
+  one('quicken_growth', 'Quicken Growth', [12, 21, 28, 40, 64], 90, near(48, 0), { flight: 1 }, [], []), one('harvest_moon', 'Harvest Moon', [40, 74, 86, 110, 150], 190, near(50, 0), { flight: 4, lasts: 90 }, [], []),
+  one('wisp', 'Wisp Light', [4, 8, 14, 40, 70], 90, M, { flight: 0, lasts: 80 }, [], []), one('mend', 'Mend', [9, 14, 20, 34, 54], 80, near(48, 2), { flight: 4 }, [], [friend('b', near(48, 2), 'hair_2_black')]),
+  one('ward', 'Ward', [4, 8, 20, 41, 82], 100, M, { flight: 0 }, [on('me', 'warded', 6, 80, [40])], []), one('daybreak', 'Daybreak', [9, 14, 20, 32, 60], 90, near(50, 0), { flight: 1 }),
+  one('blink', 'Blink', [1, 3, 6, 10, 16], 30, near(64, 0), { flight: 5 }, [], []), one('mark', 'Mark a Memory Stone', [16, 40, 58, 64, 80], 110, M, { flight: 0 }, [], []),
+  one('recall', 'Recall', [20, 60, 110, 124, 140], 170, M, { flight: 0 }, [], []), one('hearth_recall', 'Hearth Recall', [20, 80, 150, 164, 180], 200, M, { flight: 0 }, [], []),
+]);
+const acts: Record<string, Act> = { ...old,
   warm_breeze: { name: 'Warm Breeze', length: 80, ticks: [10, 20, 30, 44, 60], set: () => ({ actors: [friend('b', near(30, 14), 'hair_2_black')], cast: { aim: M, flight: 1 } }) },
   calm: { name: 'Calm', length: 110, ticks: [14, 26, 36, 52, 80], set: () => ({ actors: [{ ...foe('2', near(62, 2), sheep) }], cast: { aim: near(62, 2), flight: 4 }, states: [{ subject: 'npc:2', kind: 'calmed', from: 24, to: 100 }] }) },
   hanging_lantern: { name: 'Hanging Lantern', length: 90, ticks: [8, 14, 19, 30, 60], set: () => ({ actors: [], cast: { aim: near(50, -4), lasts: 60 } }) },
@@ -42,9 +62,9 @@ const acts: Record<string, Act> = {
   grass_fire: { name: 'Fire in tall grass', length: 120, ticks: [8, 18, 24, 60, 100], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'firebolt', aim: near(60, 0) }, states: [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => ({ subject: `grass:1:${Math.floor((M.x + 60) / 16) + x}:${Math.floor(M.y / 16) + y}`, kind: 'burning', from: 15 + Math.abs(x) * 2 + Math.abs(y), to: 95 }))) }) },
 };
 const W = 208, H = 128, VIEW = { x: M.x - 66, y: M.y - 86, width: W, height: H };
-const list = wanted === 'all' ? Object.keys(acts) : wanted.split(',');
-async function scene(id: string): Promise<(tick: number, scale?: number) => Canvas> {
-  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), me: Actor = { id: 'me', ...M, facing: 'right', held: cast.focus ?? 'moon_staff' }, spell = cast.spell ?? id;
+const every = Object.keys(acts), fresh = every.filter(id => !Object.hasOwn(old, id)), list = wanted === 'all' ? every : wanted === 'old' ? Object.keys(old) : wanted === 'new' ? fresh : wanted.split(',');
+async function scene(id: string, facing: Actor['facing'] = 'right'): Promise<(tick: number, scale?: number) => Canvas> {
+  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), me: Actor = { id: 'me', ...M, facing, held: cast.focus ?? 'moon_staff' }, spell = cast.spell ?? id;
   const all = [me, ...actors]; await ready(all);
   const stage = new Scene(place, all, [{ id: 77, owner: 'me', spell, start: S, from: M, charge: charge(spell), lasts: 32, focus: 'moon_staff', ...cast, ...(subject === undefined ? {} : { subject }), ...(follow ? { follow } : {}) }], SPELL_EFFECTS);
   stage.states = states; return (tick, scale = 2) => stage.draw(tick, VIEW, scale);
@@ -54,12 +74,19 @@ mkdirSync(out, { recursive: true });
 if (kind === 'film') {
   for (const id of list) { const draw = await scene(id), folder = `${out}/${id}-${light}`; mkdirSync(folder, { recursive: true }); let n = 0;
     for (let tick = 0; tick < acts[id]!.length; tick += 1) { const canvas = draw(tick); writeFileSync(`${folder}/${String(n).padStart(4, '0')}.png`, await canvas.encode('png')); n += 1; } console.log(id, n); }
+} else if (kind === 'best' || kind === 'faces') {
+  const faces = ['down', 'right', 'up', 'left'] as const, cols = kind === 'best' ? 5 : 8, cut = kind === 'best' ? { x: 24, y: 0, width: 156, height: 124 } : { x: 34, y: 34, width: 64, height: 72 }, zoom = kind === 'best' ? 1 : 1.5, w = cut.width * 2 * zoom, h = cut.height * 2 * zoom;
+  const sheet = createCanvas(cols * (w + 4), Math.ceil(list.length / (kind === 'best' ? cols : 1)) * (h + 22)), g = sheet.getContext('2d'); g.fillStyle = '#12100f'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = '13px "DejaVu Sans"'; g.imageSmoothingEnabled = false;
+  const put = (canvas: Canvas, col: number, row: number, text: string): void => { g.drawImage(canvas, cut.x * 2, cut.y * 2, cut.width * 2, cut.height * 2, col * (w + 4), row * (h + 22) + 20, w, h); g.fillStyle = '#ffe2a8'; g.fillText(text, col * (w + 4) + 4, row * (h + 22) + 15); };
+  for (const [n, id] of list.entries()) if (kind === 'best') { const act = acts[id]!, draw = await scene(id), hero = act.ticks[2]!; let canvas = draw(0); for (let tick = 1; tick <= hero; tick += 1) canvas = draw(tick); put(canvas, n % cols, Math.floor(n / cols), act.name); }
+    else for (const [f, facing] of faces.entries()) { const draw = await scene(id, facing), end = S + charge(id); for (let tick = 0; tick <= end + 2; tick += 1) { const canvas = draw(tick); if (tick === end - 2) put(canvas, f * 2, n, `${acts[id]!.name}, ${facing}`); if (tick === end + 2) put(canvas, f * 2 + 1, n, 'released'); } }
+  writeFileSync(`${out}/${kind}-${light}-${wanted.replaceAll(',', '-').slice(0, 40)}.png`, sheet.toBuffer('image/png'));
 } else {
-  const cols = 5, w = W * 2, h = H * 2, zoom = kind === 'strip' ? 1 : 1, sheet = createCanvas(cols * (w + 4), list.length * (h + 22)), g = sheet.getContext('2d'); g.fillStyle = '#12100f'; g.fillRect(0, 0, sheet.width, sheet.height);
+  const cols = 5, w = W * 2, h = H * 2, zoom = 1, sheet = createCanvas(cols * (w + 4), list.length * (h + 22)), g = sheet.getContext('2d'); g.fillStyle = '#12100f'; g.fillRect(0, 0, sheet.width, sheet.height);
   for (const [row, id] of list.entries()) {
     const draw = await scene(id), { ticks, name } = acts[id]!; let tick = 0;
     for (const [k, at] of ticks.entries()) { while (tick < at) { draw(tick); tick += 1; } g.drawImage(enlarge(draw(at), zoom), k * (w + 4), row * (h + 22) + 20); tick = at + 1; }
     g.fillStyle = '#ffe2a8'; g.font = '14px "DejaVu Sans"'; g.fillText(`${name}, ${light}. Ticks ${ticks.map(t => t - S).join(', ')}`, 6, row * (h + 22) + 15);
   }
-  writeFileSync(`${out}/${kind}-${light}-${list.length === Object.keys(acts).length ? 'all' : list.slice(0, 3).join('-')}.png`, sheet.toBuffer('image/png'));
+  writeFileSync(`${out}/${kind}-${light}-${/^(all|old|new)$/.test(wanted) ? wanted : list.slice(0, 3).join('-')}.png`, sheet.toBuffer('image/png'));
 }
