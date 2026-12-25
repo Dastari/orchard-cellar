@@ -103,6 +103,15 @@ describe('production retained quest tracker', () => {
     expect(tracker.currentBounds.x).toBe(4); expect(tracker.currentBounds.y).toBe(4); tracker.dispose();
   });
 
+  it('ends above the tool bar and leaves the map alone, however many quests are followed', () => {
+    const entries = Array.from({ length: 14 }, (_, index) => ({ ...entry, id: `quest-${index}` })), anchorRect = { x: 540, y: 4, width: 96, height: 110 };
+    const bounds = questTrackerBounds({ width: 640, height: 360, anchorRect, entries }, false);
+    expect(bounds.y).toBe(118); expect(bounds.y + bounds.height).toBeLessThanOrEqual(360 - 6 - 31);
+    expect(questTrackerBounds({ width: 640, height: 360, anchorRect, entries: [entry] }, false).height).toBeLessThan(bounds.height);
+    // Whoever has moved the list keeps the place and the height they chose.
+    expect(questTrackerBounds({ width: 640, height: 360, anchorRect, entries }, false, { right: 4, y: 4 }).height).toBe(352);
+  });
+
   it('scrolls long objectives within compact bounds and draws through the caller scale/DPR transform', () => {
     const tracker = new QuestTracker(art, () => {}, null);
     const entries = Array.from({ length: 10 }, (_, index) => ({ ...entry, id: `quest-${index}`, title: 'A very long pinned quest title that must remain clipped', objectives: ['A long objective '.repeat(12), 'Second objective'] }));

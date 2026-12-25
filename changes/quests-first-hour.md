@@ -6,3 +6,4 @@
 - The quest list writes long goals out in full, and says with whom to speak when nothing else is left to do. The Pocket Compass points to them.
 - When a tool does not reach far enough, the screen now asks you to step closer.
 - While a scene plays, nothing else stands in the picture. The list of quests no longer hides behind the panel of work in Willowharbour.
+- The quest list ends above your tools and can be scrolled, however many quests you follow.
