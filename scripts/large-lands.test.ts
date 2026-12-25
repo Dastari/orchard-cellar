@@ -27,6 +27,15 @@ describe('the draft of the ground of a zone', () => {
     expect(draft.document.transitions.length).toBeGreaterThan(0);
     expect(hard(PLAN)).toEqual([]);
   });
+  it('lets a river fall down the cliff in one piece, with a crest and two rows at its foot', () => {
+    const { document: { cells }, box } = draftLand({ ...PLAN, rivers: [{ id: 'r', width: 4, line: [[130, 40], [130, 70], [130, 86], [136, 100], [136, 156]] }] }, new Map([['zone:low', GROUND], ['zone:high', { bends: [], ramps: [], ways: [] }]]));
+    const wet = (y: number): string[] => Array.from({ length: 24 }, (_, n) => cells[`${122 + n - box.left},${y - box.top}`]).flatMap((cell) => cell?.surface === 'water' ? [cell.biome!] : []);
+    const rows = Array.from({ length: 80 }, (_, n) => 50 + n), falling = rows.filter((y) => wet(y).includes('waterfall'));
+    expect(rows.filter((y) => wet(y).length < 2)).toEqual([]);
+    expect(falling.map((y) => y - falling[0]!)).toEqual([0, 1, 2]);
+    const heights = falling.map((y) => Math.max(...Array.from({ length: 24 }, (_, n) => cells[`${122 + n - box.left},${y - box.top}`]).flatMap((cell) => cell?.biome === 'waterfall' ? [cell.elevation ?? 0] : [])));
+    expect(heights).toEqual([3, 0, 0]);
+  });
   it('is told when a way leads into the next land that the plan does not know', () => {
     // The stair is there on the ground, and nobody has named it a crossing.
     expect(hard(PLAN, { ...draft, crossings: new Map() }).map(({ kind, what }) => `${kind} ${what}`)).toEqual(expect.arrayContaining(['not_reached stair was not laid', 'hole from zone:low into zone:high']));
