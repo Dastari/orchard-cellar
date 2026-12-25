@@ -41,6 +41,8 @@ export interface WorldSound {
   readonly gain?: number;
   readonly pitch?: number;
   readonly delay?: number;
+  /** Tiles in which it can be heard, where that is not the way of its recording. */
+  readonly reach?: number;
 }
 
 export function soundFor(event: WorldSound): Recording {
@@ -127,7 +129,7 @@ export function soundMix(event: WorldSound) {
       ? 'interface' : 'sfx';
   const priority = ['block', 'alert', 'arrival', 'fall'].includes(event.action) ? 3
     : bus === 'ambience' ? 0 : event.action === 'step' ? 1 : 2;
-  const radius = clip === 'bell' || clip === 'thunder' ? 45 : 17;
+  const radius = event.reach ?? (clip === 'bell' || clip === 'thunder' ? 45 : 17);
   const level = event.action === 'step' ? (clip === 'wood_hit' ? 0.19 : 0.45)
     : clip === 'door_heavy' || clip === 'latch' ? 0.49
     : bus === 'interface' ? 0.39 : bus === 'ambience' ? 0.58 : 0.78;

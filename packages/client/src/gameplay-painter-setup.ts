@@ -23,6 +23,7 @@ import { receiverColor } from '@orchard/engine/receiver-frame-source';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
+import { readReducedMotion } from '@orchard/ui';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
@@ -32,7 +33,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'context' | 'seasonalDynamic' | 'localX' | 'localTerrainContactY' | 'art' |
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
-  'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
+  'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha' | 'reducedMotionPreference'
 > & { decks?: DeckView | undefined; localOnDeck?: boolean; sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -42,7 +43,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView,
     snapshot, topsideMapRecords, celestialPass, activeSpaceDefinition, weatherVisualTick, lightingPreview,
-    renderWeatherTick, renderWeather, alpha, decks,
+    renderWeatherTick, renderWeather, alpha, decks, reducedMotionPreference,
   } = input;
   let {
     renderItems,
@@ -155,6 +156,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       scale,
       timeMs: weatherVisualTick * AUTHORITY_TICK_MS,
       calendarTick: calendarTickForSnapshot(snapshot),
+      still: readReducedMotion() || reducedMotionPreference.matches,
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),

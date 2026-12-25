@@ -28,13 +28,16 @@ it('counts travelled steps, ignores teleports and routes trade and door changes 
   expect(sounds.map(event => event.action)).toEqual(['step', 'trade', 'open']);
 });
 
-it('fades village sounds by proximity and rings only once on the hour', () => {
+it('rings the bell of the town at noon and not at every hour', () => {
   const sounds: WorldSound[] = [];
   const events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
-  const village = { ...scene, npcs: [{ id: 2n, kind: 'willow_cook', health: 12, spaceId: 0, x: 9 * TILE_SIZE_FIXED, y: 0 }] };
-  events.observe(0, origin, village);
-  for (const time of [500, 600, 900]) events.observe(time, origin, { ...village, day: dayProgressAtClockTime(12) });
-  expect(sounds.filter(e => e.recording === 'bell').map(e => e.gain)).toEqual([0.5]);
+  const green = { x: 176.5 * TILE_SIZE_FIXED, y: 389.5 * TILE_SIZE_FIXED };
+  const at = (hour: number, minute = 0) => ({ ...scene, day: dayProgressAtClockTime(hour, minute) });
+  events.observe(0, green, at(10, 59));
+  for (const time of [500, 600]) events.observe(time, green, at(11));
+  events.observe(700, green, at(11, 59));
+  for (const time of [800, 900]) events.observe(time, green, at(12));
+  expect(sounds.filter(event => event.recording === 'bell')).toEqual([expect.objectContaining({ x: 0, y: -4 })]);
 });
 
 it('does not sound already-open gates or cold furnaces on arrival', () => {

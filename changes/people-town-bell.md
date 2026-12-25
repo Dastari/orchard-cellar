@@ -1,0 +1,1 @@
+- The bell on the green of Willowharbour rings now. At seven, at noon, at six and at nine in the evening, each in its own way, and the whole town hears it, also inside the houses. You can see it swing, unless you have asked for less motion. The stroke at every full hour is gone.

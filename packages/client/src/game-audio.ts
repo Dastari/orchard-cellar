@@ -3,6 +3,7 @@ import { heldVoice, spellAccent } from '@orchard/engine/audio/sound-palette';
 import type { SpellView } from '@orchard/engine/spell-effects';
 import { type CellPart, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound, Recording } from '@orchard/engine/audio/recorded';
+import { TownBell } from './town-bell.js';
 
 type Point = { readonly x: number; readonly y: number };
 type Bounds = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
@@ -23,6 +24,7 @@ interface Scene {
   readonly indoor: boolean;
   readonly raining: boolean;
   readonly day: number;
+  readonly registry?: Parameters<TownBell['hear']>[4];
   readonly season?: string;
   readonly mount: 'horse' | 'boat' | null;
   /** Who pulls the cart this player drives. A horse in front of it is heard as one that is ridden. */
@@ -126,7 +128,7 @@ export class GameAudioEvents {
   private readonly health = new Map<bigint, number>();
   private readonly alerted = new Set<bigint>();
   private villageDistance = Infinity;
-  private hour = -1;
+  private readonly bell = new TownBell();
   private readonly phases = new WeakMap<SpellView, { id: number; start: number; tick: number }>();
   private nextWorks = 0;
   private nextTrain = 0;
@@ -253,7 +255,6 @@ export class GameAudioEvents {
       this.stride = 0;
       this.stepAt = -Infinity;
       this.nextActorCheck = this.nextTrain = this.nextWorks = this.nextWeather = now;
-      this.hour = -1;
       this.health.clear();
       this.alerted.clear();
       this.doors.clear();
@@ -324,10 +325,8 @@ export class GameAudioEvents {
     }
     const hour = Math.floor(clockMinutesAtDayProgress(scene.day) / 60);
     const nearTown = Math.max(0, 1 - this.villageDistance / 18);
-    if (nearTown && hour !== this.hour && this.hour >= 0 && hour >= 7 && hour <= 20) {
-      this.emit({ action: 'detail', recording: 'bell', gain: nearTown });
-    }
-    this.hour = hour;
+    const stroke = this.bell.hear(scene.day, scene.space, player.x / TILE_SIZE_FIXED, player.y / TILE_SIZE_FIXED, scene.registry);
+    if (stroke) this.emit(stroke);
     if (!scene.cave && scene.raining && now >= this.nextWeather) {
       this.nextWeather = now + (scene.indoor ? 5950 : 5800 + 1400 * this.random());
       this.emit({ action: 'detail', recording: scene.indoor ? 'roof_rain' : 'rain', pitch: !scene.indoor && /water/.test(scene.biome) ? 1.13 : 1,

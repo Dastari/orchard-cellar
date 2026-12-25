@@ -69,7 +69,7 @@ vi.mock('@orchard/ui', async (original) => {
       metadata: {
         variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:name.startsWith('prop_cinder_harbour_')?{base:Array.from({length:64},(_,index)=>frame(index*16,16))}:{},
         image: `${name}.png`,
-        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
+        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)], ...(name === 'prop_willow_bell' && { ring: Array.from({ length: 8 }, (_, index) => frame(200 + index * 16)) }) },
         animationMeta: { sway: { fps: 5 } },
         states: {
           base: name === 'huge_canopy_fixture'
@@ -749,6 +749,22 @@ it.each(['prop_village_lamp_quay', 'structure_village_lighthouse'])('%s shines a
     expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
     expect(lights(hour), `${hour}:00`).toBe(count);
   }
+});
+
+it('the bell of the town swings with its strokes, and hangs still at other times and for whoever wants less motion', async () => {
+  const bell = prefab('map-bell', { placements: [placement('bell', 'prop_willow_bell', { kind: 'state', name: 'base' })] });
+  const records: MapObjectRecords = { id: 'bells', layers: [{ id: 'objects', order: 0 }], prefabs: [bell], objects: [{
+    id: 'bell', prefabId: bell.id, prefabRevision: bell.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
+  await preloadMapObjectAssets(records);
+  const drawn = (hour: number, after: number, still = false): unknown[] => {
+    const context = recordingContext();
+    enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, still,
+      calendarTick: tick(hour) + BigInt(after), visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+    return context.log.filter(call => (call as unknown[])[0] === 'drawImage').map(call => (call as unknown[])[2]);
+  };
+  // 64 is the hanging bell; the swing begins at 200. The first stroke falls into its third picture.
+  expect([-9, -8, 0, 23, 24].map(after => drawn(12, after)[0])).toEqual([64, 200, 232, 312, 64]);
+  expect(drawn(12, 0, true)).toEqual([64]); expect(drawn(9, 0)).toEqual([64]);
 });
 
 it.each([['building_willow_inn', 1.5, 2], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
