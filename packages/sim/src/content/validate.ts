@@ -262,7 +262,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
         : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'sea': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),

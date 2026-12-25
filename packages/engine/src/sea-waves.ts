@@ -98,6 +98,11 @@ function crestPicture(angle: number, size: number, force: number, cap: boolean, 
   return poses;
 }
 
+/** What lies on the sea besides the wind of the day, by map tiles. */
+export interface SeaOver {
+  /** Where a wind stream draws its own waves. */ quiet(x: number, y: number): boolean;
+  /** 0..1, how high the waves run here on top of the wind. */ swell(x: number, y: number): number;
+}
 interface Place { field: SeaField; terrain: TerrainArray; seen: number }
 
 export class SeaWaves {
@@ -114,7 +119,7 @@ export class SeaWaves {
   busy = false;
 
   /** After the ground and before anything that floats or stands on it. Returns the number of crests drawn. */
-  draw(context: CanvasRenderingContext2D, terrain: TerrainArray, cameraX: number, cameraY: number, scale: number, viewportWidth: number, viewportHeight: number, nowMs: number, wind: SeaWind): number {
+  draw(context: CanvasRenderingContext2D, terrain: TerrainArray, cameraX: number, cameraY: number, scale: number, viewportWidth: number, viewportHeight: number, nowMs: number, wind: SeaWind, over?: SeaOver): number {
     this.busy = false;
     if (terrain.seaPictures === undefined) return 0;
     const angle = Math.atan2(wind.y, wind.x), name = angle.toFixed(3);
@@ -132,7 +137,9 @@ export class SeaWaves {
       if (place === undefined) { this.busy = true; continue; }
       place.seen = nowMs;
       for (let cellY = 0; cellY < CELLS; cellY += 1) for (let cellX = 0; cellX < CELLS; cellX += 1) {
-        const crest = crestAt(place.field, squareX, squareY, cellX, cellY, turn, strength);
+        const cellTileX = (squareX * CELLS + cellX + .5) * CELL, cellTileY = (squareY * CELLS + cellY + .5) * CELL;
+        if (over?.quiet(cellTileX, cellTileY) === true) continue;
+        const swell = over?.swell(cellTileX, cellTileY) ?? 0, crest = crestAt(place.field, squareX, squareY, cellX, cellY, turn, strength + (1 - strength) * swell);
         if (crest === null) continue;
         const pose = this.#picture(angle, crest)?.[Math.min(POSES - 1, Math.floor(crest.life * POSES))];
         if (pose === undefined) continue;

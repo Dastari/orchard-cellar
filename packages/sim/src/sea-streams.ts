@@ -1,61 +1,107 @@
-import data from './sea-streams.json' with { type: 'json' };
-import { headingBetween, headingOf, wrapHeading, type StreamWind } from './sailing.js';
+import { STREAM_FADE, type SeaContentDefinition, type SeaPoint, type SeaStreamData, type SeaSwellData } from './content/sea-definition.js';
+import { headingBetween, headingOf, windHeading, wrapHeading, type SailingWeather, type StreamWind } from './sailing.js';
 import { TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import { rainForWeatherMode, windVectorForMode, type WeatherMode, type WindDirectionMode } from './weather.js';
 
 /**
  * Wind streams (wiki Roadmap/Oceans, Decisions/Vision-D3): fixed roads on the open sea where the wind always blows the same way, whatever the weather. A
- * ship that goes with one gains speed (sailing.ts). Rowing boats and engines do not care. World and client ask for each step of a ship, so what comes out
- * is a whole number, and only sums, products, quotients and roots go in, which are the same everywhere.
+ * ship that goes with one gains speed (sailing.ts). Rowing boats and engines do not care. High waves (`swells`) lie on the sea in the same way. All of it is
+ * content (`sea:`). World and client ask for each step of a ship, so what comes out is a whole number, and only sums, products, quotients and roots go in,
+ * which are the same everywhere.
  */
-export interface SeaStreamData {
-  readonly id: string; readonly name: string;
-  /** Tiles from the middle to the edge. */ readonly halfWidth: number;
-  /** Map tiles, in the order the wind blows. */ readonly line: readonly (readonly [x: number, y: number])[];
-}
 interface Leg { readonly x: number; readonly y: number; readonly wayX: number; readonly wayY: number; readonly long: number; readonly heading: number }
-export interface SeaStream extends SeaStreamData {
-  readonly legs: readonly Leg[];
-  /** Fixed units: beyond this box there is nothing of the stream. */ readonly left: number; readonly top: number; readonly right: number; readonly bottom: number;
+interface Road { readonly legs: readonly Leg[]; /** Fixed units: beyond this box there is nothing of it. */ readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+export interface SeaStream extends SeaStreamData, Road {}
+export interface SeaSwell extends SeaSwellData, Road {}
+/** Over so many tiles a bend is spread. */
+const BEND = 6, FULL = 1_000;
+
+function road(id: string, halfWidth: number, line: readonly SeaPoint[]): Road {
+  const points = line.map(([x, y]) => [Math.round(x * TILE_SIZE_FIXED), Math.round(y * TILE_SIZE_FIXED)] as const);
+  const legs = points.slice(1).map(([x, y], at): Leg => {
+    const [fromX, fromY] = points[at]!, wayX = x - fromX, wayY = y - fromY;
+    return { x: fromX, y: fromY, wayX, wayY, long: wayX * wayX + wayY * wayY, heading: headingOf(wayX, wayY) };
+  });
+  if (legs.length === 0 || legs.some(({ long }) => !(long > 0))) throw new Error(`sea_line_invalid:${id}`);
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y), reach = halfWidth * TILE_SIZE_FIXED;
+  return { legs, left: Math.min(...xs) - reach, top: Math.min(...ys) - reach, right: Math.max(...xs) + reach, bottom: Math.max(...ys) + reach };
 }
-/** Over so many tiles at its edge a stream fades in, and over so many a bend is spread. */
-const FADE = 4, BEND = 6, FULL = 1_000;
+const beyond = ({ left, top, right, bottom }: Road, { x, y }: Vec2Fixed): boolean => x <= left || x >= right || y <= top || y >= bottom;
+/** How far a place is from each leg, in fixed units. */
+const waysTo = ({ legs }: Road, { x, y }: Vec2Fixed): readonly number[] => legs.map(leg => {
+  const along = Math.max(0, Math.min(leg.long, (x - leg.x) * leg.wayX + (y - leg.y) * leg.wayY)) / leg.long, dx = x - leg.x - leg.wayX * along, dy = y - leg.y - leg.wayY * along;
+  return Math.sqrt(dx * dx + dy * dy);
+});
+const inside = (halfWidth: number, fade: number, way: number): number => Math.min(FULL, Math.trunc((halfWidth * TILE_SIZE_FIXED - way) * FULL / (fade * TILE_SIZE_FIXED)));
 
 export function buildSeaStreams(streams: readonly SeaStreamData[]): readonly SeaStream[] {
   return streams.map(stream => {
-    const { id, halfWidth, line } = stream, points = line.map(([x, y]) => [Math.round(x * TILE_SIZE_FIXED), Math.round(y * TILE_SIZE_FIXED)] as const);
-    const legs = points.slice(1).map(([x, y], at): Leg => {
-      const [fromX, fromY] = points[at]!, wayX = x - fromX, wayY = y - fromY;
-      return { x: fromX, y: fromY, wayX, wayY, long: wayX * wayX + wayY * wayY, heading: headingOf(wayX, wayY) };
-    });
-    if (legs.length === 0 || legs.some(({ long }) => !(long > 0)) || !(halfWidth > FADE)) throw new Error(`sea_stream_invalid:${id}`);
-    const xs = points.map(([x]) => x), ys = points.map(([, y]) => y), reach = halfWidth * TILE_SIZE_FIXED;
-    return Object.freeze({ ...stream, legs, left: Math.min(...xs) - reach, top: Math.min(...ys) - reach, right: Math.max(...xs) + reach, bottom: Math.max(...ys) + reach });
+    if (!(stream.halfWidth > STREAM_FADE)) throw new Error(`sea_stream_invalid:${stream.id}`);
+    return Object.freeze({ ...stream, ...road(stream.id, stream.halfWidth, stream.line) });
   });
 }
-/** The streams round the home island. */
-export const LIVE_ISLAND_STREAMS: readonly SeaStream[] = buildSeaStreams(data as unknown as readonly SeaStreamData[]);
 
 export interface StreamHere extends StreamWind { readonly stream: SeaStream }
 
 /** The stream at a place in fixed units, or null. */
-export function streamAt(streams: readonly SeaStream[], { x, y }: Vec2Fixed): StreamHere | null {
+export function streamAt(streams: readonly SeaStream[], place: Vec2Fixed): StreamHere | null {
   let best: StreamHere | null = null;
   for (const stream of streams) {
-    if (x <= stream.left || x >= stream.right || y <= stream.top || y >= stream.bottom) continue;
-    const { legs } = stream, ways = legs.map(leg => {
-      const along = Math.max(0, Math.min(leg.long, (x - leg.x) * leg.wayX + (y - leg.y) * leg.wayY)) / leg.long, dx = x - leg.x - leg.wayX * along, dy = y - leg.y - leg.wayY * along;
-      return Math.sqrt(dx * dx + dy * dy);
-    });
+    if (beyond(stream, place)) continue;
+    const { legs } = stream, ways = waysTo(stream, place);
     let near = 0;
     ways.forEach((way, at) => { if (way < ways[near]!) near = at; });
-    const part = Math.min(FULL, Math.trunc((stream.halfWidth * TILE_SIZE_FIXED - ways[near]!) * FULL / (FADE * TILE_SIZE_FIXED)));
+    const part = inside(stream.halfWidth, STREAM_FADE, ways[near]!);
     if (part <= (best?.part ?? 0)) continue;
     // In a bend the nearer neighbour pulls the heading over, halfway where both are equally far, so that it turns without a jump.
     const { heading } = legs[near]!, before = ways[near - 1] ?? Infinity, after = ways[near + 1] ?? Infinity, other = before < after ? near - 1 : near + 1;
     const pull = Math.max(0, FULL - Math.trunc((Math.min(before, after) - ways[near]!) * FULL / (BEND * TILE_SIZE_FIXED)));
-    best = { stream, part, heading: pull === 0 ? heading : wrapHeading(heading + Math.trunc(headingBetween(heading, legs[other]!.heading) * pull / (2 * FULL))) };
+    best = { stream, part, gain: stream.gain, heading: pull === 0 ? heading : wrapHeading(heading + Math.trunc(headingBetween(heading, legs[other]!.heading) * pull / (2 * FULL))) };
   }
   return best;
 }
-/** For `SailingWeather.streams` on the home island. */
-export const liveIslandStreams = (place: Vec2Fixed): StreamWind | null => streamAt(LIVE_ISLAND_STREAMS, place);
+
+/** One sea, ready to be asked. Only what is open is in it. */
+export interface Sea {
+  readonly name: string; readonly streams: readonly SeaStream[]; readonly swells: readonly SeaSwell[];
+  readonly streamAt: (place: Vec2Fixed) => StreamHere | null;
+  /** Thousandths of the highest waves at a place, on a dry day or in rain and wind. */ readonly swellAt: (place: Vec2Fixed, foul: boolean) => number;
+}
+export function buildSea({ name, streams, swells }: Pick<SeaContentDefinition, 'name' | 'streams' | 'swells'>): Sea {
+  const roads = buildSeaStreams(streams.filter(({ open }) => open)), waves = swells.filter(({ open }) => open).map(swell => Object.freeze({ ...swell, ...road(swell.id, swell.halfWidth, swell.line) }));
+  return Object.freeze({
+    name, streams: roads, swells: waves, streamAt: (place: Vec2Fixed) => roads.length === 0 ? null : streamAt(roads, place),
+    swellAt: (place: Vec2Fixed, foul: boolean) => {
+      let most = 0;
+      for (const swell of waves) if (!beyond(swell, place)) most = Math.max(most, Math.trunc(Math.max(0, inside(swell.halfWidth, swell.fade, Math.min(...waysTo(swell, place)))) * (foul ? swell.foul : swell.fair) / FULL));
+      return most;
+    },
+  });
+}
+
+/** What of the content this module needs. */
+export interface SeaContent { readonly seas?: ReadonlyMap<string, SeaContentDefinition>; readonly spaces: ReadonlyMap<string, { readonly spaceId: number }> }
+const built = new WeakMap<object, Map<number, Sea | null>>();
+/** The sea of a space, or null. Built once for each set of content. */
+export function seaOf(content: SeaContent, spaceId: number): Sea | null {
+  const { seas } = content;
+  if (seas === undefined) return null;
+  let known = built.get(seas);
+  if (known === undefined) built.set(seas, known = new Map());
+  let sea = known.get(spaceId);
+  if (sea === undefined) {
+    const row = [...seas.values()].find(({ space, retired }) => retired !== true && content.spaces.get(space)?.spaceId === spaceId);
+    known.set(spaceId, sea = row === undefined ? null : buildSea(row));
+  }
+  return sea;
+}
+
+/** Rain and storm raise the waves. */
+export const foulWeather = (mode: WeatherMode, calendarTick: bigint): boolean => mode === 'wind' || rainForWeatherMode(mode, calendarTick);
+/** All that the sea and the sky do to a ship. The world and the prediction both ask here, by the calendar, which also moves the clouds and the waves one sees. */
+export function sailingWeather(sea: Sea | null, mode: WeatherMode, direction: WindDirectionMode, calendarTick: bigint, { legs, trim }: { readonly legs: number; readonly trim: number }): SailingWeather {
+  const wind = windHeading(windVectorForMode(direction, calendarTick));
+  if (sea === null) return { wind, legs, trim };
+  const foul = foulWeather(mode, calendarTick);
+  return { wind, legs, trim, ...(sea.streams.length === 0 ? {} : { streams: sea.streamAt }), ...(sea.swells.length === 0 ? {} : { swell: place => sea.swellAt(place, foul) }) };
+}

@@ -104,7 +104,8 @@ import {
   planAnimalGroundRescue,
 } from './animal-ground-rescue.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
-import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
+import { headingFacing, keptOpen, sailingShip, type Helm } from '@orchard/sim/sailing';
+import { sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
@@ -29351,9 +29352,9 @@ export const stepWorld = spacetimedb.reducer(
       if (helm !== null && ship !== null) {
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
-        const wind = windHeading(windVectorForMode(isWindDirectionMode(direction) ? direction : 'auto', authorityTick));
         const state = sailHelm(ctx.db, helm, ship, { x: row.x, y: row.y, facing: player.facing, spaceId: row.spaceId }, bare,
-          { wind, legs: skills.legs, trim: skills.trim }, authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+          sailingWeather(seaOf(contentRegistry(ctx), row.spaceId), isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', isWindDirectionMode(direction) ? direction : 'auto', calendarTick, skills),
+          authorityTick, ctx.timestamp.microsSinceUnixEpoch);
         player = { ...player, position: { x: state.x, y: state.y }, 
           // On a ship that lies still the pilot may look and aim where they like.
           facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };
@@ -29406,7 +29407,7 @@ export const stepWorld = spacetimedb.reducer(
         const sailing = medium === 'water' && drained.intents.length > 0
           ? sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)) : null;
         const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
-        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', authorityTick);
+        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', calendarTick);
         for (const intent of drained.intents) {
           const nextSprintCost = sprintAbility === null
             ? 0

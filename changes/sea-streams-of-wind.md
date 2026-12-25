@@ -1,0 +1,3 @@
+- Four wind streams lie on the open sea. You see them by brighter water, long streaks that all run one way and short waves along the edge. A ship that sails with one is up to 30 per cent faster.
+- The far northern water runs high, most of all in rain and storm. A sloop is slower there, and in the worst of it her crew takes in the full sail.
+- The waves you see and the wind that drives your ship now always come from the same side.

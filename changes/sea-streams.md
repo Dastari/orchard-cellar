@@ -1,1 +1,0 @@
-- Rules for four wind streams on the open sea: inside one the wind always blows the same way, and a ship that sails with it goes up to 30 per cent faster. Not switched on yet.

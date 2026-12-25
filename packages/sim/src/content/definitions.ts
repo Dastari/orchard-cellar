@@ -1,6 +1,7 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
+import { parseSeaFields, type SeaContentDefinition, type SeaDefinitionId } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
@@ -111,7 +112,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'sea',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -479,7 +480,8 @@ export type SupportedContentDefinition =
   | SpellTrailContentDefinition
   | PlaceContentDefinition
   | LandRulesContentDefinition
-  | GuildContentDefinition;
+  | GuildContentDefinition
+  | SeaContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -985,6 +987,11 @@ export function parseGuildDefinition(json: string | unknown): GuildContentDefini
   return Object.freeze({ ...base(source, 'guild'), ...parseGuildFields(source) }) as GuildContentDefinition;
 }
 
+export function parseSeaDefinition(json: string | unknown): SeaContentDefinition {
+  const source = definitionRecord(json, 'sea');
+  return Object.freeze({ ...base(source, 'sea'), ...parseSeaFields(source) }) as SeaContentDefinition;
+}
+
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
   const source = definitionRecord(json, 'shop');
   const currency = record(source.currency, '$.currency');
@@ -1422,6 +1429,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'place': return parsePlaceDefinition(json);
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
+    case 'sea': return parseSeaDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }
