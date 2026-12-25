@@ -3,9 +3,11 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, honestWorth, lockPin, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, honestWorth, lockPin, onWatch, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
+import { stepRounds, unwatchedPlace } from './people-rounds.js';
+import { present, site } from './resident-route.js';
 import { watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED, registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
@@ -55,11 +57,12 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   };
   const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
   const place: WatchedPlace = { collision: open, radiance: DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
+  let owned: ReadonlySet<bigint> = new Set();
   const step = (count = 1) => { for (let n = 0; n < count; n += 1) {
     tick += 1n; db.world_clock.held.set('0', { id: 0, authorityTick: tick });
     const players = [...db.player_position.held.values()] as never, watch = watchTick(ctx, registry, tick, players, () => place);
     watch.settleCovers();
-    tickTownLaw(ctx, services, { tick, calendarTick, players, watch, ground: () => open, write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
+    owned = tickTownLaw(ctx, services, { tick, calendarTick, players, watch, ground: () => open, write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
   } };
   const said = () => [...db.world_speech.held.values()].map(({ body }) => body as string), hears = (word: keyof typeof law.words) => said().some(line => law.words[word].includes(line));
   const ask = () => askForGood(ctx, services, GOBLET), take = () => takeGood(ctx, services, GOBLET);
@@ -71,7 +74,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { owns: () => { step(); return [...owned]; }, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -266,6 +269,19 @@ describe('the one who buys at night', () => {
     expect(late.purseNow() - 100_000n).toBe(BigInt(Math.floor(half / 4)));
     const next = there(MIDNIGHT); next.db.town_sold.held.set('me:fence:anybody', { id: 'me:fence:anybody', identity: next.ctx['sender'], buyer: 'fence:anybody', day: TODAY - 1, bronze: law.buyer.fullBronzeADay });
     sellGood(next.ctx, next.services, GOBLET); expect(next.purseNow() - 100_000n).toBe(BigInt(full + Math.floor((half - full) / 4))); expect(ownTownLawRows(next.ctx)[0]).toMatchObject({ soldTo: ['fence:anybody'], soldDays: [TODAY], soldBronze: [half] });
+  });
+  it('is nowhere on the quay at noon: they walk to their own bed and sleep there', () => {
+    const who = registry.npcs.get(law.buyer.npc)!, post = site(STREET, quay.tileX, quay.tileY), open = { width: 640, height: 640, blocked: new Uint8Array(640 * 640), obstacles: [] };
+    const day = (hour: number, from: { readonly x: number; readonly y: number }) => { let person = { id: BUYER, ...from, facing: 'down', moving: false, wanderDirection: 'stand' }, steps = 0;
+      for (let tick = 0n; tick < 400n; tick += 1n) { const next = stepRounds(who, person, { tick, hour, map: open, watched: () => true }); if (next !== null) { person = { ...person, ...next }; steps += 1; } } return { person, steps }; };
+    const noon = day(12, post); expect(noon.person).toMatchObject({ moving: false, wanderDirection: 'sleep' }); expect(noon.steps).toBeGreaterThan(10);
+    expect(Math.hypot(noon.person.x - post.x, noon.person.y - post.y)).toBeGreaterThan(3 * TILE_SIZE_FIXED);
+    expect(day(23, noon.person).person).toMatchObject({ x: post.x, y: post.y, moving: false, wanderDirection: 'stand' });
+    // On the quay in every hour in which they buy, and asleep in all others, also when nobody has looked.
+    for (let hour = 0; hour < 24; hour += 1) { const there = { id: BUYER, ...post, facing: 'down', moving: false, wanderDirection: '', ...unwatchedPlace(who, { id: BUYER, ...post, facing: 'down', moving: false, wanderDirection: '' }, 0n, hour) };
+      expect([present({ ...there, spaceId: STREET }, post), there.wanderDirection], String(hour)).toEqual(onWatch(hour, law.buyer) ? [true, 'stand'] : [false, 'sleep']); }
+    // The law has to leave them alone, or nobody would move them.
+    const it = town(); it.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); expect(it.owns()).toEqual([EAST, WEST]);
   });
   it('is not there by day', () => { const it = there(NOON); expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_buyer_only_at_night'); });
   it('buys nothing from somebody a guard holds', () => {

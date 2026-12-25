@@ -4476,7 +4476,35 @@
           "piece": "hands_fingerless_gloves"
         }
       }
-    }
+    },
+    "rounds": [
+      {
+        "from": 22,
+        "to": 5,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 5,
+        "to": 22,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 218,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ]
   },
   {
     "id": "npc:school_teacher",
