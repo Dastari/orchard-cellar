@@ -1823,6 +1823,23 @@
     }
   },
   {
+    "id": "item:calf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Calf",
+    "icon": {
+      "asset": "icon_farm_calf"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.farm_animal"
+    ],
+    "economy": {
+      "buy": 2400,
+      "sell": 600
+    }
+  },
+  {
     "id": "item:camp_cooking_fire",
     "kind": "item",
     "schemaVersion": 1,
@@ -2128,6 +2145,51 @@
     }
   },
   {
+    "id": "item:cheese",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Cheese",
+    "icon": {
+      "asset": "icon_farm_cheese"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 230
+    },
+    "quality": "uncommon",
+    "food": {
+      "restoreCenti": 3000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT FARM CHEESE",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 3000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cheese"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:chef_jacket",
     "kind": "item",
     "schemaVersion": 1,
@@ -2324,6 +2386,23 @@
       "sell": 6
     },
     "containerSize": "large"
+  },
+  {
+    "id": "item:chick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chick",
+    "icon": {
+      "asset": "icon_farm_chick"
+    },
+    "maxStack": 8,
+    "tags": [
+      "item.farm_animal"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 75
+    }
   },
   {
     "id": "item:chitin",
@@ -4169,6 +4248,24 @@
     }
   },
   {
+    "id": "item:egg",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Egg",
+    "icon": {
+      "asset": "icon_farm_egg"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.food",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
     "id": "item:ember_essence",
     "kind": "item",
     "schemaVersion": 1,
@@ -5267,6 +5364,25 @@
     "equip": {
       "slot": "body",
       "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:fleece",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fleece",
+    "icon": {
+      "asset": "icon_farm_fleece"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 110
     }
   },
   {
@@ -16870,6 +16986,42 @@
     }
   },
   {
+    "id": "item:hay",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay",
+    "icon": {
+      "asset": "icon_farm_hay"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "animal.feed"
+    ],
+    "economy": {
+      "buy": 9,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:hay_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay Rack",
+    "icon": {
+      "asset": "prop_hay_rack"
+    },
+    "maxStack": 4,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
     "id": "item:hearth_angler_pendant",
     "kind": "item",
     "schemaVersion": 1,
@@ -21298,6 +21450,23 @@
     }
   },
   {
+    "id": "item:lamb",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lamb",
+    "icon": {
+      "asset": "icon_farm_lamb"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.farm_animal"
+    ],
+    "economy": {
+      "buy": 1200,
+      "sell": 300
+    }
+  },
+  {
     "id": "item:lantern",
     "kind": "item",
     "schemaVersion": 1,
@@ -22230,6 +22399,50 @@
     }
   },
   {
+    "id": "item:milk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Milk",
+    "icon": {
+      "asset": "icon_farm_milk"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 38
+    },
+    "food": {
+      "restoreCenti": 700
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT MILK",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 700
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "milk"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:miners_helmet",
     "kind": "item",
     "schemaVersion": 1,
@@ -22441,6 +22654,24 @@
     "economy": {
       "buy": 2000,
       "sell": 800
+    }
+  },
+  {
+    "id": "item:nest_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Nest Box",
+    "icon": {
+      "asset": "prop_nest_box"
+    },
+    "maxStack": 8,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
     }
   },
   {
@@ -22757,6 +22988,57 @@
       "buy": null,
       "sell": 20
     }
+  },
+  {
+    "id": "item:omelette",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Omelette",
+    "icon": {
+      "asset": "icon_farm_omelette"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 600
+    },
+    "quality": "uncommon",
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT OMELETTE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "omelette"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "omelette"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:onion",
@@ -26877,6 +27159,30 @@
     }
   },
   {
+    "id": "item:sheep_shears",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sheep Shears",
+    "icon": {
+      "asset": "icon_farm_sheep_shears"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "item.crafted",
+      "tool.farming.shear"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 22
+    },
+    "durability": {
+      "max": 200,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 1
+    }
+  },
+  {
     "id": "item:shell",
     "kind": "item",
     "schemaVersion": 1,
@@ -29005,7 +29311,8 @@
     "tags": [
       "item.crop",
       "item.food",
-      "crop.sunflower"
+      "crop.sunflower",
+      "crop.flower"
     ],
     "economy": {
       "buy": null,

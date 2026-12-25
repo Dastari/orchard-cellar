@@ -261,6 +261,25 @@
     "husbandry": {
       "produce": "item:feather",
       "follows": true
+    },
+    "livestock": {
+      "young": "item:chick",
+      "home": "coop",
+      "growDays": 2,
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "gives": {
+        "item": "item:egg",
+        "count": 1,
+        "everyDays": 1,
+        "extra": 1,
+        "keeps": 3,
+        "nest": true
+      }
     }
   },
   {
@@ -319,6 +338,25 @@
     },
     "husbandry": {
       "follows": true
+    },
+    "livestock": {
+      "young": "item:calf",
+      "home": "barn",
+      "growDays": 4,
+      "variants": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "gives": {
+        "item": "item:milk",
+        "count": 2,
+        "everyDays": 1,
+        "extra": 1,
+        "keeps": 1,
+        "tool": "item:bucket"
+      }
     }
   },
   {
@@ -788,6 +826,24 @@
     "husbandry": {
       "produce": "item:wool",
       "follows": true
+    },
+    "livestock": {
+      "young": "item:lamb",
+      "home": "barn",
+      "growDays": 3,
+      "variants": [
+        0,
+        8
+      ],
+      "coat": true,
+      "gives": {
+        "item": "item:fleece",
+        "count": 1,
+        "everyDays": 2,
+        "extra": 1,
+        "keeps": 1,
+        "tool": "item:sheep_shears"
+      }
     }
   },
   {

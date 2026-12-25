@@ -65,7 +65,8 @@ export interface TreadingTub { readonly fruitPerTread: number; readonly restTick
 export function treadFruit(
   registry: ContentRegistry, tub: TreadingTub, held: { readonly itemKind: string; readonly quantity: number; readonly label?: string | undefined },
 ): { readonly fruit: number; readonly goods: readonly { readonly itemKind: string; readonly quantity: number; readonly label?: string }[] } | null {
-  const process = [...registry.processes.values()].find((entry) => entry.retired !== true && entry.stationTag === 'station.press' && entry.input.item === `item:${held.itemKind}`);
+  const process = [...registry.processes.values()].find((entry) => entry.retired !== true && entry.stationTag === 'station.press' && entry.input.item === `item:${held.itemKind}`
+    && entry.outputs.some(({ item }) => registry.items.get(item)?.tags.includes('cellar.must') === true));
   if (process === undefined) return null;
   const times = Math.floor(Math.min(tub.fruitPerTread, held.quantity) / process.input.count);
   if (times < 1) return null;
