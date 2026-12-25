@@ -14,6 +14,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     deckarrow    an arrow from below reaches nobody above, one from the bridge does
  *     deckrope     down from the edge by the climbing rope and up again
  *     deckfoe      foes run after a player over the low bridge, and through below the high one, where they leave whoever stands above alone
+ *                  (play it last: its camp stays)
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -33,6 +34,11 @@ async function goes(stage: Stage, who: Traveller, code: string, there: () => boo
   try { for (const end = Date.now() + ms; !there(); await stage.sleep(20)) if (Date.now() > end) { await who.shot(`stuck-${who.name}`); throw Error(`${who.name} does not get there: ${JSON.stringify(place(stage, who))}`); } }
   finally { await who.page.keyboard.up(code); } await stage.sleep(300);
 }
+/** Onto a line with short steps: whoever held the key a moment too long stands at a parapet or a pier. */
+async function lines(stage: Stage, who: Traveller, [back, on]: readonly [string, string], at: () => number, line: number): Promise<void> {
+  for (let step = 0; step < 40 && Math.abs(at() - line) > .3; step += 1) { await who.key(at() > line ? back : on, Math.min(300, 40 + Math.abs(at() - line) * 120)); await stage.sleep(250); }
+}
+const ACROSS = ['KeyA', 'KeyD'] as const, ALONG = ['KeyW', 'KeyS'] as const;
 /** To a tile, or to the next free one beside it: somebody of another scene may still be asleep there. */
 async function comes(who: Traveller, tileX: number, tileY: number, beside: readonly (readonly [number, number])[] = [[0, 0], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, 1], [-2, 0], [-2, 1]]): Promise<void> {
   for (const [index, [dx, dy]] of beside.entries()) try { await who.to(tileX + dx, tileY + dy); break; } catch (error) { if (index === beside.length - 1 || !String(error).includes('blocked')) throw error; }
@@ -75,10 +81,10 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
   },
   async deckcart(stage) {
     const [eva, sam] = await pair(stage, 'Eva', 'Sam'); await comes(sam, under, high[1] + 6); await comes(eva, valley[0] - 5, way); await eva.key('KeyD', 120); await lever(eva, 'ride', 'horse', 1); await stage.sleep(1200); await eva.shot('cart-before');
-    const cart = () => [...stage.owner.db.horseCart.iter()].find(one => [...stage.owner.db.horseTeam.iter()].some(team => team.lead === one.lead && Math.abs(one.x - row(stage, eva).x) < 2560))!;
+    const cart = () => [...stage.owner.db.horseCart.iter()].filter(one => [...stage.owner.db.horseTeam.iter()].some(team => team.lead === one.lead)).sort((a, b) => Math.abs(a.x - row(stage, eva).x) - Math.abs(b.x - row(stage, eva).x))[0]!;
     await goes(stage, eva, 'KeyD', () => x(stage, eva) >= river[0] + 1); check(place(stage, eva).up && cart().deck, 'horse and cart are up on the bridge', { ...place(stage, eva), cart: cart().deck }); await stage.sleep(400); await Promise.all([sam.shot('day-cart-over'), eva.shot('day-cart-over-close')]);
     await goes(stage, eva, 'KeyD', () => x(stage, eva) >= valley[1] + 5); check(!place(stage, eva).up && !cart().deck, 'both are off it on the other hill', { ...place(stage, eva), cart: cart().deck });
-    const [kim, tom] = await pair(stage, 'Kim', 'Tom'); await comes(tom, under, high[1] + 6); await comes(kim, under, high[1] + 9); await kim.key('KeyD', 60); await lever(kim, 'ride', 'horse', 1); await stage.sleep(900);
+    const [kim, tom] = await pair(stage, 'Kim', 'Tom'); await comes(tom, under, high[1] + 6); await comes(kim, under, high[1] + 9); await kim.key('KeyD', 60); await lines(stage, kim, ACROSS, () => x(stage, kim), under + .5); await lever(kim, 'ride', 'horse', 1); await stage.sleep(900);
     await goes(stage, kim, 'KeyW', () => y(stage, kim) <= way + .5); check(!place(stage, kim).up, 'horse and cart go through below', place(stage, kim)); await stage.sleep(400); await Promise.all([tom.shot('day-cart-under'), kim.shot('day-cart-under-close')]);
     await goes(stage, kim, 'KeyW', () => y(stage, kim) <= high[0] - 6); await stage.sleep(400); await kim.shot('day-cart-through'); await leaves(stage, sam, tom);
   },
@@ -144,13 +150,13 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       const near = async (tiles = 2.6): Promise<void> => { for (const end = Date.now() + 12_000; Date.now() < end && !foes().some(one => Math.hypot(one.x / 256 - row(stage, una).x / 256, one.y / 256 - row(stage, una).y / 256) < tiles);) await stage.sleep(60); };
       const leads = async (code: string, stops: readonly number[], at: () => number): Promise<void> => { for (const stop of stops) { const down = code === 'KeyS' || code === 'KeyD'; await goes(stage, una, code, () => down ? at() >= stop : at() <= stop); await near(); } };
       const along = low[0] + 1, over = await watching(async () => {
-        await leads('KeyS', [middle[1] + 5, along - 1, along + .3], () => y(stage, una)); if (y(stage, una) > along + 1) await goes(stage, una, 'KeyW', () => y(stage, una) <= along + 1); await leads('KeyD', [river[0], river[0] + 2.5, river[0] + 5], () => x(stage, una)); await una.shot('foe-over-low'); await leads('KeyD', [river[1] + 2.5, river[1] + 4.5], () => x(stage, una)); await stage.sleep(1500); await una.shot('foe-over-low-there');
+        await leads('KeyS', [middle[1] + 5, along - 1, along + .3], () => y(stage, una)); await lines(stage, una, ALONG, () => y(stage, una), along + .5); await leads('KeyD', [river[0], river[0] + 2.5, river[0] + 5], () => x(stage, una)); await una.shot('foe-over-low'); await leads('KeyD', [river[1] + 2.5, river[1] + 4.5], () => x(stage, una)); await stage.sleep(1500); await una.shot('foe-over-low-there');
       });
       const wet = over.seen.filter(one => one.x > river[0] + .3 && one.x < river[1] + .7), dry = over.seen.filter(one => one.x < river[0] - 1.5 || one.x > river[1] + 2.5);
       check(wet.length > 0 && wet.every(one => one.up && one.y >= low[0] && one.y <= low[1] + 1.2) && over.seen.some(one => one.x > river[1] + 1.2), 'foes come over the low bridge, and only there', { steps: wet.length, last: over.seen.at(-1) }); check(dry.every(one => !one.up), 'on the ground they are not up', dry.length);
       // Back over it and north, through below the high bridge, on which Vic stands.
       await ontoBridge(stage, vic); const below = await watching(async () => {
-        await leads('KeyA', [river[1], river[0] + 3, river[0] - 1, under + .5], () => x(stage, una)); await leads('KeyW', [along - 4, along - 8, along - 12, high[1] + 2, way + .6], () => y(stage, una)); await stage.sleep(300); await Promise.all([una.shot('foe-under-high'), vic.shot('foe-under-high-from-above')]);
+        await leads('KeyA', [river[1], river[0] + 3, river[0] - 1, under + .5], () => x(stage, una)); await lines(stage, una, ACROSS, () => x(stage, una), under + .5); await leads('KeyW', [along - 4, along - 8, along - 12, high[1] + 2, way + .6], () => y(stage, una)); await stage.sleep(300); await Promise.all([una.shot('foe-under-high'), vic.shot('foe-under-high-from-above')]);
         await leads('KeyW', [high[0] - 1.5, high[0] - 3], () => y(stage, una)); await stage.sleep(1500); await vic.shot('foe-north-of-high');
       });
       const right = below.seen.filter(one => one.y >= high[0] && one.y < high[1] + 1 && one.x > valley[0] + 1 && one.x < valley[1]);
