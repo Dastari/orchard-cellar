@@ -67,7 +67,7 @@ import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
 import { hearthDangerNotice } from '@orchard/sim';
-import { runtimeQuestDefinition } from '@orchard/sim';
+import { runtimeQuestDefinition, type QuestDefinition } from '@orchard/sim';
 import { questRunFromRow, questSignOver } from '@orchard/sim/quest-engine';
 import { runtimeWorldPolicyBalance } from '@orchard/sim';
 import {
@@ -338,7 +338,7 @@ import { CharacterNamePrompt } from '@orchard/ui';
 import { NpcInteractionUi } from '@orchard/ui';
 import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
-import { QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
+import { agoWords, QuestTracker, type QuestLogReward, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
 import type { QuestLogEntry } from '@orchard/ui';
 import {
@@ -2013,7 +2013,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
     statistic: (kind: string, subject: string) => statistics.get(`${kind}:${subject}`) ?? 0n,
     itemCount: (itemKind: string) => itemCounts.get(itemKind) ?? 0,
   };
-  return [...snapshot.quests].filter((row) => row.state !== 'turned_in').flatMap((row) => {
+  const entries = [...snapshot.quests].filter((row) => row.state !== 'turned_in').flatMap((row): QuestLogEntry[] => {
     const definition = runtimeQuestDefinition(snapshot.content.registry, row.questId, questStageOf(snapshot, row.questId));
     if (definition === null) return [];
     const baselines = Object.fromEntries([...snapshot.questBaselines]
@@ -2042,17 +2042,6 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
         ...(progressLabel.length === 0 ? {} : { progress: progressLabel }),
       };
     });
-    const purse = coinPurseFromBronze(definition.rewards.bronze);
-    const rewards = [
-      ...(purse.gold > 0n ? [`${purse.gold} gold`] : []),
-      ...(purse.silver > 0 ? [`${purse.silver} silver`] : []),
-      ...(purse.bronze > 0 ? [`${purse.bronze} bronze`] : []),
-      ...definition.rewards.experience.map((reward) => `${reward.amount} ${skillTrackName(reward.track)} XP`),
-      ...definition.rewards.items.map((reward) => {
-        const name = liveItemDefinition(snapshot, reward.itemKind)?.displayName ?? reward.itemKind.replaceAll('_', ' ');
-        return `${reward.count} ${name}`;
-      }),
-    ];
     return [{
       id: row.questId,
       title: definition.title,
@@ -2060,9 +2049,38 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
       state: row.state === 'complete' ? 'complete' : 'active',
       pinned: row.pinned,
       objectives,
-      rewards,
+      rewards: questRewards(snapshot, definition),
+      ...questGiver(snapshot, definition),
     }];
   });
+  if (overworldUi.openWindow !== 'quests') return entries;
+  const compass = carriedInstruments(snapshot).compass;
+  return [...entries.map((entry) => compass && entry.pinned && questGoalNow(snapshot, entry) !== null ? { ...entry, compass } : entry), ...finishedQuests(snapshot)];
+}
+/** What a quest gives, each with what its picture needs. */
+function questRewards(snapshot: OverworldView, { rewards }: QuestDefinition): QuestLogReward[] {
+  const purse = coinPurseFromBronze(rewards.bronze);
+  return [
+    ...([['gold', purse.gold], ['silver', purse.silver], ['bronze', purse.bronze]] as const).flatMap(([coin, count]) => Number(count) > 0 ? [{ label: `${count} ${coin}`, coin }] : []),
+    ...rewards.experience.map(({ amount, track }) => ({ label: `${amount} ${skillTrackName(track)} XP`, track })),
+    ...rewards.items.map(({ count, itemKind }) => ({ label: `${count} ${liveItemDefinition(snapshot, itemKind)?.displayName ?? itemKind.replaceAll('_', ' ')}`, itemKind })),
+  ];
+}
+function questGiver(snapshot: OverworldView, { giverNpcId }: QuestDefinition): { readonly giver?: string } {
+  const id = giverNpcId.toString();
+  for (const person of snapshot.content.registry.npcs.values()) if (person.retired !== true && person.runtimeId === id) return { giver: person.displayName };
+  return {};
+}
+let finished: { readonly key: readonly unknown[]; readonly entries: readonly QuestLogEntry[] } | undefined;
+/** The quests that were handed in, the last one first. There are ever more of them, so they are only put together again when one is added or a minute has gone by. */
+function finishedQuests(snapshot: OverworldView): readonly QuestLogEntry[] {
+  const { registry } = snapshot.content, now = snapshot.clock?.authorityTick ?? 0n, key = [registry, snapshot.quests, snapshot.quests.revision, now / BigInt(AUTHORITY_HZ * 60)];
+  if (finished === undefined || key.some((part, index) => part !== finished!.key[index])) finished = { key, entries: [...snapshot.quests].filter((row) => row.state === 'turned_in').sort((a, b) => Number((b.turnedInTick ?? 0n) - (a.turnedInTick ?? 0n))).flatMap((row): QuestLogEntry[] => {
+    const definition = runtimeQuestDefinition(registry, row.questId, questStageOf(snapshot, row.questId)); if (definition === null) return [];
+    return [{ id: row.questId, title: definition.title, summary: definition.summary, state: 'done', pinned: false, objectives: definition.objectives.map(({ label }) => ({ label, complete: true })), rewards: questRewards(snapshot, definition),
+      ...questGiver(snapshot, definition), ...(row.turnedInTick === undefined ? {} : { when: agoWords(Number(now - row.turnedInTick) / AUTHORITY_HZ) }) }];
+  }) };
+  return finished.entries;
 }
 
 function questTrackerEntries(entries: readonly QuestLogEntry[]): QuestTrackerEntry[] {
@@ -2077,22 +2095,24 @@ function questTrackerEntries(entries: readonly QuestLogEntry[]): QuestTrackerEnt
 }
 
 const homeMemory = new HomeMemory(explorationWorld, () => localStorage);
-/** The arrows of the Pocket Compass on the round map. */
-function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry[]): readonly UiRoundMapMark[] {
-  if (predicted === null) return [];
-  const { registry } = snapshot.content, live = (id: bigint) => {
+/** Where a followed quest goes on, as far as the game knows. */
+function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPlace | null {
+  const { registry } = snapshot.content, definition = runtimeQuestDefinition(registry, quest.id, questStageOf(snapshot, quest.id));
+  return definition && questGoalPlace(registry, definition, quest.state === 'complete', index => quest.objectives[index]?.complete === true, (id: bigint) => {
     if (!network.isGoneForMe(id)) return snapshot.npcs.get(id);
     const standIn = snapshot.ownShown.find(row => row.standsFor === id);
     return standIn === undefined ? null : { spaceId: standIn.spaceId, x: standIn.tileX * TILE_SIZE_FIXED, y: standIn.tileY * TILE_SIZE_FIXED };
-  }, account = snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex);
+  });
+}
+/** The arrows of the Pocket Compass on the round map. */
+function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry[]): readonly UiRoundMapMark[] {
+  if (predicted === null) return [];
+  const { registry } = snapshot.content, account = snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex);
   let farm: CompassPlace | undefined;
   for (const row of snapshot.homesteads) if (row.owner.toHexString() === account) farm = { spaceId: TOPSIDE_SPACE_ID, tileX: row.overworldTileX, tileY: row.overworldTileY };
   return compassMarks({ registry, outdoors: activeSpaceDefinition.environment === 'outdoor', home: homeMemory.at(account, farm), doors: snapshot.portals,
     here: { spaceId: activeSpaceDefinition.spaceId, tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY: Math.floor(predicted.position.y / TILE_SIZE_FIXED) },
-    goals: quests.filter(quest => quest.pinned).flatMap(quest => {
-      const definition = runtimeQuestDefinition(registry, quest.id, questStageOf(snapshot, quest.id));
-      const place = definition && questGoalPlace(registry, definition, quest.state === 'complete', index => quest.objectives[index]?.complete === true, live); return place ? [place] : [];
-    }) });
+    goals: quests.filter(quest => quest.pinned).flatMap(quest => { const place = questGoalNow(snapshot, quest); return place ? [place] : []; }) });
 }
 
 /** A quest-authored private resource is derived from private progress rather
@@ -7241,6 +7261,8 @@ function renderFrame(alpha = 1): void {
         value: row.value,
         id: row.id, createdTick: row.createdTick, updatedTick: row.updatedTick,
       })),
+      milestones: [...snapshot.statisticMilestones], now: effectAuthorityTick,
+      subjectName: ({ statisticKind, subjectKind }) => statisticKind.startsWith('quests_') ? runtimeQuestDefinition(snapshot.content.registry, subjectKind)?.title : undefined,
     },
     quests,
     ...(playerVitals === null || snapshot.stats === null || appearance === null || appearanceCatalog === null ? {} : { character: {
@@ -7261,7 +7283,7 @@ function renderFrame(alpha = 1): void {
       vigour: displayedVigourCenti(playerVitals.vigour),
       maxVigour: playerVitals.maxVigour,
       tracks: skillTracks.map(({ track, experience, spentPoints, bonusPoints }) => ({ track, experience, spentPoints, bonusPoints })),
-      effects: visibleEffects.map((effect) => effect.name),
+      effects: visibleEffects.map(({ effectKind, name, harmful, remainingTicks }) => ({ kind: effectKind, name, harmful, seconds: remainingTicks / AUTHORITY_HZ })),
       equipment: snapshot.playerCells.container('equipment')
         .filter((row) => ACTIVE_EQUIPMENT_SLOT_INDEXES.includes(row.index)
           && activeEquipmentSlotAccepts(row.index, row.itemKind, itemContainerContentResolver(snapshot.content.registry))
