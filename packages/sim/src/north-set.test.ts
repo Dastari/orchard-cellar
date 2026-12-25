@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AQUEDUCT_ARCHES, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, NORTH_LOOKS, aqueductPieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, iceEdgePieceAt, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, type NorthPiece } from './north-set.js';
+import { AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
 
 const props = new URL('../../assets/props/', import.meta.url);
@@ -57,6 +57,32 @@ describe('crossings', () => {
   it('has every arch, every line of flags and the broken bridge in all states', () => {
     for (const snow of [false, true]) { complete(aqueductPieces({ tileX: 0, tileY: 0, arches: AQUEDUCT_ARCHES, snow })); for (const long of FLAG_LINES) complete(flagLinePieces({ tileX: 0, tileY: 0, long, snow })); }
     for (const state of BROKEN_ARCH) complete(brokenArchPieces({ tileX: 0, tileY: 0, state }));
+  });
+});
+
+describe('short ways', () => {
+  it('lets the rope of a zip line fall in one piece from post to post', () => {
+    for (const [dx, elevation, dy] of [[24, 4, 6], [-24, 4, 6], [12, 6, 0], [40, 2, -1], [9, 3, 1]] as const) {
+      const high = { tileX: 50, tileY: 30, elevation }, low = { tileX: 50 + dx, tileY: 30 + dy, elevation: 0 }, line = zipLinePieces(high, low); complete([line.high, ...line.low]);
+      const rope = line.low.filter(({ asset }) => asset === 'prop_north_zip_rope'), step = Math.sign(dx); let y = (30 - elevation + 1) * 16 - ZIP_HIGH;
+      rope.forEach(({ tileX, tileY, visual }, at) => { const [, way, fall, above] = /^([ew])(\d+)h(\d+)$/u.exec(visual.name)!; expect(way).toBe(dx > 0 ? 'e' : 'w'); expect(tileX).toBe(50 + step * (at + 2)); expect((tileY + 1) * 16 - Number(above)).toBe(y); y += Number(fall); });
+      expect(rope.at(-1)!.tileX).toBe(low.tileX - step * 2); expect(y).toBe((low.tileY + 1) * 16 - ZIP_LOW);
+    }
+  });
+  it('hangs the rope steep first, and refuses what is steeper than it is drawn', () => {
+    for (let tiles = 1; tiles < 30; tiles += 1) for (let all = 0; all <= tiles * 16; all += 4) { const falls = zipFalls(all, tiles); expect(falls.reduce((sum, fall) => sum + fall, 0)).toBe(all); expect(falls.every((fall, at) => (ZIP_FALLS as readonly number[]).includes(fall) && (at === 0 || fall <= falls[at - 1]!))).toBe(true); }
+    expect(() => zipFalls(20, 1)).toThrow(RangeError); expect(() => zipLinePieces({ tileX: 0, tileY: 0, elevation: 4 }, { tileX: 3, tileY: 0, elevation: 0 })).toThrow(RangeError);
+  });
+  it('has every piece of ladders, trestles, stages and balloons', () => {
+    for (const steps of [1, 2, 5]) { const { top, wall } = ladderPieces({ tileX: 3, tileY: 9, steps }); complete([top, ...wall]); expect(wall.map(({ tileY }) => tileY)).toEqual([8, 7, 6, 5, 4].slice(0, steps)); }
+    for (const steps of [2, 3, 4] as const) complete(trestlePieces({ tileX: 0, tileY: 0, span: 5, steps }));
+    complete(haltStagePieces({ tileX: 0, tileY: 0, long: 6 })); for (const colour of BALLOON_COLOURS) for (const snow of [false, true]) complete(balloonPlacePieces({ tileX: 0, tileY: 0, colour, snow }));
+  });
+  it('lets a landing fall to the water where water is, and only there', () => {
+    const landing = (x: number, y: number) => x >= 0 && x < 3 && y >= 0 && y < 3, water = (_x: number, y: number) => y > 0;
+    for (const look of LANDING_LOOKS) { for (let y = 0; y < 3; y += 1) for (let x = 0; x < 3; x += 1) complete([landingPieceAt(look, landing, water, x, y)!]); complete([landingStepsPiece(look, { tileX: 1, tileY: 2 })]); }
+    const mask = (x: number, y: number) => { const { visual } = landingPieceAt('rock', landing, water, x, y)!; return visual.kind === 'variant' ? visual.frameIndex >> 1 : -1; };
+    expect([mask(0, 0), mask(1, 1), mask(0, 1), mask(2, 2), mask(1, 2)]).toEqual([0, 0, 8, 6, 4]); expect(landingPieceAt('rock', landing, water, 5, 5)).toBeNull(); complete([landingSurfPiece({ tileX: 0, tileY: 0 })]);
   });
 });
 

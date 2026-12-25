@@ -99,6 +99,65 @@ export const AQUEDUCT_ARCHES = ['left', 'whole', 'broken', 'right'] as const;
 export const aqueductPieces = ({ tileX, tileY, arches, snow = false }: NorthPlace & { readonly arches: readonly typeof AQUEDUCT_ARCHES[number][]; readonly snow?: boolean }): readonly NorthPiece[] =>
   arches.map((arch, at) => still(`prop_north_aqueduct${snow ? '_snow' : ''}`, AQUEDUCT_ARCHES.indexOf(arch), tileX + at * 3 + 1, tileY, 'objects', true));
 
+// ---------------------------------------------------------------- zip line, rope ladder, trestle, balloon
+/** Pixels over the ground at which the rope leaves its upper post and arrives at the lower one. */
+export const ZIP_HIGH = 36, ZIP_LOW = 32;
+/** How far the rope may fall within one tile, in pixels. The posts bring the first and the last tile of rope along. */
+export const ZIP_FALLS = [0, 4, 8, 12, 16] as const;
+/** The fall of each tile of a rope that comes down `all` pixels over `tiles` tiles: steep first, then flatter, never steeper than the drawings. */
+export function zipFalls(all: number, tiles: number): readonly number[] {
+  if (!Number.isInteger(tiles) || tiles < 1 || all % 4 !== 0 || all < 0 || all > tiles * 16) throw new RangeError('a rope falls at most one tile for each tile it is long');
+  const falls: number[] = []; let owed = 0, sum = 0;
+  for (let at = 0; at < tiles; at += 1) { const want = all / tiles * (tiles > 1 ? 1.5 - at / (tiles - 1) : 1) + owed, fall = Math.max(0, Math.min(16, Math.round(want / 4) * 4)); falls.push(fall); owed = want - fall; sum += fall; }
+  falls.sort((one, two) => two - one);
+  while (sum !== all) { const more = sum < all, at = more ? falls.findIndex(fall => fall < 16) : falls.findLastIndex(fall => fall > 0); falls[at]! += more ? 4 : -4; sum += more ? 4 : -4; falls.sort((one, two) => two - one); }
+  return falls;
+}
+export interface ZipEnd extends NorthPlace { readonly elevation: number }
+/** A rope from a high place to a low one, to the west or to the east. Its tiles are counted as one sees them: a place on height 4 is drawn four rows further north. All pieces but the upper post belong to the height of the lower one. */
+export function zipLinePieces(high: ZipEnd, low: ZipEnd): { readonly high: NorthPiece; readonly low: readonly NorthPiece[] } {
+  const east = low.tileX > high.tileX, step = east ? 1 : -1, tiles = Math.abs(low.tileX - high.tileX) - 3; if (tiles < 1) throw new RangeError('the posts of a zip line stand too near');
+  // Rows as the ground of the lower place has them.
+  const row = high.tileY - (high.elevation - low.elevation); let top = (row + 1) * 16 - ZIP_HIGH;
+  const pieces: NorthPiece[] = [still('prop_north_zip_foot', east ? 0 : 1, low.tileX, low.tileY, 'objects', true), still('prop_north_straw', 0, low.tileX - step * 2, low.tileY, 'ground')];
+  zipFalls((low.tileY + 1) * 16 - ZIP_LOW - top, tiles).forEach((fall, at) => {
+    const foot = Math.ceil(top / 16); pieces.push(moving('prop_north_zip_rope', `${east ? 'e' : 'w'}${fall}h${foot * 16 - top}`, high.tileX + step * (at + 2), foot - 1)); top += fall;
+  });
+  return { high: moving('prop_north_zip_head', east ? 'e' : 'w', high.tileX, high.tileY, 'objects', true), low: pieces };
+}
+/** A rope ladder on a wall of `steps` storeys. `tileX`, `tileY` is the tile at the foot of the wall; `top` belongs to the height above. */
+export function ladderPieces({ tileX, tileY, steps }: NorthPlace & { readonly steps: number }): { readonly top: NorthPiece; readonly wall: readonly NorthPiece[] } {
+  length(steps, 1, 'a rope ladder');
+  return { top: still('prop_north_ladder_top', 0, tileX, tileY - 1), wall: Array.from({ length: steps }, (_, at) => moving(at === 0 ? 'prop_north_ladder_end' : 'prop_north_ladder', 'base', tileX, tileY - 1 - at)) };
+}
+/** Trestles below a track that runs from west to east over a gorge, two to four storeys deep. The track itself is that of the railway. */
+export function trestlePieces({ tileX, tileY, span, steps }: NorthPlace & { readonly span: number; readonly steps: 2 | 3 | 4 }): readonly NorthPiece[] {
+  length(span, 1, 'a trestle'); if (![2, 3, 4].includes(steps)) throw new RangeError('a trestle is two to four storeys high');
+  return Array.from({ length: span }, (_, at) => still(`prop_north_trestle_${steps}`, at % 2 === 0 ? 1 : 0, tileX + at, tileY));
+}
+/** Boards beside a track, one tile deep, of any length. */
+export const haltStagePieces = ({ tileX, tileY, long }: NorthPlace & { readonly long: number }): readonly NorthPiece[] => { length(long, 2, 'the stage of a halt'); return Array.from({ length: long }, (_, at) => still('prop_north_halt_stage', at === 0 ? 0 : at === long - 1 ? 1 : 2 + at % 2, tileX + at, tileY, 'ground')); };
+export const BALLOON_COLOURS = ['red', 'blue', 'gold'] as const;
+/** A balloon at rest on its landing place, six tiles wide and four deep, held by four ropes. The balloon hangs over the border of `tileX` and the next tile. */
+export function balloonPlacePieces({ tileX, tileY, colour, snow = false }: NorthPlace & { readonly colour: typeof BALLOON_COLOURS[number]; readonly snow?: boolean }): readonly NorthPiece[] {
+  return [still(`prop_north_balloon_place${snow ? '_snow' : ''}`, 0, tileX, tileY + 1, 'ground'), still('prop_north_balloon_shadow', 0, tileX, tileY, 'ground'), moving(`prop_north_balloon_${colour}`, 'base', tileX, tileY, 'objects', true), still('prop_north_balloon_front', 0, tileX, tileY),
+    ...[-1, 0].flatMap(row => [still('prop_north_tether', 0, tileX - 2, tileY + row, 'objects', true), still('prop_north_tether', 1, tileX + 2, tileY + row, 'objects', true)])];
+}
+
+// ---------------------------------------------------------------- landing places for boats
+/** Hewn from the rock of a cove, cut into a shelf of ice, or boards on posts over black sand. */
+export const LANDING_LOOKS = ['rock', 'ice', 'black'] as const;
+export type LandingLook = typeof LANDING_LOOKS[number];
+/** One tile of a landing place, or null. Its edge falls to the water on every side where water begins. */
+export function landingPieceAt(look: LandingLook, landing: NorthTiles, water: NorthTiles, tileX: number, tileY: number): NorthPiece | null {
+  if (!landing(tileX, tileY)) return null;
+  const mask = SIDES.reduce((sum, [x, y], side) => !landing(tileX + x, tileY + y) && water(tileX + x, tileY + y) ? sum | 1 << side : sum, 0);
+  return still(`prop_north_landing_${look}`, mask * 2 + ((tileX + tileY) & 1), tileX, tileY, 'ground');
+}
+/** Steps down to the boats in the south edge, and the small waves before it. */
+export const landingStepsPiece = (look: LandingLook, { tileX, tileY }: NorthPlace): NorthPiece => still('prop_north_landing_steps', LANDING_LOOKS.indexOf(look), tileX, tileY, 'ground');
+export const landingSurfPiece = ({ tileX, tileY }: NorthPlace): NorthPiece => moving('prop_north_landing_surf', 'base', tileX, tileY, 'ground');
+
 // ---------------------------------------------------------------- what is painted over tiles
 export type NorthTiles = (tileX: number, tileY: number) => boolean;
 const part = (value: number): number => ((value % 4) + 4) % 4;
