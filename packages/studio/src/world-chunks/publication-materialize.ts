@@ -10,10 +10,11 @@ import {
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
 import { liveIslandTerrain, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
+import type { TerrainArray } from '@orchard/engine/terrain';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
 import { assertLooksWanted } from '@orchard/engine/map-painting/land-tiles';
 import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
-import { repaint } from './repaint.js';
+import { keptWoods, repaint, repaintBase } from './repaint.js';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { assertMapRecordsReach, captureWorldChunkSnapshot, materializeWorldChunks, verifyWorldChunkParity } from './materialize.js';
 import {
@@ -58,6 +59,16 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
   onPhase('predicting');
   const registry = publicationRegistry(input.contentRows);
   const row = predictLiveMapHead(input, registry);
+  const previous = [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []];
+  const lives: LiveMapDocumentRow = { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.head.revision, documentJson: input.head.documentJson, contentHash: worldChunkHash(new TextEncoder().encode(input.head.documentJson)) };
+  const wanted = (terrain: TerrainArray, stale: Parameters<typeof assertLooksWanted>[2]): void => { assertLooksWanted(() => repaintBase() ?? liveIslandTerrain(lives, registry), terrain, stale, input.newLooks); };
+  // Whatever the pictures refuse is refused here, from the ground alone: laying out the island and painting it take long.
+  let woods: ReturnType<typeof keptWoods> | undefined;
+  if (input.repaint) {
+    const terrain = liveIslandTerrain(row, registry);
+    if (terrain === null) throw new Error('Published map is not a compatible live island');
+    wanted(terrain, []); woods = keptWoods(terrain, previous);
+  }
   assertMapRecordsReach(row, registry);
   const atlasIndex = JSON.parse(input.atlasIndexSource) as { readonly assetPacks?: Readonly<Record<string, unknown>> };
   const atlasPackIdsForAssets = (assetIds: readonly string[]): readonly string[] => assetIds.map(id => {
@@ -68,16 +79,13 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
   const assetRevision = worldChunkHash(new TextEncoder().encode(input.atlasIndexSource));
   onPhase('materialising');
   const raw = captureWorldChunkSnapshot(row, registry);
-  const previous = [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []];
-  const lives: LiveMapDocumentRow = { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.head.revision, documentJson: input.head.documentJson, contentHash: worldChunkHash(new TextEncoder().encode(input.head.documentJson)) };
-  const wanted = (stale: Parameters<typeof assertLooksWanted>[2]): void => { assertLooksWanted(() => liveIslandTerrain(lives, registry), raw.terrain, stale, input.newLooks); };
-  // Painting takes long, so an island that nobody said yes to is refused before it. What is painted here is never missing.
-  if (input.repaint) { wanted([]); onPhase('painting'); }
-  const painted = input.repaint ? repaint(raw.terrain, previous) : null;
+  // What is painted here is never missing.
+  if (input.repaint) onPhase('painting');
+  const painted = input.repaint ? repaint(raw.terrain, previous, repaintBase(), woods) : null;
   const { snapshot, fit } = painted
     ? { snapshot: { ...raw, records: [...raw.records, ...painted.pictures.map(terrainPictureRecord)] }, fit: { stale: [] } }
     : withMapPictures(raw, previous);
-  if (!input.repaint) wanted(fit.stale);
+  if (!input.repaint) wanted(raw.terrain, fit.stale);
   const result = materializeWorldChunks(snapshot, row, registry, { atlasPackIdsForAssets, assetRevision, includeAuthoredDocument: true });
   onPhase('verifying');
   verifyWorldChunkParity(snapshot, result);

@@ -83,9 +83,7 @@ export function liveMap(
     terrainPicture: async hash => studioTerrainPictureReader(active(), gameFetch)(hash),
     previousMaps: async limit => JSON.parse(await active().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps,
     previousMapDocument: async id => active().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }),
-    bringBackMap: async (id, expectedRevision) => active().reducers.bringBackLiveMap({
-      revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID(),
-    }),
+    bringBackMap: async (id, expectedRevision) => { await active().procedures.bringBackLiveMapInSteps({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); },
     nameMap: async (revision, words) => active().reducers.nameLiveMap({ revision, words }),
     async publishMap(document, deltaJson, expectedRevision) {
       const from = target, contentHash = active().db.contentHead.packId.find('live')?.contentHash;
@@ -107,7 +105,7 @@ export function liveMap(
           }),
           stagePictures: async pictures => stillCurrent().stageTerrainPictures({ pictures }),
           stageBlob: async bytes => stillCurrent().stageWorldChunkBlob({ bytes }),
-          commit: async request => stillCurrent().publishLiveMapWithChunks(request),
+          commit: async request => { stillCurrent(); await active().procedures.publishLiveMapInSteps(request); },
         }, value => { progress = value; changed(); });
       } finally { progress = null; changed(); }
     },

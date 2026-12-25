@@ -2,10 +2,10 @@ import {
   LIVE_ISLAND_MAP_ID, mapDocumentUsesSurvivalIslandBase, SURVIVAL_WORLD_SIZE, TOPSIDE_SPACE_ID, type MapDocumentV3,
 } from '@orchard/sim';
 import { validateRuntimeManifest } from '@orchard/sim/chunk-runtime';
-import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
+import type { WorldChunk, WorldChunkManifest } from '@orchard/sim/world-chunk';
 import {
-  assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch,
-  type ChunkLiveIslandRuntime, type LiveIslandCollisionRuntime,
+  assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch, decodedChunk,
+  type ChunkLiveIslandRuntime, type DecodedChunk, type LiveIslandCollisionRuntime,
 } from './chunk-authority-runtime.js';
 
 /**
@@ -116,6 +116,8 @@ export interface ChunkAuthorityStatus {
 
 interface ManifestEntry {
   readonly key: string;
+  /** The text it came from. The numbers in the key alone would also fit a publication that was refused after it was assembled. */
+  readonly manifestJson: string;
   readonly result: { readonly ok: true; readonly manifest: WorldChunkManifest }
     | { readonly ok: false; readonly reason: ChunkAuthorityUnavailableReason; readonly detail?: string };
 }
@@ -123,6 +125,9 @@ interface RuntimeEntry {
   readonly key: string;
   readonly resolution: ChunkRuntimeResolution;
 }
+
+/** Some 60 KB each. With more of them the rest is read when it is needed. */
+const HANDED_IN_CHUNKS = 1024;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -137,6 +142,9 @@ export class ChunkAuthorityDispatcher {
   readonly #land: ChunkAuthorityDispatcherOptions['land'];
   #manifestCache: ManifestEntry | null = null;
   #runtimeCache: RuntimeEntry | null = null;
+  /** Decoded chunks of the resident island and those handed in for the next one, by the hash of their bytes: the clock would wait while they are read
+   * and decoded again (BUG-228). What a hash stands for is the same whatever becomes of a publication, so a refused one leaves nothing wrong here. */
+  readonly #decoded = new Map<string, DecodedChunk>();
   readonly #loggedOnce = new Set<string>();
   readonly #fallbacks: Record<string, number> = {};
   #lastResolution: ChunkAuthorityStatus['lastResolution'] = null;
@@ -194,7 +202,7 @@ export class ChunkAuthorityDispatcher {
     // A publication always pins an existing live map row; without one there is nothing to describe.
     const liveMap = source.liveMap();
     if (liveMap === null) return { ok: false, reason: 'map_row_missing', key: preKey };
-    const manifestEntry = this.#manifestCache?.key === preKey ? this.#manifestCache : this.#readManifest(shadow, preKey);
+    const manifestEntry = this.#manifestCache?.key === preKey && this.#manifestCache.manifestJson === shadow.manifestJson ? this.#manifestCache : this.#readManifest(shadow, preKey);
     const read = manifestEntry.result;
     if (!read.ok) return { ok: false, reason: read.reason, key: preKey, ...(read.detail === undefined ? {} : { detail: read.detail }) };
     const registryContentHash = source.registryContentHash();
@@ -254,7 +262,7 @@ export class ChunkAuthorityDispatcher {
     // A new publication: drop the previous runtime first, so only one is ever resident.
     this.#runtimeCache = null;
     const fail = (reason: ChunkAuthorityUnavailableReason, detail?: string): ManifestEntry =>
-      ({ key, result: { ok: false, reason, ...(detail === undefined ? {} : { detail }) } });
+      ({ key, manifestJson: shadow.manifestJson, result: { ok: false, reason, ...(detail === undefined ? {} : { detail }) } });
     let entry: ManifestEntry;
     try {
       let parsed: unknown;
@@ -283,7 +291,7 @@ export class ChunkAuthorityDispatcher {
           } catch (error) {
             entry = fail('manifest_invalid', message(error));
           }
-          if (manifest !== null) entry = { key, result: { ok: true, manifest } };
+          if (manifest !== null) entry = { key, manifestJson: shadow.manifestJson, result: { ok: true, manifest } };
         }
       }
     } catch (error) {
@@ -302,7 +310,7 @@ export class ChunkAuthorityDispatcher {
       try {
         // chunk_authority_metadata_missing (and any blob-independent validation) throws here.
         const runtime = assembleChunkLiveIslandRuntime(manifest, source.readBlob,
-          { contentHash: registryContentHash }, { shadowRevision: shadow.revision, shadowContentHash: shadow.contentHash });
+          { contentHash: registryContentHash }, { shadowRevision: shadow.revision, shadowContentHash: shadow.contentHash, decoded: this.#decoded });
         entry = { key, resolution: { ok: true, runtime } };
         this.#logger.info({ event: 'chunk_authority_assembled', key: runtime.key, complete: runtime.complete, stale: runtime.stale,
           issues: runtime.issues.length, ...runtime.stats });
@@ -316,11 +324,21 @@ export class ChunkAuthorityDispatcher {
     return entry;
   }
 
-    /** Mode `off`: drop the resident chunk runtime (a few field writes, cheap on every call).
-   * Switching back re-assembles once. */
+  /** Forget what was assembled: the publication it came from may have been refused. The next call assembles again, from the rows. */
   release(): void {
     this.#manifestCache = null;
     this.#runtimeCache = null;
+  }
+  /** Mode `off`: keep nothing (cheap on every call). Switching back reads the whole island once. */
+  drop(): void {
+    this.release();
+    this.#decoded.clear();
+  }
+
+  /** A chunk was handed in, and is decoded already: remember it for the publication to come. The next assembled island drops what it does not name. */
+  handedIn(chunk: WorldChunk, byteLength: number): void {
+    if (this.#decoded.size >= HANDED_IN_CHUNKS) return;
+    this.#decoded.set(chunk.contentHash, decodedChunk(chunk, byteLength));
   }
 
   #warnOnce(key: string, event: Readonly<Record<string, unknown>>): void {

@@ -701,7 +701,7 @@ export class StudioConnection implements StudioLiveAdapter {
   async previousMaps(limit: number): Promise<StudioPreviousMaps> { return JSON.parse(await this.#live().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps; }
   async previousMapDocument(id: string): Promise<string> { return this.#live().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }); }
   async bringBackMap(id: string, expectedRevision: number): Promise<void> {
-    try { await this.#live().reducers.bringBackLiveMap({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); }
+    try { await this.#live().procedures.bringBackLiveMapInSteps({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); }
     catch (error: unknown) { throw new Error(mapRefusalWords(error instanceof Error ? error.message : String(error)), { cause: error }); }
   }
   async nameMap(revision: number, words: string): Promise<void> { await this.#live().reducers.nameLiveMap({ revision, words }); }

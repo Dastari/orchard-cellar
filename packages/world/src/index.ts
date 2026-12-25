@@ -172,6 +172,7 @@ import {
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
+import { checkedChunk, checkedChunks, dropChunk, hasChunk, keepCheck, keepChunk, type CheckedChunk } from './content/checked-chunks.js';
 import { publishedTerrainPictures, readPublishedTerrainPicture, stageTerrainPictures as keepTerrainPictures } from './terrain-pictures.js';
 import { LandRuntimes, landMapId, landPublicationRefusal, landSpace, planLandResources } from './content/lands.js';
 import { ChunkAuthorityDispatcher, TickMapHead, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
@@ -192,9 +193,10 @@ import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard
 import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
-import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
-import { mapWords, previousMaps } from './previous-maps.js';
-import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
+import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland, walkChangedGround } from './map-change-check.js';
+import { WorkAhead } from './work-ahead.js';
+import { mapWords, previousMaps, rowsOfPreviousMaps } from './previous-maps.js';
+import { keepUnspecifiedPolicy, LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
 import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe, nextDelveRecord, rogueUpgradeModifiers, type DelveOutcome } from '@orchard/sim';
 import { orchardHarvestResult, hangingFruit, fruitTaken, fruitYield, fallenFruitPlace } from '@orchard/sim';
@@ -2387,6 +2389,11 @@ const world_chunk_blob = table(
   { name: 'world_chunk_blob' },
   { contentHash: t.string().primaryKey(), bytes: t.array(t.u8()) },
 );
+/** What the check of a chunk found when it was handed in, so that a publication does not read its bytes (`content/checked-chunks.ts`). */
+const world_chunk_checked = table(
+  { name: 'world_chunk_checked' },
+  { contentHash: t.string().primaryKey(), byteLength: t.u32(), spaceId: t.u64(), cx: t.i32(), cy: t.i32(), assetRevision: t.string(), picturesJson: t.string() },
+);
 /** Static world S7b: blobs staged that no published head referenced yet, per sender (quota and expiry). */
 const world_chunk_blob_stage = table(
   { name: 'world_chunk_blob_stage', indexes: [{ accessor: 'by_staged_by', algorithm: 'btree', columns: ['stagedBy'] }] },
@@ -4003,7 +4010,7 @@ const spacetimedb = schema({
   space_admin_flag,
   admin_world_validation_report,
   live_map_document,
-  world_chunk_head, world_chunk_shadow, world_chunk_blob, world_chunk_blob_stage, terrain_picture, terrain_picture_blob,
+  world_chunk_head, world_chunk_shadow, world_chunk_blob, world_chunk_checked, world_chunk_blob_stage, terrain_picture, terrain_picture_blob,
   live_map_revision,
   live_map_chunk_revision, live_map_words,
   chat_channel,
@@ -11870,6 +11877,21 @@ function contentRegistry(ctx: ContentReadContext) {
   return cachedContentRegistry(ctx).registry;
 }
 
+/** The rows of the live content, to be read when their transaction is over. */
+function contentRows(ctx: ContentReadContext) {
+  const head = ctx.db.content_head.packId.find(LIVE_CONTENT_PACK_ID), definitions = contentDefinitionRows(ctx);
+  return {
+    content_head: { packId: { find: (id: string) => id === LIVE_CONTENT_PACK_ID ? head : null } },
+    content_definition: { iter: () => definitions.values() },
+  };
+}
+
+/** The content for a procedure. That runs in a module memory of its own, where the first look at the content takes a second or more: done here
+ * between two transactions, so that the clock of the world does not wait for it (BUG-228). The next transaction then knows it. */
+function contentAhead(ctx: Transactions) {
+  return contentRegistry({ db: ctx.withTx(contentRows) } as unknown as ContentReadContext);
+}
+
 function activeCharacterCombatBalance(ctx: ContentReadContext) {
   const profile = runtimeCharacterCombatBalance(contentRegistry(ctx));
   if (profile === null) throw new SenderError('character_balance_unavailable');
@@ -15114,7 +15136,7 @@ const tickMapHead = new TickMapHead();
  */
 function liveIslandCollisionRuntime(ctx: WorldReducerContext, tickHead?: TickMapHead): LiveIslandCollisionRuntime | null {
   if (chunkAuthorityMode(ctx) === 'off') {
-    chunkAuthorityDispatcher.release();
+    chunkAuthorityDispatcher.drop();
     return null;
   }
   const source = chunkAuthoritySource(ctx);
@@ -15267,6 +15289,14 @@ function validatedLiveMapDocument(
   return document;
 }
 
+/** Reads a stored map with the landmarks of the content that is live now, each text once. */
+function liveMapHeadReader(ctx: WorldReducerContext, mapId: string, work: WorkAhead): (json: string) => MapDocumentV3 {
+  return work.once('read head', [mapId, contentRegistry(ctx)], () => {
+    const landmarks = mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined;
+    return publicationHeadReader(json => parseMapDocumentV3(json, landmarks));
+  });
+}
+
 function commitLiveMapSnapshot(
   ctx: WorldReducerContext,
   document: MapDocumentV3,
@@ -15280,19 +15310,16 @@ function commitLiveMapSnapshot(
     readonly authoredRestoreRetry?: boolean;
     readonly publicationBlobs?: ChunkBlobReader;
     readonly readHead?: (json: string) => MapDocumentV3;
+    readonly work?: WorkAhead;
   },
 ): void {
-  const { preserveUnspecifiedPolicy = true, afterHead, authoredRestoreRetry = false, publicationBlobs } = options;
-  const readHead = options.readHead ?? publicationHeadReader(json => parseMapDocumentV3(json,
-    document.id === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined));
+  const { preserveUnspecifiedPolicy = true, afterHead, authoredRestoreRetry = false, publicationBlobs, work = new WorkAhead() } = options;
+  const readHead = options.readHead ?? liveMapHeadReader(ctx, document.id, work);
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$/u.test(clientMutationId)) {
     throw new SenderError('invalid_live_map_mutation_id');
   }
   const existing = ctx.db.live_map_document.mapId.find(document.id);
-  if (preserveUnspecifiedPolicy && document.combatRegions === undefined && existing !== null) {
-    const previousPolicy = readHead(existing.documentJson).combatRegions;
-    if (previousPolicy !== undefined) document = { ...document, combatRegions: previousPolicy };
-  }
+  if (preserveUnspecifiedPolicy && existing !== null) document = keepUnspecifiedPolicy(document, () => readHead(existing.documentJson), work);
   if (existing !== null && existing.clientMutationId === clientMutationId) {
     const semanticHash = mapDocumentV3Hash(normalizeMapDocumentV3({ ...document, revision: 0 }));
     const identical = authoredRestoreRetry
@@ -15330,7 +15357,7 @@ function commitLiveMapSnapshot(
     throw new SenderError(error instanceof Error ? error.message : 'map_resource_move_invalid');
   }
   const revision = currentRevision + 1;
-  const { document: canonical, documentJson, contentHash, verifyArchive } = publicationMapHead(document, revision);
+  const { document: canonical, documentJson, contentHash, verifyArchive } = work.once('head', [document, revision], () => publicationMapHead(document, revision));
   const assetRevisions = [...new Set(canonical.prefabs
     .map((prefab) => prefab.assetRegistryRevision)
     .filter((revision) => revision.length > 0))];
@@ -15410,7 +15437,7 @@ function commitLiveMapSnapshot(
     actor: ctx.sender,
     occurredAt: ctx.timestamp,
   });
-  if (canonical.id === LIVE_ISLAND_MAP_ID) archiveLiveMapChunkRevision(ctx, history, verifyArchive, publicationBlobs);
+  if (canonical.id === LIVE_ISLAND_MAP_ID) archiveLiveMapChunkRevision(ctx, history, verifyArchive, publicationBlobs, work);
   insertLegacyAdminAudit(ctx, {
     id: 0n,
     actor: ctx.sender,
@@ -19001,31 +19028,34 @@ function historyBlobReader(ctx: Pick<WorldReducerContext, 'db'>): (hash: string)
   };
 }
 
+/** The blobs of one publication, each read and decoded once. */
+const blobsOfPublication = (ctx: Pick<WorldReducerContext, 'db'>): ChunkBlobReader => publicationBlobReader(historyBlobReader(ctx));
+
 /** New atomic publications archive the serving manifest under the unchanged history id. */
 function archiveLiveMapChunkRevision(ctx: WorldReducerContext, revision: LiveMapHistoryRow,
-  verifyArchive: ReturnType<typeof publicationMapHead>['verifyArchive'], blobs = historyBlobReader(ctx)): void {
+  verifyArchive: ReturnType<typeof publicationMapHead>['verifyArchive'], blobs = historyBlobReader(ctx), work?: WorkAhead): void {
   const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
   if (shadow === null) throw new SenderError('chunk_history_publication_missing');
   const base = ctx.db.live_map_document.mapId.find(revision.mapId);
-  try { verifyArchive(revision, shadow.manifestJson, blobs, base); }
+  try { verifyArchive(revision, shadow.manifestJson, blobs, base, work); }
   catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
   ctx.db.live_map_chunk_revision.insert({ id: revision.id, manifestJson: shadow.manifestJson, registryContentHash: shadow.contentHash });
 }
 
-function liveMapRevisionDocument(ctx: Pick<WorldReducerContext, 'db'>, revision: LiveMapHistoryRow): string {
+function liveMapRevisionDocument(ctx: Pick<WorldReducerContext, 'db'>, revision: LiveMapHistoryRow, blobs: (hash: string) => Uint8Array | undefined = historyBlobReader(ctx)): string {
   const history = ctx.db.live_map_chunk_revision.id.find(revision.id);
   if (history === null) {
     if (revision.documentJson.length === 0) throw new SenderError('chunk_history_not_backfilled');
     return revision.documentJson; // Retained only until exact historical backfill completes.
   }
   try {
-    return serializeMapDocumentV3ForTransport(verifiedChunkHistoryDocument(revision, history.manifestJson, historyBlobReader(ctx)));
+    return serializeMapDocumentV3ForTransport(verifiedChunkHistoryDocument(revision, history.manifestJson, blobs));
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
 }
 
 /** Restore/undo never advances the topside document alone. Old blobs are repinned, not regenerated. */
 function commitRestoredLiveMapSnapshot(ctx: WorldReducerContext, document: MapDocumentV3,
-  expectedRevision: number, clientMutationId: string, revisionId: bigint): void {
+  expectedRevision: number, clientMutationId: string, revisionId: bigint, work = new WorkAhead(), blobs = blobsOfPublication(ctx)): void {
   if (document.id !== LIVE_ISLAND_MAP_ID) {
     commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, { preserveUnspecifiedPolicy: false });
     return;
@@ -19033,20 +19063,25 @@ function commitRestoredLiveMapSnapshot(ctx: WorldReducerContext, document: MapDo
   const history = ctx.db.live_map_chunk_revision.id.find(revisionId);
   if (history === null) throw new SenderError('chunk_history_not_backfilled');
   const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
-  const manifestJson = repinChunkHistoryManifest(history.manifestJson, document, expectedRevision + 1);
-  const before = islandBeforePublication(ctx);
+  const manifestJson = repinnedManifest(history.manifestJson, document, expectedRevision + 1, work);
+  const before = islandBeforePublication(ctx, work);
   try {
     commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, {
       preserveUnspecifiedPolicy: false,
       authoredRestoreRetry: true,
+      publicationBlobs: blobs,
+      work,
       afterHead: () => {
         requireSameChunkAssetRevision(ctx, manifestJson);
         commitWorldChunkShadow(ctx, { manifestJson, mapId: document.id,
           contentHash: history.registryContentHash, expectedRevision: shadow?.revision ?? 0 });
-        requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx));
+        requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs), work);
       },
     });
   } catch (error) { chunkAuthorityDispatcher.release(); throw error; }
+}
+function repinnedManifest(manifestJson: string, document: MapDocumentV3, revision: number, work: WorkAhead): string {
+  return work.once('manifest', [manifestJson, document, revision], () => repinChunkHistoryManifest(manifestJson, document, revision));
 }
 
 /** Owner/admin operational read; never a public whole-document subscription. */
@@ -19073,24 +19108,33 @@ export const listLiveMapChunkHistory = spacetimedb.procedure({ afterId: t.u64(),
 
 /** What stands on the island and somebody would miss, from every table, also those that nobody may subscribe to: places and names of
  * things, never whose they are. Studio looks at it while somebody paints; `publishLiveMapWithChunks` refuses by the same rule. */
-export const thingsOnTheIsland = spacetimedb.procedure({}, t.string(), ctx => ctx.withTx(tx => {
-  requireLiveMapPublisher(tx, 'read');
-  return JSON.stringify(readThingsOnTheIsland(tx.db, contentRegistry(tx)));
-}));
+export const thingsOnTheIsland = spacetimedb.procedure({}, t.string(), ctx => {
+  ctx.withTx(tx => requireLiveMapPublisher(tx, 'read'));
+  contentAhead(ctx);
+  return ctx.withTx(tx => {
+    requireLiveMapPublisher(tx, 'read');
+    return JSON.stringify(readThingsOnTheIsland(tx.db, contentRegistry(tx)));
+  });
+});
 
 /** The maps that were live before, newest first: metadata only (`previousMaps`). */
-export const previousLiveMaps = spacetimedb.procedure({ limit: t.u32() }, t.string(), (ctx, { limit }) => ctx.withTx(tx => {
-  requireLiveMapPublisher(tx, 'read');
-  return JSON.stringify(previousMaps(tx.db, contentRegistry(tx).contentHash, limit));
-}));
+export const previousLiveMaps = spacetimedb.procedure({ limit: t.u32() }, t.string(), (ctx, { limit }) => {
+  const rows = ctx.withTx(tx => { requireLiveMapPublisher(tx, 'read'); return rowsOfPreviousMaps(tx.db, limit); });
+  return JSON.stringify(previousMaps(rows, contentAhead(ctx).contentHash));
+});
 
 /** One of them as a document, to compare with, or to lay out again when pictures or content have changed since. */
-export const previousLiveMapDocument = spacetimedb.procedure({ revisionId: t.u64() }, t.string(), (ctx, { revisionId }) => ctx.withTx(tx => {
-  requireLiveMapPublisher(tx, 'read');
-  const row = tx.db.live_map_revision.id.find(revisionId);
-  if (row === null || row.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
-  return liveMapRevisionDocument(tx, row);
-}));
+export const previousLiveMapDocument = spacetimedb.procedure({ revisionId: t.u64() }, t.string(), (ctx, { revisionId }) => {
+  const { row, history } = ctx.withTx(tx => {
+    requireLiveMapPublisher(tx, 'read');
+    const row = tx.db.live_map_revision.id.find(revisionId);
+    if (row === null || row.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
+    return { row, history: tx.db.live_map_chunk_revision.id.find(revisionId) };
+  });
+  // Put together from all its chunks, outside any transaction (BUG-228).
+  return liveMapRevisionDocument({ db: { live_map_chunk_revision: { id: { find: () => history } },
+    ...chunksInPortions(ctx, history === null ? [] : [history.manifestJson], 'read') } } as unknown as WorldReducerContext, row);
+});
 
 /** Exact reconstructed historical document, only for backfill/rematerialization by owner/admin. */
 export const readLiveMapChunkHistory = spacetimedb.procedure({ revisionId: t.u64() }, t.string(),
@@ -19119,7 +19163,7 @@ export const backfillLiveMapChunkHistory = spacetimedb.reducer(
     requireSameChunkAssetRevision(ctx, input.manifestJson);
     withShadowPublicationRefusals(() => validateShadowPublication(
       { manifestJson: input.manifestJson, contentHash: input.registryContentHash, expectedRevision: 0 },
-      { mapRevision: row.revision, mapHash: row.contentHash, contentHash: contentRegistry(ctx).contentHash, shadowRevision: 0 }, historyBlobReader(ctx)));
+      { mapRevision: row.revision, mapHash: row.contentHash, contentHash: contentRegistry(ctx).contentHash, shadowRevision: 0 }, checkedChunks(ctx.db)));
     try { verifiedChunkHistoryDocument(row, input.manifestJson, historyBlobReader(ctx), documentJson); }
     catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
     const archive = { id: row.id, manifestJson: input.manifestJson, registryContentHash: input.registryContentHash };
@@ -20400,17 +20444,14 @@ function requireLiveMapPublisher(ctx: WorldReducerContext, purpose: 'write' | 'r
 /** Keep the validated baseline local to preparation and commit in this reducer.
  * An identical retry of a committed delta needs no further map work. */
 function preparedLiveMapPublication(ctx: WorldReducerContext, mapId: string, expectedRevision: number,
-  documentJson: string, clientMutationId: string) {
+  documentJson: string, clientMutationId: string, work = new WorkAhead()) {
   try {
-    const readHead = publicationHeadReader(json => parseMapDocumentV3(json,
-      mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined));
-    const document = prepareLiveMapPublication(documentJson, expectedRevision, clientMutationId, () => {
-      const head = ctx.db.live_map_document.mapId.find(mapId);
-      return head === null ? null : {
+    const head = ctx.db.live_map_document.mapId.find(mapId), readHead = liveMapHeadReader(ctx, mapId, work);
+    const document = work.once('document', [mapId, contentRegistry(ctx), documentJson, expectedRevision, clientMutationId, head?.revision, head?.clientMutationId, head?.documentJson],
+      () => prepareLiveMapPublication(documentJson, expectedRevision, clientMutationId, () => head === null ? null : {
         revision: head.revision, clientMutationId: head.clientMutationId,
         document: readHead(head.documentJson),
-      };
-    }, json => validatedLiveMapDocument(ctx, mapId, json));
+      }, json => validatedLiveMapDocument(ctx, mapId, json)));
     return document === null ? null : { document, readHead };
   } catch (error) {
     throw new SenderError(error instanceof Error ? error.message : 'invalid_live_map_document');
@@ -20430,46 +20471,162 @@ function preparedLiveMapPublication(ctx: WorldReducerContext, mapId: string, exp
  * (`requireIslandHarmsNobody`). Any refusal rolls back the map too.
  * An identical retry of a committed publication is a no-op.
  */
-export const publishLiveMapWithChunks = spacetimedb.reducer(
-  {
-    mapId: t.string(),
-    expectedRevision: t.u32(),
-    documentJson: t.string(),
-    clientMutationId: t.string(),
-    manifestJson: t.string(),
-    contentHash: t.string(),
-    expectedChunkRevision: t.u32(),
-  },
-  accountOnly((ctx, input) => {
-    requireLiveMapPublisher(ctx);
-    if (input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
-    const blobs = publicationBlobReader(historyBlobReader(ctx));
-    const chunks = { blobs, manifestJson: input.manifestJson, mapId: input.mapId, contentHash: input.contentHash, expectedRevision: input.expectedChunkRevision };
-    let committed = false;
-    const before = islandBeforePublication(ctx);
-    const commitChunks = (): void => {
-      requireSameChunkAssetRevision(ctx, input.manifestJson);
-      commitWorldChunkShadow(ctx, chunks);
-      requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs));
-      committed = true;
-    };
-    try {
-      const prepared = preparedLiveMapPublication(ctx, input.mapId, input.expectedRevision, input.documentJson, input.clientMutationId);
-      if (prepared !== null) commitLiveMapSnapshot(ctx, prepared.document, input.expectedRevision, input.clientMutationId, {
-        afterHead: commitChunks, publicationBlobs: blobs, readHead: prepared.readHead,
-      });
-      if (committed) return;
-      // The map half was an identical retry: done when the chunk half committed too, else publish it now.
-      const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
-      if (shadow !== null && shadow.manifestJson === input.manifestJson && shadow.contentHash === input.contentHash) return;
-      commitChunks();
-    } catch (error) {
-      // The transaction rolls back, but module caches do not: never keep a runtime assembled from it.
-      chunkAuthorityDispatcher.release();
-      throw error;
+const mapPublicationInput = {
+  mapId: t.string(),
+  expectedRevision: t.u32(),
+  documentJson: t.string(),
+  clientMutationId: t.string(),
+  manifestJson: t.string(),
+  contentHash: t.string(),
+  expectedChunkRevision: t.u32(),
+};
+interface MapPublicationInput {
+  readonly mapId: string; readonly expectedRevision: number; readonly documentJson: string; readonly clientMutationId: string;
+  readonly manifestJson: string; readonly contentHash: string; readonly expectedChunkRevision: number;
+}
+export const publishLiveMapWithChunks = spacetimedb.reducer(mapPublicationInput, accountOnly((ctx, input) => publishMapAndChunks(ctx, input)));
+
+function publishMapAndChunks(ctx: WorldReducerContext, input: MapPublicationInput, work = new WorkAhead()): void {
+  requireLiveMapPublisher(ctx);
+  if (input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
+  const blobs = blobsOfPublication(ctx);
+  const chunks = { manifestJson: input.manifestJson, mapId: input.mapId, contentHash: input.contentHash, expectedRevision: input.expectedChunkRevision };
+  let committed = false;
+  const before = islandBeforePublication(ctx, work);
+  const commitChunks = (): void => {
+    requireSameChunkAssetRevision(ctx, input.manifestJson);
+    commitWorldChunkShadow(ctx, chunks);
+    requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs), work);
+    committed = true;
+  };
+  try {
+    const prepared = preparedLiveMapPublication(ctx, input.mapId, input.expectedRevision, input.documentJson, input.clientMutationId, work);
+    if (prepared !== null) commitLiveMapSnapshot(ctx, prepared.document, input.expectedRevision, input.clientMutationId, {
+      afterHead: commitChunks, publicationBlobs: blobs, readHead: prepared.readHead, work,
+    });
+    if (committed) return;
+    // The map half was an identical retry: done when the chunk half committed too, else publish it now.
+    const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+    if (shadow !== null && shadow.manifestJson === input.manifestJson && shadow.contentHash === input.contentHash) return;
+    commitChunks();
+  } catch (error) {
+    // The transaction rolls back, but module caches do not: never keep a runtime assembled from it.
+    chunkAuthorityDispatcher.release();
+    throw error;
+  }
+}
+
+/**
+ * The same publication without holding up the world (BUG-228). A reducer is one transaction, and the clock stands still for all of it, several
+ * seconds on the live island. This reads the rows and the chunks in short transactions, does everything that needs no other row outside any
+ * transaction, and then runs `publishMapAndChunks` with all its checks in a last short one, where `WorkAhead` answers what has not changed since.
+ */
+export const publishLiveMapInSteps = spacetimedb.procedure(mapPublicationInput, t.unit(), (ctx, input) => {
+  inSteps(ctx, MAIN_ISLAND, tx => { requireLiveMapPublisher(tx); return { manifests: [input.manifestJson] }; }, (rows, work) => {
+    const prepared = preparedLiveMapPublication(rows, input.mapId, input.expectedRevision, input.documentJson, input.clientMutationId, work);
+    const live = rows.db.live_map_document.mapId.find(input.mapId);
+    // Handed in twice: the publication itself knows what is left to do.
+    if (prepared === null || live === null || live.clientMutationId === input.clientMutationId) return;
+    workOnIsland(rows, keepUnspecifiedPolicy(prepared.document, () => prepared.readHead(live.documentJson), work), input.manifestJson, input.contentHash, work);
+  }, (tx, work) => publishMapAndChunks(tx, input, work));
+  return {};
+});
+
+/** Whose ground is published: the chunks of this space, and the map row they are made from when there is one. */
+interface PublishedSpace { readonly spaceId: number; readonly mapId: string }
+const MAIN_ISLAND: PublishedSpace = { spaceId: TOPSIDE_SPACE_ID, mapId: LIVE_ISLAND_MAP_ID };
+interface PublicationToRead { readonly manifests: readonly string[]; readonly history?: { readonly revision: LiveMapHistoryRow; readonly chunks: { readonly id: bigint; readonly manifestJson: string; readonly registryContentHash: string } } }
+interface Transactions { withTx<T>(body: (tx: WorldReducerContext) => T): T }
+/** The rows a publication is worked out from, for the functions that read them from a transaction: any other table is not there. */
+type RowsOfPublication = Pick<WorldReducerContext, 'db'>;
+
+/** A publication as short transactions with the work between them: its rows, its chunks a few at a time, and last the writing, which reads no chunk.
+ * Nothing of it outlives the call, and nothing assembled for a refused one stays. */
+function inSteps(ctx: Transactions, space: PublishedSpace, read: (tx: WorldReducerContext) => PublicationToRead,
+  ahead: (rows: WorldReducerContext, work: WorkAhead) => void, commit: (tx: WorldReducerContext, work: WorkAhead) => void): void {
+  const work = new WorkAhead(), { rows, manifests } = ctx.withTx(tx => rowsOfPublication(tx, space, read(tx)));
+  const all = { db: { ...rows.db, ...chunksInPortions(ctx, manifests) } } as unknown as WorldReducerContext;
+  try {
+    ahead(all, work);
+    ctx.withTx(tx => { requireSamePublicationBase(tx, all, space); commit(tx, work); });
+  } catch (error) {
+    if (space.spaceId === TOPSIDE_SPACE_ID) chunkAuthorityDispatcher.release(); else landRuntimes.release(space.spaceId);
+    throw error;
+  }
+}
+
+function rowsOfPublication(ctx: WorldReducerContext, { spaceId, mapId }: PublishedSpace, { manifests, history }: PublicationToRead): { readonly rows: RowsOfPublication; readonly manifests: readonly string[] } {
+  const map = ctx.db.live_map_document.mapId.find(mapId), shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId));
+  // The island as it is now is held against the new one (`requireIslandHarmsNobody`); of a land only the new ground is read.
+  return { manifests: shadow === null || spaceId !== TOPSIDE_SPACE_ID ? manifests : [shadow.manifestJson, ...manifests], rows: { db: {
+    live_map_document: { mapId: { find: (id: string) => id === mapId ? map : null } },
+    world_chunk_shadow: { spaceId: { find: (id: bigint) => id === BigInt(spaceId) ? shadow : null } },
+    ...contentRows(ctx),
+    live_map_chunk_revision: { id: { find: (id: bigint) => history?.chunks.id === id ? history.chunks : null } },
+    live_map_revision: { id: { find: (id: bigint) => history?.revision.id === id ? history.revision : null } },
+  } } as unknown as RowsOfPublication };
+}
+
+/** A few MB of a map in one transaction: reading all of a large one at once would hold up the clock too. A chunk never changes under its hash. */
+const CHUNKS_IN_A_PORTION = 8;
+function chunksInPortions(ctx: Transactions, manifests: readonly string[], purpose: 'write' | 'read' = 'write') {
+  const hashes = [...new Set(manifests.flatMap(namedChunkBlobs))], blobs = new Map<string, Uint8Array>(), checks = new Map<string, CheckedChunk>();
+  for (let at = 0; at < hashes.length; at += CHUNKS_IN_A_PORTION) {
+    const portion = ctx.withTx(tx => {
+      requireLiveMapPublisher(tx, purpose);
+      const read = historyBlobReader(tx);
+      return hashes.slice(at, at + CHUNKS_IN_A_PORTION).map(hash => ({ hash, bytes: read(hash), check: tx.db.world_chunk_checked.contentHash.find(hash) }));
+    });
+    const unchecked: CheckedChunk[] = [];
+    for (const { hash, bytes, check } of portion) {
+      if (bytes === undefined) continue;
+      blobs.set(hash, bytes);
+      if (check !== null) checks.set(hash, check);
+      if (check !== null || purpose === 'read') continue;
+      // From before there was a row for the check. A broken one is refused by the publication itself.
+      try { const chunk = validateShadowBlob(bytes); if (chunk.contentHash === hash) unchecked.push(checkedChunk(chunk, bytes.byteLength)); } catch { /* see above */ }
     }
-  }),
-);
+    if (unchecked.length === 0) continue;
+    ctx.withTx(tx => { requireLiveMapPublisher(tx); for (const check of unchecked) keepCheck(tx.db, check); });
+    for (const check of unchecked) checks.set(check.contentHash, check);
+  }
+  return {
+    world_chunk_blob: { contentHash: { find: (contentHash: string) => { const bytes = blobs.get(contentHash); return bytes === undefined ? null : { contentHash, bytes }; } } },
+    world_chunk_checked: { contentHash: { find: (contentHash: string) => checks.get(contentHash) ?? null } },
+  };
+}
+/** What a manifest names; nothing when it is broken: whoever takes the publication says so. */
+function namedChunkBlobs(manifestJson: string): string[] {
+  try {
+    const { chunks } = JSON.parse(manifestJson) as { readonly chunks?: readonly { readonly contentHash?: unknown }[] };
+    return (chunks ?? []).flatMap(chunk => typeof chunk?.contentHash === 'string' ? [chunk.contentHash] : []).slice(0, 1024);
+  } catch { return []; }
+}
+
+/** Whatever was worked out ahead belongs to these rows. When one has changed, say so at once instead of doing it all again while the clock waits. */
+function requireSamePublicationBase(tx: WorldReducerContext, rows: WorldReducerContext, { spaceId, mapId }: PublishedSpace): void {
+  const [mapNow, mapThen] = [tx, rows].map(ctx => ctx.db.live_map_document.mapId.find(mapId)), [shadowNow, shadowThen] = [tx, rows].map(ctx => ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId)));
+  if (mapNow?.revision !== mapThen?.revision || mapNow?.contentHash !== mapThen?.contentHash) throw new SenderError('live_map_revision_conflict');
+  if (shadowNow?.revision !== shadowThen?.revision || shadowNow?.contentHash !== shadowThen?.contentHash || shadowNow?.manifestJson !== shadowThen?.manifestJson) throw new SenderError('chunk_shadow_revision_conflict');
+  if (contentRegistry(tx).contentHash !== contentRegistry(rows).contentHash) throw new SenderError('chunk_shadow_source_conflict');
+}
+
+/** Every slow step of a publication that looks at nothing but the map, its chunks and the island as it is: the same functions as the
+ * publication itself calls, on the rows as they will be. A refusal here is the refusal the publication would give. */
+function workOnIsland(rows: WorldReducerContext, document: MapDocumentV3, manifestJson: string, registryContentHash: string, work: WorkAhead): void {
+  const live = rows.db.live_map_document.mapId.find(document.id), shadow = rows.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  const before = islandBeforePublication(rows, work), blobs = blobsOfPublication(rows), revision = (live?.revision ?? 0) + 1;
+  const head = work.once('head', [document, revision], () => publicationMapHead(document, revision));
+  const map = { mapId: document.id, revision, contentHash: head.contentHash, documentJson: head.documentJson };
+  const chunks = { spaceId: BigInt(TOPSIDE_SPACE_ID), revision: (shadow?.revision ?? 0) + 1, mapId: document.id, contentHash: registryContentHash, manifestJson };
+  withShadowPublicationRefusals(() => validateShadowPublication({ manifestJson, contentHash: registryContentHash, expectedRevision: chunks.revision - 1 },
+    { mapRevision: revision, mapHash: head.contentHash, contentHash: contentRegistry(rows).contentHash, shadowRevision: chunks.revision - 1 }, checkedChunks(rows.db)));
+  const next = { ...rows, db: { ...rows.db, live_map_document: { mapId: { find: () => map } }, world_chunk_shadow: { spaceId: { find: () => chunks } } } } as unknown as WorldReducerContext;
+  const after = requireServableChunkPublication(next, blobs);
+  try { head.verifyArchive(map, manifestJson, blobs, map, work); }
+  catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
+  if (before !== null) walkChangedGround(before, after, contentRegistry(rows), work);
+}
 
 /** Moves the durable overworld entrance for a player homestead. The homestead
  * marker and both directions of its portal pair are one transaction so live
@@ -20543,14 +20700,33 @@ export const restoreLiveMapRevision = spacetimedb.reducer(
 );
 
 /** The same for whoever may publish a map (Studio "Bring back"): only the main island. The map that was live stays in the history, so this too can be taken back. */
-export const bringBackLiveMap = spacetimedb.reducer(
-  { revisionId: t.u64(), expectedRevision: t.u32(), clientMutationId: t.string() },
-  accountOnly((ctx, input) => {
-    requireLiveMapPublisher(ctx);
-    if (ctx.db.live_map_revision.id.find(input.revisionId)?.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
-    restoreLiveMapFromHistory(ctx, input);
-  }),
-);
+const mapRestoreInput = { revisionId: t.u64(), expectedRevision: t.u32(), clientMutationId: t.string() };
+export const bringBackLiveMap = spacetimedb.reducer(mapRestoreInput, accountOnly((ctx, input) => bringBackMap(ctx, input)));
+
+function bringBackMap(ctx: WorldReducerContext, input: MapRestoreInput, work?: WorkAhead): void {
+  requireLiveMapPublisher(ctx);
+  if (ctx.db.live_map_revision.id.find(input.revisionId)?.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
+  restoreLiveMapFromHistory(ctx, input, work);
+}
+
+/** `bringBackLiveMap` without holding up the world, as `publishLiveMapInSteps` does it. */
+export const bringBackLiveMapInSteps = spacetimedb.procedure(mapRestoreInput, t.unit(), (ctx, input) => {
+  inSteps(ctx, MAIN_ISLAND, tx => {
+    requireLiveMapPublisher(tx);
+    const revision = tx.db.live_map_revision.id.find(input.revisionId);
+    if (revision?.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
+    const chunks = tx.db.live_map_chunk_revision.id.find(input.revisionId);
+    if (chunks === null) throw new SenderError('chunk_history_not_backfilled');
+    return { manifests: [chunks.manifestJson], history: { revision, chunks } };
+  }, (rows, work) => {
+    const live = rows.db.live_map_document.mapId.find(LIVE_ISLAND_MAP_ID), chunks = rows.db.live_map_chunk_revision.id.find(input.revisionId)!;
+    if (live?.revision !== input.expectedRevision) return; // The restore itself says why, or knows that it is done.
+    liveMapHeadReader(rows, live.mapId, work)(live.documentJson);
+    const document = restoredLiveMapDocument(rows, rows.db.live_map_revision.id.find(input.revisionId)!, blobsOfPublication(rows), work);
+    workOnIsland(rows, document, repinnedManifest(chunks.manifestJson, document, input.expectedRevision + 1, work), chunks.registryContentHash, work);
+  }, (tx, work) => bringBackMap(tx, input, work));
+  return {};
+});
 
 /** Says in a few words what the map that is live now has changed. Only whoever published it, or an owner or admin. */
 export const nameLiveMap = spacetimedb.reducer(
@@ -20567,15 +20743,24 @@ export const nameLiveMap = spacetimedb.reducer(
   }),
 );
 
-function restoreLiveMapFromHistory(ctx: WorldReducerContext, { revisionId, expectedRevision, clientMutationId }: { readonly revisionId: bigint; readonly expectedRevision: number; readonly clientMutationId: string }): void {
+interface MapRestoreInput { readonly revisionId: bigint; readonly expectedRevision: number; readonly clientMutationId: string }
+/** A map of the history as a document, checked like one that is handed in now. */
+function restoredLiveMapDocument(ctx: WorldReducerContext, revision: LiveMapHistoryRow, blobs: ChunkBlobReader, work: WorkAhead): MapDocumentV3 {
+  const manifestJson = ctx.db.live_map_chunk_revision.id.find(revision.id)?.manifestJson;
+  return work.once('restored', [revision.id, revision.mapId, revision.revision, revision.contentHash, revision.documentJson, manifestJson, contentRegistry(ctx)], () => {
+    const archivedJson = liveMapRevisionDocument(ctx, revision, blobs);
+    const validateRuntime = (documentJson: string): MapDocumentV3 => validatedLiveMapDocument(ctx, revision.mapId, documentJson);
+    return revision.mapId === LIVE_ISLAND_MAP_ID
+      ? validatedChunkHistoryRestoreDocument(archivedJson, validateRuntime)
+      : validateRuntime(archivedJson);
+  });
+}
+
+function restoreLiveMapFromHistory(ctx: WorldReducerContext, { revisionId, expectedRevision, clientMutationId }: MapRestoreInput, work = new WorkAhead()): void {
   const revision = ctx.db.live_map_revision.id.find(revisionId);
   if (revision === null) throw new SenderError('live_map_revision_not_found');
-  const archivedJson = liveMapRevisionDocument(ctx, revision);
-  const validateRuntime = (documentJson: string): MapDocumentV3 => validatedLiveMapDocument(ctx, revision.mapId, documentJson);
-  const document = revision.mapId === LIVE_ISLAND_MAP_ID
-    ? validatedChunkHistoryRestoreDocument(archivedJson, validateRuntime)
-    : validateRuntime(archivedJson);
-  commitRestoredLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, revisionId);
+  const blobs = blobsOfPublication(ctx);
+  commitRestoredLiveMapSnapshot(ctx, restoredLiveMapDocument(ctx, revision, blobs, work), expectedRevision, clientMutationId, revisionId, work, blobs);
   insertLegacyAdminAudit(ctx, {
     id: 0n,
     actor: ctx.sender,
@@ -31941,7 +32126,11 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
   // S7b: map publishers stage the chunks of their own publications (publishLiveMapWithChunks).
   requireLiveMapPublisher(ctx);
   const chunk = withShadowPublicationRefusals(() => validateShadowBlob(Uint8Array.from(bytes)));
-  if (ctx.db.world_chunk_blob.contentHash.find(chunk.contentHash) !== null) {
+  const checked = checkedChunk(chunk, bytes.length);
+  if (chunk.spaceId === TOPSIDE_SPACE_ID) chunkAuthorityDispatcher.handedIn(chunk, bytes.length);
+  else landRuntimes.handedIn(landSpace(contentRegistry(ctx), chunk.spaceId), chunk, bytes.length);
+  if (hasChunk(ctx.db, chunk.contentHash)) {
+    keepCheck(ctx.db, checked);
     // Handed in again: somebody is about to publish it, so its time starts anew. Otherwise the next new
     // blob of the same publication could expire this one, left over from a try an hour ago.
     const waiting = ctx.db.world_chunk_blob_stage.contentHash.find(chunk.contentHash);
@@ -31952,16 +32141,20 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
   // within the expiry are removed (lazily, when that sender stages again).
   const now = ctx.timestamp.microsSinceUnixEpoch;
   const rows = [...ctx.db.world_chunk_blob_stage.by_staged_by.filter(ctx.sender)];
-  const referenced = chunkHistoryBlobReferences([...ctx.db.live_map_chunk_revision.iter()].map(row => row.manifestJson));
-  for (const head of ctx.db.world_chunk_head.iter()) referenced.add(head.contentHash);
-  const plan = planChunkStage(rows.map(row => ({ contentHash: row.contentHash, stagedAtMicros: row.stagedAt.microsSinceUnixEpoch,
-    byteLength: row.byteLength })), referenced, now, bytes.length);
+  const stage = rows.map(row => ({ contentHash: row.contentHash, stagedAtMicros: row.stagedAt.microsSinceUnixEpoch, byteLength: row.byteLength }));
+  let plan = planChunkStage(stage, new Set(), now, bytes.length);
+  // What is in use matters only when something has to go or there is no room: finding it out reads every map of the history.
+  if (plan.expired.length > 0 || !plan.allowed) {
+    const referenced = chunkHistoryBlobReferences([...ctx.db.live_map_chunk_revision.iter()].map(row => row.manifestJson));
+    for (const head of ctx.db.world_chunk_head.iter()) referenced.add(head.contentHash);
+    plan = planChunkStage(stage, referenced, now, bytes.length);
+  }
   for (const expired of plan.expired) {
     ctx.db.world_chunk_blob_stage.contentHash.delete(expired.contentHash);
-    if (expired.deleteBlob) ctx.db.world_chunk_blob.contentHash.delete(expired.contentHash);
+    if (expired.deleteBlob) dropChunk(ctx.db, expired.contentHash);
   }
   if (!plan.allowed) throw new SenderError('chunk_stage_quota_exceeded');
-  ctx.db.world_chunk_blob.insert({ contentHash: chunk.contentHash, bytes });
+  keepChunk(ctx.db, checked, bytes);
   ctx.db.world_chunk_blob_stage.insert({ contentHash: chunk.contentHash, stagedBy: ctx.sender, stagedAt: ctx.timestamp, byteLength: bytes.length });
 }));
 /** Pictures of painted terrain, handed in before the publication whose chunks name them. */
@@ -31977,7 +32170,7 @@ export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.str
 
 /** Validates a chunk publication against the live map head and content, then replaces the topside heads. */
 function commitWorldChunkShadow(ctx: WorldReducerContext,
-  input: { readonly blobs?: ChunkBlobReader; readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
+  input: { readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
   const map = ctx.db.live_map_document.mapId.find(input.mapId);
   if (map === null) throw new SenderError('chunk_shadow_map_missing');
   if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
@@ -31985,20 +32178,23 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   if (!Number.isSafeInteger(raw?.spaceId) || raw?.spaceId !== TOPSIDE_SPACE_ID || input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
   const spaceId = BigInt(raw.spaceId);
   const previous = ctx.db.world_chunk_shadow.spaceId.find(spaceId);
-  const pictures = publishedTerrainPictures(ctx.db);
+  const before = [...ctx.db.world_chunk_head.by_space.filter(spaceId)], pictures = publishedTerrainPictures(ctx.db, new Set(before.map(head => head.contentHash)));
   const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: map.revision, mapHash: map.contentHash,
-    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx), pictures.look));
-  replaceChunkHeads(ctx, manifest, input);
+    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, checkedChunksOf(ctx), pictures.look));
+  replaceChunkHeads(ctx, manifest, input, before);
   pictures.commit();
 }
 
-/** The checked chunks of one space take the place of the ones before them. */
+/** The check of a chunk, written down for one that was handed in before there was a row for it. */
+const checkedChunksOf = (ctx: WorldReducerContext) => checkedChunks(ctx.db, check => { ctx.db.world_chunk_checked.insert(check); });
+
+/** The checked chunks of one space take the place of the ones `before` them. */
 function replaceChunkHeads(ctx: WorldReducerContext, manifest: WorldChunkManifest,
-  input: { readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
+  input: { readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }, before: readonly { readonly id: string }[]): void {
   const spaceId = BigInt(manifest.spaceId);
   if (input.expectedRevision === 0xffffffff) throw new SenderError('chunk_shadow_revision_exhausted');
   const revision = input.expectedRevision + 1;
-  for (const row of ctx.db.world_chunk_head.by_space.filter(spaceId)) ctx.db.world_chunk_head.id.delete(row.id);
+  for (const row of before) ctx.db.world_chunk_head.id.delete(row.id);
   for (const head of manifest.chunks) {
     ctx.db.world_chunk_head.insert({ id: `${spaceId}:${head.cx}:${head.cy}`, spaceId, cx: head.cx, cy: head.cy, contentHash: head.contentHash, revision, byteLength: head.byteLength });
     // Referenced now: no longer the stager's pending bytes, never expired.
@@ -32009,28 +32205,60 @@ function replaceChunkHeads(ctx: WorldReducerContext, manifest: WorldChunkManifes
 }
 
 /** Publishes the ground of a land beside the island, from chunks staged before, and puts up what stands on it. A land has no map row:
- * its publication is all there is of it, so `contentHash` and the revision before are the only things it can disagree with. */
-export const publishLandChunks = spacetimedb.reducer({ manifestJson: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, accountOnly((ctx, input) => {
+ * its publication is all there is of it, so `contentHash` and the revision before are the only things it can disagree with.
+ * There is only the way in steps (`publishLiveMapInSteps`): a land is larger than the island, and in one transaction the clock would wait for all of it (BUG-228). */
+export const publishLandChunks = spacetimedb.procedure({ manifestJson: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, t.unit(), (ctx, input) => {
+  if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
+  const manifest = JSON.parse(input.manifestJson) as WorldChunkManifest | null, spaceId = manifest?.spaceId;
+  if (manifest === null || !Number.isSafeInteger(spaceId) || spaceId! <= TOPSIDE_SPACE_ID) throw new SenderError('chunk_shadow_space_not_supported');
+  ctx.withTx(requireLandPublisher);
+  requirePublishableLand(contentAhead(ctx), manifest);
+  inSteps(ctx, { spaceId: spaceId!, mapId: landMapId(spaceId!) }, tx => { requireLandPublisher(tx); return { manifests: [input.manifestJson] }; },
+    rows => workOnLand(rows, manifest, input), tx => { requireLandPublisher(tx); commitLandChunks(tx, manifest, input); });
+  return {};
+});
+interface LandPublicationInput { readonly manifestJson: string; readonly contentHash: string; readonly expectedRevision: number }
+
+function requireLandPublisher(ctx: WorldReducerContext): void {
   requireCurrentEditor(ctx, true);
   requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
-  const registry = contentRegistry(ctx), raw = JSON.parse(input.manifestJson) as WorldChunkManifest | null, refusal = landPublicationRefusal(registry, raw);
-  if (raw === null || refusal !== null) throw new SenderError(refusal ?? 'invalid_chunk_manifest');
-  const pictures = publishedTerrainPictures(ctx.db), previous = ctx.db.world_chunk_shadow.spaceId.find(BigInt(raw.spaceId));
-  const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: raw.sourceRevision, mapHash: raw.sourceHash,
-    contentHash: registry.contentHash, shadowRevision: previous?.revision ?? 0 }, historyBlobReader(ctx), pictures.look));
-  try {
-    replaceChunkHeads(ctx, manifest, { ...input, mapId: landMapId(raw.spaceId) });
-    pictures.commit();
-    const runtime = landRuntime(ctx, raw.spaceId);
-    if (runtime === null) throw new SenderError(`chunk_publication_unservable:${landRuntimes.reason(raw.spaceId) ?? 'unresolved'}`);
-    const plan = planLandResources(raw.spaceId, ctx.db.world_resource.by_chunk.filter(raw.spaceId), runtime.generatedResources());
-    const row = (resource: GeneratedSurvivalResource) => ({ ...generatedWorldResourceRow(resource, registry), spaceId: raw.spaceId });
-    for (const { id } of plan.remove) { ctx.db.world_resource_mining_claim.resourceId.delete(id); ctx.db.world_resource.id.delete(id); }
-    for (const { row: old, to } of plan.move) { const { tileX, tileY, chunkX, chunkY } = row(to); ctx.db.world_resource.id.update({ ...old, tileX, tileY, chunkX, chunkY }); }
-    for (const resource of plan.add) ctx.db.world_resource.insert(row(resource));
-  } catch (error) { landRuntimes.release(raw.spaceId); throw error; }
-}));
+}
+function requirePublishableLand(registry: ContentRegistry, manifest: WorldChunkManifest): void {
+  const refusal = landPublicationRefusal(registry, manifest);
+  if (refusal !== null) throw new SenderError(refusal);
+}
+
+/** Every slow step of the publication of a land, on the rows as they will be: each chunk is there and is what the manifest says, and together they make its ground. */
+function workOnLand(rows: WorldReducerContext, manifest: WorldChunkManifest, input: LandPublicationInput): void {
+  const { spaceId } = manifest, registry = contentRegistry(rows), previous = rows.db.world_chunk_shadow.spaceId.find(BigInt(spaceId));
+  requirePublishableLand(registry, manifest);
+  withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: manifest.sourceRevision, mapHash: manifest.sourceHash,
+    contentHash: registry.contentHash, shadowRevision: previous?.revision ?? 0 }, checkedChunks(rows.db)));
+  const revision = input.expectedRevision + 1, shadow = { spaceId: BigInt(spaceId), revision, mapId: landMapId(spaceId), contentHash: input.contentHash, manifestJson: input.manifestJson };
+  const first = manifest.chunks.find(({ cx, cy }) => cx === 0 && cy === 0);
+  const runtime = first === undefined ? null : landRuntimes.select(landSpace(registry, spaceId)!, { revision, contentHash: first.contentHash }, { ...chunkAuthoritySource(rows), shadow: () => shadow });
+  requireServableLand(spaceId, runtime).generatedResources();
+}
+function requireServableLand(spaceId: number, runtime: LiveIslandCollisionRuntime | null): LiveIslandCollisionRuntime {
+  if (runtime === null) throw new SenderError(`chunk_publication_unservable:${landRuntimes.reason(spaceId) ?? 'unresolved'}`);
+  return runtime;
+}
+
+/** The writing: it looks at the checks of the chunks, never at a chunk itself, and finds the ground that `workOnLand` has put together.
+ * `requireSamePublicationBase` has seen that the content is still the one the land was checked against. */
+function commitLandChunks(ctx: WorldReducerContext, { spaceId, sourceRevision, sourceHash }: WorldChunkManifest, input: LandPublicationInput): void {
+  const registry = contentRegistry(ctx), previous = ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId));
+  const before = [...ctx.db.world_chunk_head.by_space.filter(BigInt(spaceId))], pictures = publishedTerrainPictures(ctx.db, new Set(before.map(head => head.contentHash)));
+  const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: sourceRevision, mapHash: sourceHash,
+    contentHash: registry.contentHash, shadowRevision: previous?.revision ?? 0 }, checkedChunksOf(ctx), pictures.look));
+  replaceChunkHeads(ctx, manifest, { ...input, mapId: landMapId(spaceId) }, before);
+  pictures.commit();
+  const plan = planLandResources(spaceId, ctx.db.world_resource.by_chunk.filter(spaceId), requireServableLand(spaceId, landRuntime(ctx, spaceId)).generatedResources());
+  const row = (resource: GeneratedSurvivalResource) => ({ ...generatedWorldResourceRow(resource, registry), spaceId });
+  for (const { id } of plan.remove) { ctx.db.world_resource_mining_claim.resourceId.delete(id); ctx.db.world_resource.id.delete(id); }
+  for (const { row: old, to } of plan.move) { const { tileX, tileY, chunkX, chunkY } = row(to); ctx.db.world_resource.id.update({ ...old, tileX, tileY, chunkX, chunkY }); }
+  for (const resource of plan.add) ctx.db.world_resource.insert(row(resource));
+}
 
 /**
  * Review of #296: a Studio publication keeps the current publication's asset revision. Only the
@@ -32060,9 +32288,10 @@ function requireServableChunkPublication(ctx: WorldReducerContext, readBlob = hi
 
 /** The island everybody walks on before a map is taken, also while the owner has switched it off for a while. Null only when
  * nothing was ever published: then nobody can lose anything by it. */
-function islandBeforePublication(ctx: WorldReducerContext): LiveIslandCollisionRuntime | null {
-  if (ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID)) === null) return null;
-  const runtime = chunkAuthorityDispatcher.select(chunkAuthoritySource(ctx));
+function islandBeforePublication(ctx: WorldReducerContext, work: WorkAhead): LiveIslandCollisionRuntime | null {
+  const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  if (shadow === null) return null;
+  const runtime = work.once('island before', [shadow.revision, shadow.contentHash, shadow.manifestJson, contentRegistry(ctx)], () => chunkAuthorityDispatcher.select(chunkAuthoritySource(ctx)));
   // Without the ground as it is, nobody can say what a map takes away. The release lane (`publishWorldChunkShadow`) mends the island first.
   if (runtime === null) throw new SenderError('map_change_unchecked');
   return runtime;
@@ -32117,8 +32346,8 @@ function rescueTopsideLandAnimalsOnce(
 }
 
 /** The hard gate (Decisions/Studio-D1): a map never puts a player, or anything a player owns, under water, into a wall or out of reach. */
-function requireIslandHarmsNobody(ctx: WorldReducerContext, before: LiveIslandCollisionRuntime | null, after: LiveIslandCollisionRuntime): void {
-  if (before !== null) requireNobodyHarmed(before, after, ctx.db, contentRegistry(ctx), message => new SenderError(message));
+function requireIslandHarmsNobody(ctx: WorldReducerContext, before: LiveIslandCollisionRuntime | null, after: LiveIslandCollisionRuntime, work: WorkAhead): void {
+  if (before !== null) requireNobodyHarmed(before, after, ctx.db, contentRegistry(ctx), message => new SenderError(message), work);
 }
 
 /** Static-world S2a: owner-or-admin chunkAuthority switch (off | shadow | on),

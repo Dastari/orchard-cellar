@@ -1,28 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ContentRegistry, GeneratedSurvivalResource } from '@orchard/sim';
-import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, worldChunkHash, WORLD_CHUNK_STRIDE, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { decodeWorldChunk } from '@orchard/sim/world-chunk';
 import type { ChunkAuthoritySource } from './chunk-authority-dispatch.js';
+import { LAND, land, quiet } from './lands.fixture.js';
 import { isLandResourceId, landMapId, landPublicationRefusal, landResourceId, LandRuntimes, planLandResources } from './lands.js';
 
-const CELLS = WORLD_CHUNK_STRIDE ** 2, LAND = { spaceId: 7, sizeTiles: 128 };
-const NOTHING = { count: 0, hash: worldChunkHash(new TextEncoder().encode(canonicalChunkJson([]))) };
-const quiet = { info: () => undefined, warn: () => undefined, time: () => undefined, timeEnd: () => undefined };
-
-/** A land of one chunk whose whole ground has this height; no resource stamp and no island behind it. */
-function land(spaceId: number, height: number, size = { width: 64, height: 64 }) {
-  const bytes = encodeWorldChunk({ schema: 1, mediumSchema: 1, authoritySchema: 1, spaceId, cx: 0, cy: 0, assetRevision: 'art',
-    arrays: { medium: new Uint8Array(CELLS), solidBlocked: new Uint8Array(CELLS), biomes: new Uint8Array(CELLS), 'authority.ground.blocked': new Uint8Array(CELLS),
-      'authority.ground.elevations': new Int16Array(CELLS).fill(height), 'authority.ground.terrainPlaneBlocked': new Uint8Array(CELLS),
-      'authority.ground.horseJumpableTerrain': new Uint8Array(CELLS), 'authority.water.blocked': new Uint8Array(CELLS).fill(1), 'authority.combatRegion': new Uint8Array(CELLS) },
-    records: [], assetIds: [], atlasPackIds: [] });
-  const contentHash = decodeWorldChunk(bytes).contentHash;
-  const manifest: WorldChunkManifest = { schema: 1, chunkSize: 64, spaceId, ...size, assetRevision: 'art', sourceRevision: 4, sourceHash: `land-${height}`,
-    metadata: { channels: { 'authority.ground.terrainPlaneBlocked': { type: 'u8', planes: 1 } }, biomePalette: ['meadow'], document: { id: landMapId(spaceId), prefabs: [] },
-      authority: { schema: 1, combatRegions: [], generatedSuppressions: [], resources: NOTHING, resourcePlacements: NOTHING,
-        collisions: { ground: { hasTraversalChannels: false, terrainMinimumElevation: 0, terrainTransitions: [] }, water: { hasTraversalChannels: false } } } },
-    chunks: [{ cx: 0, cy: 0, contentHash, byteLength: bytes.length }] };
-  return { manifest, blobs: new Map([[contentHash, bytes]]) };
-}
 function source(made: ReturnType<typeof land>, revision: number, reads = { shadow: 0 }): Omit<ChunkAuthoritySource, 'liveMap'> {
   return { shadow: () => { reads.shadow += 1; return { revision, mapId: landMapId(made.manifest.spaceId), contentHash: 'content', manifestJson: JSON.stringify(made.manifest) }; },
     registryContentHash: () => 'content', traversalPolicyActive: () => false, readBlob: (hash) => made.blobs.get(hash) };
@@ -57,6 +39,21 @@ describe('lands beside the island', () => {
     lands.release(7);
     // The same number again with other ground, as after a publication that failed at its end.
     expect(lands.select(LAND, head(3), source(land(7, 6), 3))?.ground.elevations?.[0]).toBe(6);
+  });
+
+  it('puts a land together from chunks that were handed in, without reading them again, also after a publication was taken back (BUG-228)', () => {
+    const lands = new LandRuntimes({ logger: quiet }), made = land(7, 2), reads: string[] = [];
+    const watched = { ...source(made, 1), readBlob: (hash: string) => { reads.push(hash); return made.blobs.get(hash); } };
+    const handIn = (to: Parameters<LandRuntimes['handedIn']>[0]) => { for (const bytes of made.blobs.values()) lands.handedIn(to, decodeWorldChunk(bytes), bytes.length); };
+    // A chunk of a space that is no land is nobody's.
+    handIn(null); expect(lands.reason(7)).toBeNull();
+    handIn(LAND); const first = lands.select(LAND, head(1), watched);
+    expect(first?.ground.elevations?.[70]).toBe(2); expect(reads).toEqual([]);
+    lands.release(7);
+    const again = lands.select(LAND, head(1), watched);
+    expect(again).not.toBe(first); expect(again?.ground.elevations?.[70]).toBe(2); expect(reads).toEqual([]);
+    // The next publication names the same chunk: it is not read for that either.
+    expect(lands.select(LAND, head(2), { ...watched, shadow: source(made, 2).shadow })?.ground.elevations?.[70]).toBe(2); expect(reads).toEqual([]);
   });
 
   it('lets only a space of the content that is a land take chunks', () => {

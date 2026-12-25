@@ -1,3 +1,0 @@
-- The rowing boat has a picture of its own for each of the eight ways it steers, empty and rowed, with whoever rows it on the middle thwart. The stroke is longer and calmer, and the ripples round it have the colours of the river instead of bright blue.
-- Red, blue, green and black rowing boats can lie on the water on the slant, in four directions.
-- Ducks, swans and capybaras lie in the river with a waterline, their shade and thin ripples, instead of in a bright blue ring.

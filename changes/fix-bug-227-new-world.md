@@ -1,1 +1,0 @@
-- A world that has no map yet lets its first players in again.
