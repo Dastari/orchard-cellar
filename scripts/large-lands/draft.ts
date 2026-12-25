@@ -97,7 +97,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
       }
     }
     for (const { line, level: surface, banks } of stretches) alongLine(line, wide / 2 + 3, box, (i, far, x, y) => {
-      if (kind[i] === SEA || falls.some((one) => Math.abs(y - one.y) <= 6 && Math.abs(x - one.from) < 16)) return;
+      if (kind[i] === SEA || falls.some((one) => y >= one.y - 6 && y <= one.y + 4 && Math.abs(x - one.from) < 16)) return;
       const near = falls.find((one) => border === true && y < one.y && one.y - y < 24 && Math.abs(x - one.from) < 24), half = (near === undefined ? wide : Math.min(wide, 4 + Math.max(0, near.y - 6 - y) * .5)) / 2;
       // Up to its fall a river keeps the height of the land it comes from, and the banks with it.
       if (banks) base[i] = Math.min(base[i]!, surface);
@@ -299,7 +299,8 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   patches((i) => kind[i] === LAND, (a, b) => floors[a] === floors[b], 16, (tiles) => { const round = tiles.flatMap(beside).filter((i) => kind[i] === LAND && floors[i] !== floors[tiles[0]!] && zones[i] === zones[tiles[0]!]).map((i) => floors[i]!); if (round.length === 0) return; const most = [...new Set(round)].sort((a, b) => round.filter((one) => one === b).length - round.filter((one) => one === a).length)[0]!; for (const i of tiles) floors[i] = most; });
 
   // The cells of the map.
-  const cells: Record<string, MapDocumentV3CellOverride> = {}, crest = new Set(falls.flatMap(({ from, to, y }) => Array.from({ length: to - from + 1 }, (_, n) => at(from + n, y))));
+  // A fall is its crest and the two rows of water at its foot, as on the island: from their two heights the client knows it for a high one.
+  const cells: Record<string, MapDocumentV3CellOverride> = {}, crest = new Set(falls.flatMap(({ from, to, y }) => Array.from({ length: to - from + 1 }, (_, n) => [at(from + n, y), at(from + n, y + 1), at(from + n, y + 2)]).flat()));
   let boards = 0, atSea = 0;
   for (let i = 0; i < size; i += 1) {
     const x = i % width, y = Math.floor(i / width), laid = way[i]! > 0;
