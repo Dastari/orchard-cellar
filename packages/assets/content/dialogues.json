@@ -201,6 +201,257 @@
     ]
   },
   {
+    "id": "dialogue:camp_cook",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:camp_cook",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:camp_cook}",
+        "body": "Wash your hands. I do not care what you came for, wash your hands.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:camp_cook}",
+        "body": "Twelve miners, one pot. Whoever is late gets what is stuck to the bottom, and that is the best part. Do not tell them.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:camp_cook}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:camp_guard",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:camp_guard}",
+        "body": "State your business. No, never mind, you look tired. Go in.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:camp_guard}",
+        "body": "I walk round the camp. When I am round, I go round again. Somebody has to be bored so that the others can sleep.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:camp_smith",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:camp_smith",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:camp_smith}",
+        "body": "Say it louder. I have stood next to this all my life.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:camp_smith}",
+        "body": "I mend what they break and they break it again. It is called a trade.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:camp_smith}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:cartographer",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:cartographer",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cartographer}",
+        "body": "Do you know where you are? Good. Then please tell me, slowly.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:cartographer}",
+        "body": "The coast moved. Or I measured it wrong. I prefer to say that the coast moved.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:cartographer}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:delve_quartermaster",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -612,6 +863,75 @@
     ]
   },
   {
+    "id": "dialogue:ferryman",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:ferryman",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ferryman}",
+        "body": "Mind the wet stones. Everybody slips here once.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:ferryman}",
+        "body": "I carry people over water. When nobody wants over, I fish. I have fished a great deal this year.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:ferryman}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:fisherman_fin",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -853,6 +1173,395 @@
     ]
   },
   {
+    "id": "dialogue:guard_captain",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:guard_captain",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:guard_captain}",
+        "body": "Stand straight. Better. What can I do for you?",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:guard_captain}",
+        "body": "Two bands trouble this shore. Robbers at the edge of the woods in the south, wreckers on the beach in the east. Each has somebody who gives the orders. When that one runs, they all do.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:guard_captain}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:marsh_herbalist",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:marsh_herbalist",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:marsh_herbalist}",
+        "body": "Do not step there. Or do, and then come and ask me what to put on it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:marsh_herbalist}",
+        "body": "Half of this cures you and half of it kills you, and it is the same half. The rest is how much.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:marsh_herbalist}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:mountain_guide",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:mountain_guide",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:mountain_guide}",
+        "body": "You are looking at the top. Look at your feet, that is where the mountain is.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:mountain_guide}",
+        "body": "I take people up and I bring them down. The second part is what they pay for.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:mountain_guide}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:pass_keeper",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:pass_keeper",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:pass_keeper}",
+        "body": "You are out of breath. Sit. The view stays where it is.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:pass_keeper}",
+        "body": "I keep a fire and a book. In the book stands everybody who came over, and beside it, whether they came back.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:pass_keeper}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:pedlar",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:pedlar",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:pedlar}",
+        "body": "Everything on my back is for sale except the back.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:pedlar}",
+        "body": "The horse carries the heavy half, and I carry the half with the opinions.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:pedlar}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:post_archer",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:post_archer}",
+        "body": "Do not walk between me and the straw.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:post_archer}",
+        "body": "The bow does the work. I only stand where it can see.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:school_teacher",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -890,6 +1599,144 @@
           {
             "id": "leave",
             "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:shepherd",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:shepherd",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:shepherd}",
+        "body": "Walk around them, not through them. They take it personally.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:shepherd}",
+        "body": "A flock is one animal with forty opinions. My work is to be the forty-first.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:shepherd}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:stable_keeper",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:stable_keeper",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:stable_keeper}",
+        "body": "Come from the front, speak first, and keep your hat on your head.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:stable_keeper}",
+        "body": "A horse forgives everything except being surprised. I am much the same.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:stable_keeper}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
             "nextNodeId": null
           }
         ]
@@ -1256,6 +2103,163 @@
           {
             "id": "goodbye",
             "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:town_guard_east",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:town_guard_east}",
+        "body": "All quiet. I say that every hour, and so far it has been true.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:town_guard_east}",
+        "body": "We go round with the lantern and see that the doors are shut. Mostly we help people find their keys.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:town_guard_west",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:town_guard_west}",
+        "body": "Good to see somebody. Which way did you come? Ah, the wet one.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:town_guard_west}",
+        "body": "I take the west side. It has more cats and fewer questions.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:trapper",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:trapper",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:trapper}",
+        "body": "Stand still a moment. There, now the birds have started again.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:trapper}",
+        "body": "I take what the wood can spare, and I count it. Whoever does not count goes hungry in two winters.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:trapper}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
             "nextNodeId": null
           }
         ]
@@ -2845,6 +3849,75 @@
           {
             "id": "back",
             "label": "Back to our conversation.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:wreck_salvager",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:wreck_salvager",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:wreck_salvager}",
+        "body": "If it floats it was lost, and if it is lost it is mine by evening.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What do you have to trade?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "How is the work?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:wreck_salvager}",
+        "body": "I wait for the sea to be finished with a thing. Those people down the coast do not wait. They put out lights.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:wreck_salvager}",
+        "body": "Look, and ask. Prices are in bronze.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
             "nextNodeId": "greeting"
           },
           {

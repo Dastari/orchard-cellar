@@ -24,7 +24,9 @@ describe('merchant cart authority', () => {
     expect(commerce).toContain('quantities: t.array(t.u16())');
     expect(commerce).toContain('itemKinds.length > MAX_MERCHANT_CART_LINES');
     expect(commerce).not.toContain('totalBronze: t.');
-    expect(commerce).toContain('planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx), active.npcId, buyer.rank))');
+    expect(commerce).toContain('planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank))');
+    // Who has taken from a shop pays more there. The world knows that by itself: nothing about it comes from the client.
+    expect(commerce).not.toMatch(/dearer\w*: t\./u);
     expect(commerce).toMatch(/planMerchantSale\(\s*inventory\.containers, lines, merchantContent\(ctx\), inventory\.containers\.backpack!\.capacity,\s*\)/u);
   });
 

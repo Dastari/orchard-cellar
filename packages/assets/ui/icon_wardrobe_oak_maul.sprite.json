@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_oak_maul",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........01.....",
+        "........0221....",
+        ".......0334567..",
+        "......08349956..",
+        "......184a88951.",
+        ".......1ba489421",
+        "........6baa4320",
+        ".......7c6b4330.",
+        "......7c7.1880..",
+        ".....dc7...10...",
+        "....efd.........",
+        "...efe..........",
+        "..ege...........",
+        ".7de............",
+        "7c7.............",
+        ".7.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#120f1f",
+    "2": "#eef0ee",
+    "3": "#8b91a1",
+    "4": "#1b1a2e",
+    "5": "#d17f49",
+    "6": "#2f1220",
+    "7": "#34191f",
+    "8": "#5c6179",
+    "9": "#a95838",
+    "a": "#7c372c",
+    "b": "#54222a",
+    "c": "#d9ac6d",
+    "d": "#420c26",
+    "e": "#2c081c",
+    "f": "#f56c55",
+    "g": "#7c1830"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_oak_maul.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_oak_maul.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -12,7 +12,7 @@ type Method = {
   knowledge?: boolean;
   skill?: { skillNode: string; minimumRank: number };
 };
-type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'pump' | 'bed' | 'animal' | 'shop' | 'starter' | 'spell'; id: string };
+type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'pump' | 'bed' | 'animal' | 'shop' | 'starter' | 'spell' | 'town'; id: string };
 type Evidence = { sources: Source[]; producedBy: string[]; usedBy: string[] };
 
 function disposition(tags: readonly string[], evidence: Evidence) {
@@ -94,11 +94,15 @@ export function supplyGraph(registry: ContentRegistry) {
     if (!e.retired) for (const drop of e.reward.drops) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', e.id);
   }
   // The undead of the delve leave a little; the server rolls it (`findDelveEssence`).
+  // What an enemy leaves wherever it is met: maps and zones place it, not only the camps above.
+  for (const enemy of registry.enemies.values()) if (!enemy.retired) for (const drop of enemy.drops ?? []) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', enemy.id);
   if (evidence.has('item:arcane_essence')) source('item:arcane_essence', 'encounter', 'enemy:rogue_skeleton');
   // One deep cellar wall in four (`cellarWallHoldsQuartz`).
   if (evidence.has('item:quartz')) source('item:quartz', 'loot', 'cellar_wall');
   // Mark turns an empty memory stone into the stone of a land; its last journey wears it out (`memory-stones.ts` of the world).
   for (const item of registry.items.values()) if (!item.retired && item.tags.includes('magic.marked_stone')) source(item.id, 'spell', 'spell:mark');
+  // A key hangs in a house of the town and is only ever found there.
+  for (const law of registry.townLaws.values()) if (!law.retired) for (const good of law.goods) if (good.opens !== undefined) source(good.item, 'town', law.id);
   for (const q of registry.quests.values()) {
     if (q.retired) continue;
     for (const { goal } of questContentGoals(q)) {

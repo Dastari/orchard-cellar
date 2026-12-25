@@ -14,14 +14,14 @@ export const SKILL_ROAD_PLACES = {
     columns: [[1, 124, 232], [3, 232, 339], [4, 339, 447], [5, 447, 582], [6, 582, 690], [9, 690, 825], [10, 825, 1003], [15, 1003, 1180]],
     at: {
       combat_root: [62, 205, 'b'], archery_basics: [142, 308, 'b'], blade_training: [134, 101, 't'], battle_conditioning: [200, 220, 't'],
-      steady_draw: [273, 350, 'b'], critical_eye: [371, 299, 't'], quick_recovery: [326, 147, 't'], power_swing: [474, 88, 't'],
+      steady_draw: [273, 350, 'b'], critical_eye: [368, 317, 'b'], quick_recovery: [326, 147, 't'], power_swing: [474, 88, 't'], weapon_arts: [294, 277, 't'],
       shield_discipline: [479, 245, 't'], battle_hardened: [655, 162, 'b'], piercing_shot: [806, 353, 't'], multishot: [981, 214, 'b'],
       blade_dancer: [838, 108, 'b'], perfect_volley: [1111, 325, 'b'],
     },
     bend: {
       'archery_basics|combat_root': 4, 'blade_training|combat_root': 1, 'battle_conditioning|combat_root': 4,
       'archery_basics|steady_draw': 4, 'archery_basics|critical_eye': 3, 'blade_training|quick_recovery': 1,
-      'blade_training|power_swing': 1, 'battle_conditioning|shield_discipline': 3, 'battle_conditioning|battle_hardened': 1,
+      'blade_training|power_swing': 1, 'battle_conditioning|shield_discipline': 4, 'battle_conditioning|battle_hardened': 1, 'battle_conditioning|weapon_arts': 1,
       'piercing_shot|steady_draw': 3, 'critical_eye|multishot': 2, 'blade_dancer|power_swing': 1, 'battle_hardened|blade_dancer': 3,
       'multishot|perfect_volley': 2,
     } },

@@ -186,6 +186,219 @@
     }
   },
   {
+    "id": "object:arena_bridge_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone of the Old Bridge",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_bridge_stone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_crystal_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crystal Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_crystal_pillar"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          190,
+          110,
+          240
+        ],
+        "radiusTiles": 5,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_iron_rod",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Iron Rod",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_iron_rod"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_old_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Piece of an Old Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_old_wall"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_puffball",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Puffball",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_puffball"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          110,
+          230,
+          170
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -18
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_standing_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_standing_stone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:ashguard_armour_stand",
     "kind": "object",
     "schemaVersion": 1,
@@ -4393,6 +4606,40 @@
         "asset": "prop_camp_stores",
         "animationByState": {
           "default": "half"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_tent",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Travel Tent",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_camp_tent",
+        "animationByState": {
+          "default": "base"
         }
       },
       "collision": {
@@ -8664,6 +8911,478 @@
     }
   },
   {
+    "id": "object:delve_mouth_caps",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Under the Great Caps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_caps",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_cave",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mine Head",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_cave",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          170,
+          80
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "flicker",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_drowned",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sunken Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_drowned",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          90,
+          230,
+          200
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_dungeon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_dungeon",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          170,
+          120,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_ice",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cleft in the Ice",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_ice",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_roots",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Way Between the Roots",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_roots",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          130,
+          240,
+          140
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_sands",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stepped Tomb",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_sands",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          104
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_volcanic",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Throat of Basalt",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_volcanic",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          120,
+          50
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "flicker",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:delver_memorial_planter",
     "kind": "object",
     "schemaVersion": 1,
@@ -10845,6 +11564,2970 @@
     }
   },
   {
+    "id": "object:fortress_arcade",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Arcade with a Terrace on Top",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_arcade",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_arcade_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Arcade with a Terrace on Top under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_arcade_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_arch_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Broken Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_arch_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_foot_lawn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Grass at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_foot_lawn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_foot_lawn_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Grass at a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_foot_lawn_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_foot_rock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Rocks at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_foot_rock",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_foot_rock_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Rocks at a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_foot_rock_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_foot_water",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Water Line at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_foot_water",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_foot_water_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Water Line at a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_foot_water_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gable",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gable Front",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gable",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gable_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Broken Gable",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gable_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gable_great",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gable Front with a Great Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gable_great",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Wall, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_shut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Wall, Shut",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_shut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_side",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Side Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_side",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -40
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_side_far",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Side Wall, Far Pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_side_far",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_side_far_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Side Wall, Far Pier under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_side_far_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_side_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Side Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_side_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate in a Wall, Open under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_water",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Water Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_water",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gate_water_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Water Gate under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gate_water_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gatehouse",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gatehouse",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gatehouse",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2000,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_gatehouse_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gatehouse under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_gatehouse_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_high_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress high wall, 5 steps high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_high_wall",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_high_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress high wall, 5 steps high, broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_high_wall_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_high_wall_pier",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress high wall, 5 steps high, pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_high_wall_pier",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_high_wall_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress high wall, 5 steps high under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_high_wall_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_low_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress low wall, 1 step high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_low_wall",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_low_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress low wall, 1 step high, broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_low_wall_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_low_wall_pier",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress low wall, 1 step high, pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_low_wall_pier",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_low_wall_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress low wall, 1 step high under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_low_wall_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_rubble",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Fallen Stones",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_rubble",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_stair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Stair, 2 Tiles Wide",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_stair",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_stair_long",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Long Stair, 3 Steps High",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_stair_long",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_stair_long_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Long Stair, 3 Steps High under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_stair_long_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_stair_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Stair, 2 Tiles Wide under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_stair_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_stair_wide",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Stair, 4 Tiles Wide",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_stair_wide",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_stair_wide_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Stair, 4 Tiles Wide under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_stair_wide_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_terrace_face",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Terrace Face, 1 Step",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_terrace_face",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_terrace_face_high",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Terrace Face, 2 Steps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_terrace_face_high",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_terrace_face_high_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Terrace Face, 2 Steps under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_terrace_face_high_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_terrace_face_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Terrace Face, 1 Step under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_terrace_face_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Broken Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_cone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Round Tower with a Pointed Roof",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_cone",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -60
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_cone_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Round Tower with a Pointed Roof under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_cone_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_round",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_round",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -60
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_round_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Round Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_round_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_slim",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Slim Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_slim",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -66
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_slim_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Slim Round Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_slim_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_square",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Square Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_square",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -62
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_square_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Broken Square Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_square_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_square_broken_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Broken Square Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_square_broken_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_square_cap",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Square Tower with a Roof",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_square_cap",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -62
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_square_cap_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Square Tower with a Roof under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_square_cap_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_square_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Square Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_square_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_wide",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Wide Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_wide",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -66
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_tower_wide_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Wide Round Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_tower_wide_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, 3 steps high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate with a Way on Top",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_gate",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_gate_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Gate with a Way on Top under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_gate_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk without a parapet",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_open",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_open_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk without a parapet under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_open_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, 3 steps high under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_span",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor over a gate or arcade",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_span",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_span_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor over a gate or arcade under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_span_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall, 3 steps high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall, 3 steps high, broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_buttress",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Buttress for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_buttress",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_buttress_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Buttress for a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_buttress_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_cloth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Cloth for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_cloth",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_ivy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Climber for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_ivy",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_light",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Light for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_light",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2000,
+        "profile": "steady",
+        "offsetY": -26
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_pier",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall, 3 steps high, pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_pier",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_pier_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall, 3 steps high, pier with a lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_pier_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_slit",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Slit for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_slit",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall, 3 steps high under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Window for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_window",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -20
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fruit_press",
     "kind": "object",
     "schemaVersion": 1,
@@ -12179,6 +15862,334 @@
       "furniture": [
         17,
         10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_amber_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Amber Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_amber_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_amber_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          96
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_dune_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dune Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_dune_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_dune_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          122
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_rime_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rime Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_rime_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_rime_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          140,
+          214,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_spore_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spore Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_spore_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_spore_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          140,
+          214,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
       ]
     }
   },
@@ -36069,6 +40080,304 @@
     }
   },
   {
+    "id": "object:furniture_trophy_antlers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rime Antlers on a Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_antlers"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_antlers",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_crystal_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Singing Crystal",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_crystal_lamp"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_crystal_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_gate_bell",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_gate_bell"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_gate_bell",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_parasol",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Little Parasol Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_parasol"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_parasol",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        14
+      ],
+      "light": {
+        "color": [
+          100,
+          230,
+          170
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_river_heart",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "River Heart on a Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_river_heart"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_river_heart",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        13
+      ],
+      "light": {
+        "color": [
+          90,
+          190,
+          220
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_storm_rod",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Storm Rod",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_storm_rod"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_storm_rod",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
     "id": "object:furniture_wood_lodge_arrow_chest",
     "kind": "object",
     "schemaVersion": 1,
@@ -50870,6 +55179,2970 @@
       },
       "carry": {
         "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:palace_arcade",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Arcade with a Terrace on Top",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_arcade",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_arcade_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Arcade with a Terrace on Top under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_arcade_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_arch_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Broken Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_arch_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_foot_lawn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Grass at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_foot_lawn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_foot_lawn_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Grass at a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_foot_lawn_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_foot_rock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Rocks at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_foot_rock",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_foot_rock_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Rocks at a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_foot_rock_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_foot_water",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Water Line at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_foot_water",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_foot_water_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Water Line at a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_foot_water_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gable",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gable Front",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gable",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gable_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Broken Gable",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gable_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gable_great",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gable Front with a Great Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gable_great",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Wall, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_shut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Wall, Shut",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_shut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_side",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Side Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_side",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -40
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_side_far",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Side Wall, Far Pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_side_far",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_side_far_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Side Wall, Far Pier under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_side_far_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_side_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Side Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_side_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate in a Wall, Open under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_water",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Water Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_water",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gate_water_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Water Gate under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gate_water_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gatehouse",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gatehouse",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gatehouse",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2000,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_gatehouse_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gatehouse under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_gatehouse_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_high_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace high wall, 5 steps high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_high_wall",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_high_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace high wall, 5 steps high, broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_high_wall_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_high_wall_pier",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace high wall, 5 steps high, pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_high_wall_pier",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_high_wall_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace high wall, 5 steps high under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_high_wall_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_low_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace low wall, 1 step high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_low_wall",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_low_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace low wall, 1 step high, broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_low_wall_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_low_wall_pier",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace low wall, 1 step high, pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_low_wall_pier",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_low_wall_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace low wall, 1 step high under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_low_wall_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_rubble",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Fallen Stones",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_rubble",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_stair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Stair, 2 Tiles Wide",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_stair",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_stair_long",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Long Stair, 3 Steps High",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_stair_long",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_stair_long_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Long Stair, 3 Steps High under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_stair_long_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_stair_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Stair, 2 Tiles Wide under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_stair_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_stair_wide",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Stair, 4 Tiles Wide",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_stair_wide",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_stair_wide_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Stair, 4 Tiles Wide under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_stair_wide_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_terrace_face",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Terrace Face, 1 Step",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_terrace_face",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_terrace_face_high",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Terrace Face, 2 Steps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_terrace_face_high",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_terrace_face_high_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Terrace Face, 2 Steps under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_terrace_face_high_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_terrace_face_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Terrace Face, 1 Step under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_terrace_face_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Broken Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_cone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Round Tower with a Pointed Roof",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_cone",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -60
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_cone_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Round Tower with a Pointed Roof under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_cone_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_round",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_round",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -60
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_round_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Round Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_round_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_slim",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Slim Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_slim",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -66
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_slim_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Slim Round Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_slim_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_square",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Square Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_square",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -62
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_square_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Broken Square Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_square_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_square_broken_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Broken Square Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_square_broken_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_square_cap",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Square Tower with a Roof",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_square_cap",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -62
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_square_cap_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Square Tower with a Roof under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_square_cap_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_square_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Square Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_square_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_wide",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Wide Round Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_wide",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -66
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_tower_wide_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Wide Round Tower under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_tower_wide_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, 3 steps high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate with a Way on Top",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_gate",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1700,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_gate_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Gate with a Way on Top under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_gate_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk without a parapet",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_open",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_open_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk without a parapet under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_open_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, 3 steps high under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_span",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor over a gate or arcade",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_span",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_span_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor over a gate or arcade under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_span_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall, 2 steps high",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall, 2 steps high, broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_buttress",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Buttress for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_buttress",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_buttress_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Buttress for a Wall under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_buttress_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_cloth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Cloth for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_cloth",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_ivy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Climber for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_ivy",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_light",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Light for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_light",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2000,
+        "profile": "steady",
+        "offsetY": -26
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_pier",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall, 2 steps high, pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_pier",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_pier_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall, 2 steps high, pier with a lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_pier_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_slit",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Slit for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_slit",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall, 2 steps high under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_wall_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Window for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_wall_window",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 900,
+        "profile": "steady",
+        "offsetY": -20
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
       }
     }
   },

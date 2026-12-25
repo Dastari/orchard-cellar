@@ -107,7 +107,8 @@
         "connects": [
           "combat_root",
           "shield_discipline",
-          "battle_hardened"
+          "battle_hardened",
+          "weapon_arts"
         ],
         "maxRank": 4,
         "pointCost": 1,
@@ -190,6 +191,27 @@
         "pointCost": 1,
         "requiresLevel": 3,
         "implemented": true
+      },
+      {
+        "id": "weapon_arts",
+        "iconAsset": "icon_skill_weapon_arts",
+        "track": "combat",
+        "name": "Weapon Arts",
+        "description": "Every kind of weapon has one special blow or shot of its own, and a shield can be pushed forward while you guard.",
+        "position": [
+          0,
+          172
+        ],
+        "connects": [
+          "battle_conditioning"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "combat_weapon_arts"
+        ]
       },
       {
         "id": "power_swing",

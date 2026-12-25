@@ -4,9 +4,11 @@ import { body, darker, DELVE_RARITIES, HOT, RIM, STUFF, type DelveRarity, type S
 import type { DelveUi } from './ui.js';
 
 export type DelveAct = 'cavern' | 'caldera' | 'crypt';
-export const actOfTheme = (theme: string): DelveAct => theme === 'volcanic' ? 'caldera' : theme === 'dungeon' ? 'crypt' : 'cavern';
+export const actOfTheme = (theme: string): DelveAct => theme === 'volcanic' ? 'caldera' : theme === 'dungeon' || theme === 'ice' || theme === 'drowned' || theme === 'caps' || theme === 'sands' ? 'crypt' : 'cavern';
 /** The act of a room, counted from one. */
 export const actOfRoom = (room: number): DelveAct => room <= 4 ? 'cavern' : room <= 8 ? 'caldera' : 'crypt';
+/** What a ground is called. */
+export const placeOfTheme = (theme: string): string => ({ volcanic: 'Caldera', dungeon: 'Crypt', roots: 'Root Hollow', ice: 'Ice Cave', drowned: 'Flooded Ruin', caps: 'Glowcap Hollow', sands: 'Stepped Tomb' })[theme] ?? 'Cavern';
 export const ACT_NAMES: Readonly<Record<DelveAct, string>> = { cavern: 'Cavern', caldera: 'Caldera', crypt: 'Crypt' };
 export const STONES: Readonly<Record<DelveAct, readonly [Colour, Colour, Colour, Colour]>> = {
   cavern: ['#0b1622', '#1f4a58', '#2f8f8c', '#8af0d4'], caldera: ['#1c0a0e', '#6a2418', '#d8541c', '#ffc864'], crypt: ['#0a0d09', '#3a4434', '#8a967a', '#eef4cc'],
@@ -28,6 +30,8 @@ export function bead(c: DelveBrush, x: number, y: number, room: number, state: B
   });
 }
 export interface TrackOptions { readonly done?: number; readonly here?: boolean; readonly words?: boolean }
+/** The rope has twelve beads. Below the twelfth room it begins anew. */
+export const onRope = (room: number): number => room < 1 ? room : (room - 1) % 12 + 1;
 /** The twelve rooms as beads on a rope. */
 export function track(c: DelveBrush, x: number, y: number, w: number, room: number, { done = room, here = false, words = false }: TrackOptions = {}): void {
   const step = (w - 18) / 11;
@@ -221,20 +225,25 @@ export function torches(c: DelveBrush, x: number, y: number, wave: number, all: 
   });
   return at;
 }
-export type DoorKind = 'combat' | 'elite' | 'shop' | 'recovery' | 'treasure' | 'boss';
+export type DoorKind = 'combat' | 'elite' | 'shop' | 'recovery' | 'treasure' | 'boss' | 'trap' | 'puzzle' | 'vein' | 'vault' | 'stair' | 'home';
 export const DOORS: Readonly<Record<DoorKind, { readonly name: string; readonly words: string; readonly short: string }>> = {
   combat: { name: 'Battle', words: 'Fight, then a boon', short: 'One fight' }, elite: { name: 'Elite', words: 'Hard fight, better boon', short: 'Hard fight' },
   shop: { name: 'Trader', words: 'Boons for embers', short: 'For embers' }, recovery: { name: 'Sanctuary', words: 'Rest: 35% Health', short: 'Rest' },
-  treasure: { name: 'Treasure', words: 'Better boon, no fight', short: 'No fight' }, boss: { name: 'Guardian', words: 'It gets up twice', short: 'Rises twice' },
+  treasure: { name: 'Treasure', words: 'One keeper, better boon', short: 'One keeper' }, boss: { name: 'Guardian', words: 'It gets up twice', short: 'Rises twice' },
+  trap: { name: 'Traps', words: 'Watch the floor. Embers', short: 'Watch out' }, puzzle: { name: 'Riddle', words: 'A gate with a trick', short: 'A gate' },
+  vein: { name: 'Ore', words: 'Dig under a loose roof', short: 'Bring a pick' }, vault: { name: 'Locked vault', words: 'For a key or embers', short: 'Key or embers' },
+  stair: { name: 'Deeper', words: 'Finds are safe. It gets harder', short: 'Finds are safe' }, home: { name: 'Way home', words: 'With all you found', short: 'With your finds' },
 };
 export const doorKindOf = (kind: string): DoorKind => kind in DOORS ? kind as DoorKind : 'combat';
+/** The pictures of the rooms that came later lie on a sheet of their own. */
+const DEEP_SIGNS: ReadonlySet<DoorKind> = new Set(['trap', 'puzzle', 'vein', 'vault', 'stair', 'home']);
 export type Pointing = 'north' | 'east' | 'west' | 'down';
 /** Sign over a door: what waits there, painted, with the way to it. `near`: you can go in now. */
 export function sign(c: DelveUi, x: number, y: number, kind: DoorKind, pointing: Pointing, { near = false, w = 214, small = false }: { readonly near?: boolean; readonly w?: number; readonly small?: boolean } = {}): void {
   const door = DOORS[kind], h = small ? 62 : 86, s = h - 14, S = STUFF[near ? 'coal' : 'common'], edge = plate(w, h, cut(5));
   if (near) heat(c, x, y, w, h, 8);
   c.pixels(`delve-sign:${near}`, x, y, w, h, (i, j) => { const r = edge(i, j); return !r ? null : r.d === 0 || r.d === 6 ? S.o : r.d === 1 ? (r.l > 0 ? S.h : S.k) : r.d === 2 ? (r.l > 0 ? S.l : S.d) : r.d < 6 ? S.f : '#1a1014'; });
-  c.painting('signs', `${kind}:${s}`, x + 7, y + 7); c.fill(x + 7 + s, y + 7, 2, s, S.o);
+  c.painting(DEEP_SIGNS.has(kind) ? 'signs-deep' : 'signs', `${kind}:${s}`, x + 7, y + 7); c.fill(x + 7 + s, y + 7, 2, s, S.o);
   const left = x + s + 18;
   c.write(left, y + (small ? 13 : 16), door.name, { face: widthOf(door.name, 'title') > w - (left - x) - 10 ? 'bold' : 'title', colour: S.word });
   (small ? [door.short] : wrapWords(door.words, w - s - 28)).forEach((line, n) => c.write(left, y + (small ? 35 : 40) + n * 17, line, { colour: '#ecd9c0' }));

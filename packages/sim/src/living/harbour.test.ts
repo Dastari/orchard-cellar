@@ -4,6 +4,7 @@ import { APPEARANCE_FIELDS } from '../appearance.js';
 import { NPC_LOOKS, parseNpcDefinition, type NpcContentDefinition, type NpcDayContentDefinition } from '../content/npc-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 import { homeFaults, villageHomes, villageHousing } from './harbour.js';
+import npcRows from '../../../assets/content/npcs.json' with { type: 'json' };
 
 const registry = bootstrapContentRegistry();
 const homes = villageHousing(registry);
@@ -68,10 +69,12 @@ describe('a person\'s day and outfit', () => {
     expect(written.day).toEqual(day); expect(written.outfit).toEqual(outfit);
     expect(parseNpcDefinition(JSON.stringify(written))).toEqual(written);
     expect(parseNpcDefinition(smith)).toEqual(smith);
-    // The people of the bakery and the school are put together from the wardrobe and keep hours of their own; here it is about all others.
+    // The people of the bakery and the school keep hours and a bed of their own; below it is about all others.
     const everybody = [...registry.npcs.values()], housed = new Set(homes.others.map(({ actor }) => actor.id)), authored = everybody.filter(({ id }) => !housed.has(id));
     expect(everybody.filter((person) => 'outfit' in person && person.day?.bed).map(({ id }) => id).sort()).toEqual([...housed].sort());
-    expect(authored.every((person) => !('outfit' in person))).toBe(true);
+    // Whoever has clothes written down has them, and nobody else does: the villagers are drawings of their own, the guards, the buyer and the travellers wear clothes.
+    expect(everybody.filter((person) => 'outfit' in person).map((person) => person.id as string).sort()).toEqual(npcRows.filter((row) => 'outfit' in row).map((row) => row.id).sort());
+    for (const id of ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow', 'npc:willow_smith']) expect(registry.npcs.get(id)).not.toHaveProperty('outfit');
     // Three people of the main island have a bed of their own, and with two more they wait for somebody new; nobody else's day is written down.
     const own = ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow'], days = (has: 'bed' | 'waitsForNew') => authored.filter((person) => person.day?.[has]).map((person) => person.id as string).sort();
     expect(days('bed')).toEqual(own); expect(days('waitsForNew')).toEqual([...own, 'npc:willow_carpenter', 'npc:willow_harbour_guide']);

@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_iron_shod_staff",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "............000.",
+        "............0110",
+        "..........001210",
+        "..........012100",
+        "..........3110..",
+        ".........34300..",
+        "........343.....",
+        ".......343......",
+        "......563.......",
+        ".....575........",
+        "....585.........",
+        "..0395..........",
+        ".0a23...........",
+        "0a2b0...........",
+        "02b0............",
+        ".00............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#1b1a2e",
+    "2": "#8b91a1",
+    "3": "#240e1c",
+    "4": "#a95838",
+    "5": "#10163a",
+    "6": "#16204e",
+    "7": "#4a9fe2",
+    "8": "#8fd2fa",
+    "9": "#214488",
+    "a": "#eef0ee",
+    "b": "#5c6179"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_iron_shod_staff.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_iron_shod_staff.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

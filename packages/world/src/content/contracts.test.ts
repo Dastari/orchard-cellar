@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry, contentDefinitionRowsHash } from '@orchard/sim';
 import {
   ContentAuthorityError,
+  MAX_CONTENT_UPSERTS_PER_PUBLISH,
   assertContentRevision,
   contentMutationDisposition,
   normalizedContentRequest,
@@ -187,5 +188,13 @@ describe('content publication contracts', () => {
     expect(plan.definitionCount).toBe(base.length + 500);
     // Detects an accidentally quadratic or unbounded publication planner.
     expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it('takes the whole pack of the game in one publication, with room to grow, and not without end', () => {
+    const base = storedBootstrap(), whole = (rows: readonly StoredContentDefinition[]) => normalizedContentRequest(input({ upserts: JSON.stringify(rows.map(({ id, kind, json }) => ({ id, kind, json }))) }));
+    expect(base.length * 1.2).toBeLessThan(MAX_CONTENT_UPSERTS_PER_PUBLISH);
+    expect(whole(base).changeSet.upserts).toHaveLength(base.length);
+    const more = Array.from({ length: MAX_CONTENT_UPSERTS_PER_PUBLISH + 1 }, (_, index) => ({ ...base[0]!, id: `item:more_${index}` }));
+    expect(() => whole(more)).toThrow('content_upsert_limit');
   });
 });

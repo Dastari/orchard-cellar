@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_cinder_crossbow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......0......0.",
+        "...000010000000.",
+        "..0112222340520.",
+        "..060000057770..",
+        "...6....899770..",
+        "...6....a795430.",
+        "....6..a99ba120.",
+        "....68999aa0120.",
+        "....4c77a...010.",
+        "....add88...020.",
+        "..8999da....020.",
+        "..ae99a.6660120.",
+        ".af9998...6660..",
+        "..ag99h8....0...",
+        "...aga8.........",
+        "....a..........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#8493b0",
+    "2": "#3c4366",
+    "3": "#5b6789",
+    "4": "#5c2410",
+    "5": "#15162b",
+    "6": "#fff2a0",
+    "7": "#33171c",
+    "8": "#241016",
+    "9": "#1e0d1c",
+    "a": "#160916",
+    "b": "#c57a2b",
+    "c": "#ffd84f",
+    "d": "#d97d0a",
+    "e": "#fbe08c",
+    "f": "#995a44",
+    "g": "#552a30",
+    "h": "#e6a745"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cinder_crossbow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cinder_crossbow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

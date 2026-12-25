@@ -12,6 +12,8 @@ import {
   type CollisionMap,
 } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
+import { rotatedShot } from '@orchard/sim/combat-skills';
+import { specialVolley } from '@orchard/sim/weapon-kinds';
 import { visibleWorldBounds } from '@orchard/engine/camera';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
@@ -319,6 +321,21 @@ describe('local projectile flight smoothness (BUG-221)', () => {
     expect(hits).toHaveLength(1);
     tracker.deleteServerProjectile(77n);
     expect(tracker.sampleAll(332, [], emptyCollision)).toHaveLength(0);
+  });
+
+  it('sends the three arrows of a fan off together, and none of them appears twice when the world answers', () => {
+    const draw = bootstrapContentRegistry().weaponKinds.get('weapon_kind:short_bow')!.draw!, arrows = specialVolley(draw.special, 9).arrows, tracker = new LocalProjectileTracker();
+    const ways = arrows.map(({ angleDegrees }) => rotatedShot(100, 0, angleDegrees)); expect(ways).toHaveLength(3);
+    ways.forEach((velocity, part) => { tracker.start({ token: 5, part, ammunitionItemKind: 'arrow', origin: { x: 1_000, y: 1_000 }, velocity, lifetimeTicks: 10, startedAtMs: 0, mounted: false, ownerProjectileIdsAtRelease: new Set(), releasedAtAuthorityTick: 10n }); });
+    const early = tracker.sampleAll(50, [], emptyCollision); expect(early).toHaveLength(3); expect(new Set(early.map(({ tie }) => tie)).size).toBe(3);
+    // The rows may come in any order; each finds the arrow that flies its way.
+    const rows = ways.map(({ x, y }, index) => makeServerRow({ id: BigInt(50 + index), x: 1_000, y: 1_000, velocityX: x, velocityY: y, spawnedTick: 12n, expiresTick: 23n, state: 'flying' })).reverse();
+    for (const row of rows) tracker.observeServerRow(row, 12n, 120, false);
+    const bound = tracker.sampleAll(130, rows, emptyCollision); expect(bound).toHaveLength(3);
+    for (const { projectileId, tie } of bound) expect(tie).toBe(`projectile:local:5${projectileId === 50n ? '' : `:${Number(projectileId) - 50}`}`);
+    // A shot the world refuses takes the whole fan with it.
+    ways.forEach((velocity, part) => { tracker.start({ token: 6, part, ammunitionItemKind: 'arrow', origin: { x: 1_000, y: 1_000 }, velocity, lifetimeTicks: 10, startedAtMs: 200, mounted: false, ownerProjectileIdsAtRelease: new Set([50n, 51n, 52n]), releasedAtAuthorityTick: 14n }); });
+    expect(tracker.activeCount).toBe(6); tracker.reject(6); expect(tracker.activeCount).toBe(3);
   });
 
   it('keeps other players projectiles on the delayed RenderTickClock unchanged', () => {

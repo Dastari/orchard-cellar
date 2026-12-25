@@ -13,21 +13,22 @@
  * This file states which pictures exist, in the order in which they lie on their sheets; the drawings are made from the
  * same lists. It imports nothing, so that the programs that draw can read it too.
  */
-export const HOUSE_LOOKS = ['pale', 'old', 'later'] as const;
+export const HOUSE_LOOKS = ['pale', 'old', 'later', 'fortress', 'palace', 'fortress_snow', 'palace_snow'] as const;
 export const HOUSE_PITCHES = ['low', 'normal', 'steep'] as const;
 export const HOUSE_EDGES = ['eaves', 'gable', 'wing', 'tower'] as const;
 export type HouseLook = typeof HOUSE_LOOKS[number];
 export type HousePitch = typeof HOUSE_PITCHES[number];
 /** What happens at the outer edge of a tile: the roof falls to it, a gable stands there, or the tile belongs to a wing or a tower. */
 export type HouseEdge = typeof HOUSE_EDGES[number];
-export type HouseSlates = 'pale' | 'old';
+export type HouseSlates = Exclude<HouseLook, 'later'>;
 export const HOUSE_STOREY = 32;
 export const HOUSE_MAX_STOREYS = 4;
 /** The later stone of the old house lies under the same slates. */
-export const houseSlates = (look: HouseLook): HouseSlates => (look === 'pale' ? 'pale' : 'old');
+export const houseSlates = (look: HouseLook): HouseSlates => (look === 'later' ? 'old' : look);
 /** How many pixels a roof rises on one tile. */
 export const HOUSE_RISE: Readonly<Record<HouseSlates, Readonly<Record<HousePitch, number>>>> = {
   pale: { low: 16, normal: 20, steep: 28 }, old: { low: 28, normal: 40, steep: 52 },
+  fortress: { low: 24, normal: 36, steep: 52 }, palace: { low: 24, normal: 36, steep: 52 }, fortress_snow: { low: 24, normal: 36, steep: 52 }, palace_snow: { low: 24, normal: 36, steep: 52 },
 };
 export interface HouseTile {
   readonly tileX: number; readonly tileY: number;
@@ -168,10 +169,12 @@ export const HOUSE_PARTS = {
 } as const satisfies Readonly<Record<string, HousePart>>;
 export type HousePartName = keyof typeof HOUSE_PARTS;
 export const HOUSE_PART_NAMES = Object.keys(HOUSE_PARTS) as readonly HousePartName[];
-/** The sheet of a part. Only stone tells the later stone from the old one. */
+/** A house under snow hangs up the windows and lamps of the same house in summer. */
+const UNDER_SNOW: Readonly<Partial<Record<HouseLook, HouseLook>>> = { fortress_snow: 'fortress', palace_snow: 'palace' };
+/** The sheet of a part. Only stone tells the later stone from the old one, and a house under snow from the same one without. */
 export function housePartSheet(name: HousePartName, look: HouseLook, pitch: HousePitch): string {
   const part: HousePart = HOUSE_PARTS[name];
-  return houseSheet(part.stone === true ? look : houseSlates(look), part.pitched === true ? `${name}_${pitch}` : name);
+  return houseSheet(part.stone === true ? look : UNDER_SNOW[look] ?? houseSlates(look), part.pitched === true ? `${name}_${pitch}` : name);
 }
 export function housePartShines(name: HousePartName, slates: HouseSlates): readonly HouseShine[] {
   const { shines }: HousePart = HOUSE_PARTS[name];

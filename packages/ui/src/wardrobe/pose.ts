@@ -1,5 +1,6 @@
 import type { Direction } from '@orchard/sim';
 import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/character-animation';
+import { blowStride } from './blow-stride.js';
 import { grips, swing } from '../rig-anchors.js';
 import type { CarryClass, Wardrobe } from './catalogue.js';
 import { FIGURE_FOOT, FIGURE_SIZE, type FigureOptions } from './compose.js';
@@ -93,6 +94,10 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
   if (cast) return arms('cast', cast.gesture === 'call' ? 2 : cast.released ? 1 : 0);
   // The first moment of a use, when the thing comes off the back.
   if (action && !jump && hold === 'reach' && carry?.rest === 'back') return arms('reach');
+  if (action && action.kind.startsWith('blow_')) {
+    const lean = blowStride(action.kind, face, action.frame, moving ? { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } : undefined);
+    return { group: `${action.kind}_${face}`, index: action.frame, stride: lean };
+  }
   if (action && !jump) {
     const bench = BENCH_POSES[action.kind]?.steps;
     if (bench) { const [group, index] = bench[action.frame % bench.length]!; return { group: `${group}_${face}`, index }; }

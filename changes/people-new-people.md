@@ -1,0 +1,6 @@
+- Seventeen new people live and work out of doors: a ferryman, a mountain guide, a trapper, a camp smith, a pedlar with a pack horse, a herbalist, a shepherd with an old dog and others. Each has a day of their own, works with real tools, rolls out a bedroll at night, sells something and wants something.
+- They talk about the weather and the hour, and about what you have done.
+- Two bands of robbers have made camp, one at the edge of the woods and one on the coast, each with a leader and weapons of their own. They say so before they start, and they give up and run before anybody comes to harm.
+- The mining camp has guards of its own: a spear, a bow and a captain.
+- Camps have fires, tents and crates that belong to them.
+- New clothes and tools, from the fur collar to the wide hat.

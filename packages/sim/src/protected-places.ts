@@ -2,9 +2,10 @@ import type { ContentRegistry } from './content/registry.js';
 import { HEARTH_ISLANDS } from './hearth-archipelago.js';
 import type { SpaceContentDefinition } from './content/world-definition.js';
 import { TOPSIDE_SPACE_ID } from './spaces.js';
+import { townLawOf } from './town-law.js';
 
-/** Willowharbour: its island with the shore, and every room whose door stands on it, with the rooms behind those. No
- * spell may hurt anyone or break anything here. The rectangle is also the combat region `willowharbour`. */
+/** Willowharbour: its island with the shore, and every room whose door stands on it, with the rooms behind those, and the
+ * room in which its law lets somebody sit: that one has no door. No spell may hurt anyone or break anything here. The rectangle is also the combat region `willowharbour`. */
 const { minX, minY, maxX, maxY } = HEARTH_ISLANDS.willowharbour;
 const onIsland = (tileX: number, tileY: number) => tileX >= minX && tileX <= maxX && tileY >= minY && tileY <= maxY;
 
@@ -12,7 +13,8 @@ const compiled = new WeakMap<ContentRegistry, ReadonlySet<number>>();
 function protectedRooms(registry: ContentRegistry): ReadonlySet<number> {
   const known = compiled.get(registry);
   if (known !== undefined) return known;
-  const { spaces } = registry, rooms = new Set<number>(), doors = [...spaces.values()].flatMap(({ portals }) => portals ?? []);
+  const { spaces } = registry, rooms = new Set<number>(), sitting = spaces.get(townLawOf(registry)?.settle.room.space ?? 'space:none')?.spaceId, doors = [...spaces.values()].flatMap(({ portals }) => portals ?? []);
+  if (sitting !== undefined) rooms.add(sitting);
   for (let size = -1; size !== rooms.size;) {
     size = rooms.size;
     for (const door of doors) {
