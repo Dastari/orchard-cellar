@@ -8,6 +8,8 @@ import {
   type SpaceLandmarkDefinition,
 } from './world-definition.js';
 
+const NO_LANDMARKS: readonly SpaceLandmarkDefinition[] = Object.freeze([]);
+
 function freezeTree<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
     Object.freeze(value);
@@ -35,5 +37,10 @@ export const BOOTSTRAP_SPACE_DEFINITIONS: readonly SpaceContentDefinition[] = fr
 export function bootstrapLandmarksForGenerator(
   generator: SpaceContentDefinition['generator'],
 ): readonly SpaceLandmarkDefinition[] {
-  return BOOTSTRAP_SPACE_DEFINITIONS.find((space) => space.generator === generator)?.landmarks ?? [];
+  return LANDMARKS_BY_GENERATOR.get(generator) ?? NO_LANDMARKS;
 }
+
+/** The generator asks once for every tile of the map, so the first space of each generator is found once. */
+const LANDMARKS_BY_GENERATOR: ReadonlyMap<SpaceContentDefinition['generator'], readonly SpaceLandmarkDefinition[]> = new Map(
+  [...BOOTSTRAP_SPACE_DEFINITIONS].reverse().map(({ generator, landmarks }) => [generator, landmarks ?? NO_LANDMARKS] as const),
+);

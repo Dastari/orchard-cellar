@@ -711,7 +711,7 @@ it('grows a crop one stage a day on wet soil only, and fruit trees at the last r
   expect(f.trees.map(({ growthStage, regrowthProgress, fruitReadyAtTick }) => [growthStage, regrowthProgress, fruitReadyAtTick])).toEqual([[2, 15, 0n], [3, 24, 8_000n]]);
 });
 it('leaves out steps of a slowed enemy evenly', () => {
-  const db = { spell_state: { id: { find: () => ({ amount: 40, until: 1000n }) } } } as never;
+  const db = { spell_state: { id: { find: (id: string) => id.endsWith('|slowed') ? { amount: 40, until: 1000n } : null } } } as never;
   expect(Array.from({ length: 100 }, (_, tick) => Number(enemySteps(db, 5n, BigInt(tick)))).reduce((a, b) => a + b)).toBe(60);
 });
 
