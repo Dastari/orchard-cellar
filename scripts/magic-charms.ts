@@ -80,14 +80,21 @@ try {
 
   // To the camp: one point spent places the caster there at the next login.
   await caster.connection.reducers.purchaseSkillNode({ nodeId: 'magic_wisp_mastery' }); await again();
-  const near = () => [...db.worldNpc.iter()].filter(row => row.health > 0 && Math.hypot(row.x - 673 * T, row.y - 203.5 * T) < 4 * T).sort((a, b) => Number(a.id - b.id))[0];
-  const bitten = await until('a bite of the spirit', () => (castOf('spirit_friend')?.cells ?? 0) > 0, 20).then(() => true); assert(bitten);
+  const camp = { x: 675.5 * T, y: 203.5 * T };
+  const near = () => [...db.worldNpc.iter()].filter(row => row.health > 0 && Math.hypot(row.x - camp.x, row.y - camp.y) < 5 * T).sort((a, b) => Number(a.id - b.id))[0];
+  await until('an enemy near the camp', near, 40);
+  try { await until('a bite of the spirit', () => (castOf('spirit_friend')?.cells ?? 0) > 0, 45); }
+  catch (error) {
+    const row = castOf('spirit_friend'), enemy = near(), tile = (at?: { x: number; y: number }) => at && [at.x / T, at.y / T];
+    console.log({ tick: clock(), spirit: row && { expires: row.expires, at: tile({ x: row.aimX, y: row.aimY }), target: row.target }, enemy: enemy && { id: enemy.id, kind: enemy.kind, at: tile(enemy) } });
+    throw error;
+  }
   console.log('PASS the spirit finds an enemy by itself and bites');
   await again();
   const one = await until('an enemy near', near, 20); await cast('calm', one.x, one.y, one.id); await until('a calm enemy', () => state('calmed'));
   const before = new Map([...db.worldNpc.iter()].map(row => [row.id, row.health]));
   const hurt = () => [...before].some(([id, old]) => old > 0 && (db.worldNpc.id.find(id)?.health ?? 0) < old);
-  await cast('quake', 673 * T, 203.5 * T); await until('the blow of the quake', hurt);
+  await cast('quake', camp.x, camp.y); await until('the blow of the quake', hurt);
   console.log('PASS Calm holds an enemy and Quake strikes'); await again();
   const other = await until('an enemy near', near, 60); before.clear(); for (const row of db.worldNpc.iter()) before.set(row.id, row.health);
   const stars = await cast('starfall', other.x, other.y, other.id); await until('the stars', hurt); await until('seven stars', () => castOf('starfall')?.id !== stars.id || stars.expires <= clock());

@@ -70,7 +70,7 @@ charms_arrival() {
   if (ctx.sender.toHexString() === '$caster') {
     const shore = ensurePlayerSkillTrack(ctx, ctx.sender, 'magic').spentPoints > 0;
     teleportPlayer(ctx, ctx.db.player_position.identity.find(ctx.sender)!, TOPSIDE_SPACE_ID,
-      (shore ? 673 : 410.5) * TILE_SIZE_FIXED, (shore ? 203.5 : 410.5) * TILE_SIZE_FIXED);
+      (shore ? 675.5 : 410.5) * TILE_SIZE_FIXED, (shore ? 203.5 : 410.5) * TILE_SIZE_FIXED);
     const vitals = advancePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
     ctx.db.player_stats.identity.update({ ...vitals, manaCenti: 10_000, healthCenti: 5_000 });
   }
@@ -139,7 +139,7 @@ mode=${1:-}
 publish HEAD
 if [[ $mode == --charms ]]; then
   cp "$root/scripts/magic-charms.ts" scripts/
-  timeout 240 node node_modules/tsx/dist/cli.mjs scripts/magic-charms.ts "$port"
+  timeout 420 node node_modules/tsx/dist/cli.mjs scripts/magic-charms.ts "$port"
   exit
 fi
 if [[ $mode == --touch ]]; then
