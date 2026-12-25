@@ -377,7 +377,8 @@
           "trailblazer",
           "measured_stride",
           "keen_senses",
-          "sail_legs"
+          "sail_legs",
+          "leather_tanner"
         ],
         "maxRank": 0,
         "pointCost": 0,
@@ -949,6 +950,177 @@
         "pointCost": 4,
         "requiresLevel": 24,
         "specialization": "sailing"
+      },
+      {
+        "id": "leather_tanner",
+        "iconAsset": "icon_skill_leather_tanner",
+        "track": "explorer",
+        "name": "Tanner",
+        "description": "Hides reach each grade in the vat 10% sooner per rank.",
+        "position": [
+          -420,
+          0
+        ],
+        "connects": [
+          "explorer_root",
+          "leather_supple_hides",
+          "leather_patterns"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "trade": "leather",
+            "kind": "faster",
+            "percentPerRank": 10,
+            "goods": "leather.vat"
+          }
+        ]
+      },
+      {
+        "id": "leather_supple_hides",
+        "iconAsset": "icon_skill_leather_supple_hides",
+        "track": "explorer",
+        "name": "Supple Hides",
+        "description": "A hide from the vat has a 4% chance per rank to give a second piece of leather.",
+        "position": [
+          -510,
+          -60
+        ],
+        "connects": [
+          "leather_tanner",
+          "leather_sure_stitch"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "trade": "leather",
+            "kind": "extra",
+            "percentPerRank": 4,
+            "goods": "leather.vat"
+          }
+        ]
+      },
+      {
+        "id": "leather_patterns",
+        "iconAsset": "icon_skill_leather_patterns",
+        "track": "explorer",
+        "name": "Leather Patterns",
+        "description": "An 8% chance per rank to save one leather on a piece that takes three or more.",
+        "position": [
+          -510,
+          60
+        ],
+        "connects": [
+          "leather_tanner",
+          "leather_sure_stitch",
+          "leather_quiver_satchel"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "trade": "leather",
+            "kind": "spare",
+            "percentPerRank": 8,
+            "goods": "leather.vat",
+            "atLeast": 3
+          }
+        ]
+      },
+      {
+        "id": "leather_sure_stitch",
+        "iconAsset": "icon_skill_leather_sure_stitch",
+        "track": "explorer",
+        "name": "Sure Stitch",
+        "description": "Your leather work takes 20% less time at every bench.",
+        "position": [
+          -600,
+          0
+        ],
+        "connects": [
+          "leather_patterns",
+          "leather_supple_hides",
+          "leather_nothing_wasted"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "trade": "leather",
+            "kind": "faster",
+            "percentPerRank": 20
+          }
+        ]
+      },
+      {
+        "id": "leather_quiver_satchel",
+        "iconAsset": "icon_skill_leather_quiver_satchel",
+        "track": "explorer",
+        "name": "Quiver & Satchel",
+        "description": "A 10% chance per rank to have one buckle left over from a piece with buckles.",
+        "position": [
+          -600,
+          110
+        ],
+        "connects": [
+          "leather_patterns",
+          "leather_nothing_wasted"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 15,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "trade": "leather",
+            "kind": "spare",
+            "percentPerRank": 10,
+            "goods": "leather.buckle"
+          }
+        ]
+      },
+      {
+        "id": "leather_nothing_wasted",
+        "iconAsset": "icon_skill_leather_nothing_wasted",
+        "track": "explorer",
+        "name": "Nothing Wasted",
+        "description": "What is left of the hide gives a second strip or purse: a 5% chance per rank.",
+        "position": [
+          -690,
+          50
+        ],
+        "connects": [
+          "leather_sure_stitch",
+          "leather_quiver_satchel"
+        ],
+        "maxRank": 2,
+        "pointCost": 2,
+        "requiresLevel": 25,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "trade": "leather",
+            "kind": "extra",
+            "percentPerRank": 5,
+            "goods": "leather.small"
+          }
+        ]
       }
     ]
   },

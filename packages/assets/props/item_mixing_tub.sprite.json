@@ -1,0 +1,70 @@
+{
+  "name": "item_mixing_tub",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........6c6...",
+        "..........6c6...",
+        ".........6fe6...",
+        "....00000fc6....",
+        "..0033333fe200..",
+        ".0311111ace1d30.",
+        "03d11111aca11d30",
+        ".08d1111aaa1180.",
+        ".02228111182220.",
+        ".0bbb2222225550.",
+        ".088b9999554420.",
+        "..082777244440..",
+        "..0bb977945550..",
+        "...0007794000...",
+        "......0000......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#d6baa0",
+    "2": "#331522",
+    "3": "#d68d49",
+    "4": "#86412b",
+    "5": "#cf9450",
+    "6": "#241022",
+    "7": "#b06436",
+    "8": "#f3bb6b",
+    "9": "#ecc07a",
+    "a": "#5a4148",
+    "b": "#fde3b0",
+    "c": "#a65c3e",
+    "d": "#eedcc0",
+    "e": "#7d3e34",
+    "f": "#eab077"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_mixing_tub.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_mixing_tub.hd2.png"
+}

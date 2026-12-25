@@ -1,0 +1,60 @@
+{
+  "name": "item_buckle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "...0000000000...",
+        "..033444333330..",
+        ".03114541111220.",
+        ".03113550001220.",
+        ".03100500000440.",
+        ".03100541111110.",
+        ".03100542222220.",
+        ".03100500000440.",
+        ".03113550001220.",
+        ".03114541111220.",
+        "..022444222220..",
+        "...0000000000...",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#e6a745",
+    "2": "#965022",
+    "3": "#fff5cf",
+    "4": "#33171c",
+    "5": "#c57a2b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_buckle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_buckle.hd2.png"
+}

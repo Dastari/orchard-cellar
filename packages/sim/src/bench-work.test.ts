@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { benchLuck, benchMotion, BENCH_MOTIONS, benchWorkTerms, FASTEST_WORK_PERCENT, lastGrade, luckyRecipe, soakedGrade, soakGrades, soakPlaces, soakState } from './bench-work.js';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { runtimeRecipeSkillSatisfied } from './content/farming-runtime.js';
+import { AUTHORITY_HZ } from './net-timing.js';
+import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
+import { SKILL_NODE_DEFINITIONS } from './skill-trees.js';
+
+const registry = bootstrapContentRegistry(), recipes = Object.values(registry.compiled.recipes);
+const timed = recipes.filter(({ workSeconds, waitSeconds }) => workSeconds !== undefined || waitSeconds !== undefined);
+const recipe = (id: string): RecipeDefinition => registry.compiled.recipes[id]!;
+const sell = (itemKind: string) => registry.items.get(`item:${itemKind}`)!.economy.sell;
+const parts = (made: RecipeDefinition) => recipeIngredientStacks(made).reduce((total, { itemKind, quantity }) => total + sell(itemKind) * quantity, 0);
+/** Everything the trees teach, at the highest rank. */
+const MASTER = Object.fromEntries(SKILL_NODE_DEFINITIONS.map(({ id, maxRank }) => [id, maxRank]));
+/** What a piece brings on average with these skills, against what went into it. */
+function worth(made: RecipeDefinition, ranks: Readonly<Record<string, number>>): { readonly brings: number; readonly costs: number } {
+  const { extraPercent, spare } = benchWorkTerms(registry, made, ranks);
+  return { brings: sell(made.output.itemKind) * (made.output.quantity + extraPercent / 100),
+    costs: parts(made) - spare.reduce((total, { itemKind, percent }) => total + sell(itemKind) * percent / 100, 0) };
+}
+
+describe('work at a bench', () => {
+  it('has a bench with a motion and a moving picture for every piece that takes time', () => {
+    expect(timed.length).toBeGreaterThan(8);
+    for (const { id, station } of timed) {
+      const benches = [...registry.objects.values()].filter(({ components }) => components.identity?.tags.includes(`station.${station}`) && components.frame?.ref === 'frame:bench');
+      expect(benches.length, id).toBeGreaterThan(0);
+      for (const { components } of benches) {
+        expect(BENCH_MOTIONS.map((motion) => `motion.${motion}`)).toContain(`motion.${benchMotion(components.identity!.tags)}`);
+        expect(components.identity!.tags.some((tag) => tag.startsWith('motion.')), `${station} says how the hands move`).toBe(true);
+        expect(components.states?.['work'], station).toMatchObject({ type: 'enum' });
+        expect(components.overrides?.map(({ when }) => when['work']), station).toEqual(expect.arrayContaining(['working', 'done']));
+      }
+    }
+  });
+
+  it('is quicker with skill, and never quicker than the hands can be', () => {
+    const saddle = recipe('saddle'), plain = benchWorkTerms(registry, saddle, {}).ticks;
+    expect(plain).toBe(saddle.workSeconds! * AUTHORITY_HZ);
+    // A skill counts only with the skills before it.
+    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 1 }).ticks).toBe(plain);
+    const master = benchWorkTerms(registry, saddle, MASTER).ticks;
+    expect(master).toBeLessThan(plain); expect(master).toBeGreaterThanOrEqual(plain * FASTEST_WORK_PERCENT / 100);
+  });
+
+  it('gives luck only from learnt skills, and takes it off the goods', () => {
+    const saddle = recipe('saddle');
+    expect(benchWorkTerms(registry, saddle, {})).toMatchObject({ extraPercent: 0, spare: [] });
+    const { spare } = benchWorkTerms(registry, saddle, MASTER);
+    expect(spare).toContainEqual({ itemKind: 'leather', percent: 24 });
+    const terms = benchWorkTerms(registry, recipe('leather_strip'), MASTER);
+    expect(terms.extraPercent).toBe(10);
+    expect(benchLuck(terms, () => 99)).toEqual({ extra: 0, spared: [] });
+    expect(luckyRecipe(recipe('leather_strip'), benchLuck(terms, () => 0)).output.quantity).toBe(3);
+    const spared = luckyRecipe(saddle, { extra: 0, spared: ['leather'] });
+    expect(recipeIngredientStacks(spared).find(({ itemKind }) => itemKind === 'leather')!.quantity).toBe(3);
+  });
+
+  it('keeps the finest goods for those who have learnt the trade', () => {
+    for (const [id, needed] of [['fine_saddle', 5], ['masters_saddle', 11]] as const) {
+      const ranks = (count: number) => { let left = count; return Object.fromEntries(SKILL_NODE_DEFINITIONS.filter(({ specialization }) => specialization === 'leather').map(({ id: node, maxRank }) => { const take = Math.min(left, maxRank); left -= take; return [node, take]; })); };
+      expect(runtimeRecipeSkillSatisfied(registry, id, ranks(needed - 1))).toBe(false);
+      expect(runtimeRecipeSkillSatisfied(registry, id, ranks(needed))).toBe(true);
+    }
+  });
+});
+
+describe('the coins of the trades', () => {
+  it('makes no coins from nothing, with no skill or with every skill there is', () => {
+    const loops = timed.flatMap((made) => [{}, MASTER].flatMap((ranks) => {
+      const { brings, costs } = worth(made, ranks);
+      return brings > costs ? [`${made.id}: ${brings} > ${costs}`] : [];
+    }));
+    // A hide out of the vat is worth the clean hide; the liquor has no price, and the extra piece is the tanner's own work.
+    expect(loops.filter((line) => !/^(leather_vat|soft_leather|sole_leather):/u.test(line))).toEqual([]);
+  });
+
+  it('gives a tanner a little for the work, and never more than a tenth of the hide', () => {
+    for (const id of ['leather_vat', 'soft_leather', 'sole_leather']) {
+      expect(worth(recipe(id), {}).brings, id).toBe(parts(recipe(id)));
+      expect(worth(recipe(id), MASTER).brings, id).toBeLessThanOrEqual(parts(recipe(id)) * 1.1);
+    }
+  });
+
+  it('never throws good goods away: a finished piece brings most of what went into it', () => {
+    for (const made of timed.filter(({ output }) => registry.items.get(`item:${output.itemKind}`)!.tags.some((tag) => tag.startsWith('trade_good.')))) {
+      const { brings, costs } = worth(made, {});
+      expect(brings, made.id).toBeGreaterThanOrEqual(costs * 0.8);
+    }
+  });
+});
+
+describe('the tanning vat', () => {
+  const grades = soakGrades(registry, 'tanning_vat', {}), at = (since: number, liquor: number, seconds: number) => soakedGrade(grades, { since, liquor }, since + seconds * AUTHORITY_HZ)?.recipe.output.itemKind ?? null;
+  it('turns a hide into soft leather, then leather, then sole leather', () => {
+    expect([899, 900, 1799, 1800, 3599, 3600, 90_000].map((seconds) => at(100, 4, seconds))).toEqual([null, 'soft_leather', 'soft_leather', 'leather', 'leather', 'sole_leather', 'sole_leather']);
+  });
+  it('goes no further than its liquor', () => {
+    expect([1, 2, 4].map((liquor) => at(5, liquor, 90_000))).toEqual(['soft_leather', 'leather', 'sole_leather']);
+    expect(lastGrade(grades, { since: 5, liquor: 3 })?.recipe.id).toBe('leather_vat');
+  });
+  it('is quicker for a tanner', () => {
+    const quick = soakGrades(registry, 'tanning_vat', { explorer_root: 1, leather_tanner: 3 });
+    expect(quick.map(({ ticks }) => ticks)).toEqual(grades.map(({ ticks }) => ticks * 0.7));
+  });
+  it('remembers its places in the state of the object', () => {
+    const states = registry.objects.get('object:tanning_vat')!.components.states, places = [{ since: 7, liquor: 4 }, { since: 0, liquor: 0 }, { since: 9, liquor: 1 }, { since: 0, liquor: 0 }];
+    expect(soakPlaces(states, soakState(places))).toEqual(places);
+    expect(soakPlaces(states, {})).toHaveLength(4);
+    expect(soakPlaces(registry.objects.get('object:saddlers_bench')!.components.states, {})).toEqual([]);
+  });
+});

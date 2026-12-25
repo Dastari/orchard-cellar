@@ -50,3 +50,6 @@ Industry track and the Sailing branch, eight per row. Each
 `packages/assets/ui/icon_skill_{industry_root,ind_*,sail_*}.sprite.json` has the
 exact pixels of its square. The same icons in more detail are in
 `packages/assets/detail/icons/`.
+
+`trades-skills.png` holds the 16×16 emblems of the trades in the Journeyman tree,
+one row for each trade. `packages/tools/src/import-trade-skills.ts` writes it.

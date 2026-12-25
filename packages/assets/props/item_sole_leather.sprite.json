@@ -1,0 +1,60 @@
+{
+  "name": "item_sole_leather",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0000.........",
+        "..0112300000....",
+        "..01123011230...",
+        ".011122411230...",
+        ".011125111220...",
+        "..01125111220...",
+        "..01123411230...",
+        "..0112001120....",
+        "..0113001120....",
+        "..0112001130....",
+        "..0112304550....",
+        "..0412301120....",
+        "...043004120....",
+        "....00..0430....",
+        ".........00....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1c0e14",
+    "1": "#c47c4c",
+    "2": "#9c5636",
+    "3": "#73392a",
+    "4": "#e6ac74",
+    "5": "#2a1418"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_sole_leather.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_sole_leather.hd2.png"
+}

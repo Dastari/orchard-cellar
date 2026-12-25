@@ -1,0 +1,78 @@
+{
+  "name": "item_masters_saddle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............77..",
+        "..77........0d1.",
+        "..1j1......10d1.",
+        ".1dje11...1e3d1.",
+        ".1d0cee111e33007",
+        ".10cccc39333391.",
+        ".14300c00300391.",
+        ".254i00nm00a042.",
+        "2i85000hl0b034g2",
+        ".288543hhbbb95f2",
+        ".28884990bb945f2",
+        ".22i8f540k045fa2",
+        "...2aaf56665aa2.",
+        "....2226gg6622..",
+        ".......76667...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0f1a",
+    "1": "#1b0a14",
+    "2": "#1c0c34",
+    "3": "#bd4e34",
+    "4": "#5a1d22",
+    "5": "#2a1448",
+    "6": "#ffec86",
+    "7": "#3a1018",
+    "8": "#a068cc",
+    "9": "#fffaee",
+    "a": "#f99c1c",
+    "b": "#8c3028",
+    "c": "#e88050",
+    "d": "#ffcb3a",
+    "e": "#ffc088",
+    "f": "#7341a4",
+    "g": "#5a1a1c",
+    "h": "#db3540",
+    "i": "#fffbe0",
+    "j": "#d9690c",
+    "k": "#30162a",
+    "l": "#a81c38",
+    "m": "#ffb39a",
+    "n": "#fff0e4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_masters_saddle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_masters_saddle.hd2.png"
+}

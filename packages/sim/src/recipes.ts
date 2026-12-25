@@ -17,6 +17,9 @@ interface RecipeBase {
   readonly experience?: number;
   /** The blows it needs when it is forged hot. */
   readonly blows?: BlowCounts;
+  /** Seconds one piece takes at its station. */ readonly workSeconds?: number;
+  /** Seconds the goods lie there by themselves. */ readonly waitSeconds?: number;
+  /** Ranks needed in the skills of its trade. */ readonly tradeRanks?: number;
   readonly requiresKnowledge?: boolean;
 }
 

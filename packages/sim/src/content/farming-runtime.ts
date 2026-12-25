@@ -1,4 +1,5 @@
 import { runtimeSkillNodeRank } from '../skill-effects.js';
+import { runtimeSpecializationRankTotal } from '../skill-trees.js';
 import { placeableObjectDefinition, type PlaceableContentReference } from '../crafting.js';
 import type { ContentRegistry } from './registry.js';
 
@@ -27,6 +28,7 @@ export function runtimeRecipeSkillSatisfied(
 ): boolean {
   const recipe = registry.recipes.get(recipeId.startsWith('recipe:') ? recipeId : `recipe:${recipeId}`);
   if (recipe === undefined || recipe.retired === true) return false;
+  if (recipe.tradeRanks !== undefined && (recipe.trade === undefined || runtimeSpecializationRankTotal(registry, ranks, recipe.trade) < recipe.tradeRanks)) return false;
   const requirement = recipe.skillRequirement;
   return requirement === undefined || runtimeSkillNodeRank(registry, ranks, requirement.skillNode) >= requirement.minimumRank;
 }

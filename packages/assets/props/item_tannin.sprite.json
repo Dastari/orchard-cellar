@@ -1,0 +1,70 @@
+{
+  "name": "item_tannin",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        ".............060",
+        "...2..222...0710",
+        "..2e224442006c0.",
+        "...22444336660..",
+        "...2843433360...",
+        "..2884443332....",
+        ".288343333d300..",
+        "0a2844e33d2110..",
+        "0a11222222110...",
+        ".0a777111c1155..",
+        ".0a777771c66f95.",
+        "..011111116f9b95",
+        "...01111115b9b5.",
+        "....000000.5555.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#82513a",
+    "2": "#2f0e15",
+    "3": "#842f25",
+    "4": "#ab472c",
+    "5": "#241022",
+    "6": "#4d2a2a",
+    "7": "#d9ac6d",
+    "8": "#e99f6f",
+    "9": "#7d3e34",
+    "a": "#fff0c4",
+    "b": "#30162a",
+    "c": "#b3804f",
+    "d": "#591d1f",
+    "e": "#ce6b3f",
+    "f": "#cf8450"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_tannin.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_tannin.hd2.png"
+}

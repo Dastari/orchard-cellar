@@ -1,0 +1,63 @@
+{
+  "name": "item_soft_leather",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".....333333.....",
+        "...3386684433...",
+        "..386688446643..",
+        ".38688777744443.",
+        ".367711011577643",
+        ".311100110055543",
+        ".310011100000053",
+        "2101111000000052",
+        "2111110000000052",
+        ".21100000000002.",
+        ".2100000000002..",
+        "..225000000522..",
+        "....22252222....",
+        ".......2........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#b85d35",
+    "1": "#f7bd78",
+    "2": "#260d1a",
+    "3": "#3e2a26",
+    "4": "#efd5a8",
+    "5": "#8a3a29",
+    "6": "#d9b184",
+    "7": "#6a4a3c",
+    "8": "#fffaea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_soft_leather.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_soft_leather.hd2.png"
+}

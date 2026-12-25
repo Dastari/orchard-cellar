@@ -1,0 +1,74 @@
+{
+  "name": "item_quern",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........gc...",
+        "..........cec...",
+        "..........gec...",
+        ".....22222gec...",
+        "...2211841gec...",
+        "..2144ii84ge82..",
+        "..2j118i848882..",
+        "..2b1141144ff2..",
+        "..0b11bbb44ff0..",
+        ".0d611bbb44f6d0.",
+        "03dd66666666dd70",
+        "033555hhhh555770",
+        "033aa35555997770",
+        ".03aaa333999770.",
+        "..0aaa33399970..",
+        "...0000000000..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#180f22",
+    "1": "#cbd1d2",
+    "2": "#15152a",
+    "3": "#a08c8e",
+    "4": "#757f94",
+    "5": "#241a33",
+    "6": "#7a4636",
+    "7": "#58475f",
+    "8": "#1f2138",
+    "9": "#7a6675",
+    "a": "#c9b9ac",
+    "b": "#9ea8b4",
+    "c": "#241022",
+    "d": "#f5d6a8",
+    "e": "#a65c3e",
+    "f": "#525a74",
+    "g": "#eab077",
+    "h": "#fffbee",
+    "i": "#190e1c",
+    "j": "#ecefe6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_quern.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_quern.hd2.png"
+}

@@ -19,6 +19,13 @@ export const AVATAR_ACTIONS = {
   drop: { playback: 'oneShot', interruptibleByMovement: false },
   fishing_wait: { playback: 'loop', interruptibleByMovement: true },
   sitting: { playback: 'loop', interruptibleByMovement: true },
+  // Work at a trade bench: how the hands move (see `benchWorkPose`).
+  work_scrape: { playback: 'loop', interruptibleByMovement: true },
+  work_stitch: { playback: 'loop', interruptibleByMovement: true },
+  work_turn: { playback: 'loop', interruptibleByMovement: true },
+  work_stir: { playback: 'loop', interruptibleByMovement: true },
+  work_hammer: { playback: 'loop', interruptibleByMovement: true },
+  work_saw: { playback: 'loop', interruptibleByMovement: true },
 } as const satisfies Readonly<Record<string, AvatarActionDefinition>>;
 
 export type AvatarActionKind = keyof typeof AVATAR_ACTIONS;

@@ -1244,6 +1244,27 @@
     ]
   },
   {
+    "id": "recipe:buckle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 3,
+    "output": {
+      "item": "item:buckle",
+      "count": 4
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:bronze_bar",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:camp_cooking_fire",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1573,6 +1594,28 @@
       },
       {
         "item": "item:cut_ruby",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:clean_hide",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 2,
+    "workSeconds": 8,
+    "output": {
+      "item": "item:clean_hide",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.flesh"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:raw_hide",
         "count": 1
       }
     ]
@@ -2970,6 +3013,49 @@
     ]
   },
   {
+    "id": "recipe:fine_saddle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 24,
+    "workSeconds": 30,
+    "tradeRanks": 5,
+    "output": {
+      "item": "item:fine_saddle",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saddler"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 4
+      },
+      {
+        "item": "item:sole_leather",
+        "count": 2
+      },
+      {
+        "item": "item:buckle",
+        "count": 2
+      },
+      {
+        "item": "item:wool_cloth",
+        "count": 1
+      },
+      {
+        "item": "item:beam",
+        "count": 1
+      },
+      {
+        "item": "item:silver_filigree",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:fingerless_gloves",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3196,6 +3282,36 @@
         "item:wool_cloth",
         "item:wool_cloth",
         "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fleshing_beam",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fleshing_beam",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wood",
+        null,
+        "item:wood"
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        null,
+        null
       ]
     ]
   },
@@ -17213,6 +17329,54 @@
     ]
   },
   {
+    "id": "recipe:leather_strip",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 2,
+    "workSeconds": 10,
+    "output": {
+      "item": "item:leather_strip",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.saddler"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:leather_vat",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 2,
+    "waitSeconds": 1800,
+    "output": {
+      "item": "item:leather",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.tanning_vat"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:clean_hide",
+        "count": 1
+      },
+      {
+        "item": "item:tan_liquor",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:linen_cloth",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17491,6 +17655,53 @@
     ]
   },
   {
+    "id": "recipe:masters_saddle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 60,
+    "workSeconds": 44,
+    "tradeRanks": 11,
+    "output": {
+      "item": "item:masters_saddle",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saddler"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 6
+      },
+      {
+        "item": "item:soft_leather",
+        "count": 2
+      },
+      {
+        "item": "item:sole_leather",
+        "count": 2
+      },
+      {
+        "item": "item:buckle",
+        "count": 4
+      },
+      {
+        "item": "item:wool_cloth",
+        "count": 2
+      },
+      {
+        "item": "item:beam",
+        "count": 1
+      },
+      {
+        "item": "item:gold_filigree",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:meat_pie",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17595,6 +17806,31 @@
       [
         null,
         "item:leather",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mixing_tub",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mixing_tub",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:rope",
+        "item:stick"
+      ],
+      [
+        null,
+        "item:barrel",
         null
       ]
     ]
@@ -18227,6 +18463,31 @@
     ]
   },
   {
+    "id": "recipe:quern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:quern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:stick",
+        "item:cut_stone"
+      ],
+      [
+        null,
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:quiver_basket",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18724,6 +18985,40 @@
         "item:leather",
         "item:stick"
       ]
+    ]
+  },
+  {
+    "id": "recipe:saddle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 10,
+    "workSeconds": 24,
+    "output": {
+      "item": "item:saddle",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saddler"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 4
+      },
+      {
+        "item": "item:buckle",
+        "count": 2
+      },
+      {
+        "item": "item:wool_cloth",
+        "count": 1
+      },
+      {
+        "item": "item:beam",
+        "count": 1
+      }
     ]
   },
   {
@@ -19819,6 +20114,32 @@
     ]
   },
   {
+    "id": "recipe:soft_leather",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 2,
+    "waitSeconds": 900,
+    "output": {
+      "item": "item:soft_leather",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.tanning_vat"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:clean_hide",
+        "count": 1
+      },
+      {
+        "item": "item:tan_liquor",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:soft_shoes",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19846,6 +20167,32 @@
         null,
         "item:leather"
       ]
+    ]
+  },
+  {
+    "id": "recipe:sole_leather",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 3,
+    "waitSeconds": 3600,
+    "output": {
+      "item": "item:sole_leather",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.tanning_vat"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:clean_hide",
+        "count": 1
+      },
+      {
+        "item": "item:tan_liquor",
+        "count": 4
+      }
     ]
   },
   {
@@ -19928,6 +20275,9 @@
     "id": "recipe:spell_pouch",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 4,
+    "workSeconds": 14,
     "output": {
       "item": "item:spell_pouch",
       "count": 1
@@ -20337,6 +20687,32 @@
     ]
   },
   {
+    "id": "recipe:stitched_purse",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 5,
+    "workSeconds": 14,
+    "output": {
+      "item": "item:stitched_purse",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saddler"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather_strip",
+        "count": 2
+      },
+      {
+        "item": "item:string",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:stone",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -20683,6 +21059,80 @@
       ],
       [
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:tan_liquor",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 2,
+    "workSeconds": 10,
+    "output": {
+      "item": "item:tan_liquor",
+      "count": 8
+    },
+    "stationRequirement": {
+      "objectTag": "station.mixer"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:tannin",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "recipe:tannin",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 1,
+    "workSeconds": 9,
+    "output": {
+      "item": "item:tannin",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.mill"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:bark",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "recipe:tanning_vat",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:tanning_vat",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:plank",
+        "item:stick"
+      ],
+      [
+        null,
+        "item:barrel",
+        null
+      ],
+      [
+        null,
+        "item:plank",
+        null
       ]
     ]
   },

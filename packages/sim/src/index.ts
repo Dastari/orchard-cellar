@@ -34,6 +34,7 @@ export * from './recipes.js';
 export * from './crafting.js';
 export * from './smithing.js';
 export * from './trades.js';
+export * from './bench-work.js';
 export * from './content/object-collision.js';
 export * from './smelting.js';
 export * from './commerce.js';

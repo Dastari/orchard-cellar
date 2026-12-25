@@ -13,7 +13,8 @@ const registry = bootstrapContentRegistry();
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
   bookbinding: ['glue', 'ink', 'ink', 'paper'],
   saw: ['beam', 'cut_stone'],
-  saddler: ['spell_pouch'],
+  mill: ['tannin'], mixer: ['tan_liquor'], flesh: ['clean_hide'], tanning_vat: ['leather', 'soft_leather', 'sole_leather'],
+  saddler: ['fine_saddle', 'leather_strip', 'masters_saddle', 'saddle', 'spell_pouch', 'stitched_purse'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
 };

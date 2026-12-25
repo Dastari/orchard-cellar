@@ -115,6 +115,16 @@ export const SKILL_ROAD_PLACES = {
       'sail_headwind|sail_trim': 1, 'sail_deep|sail_lantern': 2, 'sail_headwind|sail_storm': 1, 'sail_deep|sail_paddle': 1,
       'sail_captain|sail_storm': 4, 'sail_captain|sail_deep': 2,
     } },
+  leather: { track: 'explorer', lanes: ['leather'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], leather_tanner: [212, 205, 'b'], leather_supple_hides: [385, 104, 't'], leather_patterns: [555, 300, 'b'],
+      leather_sure_stitch: [725, 112, 't'], leather_quiver_satchel: [897, 316, 'b'], leather_nothing_wasted: [1082, 205, 'b'],
+    },
+    bend: {
+      'explorer_root|leather_tanner': 4, 'leather_supple_hides|leather_tanner': 2, 'leather_patterns|leather_tanner': 1, 'leather_supple_hides|leather_sure_stitch': 4,
+      'leather_patterns|leather_sure_stitch': 2, 'leather_patterns|leather_quiver_satchel': 4, 'leather_nothing_wasted|leather_sure_stitch': 1, 'leather_nothing_wasted|leather_quiver_satchel': 1,
+    } },
   industry: { track: 'industry', lanes: ['works', 'rail', 'power', 'fire', 'liquids'], small: true, width: 1180, height: 410,
     columns: [[1, 112, 260], [4, 260, 380], [7, 380, 499], [10, 499, 617], [12, 617, 737], [15, 737, 885], [18, 885, 1032], [22, 1032, 1180]],
     at: {

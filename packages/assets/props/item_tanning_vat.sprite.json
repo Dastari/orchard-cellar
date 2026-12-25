@@ -1,0 +1,74 @@
+{
+  "name": "item_tanning_vat",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".00000222200000.",
+        "0666669559666660",
+        "0ff999c55c999ff0",
+        ".00777755444400.",
+        ".00277755444200.",
+        ".60.22755422.60.",
+        ".60.2c755442.60.",
+        ".002c7755444200.",
+        ".00c77255244400.",
+        ".0028b1111b8200.",
+        ".1b333ddddaaab1.",
+        "1b3333333aaaa3b1",
+        ".1j3h33hh3333j1.",
+        ".1e8e888888e8e1.",
+        "..111ggggii111..",
+        ".....111111....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#260f1c",
+    "2": "#260d1a",
+    "3": "#963530",
+    "4": "#8a3a29",
+    "5": "#b85d35",
+    "6": "#a65c3e",
+    "7": "#df8b4b",
+    "8": "#331522",
+    "9": "#30162a",
+    "a": "#66202a",
+    "b": "#d68d49",
+    "c": "#f7bd78",
+    "d": "#360f1e",
+    "e": "#3d1c1e",
+    "f": "#55272f",
+    "g": "#ecc07a",
+    "h": "#df7d4c",
+    "i": "#cf9450",
+    "j": "#f3bb6b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_tanning_vat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_tanning_vat.hd2.png"
+}

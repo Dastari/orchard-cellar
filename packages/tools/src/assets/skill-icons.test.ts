@@ -17,7 +17,8 @@ const roadIds = SKILL_NODE_DEFINITIONS.filter(({ id, track }) => track === 'magi
 /** A spell that comes with another one's skill has its own picture too. */
 const spellIds = ['magic_ways_recall'];
 const workIds = SKILL_NODE_DEFINITIONS.filter(({ id }) => /^(?:industry_root|ind_|sail_)/u.test(id)).map(({ id }) => id);
-const originalIds = [...magicIds, ...roadIds, ...spellIds, ...workIds];
+const tradeIds = SKILL_NODE_DEFINITIONS.filter(({ specialization }) => ['leather', 'tailoring', 'jewels', 'woodwork', 'smithing'].includes(specialization ?? '')).map(({ id }) => id);
+const originalIds = [...magicIds, ...roadIds, ...spellIds, ...workIds, ...tradeIds];
 const derivedSources: Readonly<Record<string, string>> = {
   fishing_endurance: 'item_cf_fishing_rod',
 };
@@ -27,6 +28,7 @@ describe('skill icon coverage', () => {
     ['magic', 'art/custom/magic-skills.png', magicIds, 13],
     ['roads of magic', 'art/custom/magic-road-skills.png', [...roadIds, ...spellIds], roadIds.length + spellIds.length],
     ['Industry and Sailing', 'art/custom/industry-sailing-skills.png', workIds, 31],
+    ['trades', 'art/custom/trades-skills.png', tradeIds, tradeIds.length],
   ] as const)('keeps every icon distinct and its exact pixels from the original %s sheet', async (_name, sheet, ids, count) => {
     const image = decodePng(await readFile(path.join(workspace, sheet)));
     const pictures = new Set<string>();

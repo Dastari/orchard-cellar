@@ -1722,6 +1722,26 @@
     }
   },
   {
+    "id": "item:buckle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Buckle",
+    "icon": {
+      "asset": "item_buckle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork",
+      "leather.buckle"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
     "id": "item:cabbage",
     "kind": "item",
     "schemaVersion": 1,
@@ -2401,6 +2421,26 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:clean_hide",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Clean Hide",
+    "icon": {
+      "asset": "item_clean_hide"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.hide",
+      "vat.hide"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -4799,6 +4839,24 @@
     ]
   },
   {
+    "id": "item:fine_saddle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Saddle",
+    "icon": {
+      "asset": "item_fine_saddle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 182
+    }
+  },
+  {
     "id": "item:fingerless_gloves",
     "kind": "item",
     "schemaVersion": 1,
@@ -5171,6 +5229,25 @@
     "equip": {
       "slot": "body",
       "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:fleshing_beam",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fleshing Beam",
+    "icon": {
+      "asset": "item_fleshing_beam"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.flesh"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -21179,7 +21256,8 @@
     "maxStack": 99,
     "tags": [
       "item.resource",
-      "material.leather"
+      "material.leather",
+      "leather.vat"
     ],
     "economy": {
       "buy": null,
@@ -21323,6 +21401,26 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:leather_strip",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leather Strip",
+    "icon": {
+      "asset": "item_leather_strip"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.leather",
+      "leather.small"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
     }
   },
   {
@@ -21755,6 +21853,24 @@
     ]
   },
   {
+    "id": "item:masters_saddle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Saddle",
+    "icon": {
+      "asset": "item_masters_saddle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 385
+    }
+  },
+  {
     "id": "item:meat_pie",
     "kind": "item",
     "schemaVersion": 1,
@@ -22008,6 +22124,25 @@
     "equip": {
       "slot": "head",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:mixing_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mixing Tub",
+    "icon": {
+      "asset": "item_mixing_tub"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.mixer"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
     }
   },
   {
@@ -25176,6 +25311,25 @@
     }
   },
   {
+    "id": "item:quern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quern",
+    "icon": {
+      "asset": "item_quern"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.mill"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 17
+    }
+  },
+  {
     "id": "item:quiver_basket",
     "kind": "item",
     "schemaVersion": 1,
@@ -25904,6 +26058,24 @@
       "slot": "hand",
       "itemLevel": 16,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:saddle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saddle",
+    "icon": {
+      "asset": "item_saddle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 130
     }
   },
   {
@@ -27451,6 +27623,26 @@
     }
   },
   {
+    "id": "item:soft_leather",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Soft Leather",
+    "icon": {
+      "asset": "item_soft_leather"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.leather",
+      "leather.vat"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
     "id": "item:soft_shoes",
     "kind": "item",
     "schemaVersion": 1,
@@ -27479,6 +27671,26 @@
     "equip": {
       "slot": "feet",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:sole_leather",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sole Leather",
+    "icon": {
+      "asset": "item_sole_leather"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.leather",
+      "leather.vat"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -28171,6 +28383,25 @@
     }
   },
   {
+    "id": "item:stitched_purse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stitched Purse",
+    "icon": {
+      "asset": "item_stitched_purse"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather",
+      "leather.small"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
     "id": "item:stone",
     "kind": "item",
     "schemaVersion": 1,
@@ -28684,6 +28915,63 @@
     "equip": {
       "slot": "hand",
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:tan_liquor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tanning Liquor",
+    "icon": {
+      "asset": "item_tan_liquor"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "vat.liquor"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:tannin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tannin",
+    "icon": {
+      "asset": "item_tannin"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.tannin"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
+    "id": "item:tanning_vat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tanning Vat",
+    "icon": {
+      "asset": "item_tanning_vat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.tanning_vat"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
     }
   },
   {

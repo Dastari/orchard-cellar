@@ -22,6 +22,9 @@ import {
   spendEngineerBoost, stationFireRates, withSkills, workshopMachineCounts, type IndustryDependencies,
 } from './industry-experience.js';
 import { creditCrafted, makePieces, type TradeDependencies } from './trade-crafting.js';
+import {
+  BENCH_TIMER, bench_work, benchTimerFires, layInVat, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
+} from './bench-work.js';
 import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
 import {
@@ -3830,6 +3833,7 @@ const spacetimedb = schema({
   player_industry,
   workshop_stroke,
   hot_work,
+  bench_work,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -9140,6 +9144,13 @@ export const ownHotWork = spacetimedb.view(
   { name: 'own_hot_work', public: true },
   t.array(hot_work.rowType),
   (ctx) => { const row = ctx.db.hot_work.identity.find(ctx.sender); return row === null ? [] : [row]; },
+);
+
+/** What the sender makes at a bench now. */
+export const ownBenchWork = spacetimedb.view(
+  { name: 'own_bench_work', public: true },
+  t.array(bench_work.rowType),
+  (ctx) => { const row = ctx.db.bench_work.identity.find(ctx.sender); return row === null ? [] : [row]; },
 );
 
 export const ownAnimalFriends = spacetimedb.view(
@@ -15784,6 +15795,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
   interruptTravel(ctx);
   pauseScenes(ctx, magicServices, questServices, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, true);
   lowerGlass(ctx, ctx.sender);
+  stopBenchWork(benchWork, ctx, ctx.sender);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
@@ -19318,6 +19330,11 @@ export const entityTimerFire = spacetimedb.reducer(
       if (furnace !== null) settleProcessorPlaceable(ctx, furnace);
       return;
     }
+    if (scheduledMessage.timerId === BENCH_TIMER) {
+      ctx.db.entity_timer.scheduledId.delete(scheduledMessage.scheduledId);
+      benchTimerFires(benchWork, ctx, scheduledMessage.entityId);
+      return;
+    }
     entityTimerFireBehaviour(ctx, scheduledMessage, entityTimerAuthority);
   },
 );
@@ -21446,6 +21463,7 @@ export const makeAtStation = spacetimedb.reducer(
     const registry = contentRegistry(ctx), recipe = runtimeRecipeDefinition(registry, recipeId);
     if (recipe === null) throw new SenderError('recipe_not_found');
     if (recipe.station === undefined) throw new SenderError('station_required');
+    if (recipe.workSeconds !== undefined || recipe.waitSeconds !== undefined) throw new SenderError('bench_work_takes_time');
     requireRecipeAllowed(ctx, registry, recipe);
     makeFromBag(ctx, registry, recipe, count);
   },
@@ -21473,6 +21491,21 @@ function hotWorkReducer(ctx: WorldReducerContext, work: () => void): void {
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   work();
 }
+/** Work that takes its time at a bench: `bench-work.ts`. */
+const benchWork: BenchWorkDependencies = {
+  now: hotWork.now, registry: (ctx) => contentRegistry(ctx), ranks: playerSkillRanks, carried: goodsForBench, as: actAs,
+  allowed: (ctx, recipe) => requireRecipeAllowed(ctx, contentRegistry(ctx), recipe),
+  credit: (ctx, recipe, pieces, quantity) => { recordCrafted(ctx, recipe, pieces, quantity); refreshSenderQuestsFromInventory(ctx); },
+  wake: (ctx, entityId, expectedTick) => {
+    for (const timer of [...ctx.db.entity_timer.by_entity.filter(entityId)]) if (timer.timerId === BENCH_TIMER) ctx.db.entity_timer.scheduledId.delete(timer.scheduledId);
+    const now = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    ctx.db.entity_timer.insert({ scheduledId: 0n, scheduledAt: ScheduleAt.time(ctx.timestamp.microsSinceUnixEpoch + (expectedTick - now) * AUTHORITY_TICK_MICROS), entityId, timerId: BENCH_TIMER, expectedTick });
+  },
+};
+export const startWork = spacetimedb.reducer({ placeableId: t.u64(), recipeId: t.string(), count: t.u16() }, (ctx, { placeableId, recipeId, count }) => hotWorkReducer(ctx, () => startBenchWork(benchWork, ctx, placeableId, recipeId, count)));
+export const stopWork = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => stopBenchWork(benchWork, ctx, ctx.sender)));
+export const layHide = spacetimedb.reducer({ placeableId: t.u64() }, (ctx, { placeableId }) => hotWorkReducer(ctx, () => layInVat(benchWork, ctx, placeableId)));
+export const takeHide = spacetimedb.reducer({ placeableId: t.u64(), place: t.u8() }, (ctx, { placeableId, place }) => hotWorkReducer(ctx, () => takeFromVat(benchWork, ctx, placeableId, place)));
 export const startForging = spacetimedb.reducer({ recipeId: t.string() }, (ctx, { recipeId }) => hotWorkReducer(ctx, () => startHotWork(hotWork, ctx, recipeId)));
 export const pumpForge = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => pumpHotWork(hotWork, ctx)));
 export const strikeForging = spacetimedb.reducer({ blow: t.string() }, (ctx, { blow }) => hotWorkReducer(ctx, () => strikeHotWork(hotWork, ctx, blow)));
@@ -21494,6 +21527,7 @@ export const craftInventoryRecipe = spacetimedb.reducer(
     if (!runtimeRecipeMatchesGrid(registry, original.crafting, recipeId)) throw new SenderError('recipe_inputs_missing');
     const requestedRecipe = runtimeRecipeDefinition(registry, recipeId);
     if (requestedRecipe === null) throw new SenderError('recipe_inputs_missing');
+    if (requestedRecipe.workSeconds !== undefined || requestedRecipe.waitSeconds !== undefined) throw new SenderError('bench_work_takes_time');
     requireRecipeAllowed(ctx, registry, requestedRecipe);
     let results = original;
     const originalCursor = playerInventoryCursor(ctx, ctx.sender);
@@ -29547,6 +29581,7 @@ export const stepWorld = spacetimedb.reducer(
         ctx.db.player_position.identity.update(next);
       });
       if (!positionUpdated) updateCounters.playerPositionNoopSkips += 1;
+      if (clearAction && row.actionKind.startsWith('work_')) stopBenchWork(benchWork, ctx, row.identity);
       if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick, row);
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);

@@ -61,6 +61,9 @@ interface CompiledRecipeBase {
   readonly trade?: TradeId;
   readonly experience?: number;
   readonly blows?: BlowCounts;
+  readonly workSeconds?: number;
+  readonly waitSeconds?: number;
+  readonly tradeRanks?: number;
   readonly requiresKnowledge?: boolean;
 }
 
@@ -107,6 +110,9 @@ function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefini
     ...(definition.trade === undefined ? {} : { trade: definition.trade }),
     ...(definition.experience === undefined ? {} : { experience: definition.experience }),
     ...(definition.blows === undefined ? {} : { blows: definition.blows }),
+    ...(definition.workSeconds === undefined ? {} : { workSeconds: definition.workSeconds }),
+    ...(definition.waitSeconds === undefined ? {} : { waitSeconds: definition.waitSeconds }),
+    ...(definition.tradeRanks === undefined ? {} : { tradeRanks: definition.tradeRanks }),
     ...(station === undefined ? {} : { station }),
   };
   return definition.recipeKind === 'shaped'

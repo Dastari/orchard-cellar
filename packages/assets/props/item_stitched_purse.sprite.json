@@ -1,0 +1,65 @@
+{
+  "name": "item_stitched_purse",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..555555........",
+        ".56a5555........",
+        ".565000..000....",
+        "..56722002720...",
+        "...0222222720...",
+        "...0444444440...",
+        "..074888669640..",
+        "..017444444460..",
+        ".07833333311465.",
+        ".07333333111460.",
+        ".08333311111440.",
+        ".03333111112220.",
+        ".0313111112210..",
+        "..018111122120..",
+        "...0011222200...",
+        ".....000000....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#b85d35",
+    "2": "#8a3a29",
+    "3": "#df8b4b",
+    "4": "#33121f",
+    "5": "#392a38",
+    "6": "#e2cdb0",
+    "7": "#f7bd78",
+    "8": "#fffaee",
+    "9": "#5a4550",
+    "a": "#bfa28e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_stitched_purse.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_stitched_purse.hd2.png"
+}
