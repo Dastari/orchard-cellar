@@ -23,7 +23,7 @@ import { uiMerchant } from './merchant.js';
 import { uiDialogue } from './dialogue.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog } from './quest-log.js';
-import { uiSkills } from './skills/window.js';
+import { uiSkills } from './skills/chapter.js';
 import { uiCharacter } from './character.js';
 import { uiStatistics } from './statistics.js';
 import { uiCraftingFrame } from './crafting-frame.js';
@@ -147,7 +147,7 @@ export * from './character.js';
 
 export * from './character-portrait.js';
 
-export { uiSkills, type UiSkillsElement, type UiSkillsOptions } from './skills/window.js';
+export { uiSkills, type UiSkillsElement, type UiSkillsOptions } from './skills/chapter.js';
 
 export * from './quest-log.js';
 

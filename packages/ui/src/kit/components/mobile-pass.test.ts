@@ -17,7 +17,7 @@ import { uiPlayerHotbar } from './inventory-panel.js';
 import { uiFlex } from './layout.js';
 import { uiQuestTracker } from './quest-tracker.js';
 import { uiSettings } from './settings.js';
-import { uiSkills } from './skills/window.js';
+import { uiSkills } from './skills/chapter.js';
 import { uiTrade } from './trade.js';
 import { uiWindow } from './window.js';
 import { uiFixed } from '../layout/box.js';

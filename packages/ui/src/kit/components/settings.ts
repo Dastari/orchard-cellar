@@ -15,7 +15,7 @@ import { measurePixelText } from '../../pixel-ui.js';
 import { interfacePercent, sizePlace, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
 import { DEFAULT_SMOOTH_LETTERS, SMOOTH_LETTERS_MODES, type SmoothLetters } from '../../smooth-letters-setting.js';
 import { uiButton } from './button.js';
-import { uiPageScroll } from './quest-log.js';
+import { uiPageScroll } from './page-parts.js';
 
 export const UI_SETTINGS_TABS = ['gameplay', 'controls', 'video', 'audio', 'interface', 'accessibility'] as const;
 export type UiSettingsTab = (typeof UI_SETTINGS_TABS)[number];

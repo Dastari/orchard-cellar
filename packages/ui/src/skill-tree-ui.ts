@@ -3,8 +3,8 @@ import type { SpellBarEntry } from './spell-bar.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { skillWindowMemory, skillWindowPlace, skillWindowZoom, uiSkills, type SkillSpellBar, type SkillWindowMemory, type UiSkillsElement } from './kit/components/skills/window.js';
-import type { UiGameBookChapter } from './kit/components/character-book.js';
+import { skillsMemory, uiSkills, type SkillsMemory, type SkillSpellBar, type UiSkillsElement } from './kit/components/skills/chapter.js';
+import { uiGameBookPage, uiGameBookRect, type UiGameBookNavigation, type UiGameBookPage } from './kit/components/character-book.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
 
@@ -42,26 +42,17 @@ export interface SkillTreeCallbacks {
   readonly spellBar?: SkillSpellBar;
 }
 
-export interface SkillTreeNavigation {
-  readonly onKey?: (key: string, repeat: boolean) => boolean;
+export interface SkillTreeNavigation extends UiGameBookNavigation {
   readonly artwork?: Readonly<Record<string, LoadedAsset>>;
-  readonly onNavigate?: (page: UiGameBookChapter) => void;
-  readonly onClose?: () => void;
-}
-
-/** The place of the window in the host's pixels. */
-export function skillWindowRect(width: number, height: number, touch = false): UiRect {
-  const zoom = skillWindowZoom(width, height, touch), place = skillWindowPlace(Math.floor(width / zoom), Math.floor(height / zoom));
-  return { x: place.x * zoom, y: place.y * zoom, width: place.width * zoom, height: place.height * zoom };
 }
 
 /** Authority remains in subscriptions and callbacks; this host retains presentation only. */
 export class SkillTreeUi {
   readonly root: UiRoot;
   private view: UiSkillsElement | null = null;
-  /** The open track, the choice and the plan stay while the window is closed. */
-  private readonly memory: SkillWindowMemory = skillWindowMemory();
-  private bounds: UiRect | undefined;
+  /** The open track, the choice and the plan stay while the book is closed. */
+  private readonly memory: SkillsMemory = skillsMemory();
+  private page: UiGameBookPage = uiGameBookPage(640, 360); private rect: UiRect = uiGameBookRect(640, 360);
   private catalogKey = '';
   private catalog: SkillTreeModel['nodes'] | undefined;
 
@@ -84,10 +75,8 @@ export class SkillTreeUi {
     if (this.view && this.catalogKey !== catalogKey) this.root.input.cancelPointers();
     this.catalogKey = catalogKey;
     if (!this.view) {
-      const { spellBar } = this.callbacks;
-      this.view = uiSkills({ model, memory: this.memory, ...this.callbacks, ...this.navigation,
-        ...(spellBar ? { spellBar: { ...spellBar, dropAt: ({ x, y }) => spellBar.dropAt({ x: x * this.root.zoom, y: y * this.root.zoom }) } } : {}) });
-      this.root.mount(this.view); this.applyBounds();
+      this.view = uiSkills({ model, page: this.page, memory: this.memory, ...this.callbacks, ...this.navigation });
+      this.root.mount(this.view); this.place();
     } else this.view.updateSkills(model);
     this.root.arrange();
     if (focused && focused !== this.root.focus.current) {
@@ -96,17 +85,14 @@ export class SkillTreeUi {
       this.root.arrange();
     }
   }
-  private applyBounds(): void {
-    if (!this.view || !this.bounds) return;
-    const frame = this.bounds;
-    this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
-    this.view.setBleed(frame.x === 0 && frame.width === this.root.viewport.width);
+  private place(): void {
+    const { x, y, width, height } = this.rect;
+    this.view?.setStyle({ position: 'absolute', inset: { left: uiFixed(x), top: uiFixed(y) }, width: uiFixed(width), height: uiFixed(height) });
   }
-  setBounds(_bookFrame: UiRect, viewportWidth: number, viewportHeight: number, touch = false): void {
-    this.root.resize(viewportWidth, viewportHeight); this.root.setZoom(skillWindowZoom(viewportWidth, viewportHeight, touch));
-    const { width, height } = this.root.viewport, frame = skillWindowPlace(width, height), changed = !this.bounds || Object.keys(frame).some(key => frame[key as keyof UiRect] !== this.bounds![key as keyof UiRect]);
-    if (changed) { this.bounds = frame; this.applyBounds(); }
-    this.root.arrange();
+  /** The book stands where it stands on every tab. */
+  setBounds(_bookFrame: UiRect, viewportWidth: number, viewportHeight: number): void {
+    this.root.resize(viewportWidth, viewportHeight); this.page = uiGameBookPage(viewportWidth, viewportHeight); this.rect = uiGameBookRect(viewportWidth, viewportHeight);
+    this.view?.setPage(this.page); this.place(); this.root.arrange();
   }
   /** Opens on the chosen skill, without a keyboard ring until a key is used. */
   focus(): void { this.root.arrange(); if (this.view) this.root.focus.set(this.view.focusTarget(), 'pointer'); this.root.arrange(); }

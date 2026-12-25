@@ -1,5 +1,8 @@
+import { drawArt } from '../../../art-density.js';
+import type { LoadedAsset } from '../../../assets.js';
 import type { UiRect } from '../../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../../pixel-ui.js';
+import { selectAtlasFrame } from '../../../sprite.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';
 import type { UiKitArt } from '../art.js';
 
@@ -50,4 +53,10 @@ export function paintMedalPips(context: Context, right: number, y: number, won: 
   for (let index = 0; index < count; index += 1) { const x = right - (count - index) * 6 + 1, tones = index < won ? METALS[medalOf(index, count)] : ['#b08a62', '#e2c698'] as const;
     for (const [radius, ink] of [[2.5, tones[0]], [1.5, tones[1]]] as const) { context.fillStyle = ink; for (let row = -radius; row < radius; row += .5) { const half = radius - Math.abs(row + .25) + .25; context.fillRect(x + 2.5 - half, y + 2.5 + row, half * 2, .5); } } }
   return count * 6;
+}
+/** A picture of any size in a well: whole, never stretched, never larger than it was drawn. */
+export function paintFittedArt(context: Context, asset: LoadedAsset | undefined, { x, y, width, height }: UiRect): void {
+  const frame = asset && (selectAtlasFrame(asset.metadata, 'base') ?? selectAtlasFrame(asset.metadata, Object.keys(asset.metadata.animations)[0] ?? 'base')); if (!asset || !frame) return;
+  const size = Math.min(1, width / frame.width, height / frame.height), w = frame.width * size, h = frame.height * size;
+  drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, x + (width - w) / 2, y + (height - h) / 2, w, h);
 }

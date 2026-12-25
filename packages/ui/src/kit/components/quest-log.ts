@@ -118,6 +118,6 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     tab = isDone(quest) ? 'done' : 'open'; chosen[tab] = id; asking = null; opened = true; top(); host.show(); return true;
   };
   settle(); updateQuests(entries);
-  return Object.defineProperty(Object.assign(host, { select, updateQuests, focusQuests: () => { if (asking !== null) { asking = null; host.show(); } host.focusPage(); }, setBookPage: ((lay: UiBookHostElement['setBookPage']) => (next: UiGameBookPage) => { page = next; lay(next); })(host.setBookPage) }),
-    'selectedQuest', { get: () => chosen[tab] }) as UiQuestLogElement;
+  const lay = host.setBookPage, made = Object.assign(host, { select, updateQuests, focusQuests: () => { if (asking !== null) { asking = null; host.show(); } host.focusPage(); }, setBookPage: (next: UiGameBookPage) => { page = next; lay(next); } });
+  return Object.defineProperty(made, 'selectedQuest', { get: () => chosen[tab] }) as typeof made & Pick<UiQuestLogElement, 'selectedQuest'>;
 }

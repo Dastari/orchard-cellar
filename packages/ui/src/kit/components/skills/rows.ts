@@ -66,7 +66,7 @@ function rowParts(view: SkillPageView, skill: SkillView, prefix: string, x: numb
 export interface RowList { readonly parts: readonly SkillPart[]; readonly h: number }
 /** The group on top: up to `most` big rows, then a button for the rest. */
 export function learnParts(view: SkillPageView, x: number, y: number, width: number, options: { readonly most: number; readonly button: boolean }): RowList & { readonly rest: number } {
-  const all = skillsToLearn(view.state, view.lane?.id), shown = all.slice(0, view.more && options.button ? all.length : options.most), rest = all.length - shown.length, left = view.state.left, paint = penPaint(view), parts: SkillPart[] = []; let at = y + ROW.head;
+  const all = skillsToLearn(view.state), shown = all.slice(0, view.more && options.button ? all.length : options.most), rest = all.length - shown.length, left = view.state.left, paint = penPaint(view), parts: SkillPart[] = []; let at = y + ROW.head;
   parts.push({ kind: 'spot', key: 'skills.now.head', x, y, w: width, h: ROW.head, paint: place => paint(place, pen => pen.heading(2, 6, width - 4, left > 0 || view.state.used === 0 ? 'You can learn now' : 'All points placed', left > 0 ? skillPoints(left) : undefined)) });
   if (all.length === 0) { const [state, title, text] = left > 0 ? ['locked', 'Nothing here is open yet', view.lanes.length > 1 ? 'Look at another branch.' : 'The next level opens more.'] as const : ['waiting', 'No points left', 'The next level brings one.'] as const;
     parts.push({ kind: 'spot', key: 'skills.now.none', x, y: at, w: width, h: 44, label: `${title}. ${text}`, paint: place => paint(place, pen => pen.strip(0, 0, width, 44, state, state === 'locked' ? 'lock' : 'hourglass', title, [text])) }); at += 48; }
@@ -104,7 +104,7 @@ function railArt(list: readonly SkillView[], middles: readonly number[], rails: 
 }
 /** The road, level by level. `marks` holds the place of every skill and of the "you" line. */
 export function roadParts(view: SkillPageView, x: number, y: number, width: number): RowList & { readonly marks: ReadonlyMap<string, number> } {
-  const order = view.lanes.map(lane => lane.id), list = [...view.state.skills.values()].filter(skill => skill.kind !== 'root' && (!view.lane || skill.lane === view.lane.id)).sort((a, b) => a.level - b.level || order.indexOf(a.lane ?? '') - order.indexOf(b.lane ?? ''));
+  const order = view.lanes.map(lane => lane.id), list = [...view.state.skills.values()].filter(skill => skill.kind !== 'root').sort((a, b) => a.level - b.level || order.indexOf(a.lane ?? '') - order.indexOf(b.lane ?? ''));
   const rails = skillRails(list), left = rails.count * ROW.rail + 9, room = width - left, paint = penPaint(view), parts: SkillPart[] = [], marks = new Map<string, number>(), middles: number[] = [], levelNow = view.state.level; let at = y, level = 0, stood = false;
   const you = () => { marks.set('you', at); stood = true; parts.push({ kind: 'spot', key: 'skills.you', x: x + left, y: at + 2, w: room, h: 24, label: `You are here, level ${levelNow}`, paint: place => paint(place, pen => { pen.px(context => paintArtBox(context, 0, 1, room, 22, '#36121a', '#ffc23e', '#fff6c0')); pen.text(10, 7, 'You are here', { face: 'bold', colour: '#2a0f14' }); pen.text(room - 10, 7, `level ${levelNow}`, { face: 'bold', colour: '#2a0f14', align: 'right' }); }) }); at += ROW.you; };
   for (const skill of list) {

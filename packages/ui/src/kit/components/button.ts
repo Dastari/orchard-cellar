@@ -98,9 +98,9 @@ export function uiButton(options: UiButtonOptions): UiElement {
       const ink = row ? (uiElementGround(element) ?? UI_GROUNDS.paper).text : resolveUiTextContrast(tone, 'label', `button_${state}`).color;
       const label = String(element.props['label']), symbol = element.props['icon'] as UiKitIconName | undefined, room = iconRoom(element);
       const text = fitPixelText(label, Math.max(0, r.width - start - end - room), 1, 'bold');
-      // Keep labels centered unless an icon needs that space on one side.
+      // Keep labels centered unless an icon needs that space on one side. A sign alone always stands in the middle.
       const spare = r.width - room - measurePixelText(text, 1, 'bold');
-      const offset = Math.max(start, Math.min(Math.floor(spare / 2), spare - end));
+      const offset = text ? Math.max(start, Math.min(Math.floor(spare / 2), spare - end)) : Math.floor(spare / 2);
       const middle = r.y + Math.floor((r.height - 2) / 2) + (state === 'idle' ? 0 : 1);
       if (symbol) paintUiKitIcon(context, art, symbol, r.x + offset, middle - 5, ink);
       if (text) drawPixelText(context, art.pixel, text, r.x + offset + room, middle - 3, { font: 'bold', color: ink });

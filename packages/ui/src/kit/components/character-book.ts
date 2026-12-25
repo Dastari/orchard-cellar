@@ -8,11 +8,11 @@ import { uiFixed } from '../layout/box.js';
 import { paintUiSkin } from './art.js';
 import { uiFlex } from './layout.js';
 import { uiTextLines } from './text.js';
-import { UI_BAR_HEIGHT, paintUiBar, paintUiCheck, paintUiHeadingRule, paintUiRowWash, uiHeading, type UiBarKind, type UiKitIconName } from './parts.js';
+import { paintUiHeadingRule, paintUiRowWash } from './parts.js';
 import { uiBookWindow, uiBookWindowSize, type UiBookMark, type UiBookPage, type UiBookWindowElement } from './book-window.js';
 
-/** Book inks: dark plum body, muted brown, and success/danger for gains and shortfalls. */
-const INK = '#3f2832', MUTED = '#7a4632', GOOD = '#22593e', BAD = '#9e2835';
+/** Book inks: dark plum body and muted brown. */
+const INK = '#3f2832', MUTED = '#7a4632';
 
 /** A chapter's page heading in the reading font, with a carved rule beneath. */
 export function uiPageHeading(title: string, caption?: string, options: { readonly rule?: boolean } = {}): UiElement {
@@ -25,40 +25,6 @@ export function uiPageHeading(title: string, caption?: string, options: { readon
       if (options.rule !== false) { paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16); }
     } });
 }
-/** Heading of a section on a book page: its symbol, its name and a rule. */
-export function uiPageLabel(text: string, icon?: UiKitIconName, right?: string): UiElement { return uiHeading(text, { icon, right }); }
-
-/** Label on the left, value on the right, joined by a dotted leader; optional delta in gain/loss ink. */
-export function uiLedgerRow(label: string, value: string, options: { readonly delta?: number; readonly muted?: boolean; readonly tooltip?: string;
-  /** Light inks, for a row that lies on a dark frame. */
-  readonly onDark?: boolean } = {}): UiElement {
-  const ink = options.onDark ? '#f4f1e8' : INK, muted = options.onDark ? '#a9a3b8' : MUTED, dots = options.onDark ? '#6f689a' : '#c08a5c';
-  return new UiElement({ kind: 'ledger-row', label: options.tooltip ?? `${label} ${value}`, focusable: Boolean(options.tooltip), style: { height: uiFixed(11), shrink: 0, alignSelf: 'stretch' },
-    paint(element, { context, art, focused, hovered }) {
-      if (!art) return; const r = element.rect, font = art.pixel.font;
-      paintUiRowWash(context, { x: r.x - 2, y: r.y - 1, width: r.width + 4, height: r.height }, { hovered, focused });
-      const delta = options.delta ? `${options.delta > 0 ? '+' : ''}${options.delta}` : '';
-      const valueWidth = measurePixelText(value, 1, font), deltaWidth = delta ? measurePixelText(delta, 1, font) + 4 : 0;
-      const text = fitPixelText(label, r.width - valueWidth - deltaWidth - 8, 1, font), textWidth = measurePixelText(text, 1, font);
-      drawPixelText(context, art.pixel, text, r.x, r.y + 1, { color: options.muted ? muted : ink });
-      context.fillStyle = dots; for (let x = r.x + textWidth + 3; x < r.x + r.width - valueWidth - deltaWidth - 3; x += 3) context.fillRect(x, r.y + 7, 1, 1);
-      if (delta) drawPixelText(context, art.pixel, delta, r.x + r.width - valueWidth - deltaWidth + 0, r.y + 1, { color: options.delta! > 0 ? GOOD : BAD });
-      drawPixelText(context, art.pixel, value, r.x + r.width - valueWidth, r.y + 1, { color: ink });
-    } });
-}
-
-const BOOK_BARS: Readonly<Record<'red' | 'blue' | 'green' | 'gold', UiBarKind>> = { red: 'heat', blue: 'water', green: 'work', gold: 'power' };
-/** Labelled bar: name, current/max and the kit's bar. */
-export function uiBookBar(label: string, current: number, maximum: number, colour: 'red' | 'blue' | 'green' | 'gold', right?: string): UiElement {
-  return new UiElement({ kind: 'book-bar', label: `${label} ${right ?? `${current}/${maximum}`}`, style: { height: uiFixed(15), shrink: 0, alignSelf: 'stretch' },
-    paint(element, { context, art }) {
-      if (!art) return; const r = element.rect, text = right ?? `${current}/${maximum}`;
-      drawPixelText(context, art.pixel, label, r.x, r.y, { color: INK });
-      drawPixelText(context, art.pixel, text, r.x + r.width - measurePixelText(text, 1, art.pixel.font), r.y, { color: MUTED });
-      paintUiBar(context, art, { x: r.x, y: r.y + 10, width: r.width, height: UI_BAR_HEIGHT }, current / Math.max(1, maximum), BOOK_BARS[colour]);
-    } });
-}
-
 /** Selectable page line: optional item icon, text, right-hand note, current-row highlight. */
 export function uiPageRow(options: { readonly id?: string; readonly label: string; readonly note?: string | (() => string); readonly icon?: () => { readonly asset: LoadedAsset; readonly animation?: string } | undefined; readonly glyph?: string;
   readonly selected?: boolean | (() => boolean); readonly muted?: boolean; readonly onPress?: () => void }): UiElement {
@@ -93,29 +59,6 @@ export function uiPageRow(options: { readonly id?: string; readonly label: strin
       }
       drawPixelText(context, art.pixel, fitPixelText(options.label, r.x + r.width - x - noteWidth - 2, 1, art.pixel.font), x, r.y + 4, { color: options.muted ? MUTED : INK });
       if (note) drawPixelText(context, art.pixel, note, r.x + r.width - noteWidth + 2, r.y + 4, { color: MUTED });
-    } });
-}
-
-/** A live book bar: label, right-hand text and fill fraction are read at paint time; the element's label is `label()`. */
-export function uiLiveBookBar(options: { readonly id?: string; readonly label: () => string; readonly right: () => string; readonly fraction: () => number; readonly colour: 'red' | 'blue' | 'green' | 'gold' }): UiElement {
-  return new UiElement({ id: options.id, kind: 'book-bar', label: options.label(), style: { height: uiFixed(15), shrink: 0, alignSelf: 'stretch' },
-    paint(element, { context, art }) {
-      if (!art) return; const r = element.rect, label = options.label(), text = options.right(); element.label = label;
-      drawPixelText(context, art.pixel, fitPixelText(label, r.width - measurePixelText(text, 1, art.pixel.font) - 6, 1, art.pixel.font), r.x, r.y, { color: INK });
-      drawPixelText(context, art.pixel, text, r.x + r.width - measurePixelText(text, 1, art.pixel.font), r.y, { color: MUTED });
-      paintUiBar(context, art, { x: r.x, y: r.y + 10, width: r.width, height: UI_BAR_HEIGHT }, options.fraction(), BOOK_BARS[options.colour]);
-    } });
-}
-
-/** Objective line with a drawn tick box: ticked in success ink once complete. */
-export function uiObjective(label: string, progress: string, complete: boolean): UiElement {
-  return new UiElement({ kind: 'objective', label: `${label} ${progress}`, style: { height: uiFixed(12), shrink: 0, alignSelf: 'stretch' },
-    paint(element, { context, art }) {
-      if (!art) return; const r = element.rect, font = art.pixel.font;
-      paintUiCheck(context, art, r.x, r.y - 1, complete);
-      const progressWidth = measurePixelText(progress, 1, font);
-      drawPixelText(context, art.pixel, fitPixelText(label, r.width - progressWidth - 20, 1, font), r.x + 15, r.y + 2, { color: complete ? MUTED : INK });
-      drawPixelText(context, art.pixel, progress, r.x + r.width - progressWidth, r.y + 2, { color: complete ? GOOD : MUTED });
     } });
 }
 
