@@ -15,6 +15,10 @@ describe('the frame in the game, before the island is there', () => {
     const { app, calm, part } = await coming(); expect(part('studio.game.tools')).toBeDefined(); expect(part('studio.game.rules')).toBeUndefined();
     app.tools = true; app.refresh(); await calm(); expect(part('coming')).toBeDefined(); expect(part('studio.game.rules')).toBeDefined(); app.dispose();
   });
+  it('keeps every tool in its place when the island arrives: Things stands there from the start and waits', async () => {
+    const { app, calm, part } = await coming(); app.tools = true; app.refresh(); await calm(); expect(part('studio.game.things')?.disabled).toBe(true); expect(part('studio.game.rules')?.disabled).toBe(false); app.dispose();
+    const wide = await coming(1200); expect(wide.part('studio.game.things')?.disabled).toBe(true); wide.app.dispose();
+  });
   it('does not take a button away between its press and its release', async () => {
     const { app, calm, part } = await coming(), button = part('studio.game.tools')!; app.hold(true); app.refresh(); await calm(); expect(part('studio.game.tools')).toBe(button);
     app.hold(false); await calm(); expect(part('studio.game.tools')).not.toBe(button); app.dispose();
