@@ -1,3 +1,4 @@
+import * as campChanges from './camp-changes.js';
 import * as decks from './decks.js';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
@@ -13,7 +14,7 @@ import {watchTick} from './watching.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
-  const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
+  const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','settleOutdoorCamps','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
     'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','metAt','fightGround','callOutdoorHelper','growArena','campLevel','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
@@ -38,7 +39,7 @@ function table(primary:string){
   const rows=new Map<string,Row>();
   const key={find:(id:unknown)=>rows.get(String(id))??null,delete:(id:unknown)=>rows.delete(String(id)),
     update:(row:Row)=>{rows.set(String(row[primary]),row);return row;}};
-  return {rows,id:key,npcId:key,identity:key,insert:(row:Row)=>{if(key.find(row[primary]))throw new Error('duplicate');return key.update(row);},
+  return {rows,iter:()=>rows.values(),id:key,npcId:key,identity:key,insert:(row:Row)=>{if(key.find(row[primary]))throw new Error('duplicate');return key.update(row);},
     by_encounter:{filter:(id:string)=>[...rows.values()].filter(row=>row.encounterId===id)},
     by_space:{filter:(space:number)=>[...rows.values()].filter(row=>row.spaceId===space)},
     by_chunk:{filter:(scope:readonly number[])=>[...rows.values()].filter(row=>row.spaceId===scope[0]&&row.chunkX===scope[1]&&row.chunkY===scope[2])},
@@ -72,7 +73,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),
+  const api=production({...sim,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},mapThingsNear:()=>[],
     waterCollisionForSpace:()=>{waterBuilds++;return collision;},
@@ -89,7 +90,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   /** Noon on open grass. */
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}));
-  return {counted,api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -176,6 +177,28 @@ describe('outdoor population authority',()=>{
     f.db.outdoor_encounter_contribution.insert({id:'credit',encounterId:'cinder-ash-shore',generation:1n});
     f.tick(700n,[]);expect(f.camp().phase).toBe('active');expect(f.camp().generation).toBe(1n);
     expect(f.db.outdoor_encounter_contribution.rows.size).toBe(0);
+  });
+  it('fights again as soon as everybody is home, although whoever left stays near, and pays nothing for the fight before (BUG-253)',()=>{
+    const f=fixture();f.spawn();f.wake();f.tick(100n);const [first]=f.db.outdoor_enemy_profile.by_encounter.filter('cinder-ash-shore');
+    const body=()=>f.db.world_npc.id.find(first!.npcId)!;
+    f.hurt();f.db.world_npc.id.update({...body(),health:1,x:Number(body().x)+2*f.unit});
+    f.db.outdoor_encounter_contribution.insert({id:'credit',encounterId:'cinder-ash-shore',generation:1n});
+    // Three tiles beyond the edge of the camp.
+    const beside={...f.player,x:687.5*f.unit};
+    for(let tick=101n;tick<=181n;tick++)f.tick(tick,[beside]);
+    expect(f.camp()).toMatchObject({phase:'returning',healthCenti:6600});
+    for(let tick=182n;tick<=300n;tick++)f.tick(tick,[beside]);
+    expect(f.camp()).toMatchObject({phase:'active',generation:1n,healthCenti:7200,activated:false});
+    expect(body()).toMatchObject({health:first!.maximumHealth,x:body().homeX,y:body().homeY});
+    expect(f.db.outdoor_encounter_contribution.rows.size).toBe(0);
+    f.wake();for(let tick=301n;tick<=340n;tick++)f.tick(tick);
+    expect(f.camp().activated).toBe(true);expect(f.db.enemy_attack.rows.size).toBeGreaterThan(0);
+  });
+  it('fills up again only after thirty quiet seconds when nobody has stayed near',()=>{
+    const f=fixture();f.spawn();f.wake();f.tick(100n);f.hurt();
+    for(let tick=101n;tick<=699n;tick++)f.tick(tick,[]);
+    expect(f.camp()).toMatchObject({phase:'returning',healthCenti:6600});
+    f.tick(700n,[]);expect(f.camp()).toMatchObject({phase:'active',generation:1n,healthCenti:7200});
   });
   it('preserves completed cooldown through a temporary policy conflict and resumes after revalidation',()=>{
     const f=fixture();f.spawn();f.db.outdoor_encounter.id.update({...f.camp(),phase:'completed',healthCenti:0,respawnAfterTick:6000n});
@@ -460,6 +483,81 @@ describe('a camp that looks and listens',()=>{
     const camp=[...f.db.outdoor_enemy_profile.by_encounter.filter('cinder-terrace-kiln')].map(row=>String(row.npcId));
     expect([...f.db.enemy_alarm.rows.keys()].sort()).toEqual(camp.sort());
     expect(f.camp('cinder-caldera-warden')).toMatchObject({phase:'dormant',activated:false});
+  });
+});
+describe('a camp that new content has changed (BUG-250)',()=>{
+  const id='cinder-ash-shore',first=8_900_000_000_000n;
+  type Camp=sim.ContentRegistry['encounters'] extends ReadonlyMap<string,infer Each>?Each:never;
+  /** The content of today with this camp changed, or without it. */
+  const content=(change:(camp:Camp)=>Camp|null)=>{const registry=sim.bootstrapContentRegistry(),encounters=new Map(registry.encounters);
+    for(const [key,camp] of encounters)if(camp.runtimeId===id){const next=change(camp);if(next===null)encounters.delete(key);else encounters.set(key,next);}
+    return {...registry,encounters} as sim.ContentRegistry;};
+  const three=()=>content(camp=>({...camp,members:[...camp.members,{...camp.members[0]!,tileX:678,tileY:206}]}));
+  const one=()=>content(camp=>({...camp,members:camp.members.slice(0,1)}));
+  const people=(f:ReturnType<typeof fixture>)=>[...f.db.outdoor_enemy_profile.by_encounter.filter(id)].map(({npcId})=>f.db.world_npc.id.find(npcId));
+  const run=(f:ReturnType<typeof fixture>,from:bigint,to:bigint,players:readonly (typeof f.player)[]=[])=>{for(let tick=from;tick<=to;tick++)f.tick(tick,players);};
+  it('gets its new number as soon as nobody is near, more or fewer',()=>{
+    for(const [next,count] of [[three(),3],[one(),1]] as const){
+      const f=fixture();f.spawn();const others=f.db.world_npc.rows.size-2;f.publish(next);run(f,21n,60n);
+      expect(people(f)).toHaveLength(count);expect(f.db.world_npc.rows.size).toBe(others+count);
+      expect(f.camp()).toMatchObject({phase:'active',conflict:'',generation:1n,healthCenti:3600*count,maximumHealthCenti:3600*count});
+      f.wake();run(f,61n,100n,[f.player]);expect(f.camp()).toMatchObject({activated:true,conflict:''});expect(f.db.enemy_attack.rows.size).toBeGreaterThan(0);
+    }
+  });
+  it('is not changed under the eyes of somebody, nor in the middle of a fight',()=>{
+    const f=fixture();f.spawn();f.wake();f.tick(30n);f.hurt();f.db.outdoor_encounter_contribution.insert({id:'credit',encounterId:id,generation:1n});
+    f.publish(three());run(f,31n,200n,[f.player]);expect(people(f)).toHaveLength(2);
+    run(f,201n,240n);expect(people(f)).toHaveLength(3);
+    // The same life of the camp: what was done before pays nothing, and the pay is still that of this life.
+    expect(f.camp()).toMatchObject({phase:'active',conflict:'',generation:1n,healthCenti:10_800});
+    expect(f.db.outdoor_encounter_contribution.rows.size).toBe(0);
+  });
+  it('of a camp with levels only those within its own distance count as near, as when it fills up again',()=>{
+    const leveled=(next:sim.ContentRegistry)=>({...next,encounters:new Map([...next.encounters].map(([key,camp])=>[key,camp.runtimeId===id?{...camp,levels:[7,7]}:camp]))}) as sim.ContentRegistry;
+    const start=(tiles:number)=>{const f=fixture(false,false,leveled(sim.bootstrapContentRegistry()));f.spawn();f.publish(leveled(three()));run(f,21n,60n,[{...f.player,x:(678.5-tiles)*f.unit}]);return people(f).length;};
+    expect(start(100)).toBe(3);expect(start(30)).toBe(2);
+  });
+  it('mends a camp that already stood still for it, also after a restart',()=>{
+    const f=fixture(false,false,three());f.spawn();
+    f.db.world_npc.id.delete(first+2n);f.db.outdoor_enemy_profile.npcId.delete(first+2n);f.db.outdoor_encounter.id.update({...f.camp(),conflict:'summon_state_conflict'});
+    // A module that has just started has looked at nothing yet.
+    f.publish(three());run(f,21n,60n);
+    expect(people(f)).toHaveLength(3);expect(f.camp()).toMatchObject({phase:'active',conflict:''});
+  });
+  it('waits as long as before when it was beaten, and keeps nobody of the old number',()=>{
+    for(const [next,count] of [[three(),3],[one(),1]] as const)for(const conflict of ['','member_state_conflict']){
+      const f=fixture();f.spawn();for(const body of people(f))f.db.world_npc.id.update({...body!,health:0});
+      f.db.outdoor_encounter.id.update({...f.camp(),phase:'completed',healthCenti:0,respawnAfterTick:6000n,conflict});
+      f.publish(next);run(f,21n,5999n);
+      expect(f.camp()).toMatchObject({phase:'completed',generation:1n,respawnAfterTick:6000n,conflict:''});expect(people(f).every(body=>body!.health===0)).toBe(true);
+      f.tick(6000n,[]);expect(f.camp()).toMatchObject({phase:'active',generation:2n});
+      expect(people(f)).toHaveLength(count);expect(people(f).every(body=>Number(body!.health)>0)).toBe(true);
+      run(f,6001n,6060n);expect(f.camp()).toMatchObject({conflict:'',generation:2n});
+    }
+  });
+  it('takes its people with it when the content has it no more, and comes back in the life it had',()=>{
+    const f=fixture(),before=()=>f.db.world_npc.rows.size;f.spawn();const all=before();f.wake();f.tick(30n);
+    f.db.world_npc.insert({id:77n,kind:'horse',spaceId:sim.TOPSIDE_SPACE_ID,x:f.player.x,y:f.player.y});
+    f.publish(content(()=>null));run(f,31n,100n,[f.player]);
+    expect(people(f)).toHaveLength(2);
+    run(f,101n,140n);expect(people(f)).toHaveLength(0);
+    expect(f.db.world_npc.rows.size).toBe(all-2+1);expect(f.db.world_npc.id.find(77n)).not.toBeNull();
+    expect(f.db.enemy_attack.rows.size).toBe(0);expect(f.db.enemy_alarm.rows.size).toBe(0);
+    // Its row stays: with a new one the same life would be paid twice.
+    f.db.outdoor_encounter.id.update({...f.camp(),generation:5n});
+    f.publish(three());run(f,141n,200n);
+    expect(people(f)).toHaveLength(3);expect(f.camp()).toMatchObject({phase:'active',generation:5n,conflict:''});
+  });
+  it('a beaten camp that left and came back still waits',()=>{
+    const f=fixture();f.spawn();f.db.outdoor_encounter.id.update({...f.camp(),phase:'completed',healthCenti:0,respawnAfterTick:6000n});
+    f.publish(content(()=>null));run(f,21n,60n);expect(people(f)).toHaveLength(0);
+    f.publish(sim.bootstrapContentRegistry());run(f,61n,5999n);expect(people(f)).toHaveLength(0);expect(f.camp()).toMatchObject({phase:'completed',generation:1n});
+    f.tick(6000n,[]);expect(people(f)).toHaveLength(2);expect(f.camp()).toMatchObject({phase:'active',generation:2n});
+  });
+  it('is looked at once after new content and then left alone',()=>{
+    const f=fixture();f.spawn();run(f,21n,60n);const reads={count:0},iter=f.db.outdoor_encounter.iter;
+    f.db.outdoor_encounter.iter=()=>{reads.count++;return iter();};
+    run(f,61n,200n);expect(reads.count).toBe(0);f.publish(three());run(f,201n,400n);expect(reads.count).toBe(1);
   });
 });
 describe('an arena',()=>{
