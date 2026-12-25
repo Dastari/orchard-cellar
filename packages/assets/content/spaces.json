@@ -9162,7 +9162,7 @@
           "object": "object:furniture_joiner_bench",
           "at": [
             142,
-            364
+            353
           ]
         },
         {
@@ -9514,7 +9514,7 @@
           "object": "object:furniture_old_house_writing_desk",
           "at": [
             204,
-            424
+            412
           ],
           "style": "country"
         },
@@ -9522,7 +9522,7 @@
           "object": "object:furniture_old_house_stool",
           "at": [
             178,
-            424
+            412
           ],
           "style": "country"
         },
@@ -9546,7 +9546,7 @@
           "object": "object:furniture_joiner_bench",
           "at": [
             84,
-            350
+            338
           ]
         },
         {
@@ -9619,7 +9619,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             191,
-            204
+            194
           ]
         },
         {
@@ -9634,7 +9634,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             226,
-            238
+            226
           ],
           "style": "country"
         },
@@ -9943,6 +9943,16 @@
           "height": 56,
           "wall": "hut_boards",
           "floor": "union_planks",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                200,
+                362,
+                24
+              ]
+            }
+          ],
           "patches": [
             {
               "floor": "farm_tiles",
@@ -9953,16 +9963,6 @@
                   400,
                   332
                 ]
-              ]
-            }
-          ],
-          "inlays": [
-            {
-              "look": "braided_rug",
-              "shape": [
-                200,
-                362,
-                24
               ]
             }
           ]
@@ -10140,7 +10140,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             191,
-            204
+            194
           ]
         },
         {
@@ -10155,7 +10155,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             226,
-            212
+            196
           ],
           "style": "country"
         },
@@ -10195,7 +10195,7 @@
           "object": "object:furniture_old_house_ice_chest",
           "at": [
             332,
-            238
+            226
           ],
           "style": "country"
         }
@@ -10537,7 +10537,7 @@
           "object": "object:furniture_old_house_folding_screen",
           "at": [
             386,
-            420
+            430
           ],
           "style": "country"
         },
@@ -10567,7 +10567,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             224,
-            204
+            194
           ]
         },
         {
@@ -11037,7 +11037,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             191,
-            204
+            194
           ]
         },
         {
@@ -11483,7 +11483,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             175,
-            204
+            194
           ]
         },
         {
@@ -11538,7 +11538,7 @@
           "object": "object:furniture_old_house_ice_chest",
           "at": [
             290,
-            238
+            226
           ],
           "style": "country"
         },
@@ -11546,7 +11546,7 @@
           "object": "object:furniture_old_house_chest",
           "at": [
             322,
-            238
+            226
           ],
           "style": "country"
         }
@@ -11900,7 +11900,7 @@
           "object": "object:furniture_old_house_barrel",
           "at": [
             322,
-            426
+            412
           ],
           "style": "country"
         },
@@ -12329,7 +12329,7 @@
           "object": "object:furniture_old_house_writing_desk",
           "at": [
             84,
-            416
+            404
           ],
           "style": "country"
         },
@@ -12337,7 +12337,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             46,
-            414
+            402
           ],
           "style": "country"
         },
@@ -12366,7 +12366,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             206,
-            204
+            194
           ]
         },
         {
@@ -12396,7 +12396,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             328,
-            204
+            194
           ]
         },
         {
@@ -12648,7 +12648,7 @@
           "shapes": [
             [
               72,
-              176,
+              180,
               184,
               244
             ]
@@ -12686,7 +12686,7 @@
           "shapes": [
             [
               376,
-              176,
+              180,
               480,
               244
             ]
@@ -12710,7 +12710,7 @@
           "shapes": [
             [
               24,
-              320,
+              324,
               112,
               416
             ]
@@ -12735,7 +12735,7 @@
           "shapes": [
             [
               416,
-              320,
+              324,
               504,
               416
             ]
@@ -13089,7 +13089,7 @@
           "object": "object:furniture_old_house_bedside",
           "at": [
             106,
-            186
+            190
           ],
           "style": "country"
         },
@@ -13097,14 +13097,14 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             124,
-            188
+            192
           ]
         },
         {
           "object": "object:furniture_old_house_writing_desk",
           "at": [
             163,
-            188
+            192
           ],
           "style": "country"
         },
@@ -13112,7 +13112,7 @@
           "object": "object:furniture_farm_window",
           "at": [
             163,
-            177
+            181
           ],
           "up": 17
         },
@@ -13135,21 +13135,21 @@
           "object": "object:furniture_farm_nightstand",
           "at": [
             436,
-            186
+            190
           ]
         },
         {
           "object": "object:furniture_farm_cupboard",
           "at": [
             412,
-            188
+            192
           ]
         },
         {
           "object": "object:furniture_farm_pegs",
           "at": [
             392,
-            177
+            181
           ],
           "up": 22
         },
@@ -13172,14 +13172,14 @@
           "object": "object:furniture_shore_cupboard",
           "at": [
             72,
-            330
+            334
           ]
         },
         {
           "object": "object:furniture_shore_window",
           "at": [
             96,
-            321
+            325
           ],
           "up": 18
         },
@@ -13187,7 +13187,7 @@
           "object": "object:furniture_inn_lantern",
           "at": [
             57,
-            321
+            325
           ],
           "up": 20
         },
@@ -13195,7 +13195,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             46,
-            408
+            398
           ],
           "style": "country"
         },
@@ -13218,14 +13218,14 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             440,
-            330
+            334
           ]
         },
         {
           "object": "object:furniture_old_house_trunk",
           "at": [
-            436,
-            412
+            440,
+            402
           ],
           "style": "country"
         },
@@ -13233,14 +13233,14 @@
           "object": "object:furniture_farm_nightstand",
           "at": [
             468,
-            330
+            334
           ]
         },
         {
           "object": "object:furniture_old_house_writing_desk",
           "at": [
             484,
-            410
+            400
           ],
           "style": "country"
         },
@@ -13248,7 +13248,7 @@
           "object": "object:furniture_old_house_window_attic_pale",
           "at": [
             467,
-            321
+            325
           ],
           "up": 22
         },
@@ -13256,7 +13256,7 @@
           "object": "object:furniture_old_house_stool",
           "at": [
             484,
-            392
+            382
           ],
           "style": "country"
         }
@@ -13769,7 +13769,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             191,
-            204
+            194
           ]
         },
         {
@@ -14178,16 +14178,16 @@
         {
           "object": "object:furniture_old_house_bookcase_narrow",
           "at": [
-            178,
-            430
+            176,
+            316
           ],
           "style": "country"
         },
         {
           "object": "object:furniture_old_house_rope_coil",
           "at": [
-            222,
-            428
+            176,
+            424
           ],
           "style": "country"
         },
@@ -14209,7 +14209,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             312,
-            204
+            194
           ]
         },
         {
@@ -14619,7 +14619,7 @@
         {
           "object": "object:furniture_shore_pots",
           "at": [
-            344,
+            348,
             424
           ]
         },
@@ -14669,7 +14669,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             191,
-            204
+            194
           ]
         },
         {
@@ -14684,7 +14684,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             222,
-            236
+            226
           ],
           "style": "country"
         }
@@ -15060,8 +15060,8 @@
         {
           "object": "object:furniture_old_house_barrel",
           "at": [
-            380,
-            424
+            378,
+            412
           ],
           "style": "country"
         },
@@ -15107,8 +15107,8 @@
         {
           "object": "object:furniture_old_house_barrel",
           "at": [
-            462,
-            398
+            470,
+            330
           ],
           "style": "country"
         },
@@ -15130,7 +15130,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             191,
-            204
+            194
           ]
         },
         {
@@ -15145,7 +15145,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             226,
-            238
+            226
           ],
           "style": "country"
         },
@@ -15160,7 +15160,7 @@
           "object": "object:furniture_farm_cupboard",
           "at": [
             314,
-            204
+            194
           ]
         },
         {
