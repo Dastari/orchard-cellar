@@ -21,7 +21,7 @@ describe('the date palm', () => {
     expect(stages).toEqual(['tree_cf_date_sapling', 'tree_cf_date_stump_small', 'tree_cf_date_young', 'tree_cf_date_stump_medium', 'tree_cf_date_mature', 'tree_cf_date_stump']);
     for (const name of stages) expect(TREE_ART_NAMES).toContain(name);
     expect(palm.visual.asset).toBe('tree_cf_date_mature');
-    expect(objectBounds('tree_cf_date_mature')?.height).toBeGreaterThan(objectBounds('tree_cf_date_young')!.height!);
+    expect(objectBounds('tree_cf_date_mature')?.height).toBeGreaterThan(Number(objectBounds('tree_cf_date_young')?.height));
   });
 
   it('bears in summer and autumn only, and has a place in the crown for each bunch', () => {
