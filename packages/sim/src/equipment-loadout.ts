@@ -3,6 +3,7 @@ import { itemContainerContentResolver } from './item-containers.js';
 import { activeEquipmentSlotAccepts, EQUIPMENT_SLOT_COUNT } from './inventory-layout.js';
 import { resolveEquipmentSkillRanks, type EquipmentSkillContribution } from './equipment-skills.js';
 import { cappedEquipmentModifiers } from './equipment-budget.js';
+import { gearSetModifiers } from './gear-sets.js';
 import type { Modifier } from './modifiers.js';
 import { skillEffectApplies, type SkillRankEffect } from './skill-gear-metadata.js';
 import { isMainHandSelectedSlot, MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, selectedSlotCell } from './container-addressing.js';
@@ -47,7 +48,7 @@ export function compileEquipmentLoadout(input: {
   const selected = selectedCell === null ? undefined
     : input.inventory.find(row => row.container === selectedCell.container && row.index === selectedCell.index);
   const context = input.context ?? skillEffectContextForItem(input.registry, selected?.itemKind);
-  const equipped: Modifier[] = [];
+  const equipped: Modifier[] = [], worn = new Set<string>();
   const contributions: EquipmentSkillContribution[] = [];
   const counts = new Map<string,number>();
   for (const row of input.inventory) counts.set(carriedCellKey(row),(counts.get(carriedCellKey(row))??0)+1);
@@ -62,11 +63,13 @@ export function compileEquipmentLoadout(input: {
     if (item.retired === true || row.quantity > item.maxStack) continue;
     if (index === MAIN_HAND_EQUIPMENT_INDEX && (!isMainHandSelectedSlot(input.selectedSlot) || (item.durability !== undefined && (row.durability ?? 0) <= 0))) continue;
     if (index === 5 && input.bowDrawn === true && !item.tags.includes('item.quiver')) continue;
+    worn.add(item.id);
     for (const modifier of item.modifiers ?? []) equipped.push({...modifier,id:`equipment.${index}.${modifier.id}`,source:'equipment'});
     if (item.equip?.skillNode !== undefined && (item.quality === 'rare' || item.quality === 'epic' || item.quality === 'legendary')) {
       contributions.push({sourceId:`equipment.${index}`,nodeId:item.equip.skillNode,quality:item.quality});
     }
   }
+  equipped.push(...gearSetModifiers(input.registry.gearSets.values(), worn));
   const nodes = [...input.registry.skillTrees.values()].filter(tree => tree.retired !== true).flatMap(tree => tree.nodes);
   const skills = resolveEquipmentSkillRanks(nodes,input.trainedRanks,contributions,input.skillPriority);
   const trained: Modifier[] = [];
