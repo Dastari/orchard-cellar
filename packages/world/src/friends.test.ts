@@ -2,7 +2,7 @@ import { Identity } from 'spacetimedb';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, characterIdentity } from '@orchard/sim';
 import type { WorldReducerContext } from './index.js';
-import { askFriend, dropFriend, joinPartyChat, leavePartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
+import { askFriend, dropFriend, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 
 const registry = bootstrapContentRegistry(), DAY = 86_400_000_000n;
 const person = (number: bigint) => new Identity((0xc200n << 240n) + number);
@@ -63,9 +63,17 @@ describe('friends in the world', () => {
   it('may say no in peace: who asked sees a question that waits, and cannot ask again by taking it back', () => {
     const { ask, drop, seen } = world(); ask(ann, ben); drop(ben, 1n);
     expect([seen(ann), seen(ben)]).toEqual([['Ben Two you_ask'], []]);
-    drop(ann, 1n); expect(() => ask(ann, ben)).toThrow('friend_asked');
+    expect(() => ask(ann, ben)).toThrow('friend_asked');
+    drop(ann, 1n); expect(seen(ann)).toEqual([]); expect(() => ask(ann, ben)).toThrow('friend_ask_later');
     ask(ann, ben, 3n * DAY); expect(seen(ben)).toEqual(['Ann asks_you']);
-    drop(ann, 2n); expect([seen(ann), seen(ben)]).toEqual([[], []]);
+    drop(ann, 2n, 3n * DAY); expect([seen(ann), seen(ben)]).toEqual([[], []]); expect(() => ask(ann, ben, 3n * DAY)).toThrow('friend_ask_later');
+  });
+
+  it('keep no question for ever, and one row when both have asked', () => {
+    const { ask, drop, seen, tables } = world(); ask(ann, ben); drop(ben, 1n); ask(ann, cid, 3n * DAY);
+    expect(tables.player_friend.rows.map(({ asked }) => asked)).toEqual([cid]);
+    drop(ann, 2n, 3n * DAY); ask(cid, ann, 3n * DAY); ask(ann, cid, 3n * DAY);
+    expect([seen(ann), seen(cid)]).toEqual([['Cid friend plays'], ['Ann friend plays']]); expect(tables.player_friend.rows).toHaveLength(1);
   });
 });
 
@@ -85,14 +93,15 @@ describe('a party', () => {
 
   it('has a line of its own that goes with the last of them, words and all', () => {
     const { at, tables } = world(), ctx = at(DAY);
-    joinPartyChat(ctx, 4n, ann); joinPartyChat(ctx, 4n, ben); joinPartyChat(ctx, 4n, ben); joinPartyChat(ctx, 5n, cid);
-    expect(tables.chat_channel.rows.map((row) => [row['slug'], row['kind'], row['owner']])).toEqual([['party-4', 'party', undefined], ['party-5', 'party', undefined]]);
+    // Both of party 4 were together before there was a line: opening it takes them all, once.
+    openPartyChat(ctx, 4n); openPartyChat(ctx, 4n); openPartyChat(ctx, 6n);
+    expect(tables.chat_channel.rows.map((row) => [row['slug'], row['kind'], row['owner']])).toEqual([['party-4', 'party', undefined], ['party-6', 'party', undefined]]);
     expect(tables.chat_channel_member.rows.map((row) => [row['channelId'], row['role']])).toEqual([[1n, 'member'], [1n, 'member'], [2n, 'member']]);
     tables.chat_message.rows.push({ id: 1n, conversationKey: 'channel:1' }, { id: 2n, conversationKey: 'channel:2' });
-    leavePartyChat(ctx, 4n, ann); expect(tables.chat_message.rows).toHaveLength(2);
+    leavePartyChat(ctx, 4n, cid); expect(tables.chat_message.rows).toHaveLength(2);
     leavePartyChat(ctx, 4n, ben); leavePartyChat(ctx, 7n, ben);
     expect(tables.chat_message.rows.map((row) => row['id'])).toEqual([2n]);
-    expect(tables.chat_channel.rows.map((row) => row['slug'])).toEqual(['party-5']);
+    expect(tables.chat_channel.rows.map((row) => row['slug'])).toEqual(['party-6']);
     expect(tables.chat_channel_member.rows).toHaveLength(1);
   });
 });

@@ -1,4 +1,4 @@
-import { friendStateFor, planFriendAsk, type ContentRegistry, type FriendRow } from '@orchard/sim';
+import { friendRowIsOver, friendStateFor, planFriendAsk, type ContentRegistry, type FriendRow } from '@orchard/sim';
 import type { Identity } from 'spacetimedb';
 import { accountOf, playedCharacter } from './account-characters.js';
 import { channelConversationKey, chatMembershipId } from './chat-policy.js';
@@ -13,7 +13,7 @@ type Stored = Parameters<WorldReducerContext['db']['player_friend']['insert']>[0
 const rowsOf = (db: WorldReducerContext['db'], account: Identity): Stored[] => (
   [...db.player_friend.by_asker.filter(account), ...db.player_friend.by_asked.filter(account)]);
 const plain = (row: Stored): FriendRow => ({ id: row.id, asker: row.asker.toHexString(), asked: row.asked.toHexString(), askedMicros: row.askedMicros,
-  sinceMicros: row.sinceMicros, refusedMicros: row.refusedMicros });
+  sinceMicros: row.sinceMicros, refusedMicros: row.refusedMicros, takenBackMicros: row.takenBackMicros });
 
 /** Asks somebody by any of their characters, or says yes when they have asked already. */
 export function askFriend(ctx: Context, registry: ContentRegistry, me: Identity, person: Identity, refuse: Refuse): void {
@@ -21,23 +21,26 @@ export function askFriend(ctx: Context, registry: ContentRegistry, me: Identity,
   const other = accountOf(person), now = ctx.timestamp.microsSinceUnixEpoch;
   const plan = planFriendAsk({ registry, me: me.toHexString(), other: other.toHexString(), nowMicros: now, mine: rowsOf(ctx.db, me).map(plain), theirs: rowsOf(ctx.db, other).map(plain) });
   if (plan.kind === 'no') return refuse(plan.code);
+  // Questions of this account whose time is over go now; nothing else would ever take them away.
+  for (const row of rowsOf(ctx.db, me)) if (friendRowIsOver(registry, plain(row), now)) ctx.db.player_friend.id.delete(row.id);
   if (plan.kind === 'accept') {
     const row = ctx.db.player_friend.id.find(plan.id)!;
+    // One row for two friends: an old question in the other direction goes.
+    for (const old of rowsOf(ctx.db, me)) if (old.id !== row.id && (old.asker.isEqual(other) || old.asked.isEqual(other))) ctx.db.player_friend.id.delete(old.id);
     ctx.db.player_friend.id.update({ ...row, sinceMicros: now, refusedMicros: undefined });
     return;
   }
-  if (plan.replaces !== null) ctx.db.player_friend.id.delete(plan.replaces);
-  ctx.db.player_friend.insert({ id: 0n, asker: me, asked: other, askedMicros: now, sinceMicros: undefined, refusedMicros: undefined });
+  ctx.db.player_friend.insert({ id: 0n, asker: me, asked: other, askedMicros: now, sinceMicros: undefined, refusedMicros: undefined, takenBackMicros: undefined });
 }
 
-/** Says no to a question, takes one's own back, or ends a friendship. Of these only a no leaves a trace, and only here. */
+/** Says no to a question, takes one's own back, or ends a friendship. A question that ended is kept for a while, but shown to nobody. */
 export function dropFriend(ctx: Context, me: Identity, id: bigint, refuse: Refuse): void {
   const row = ctx.db.player_friend.id.find(id), mine = row !== null && (row.asker.isEqual(me) || row.asked.isEqual(me));
   if (row === null || !mine) return refuse('friend_not_found');
-  if (row.sinceMicros === undefined && row.asked.isEqual(me)) ctx.db.player_friend.id.update({ ...row, refusedMicros: ctx.timestamp.microsSinceUnixEpoch });
-  // Taking back a question that was refused would let somebody ask again at once.
-  else if (row.sinceMicros === undefined && row.refusedMicros !== undefined) return;
-  else ctx.db.player_friend.id.delete(id);
+  if (row.sinceMicros !== undefined) ctx.db.player_friend.id.delete(id);
+  else if (row.asked.isEqual(me)) ctx.db.player_friend.id.update({ ...row, refusedMicros: row.refusedMicros ?? ctx.timestamp.microsSinceUnixEpoch });
+  // Taken back, whether it was refused or not: both must look alike, and neither may be asked again at once.
+  else ctx.db.player_friend.id.update({ ...row, takenBackMicros: row.takenBackMicros ?? ctx.timestamp.microsSinceUnixEpoch });
 }
 
 /** Friends and questions of an account, each with the character that person plays now or played last. */
@@ -72,8 +75,12 @@ export const PARTY_CHAT = 'party';
 const partySlug = (partyId: bigint): string => `party-${partyId}`;
 const partyChannel = (db: WorldReducerContext['db'], partyId: bigint) => [...db.chat_channel.by_slug.filter(partySlug(partyId))].find(({ kind }) => kind === PARTY_CHAT);
 
-/** Puts somebody on the line of their party. The first one opens it. Nobody owns it, so nobody can ask others in. */
-export function joinPartyChat(ctx: Context, partyId: bigint, identity: Identity): void {
+/** Puts everybody in a party on its line; a party from before there were lines gets one with the next who joins. Nobody owns it, so nobody can ask others in. */
+export function openPartyChat(ctx: Context, partyId: bigint): void {
+  for (const { identity } of [...ctx.db.player_party_member.by_party.filter(partyId)]) joinPartyChat(ctx, partyId, identity);
+}
+
+function joinPartyChat(ctx: Context, partyId: bigint, identity: Identity): void {
   const channel = partyChannel(ctx.db, partyId) ?? ctx.db.chat_channel.insert({ id: 0n, slug: partySlug(partyId), displayName: 'Party', kind: PARTY_CHAT, owner: undefined, createdAt: ctx.timestamp });
   const id = chatMembershipId(channel.id, identity.toHexString());
   if (ctx.db.chat_channel_member.id.find(id) === null) ctx.db.chat_channel_member.insert({ id, channelId: channel.id, identity, role: 'member', joinedAt: ctx.timestamp });

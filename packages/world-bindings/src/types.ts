@@ -1584,6 +1584,7 @@ export const PlayerFriend = __t.object("PlayerFriend", {
   askedMicros: __t.i64(),
   sinceMicros: __t.option(__t.i64()),
   refusedMicros: __t.option(__t.i64()),
+  takenBackMicros: __t.option(__t.i64()),
 });
 export type PlayerFriend = __Infer<typeof PlayerFriend>;
 

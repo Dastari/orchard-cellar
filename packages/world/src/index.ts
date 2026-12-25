@@ -689,7 +689,7 @@ import {
   type HomesteadIslandBiomeSource,
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
-import { askFriend as askFriendFor, dropFriend as dropFriendFor, joinPartyChat, leavePartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
+import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 import {
   collisionWithinChunkScope,
   tickCollisionChunkScope,
@@ -1717,6 +1717,7 @@ const player_friend = table(
     askedMicros: t.i64(),
     sinceMicros: t.option(t.i64()),
     refusedMicros: t.option(t.i64()),
+    takenBackMicros: t.option(t.i64()),
   },
 );
 
@@ -23716,7 +23717,7 @@ export const createParty = spacetimedb.reducer({}, (ctx) => {
   ctx.db.player_party_member.insert({
     identity: ctx.sender, partyId: party.id, joinedTick: clock.authorityTick,
   });
-  joinPartyChat(ctx, party.id, ctx.sender);
+  openPartyChat(ctx, party.id);
 });
 
 export const inviteToParty = spacetimedb.reducer(
@@ -23763,7 +23764,7 @@ export const acceptPartyInvite = spacetimedb.reducer(
       throw new SenderError('party_full');
     }
     ctx.db.player_party_member.insert({ identity: ctx.sender, partyId, joinedTick: clock.authorityTick });
-    joinPartyChat(ctx, partyId, ctx.sender);
+    openPartyChat(ctx, partyId);
     for (const pending of [...ctx.db.player_party_invite.by_invitee.filter(ctx.sender)]) {
       ctx.db.player_party_invite.id.delete(pending.id);
     }

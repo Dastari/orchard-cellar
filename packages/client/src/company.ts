@@ -14,7 +14,7 @@ export interface CompanyFacts<Person extends Someone = Someone> {
 }
 
 export const COMPANY_FAILURES: FailureWording = [
-  ['friend_asked', 'You have asked already. Wait for an answer'], ['friend_already', 'You are friends already'], ['friends_full', 'Your list of friends is full'],
+  ['friend_asked', 'You have asked already. Wait for an answer'], ['friend_ask_later', 'You asked not long ago. Try again tomorrow'], ['friend_already', 'You are friends already'], ['friends_full', 'Your list of friends is full'],
   ['friend_has_no_room', 'Their list of friends is full'], ['friend_asks_full', 'Too many of your questions wait for an answer'], ['friend_not_found', 'That has changed. Look again'],
   ['already_in_party', 'One of you is in a party already'], ['party_full', 'The party is full'], ['party_invite_expired', 'That invitation is too old. Ask them again'],
   ['party_leader_required', 'Only who leads the party can do that'], ['not_in_party', 'You are not in a party'], ['party_member_invalid', 'They are not in your party any more'],
