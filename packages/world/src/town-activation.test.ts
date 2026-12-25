@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY, hearthInteriorCollision, runtimeHearthInteriorForSpace } from '@orchard/sim';
 import { staffedTownCandidate, townKey, type TownPackage } from '@orchard/sim/living/towns';
-import { listedHouses } from '../../sim/src/listed-houses.fixture.js';
+import { listedHouses } from '@orchard/sim/listed-houses-fixture';
 import type { WorldReducerContext } from './index.js';
 import * as navigation from './resident-route.js';
 import { residentRoster } from './residents.js';

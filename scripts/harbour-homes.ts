@@ -94,8 +94,10 @@ export function harbourHomes() {
       };
     },
   );
+  // Floor plans count in pixels, not in tiles: roomPlanProblems, village-room-plans.test.ts and bounds/room.test.ts look after those.
+  const planned = new Set([...registry.spaces.values()].filter((s) => s.roomPlan).map((s) => s.spaceId));
   for (const i of interiors.filter((i) =>
-    inventory.some((a) => a.spaceId === i.spaceId),
+    !planned.has(i.spaceId) && inventory.some((a) => a.spaceId === i.spaceId),
   )) {
     const collision = hearthInteriorCollision(registry, i.spaceId)!;
     const existing = hearthInteriorNativePlacements(registry, i);

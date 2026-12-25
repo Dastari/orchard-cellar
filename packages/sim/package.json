@@ -14,6 +14,7 @@
     "./industrial-transfer": "./src/industrial-transfer.ts",
     "./living/harbour": "./src/living/harbour.ts",
     "./living/room-homes": "./src/living/room-homes.ts",
+    "./listed-houses-fixture": "./src/listed-houses.fixture.ts",
     "./living/ledger": "./src/living/ledger.ts",
     "./living/production": "./src/living/production.ts",
     "./pixel-magic": "./src/pixel-magic.ts",
