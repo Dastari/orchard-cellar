@@ -334,15 +334,15 @@ function letOut(ctx: Context, services: TownServices, registry: ContentRegistry,
 function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, owned: ReadonlySet<bigint>, about: readonly Position[], taking: ReadonlyMap<number, readonly Position[]>, hands: ReadonlyMap<string, Hand>): void {
   const { tick, watch } = env;
   for (const spaceId of new Set(about.filter(({ spaceId }) => spaceId !== TOPSIDE_SPACE_ID).map(({ spaceId }) => spaceId))) {
-    const thieves = taking.get(spaceId) ?? [], low = about.some(one => one.spaceId === spaceId && one.low);
+    const takers = taking.get(spaceId) ?? [], low = about.some(one => one.spaceId === spaceId && one.low);
     for (const npc of peopleIn(ctx, registry, spaceId)) {
       const doubt = ctx.db.npc_doubt.npcId.find(npc.id), guard = owned.has(npc.id);
-      if (!low && thieves.length === 0 && doubt === null) continue;
+      if (!low && takers.length === 0 && doubt === null) continue;
       let facing = npc.facing;
       if (doubt !== null) facing = facingOf(npc, doubt);
       else if (npc.wanderDirection === 'working') facing = calmLook(npc.id, tick, ahead(registry, npc)).facing;
       if (facing !== npc.facing && !npc.moving && !guard) env.write({ ...npc, facing, authorityTick: tick });
-      const found = watch.look({ ...npc, facing }, guard ? law.senses.guards : law.senses.people, false, thieves);
+      const found = watch.look({ ...npc, facing }, guard ? law.senses.guards : law.senses.people, false, takers);
       if (found.mood === 'doubt' && doubt === null) say(ctx, law, npc, 'wonder', tick);
       if (found.mood !== 'sure') continue;
       const key = found.towards.identity.toHexString(), hand = hands.get(key), name = nameOf(ctx, found.towards.identity), now = nowOf(ctx);
@@ -386,7 +386,7 @@ function finishTaking(ctx: Context, law: TownLawDefinition, env: TownTick, regis
   ctx.db.town_hand.identity.delete(hand.identity);
   forgetOldDays(ctx, hand.identity);
   putUnderCoat(ctx, hand.identity, good.id, good.item);
-  // Something heavy scrapes. Whoever hears it turns round, and may still see the thief.
+  // Something heavy scrapes. Whoever hears it turns round, and may still see who it was.
   const reach = noiseReach('take', { ground: 'boards' }) * (good.size === 'heavy' ? 3 : good.size === 'large' ? 2 : 1);
   hearNoise(ctx, law, registry, owned, one, reach, env.tick);
 }
