@@ -1025,6 +1025,7 @@ export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   returnStartedTick: __t.u64(),
   activated: __t.bool(),
   conflict: __t.string(),
+  players: __t.u8(),
 });
 export type OutdoorEncounter = __Infer<typeof OutdoorEncounter>;
 
