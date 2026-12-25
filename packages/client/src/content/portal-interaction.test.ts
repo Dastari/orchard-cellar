@@ -134,6 +134,11 @@ it('labels both sides of the door of the sunken court', () => {
   expect(authoredSpacePortalPrompt(base, portalRow('sunken_court_exit'))).toEqual({ authored: true, prompt: 'Leave Sunken Court' });
 });
 
+it('labels both sides of the door of the wood lodge', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('wood_lodge_enter'))).toEqual({ authored: true, prompt: 'Enter Wood Lodge' });
+  expect(authoredSpacePortalPrompt(base, portalRow('wood_lodge_exit'))).toEqual({ authored: true, prompt: 'Leave Wood Lodge' });
+});
+
 it('labels both sides of the door of the Ashguard hall', () => {
   expect(authoredSpacePortalPrompt(base, portalRow('ashguard_hall_enter'))).toEqual({ authored: true, prompt: 'Enter Ashguard Hall' });
   expect(authoredSpacePortalPrompt(base, portalRow('ashguard_hall_exit'))).toEqual({ authored: true, prompt: 'Leave Ashguard Hall' });

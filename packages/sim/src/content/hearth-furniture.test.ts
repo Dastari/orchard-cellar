@@ -7,7 +7,7 @@ import { runtimeHomesteadBuildDefinition } from '../homestead-build.js';
 const OWN_SLOT_PICTURE = new Set(['furniture_tower_raven', 'furniture_tower_chains', 'furniture_tower_wall_roots']);
 
 /** Sets with pictures of their own; their plans come in books. */
-const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore|sunken_court)_/u;
+const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore|sunken_court|wood_lodge)_/u;
 /** A tent, a farmhouse and a hut on the shore. */
 const SMALL_HOME = /^furniture_(?:camp|farm|shore)_/u;
 
@@ -15,13 +15,14 @@ const SMALL_HOME = /^furniture_(?:camp|farm|shore)_/u;
 const TRADE_GOODS = ['banner', 'coat_hook', 'curtains', 'cushion', 'fine_casket', 'fine_cushion', 'fine_lantern_bracket', 'masters_cabinet', 'masters_egg', 'masters_rose', 'masters_tapestry', 'turned_bowl'];
 
 describe('base furniture catalogue contracts', () => {
-  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, 12 goods of the trades, 18 from the sunken court, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
+  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, 12 goods of the trades, 18 from the sunken court, 30 from the wood lodge, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
     const registry = bootstrapContentRegistry();
     const ids = Object.keys(HEARTH_FURNITURE_SHAPES);
     expect(ids.filter(id => id.startsWith('furniture_tower_'))).toHaveLength(75);
     expect(ids.filter(id => id.startsWith('furniture_old_house_'))).toHaveLength(100);
     expect(ids.filter(id => SMALL_HOME.test(id))).toHaveLength(34);
     expect(ids.filter(id => id.startsWith('furniture_sunken_court_'))).toHaveLength(18);
+    expect(ids.filter(id => id.startsWith('furniture_wood_lodge_'))).toHaveLength(30);
     expect(ids.filter(id => id.startsWith('furniture_') && !OF_A_SET.test(id))).toHaveLength(101);
     expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual([...TRADE_GOODS, 'delver_memorial_planter', 'weather_glass'].sort());
     expect(ids).toHaveLength(342);

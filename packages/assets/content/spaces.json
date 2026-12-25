@@ -10322,5 +10322,632 @@
         "toTileY": 426
       }
     ]
+  },
+  {
+    "id": "space:wood_lodge",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65510,
+    "name": "Wood Lodge",
+    "sizeTiles": 32,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 140,
+      "g": 128,
+      "b": 128
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        77,
+        79,
+        122
+      ],
+      "arrival": [
+        16,
+        17
+      ],
+      "exit": [
+        16,
+        18
+      ],
+      "rooms": [
+        {
+          "id": "bunks",
+          "shapes": [
+            [
+              53,
+              176,
+              149,
+              282
+            ]
+          ],
+          "height": 40,
+          "wall": "lodge_logs",
+          "floor": "lodge_planks"
+        },
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              165,
+              115,
+              363,
+              288
+            ]
+          ],
+          "height": 70,
+          "wall": "lodge_logs",
+          "floor": "lodge_planks",
+          "inlays": [
+            {
+              "look": "lodge_rug",
+              "shape": [
+                250,
+                255,
+                278,
+                281
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bow_room",
+          "shapes": [
+            [
+              379,
+              176,
+              463,
+              282
+            ]
+          ],
+          "height": 50,
+          "wall": "lodge_logs",
+          "floor": "lodge_shavings"
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            149,
+            234,
+            165,
+            256
+          ],
+          "floor": "lodge_planks",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            363,
+            234,
+            379,
+            256
+          ],
+          "floor": "lodge_planks",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            251,
+            288,
+            277,
+            308
+          ],
+          "floor": "lodge_planks"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_wood_lodge_tracks",
+          "at": [
+            196,
+            116
+          ],
+          "up": 6
+        },
+        {
+          "object": "object:furniture_wood_lodge_map",
+          "at": [
+            280,
+            116
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_wood_lodge_tallies",
+          "at": [
+            345,
+            116
+          ],
+          "up": 26
+        },
+        {
+          "object": "object:furniture_wood_lodge_map_table",
+          "at": [
+            280,
+            142
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_table_lamp",
+          "at": [
+            256,
+            143
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:furniture_wood_lodge_table_lamp",
+          "at": [
+            304,
+            143
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:furniture_wood_lodge_barrel",
+          "at": [
+            352,
+            139
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_trunk",
+          "at": [
+            183,
+            138
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_basket",
+          "at": [
+            208,
+            136
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stool",
+          "at": [
+            228,
+            150
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_hide_rug",
+          "at": [
+            213,
+            201
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_pelt_rug",
+          "at": [
+            319,
+            205
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_hide_rug",
+          "at": [
+            188,
+            186
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_hearth",
+          "at": [
+            264,
+            202
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bench",
+          "at": [
+            237,
+            227
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bench",
+          "at": [
+            292,
+            227
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stump",
+          "at": [
+            189,
+            199
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stump_small",
+          "at": [
+            344,
+            196
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stump_small",
+          "at": [
+            350,
+            222
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_long_table",
+          "at": [
+            213,
+            264
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_chair",
+          "at": [
+            195,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stool_pale",
+          "at": [
+            215,
+            249
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stool",
+          "at": [
+            234,
+            249
+          ]
+        },
+        {
+          "object": "object:wood_lodge_target",
+          "at": [
+            347,
+            269
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_barrel",
+          "at": [
+            323,
+            273
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_floor_lamp",
+          "at": [
+            176,
+            278
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_floor_lamp",
+          "at": [
+            305,
+            279
+          ]
+        },
+        {
+          "object": "object:wood_lodge_hound",
+          "at": [
+            208,
+            215
+          ]
+        },
+        {
+          "object": "object:wood_lodge_hound_right",
+          "at": [
+            321,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bed",
+          "at": [
+            68,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bed",
+          "at": [
+            95,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bed",
+          "at": [
+            122,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_snowshoes",
+          "at": [
+            82,
+            177
+          ],
+          "up": 12
+        },
+        {
+          "object": "object:furniture_wood_lodge_rope",
+          "at": [
+            108,
+            177
+          ],
+          "up": 10
+        },
+        {
+          "object": "object:furniture_wood_lodge_wall_lamp",
+          "at": [
+            138,
+            177
+          ],
+          "up": 12
+        },
+        {
+          "object": "object:furniture_wood_lodge_trunk",
+          "at": [
+            68,
+            271
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_washstand",
+          "at": [
+            138,
+            215
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bench",
+          "at": [
+            100,
+            276
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_pelt_rug",
+          "at": [
+            107,
+            228
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_stool",
+          "at": [
+            138,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_bows",
+          "at": [
+            421,
+            177
+          ],
+          "up": 11
+        },
+        {
+          "object": "object:furniture_wood_lodge_staves",
+          "at": [
+            395,
+            195
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_arrow_chest",
+          "at": [
+            440,
+            199
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_shaving_horse",
+          "at": [
+            419,
+            228
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_workbench",
+          "at": [
+            441,
+            268
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_hide_bin",
+          "at": [
+            392,
+            271
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_basket",
+          "at": [
+            413,
+            274
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_wall_lamp",
+          "at": [
+            454,
+            177
+          ],
+          "up": 14
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            264,
+            192
+          ],
+          "radius": 112,
+          "light": "fire",
+          "strength": 900,
+          "when": "day"
+        },
+        {
+          "at": [
+            264,
+            192
+          ],
+          "radius": 120,
+          "light": "fire",
+          "strength": 980,
+          "when": "night"
+        },
+        {
+          "at": [
+            256,
+            122
+          ],
+          "radius": 60,
+          "light": "warm",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            304,
+            122
+          ],
+          "radius": 60,
+          "light": "warm",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            280,
+            126
+          ],
+          "radius": 52,
+          "light": "warm",
+          "strength": 650,
+          "when": "night"
+        },
+        {
+          "at": [
+            176,
+            250
+          ],
+          "radius": 52,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            305,
+            252
+          ],
+          "radius": 52,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            213,
+            250
+          ],
+          "radius": 40,
+          "light": "warm",
+          "strength": 500
+        },
+        {
+          "at": [
+            138,
+            158
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 900,
+          "when": "day"
+        },
+        {
+          "at": [
+            138,
+            158
+          ],
+          "radius": 54,
+          "light": "warm",
+          "strength": 800,
+          "when": "night"
+        },
+        {
+          "at": [
+            98,
+            214
+          ],
+          "radius": 76,
+          "light": "warm",
+          "strength": 480,
+          "when": "day"
+        },
+        {
+          "at": [
+            454,
+            158
+          ],
+          "radius": 62,
+          "light": "warm",
+          "strength": 900,
+          "when": "day"
+        },
+        {
+          "at": [
+            454,
+            158
+          ],
+          "radius": 54,
+          "light": "warm",
+          "strength": 750,
+          "when": "night"
+        },
+        {
+          "at": [
+            419,
+            226
+          ],
+          "radius": 72,
+          "light": "warm",
+          "strength": 560,
+          "when": "day"
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966608",
+        "portalKind": "wood_lodge_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 530,
+        "fromTileY": 499,
+        "toSpace": "space:wood_lodge",
+        "toTileX": 16,
+        "toTileY": 17
+      },
+      {
+        "runtimeId": "4294966609",
+        "portalKind": "wood_lodge_exit",
+        "fromSpace": "space:wood_lodge",
+        "fromTileX": 16,
+        "fromTileY": 18,
+        "toSpace": "space:island",
+        "toTileX": 530,
+        "toTileY": 500
+      }
+    ]
   }
 ]

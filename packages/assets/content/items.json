@@ -16436,6 +16436,606 @@
     ]
   },
   {
+    "id": "item:furniture_wood_lodge_arrow_chest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arrow Chest",
+    "icon": {
+      "asset": "prop_wood_lodge_arrow_chest"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lodge Barrel",
+    "icon": {
+      "asset": "prop_wood_lodge_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_basket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Berry Basket",
+    "icon": {
+      "asset": "prop_wood_lodge_basket"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lodge Bed",
+    "icon": {
+      "asset": "prop_wood_lodge_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Split Log Bench",
+    "icon": {
+      "asset": "prop_wood_lodge_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_bows",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bow Rail",
+    "icon": {
+      "asset": "prop_wood_lodge_bows"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antler Chair",
+    "icon": {
+      "asset": "prop_wood_lodge_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_floor_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antler Standing Lamp",
+    "icon": {
+      "asset": "prop_wood_lodge_floor_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Hearth",
+    "icon": {
+      "asset": "prop_wood_lodge_hearth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 17
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_hide_bin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hide Sling",
+    "icon": {
+      "asset": "prop_wood_lodge_hide_bin"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_hide_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brown Hide Rug",
+    "icon": {
+      "asset": "prop_wood_lodge_hide_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_long_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hall Table",
+    "icon": {
+      "asset": "prop_wood_lodge_long_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Map on a Hide",
+    "icon": {
+      "asset": "prop_wood_lodge_map"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_map_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trail Table",
+    "icon": {
+      "asset": "prop_wood_lodge_map_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_pelt_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pale Pelt Rug",
+    "icon": {
+      "asset": "prop_wood_lodge_pelt_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rope on a Hook",
+    "icon": {
+      "asset": "prop_wood_lodge_rope"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_shaving_horse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shaving Horse",
+    "icon": {
+      "asset": "prop_wood_lodge_shaving_horse"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_snowshoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pair of Snowshoes",
+    "icon": {
+      "asset": "prop_wood_lodge_snowshoes"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_staves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stave Rack",
+    "icon": {
+      "asset": "prop_wood_lodge_staves"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hide Stool",
+    "icon": {
+      "asset": "prop_wood_lodge_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stool_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pelt Stool",
+    "icon": {
+      "asset": "prop_wood_lodge_stool_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stump",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stump Seat",
+    "icon": {
+      "asset": "prop_wood_lodge_stump"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stump_small",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Stump Seat",
+    "icon": {
+      "asset": "prop_wood_lodge_stump_small"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_table_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bowl Lamp",
+    "icon": {
+      "asset": "prop_wood_lodge_table_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_tallies",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tally Cord",
+    "icon": {
+      "asset": "prop_wood_lodge_tallies"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_tracks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Track Prints",
+    "icon": {
+      "asset": "prop_wood_lodge_tracks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_trunk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Painted Trunk",
+    "icon": {
+      "asset": "prop_wood_lodge_trunk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_wall_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antler Wall Lamp",
+    "icon": {
+      "asset": "prop_wood_lodge_wall_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_washstand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lodge Washstand",
+    "icon": {
+      "asset": "prop_wood_lodge_washstand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_workbench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bow Maker's Bench",
+    "icon": {
+      "asset": "prop_wood_lodge_workbench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
     "id": "item:garden_bench",
     "kind": "item",
     "schemaVersion": 1,
@@ -33107,6 +33707,71 @@
     "fuel": {
       "smelts": 1
     }
+  },
+  {
+    "id": "item:wood_lodge_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Log Lodge",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_wood_lodge_arrow_chest",
+              "recipe:furniture_wood_lodge_barrel",
+              "recipe:furniture_wood_lodge_basket",
+              "recipe:furniture_wood_lodge_bed",
+              "recipe:furniture_wood_lodge_bench",
+              "recipe:furniture_wood_lodge_bows",
+              "recipe:furniture_wood_lodge_chair",
+              "recipe:furniture_wood_lodge_floor_lamp",
+              "recipe:furniture_wood_lodge_hearth",
+              "recipe:furniture_wood_lodge_hide_bin",
+              "recipe:furniture_wood_lodge_hide_rug",
+              "recipe:furniture_wood_lodge_long_table",
+              "recipe:furniture_wood_lodge_map",
+              "recipe:furniture_wood_lodge_map_table",
+              "recipe:furniture_wood_lodge_pelt_rug",
+              "recipe:furniture_wood_lodge_rope",
+              "recipe:furniture_wood_lodge_shaving_horse",
+              "recipe:furniture_wood_lodge_snowshoes",
+              "recipe:furniture_wood_lodge_staves",
+              "recipe:furniture_wood_lodge_stool",
+              "recipe:furniture_wood_lodge_stool_pale",
+              "recipe:furniture_wood_lodge_stump",
+              "recipe:furniture_wood_lodge_stump_small",
+              "recipe:furniture_wood_lodge_table_lamp",
+              "recipe:furniture_wood_lodge_tallies",
+              "recipe:furniture_wood_lodge_tracks",
+              "recipe:furniture_wood_lodge_trunk",
+              "recipe:furniture_wood_lodge_wall_lamp",
+              "recipe:furniture_wood_lodge_washstand",
+              "recipe:furniture_wood_lodge_workbench"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:wooden_sword",

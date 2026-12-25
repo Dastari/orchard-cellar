@@ -792,6 +792,9 @@
       },
       {
         "item": "item:sunken_court_plans"
+      },
+      {
+        "item": "item:wood_lodge_plans"
       }
     ],
     "currency": {

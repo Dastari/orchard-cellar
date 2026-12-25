@@ -11,13 +11,13 @@ export type RoomShape = readonly [x: number, y: number, radius: number] | readon
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
 export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
   'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall',
-  'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards', 'court_painted'] as const;
+  'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards', 'court_painted', 'lodge_logs'] as const;
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
   'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks',
-  'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags', 'trodden_earth', 'farm_tiles', 'hut_planks', 'court_flags', 'court_treads'] as const;
+  'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags', 'trodden_earth', 'farm_tiles', 'hut_planks', 'court_flags', 'court_treads', 'lodge_planks', 'lodge_shavings'] as const;
 /** Rugs and pictures laid into a floor: round ones, and long ones that run along their longer side. */
 export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug', 'braided_rug'] as const;
-export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond', 'ashguard_rug', 'ashguard_rug_char', 'ashguard_step', 'camp_rug', 'rope_mat', 'court_mat'] as const;
+export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond', 'ashguard_rug', 'ashguard_rug_char', 'ashguard_step', 'camp_rug', 'rope_mat', 'court_mat', 'lodge_rug'] as const;
 export type RoomWall = typeof ROOM_WALLS[number];
 export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
