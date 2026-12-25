@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivesUp, collisionOnLevel, deckLayer, sameLevel, standsUp } from './deck.js';
+import { arrivesUp, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
 import { deckError, parseMapDecks, type MapDeck } from './map-decks.js';
 import { findPlayerJumpLanding, movePlayerAtSpeedPermille, PLAYER_HITBOX_FOOT_OFFSET, terrainPlaneAtPosition } from './movement.js';
 import { firstProjectileBlock } from './ranged.js';
@@ -105,6 +105,13 @@ describe('a deck above the ground', () => {
     expect(firstProjectileBlock(from, to, map)).toBeNull();
     // Shot from the ground with the deck in view it would stop at the wall: which view counts is the whole point.
     expect(firstProjectileBlock(from, to, collisionOnLevel(map, true))).not.toBeNull();
+  });
+
+  it('has an arrow from the bank fly over a low bridge and below a high one, and meet only those at its height', () => {
+    const point = { x: 10.5 * TILE, y: 11.5 * TILE }, low = ground([{ ...BRIDGE, height: 1 }], () => 0), high = ground([BRIDGE], () => 0), up = at(10, 11).position;
+    expect([fliesUp(point, false, low), fliesUp(point, false, high), fliesUp(point, true, high), fliesUp({ x: TILE, y: TILE }, true, high), fliesUp(point, true, ground(undefined))]).toEqual([true, false, true, true, false]);
+    for (const arrow of [true, false]) for (const deck of [true, false]) expect(flightMeets(arrow, { ...up, deck }, high)).toBe(arrow === deck);
+    expect(flightMeets(true, at(5, 5).position, high)).toBe(true); expect(flightMeets(true, up, ground(undefined))).toBe(true);
   });
 });
 

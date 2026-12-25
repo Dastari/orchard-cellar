@@ -6,7 +6,7 @@
  * closed to somebody there is only the deck, so nobody needs the mark there: whoever is set down on a bridge over a river stands on the bridge. */
 import { collisionCellIndex, collisionTileIsBlocked, PLAYER_HITBOX_FOOT_OFFSET, playerHitboxBounds } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
-import { DECK_SIDES, DECK_STEP, deckCharAt, deckEndOutside, deckTileKey, deckTiles, type MapDeck } from './map-decks.js';
+import { DECK_HEADROOM, DECK_SIDES, DECK_STEP, deckCharAt, deckEndOutside, deckTileKey, deckTiles, type MapDeck } from './map-decks.js';
 
 const endKey = (tileX: number, tileY: number, side: number): number => deckTileKey(tileX, tileY) * 4 + side;
 
@@ -93,6 +93,17 @@ export function mapBetween(a: Standing, b: Standing, map: CollisionMap): Collisi
   if (map.decks === undefined) return map;
   return !sameLevel(a, b, map) ? null : collisionOnLevel(map, standsUp(a, a.deck, map) || standsUp(b, b.deck, map));
 }
+/** Whether something in flight is at the height of a deck after this step. What was shot up there stays so, and nothing flies below a deck that is
+ * no higher than a step: a bridge between its banks. */
+export function fliesUp(to: Vec2Fixed, up: boolean, map: CollisionMap): boolean {
+  if (map.decks === undefined || up) return map.decks !== undefined;
+  const x = Math.floor(to.x / TILE_SIZE_FIXED), y = Math.floor(to.y / TILE_SIZE_FIXED), deck = deckAt(map, x, y);
+  return deck !== undefined && deck.height - (map.elevations?.[collisionCellIndex(map, x, y)] ?? 0) < DECK_HEADROOM;
+}
+/** Whether something in flight at this height meets whoever stands there: below a deck, or on it. */
+export const flightMeets = (up: boolean, target: Standing, map: CollisionMap): boolean =>
+  map.decks === undefined || deckAt(map, ...footTile(target)) === undefined || standsUp(target, target.deck, map) === up;
+
 /** Whether the deck on this tile is too weak for who comes. */
 export const deckTooWeak = ({ decks, weight }: Pick<CollisionMap, 'decks' | 'weight'>, at: Vec2Fixed): boolean => {
   const bears = weight === undefined ? undefined : decks?.tiles.get(deckTileKey(...footTile(at)))?.deck.bears;

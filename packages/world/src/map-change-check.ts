@@ -78,7 +78,7 @@ export function sameGround(before: Island, after: Island): boolean {
   const { ground: a } = before, { ground: b } = after;
   if (a.width !== b.width || a.height !== b.height || !sameBytes(a.blocked, b.blocked) || !sameBytes(a.elevations, b.elevations) || !sameBytes(a.terrainPlaneBlocked, b.terrainPlaneBlocked) || !sameBytes(before.water.blocked, after.water.blocked)) return false;
   for (let y = 0; y < a.height; y += 1) for (let x = 0; x < a.width; x += 1) if (before.staticView.biomeAt(x, y) !== after.staticView.biomeAt(x, y)) return false;
-  const rest = (island: Island) => JSON.stringify([island.ground.terrainTransitions, island.ground.obstacles, island.baseObstacles.ground, [...island.suppressedDecorationObstacleKeys.ground], mapStreetlampPlans(island.staticView).map(({ id }) => String(id))]);
+  const rest = (island: Island) => JSON.stringify([island.ground.decks?.decks ?? [], island.ground.terrainTransitions, island.ground.obstacles, island.baseObstacles.ground, [...island.suppressedDecorationObstacleKeys.ground], mapStreetlampPlans(island.staticView).map(({ id }) => String(id))]);
   return rest(before) === rest(after);
 }
 

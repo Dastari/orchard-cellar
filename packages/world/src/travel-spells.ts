@@ -1,6 +1,6 @@
 import {
   FIXED_UNITS_PER_PIXEL as U, RESIDENCE_BED_TILE, RESIDENCE_ENTRY_TILE, TILE_SIZE_FIXED as T, TRAVEL, anchorTile, blinkTarget, lodestoneNetwork, portalPlace, refusePortalPlace, runtimeResourceObstacle, survivalResourceObstacle, tileAnchor, travelLanding,
-  type CollisionObstacle, type Vec2Fixed,
+  type CollisionObstacle, type Standing, type Vec2Fixed,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import type { SpellBehaviour, SpellMoment } from './spell-kinds.js';
@@ -32,7 +32,7 @@ function blinkEnd(moment: SpellMoment): Vec2Fixed | null {
   const { cast, player, tick } = moment, of = [tick, player.spaceId, player.x, player.y, cast.aimX, cast.aimY, blinkTiles(moment)].join(), known = ENDS.get(player); if (known?.of === of) return known.end;
   const end = findBlinkEnd(moment); ENDS.set(player, { of, end }); return end;
 }
-function findBlinkEnd(moment: SpellMoment): Vec2Fixed | null {
+function findBlinkEnd(moment: SpellMoment): Standing | null {
   const { ctx, s, cast, player } = moment, tiles = blinkTiles(moment), aim = tileAnchor(Math.floor(cast.aimX / T), Math.floor(cast.aimY / T));
   return blinkTarget(player, aim, s.collisionForSpace(ctx, player.spaceId), tiles, wildObstacles(moment, (tiles + 2) * 16 * U));
 }

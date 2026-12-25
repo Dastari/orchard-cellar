@@ -1,0 +1,75 @@
+import { deckLayer, footTile, PLAYER_HITBOX_FOOT_OFFSET, standsUp, TILE_SIZE_FIXED as T, type CollisionMap, type MapDeck } from '@orchard/sim';
+import { describe, expect, it } from 'vitest';
+import { arrived, atHeight, deckParts, setDownUp } from './decks.js';
+import { advance, route, site, walk, type Point } from './resident-route.js';
+
+const SIZE = 24;
+/** Three steps above open ground, with a stair at both ends and a door on it. */
+const WALL: MapDeck = { id: 'way', tileX: 8, tileY: 11, height: 3, rows: ['######', '......', '######'],
+  ends: [{ tileX: 8, tileY: 12, side: 'w', way: 'stairs' }, { tileX: 13, tileY: 12, side: 'e', way: 'stairs' }, { tileX: 10, tileY: 12, side: 'n', way: 'door' }] };
+function ground(decks: readonly MapDeck[] = [WALL]): CollisionMap {
+  const layer = deckLayer(decks);
+  return { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE), elevations: new Int16Array(SIZE * SIZE), obstacles: [], ...(layer === undefined ? {} : { decks: layer }) };
+}
+const at = (x: number, y: number, deck = false) => ({ ...site(0, x, y), deck });
+/** Where somebody walks who follows the way, tick by tick. */
+function follow(map: CollisionMap, from: Point, goal: Point): { readonly end: Point; readonly tiles: readonly string[] } | null {
+  const path = route(map, from, goal), tiles = new Set<string>(); let here = from;
+  if (path.length === 0) return null;
+  for (let tick = 0; path.length > 0 && tick < 2_000; tick += 1) {
+    const next = walk(map, here, path[0]!);
+    if (next === null) return null;
+    here = next; tiles.add(`${footTile(here).join(',')}${here.deck === true ? '^' : ''}`);
+    if (here.x === path[0]!.x && here.y === path[0]!.y) path.shift();
+  }
+  return { end: here, tiles: [...tiles] };
+}
+
+describe('the level of a row', () => {
+  it('goes up over an end only, and is gone as soon as the foot leaves the deck', () => {
+    const map = ground();
+    expect(arrived(at(7, 12), at(8, 12), map).deck).toBe(true);
+    expect(arrived(at(9, 13), at(9, 12), map).deck).toBe(false);
+    expect(arrived(at(8, 12, true), at(7, 12), map)).toEqual({ ...site(0, 7, 12), spaceId: undefined, deck: false });
+    // Down, round and back in below: nothing remembers the time up there.
+    expect(arrived(arrived(at(8, 12, true), at(7, 12), map), at(9, 12), map).deck).toBe(false);
+    expect(arrived(at(8, 12, true), at(9, 12), ground([])).deck).toBe(false);
+  });
+
+  it('is below for whoever is set down, but for the door that leads out onto it', () => {
+    expect([setDownUp(at(10, 12), ground()), setDownUp(at(11, 12), ground()), setDownUp(at(10, 12), ground([])), setDownUp(at(10, 12), null)]).toEqual([true, false, false, false]);
+  });
+
+  it('parts one on it from one below it, and nobody else', () => {
+    const map = ground();
+    expect(deckParts(at(10, 12, true), at(11, 12), map)).toBe(true);
+    expect(deckParts(at(10, 12, true), at(11, 12, true), map)).toBe(false);
+    expect(deckParts(at(10, 12), at(11, 12), map)).toBe(false);
+    expect(deckParts(at(10, 12, true), at(10, 14), map)).toBe(false);
+    expect(deckParts(at(10, 12, true), at(11, 12), ground([]))).toBe(false);
+  });
+
+  it('is known in a fight by the height of the blow', () => {
+    const map = ground();
+    expect([standsUp(atHeight(at(10, 12), 3, map), atHeight(at(10, 12), 3, map).deck, map), atHeight(at(10, 12), 0, map).deck, atHeight(at(3, 3), 3, map).deck]).toEqual([true, false, false]);
+  });
+});
+
+describe('residents and a deck', () => {
+  it('cross on it from end to end, and pass below it', () => {
+    const over = follow(ground(), at(5, 12), at(16, 12))!, under = follow(ground(), at(10, 18), at(10, 5))!;
+    expect(over.tiles.filter(tile => tile.endsWith('^')).length).toBeGreaterThanOrEqual(6); expect(over.end).toMatchObject({ x: at(16, 12).x, deck: false });
+    expect(under.tiles).toContain('10,12'); expect(under.tiles.filter(tile => tile.endsWith('^'))).toEqual([]);
+  });
+
+  it('go up to somebody up there, and not to the same spot below', () => {
+    const goal = at(11, 12, true), up = follow(ground(), at(5, 12), goal)!;
+    expect(up.end).toEqual({ x: goal.x, y: goal.y, deck: true });
+    expect(follow(ground(), at(5, 14), at(11, 12))!.end).toEqual({ x: goal.x, y: goal.y, deck: false });
+  });
+
+  it('walk as ever where there is no deck', () => {
+    const step = advance(ground([]), { x: 5 * T, y: 5 * T + PLAYER_HITBOX_FOOT_OFFSET }, { x: 6 * T, y: 5 * T + PLAYER_HITBOX_FOOT_OFFSET });
+    expect(Object.keys(step!)).toEqual(['x', 'y']);
+  });
+});

@@ -1,4 +1,4 @@
-import { collisionAt, stepped, type Standing } from './deck.js';
+import { collisionAt, deckAt, footTile, stepped, type Standing } from './deck.js';
 import type { ContentRegistry } from './content/registry.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, positionCollidesObstacle, positionCollidesOnlyHorseJumpableTerrain, positionCollidesTerrain, terrainPlaneAtPosition } from './movement.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
@@ -155,7 +155,7 @@ function firstWalkable(from: Vec2Fixed, places: readonly Vec2Fixed[], map: Colli
  * Walls, fences, gates and edges of the land stop it. A brook or something out of `natural` (trees, stumps, rocks) does
  * not, as long as there is level ground behind it to which one could also have walked.
  */
-export function blinkTarget(from: Standing, aim: Vec2Fixed, ground: CollisionMap, tiles: number = TRAVEL.blink.tiles, natural: readonly CollisionObstacle[] = []): Vec2Fixed | null {
+export function blinkTarget(from: Standing, aim: Vec2Fixed, ground: CollisionMap, tiles: number = TRAVEL.blink.tiles, natural: readonly CollisionObstacle[] = []): Standing | null {
   const dx = aim.x - from.x, dy = aim.y - from.y, length = Math.hypot(dx, dy); if (length < TILE_SIZE_FIXED / 4) return null;
   // From a deck one stays on it, and its rails stop one.
   const map = collisionAt(from, ground);
@@ -175,7 +175,8 @@ export function blinkTarget(from: Standing, aim: Vec2Fixed, ground: CollisionMap
   }
   // The furthest place counts. Those before the first obstacle need no proof.
   const straight = ends.filter(end => !end.over).at(-1)?.point ?? null;
-  return firstWalkable(from, ends.filter(end => end.over).reverse().map(end => end.point), map) ?? straight;
+  const end = firstWalkable(from, ends.filter(end => end.over).reverse().map(end => end.point), map) ?? straight;
+  return end !== null && map.onDeck === true && deckAt(map, ...footTile(end)) !== undefined ? { ...end, deck: true } : end;
 }
 
 /** Why a door of light may not stand on that tile, or null. `near`: doors, beds, counters and stones, in tiles. */

@@ -104,14 +104,14 @@ describe('active NPC runtime authority', () => {
       'contentRegistry',
       'runtimeNpcDefinition',
       'runtimeDialogueDefinition',
-      'npcWithinInteractionReach', 'questPersonSeen', 'questServices',
+      'npcWithinInteractionReach', 'questPersonSeen', 'questServices', 'deckBetween',
       code,
     )(
       Error,
       () => registry,
       sim.runtimeNpcDefinition,
       dialogue,
-      () => true, () => ({ gone: false }), {},
+      () => true, () => ({ gone: false }), {}, () => false,
     ) as (ctx: unknown, requireShop: boolean) => { npc: typeof npc };
     const active = { npcId: npc.id, dialogueId: 'willow_storekeeper', nodeId: 'shop' };
     const ctx = { sender: 'player', db: {
@@ -148,13 +148,13 @@ describe('active NPC runtime authority', () => {
       'contentRegistry', 'runtimeNpcDefinition', 'runtimeDialogueDefinition',
       'updateWorldNpc', 'npcFacingTowardPoint', 'parseNpcFacing',
       'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'cropCalendarTick', 'isQuestOwnNpcId',
-      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', code,
+      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', 'deckBetween', code,
     )(
       () => {}, () => null, () => true,
       () => registry, sim.runtimeNpcDefinition, sim.runtimeDialogueDefinition,
       updateNpc, () => 'left', () => 'down',
       clearStash, statistic, Error, remember, () => 9n, (id: bigint) => id === 77n,
-      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED,
+      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED, () => false,
     ) as (ctx: unknown, request: { npcId: bigint }) => void;
     const ctx = { sender: { toHexString: () => 'player' }, senderAuth: { jwt: null }, db: {
       membership: { identity: { find: () => null } },

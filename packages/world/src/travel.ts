@@ -192,9 +192,9 @@ export const refuseGate = (ctx: Context, s: TravelServices, identity: Identity, 
 
 const row = (p: Traveller) => ({ owner: p.identity, spaceId: p.spaceId, chunkX: p.chunkX, chunkY: p.chunkY, x: p.x, y: p.y });
 /** Moves somebody and lets everyone near both ends see it. The caller has checked and been paid. */
-export function depart(ctx: Context, s: TravelServices, p: Traveller, kind: string, to: { spaceId: number; x: number; y: number }, tick: bigint): void {
+export function depart(ctx: Context, s: TravelServices, p: Traveller, kind: string, to: { spaceId: number; x: number; y: number; deck?: boolean }, tick: bigint): void {
   ctx.db.travel_passage.insert({ id: 0n, ...row(p), kind, coming: false, tick });
-  s.clearBowCharge(ctx, p.identity); s.teleportPlayer(ctx, p, to.spaceId, to.x, to.y);
+  s.clearBowCharge(ctx, p.identity); s.teleportPlayer(ctx, p, to.spaceId, to.x, to.y, to.deck);
   ctx.db.travel_passage.insert({ id: 0n, ...row(ctx.db.player_position.identity.find(p.identity)!), kind, coming: true, tick });
 }
 export function noteJourney(ctx: Context, identity: Identity, tick: bigint): void { save(ctx.db, { ...stateOf(ctx.db, identity), journeyTick: tick }); }

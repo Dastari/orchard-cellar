@@ -4,6 +4,7 @@
  * Studio while somebody paints, and the release scripts. Each brings its own two pictures of the ground, before and after.
  */
 import { stepped, type Standing } from './deck.js';
+import { deckTileKey } from './map-decks.js';
 import { runtimeHearthFerryNetwork, type HearthFerryRegistry } from './hearth-travel.js';
 import { findClimbDownLanding } from './climb.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
@@ -64,6 +65,8 @@ export interface MapChangeGround {
   kind(tileX: number, tileY: number): string;
   /** Can a boat be on this tile? */
   floats?(tileX: number, tileY: number): boolean;
+  /** Is there the floor of a deck above this tile? */
+  deck?(tileX: number, tileY: number): boolean;
   /** Every tile a player can walk to from `starts`, one byte a tile of the map. */
   reach(starts: readonly MapTile[]): Uint8Array;
   readonly width: number; readonly height: number;
@@ -186,7 +189,7 @@ export function createMapChangeGround(map: CollisionMap, kind: (tileX: number, t
   // A tile counts as taken when its middle ten pixels are no longer free; a wall that only brushes its edge leaves room.
   const inset = 3 * FIXED_UNITS_PER_PIXEL;
   return {
-    width, height, kind, ...(floats === undefined ? {} : { floats }),
+    width, height, kind, ...(floats === undefined ? {} : { floats }), ...(map.decks === undefined ? {} : { deck: (x: number, y: number) => map.decks!.tiles.get(deckTileKey(x, y))?.floor === true }),
     blocked: (x, y) => x < 0 || y < 0 || x >= width || y >= height || map.blocked[y * width + x] !== 0 ? 'water, a cliff or a wall'
       : walker.obstaclesOn(x, y).some(o => o.left < (x + 1) * TILE_SIZE_FIXED - inset && o.right > x * TILE_SIZE_FIXED + inset && o.top < (y + 1) * TILE_SIZE_FIXED - inset && o.bottom > y * TILE_SIZE_FIXED + inset)
         ? 'something solid' : '',
@@ -259,6 +262,8 @@ function normalise(tables: MapChangeRowTables): ReadonlyMap<string, readonly Map
 
 /** Who moves about by itself: a boat needs its water, a wild animal finds its own way (`wild` on its row). */
 const MOBILE: ReadonlySet<MapChangeTable> = new Set(['player_position', 'world_npc']);
+/** Who and what may be on a deck: over closed ground they are held by it alone. */
+const HELD: ReadonlySet<MapChangeTable> = new Set(['player_position', 'world_npc', 'world_item']);
 
 /** Every row inside the box, with what the new map does to it. A row may bring `what` (its name), `wild` and `tiles` (all it covers). `starts`: tiles that everyone can get to on both maps. */
 export function rowsOnChangedGround({ before, after, tables, box, starts, lamps, moved, landings = [] }: {
@@ -285,6 +290,10 @@ export function rowsOnChangedGround({ before, after, tables, box, starts, lamps,
       if (lamp === undefined && (tileX < box.minX || tileX > box.maxX || tileY < box.minY || tileY > box.maxY)) continue;
       let verdict: MapChangeVerdict = lamp === undefined ? rule(tileX, tileY, place.field, table === 'world_resource' ? moved?.get(String(row.id)) : undefined)
         : { fate: 'number', because: `the new street lamp at ${lamp.tileX},${lamp.tileY} has the same number` };
+      if (HELD.has(table) && lamp === undefined) {
+        if (after.deck?.(tileX, tileY)) { if (verdict.fate === 'blocked') verdict = { fate: 'stays', because: '' }; }
+        else if (before.deck?.(tileX, tileY) && after.blocked(tileX, tileY) !== '') verdict = { fate: 'blocked', because: after.blocked(tileX, tileY) };
+      }
       if (MOBILE.has(table) && before.blocked(tileX, tileY) !== '' && before.floats?.(tileX, tileY) && !after.floats?.(tileX, tileY)) verdict = { fate: 'blocked', because: 'there is land now' };
       // An animal at the edge of a new wall walks out of it, and wherever it lives is where it lives. Only one with no free tile beside it is stuck.
       if (row.wild === true && verdict.fate !== 'stays' && (verdict.fate !== 'blocked' || STEPS.some(([dx, dy]) => after.blocked(tileX + dx, tileY + dy) === ''))) verdict = { fate: 'stays', because: '' };
