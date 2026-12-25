@@ -500,7 +500,7 @@
     "prop_home_shore_rods": { "line": 0, "height": 49, "feet": [[-14, -7, 14, 0]] },
     "prop_home_shore_stool": { "line": 0, "height": 10, "feet": [[-6, -8, 6, 0]] },
     "prop_home_shore_stove": { "line": 0, "height": 74, "feet": [[-10, -9, 18, 0]] },
-    "building_sunken_court": { "line": 0, "height": 0, "feet": [[-104, -184, -74, -119], [74, -184, 104, -119], [-74, -184, -9, -104], [9, -184, 74, -104], [-9, -184, 9, -112], [-104, -184, -98, 0], [98, -184, 104, 0], [-80, -84, -32, -18], [-32, -67, -25, 0], [32, -84, 80, -18], [25, -67, 32, 0]], "flat": true, "solid": true },
+    "building_sunken_court": { "line": 0, "height": 0, "feet": [[-104, -184, -74, -119], [74, -184, 104, -119], [-74, -184, -9, -104], [9, -184, 74, -104], [-9, -184, 9, -112], [-104, -184, -98, 0], [98, -184, 104, 0], [-76, -84, -32, -18], [-32, -67, -25, 0], [32, -84, 76, -18], [25, -67, 32, 0]], "flat": true, "solid": true },
     "prop_sunken_court_books": { "line": 0, "height": 46, "feet": [[-11, -7, 11, 0]] },
     "prop_sunken_court_candle_stone": { "line": 0, "height": 14, "feet": [[-7, -7, 7, 1]] },
     "prop_sunken_court_candles": { "line": 0, "height": 14, "feet": [[-7, -13, 7, -5]], "solid": true },
