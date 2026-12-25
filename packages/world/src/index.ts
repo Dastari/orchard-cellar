@@ -612,7 +612,7 @@ import {
   type NpcContentDefinition,
   type SkillTrack,
   type VitalState,
-  calendarAtTick,
+  calendarAtAuthorityTick,
   createHandlerRegistry,
   registerPlaceableHandlers,
   registerProcessorHandlers,
@@ -12448,7 +12448,7 @@ function playerBehaviourSnapshot(
   if (survival === null || stats === null || wallet === null) return null;
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
-  const calendar = calendarAtTick(Number(calendarTick));
+  const calendar = calendarAtAuthorityTick(calendarTick);
   const home = homesteadForSpace(ctx, position.spaceId);
   const member = ctx.db.membership.identity.find(accountOf(identity));
   const content = contentRegistry(ctx);
@@ -14546,7 +14546,7 @@ function timerBehaviourSnapshot(
 ): ReadOnlySnapshot {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
-  const calendar = calendarAtTick(Number(calendarTick));
+  const calendar = calendarAtAuthorityTick(calendarTick);
   return createAuthorityBehaviourSnapshot({
     tick: authorityTick,
     registry: registrySnapshot,

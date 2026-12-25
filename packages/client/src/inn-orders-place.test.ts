@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { uiRoundMapPlaces, uiRoundMapSize, type UiRoundMapModel } from '../../ui/src/kit/components/round-map.js';
-import { underTheMap } from './inn-orders.js';
+import { belowTheWork, underTheMap } from './inn-orders.js';
 
 // BUG-202: the panel hung at 28 % of the screen and hid the number of players on a screen of 1280 x 720.
 it('keeps the work panel below the number of players under the round map', () => {
@@ -13,4 +13,13 @@ it('keeps the work panel below the number of players under the round map', () =>
   }
   const css = readFileSync(new URL('./inn-orders.css', import.meta.url), 'utf8');
   expect(css.slice(0, css.indexOf('}'))).toContain('top: var(--under-map');
+});
+
+it('hangs the quest list below the closed work panel, so that neither hides the other', () => {
+  const map = { x: 500, y: 4, width: 126, height: 140 };
+  for (const uiScale of [1, 1.5, 2, 3]) {
+    const top = (map.y + belowTheWork(map, true, uiScale).height) * uiScale;
+    expect(top, `at ${uiScale}`).toBeGreaterThanOrEqual(parseFloat(underTheMap(map, uiScale)) + 40);
+    expect(belowTheWork(map, false, uiScale)).toBe(map);
+  }
 });

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { activeSurvivalLandmarks, authoredMapObstacles, bootstrapContentRegistry, createEmptyMapDocument, generateSurvivalLandmarkDecorations, mapDocumentSemanticHash, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, resolvedMapBiomeAt, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
 import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
 import { planLiveMapResourceMoves } from '../packages/world/src/live-map-resource-placement.js';
+import { questContentGoals } from '../packages/sim/src/content/quest-definition.js';
 import { key } from './main-island/ground.js';
 import { buildPlace, closedTiles, wheelMarks, type PlaceChange, type PlaceFacts } from './main-island/places.js';
 import { solidTiles } from './map-change-room.js';
@@ -81,6 +82,16 @@ describe.each(PLACES)('$label', facts => {
     for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) if (!solid(x, y) && !closed.has(key(x, y))) ground.push({ id: y * 1000 + x, tileX: x, tileY: y });
     expect(rowsUnderMapChange(before, change.document, { world_chest: ground }, box, [minX - 6, maxY + 6]).rows.filter(({ fate }) => fate !== 'stays').map(({ tileX, tileY }) => key(tileX, tileY))).toEqual([]);
   }, 60_000);
+
+  it('builds over no fishing pool of a quest: it lies in open water, with a free tile to fish from', () => {
+    for (const quest of bootstrapContentRegistry().quests.values()) for (const { goal } of questContentGoals(quest)) {
+      const own = goal.kind === 'statistic' ? goal.ownResource : undefined;
+      if (own?.resourceKind !== 'fish_pool' || own.spaceId !== TOPSIDE_SPACE_ID || own.tileX < minX || own.tileX > maxX || own.tileY < minY || own.tileY > maxY) continue;
+      const wet = (x: number, y: number) => ['water', 'freshwater'].includes(String(resolvedMapBiomeAt(change.document, x, y)));
+      expect(wet(own.tileX, own.tileY), quest.id).toBe(true);
+      expect([[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => !wet(own.tileX + dx!, own.tileY + dy!) && !solidTiles(change.document)(own.tileX + dx!, own.tileY + dy!)), quest.id).toBe(true);
+    }
+  });
 
   it('lets a brook run on under its planks: water in every row beside them, and no bank across it', () => {
     for (const [y, from, to] of facts.planks) for (let x = from; x <= to; x += 1) {

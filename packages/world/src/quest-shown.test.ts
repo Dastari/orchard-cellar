@@ -53,7 +53,7 @@ describe('people and things only one player sees', () => {
     expect(player.say('Sample: go on')).toBeNull(); expect(player.page).toMatchObject({ body: 'Sample: somebody is coming.', answers: [] });
     expect(player.seen).toEqual(['A sample crate 14', 'Sample Helper 12 (key)', 'A sample mark 13']);
 
-    expect(player.to(ownHelper)).toBeNull(); expect(player.page).toMatchObject({ speaker: 'Sample Helper', body: 'Sample: good day.', answers: [{ label: 'Goodbye', final: true }] });
+    expect(player.to(ownHelper)).toBeNull(); expect(player.page).toMatchObject({ speaker: 'Sample Helper', body: 'Sample: good day.', answers: [{ label: 'Goodbye', final: false }] });
     player.world.put('wood', 1); expect(player.page!.answers.map(({ label }) => label)).toEqual(['Give 1 Wood, 2 are needed', 'Goodbye']);
     expect(player.say('Give 1 Wood, 2 are needed')).toBeNull(); player.world.put('wood', 1); expect(player.say('Give 1 Wood')).toBeNull();
     expect(player.page!.answers.map(({ label }) => label)).toEqual(['Sample: that is all of it', 'Goodbye']);

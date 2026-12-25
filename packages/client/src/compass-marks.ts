@@ -19,15 +19,17 @@ function personAt(registry: Pick<ContentRegistry, 'npcs'>, id: bigint, live: (id
 export function questGoalPlace(
   registry: Pick<ContentRegistry, 'npcs'>, quest: QuestDefinition, complete: boolean, done: (objective: number) => boolean,
   /** Nothing when they are not near enough to be known, and null when they are gone for this player. */ live: (id: bigint) => LivePerson | null | undefined,
+  /** Whom to speak with when nothing else is left to do. Nobody known: the giver, once all is done. */ next: `npc:${string}` | null = null,
 ): CompassPlace | null {
-  if (complete) return personAt(registry, quest.giverNpcId, live);
+  const person = next === null ? undefined : registry.npcs.get(next)?.runtimeId;
+  if (complete) return personAt(registry, person === undefined ? quest.giverNpcId : BigInt(person), live);
   for (const [index, goal] of quest.objectives.entries()) {
     if (done(index)) continue;
     if (goal.kind === 'location') return tileOf(goal);
     if (goal.kind === 'talk' || goal.kind === 'give') for (const id of goal.npcIds) { const place = personAt(registry, id, live); if (place) return place; }
     const own = quest.world?.personalResource; if (own?.objectiveId === goal.id) return { spaceId: own.spaceId, tileX: own.tileX, tileY: own.tileY };
   }
-  return null;
+  return person !== undefined && quest.objectives.every((_, index) => done(index)) ? personAt(registry, BigInt(person), live) : null;
 }
 
 export interface CompassView {

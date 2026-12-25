@@ -1,6 +1,6 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, dayProgressAtClockTime, parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
 import { abandonQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
@@ -245,6 +245,12 @@ describe('what is new on the server', () => {
     expect([goal('ring'), goal('light')]).toEqual(['ring', undefined]);
     w.count('quest_actions', 'ring');
     expect([goal('ring'), goal('light')]).toEqual([undefined, 'light']);
+  });
+
+  it('reads the same time of day and season as the clock on the screen', () => {
+    const { w } = world(), at = (day: number, hour: number, minute: number) => questFacts(w.ctx, { ...w.services, calendarTick: () => BigInt(Math.round((day + dayProgressAtClockTime(hour, minute)) * AUTHORITY_TICKS_PER_DAY)) }, w.identity);
+    expect([at(3, 6, 0).minuteOfDay, at(3, 12, 0).minuteOfDay, at(3, 22, 30).minuteOfDay]).toEqual([360, 720, 22 * 60 + 30]);
+    expect([at(0, 12, 0).season, at(DAYS_PER_SEASON, 12, 0).season]).toEqual(['spring', 'summer']);
   });
 
   it('knows a fact for every condition, and does every effect, that the content may use', () => {
