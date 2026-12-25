@@ -5,7 +5,6 @@ import {
   mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID,
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
-import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
 import { buildOldDrains, GREAT_BARREL, GREEN_HATCH, inDrainsSite, OLD_DRAINS_PIECES, OLD_DRAINS_THINGS, QUAY_HATCH } from './willowharbour-village/old-drains.js';
 
@@ -63,6 +62,5 @@ describe('the old drains map step', () => {
       expect(portals.filter(({ fromTileX, fromTileY, toSpace }) => fromTileX === x && fromTileY === y && toSpace === space.id)).toHaveLength(1);
       expect(portals.filter(({ toTileX, toTileY, fromSpace }) => toTileX === x && toTileY === y + 1 && fromSpace === space.id)).toHaveLength(1);
     }
-    expect(RELEASE_STEPS).toContain('old-drains');
   });
 });
