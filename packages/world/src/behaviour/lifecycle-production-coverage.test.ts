@@ -96,12 +96,12 @@ describe('lifecycle registration versus production raise coverage', () => {
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // Seventy-six plan graphs, three dusts that tint, fifteen wines to drink, five dishes to eat, cooking-range light/put_out.
-      secondary: { registrations: 313, production: 'raised' },
+      secondary: { registrations: 360, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
-      useWith: { registrations: 110, production: 'raised' },
+      useWith: { registrations: 170, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
-      aimedUse: { registrations: 18, production: 'raised' },
+      aimedUse: { registrations: 31, production: 'raised' },
       place: { registrations: 98, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },

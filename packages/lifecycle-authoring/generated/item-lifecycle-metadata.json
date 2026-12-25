@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 34,
-  "bundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
+  "revision": 35,
+  "bundleSha256": "d10e0bb3b74ef49429c2f71ca74aba27021e399ddb43decb5d2ec5f804fdd68c",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -221,6 +221,16 @@
       ]
     },
     {
+      "itemId": "item:braided_whip",
+      "event": "onUse",
+      "id": "item:braided_whip.on_use",
+      "prompt": "USE BRAIDED WHIP",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:bread_oven",
       "event": "onUse",
       "id": "item:bread_oven.place",
@@ -234,6 +244,36 @@
       "event": "onUse",
       "id": "item:broadsword.on_use",
       "prompt": "USE BROADSWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:bronze_daggers",
+      "event": "onUse",
+      "id": "item:bronze_daggers.on_use",
+      "prompt": "USE BRONZE DAGGERS",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:bronze_great_axe",
+      "event": "onUse",
+      "id": "item:bronze_great_axe.on_use",
+      "prompt": "USE BRONZE GREAT AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:bronze_great_sword",
+      "event": "onUse",
+      "id": "item:bronze_great_sword.on_use",
+      "prompt": "USE BRONZE GREAT SWORD",
       "triggers": [
         "secondary",
         "useWith"
@@ -353,6 +393,16 @@
       ]
     },
     {
+      "itemId": "item:chain_whip",
+      "event": "onUse",
+      "id": "item:chain_whip.on_use",
+      "prompt": "USE CHAIN WHIP",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:cherry",
       "event": "onUse",
       "id": "item:cherry.on_use",
@@ -380,6 +430,46 @@
       ]
     },
     {
+      "itemId": "item:cinder_crossbow",
+      "event": "onUse",
+      "id": "item:cinder_crossbow.on_use",
+      "prompt": "USE CINDER CROSSBOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:cinder_great_sword",
+      "event": "onUse",
+      "id": "item:cinder_great_sword.on_use",
+      "prompt": "USE CINDER GREAT SWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:cinder_hammer",
+      "event": "onUse",
+      "id": "item:cinder_hammer.on_use",
+      "prompt": "USE CINDER HAMMER",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:cinder_mace",
+      "event": "onUse",
+      "id": "item:cinder_mace.on_use",
+      "prompt": "USE CINDER MACE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:club",
       "event": "onUse",
       "id": "item:club.on_use",
@@ -387,6 +477,16 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:comet_bow",
+      "event": "onUse",
+      "id": "item:comet_bow.on_use",
+      "prompt": "USE COMET BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
       ]
     },
     {
@@ -608,6 +708,16 @@
       ]
     },
     {
+      "itemId": "item:dawn_sword",
+      "event": "onUse",
+      "id": "item:dawn_sword.on_use",
+      "prompt": "USE DAWN SWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:dirk",
       "event": "onUse",
       "id": "item:dirk.on_use",
@@ -622,6 +732,46 @@
       "event": "onUse",
       "id": "item:double_axe.on_use",
       "prompt": "USE DOUBLE AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:ember_great_axe",
+      "event": "onUse",
+      "id": "item:ember_great_axe.on_use",
+      "prompt": "USE EMBER GREAT AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:ember_whip",
+      "event": "onUse",
+      "id": "item:ember_whip.on_use",
+      "prompt": "USE EMBER WHIP",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:fang_daggers",
+      "event": "onUse",
+      "id": "item:fang_daggers.on_use",
+      "prompt": "USE FANG DAGGERS",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:feathered_spear",
+      "event": "onUse",
+      "id": "item:feathered_spear.on_use",
+      "prompt": "USE FEATHERED SPEAR",
       "triggers": [
         "secondary",
         "useWith"
@@ -709,6 +859,26 @@
       "prompt": "PLACE FORGE HEARTH",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:frost_axe",
+      "event": "onUse",
+      "id": "item:frost_axe.on_use",
+      "prompt": "USE FROST AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:frost_spear",
+      "event": "onUse",
+      "id": "item:frost_spear.on_use",
+      "prompt": "USE FROST SPEAR",
+      "triggers": [
+        "secondary",
+        "useWith"
       ]
     },
     {
@@ -836,6 +1006,16 @@
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:glass_rapier",
+      "event": "onUse",
+      "id": "item:glass_rapier.on_use",
+      "prompt": "USE GLASS RAPIER",
+      "triggers": [
+        "secondary",
+        "useWith"
       ]
     },
     {
@@ -1192,6 +1372,16 @@
       ]
     },
     {
+      "itemId": "item:iron_great_sword",
+      "event": "onUse",
+      "id": "item:iron_great_sword.on_use",
+      "prompt": "USE IRON GREAT SWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:iron_hoe",
       "event": "onUse",
       "id": "item:iron_hoe.on_use",
@@ -1214,6 +1404,16 @@
       ]
     },
     {
+      "itemId": "item:iron_shod_staff",
+      "event": "onUse",
+      "id": "item:iron_shod_staff.on_use",
+      "prompt": "USE IRON-SHOD STAFF",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:iron_shovel",
       "event": "onUse",
       "id": "item:iron_shovel.on_use",
@@ -1224,12 +1424,32 @@
       ]
     },
     {
+      "itemId": "item:iron_sledge",
+      "event": "onUse",
+      "id": "item:iron_sledge.on_use",
+      "prompt": "USE IRON SLEDGE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:janes_gardening_book",
       "event": "onUse",
       "id": "item:janes_gardening_book.on_use",
       "prompt": "READ",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:knife_belt",
+      "event": "onUse",
+      "id": "item:knife_belt.on_use",
+      "prompt": "USE IRON THROWING KNIVES",
+      "triggers": [
+        "useWith",
+        "aimedUse"
       ]
     },
     {
@@ -1293,6 +1513,16 @@
       ]
     },
     {
+      "itemId": "item:leather_whip",
+      "event": "onUse",
+      "id": "item:leather_whip.on_use",
+      "prompt": "USE LEATHER WHIP",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:leek",
       "event": "onUse",
       "id": "item:leek.on_use",
@@ -1311,12 +1541,92 @@
       ]
     },
     {
+      "itemId": "item:long_ash_bow",
+      "event": "onUse",
+      "id": "item:long_ash_bow.on_use",
+      "prompt": "USE LONG ASH BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:long_yew_bow",
+      "event": "onUse",
+      "id": "item:long_yew_bow.on_use",
+      "prompt": "USE LONG YEW BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
       "itemId": "item:marlow_book",
       "event": "onUse",
       "id": "item:marlow_book.on_use",
       "prompt": "READ",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:moon_dagger",
+      "event": "onUse",
+      "id": "item:moon_dagger.on_use",
+      "prompt": "USE MOON DAGGER",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:moon_halberd",
+      "event": "onUse",
+      "id": "item:moon_halberd.on_use",
+      "prompt": "USE MOON HALBERD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:moon_silver_bow",
+      "event": "onUse",
+      "id": "item:moon_silver_bow.on_use",
+      "prompt": "USE MOON SILVER BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:moon_silver_dagger",
+      "event": "onUse",
+      "id": "item:moon_silver_dagger.on_use",
+      "prompt": "USE MOON SILVER DAGGER",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:moon_silver_staff",
+      "event": "onUse",
+      "id": "item:moon_silver_staff.on_use",
+      "prompt": "USE MOON SILVER STAFF",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:moonlit_great_sword",
+      "event": "onUse",
+      "id": "item:moonlit_great_sword.on_use",
+      "prompt": "USE MOONLIT GREAT SWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
       ]
     },
     {
@@ -1333,6 +1643,26 @@
       "event": "onUse",
       "id": "item:morning_star.on_use",
       "prompt": "USE MORNING STAR",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:moth_bow",
+      "event": "onUse",
+      "id": "item:moth_bow.on_use",
+      "prompt": "USE MOTH BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:oak_maul",
+      "event": "onUse",
+      "id": "item:oak_maul.on_use",
+      "prompt": "USE BOUND OAK MAUL",
       "triggers": [
         "secondary",
         "useWith"
@@ -1752,12 +2082,32 @@
       ]
     },
     {
+      "itemId": "item:quarterstaff",
+      "event": "onUse",
+      "id": "item:quarterstaff.on_use",
+      "prompt": "USE ASH QUARTERSTAFF",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:quench_trough",
       "event": "onUse",
       "id": "item:quench_trough.place",
       "prompt": "PLACE QUENCH TROUGH",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:ram_hammer",
+      "event": "onUse",
+      "id": "item:ram_hammer.on_use",
+      "prompt": "USE RAM'S HEAD HAMMER",
+      "triggers": [
+        "secondary",
+        "useWith"
       ]
     },
     {
@@ -1768,6 +2118,16 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:raven_crossbow",
+      "event": "onUse",
+      "id": "item:raven_crossbow.on_use",
+      "prompt": "USE RAVEN CROSSBOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
       ]
     },
     {
@@ -1796,6 +2156,16 @@
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:rider_bow",
+      "event": "onUse",
+      "id": "item:rider_bow.on_use",
+      "prompt": "USE RIDER'S BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
       ]
     },
     {
@@ -1837,10 +2207,70 @@
       ]
     },
     {
+      "itemId": "item:scaled_axe",
+      "event": "onUse",
+      "id": "item:scaled_axe.on_use",
+      "prompt": "USE SCALED AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:scaled_bow",
+      "event": "onUse",
+      "id": "item:scaled_bow.on_use",
+      "prompt": "USE SCALED BOW",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:scaled_great_axe",
+      "event": "onUse",
+      "id": "item:scaled_great_axe.on_use",
+      "prompt": "USE SCALED GREAT AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:scaled_halberd",
+      "event": "onUse",
+      "id": "item:scaled_halberd.on_use",
+      "prompt": "USE SCALED HALBERD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:scaled_whip",
+      "event": "onUse",
+      "id": "item:scaled_whip.on_use",
+      "prompt": "USE SCALED WHIP",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:scythe",
       "event": "onUse",
       "id": "item:scythe.on_use",
       "prompt": "USE SCYTHE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:serpent_staff",
+      "event": "onUse",
+      "id": "item:serpent_staff.on_use",
+      "prompt": "USE SERPENT STAFF",
       "triggers": [
         "secondary",
         "useWith"
@@ -1945,6 +2375,16 @@
       ]
     },
     {
+      "itemId": "item:silver_knife_belt",
+      "event": "onUse",
+      "id": "item:silver_knife_belt.on_use",
+      "prompt": "USE SILVER THROWING KNIVES",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
       "itemId": "item:silver_pickaxe",
       "event": "onUse",
       "id": "item:silver_pickaxe.world_tool",
@@ -1983,6 +2423,16 @@
       "triggers": [
         "useWith",
         "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:smallsword",
+      "event": "onUse",
+      "id": "item:smallsword.on_use",
+      "prompt": "USE SMALLSWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
       ]
     },
     {
@@ -2068,10 +2518,50 @@
       ]
     },
     {
+      "itemId": "item:star_daggers",
+      "event": "onUse",
+      "id": "item:star_daggers.on_use",
+      "prompt": "USE STAR DAGGERS",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:star_knife_belt",
+      "event": "onUse",
+      "id": "item:star_knife_belt.on_use",
+      "prompt": "USE STAR THROWING KNIVES",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
       "itemId": "item:steel_axe",
       "event": "onUse",
       "id": "item:steel_axe.world_tool",
       "prompt": "USE STEEL AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:steel_daggers",
+      "event": "onUse",
+      "id": "item:steel_daggers.on_use",
+      "prompt": "USE STEEL DAGGERS",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:steel_spear",
+      "event": "onUse",
+      "id": "item:steel_spear.on_use",
+      "prompt": "USE LONG STEEL SPEAR",
       "triggers": [
         "secondary",
         "useWith"
@@ -2140,6 +2630,66 @@
       ]
     },
     {
+      "itemId": "item:storm_glass_daggers",
+      "event": "onUse",
+      "id": "item:storm_glass_daggers.on_use",
+      "prompt": "USE STORM GLASS DAGGERS",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:storm_glass_knife_belt",
+      "event": "onUse",
+      "id": "item:storm_glass_knife_belt.on_use",
+      "prompt": "USE STORM GLASS THROWING KNIVES",
+      "triggers": [
+        "useWith",
+        "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:storm_glass_rapier",
+      "event": "onUse",
+      "id": "item:storm_glass_rapier.on_use",
+      "prompt": "USE STORM GLASS RAPIER",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:storm_glass_spear",
+      "event": "onUse",
+      "id": "item:storm_glass_spear.on_use",
+      "prompt": "USE STORM GLASS SPEAR",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:storm_glass_sword",
+      "event": "onUse",
+      "id": "item:storm_glass_sword.on_use",
+      "prompt": "USE STORM GLASS SWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:storm_pole",
+      "event": "onUse",
+      "id": "item:storm_pole.on_use",
+      "prompt": "USE STORM POLE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:strawberry",
       "event": "onUse",
       "id": "item:strawberry.on_use",
@@ -2158,6 +2708,16 @@
       ]
     },
     {
+      "itemId": "item:sun_mace",
+      "event": "onUse",
+      "id": "item:sun_mace.on_use",
+      "prompt": "USE SUN MACE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:sunflower_seeds",
       "event": "onUse",
       "id": "item.sunflower-seeds.on-use",
@@ -2171,6 +2731,16 @@
       "event": "onUse",
       "id": "item:sword.on_use",
       "prompt": "USE SWORD",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:thunder_hammer",
+      "event": "onUse",
+      "id": "item:thunder_hammer.on_use",
+      "prompt": "USE THUNDER HAMMER",
       "triggers": [
         "secondary",
         "useWith"
@@ -2289,6 +2859,16 @@
       ]
     },
     {
+      "itemId": "item:war_bill",
+      "event": "onUse",
+      "id": "item:war_bill.on_use",
+      "prompt": "USE GILDED WAR BILL",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:war_hammer",
       "event": "onUse",
       "id": "item:war_hammer.on_use",
@@ -2333,6 +2913,26 @@
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:winged_axe",
+      "event": "onUse",
+      "id": "item:winged_axe.on_use",
+      "prompt": "USE WINGED AXE",
+      "triggers": [
+        "secondary",
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:winged_mace",
+      "event": "onUse",
+      "id": "item:winged_mace.on_use",
+      "prompt": "USE WINGED MACE",
+      "triggers": [
+        "secondary",
+        "useWith"
       ]
     },
     {
