@@ -38,7 +38,7 @@ export class GrowthTimingHoverIndex {
 }
 
 const projectedResources = new WeakMap<WorldResource, { registry: ContentRegistry; tick: bigint; raining: boolean; timing: TimingProjection | null }>();
-export function projectResourceTiming(registry: ContentRegistry, row: WorldResource, tick: bigint, raining: boolean): TimingProjection | null {
+export function projectResourceTiming(registry: ContentRegistry, row: WorldResource, tick: bigint, raining: boolean, calendarOffset = 0n): TimingProjection | null {
   const cached = projectedResources.get(row);
   if (cached && cached.registry === registry && cached.tick === tick && cached.raining === raining) return cached.timing;
   const definition = runtimeResourceDefinition(registry, row);
@@ -46,7 +46,7 @@ export function projectResourceTiming(registry: ContentRegistry, row: WorldResou
   const timing = definition?.regrowth && growing
     ? projectTiming({ kind: 'tree', progress: row.regrowthProgress, depleted: row.depleted,
       health: row.health, raining, phaseSeed: Number(row.id & 0xffffffffn) }, tick)
-    : definition?.fruitHarvest ? projectTiming({ kind: 'fruit', resource: row, harvest: definition.fruitHarvest }, tick)
+    : definition?.fruitHarvest ? projectTiming({ kind: 'fruit', resource: row, harvest: definition.fruitHarvest, calendarOffset }, tick)
       : definition?.regrowth ? projectTiming({ kind: 'tree', progress: row.regrowthProgress,
         depleted: row.depleted, health: row.health, raining, phaseSeed: Number(row.id & 0xffffffffn) }, tick) : null;
   projectedResources.set(row, { registry, tick, raining, timing });

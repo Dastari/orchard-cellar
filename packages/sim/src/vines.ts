@@ -81,3 +81,8 @@ export const standsInTub = (tub: { readonly tileX: number; readonly tileY: numbe
   Math.hypot(feet.x - (tub.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2), feet.y - (tub.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2)) <= TILE_SIZE_FIXED * .8;
 /** What lies in the tub after a tread, as its picture knows it. */
 export const treadingMash = (itemKind: string): string => ['grape', 'white_grape', 'golden_grape'].includes(itemKind) ? itemKind : 'other';
+/** How long the mash stays in the tub before it is empty again. */
+const MASH_TICKS = 600n;
+/** The picture of a tub: the mash of the last tread for a while, then clean boards. */
+export const treadingTubLook = (mash: unknown, sinceTread: bigint): string =>
+  typeof mash === 'string' && mash !== 'empty' && sinceTread >= 0n && sinceTread < MASH_TICKS ? mash : 'base';

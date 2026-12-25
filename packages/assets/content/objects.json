@@ -33863,7 +33863,12 @@
         "asset": "prop_treading_tub",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "parts": [
+          {
+            "asset": "prop_treading_tub_front"
+          }
+        ]
       },
       "collision": {
         "footprint": [

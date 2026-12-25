@@ -7,7 +7,7 @@ export type HangPoint = readonly [x: number, y: number];
 const ANY_CROWN: readonly HangPoint[] = [[-7, -39], [12, -44], [8, -35], [4, -47], [-13, -44], [-2, -33]];
 /** Where fruit hangs on a grown tree, in pixels from its foot. The first ones are drawn, so the last is picked first. */
 export function hangPlaces(kind: string, shape: string): readonly HangPoint[] {
-  return objectBounds(treeArtName(kind, 'big'))?.hang?.[shape] ?? ANY_CROWN;
+  return objectBounds(kind.startsWith('vine_') ? kind : treeArtName(kind, 'big'))?.hang?.[shape] ?? ANY_CROWN;
 }
 
 /** A point for each fruit that hangs there, bent with the crown in the wind. */

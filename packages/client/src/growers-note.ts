@@ -5,7 +5,7 @@ import type { ContentRegistry } from '@orchard/sim';
  * owns): the stars it will have, and what it still lacks. Without the notebook one sees the stars after picking. */
 const LACKS: Readonly<Record<StarPoint['id'], string>> = {
   soil: 'the soil it likes', season: 'its season', water: 'steady water', ripe: 'picking in time',
-  food: 'compost', prune: 'pruning', skill: 'your practice',
+  food: 'compost', prune: 'pruning', skill: 'your practice', slope: 'a slope beside it',
 };
 export const GROWERS_NOTEBOOK_TAG = 'utility.stars';
 

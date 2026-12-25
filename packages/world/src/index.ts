@@ -5580,7 +5580,7 @@ function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityT
     machines: works === null ? [] : rememberWorkshop(spaceId, works.stateJson, machineCatalogue(registry)).works.machines,
     stairs: land ? ctx.db.farm_stair.by_space.filter(spaceId) : [],
     rails: rails === null ? [] : Object.values((JSON.parse(rails.stateJson) as RailwayState).network),
-  }, authorityTick, land);
+  }, authorityTick, land, calendarOffset);
 }
 
 /** Rain is the world's own watering can. While a shower runs, every crop in an
