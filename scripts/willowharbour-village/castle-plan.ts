@@ -165,7 +165,7 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   // Light at the two great doors, up on the terrace.
   lamp(134, 344), lamp(142, 344), lamp(102, 346), lamp(108, 346),
   // The great court.
-  lamp(138, 350), lamp(125, 348), lamp(133, 346), lamp(143, 346), lamp(155, 348), lamp(145, 351), lamp(150, 351), at('prop_cf_hearth_well', 128, 348), at('prop_garden_bench', 131, 346), at('prop_garden_bench', 146, 346), at('prop_garden_urn', 129, 346), at('prop_garden_urn', 148, 346),
+  lamp(138, 350), lamp(125, 348), lamp(133, 346), lamp(143, 346), lamp(155, 348), lamp(145, 351), lamp(150, 351), at('prop_cf_hearth_well', 127, 348), at('prop_garden_bench', 131, 346), at('prop_garden_bench', 146, 346), at('prop_garden_urn', 129, 346), at('prop_garden_urn', 148, 346),
   // Training ground: a ring of low posts, open on four sides, targets, straw men, and what riders and climbers need.
   ...([[102, 353], [103, 353], [106, 353], [107, 353], [100, 354], [109, 354], [99, 355], [110, 355], [99, 357], [110, 357], [100, 358], [109, 358], [102, 359], [103, 359], [106, 359], [107, 359]] as const).map(([x, y]) => at(`${F}low_post`, x, y)),
   at('prop_castle_archery_target', 95, 350), at('prop_castle_archery_target', 97, 350), at('prop_castle_archery_target', 99, 350), at('prop_ashguard_straw_man_1', 110, 350), at('prop_ashguard_straw_man_2', 112, 350), at('prop_ashguard_straw_man_1', 114, 350),

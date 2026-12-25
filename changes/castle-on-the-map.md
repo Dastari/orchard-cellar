@@ -1,0 +1,3 @@
+- **A castle stands on the north coast of Willowharbour**, with a great court, a training ground, a garden, a gatehouse and a wall over the sea. The road goes up to its gate on a ramp, so horses and carts come in.
+- One can walk through the court hall and the rooms behind it, the left wing, the gatehouse and two bedrooms of the right wing. Lanterns burn at its doors by night.
+- What says that it stands in front on its row is now always drawn in front: gate piers, slanting walls, people on a bench.
