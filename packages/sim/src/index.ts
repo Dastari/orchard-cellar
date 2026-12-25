@@ -249,6 +249,11 @@ export { changeLandTrees, LAND_TREES, type ChangedTrees, type LandTree, type Lan
 
 export * from './orchard-harvest.js';
 
+export * from './delve-rooms.js';
+export * from './delve-cliffs.js';
+export * from './delve-traps.js';
+export * from './delve-marks.js';
+export * from './delve-run.js';
 export * from './delve-keepsake.js';
 export * from './delve-record.js';
 export * from './delve-boon-card.js';

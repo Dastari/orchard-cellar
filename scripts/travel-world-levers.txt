@@ -72,7 +72,23 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     ctx.db.world_npc.id.update({ ...boat, rider: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y) });
     ctx.db.ship_helm.boatId.update({ ...row, pilot: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y), heading, partX: 0, partY: 0, speed: 0, rudder: 0, steer: 0, throttle: 0, pole: 0, anchor: 'up', anchorSteps: 0, touching: 0, authorityTick: tick });
   }
+  // Full Health.
+  else if (what === 'heal') { const stats = ctx.db.player_stats.identity.find(identity)!; ctx.db.player_stats.identity.update({ ...stats, healthCenti: resolvedStatsForRow(ctx, stats, identity, stats.regenTick).maxHealthCenti }); }
+  // Into the party of the one whose identity `kind` is, who gets one if they have none.
+  else if (what === 'party') {
+    const leader = Identity.fromString(kind), tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    const partyId = ctx.db.player_party_member.identity.find(leader)?.partyId ?? ctx.db.player_party.insert({ id: 0n, leader, createdTick: tick }).id;
+    for (const one of [leader, identity]) if (ctx.db.player_party_member.identity.find(one) === null) ctx.db.player_party_member.insert({ identity: one, partyId, joinedTick: tick });
+  }
+  // The room of one's run in the Delve: `theme|kind|seed` at the room number `count`.
+  else if (what === 'delve') {
+    const [theme = '', room = 'combat', seed = '1'] = kind.split('|'), run = rogueRunForIdentity(ctx, identity)!;
+    ctx.db.delve_run_state.runId.update({ ...ctx.db.delve_run_state.runId.find(run.id)!, charted: theme, keys: 1 });
+    let from = Number(seed); while (leverSim.delveThemeFor(from, count, theme as never) !== theme) from += 1;
+    leverDelve.enterRoom(ctx, delveServices, { ...run, seed: from, roomNumber: count }, room as never, ctx.db.world_clock.id.find(0)!.authorityTick);
+  }
   else throw new SenderError('no_such_lever');
 });
 import * as leverSim from '@orchard/sim';
 import * as leverTravel from './travel.js';
+import * as leverDelve from './delve-run.js';

@@ -163,6 +163,9 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   rogue_run: { owner: 'character' },
   rogue_run_member: { identity: 'character' },
   delve_record: { identity: 'character' },
+  delve_run_state: { chooser: 'character' },
+  delve_member: { identity: 'character' },
+  delve_find: { identity: 'character' },
   delve_wins: { identity: 'character' },
   // Others talk to and see the character. Its connection rows say who is standing in the world.
   connection_presence_v2: { identity: 'character' },

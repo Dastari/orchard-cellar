@@ -66,7 +66,7 @@ describe('overworld regional subscriptions', () => {
     expect(regionSubscriptionQueryCount(bounds, 65_534)).toBe(22);
     // The farm brings its land along.
     expect(regionSubscriptionQueryCount(bounds, 10_000, 'homestead')).toBe(24);
-    expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(9);
+    expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(11);
   });
 
   it('Architecture/Netcode: does not churn a boundary crossing and return inside the deadband', () => {
@@ -115,7 +115,7 @@ describe('overworld regional subscriptions', () => {
     expect(source).toContain('connection.db.homestead.spaceId.find(row.spaceId)');
     expect(region).not.toContain('row.residenceSpaceId.eq(spaceId)');
     expect(region).toContain('rogueInstance');
-    expect(region).toContain('? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]');
+    expect(region).toContain('? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, enemyFights, enemyPatches, ...discoveryQueries]');
     expect(region).toContain('rogueInstance ? [] : [portals, campfires, fishingCasts]');
     expect(region).toContain('core world streaming remains active');
     expect(region).toContain('private subscribeCellarExcavations');
@@ -124,7 +124,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(24);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(26);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
     expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);

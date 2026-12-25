@@ -48,6 +48,17 @@ describe('object bounds', () => {
     expect(reaches(pieces(ring.filter(([x, y]) => x !== 6 || y !== 8)), at(6 * 16 + 8, 7 * 16), at(2 * 16, 2 * 16))).toBe(true);
   });
 
+  it('lets everybody step into the mouth of a Delve from the south, and nobody through it', () => {
+    const mouths = Object.entries(OBJECT_BOUNDS).filter(([asset]) => asset.startsWith('prop_delve_mouth_')); expect(mouths).toHaveLength(7);
+    for (const [asset, bounds] of mouths) {
+      const map = open(footObstacles(bounds.feet, 7, 7), 16), step = at(7 * 16 + 8, 8 * 16);
+      expect(reaches(map, at(3 * 16, 12 * 16), step), asset).toBe(true);
+      // It stands between the shoulders there, and the back lets nobody through.
+      for (const side of [-8, 8]) expect(positionCollides(at(7 * 16 + 8 + side, 8 * 16), map), asset).toBe(true);
+      expect(positionCollides(at(7 * 16 + 8, 7 * 16 + 8), map), asset).toBe(true);
+    }
+  });
+
   it('shuts a pen with its gate and leaves the open gate free', () => {
     const pen = (gateOpen: boolean) => {
       const rows = [4, 5, 6, 7, 8].flatMap(x => [row('fence', x, 4), x === 6 ? row('fence_gate', x, 8, gateOpen) : row('fence', x, 8)])

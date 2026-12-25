@@ -18,7 +18,8 @@ type Part = NonNullable<ReturnType<DelveGate['doorway']>>['gap'];
 /** What a room is called on the ribbon, and how its map is painted: solid ground around a plain floor. */
 export function delvePlace(theme: string): { readonly name: string; readonly floor: string; readonly rock: string } {
   return theme === 'volcanic' ? { name: 'Caldera', floor: '#5c3a36', rock: '#140c10' } : theme === 'dungeon' ? { name: 'Crypt', floor: '#3a4066', rock: '#0c0e18' }
-    : { name: 'Cavern', floor: '#4e3a34', rock: '#120e12' };
+    : theme === 'roots' ? { name: 'Root Hollow', floor: '#4a3a30', rock: '#150e12' } : theme === 'ice' ? { name: 'Ice Cave', floor: '#5a82a8', rock: '#0f1a30' } : theme === 'drowned' ? { name: 'Flooded Ruin', floor: '#3c5a56', rock: '#0a1518' }
+    : theme === 'caps' ? { name: 'Glowcap Hollow', floor: '#5b4866', rock: '#170f1c' } : { name: 'Cavern', floor: '#4e3a34', rock: '#120e12' };
 }
 
 /** The leader of the last room of an act, while it stands. */

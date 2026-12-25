@@ -17,7 +17,8 @@ interface OutdoorDefinitionBase<K extends 'enemy' | 'encounter', I extends strin
 }
 
 export type EnemyBehaviorEngine = 'pursue' | 'kite' | 'orbit' | 'warden';
-export type EnemyDelveTheme = 'cave' | 'volcanic' | 'dungeon';
+const DELVE_POOL_THEMES = ['cave', 'volcanic', 'dungeon', 'roots', 'ice', 'drowned', 'caps'] as const;
+export type EnemyDelveTheme = typeof DELVE_POOL_THEMES[number];
 export type EnemyDelveArchetype = 'm' | 'r' | 'g' | 'f';
 export type EnemyDelvePoolEntry = readonly [
   npcKind: string,
@@ -219,7 +220,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
       const pool = array(value, path);
       if (pool.length !== 2) throw new ContentParseError('invalid_type', path, 'expected [theme, entries]');
       const theme = string(pool[0], `${path}[0]`) as EnemyDelveTheme;
-      if (theme !== 'cave' && theme !== 'volcanic' && theme !== 'dungeon') {
+      if (!DELVE_POOL_THEMES.includes(theme)) {
         throw new ContentParseError('invalid_type', `${path}[0]`, 'unknown Delve theme');
       }
       if (themes.has(theme)) throw new ContentParseError('invalid_type', `${path}[0]`, 'duplicate Delve theme');
@@ -246,7 +247,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
       if (entries.length === 0) throw new ContentParseError('invalid_type', `${path}[1]`, 'Delve pool must not be empty');
       return Object.freeze([theme, entries] as const);
     }));
-    if (delvePools.length !== 3 || themes.size !== 3) {
+    if (!themes.has('cave') || !themes.has('volcanic') || !themes.has('dungeon')) {
       throw new ContentParseError('invalid_type', '$.delvePools', 'complete cave, volcanic and dungeon pools required');
     }
   }

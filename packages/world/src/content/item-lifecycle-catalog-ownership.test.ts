@@ -117,17 +117,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(35);
-    expect(items).toHaveLength(1077);
+    expect(items).toHaveLength(1091);
     expect(callbackIds).toHaveLength(251);
-    expect(inertIds).toHaveLength(321);
+    expect(inertIds).toHaveLength(332);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1077,
+      bootstrapItemCount: 1091,
       dataGraphItemCount: 181,
-      transactionItemCount: 249,
+      transactionItemCount: 252,
       lifecycleRevision: 35,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 251,
-      inertItemCount: 321,
+      inertItemCount: 332,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -200,7 +200,7 @@ it('proves the additional action owners against the actual registry and resolved
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
   expect(actionOwners.dataGraph.itemIds).toHaveLength(181);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(312);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(315);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house and the three island homes teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
   const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];

@@ -31,6 +31,7 @@ import {
 } from '@orchard/sim/spaces';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim/survival-biomes';
 import { terrainPlaneCollisionBytesForElevationGrid } from '@orchard/sim/terrain-plane-collision';
+import { delveLobbyGround, delveTerrain } from './delve-ground.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainIndexAt } from './terrain-index.js';
 
@@ -141,7 +142,7 @@ export function spaceTerrain(
   }
   const generatorRevision = SPACE_GENERATOR_REVISION[space.generator];
   const rogueKey = space.rogueRoom === undefined ? ''
-    : `${space.rogueRoom.seed}:${space.rogueRoom.roomNumber}:${space.rogueRoom.roomKind}:${space.rogueRoom.theme}`;
+    : `${space.rogueRoom.seed}:${space.rogueRoom.roomNumber}:${space.rogueRoom.roomKind}:${space.rogueRoom.theme}:${space.rogueRoom.marks ?? '-'}`;
   const contentKey=registry?.contentHash??'bootstrap';
   const terrainKey = `${contentKey}:${space.spaceId}:${space.generator}:${space.sizeTiles}:${generatorRevision}:${seed}:${version}:${rogueKey}:${space.residenceExpansionRank??0}:${space.residenceArchitectureJson??''}`;
   const cachedTerrain = terrainCache.get(terrainKey);
@@ -154,8 +155,16 @@ export function spaceTerrain(
       while(keys.length>=4)cache.delete(keys.shift()!);
     }
   }
+  if (space.rogueRoom?.marks !== undefined) {
+    // Every lever and every pushed stone is a new key: keep the last few of them.
+    for (const cache of [terrainCache, terrainClassificationCache]) {
+      const keys = [...cache.keys()].filter(key => key.startsWith(`${contentKey}:${space.spaceId}:roguelike:`));
+      while (keys.length >= 4) cache.delete(keys.shift()!);
+    }
+  }
   let classification = terrainClassificationCache.get(classificationKey);
   if (!classification) {
+    const delveRoom = space.generator === 'roguelike' ? delveTerrain(space, rogueKey) : null;
     if (space.generator === "island") {
       classification = islandClassification!(space, seed);
     } else if (space.generator === 'village_interior') {
@@ -210,13 +219,15 @@ export function spaceTerrain(
       const length = layout.width * layout.height;
       classification = {
         ...layout, spaceId: space.spaceId, generator: space.generator,
-        defaultCliffFamily: 'dungeon_1', projectionStyle: 'interior', baseDatum: 0,
-        fixedTerrainPlane: 0, rogueTheme: 'dungeon',
+        defaultCliffFamily: 'delve_cave', projectionStyle: 'interior', baseDatum: 0,
+        fixedTerrainPlane: 0, rogueTheme: 'cave', delveGround: delveLobbyGround(layout),
         ...(lobby==null?{}:{hearthLobbyFloorThresholdY:lobby.floorThresholdY}),
         biomes: new Uint8Array(length).fill(Math.max(0, SURVIVAL_BIOMES.indexOf('plains'))),
         horseJumpableTerrain: new Uint8Array(length), terrainTransitions: [],
         dirtCliffRoles: new Uint8Array(length), dirtTerraces: new Uint8Array(length),
       };
+    } else if (space.generator === 'roguelike' && delveRoom !== null) {
+      classification = delveRoom;
     } else if (space.generator === 'roguelike' && space.rogueRoom !== undefined) {
       const layout = generateRogueRoomLayout(
         space.rogueRoom.seed,

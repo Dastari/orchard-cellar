@@ -117,6 +117,13 @@ import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy
 import { DefenseHoldInput } from './defense-input.js';
 import { targetKind } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
+import { DELVE_DARK } from '@orchard/engine/delve-ground';
+import { delveFixtureTile, delveRoomNow, type DelveFixture } from '@orchard/sim';
+import { REMOTE_INTERPOLATION_DELAY_TICKS } from '@orchard/sim/net-timing';
+import { KeyedStore } from './net/keyed-store.js';
+import { DelveRoomStage, delveFixturePrompt, delveFixturesNear, type DelveRoomScene } from './delve-room.js';
+import { delveLobbyRoom } from './delve-lobby.js';
+import { DelveSounds } from './delve-sounds.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 import { roomMap } from './room-map.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
@@ -1821,7 +1828,7 @@ const delve: DelveGate = new DelveGate({
   missing: () => setToast('The Delve did not load. Reload the game to go down.', 'failure'),
   touch: () => touchControls.available, still: () => reducedMotionPreference.matches || readReducedMotion(),
   choose: slot => inPlayerWords(network.chooseRogueReward(slot)), leaveTrader: () => inPlayerWords(network.skipRogueReward()),
-  start: () => { portalTransitionStartedAtMs = performance.now(); return inPlayerWords(network.startRogueRun()); },
+  start: () => { portalTransitionStartedAtMs = performance.now(); return inPlayerWords(network.startDelveRun(chartInHand())); },
   climb: () => {
     portalTransitionStartedAtMs = performance.now();
     encounter.abandon(portalTransitionStartedAtMs / 1000);
@@ -1839,6 +1846,12 @@ const delve: DelveGate = new DelveGate({
     if (npc !== undefined) drawNpcPortrait(c.context, art, { npcKind: npc.kind, variant: 0 }, { x, y, width: s, height: s }, npc.kind.includes('slime') ? 'full' : 'head');
   },
 });
+const delveRoomStage = new DelveRoomStage(), delveSounds = new DelveSounds();
+/** The ground that the chart in the hand shows, or ''. */
+function chartInHand(): string {
+  return /^delve_chart_([a-z]+)$/u.exec(selectedItemRow(latestSnapshot)?.itemKind ?? '')?.[1] ?? '';
+}
+const NO_EXITS: OverworldView['rogueRoomExits'] = new KeyedStore();
 const farmDeed = new FarmDeedGate({ art: kitArt, still: () => reducedMotionPreference.matches || readReducedMotion(),
   open: () => FARM_LAND_OPEN && retainedUiAvailable() && overworldUi.openWindow === null && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !characterNamePrompt.isActive });
 /** A refusal as the screens of the Delve print it. */
@@ -1879,6 +1892,7 @@ function delveModel(snapshot: OverworldView, width: number, height: number, toSc
   return {
     sessionKey: `${snapshot.identityHex}:${network.sessionGeneration}`, registry, run,
     offers: [...snapshot.rogueRewardOffers].sort((a, b) => a.slot - b.slot), owned: [...snapshot.rogueRunUpgrades],
+    finds: (snapshot.delveState?.finds ?? []).map(({ itemKind, secured, loose }) => ({ itemKind, safe: secured, loose })), keys: snapshot.delveState?.keys ?? 0,
     weapons: { sword: armed.some(row => strikes(row, 'melee')), bow: armed.some(row => strikes(row, 'ranged')) },
     health: [Math.max(0, Math.ceil(vitals.health / 100)), Math.max(1, Math.round(vitals.maxHealth / 100))],
     guardian: guardian === undefined ? null : { name: guardian.displayName, now: guardian.health, full: snapshot.rogueEnemyProfiles.get(guardian.id)?.maxHealth ?? guardian.health },
@@ -2879,7 +2893,7 @@ function refreshCollision(snapshot: OverworldView): void {
   const version = snapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION;
   const rogueRoom = activeSpaceDefinition.rogueRoom;
   const rogueKey = rogueRoom === undefined ? ''
-    : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}`;
+    : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}:${rogueRoom.marks ?? '-'}`;
   const chunkCollision = topsideChunkCollision(snapshot);
   const standing = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId);
   appliedMachines = standing.key;
@@ -3026,7 +3040,7 @@ function currentLightOcclusionInputs(snapshot: OverworldView): LightOcclusionInp
   const version = snapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION;
   const rogueRoom = activeSpaceDefinition.rogueRoom;
   const rogueKey = rogueRoom === undefined ? ''
-    : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}`;
+    : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}:${rogueRoom.marks ?? '-'}`;
   const chunkCollision = topsideChunkCollision(snapshot);
   if (chunkCollision !== undefined) {
     const key = `${activeSpaceDefinition.spaceId}:${seed}:${version}:chunks:${chunkCollision.serial}:${network.resourceRevision}:${snapshot.content.registry.contentHash}`;
@@ -3216,6 +3230,8 @@ function update(): void {
     worldZoomTarget = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoomTarget));
     worldZoom = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoom));
   }
+  // The same room of the Delve with something moved in it.
+  else if (nextSpaceDefinition?.rogueRoom !== undefined && nextSpaceDefinition.rogueRoom.marks !== activeSpaceDefinition.rogueRoom?.marks) activeSpaceDefinition = nextSpaceDefinition;
   // BUG-060: a chest or station window the player just closed stays closed until the server confirms the close.
   const closingEntityKey = entityWindowKey(snapshot);
   closingEntityWindows.observe(closingEntityKey, performance.now());
@@ -4971,6 +4987,7 @@ type EInteractionTarget =
   | (InteractionCandidate & { readonly kind: 'crop'; readonly crop: WorldCrop })
   | (InteractionCandidate & { readonly kind: 'rogue_entrance' })
   | (InteractionCandidate & { readonly kind: 'rogue_door'; readonly exit: RogueRoomExit })
+  | (InteractionCandidate & { readonly kind: 'delve_fixture'; readonly fixture: DelveFixture })
   | (InteractionCandidate & { readonly kind: 'world_item'; readonly item: WorldItem });
 
 function tileInteractionPoint(tileX: number, tileY: number): { readonly x: number; readonly y: number } {
@@ -5041,6 +5058,14 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       if (dx * dx + dy * dy <= (2.5 * TILE_SIZE_FIXED) ** 2) candidates.push({
         kind: 'rogue_door', ...point, stableId: `rogue-door:${exit.slot}`, exit,
       });
+    }
+  }
+  const delveRoom = snapshot.rogueRun === null || snapshot.rogueRun.phase === 'combat' ? null : delveRoomNow(activeSpaceDefinition.rogueRoom);
+  if (delveRoom !== null) {
+    const feet = playerHitboxBounds(predicted.position), tileX = Math.floor((feet.left + feet.right) / 2 / TILE_SIZE_FIXED), tileY = Math.floor((feet.top + feet.bottom) / 2 / TILE_SIZE_FIXED);
+    for (const fixture of delveFixturesNear(delveRoom, tileX, tileY)) {
+      const tile = delveFixtureTile(fixture, delveRoom.marks);
+      candidates.push({ kind: 'delve_fixture', ...tileInteractionPoint(tile.tileX, tile.tileY), stableId: `delve-fixture:${fixture.id}`, fixture });
     }
   }
   const portal = targetPortal(snapshot);
@@ -5309,6 +5334,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'crop': return `[E] Harvest ${runtimeCropDefinition(snapshot.content.registry, target.crop.cropKind)?.displayName ?? 'crop'}`;
     case 'rogue_entrance': return '[E] Look into the Delve';
     case 'rogue_door': return `[E] Enter ${target.exit.label}`;
+    case 'delve_fixture': return delveFixturePrompt(target.fixture.kind);
     case 'world_item': {
       const definition = liveItemContentDefinition(snapshot, target.item.itemKind);
       const worldUse = selectedItemLifecycleAction(definition, 'worldItemUse');
@@ -5401,6 +5427,9 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     case 'rogue_door':
       enterRogueDoor(target.exit.slot);
+      return;
+    case 'delve_fixture':
+      showResult(network.useDelveFixture(target.fixture.id), null, startPredictedAction('pickup'));
       return;
     case 'world_item':
       showResult(
@@ -6149,7 +6178,8 @@ function renderFrame(alpha = 1): void {
     // viewport first lets projected transparent pixels blend into solid cave
     // instead of exposing a disconnected black void.
     const family = terrain.defaultCliffFamily ?? 'stone_1';
-    context.fillStyle = family === 'volcanic_interior'
+    context.fillStyle = terrain.delveGround !== undefined ? DELVE_DARK[terrain.delveGround.theme]!
+      : family === 'volcanic_interior'
       ? '#211519'
       : family.startsWith('dungeon_') ? '#131827'
         : terrain.rogueTheme === 'cave' ? '#241d25' : '#3f2023';
@@ -6397,8 +6427,27 @@ function renderFrame(alpha = 1): void {
     const ground: DelveGroundScene = { context, cameraX, cameraY, scale, projectionAt,
       elevationAt: (x, y) => terrain.elevations?.[terrainIndexAt(terrain, Math.floor(x / 16), Math.floor(y / 16))] ?? 0,
       standing: npc => { const now = npcDisplay.get(npc.id); return now === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(npc.id) ?? now, now, alpha); } };
-    if (activeSpaceDefinition.generator === 'roguelike') worldDepthItems.push(...delveGroundItems(delve, snapshot, ground));
+    const room = snapshot.rogueRun === null ? null : delveRoomNow(activeSpaceDefinition.rogueRoom);
+    if (room !== null) {
+      const { seed, roomNumber } = snapshot.rogueRun!, people = [{ x: ownX, y: ownY }, ...[...remoteDisplay.values()].map(({ x, y }) => ({ x: x / FIXED_UNITS_PER_PIXEL, y: y / FIXED_UNITS_PER_PIXEL }))];
+      const scene: DelveRoomScene = { context, cameraX, cameraY, scale, tick: renderTickClock.renderTick + REMOTE_INTERPOLATION_DELAY_TICKS, room, roomKey: `${seed}:${roomNumber}`,
+        doors: [...snapshot.rogueRoomExits], people, calm: calmMotion };
+      delveRoomStage.observe(scene, snapshot.rogueRun!.phase === 'doors');
+      delveSounds.hear({ room, roomKey: scene.roomKey, tick: scene.tick, doorsOpen: snapshot.rogueRun!.phase === 'doors', tileX: Math.floor(ownX / 16), tileY: Math.floor(ownY / 16) },
+        (sound, tileX, tileY) => worldSounds.at(sound, { x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED }, activeSpaceDefinition.spaceId));
+      worldDepthItems.push(...delveRoomStage.items(scene), ...delveGroundItems(delve, { ...snapshot, rogueRoomExits: NO_EXITS }, ground));
+      for (const light of delveRoomStage.lights(scene)) if (inSight(light.worldX, light.worldY)) pointLights.push(light);
+    } else if (activeSpaceDefinition.generator === 'roguelike') worldDepthItems.push(...delveGroundItems(delve, snapshot, ground));
     else worldDepthItems.push(...delvePlanterItems(snapshot, ground));
+    // The hall above the Delve is dressed like a room of it.
+    const lobby = activeSpaceDefinition.generator === 'delve_lobby' ? activeHearthLobbyDefinition(snapshot.content.registry) : null, hall = lobby === null ? null : delveLobbyRoom(terrain, lobby);
+    if (hall !== null) {
+      const people = [{ x: ownX, y: ownY }, ...[...remoteDisplay.values()].map(({ x, y }) => ({ x: x / FIXED_UNITS_PER_PIXEL, y: y / FIXED_UNITS_PER_PIXEL }))];
+      const scene: DelveRoomScene = { context, cameraX, cameraY, scale, tick: renderTickClock.renderTick + REMOTE_INTERPOLATION_DELAY_TICKS, room: hall, roomKey: 'lobby', doors: [], people, calm: calmMotion };
+      delveRoomStage.observe(scene, false);
+      worldDepthItems.push(...delveRoomStage.items(scene));
+      for (const light of delveRoomStage.lights(scene)) if (inSight(light.worldX, light.worldY)) pointLights.push(light);
+    }
   }
   // One line: for the machine that is pointed at, or else for whatever is nearest, a machine or a station.
   const machineLine = debugEntitiesHidden ? null : industry.label(Number(renderAuthorityTick));

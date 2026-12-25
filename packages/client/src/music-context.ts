@@ -3,10 +3,14 @@ import type { MusicContextUpdate } from '@orchard/engine/audio/audio-bus';
 import type { MusicZone } from '@orchard/engine/audio/music-director';
 import type { SpaceDefinition } from '@orchard/sim';
 
+/** Grounds without music of their own yet play that of their nearest kin. */
+const DELVE_MUSIC_KIN: Readonly<Record<string, string>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon', caps: 'cave' };
+
 /** Coarse music zone and mood tags for the space the player is in. */
 export function musicSpaceContext(space: Pick<SpaceDefinition, 'generator' | 'environment' | 'audioBed' | 'rogueRoom'>): { zone: MusicZone; tags: string[] } {
   if (space.rogueRoom !== undefined) {
-    return { zone: 'delve', tags: [`delve:${space.rogueRoom.theme}`, `room:${space.rogueRoom.roomKind}`] };
+    const { theme, roomKind } = space.rogueRoom, kin = DELVE_MUSIC_KIN[theme];
+    return { zone: 'delve', tags: [`delve:${theme}`, ...(kin === undefined ? [] : [`delve:${kin}`]), `room:${roomKind}`] };
   }
   if (space.generator === 'delve_lobby') return { zone: 'delve', tags: ['delve:lobby'] };
   if (space.audioBed === 'cave') return { zone: 'cellar', tags: [] };

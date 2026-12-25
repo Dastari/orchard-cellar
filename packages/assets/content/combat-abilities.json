@@ -1,5 +1,472 @@
 [
   {
+    "id": "combat_ability:delve_black_ice",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Black ice",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.4,
+    "count": 3,
+    "spreadTiles": 3,
+    "everyTicks": 4,
+    "windUpTicks": 20,
+    "activeTicks": 12,
+    "recoveryTicks": 14,
+    "cooldownTicks": 190,
+    "patch": {
+      "ground": "frost",
+      "ticks": 140,
+      "everyTicks": 10,
+      "damagePermille": 120,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_blow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Heavy blow",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.9,
+    "degrees": 120,
+    "windUpTicks": 13,
+    "activeTicks": 3,
+    "recoveryTicks": 12,
+    "cooldownTicks": 34,
+    "use": {
+      "maxTiles": 1.9,
+      "weight": 160
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 0.75
+    }
+  },
+  {
+    "id": "combat_ability:delve_breaker",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breaker",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 3.2,
+    "windUpTicks": 24,
+    "activeTicks": 3,
+    "recoveryTicks": 24,
+    "cooldownTicks": 160,
+    "use": {
+      "maxTiles": 3.2
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 3,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_crush",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Crushing leap",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 5.5,
+    "widthTiles": 1.5,
+    "windUpTicks": 22,
+    "activeTicks": 9,
+    "recoveryTicks": 24,
+    "cooldownTicks": 130,
+    "use": {
+      "minTiles": 1.8
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 1.5,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_dread",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breath of the crypt",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 4,
+    "degrees": 70,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 20,
+    "cooldownTicks": 190,
+    "use": {
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 600,
+      "status": {
+        "kind": "afraid",
+        "ticks": 24
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_ember_rain",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rain of embers",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.1,
+    "count": 4,
+    "spreadTiles": 2.8,
+    "everyTicks": 5,
+    "windUpTicks": 22,
+    "activeTicks": 18,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 700,
+      "blockable": false
+    },
+    "patch": {
+      "ground": "fire",
+      "ticks": 90,
+      "everyTicks": 20,
+      "damagePermille": 200,
+      "status": {
+        "kind": "burning",
+        "ticks": 40
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_fire_ring",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ring of fire",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4.5,
+    "innerTiles": 1.6,
+    "windUpTicks": 26,
+    "activeTicks": 3,
+    "recoveryTicks": 26,
+    "cooldownTicks": 200,
+    "use": {
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "status": {
+        "kind": "burning",
+        "ticks": 80
+      },
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_flood",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rising water",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.5,
+    "count": 3,
+    "spreadTiles": 3,
+    "everyTicks": 4,
+    "windUpTicks": 20,
+    "activeTicks": 12,
+    "recoveryTicks": 14,
+    "cooldownTicks": 180,
+    "patch": {
+      "ground": "water",
+      "ticks": 140,
+      "everyTicks": 10,
+      "damagePermille": 100,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_frost_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breath of frost",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 4.5,
+    "degrees": 60,
+    "windUpTicks": 20,
+    "activeTicks": 5,
+    "recoveryTicks": 20,
+    "cooldownTicks": 150,
+    "use": {
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 800,
+      "status": {
+        "kind": "chilled",
+        "ticks": 80
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_ice_shards",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shards of ice",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 0.5,
+    "degrees": 70,
+    "count": 5,
+    "windUpTicks": 16,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 1.5
+    },
+    "hit": {
+      "damagePermille": 700
+    }
+  },
+  {
+    "id": "combat_ability:delve_mend",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Threads that mend",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 1,
+    "windUpTicks": 40,
+    "activeTicks": 1,
+    "recoveryTicks": 16,
+    "cooldownTicks": 420,
+    "use": {
+      "healthBelowPermille": 450
+    },
+    "self": {
+      "healPermille": 80
+    }
+  },
+  {
+    "id": "combat_ability:delve_puff",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Burst of spores",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.8,
+    "windUpTicks": 20,
+    "activeTicks": 3,
+    "recoveryTicks": 22,
+    "cooldownTicks": 130,
+    "use": {
+      "maxTiles": 2.8
+    },
+    "hit": {
+      "damagePermille": 800,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 100
+      },
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_quake",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shaken ground",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4.5,
+    "innerTiles": 1.6,
+    "windUpTicks": 26,
+    "activeTicks": 3,
+    "recoveryTicks": 26,
+    "cooldownTicks": 200,
+    "use": {
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_rockfall",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rockfall",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.1,
+    "count": 4,
+    "spreadTiles": 2.6,
+    "everyTicks": 5,
+    "windUpTicks": 22,
+    "activeTicks": 18,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "blockable": false
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 70,
+      "everyTicks": 20,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_root_line",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Grasping roots",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 6.5,
+    "widthTiles": 0.9,
+    "windUpTicks": 18,
+    "activeTicks": 3,
+    "recoveryTicks": 18,
+    "cooldownTicks": 120,
+    "hit": {
+      "damagePermille": 700,
+      "status": {
+        "kind": "rooted",
+        "ticks": 30
+      },
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_shoulder",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Headlong",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 6,
+    "widthTiles": 0.8,
+    "beyond": true,
+    "windUpTicks": 20,
+    "activeTicks": 12,
+    "recoveryTicks": 22,
+    "cooldownTicks": 140,
+    "use": {
+      "minTiles": 2.2
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    }
+  },
+  {
+    "id": "combat_ability:delve_spore_rain",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rain of spores",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.2,
+    "count": 4,
+    "spreadTiles": 2.8,
+    "everyTicks": 5,
+    "windUpTicks": 22,
+    "activeTicks": 18,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 500,
+      "blockable": false
+    },
+    "patch": {
+      "ground": "spores",
+      "ticks": 110,
+      "everyTicks": 20,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 60
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_thorns",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thorns from below",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1,
+    "count": 5,
+    "spreadTiles": 2.4,
+    "everyTicks": 3,
+    "windUpTicks": 20,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 170,
+    "patch": {
+      "ground": "rubble",
+      "ticks": 100,
+      "everyTicks": 20,
+      "damagePermille": 350,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_undertow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Undertow",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 5.5,
+    "degrees": 50,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 150,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 5.5
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pullTiles": 2.5
+    }
+  },
+  {
     "id": "combat_ability:elite_bound",
     "kind": "combat_ability",
     "schemaVersion": 1,

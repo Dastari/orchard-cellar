@@ -82,7 +82,9 @@ describe('reviewed Cinderwake encounter sites',()=>{
     const pools=[...registry.enemies.values()].flatMap(definition=>definition.delvePools??[]).flatMap(([,entries])=>entries);
     expect(Object.fromEntries(pools.map(([kind])=>[kind,runtimeRogueEnemyKind(registry,kind)]))).toEqual({
       skeleton:'rogue_skeleton',skeleton_swordman:'rogue_skeleton',skeleton_bowman:'cowling_pyromancer',skeleton_mage:'cowling_pyromancer',
-      slime_small:'ember_slime',slime_big:'ember_slime',cowling:'ember_cowling',cowling_mage:'cowling_pyromancer',flying_skull:'cinder_skull'});
+      slime_small:'ember_slime',slime_big:'ember_slime',slime_small_green:'ember_slime',slime_big_green:'ember_slime',cowling:'ember_cowling',cowling_mage:'cowling_pyromancer',flying_skull:'cinder_skull'});
+    // Nobody stands about below who does not know how to strike.
+    for(const [kind,name,archetype] of pools)expect(runtimeRogueEnemyAttackPattern(registry,kind,archetype),name).not.toBeNull();
     expect(runtimeRogueEnemyKind(registry,'unregistered')).toBeNull();
     const twin={...registry.enemies.get('enemy:cinder_skull')!,id:'enemy:other_skull' as const,runtimeKind:'other_skull'};
     expect(runtimeRogueEnemyKind({...registry,enemies:new Map(registry.enemies).set(twin.id,twin)},'flying_skull')).toBeNull();

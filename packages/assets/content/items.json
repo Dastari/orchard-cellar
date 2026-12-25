@@ -4676,6 +4676,132 @@
     }
   },
   {
+    "id": "item:delve_chart_caps",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Glowcap Hollow",
+    "icon": {
+      "asset": "icon_item_delve_chart_caps"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:delve_chart_cave",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Cavern",
+    "icon": {
+      "asset": "icon_item_delve_chart_cave"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:delve_chart_drowned",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Flooded Ruin",
+    "icon": {
+      "asset": "icon_item_delve_chart_drowned"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:delve_chart_dungeon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Crypt",
+    "icon": {
+      "asset": "icon_item_delve_chart_dungeon"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:delve_chart_ice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Ice Cave",
+    "icon": {
+      "asset": "icon_item_delve_chart_ice"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:delve_chart_roots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Root Hollow",
+    "icon": {
+      "asset": "icon_item_delve_chart_roots"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:delve_chart_volcanic",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Caldera",
+    "icon": {
+      "asset": "icon_item_delve_chart_volcanic"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
     "id": "item:delver_memorial_planter",
     "kind": "item",
     "schemaVersion": 1,
@@ -6754,6 +6880,66 @@
     "economy": {
       "buy": null,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_delve_amber_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Amber Lamp",
+    "icon": {
+      "asset": "prop_delve_amber_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 230
+    }
+  },
+  {
+    "id": "item:furniture_delve_rime_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Lamp",
+    "icon": {
+      "asset": "prop_delve_rime_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 520
+    }
+  },
+  {
+    "id": "item:furniture_delve_spore_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spore Lamp",
+    "icon": {
+      "asset": "prop_delve_spore_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 130
     }
   },
   {
@@ -21995,8 +22181,7 @@
     "quality": "rare",
     "maxStack": 10,
     "tags": [
-      "item.valuable",
-      "material.pending_source"
+      "item.valuable"
     ],
     "economy": {
       "buy": null,
@@ -22460,6 +22645,26 @@
     "equip": {
       "slot": "off_hand",
       "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:lantern_spore",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lantern Spore",
+    "icon": {
+      "asset": "icon_item_lantern_spore"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
     }
   },
   {
@@ -23123,8 +23328,7 @@
     "quality": "epic",
     "maxStack": 10,
     "tags": [
-      "item.valuable",
-      "material.pending_source"
+      "item.valuable"
     ],
     "economy": {
       "buy": null,
@@ -24762,7 +24966,7 @@
     "maxStack": 10,
     "tags": [
       "item.valuable",
-      "material.pending_source"
+      "item.crafted"
     ],
     "economy": {
       "buy": null,
@@ -27485,6 +27689,45 @@
     }
   },
   {
+    "id": "item:rime_crystal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Crystal",
+    "icon": {
+      "asset": "icon_item_rime_crystal"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
+  },
+  {
+    "id": "item:river_pearl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "River Pearl",
+    "icon": {
+      "asset": "icon_item_river_pearl"
+    },
+    "quality": "rare",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 140
+    }
+  },
+  {
     "id": "item:rod_reel",
     "kind": "item",
     "schemaVersion": 1,
@@ -27520,6 +27763,26 @@
       "slot": "hand",
       "itemLevel": 14,
       "avatarAction": "fish_cast"
+    }
+  },
+  {
+    "id": "item:root_amber",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Root Amber",
+    "icon": {
+      "asset": "icon_item_root_amber"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
     }
   },
   {
@@ -28485,8 +28748,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": 16,

@@ -4771,6 +4771,102 @@
     ]
   },
   {
+    "id": "recipe:furniture_delve_amber_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 22,
+    "output": {
+      "item": "item:furniture_delve_amber_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:gold_piece"
+      ],
+      [
+        "item:stick",
+        "item:root_amber",
+        "item:root_amber"
+      ],
+      [
+        "item:stick",
+        "item:root_amber",
+        "item:root_amber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_delve_rime_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 30,
+    "output": {
+      "item": "item:furniture_delve_rime_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:rime_crystal",
+        null
+      ],
+      [
+        "item:rime_crystal",
+        "item:rime_crystal",
+        "item:rime_crystal"
+      ],
+      [
+        "item:silver_bar",
+        null,
+        "item:silver_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_delve_spore_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 30,
+    "output": {
+      "item": "item:furniture_delve_spore_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:lantern_spore",
+        null
+      ],
+      [
+        "item:glass_pane",
+        "item:lantern_spore",
+        "item:glass_pane"
+      ],
+      [
+        "item:glass_pane",
+        "item:lantern_spore",
+        "item:glass_pane"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_farm_bed",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19309,6 +19405,38 @@
       [
         null,
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:pearl_string",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 40,
+    "output": {
+      "item": "item:pearl_string",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:river_pearl",
+        "item:gold_bar",
+        "item:river_pearl"
+      ],
+      [
+        "item:river_pearl",
+        "item:string",
+        "item:river_pearl"
+      ],
+      [
+        "item:river_pearl",
+        "item:gold_bar",
+        "item:river_pearl"
       ]
     ]
   },

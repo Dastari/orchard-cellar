@@ -124,6 +124,231 @@
     "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
   },
   {
+    "id": "balance:delve_away_minutes",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 10,
+    "unit": "count",
+    "description": "Minutes a player may be gone before the Delve sends them home."
+  },
+  {
+    "id": "balance:delve_boss_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 520,
+    "unit": "count",
+    "description": "Thousandths the room of a guardian is harder."
+  },
+  {
+    "id": "balance:delve_creature_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 3000,
+    "unit": "count",
+    "description": "Thousandths of the Health their list says that creatures of the Delve have. A guardian and a keeper have three times as much, and a guardian gets up three times."
+  },
+  {
+    "id": "balance:delve_darts_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 80,
+    "unit": "count",
+    "description": "Thousandths of full Health a dart takes."
+  },
+  {
+    "id": "balance:delve_deep_floor",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 4,
+    "unit": "count",
+    "description": "From this floor on the vaults may hold relics as well."
+  },
+  {
+    "id": "balance:delve_elite_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 260,
+    "unit": "count",
+    "description": "Thousandths an elite room is harder."
+  },
+  {
+    "id": "balance:delve_floor_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 40,
+    "unit": "count",
+    "description": "Thousandths every floor further down is harder, besides its rooms."
+  },
+  {
+    "id": "balance:delve_floors_per_find",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 2,
+    "unit": "count",
+    "description": "Chests and guardians give one more find for every so many floors one has come down."
+  },
+  {
+    "id": "balance:delve_force_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 200,
+    "unit": "count",
+    "description": "Thousandths of full Health that forcing a gate costs."
+  },
+  {
+    "id": "balance:delve_hall_trap_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 600,
+    "unit": "count",
+    "description": "How much of its usual blow a trap has in the hall of a guardian, where one fights beside it, in thousandths."
+  },
+  {
+    "id": "balance:delve_keeper_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 400,
+    "unit": "count",
+    "description": "Thousandths a treasure room is harder."
+  },
+  {
+    "id": "balance:delve_member_damage_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 60,
+    "unit": "count",
+    "description": "Thousandths of damage an enemy of the Delve does more for every companion."
+  },
+  {
+    "id": "balance:delve_member_health_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 550,
+    "unit": "count",
+    "description": "Thousandths of Health an enemy of the Delve has more for every companion."
+  },
+  {
+    "id": "balance:delve_rest_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 350,
+    "unit": "count",
+    "description": "Thousandths of full Health a spring in the Delve gives."
+  },
+  {
+    "id": "balance:delve_riddle_embers",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 10,
+    "unit": "count",
+    "description": "Embers for a solved riddle on the first floor."
+  },
+  {
+    "id": "balance:delve_riddle_embers_per_floor",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 3,
+    "unit": "count",
+    "description": "More embers for a riddle on every floor further down."
+  },
+  {
+    "id": "balance:delve_room_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 65,
+    "unit": "count",
+    "description": "Thousandths every room further down is harder."
+  },
+  {
+    "id": "balance:delve_spikes_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 110,
+    "unit": "count",
+    "description": "Thousandths of full Health floor spikes take."
+  },
+  {
+    "id": "balance:delve_stones_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 150,
+    "unit": "count",
+    "description": "Thousandths of full Health a falling stone takes."
+  },
+  {
+    "id": "balance:delve_trap_embers",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 6,
+    "unit": "count",
+    "description": "Embers for a way through traps on the first floor."
+  },
+  {
+    "id": "balance:delve_trap_embers_per_floor",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 2,
+    "unit": "count",
+    "description": "More embers for traps on every floor further down."
+  },
+  {
+    "id": "balance:delve_turn_seconds",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 20,
+    "unit": "count",
+    "description": "Seconds the one whose turn it is may think about a boon before anybody may choose."
+  },
+  {
+    "id": "balance:delve_vault_embers",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 10,
+    "unit": "count",
+    "description": "Embers a locked vault asks in the first room."
+  },
+  {
+    "id": "balance:delve_vault_embers_per_room",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 2,
+    "unit": "count",
+    "description": "More embers a locked vault asks for every room further down."
+  },
+  {
+    "id": "balance:delve_wait_seconds",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 45,
+    "unit": "count",
+    "description": "Seconds a door of the Delve waits for the others of a group."
+  },
+  {
     "id": "balance:elite_chance",
     "kind": "balance",
     "schemaVersion": 1,
