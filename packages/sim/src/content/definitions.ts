@@ -56,6 +56,7 @@ import type {
   ShopWishFields,
   BoardGiftFields,
   BoardPostFields,
+  MailFields,
   BoardListFields,
   BoardThanksFields,
   VillageBoardFields,
@@ -1184,6 +1185,36 @@ function parseVillageBoardFields(value: unknown): VillageBoardFields {
     tileY: integer(source.tileY, `${at}.tileY`, 0, 1_000_000), reachTiles: integer(source.reachTiles, `${at}.reachTiles`, 1, 16), lists: Object.freeze(lists) });
 }
 
+function parseMailFields(value: unknown): MailFields {
+  const at = '$.fields', source = record(value, at);
+  onlyKeys(source, at, ['stampBronze', 'minutes', 'expressBronze', 'expressMinutes', 'mostPerDay', 'mostUnread', 'mostKept', 'mostCharacters', 'reachTiles', 'boxes', 'letters']);
+  const number = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const named = <Id extends string>(entry: unknown, path: string, ...kinds: readonly string[]) => {
+    const id = stringValue(entry, path);
+    if (!kinds.some((kind) => id.startsWith(`${kind}:`))) fail('invalid_type', path, `expected the id of ${kinds.join(' or ')}`);
+    return id as Id;
+  };
+  const boxes = array(source.boxes, `${at}.boxes`).map((entry, index): MailFields['boxes'][number] => {
+    const path = `${at}.boxes[${index}]`, box = record(entry, path);
+    onlyKeys(box, path, ['object', 'space', 'tileX', 'tileY']);
+    return Object.freeze({ object: named<`object:${string}`>(box.object, `${path}.object`, 'object'), space: named<`space:${string}`>(box.space, `${path}.space`, 'space'),
+      tileX: integer(box.tileX, `${path}.tileX`, 0, 1_000_000), tileY: integer(box.tileY, `${path}.tileY`, 0, 1_000_000) });
+  });
+  const letters = array(source.letters, `${at}.letters`).map((entry, index): MailFields['letters'][number] => {
+    const path = `${at}.letters[${index}]`, letter = record(entry, path);
+    onlyKeys(letter, path, ['id', 'from', 'title', 'text']);
+    const id = stringValue(letter.id, `${path}.id`);
+    if (!/^[a-z][a-z0-9_]*$/u.test(id)) fail('invalid_type', `${path}.id`, 'expected a plain id');
+    return Object.freeze({ id, from: named<`npc:${string}`>(letter.from, `${path}.from`, 'npc', 'guild'), title: stringValue(letter.title, `${path}.title`), text: stringValue(letter.text, `${path}.text`) });
+  });
+  if (new Set(letters.map(({ id }) => id)).size !== letters.length) fail('invalid_type', `${at}.letters`, 'expected letters with ids of their own');
+  const fields = { stampBronze: number('stampBronze', 0, 1_000_000), minutes: number('minutes', 0, 1_440), expressBronze: number('expressBronze', 1, 1_000_000), expressMinutes: number('expressMinutes', 0, 1_440),
+    mostPerDay: number('mostPerDay', 1, 1_000), mostUnread: number('mostUnread', 1, 100), mostKept: number('mostKept', 1, 500), mostCharacters: number('mostCharacters', 1, 2_000), reachTiles: number('reachTiles', 1, 16),
+    boxes: Object.freeze(boxes), letters: Object.freeze(letters) };
+  if (fields.expressMinutes >= fields.minutes) fail('invalid_type', `${at}.expressMinutes`, 'express has to be sooner');
+  return Object.freeze(fields);
+}
+
 function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
   const at = '$.fields', source = record(value, at);
   const known = ['tags', 'together', 'countBy', 'step', 'percents', 'restPercent', 'hours', 'sparedItem'];
@@ -1231,6 +1262,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'village_board') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseVillageBoardFields(source.fields),
+      });
+    }
+    if (profile === 'mail') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseMailFields(source.fields),
       });
     }
     if (profile === 'shop_appetite') {

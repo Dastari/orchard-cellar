@@ -46,6 +46,7 @@ export * from './trade-stars.js';
 export * from './village-board.js';
 export * from './village-gifts.js';
 export * from './parcels.js';
+export * from './mail.js';
 export * from './fish-kinds.js';
 export * from './rested.js';
 export * from './treasure-maps.js';

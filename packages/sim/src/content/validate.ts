@@ -1855,6 +1855,7 @@ export function validateContentDefinitions(
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
   let farmStarsOwner: string | undefined;
+  let mailOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
@@ -1888,6 +1889,14 @@ export function validateContentDefinitions(
             errors.push(issue('error', 'invalid_economy_price', `${wanted} cannot be ordered: it is for sale, worth nothing or wears out`, definition.id, `${at}.choices`));
           }
         }
+      }
+    }
+    if ('profile' in definition && definition.profile === 'mail') {
+      if (mailOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `mail is already in ${mailOwner}`, definition.id, 'profile'));
+      else mailOwner = definition.id;
+      for (const [at, id] of [...definition.fields.boxes.flatMap(({ object, space }, index) => [[`fields.boxes[${index}].object`, object], [`fields.boxes[${index}].space`, space]] as const),
+        ...definition.fields.letters.map(({ from }, index) => [`fields.letters[${index}].from`, from] as const)]) {
+        if (!definitions.some((entry) => entry.id === id && entry.retired !== true)) errors.push(issue('error', 'unresolved_reference', `${id} is not in the world`, definition.id, at));
       }
     }
     if ('profile' in definition && definition.profile === 'shop_appetite') {

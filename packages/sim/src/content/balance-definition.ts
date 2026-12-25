@@ -285,6 +285,42 @@ export interface VillageBoardContentDefinition extends BalanceDefinitionBase {
   readonly fields: VillageBoardFields;
 }
 
+export interface MailLetterFields {
+  /** Names the letter in the code that sends it; never change it. */
+  readonly id: string;
+  /** Who writes: somebody of the world, or a guild. */
+  readonly from: `npc:${string}` | `guild:${string}`;
+  readonly title: string;
+  /** Plain words. Gaps like {goods} are filled by who sends it. */
+  readonly text: string;
+}
+export interface MailFields {
+  /** A letter costs this and is there after so many minutes. */
+  readonly stampBronze: number;
+  readonly minutes: number;
+  /** Express costs this on top, for a letter and for a parcel. */
+  readonly expressBronze: number;
+  readonly expressMinutes: number;
+  /** How many letters one player may send in a day of the world outside. */
+  readonly mostPerDay: number;
+  /** How many letters of one player may wait unread at the same person. */
+  readonly mostUnread: number;
+  /** How many letters one player keeps. */
+  readonly mostKept: number;
+  readonly mostCharacters: number;
+  readonly reachTiles: number;
+  /** The post boxes the world puts up itself. */
+  readonly boxes: readonly { readonly object: `object:${string}`; readonly space: `space:${string}`; readonly tileX: number; readonly tileY: number }[];
+  /** What the people of the world write. */
+  readonly letters: readonly MailLetterFields[];
+}
+
+/** Letters and mailboxes. One row at most. */
+export interface MailContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'mail';
+  readonly fields: MailFields;
+}
+
 export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'shop_appetite';
   readonly fields: ShopAppetiteFields;
@@ -336,6 +372,7 @@ export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition
   | VillageBoardContentDefinition
+  | MailContentDefinition
   | CharacterCombatBalanceContentDefinition
   | WorldPolicyBalanceContentDefinition
   | ResidenceConstructionBalanceContentDefinition;
