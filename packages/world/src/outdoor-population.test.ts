@@ -448,7 +448,7 @@ describe('a camp that looks and listens',()=>{
   });
 });
 describe('an arena',()=>{
-  const id='cinder-basalt-field',arena={resetTicks:160,healthPermillePerPlayer:700,damagePermillePerPlayer:80,mostPlayers:3};
+  const id='cinder-south-basalt',arena={resetTicks:160,healthPermillePerPlayer:700,damagePermillePerPlayer:80,mostPlayers:3};
   const withArena=()=>{const registry=sim.bootstrapContentRegistry(),encounters=new Map(registry.encounters);
     for(const [key,row] of encounters)if(row.runtimeId===id)encounters.set(key,{...row,arena});
     const f=fixture(false,false,{...registry,encounters} as sim.ContentRegistry);f.spawn();f.wake(id);
