@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { UiKitArt } from '../kit/components/art.js';
 import type { UiWorkBoardModel, UiWorkJob } from '../kit/components/work-board.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
+import { measurePixelText, setPixelTextDensity, withPixelTextZoom } from '../pixel-ui.js';
 import { GameWorkBoard } from './work-board.js';
 
 let art: UiKitArt;
-beforeAll(async () => { art = await uiTestArt(); });
+beforeAll(async () => { art = await uiTestArt(); }); afterEach(() => setPixelTextDensity(2, 1));
 const job = (id: string, more: Partial<UiWorkJob> = {}): UiWorkJob => ({ id, itemKind: 'raw_fish', title: '3 Raw fish', way: 'From the ferry landing to the kitchen', asks: 'For the cook', bronze: 30, time: '10 minutes left', status: 'open',
   actions: [{ id: `take ${id}`, label: 'Take it', tone: 'success' }, { id: `no ${id}`, label: 'Not for me', tone: 'neutral' }], ...more });
 const model = (more: Partial<UiWorkBoardModel> = {}): UiWorkBoardModel => ({ title: 'Willowharbour', standing: 'Good name: 2', jobs: [job('a'), job('b')], places: [{ id: 'farm', name: 'The farm', here: false, actions: [{ id: 'plant', label: 'Plant' }] }, { id: 'landing', name: 'The ferry landing', here: true, actions: [{ id: 'stock', label: 'Give 3 raw fish' }] }],
@@ -30,6 +31,25 @@ it('stays inside every screen and cuts no button, on every page', () => {
     const buttons = window.root.entries().filter(({ element }) => /^work\.(job|seat|cart|place)\./u.test(element.id)); expect(buttons.length, where).toBeGreaterThan(0);
     for (const { element } of buttons) { expect(element.rect.x, `${where} ${element.id}`).toBeGreaterThanOrEqual(page.rect.x); expect(element.rect.x + element.rect.width, `${where} ${element.id}`).toBeLessThanOrEqual(page.rect.x + page.rect.width); if (touch) expect(element.rect.height * window.root.zoom, `${where} ${element.id}`).toBeGreaterThanOrEqual(26); }
     window.dispose();
+  }
+});
+
+// The letters of a phone with three device pixels to a point are a third larger than those of one with two. The supper is
+// inside the inn and the cart outside, so the two never share the row of tabs.
+it('cuts no word of a button, a tab or a heading on a phone, whatever its letters', () => {
+  const places = [{ id: 'landing', name: 'The ferry landing', here: true, actions: [{ id: 'sell', label: 'Sell 1 apple for 1 bronze', short: 'Sell 1 apple' }, { id: 'back', label: 'Give the fish back' }] }, { id: 'no', name: 'Give up work', here: false, actions: [{ id: 'refuse', label: 'Give up the lunch job', short: 'No lunch job' }] }];
+  for (const [scale, dpr] of [[1, 2], [1, 3], [1, 2.625], [2, 1]] as const) for (const [width, height] of [[390, 797], [360, 740], [320, 640], [844, 390]] as const) for (const tab of ['jobs', 'supper', 'cart', 'places'] as const) {
+    setPixelTextDensity(scale, dpr); const { window, node } = board(), base = model(), where = `${scale}x${dpr} ${width}x${height} ${tab}`;
+    window.update(model({ places, said: { text: 'Finish your current order first', good: false }, ...(tab === 'supper' ? { supper: { ...base.supper!, mood: 'Willow Cook: in a hurry' }, cart: null } : { supper: null }) }), { width, height, touch: true }, tab); window.root.arrange();
+    withPixelTextZoom(window.root.zoom, () => {
+      const all = window.root.entries().map(({ element }) => element), strip = node('work-board')!.rect;
+      for (const element of all) {
+        const { rect } = element, text = String(element.props['label'] ?? '');
+        if (element.id?.startsWith('work.tab.')) expect(rect.x + rect.width, `${where} ${element.id}`).toBeLessThanOrEqual(strip.x + strip.width - 14);
+        else if (element.id?.startsWith('work.') && element.kind === 'button') expect(measurePixelText(text, 1, 'bold') + 12, `${where} "${text}"`).toBeLessThanOrEqual(rect.width);
+        if (element.kind === 'heading') expect(measurePixelText(String(element.props['text']), 1, 'bold') + 11 + (element.props['right'] ? measurePixelText(String(element.props['right'])) + 5 : 0), `${where} ${element.label}`).toBeLessThanOrEqual(rect.width);
+      }
+    }); window.dispose();
   }
 });
 

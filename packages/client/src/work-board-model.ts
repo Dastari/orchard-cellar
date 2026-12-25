@@ -36,15 +36,15 @@ export function workJob(offer: Offer, registry: WorkRegistry, tick: number, asid
     ...(aside ? { aside: true, actions: [no('Look again')] } : { actions: [...offer.actions.map(action => press(JOB_ACTIONS[action])), ...(can('accept') ? [no('Not for me')] : [])] }) };
 }
 
-const town = (label: string, action: string, tone?: UiWorkAction['tone']): UiWorkAction => ({ id: JSON.stringify({ kind: 'town', action }), label, ...(tone ? { tone } : {}) });
+const town = (label: string, action: string, tone?: UiWorkAction['tone'], short?: string): UiWorkAction => ({ id: JSON.stringify({ kind: 'town', action }), label, ...(short ? { short } : {}), ...(tone ? { tone } : {}) });
 /** The work nobody asks for by name, by the place it is done at. */
 export function workPlaces(registry: WorkRegistry, here: (site: 'kitchen' | 'landing' | 'farm') => boolean): readonly UiWorkPlace[] {
   const place = (id: 'kitchen' | 'landing' | 'farm', actions: readonly UiWorkAction[]): UiWorkPlace => ({ id, name: sentence(placeName(registry, id)!), here: here(id), actions });
   return [
     place('kitchen', [town('Take the fish job', 'accept'), town('Hand over 3 fish', 'receipt'), town('Serve supper', 'serve'), town('Give 1 orchard tea', 'stock/tea'), town('Take the lunch job', 'lunch/accept'), town('Hand over lunch', 'lunch/receipt'), town('Serve lunch', 'lunch/serve')]),
-    place('landing', [town('Collect 3 fish', 'dispatch'), town('Give the fish back', 'return'), town('Give 3 raw fish', 'stock'), town('Sell 1 apple for 1 bronze', 'sell/apple'), town('Sell 1 pear for 1 bronze', 'sell/pear')]),
-    place('farm', [town('Plant 2 carrot and 1 potato seed', 'plant'), town('Harvest and seal', 'harvest'), town('Open the barrel', 'open'), town('Make lunch', 'cook'), town('Fill up the inn', 'restock'), town('Collect lunch', 'lunch/dispatch'), town('Give the lunch back', 'lunch/return')]),
-    { id: 'anywhere', name: 'Give up work', here: true, actions: [town('Give up the fish job', 'refuse', 'danger'), town('Give up the lunch job', 'lunch/refuse', 'danger')] },
+    place('landing', [town('Collect 3 fish', 'dispatch'), town('Give the fish back', 'return'), town('Give 3 raw fish', 'stock'), town('Sell 1 apple for 1 bronze', 'sell/apple', undefined, 'Sell 1 apple'), town('Sell 1 pear for 1 bronze', 'sell/pear', undefined, 'Sell 1 pear')]),
+    place('farm', [town('Plant 2 carrot and 1 potato seed', 'plant', undefined, 'Plant 3 seeds'), town('Harvest and seal', 'harvest'), town('Open the barrel', 'open'), town('Make lunch', 'cook'), town('Fill up the inn', 'restock'), town('Collect lunch', 'lunch/dispatch'), town('Give the lunch back', 'lunch/return')]),
+    { id: 'anywhere', name: 'Give up work', here: true, actions: [town('Give up the fish job', 'refuse', 'danger', 'No fish job'), town('Give up the lunch job', 'lunch/refuse', 'danger', 'No lunch job')] },
   ];
 }
 
