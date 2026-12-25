@@ -2,6 +2,7 @@ import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
 import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL } from '../packages/sim/src/index.js';
 import { cartPace } from '../packages/sim/src/carts/horse-cart.js';
+import { USUAL_TRAVEL_PACE } from '../packages/sim/src/travel-pace.js';
 import { MILL_BRIDGE } from './main-island/mill-bridge.js';
 import { RIVER_BRIDGES, type RiverBridgeName } from './willowharbour-village/bridge-decks.js';
 import { TRIAL } from './deck-trial-map.js';
@@ -65,7 +66,7 @@ async function pair(stage: Stage, first = 'Ada', second = 'Bob', screen: Screen 
 /** How far moves with an empty horse cart are from whole steps at its pace on the road, and off it: near 0 for the right one. One move of the world is some
  * steps of a client, more of them on a busy computer, so the clock says nothing about the pace. */
 function strides(moves: readonly { from: number; to: number }[]): { count: number; road: number; off: number } {
-  const from = (onRoad: boolean): number => { const step = cartPace('horse', [{ level: 0, worn: false }], onRoad) * FIXED_UNITS_PER_PIXEL / 1000, parts = moves.map(move => (move.to - move.from) / step).map(part => Math.abs(part - Math.round(part))).sort((a, b) => a - b); return Math.round((parts[parts.length >> 1] ?? 1) * 1000) / 1000; };
+  const from = (onRoad: boolean): number => { const step = cartPace('horse', [{ level: 0, worn: false }], onRoad, USUAL_TRAVEL_PACE) * FIXED_UNITS_PER_PIXEL / 1000, parts = moves.map(move => (move.to - move.from) / step).map(part => Math.abs(part - Math.round(part))).sort((a, b) => a - b); return Math.round((parts[parts.length >> 1] ?? 1) * 1000) / 1000; };
   return { count: moves.length, road: from(true), off: from(false) };
 }
 /** A bridge of Willowharbour with the river below it. */
