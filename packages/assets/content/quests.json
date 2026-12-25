@@ -4219,7 +4219,7 @@
         "text": "✉90efb6e759af7afb.13",
         "goals": [
           {
-            "id": "g1",
+            "id": "g2",
             "label": "Shout your name into the well",
             "kind": "work",
             "thing": "own:o1",
@@ -7664,7 +7664,7 @@
         "text": "✉32458a72c41d20d4.12",
         "goals": [
           {
-            "id": "g1",
+            "id": "g4",
             "label": "Back to the ladder",
             "kind": "location",
             "place": "place:drains_quay_ladder"
