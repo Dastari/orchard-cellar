@@ -58,7 +58,7 @@ describe('Living World supply evidence', () => {
     const cycle = { ...graph, items, methods: ['a','b'].map(id => ({ id,
       inputs: [{ item: id === 'a' ? 'b' : 'a', count: 1 }], outputs: [{ item: id, count: 1 }] })) };
     expect(materialGaps(cycle, true)).toEqual(['a','b']);
-    expect(traceSupply(cycle, 'a').methods).toHaveLength(837);
+    expect(traceSupply(cycle, 'a').methods).toHaveLength(2);
   });
 });
 

@@ -5,6 +5,7 @@ import { runtimeRecipeSkillSatisfied } from './content/farming-runtime.js';
 import { BLOWS, blowTotal, BRIGHT_TICKS } from './smithing.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
+import { villageOrders } from './village-orders.js';
 import { SKILL_NODE_DEFINITIONS } from './skill-trees.js';
 
 const registry = bootstrapContentRegistry(), recipes = Object.values(registry.compiled.recipes);
@@ -107,6 +108,20 @@ describe('the coins of the trades', () => {
       return plain.brings <= plain.costs && master.brings > master.costs;
     });
     expect(turned.map(({ id }) => id)).toEqual([]);
+  });
+
+  it('makes no coins from a full purse: buying everything in shops costs more than any order for the goods pays', () => {
+    const buys = (itemKind: string) => { const { buy } = registry.items.get(`item:${itemKind}`)!.economy; return buy ?? Infinity; };
+    const cheapest = new Map<string, number>([...registry.items.keys()].map((id) => [id.slice('item:'.length), buys(id.slice('item:'.length))]));
+    // What a thing costs in coins alone, with every skill: bought, or made from what is cheapest.
+    for (let round = 0; round < 8; round += 1) for (const made of recipes) {
+      const { extraPercent, spare } = benchWorkTerms(registry, made, MASTER);
+      const cost = recipeIngredientStacks(made).reduce((total, { itemKind, quantity }) => total + cheapest.get(itemKind)! * (quantity - (spare.find((entry) => entry.itemKind === itemKind)?.percent ?? 0) / 100), 0) / (made.output.quantity + extraPercent / 100);
+      if (cost < cheapest.get(made.output.itemKind)!) cheapest.set(made.output.itemKind, cost);
+    }
+    const goods = villageOrders(registry).filter((order) => registry.items.get(order.item)!.tags.some((tag) => tag.startsWith('trade_good.')) || order.itemKind === 'turned_handle');
+    expect(goods.length).toBeGreaterThan(8);
+    for (const order of goods) expect((sell(order.itemKind) * order.quantity + order.bonusBronze) / order.quantity, order.id).toBeLessThanOrEqual(cheapest.get(order.itemKind)!);
   });
 
   it('pays the same for a hide from the vat as for one from the barrel, and a tanner\'s skill adds less than a tenth', () => {

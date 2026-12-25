@@ -17622,7 +17622,6 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 9,
     "workSeconds": 34,
     "output": {
       "item": "item:chest",
