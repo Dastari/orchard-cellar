@@ -2210,7 +2210,7 @@ export function overworldPlaceableVisualScale(kind: string): number {
 
 /** Multiply a literal hex fill by the active dynamic receiver light so
  * procedural strips match lit sprites in both Canvas 2D and WebGL. */
-function litHexColor(hex: string, light: RgbColor | undefined): string {
+export function litHexColor(hex: string, light: RgbColor | undefined): string {
   if (light === undefined || (light.r === 255 && light.g === 255 && light.b === 255)) return hex;
   const value = parseInt(hex.slice(1), 16);
   const r = Math.round(((value >> 16) & 255) * light.r / 255);

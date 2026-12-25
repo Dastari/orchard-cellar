@@ -1,5 +1,5 @@
 import type { WardrobeArt } from './art.js';
-import { lookSheets } from './layers.js';
+import { blowSheets, lookSheets } from './layers.js';
 import type { WardrobeLook } from './look.js';
 
 /** Head-and-shoulders subset used for small portraits so they never wait on a tool, quiver or shield. */
@@ -29,6 +29,13 @@ export function prefetchLook(look: WardrobeLook, art: WardrobeArt): void {
   const { wardrobe } = art;
   if (wardrobe === undefined || art.bytes >= art.budget * 0.75) return;
   for (const sheet of lookSheets(look, wardrobe)) void art.request(sheet, 1);
+}
+
+/** Fetches the blows of the weapon in the hand before the first one is struck: until then nobody needs them. */
+export function prefetchBlows(look: WardrobeLook, art: WardrobeArt): void {
+  const { wardrobe } = art;
+  if (look.held === undefined || wardrobe === undefined || art.bytes >= art.budget * 0.75) return;
+  for (const sheet of blowSheets(look, wardrobe)) void art.request(sheet, 1);
 }
 
 /**
@@ -71,6 +78,7 @@ export class LookHold {
   clear(): void { this.#shown.clear(); }
 
   #remember(key: string, look: WardrobeLook): void {
+    if (this.#shown.get(key) !== look) prefetchBlows(look, this.art);
     this.#shown.delete(key);
     this.#shown.set(key, look);
     if (this.#shown.size > this.limit) this.#shown.delete(this.#shown.keys().next().value!);

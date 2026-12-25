@@ -163,11 +163,11 @@
           "reach": 480,
           "degrees": 150
         },
-        "windup": 5,
+        "windup": 4,
         "strike": 2,
-        "recovery": 6,
+        "recovery": 5,
         "damage": 100,
-        "cost": 100,
+        "cost": 88,
         "push": 4
       },
       "second": {
@@ -179,9 +179,9 @@
         },
         "windup": 4,
         "strike": 2,
-        "recovery": 6,
+        "recovery": 5,
         "damage": 95,
-        "cost": 90,
+        "cost": 80,
         "back": true,
         "push": 4
       },
@@ -196,7 +196,7 @@
         "strike": 3,
         "recovery": 10,
         "damage": 205,
-        "cost": 155,
+        "cost": 135,
         "push": 10,
         "stagger": 10
       },
@@ -309,8 +309,8 @@
         "windup": 6,
         "strike": 2,
         "recovery": 7,
-        "damage": 104,
-        "cost": 100,
+        "damage": 114,
+        "cost": 90,
         "push": 4
       },
       "second": {
@@ -323,8 +323,8 @@
         "windup": 5,
         "strike": 2,
         "recovery": 7,
-        "damage": 100,
-        "cost": 95,
+        "damage": 110,
+        "cost": 86,
         "back": true,
         "push": 4
       },
@@ -338,8 +338,8 @@
         "windup": 18,
         "strike": 3,
         "recovery": 11,
-        "damage": 220,
-        "cost": 160,
+        "damage": 235,
+        "cost": 145,
         "push": 8,
         "stagger": 12
       },
@@ -455,8 +455,8 @@
         "windup": 7,
         "strike": 2,
         "recovery": 7,
-        "damage": 104,
-        "cost": 100,
+        "damage": 112,
+        "cost": 92,
         "push": 9,
         "stagger": 4
       },
@@ -470,8 +470,8 @@
         "windup": 6,
         "strike": 2,
         "recovery": 7,
-        "damage": 96,
-        "cost": 95,
+        "damage": 104,
+        "cost": 88,
         "back": true,
         "push": 9,
         "stagger": 4
@@ -486,8 +486,8 @@
         "windup": 20,
         "strike": 3,
         "recovery": 12,
-        "damage": 215,
-        "cost": 160,
+        "damage": 230,
+        "cost": 145,
         "push": 18,
         "stagger": 16
       },
@@ -532,7 +532,7 @@
         "strike": 2,
         "recovery": 4,
         "damage": 100,
-        "cost": 100,
+        "cost": 92,
         "targets": 1,
         "push": 2
       },
@@ -545,9 +545,9 @@
         },
         "windup": 2,
         "strike": 2,
-        "recovery": 5,
+        "recovery": 4,
         "damage": 92,
-        "cost": 85,
+        "cost": 80,
         "targets": 1,
         "push": 2
       },
@@ -604,8 +604,8 @@
         "windup": 7,
         "strike": 2,
         "recovery": 7,
-        "damage": 96,
-        "cost": 100,
+        "damage": 100,
+        "cost": 88,
         "push": 3
       },
       "second": {
@@ -617,9 +617,9 @@
         },
         "windup": 5,
         "strike": 2,
-        "recovery": 7,
-        "damage": 96,
-        "cost": 90,
+        "recovery": 6,
+        "damage": 100,
+        "cost": 80,
         "targets": 2
       },
       "heavy": {
@@ -632,8 +632,8 @@
         "windup": 17,
         "strike": 3,
         "recovery": 11,
-        "damage": 184,
-        "cost": 155,
+        "damage": 190,
+        "cost": 135,
         "push": 6,
         "stagger": 10
       },
@@ -746,7 +746,7 @@
         "strike": 2,
         "recovery": 2,
         "damage": 100,
-        "cost": 100
+        "cost": 88
       },
       "second": {
         "pose": "twin",
@@ -759,7 +759,7 @@
         "strike": 2,
         "recovery": 2,
         "damage": 100,
-        "cost": 95,
+        "cost": 84,
         "back": true
       },
       "heavy": {
@@ -814,7 +814,7 @@
         "strike": 2,
         "recovery": 3,
         "damage": 100,
-        "cost": 100,
+        "cost": 88,
         "push": 5
       },
       "second": {
@@ -828,7 +828,7 @@
         "strike": 2,
         "recovery": 4,
         "damage": 96,
-        "cost": 85,
+        "cost": 78,
         "back": true,
         "push": 5
       },

@@ -5342,6 +5342,14 @@ function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: Wo
     durability: 0, droppedAtTick: tick, reservedFor: member.identity,
   });
 }
+/** Weapons nobody can make (wiki: Systems/Weapon Kinds) lie in the last room of a Delve now and then. Everybody who won rolls alone. */
+function dropDelveWeapon(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
+  const registry = contentRegistry(ctx), lootId = 'loot:delve_weapon'; if (!registry.loots.has(lootId) || registry.loots.get(lootId)!.retired) return;
+  for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+    spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
+    durability: registry.items.get(`item:${itemKind}`)?.durability?.max ?? 0, droppedAtTick: tick, reservedFor: member.identity,
+  });
+}
 /** What a player did not decide themselves: `by` names the enemy, or `lava`. */
 type RogueRunFall = { readonly left?: boolean; readonly by?: string };
 
@@ -5376,7 +5384,7 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueR
     if (position !== null) teleportPlayer(
       ctx, position, member.returnSpaceId, member.returnX, member.returnY,
     );
-    if (victorious) dropDelveBook(ctx, member, authorityTick);
+    if (victorious) { dropDelveBook(ctx, member, authorityTick); dropDelveWeapon(ctx, member, authorityTick); }
     const restoredPosition = ctx.db.player_position.identity.find(member.identity);
     if (restoredPosition !== null && restoredPosition.facing !== member.returnFacing) {
       ctx.db.player_position.identity.update({ ...restoredPosition, facing: member.returnFacing });

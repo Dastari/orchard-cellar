@@ -1,6 +1,7 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import { visibleGear } from './resident-projection.js';
 import * as blowState from './blow-state.js';

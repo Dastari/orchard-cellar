@@ -1,5 +1,6 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { bootstrapContentRegistry, weaponBlows, WINDUP_TOLERANCE_TICKS, type WeaponBlow } from '@orchard/sim';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { beginBlow, dropBlow, noteStrike, readyBlow, ripostePercent, turnAside, type PlayerBlow } from './blow-state.js';
 
 const registry = bootstrapContentRegistry(), who = 'striker' as never, SLACK = BigInt(WINDUP_TOLERANCE_TICKS);
