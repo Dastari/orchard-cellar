@@ -1,4 +1,5 @@
-import { blowTrail, hitSparks, TRAIL_DETAIL, TRAIL_FRAME_MS, TRAIL_FRAMES } from '@orchard/engine/blow-trail';
+import { blowTrail, hitSparks, TRAIL_DETAIL, TRAIL_FRAME_MS, TRAIL_FRAMES, type TrailTint } from '@orchard/engine/blow-trail';
+import { WEAPON_TRAILS } from '@orchard/ui/wardrobe/weapon-looks';
 import { blowFrame, LONGEST_WINDUP_TICKS, type WeaponBlow } from '@orchard/sim/blows';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
@@ -11,25 +12,28 @@ export interface BlowView {
   readonly action: { readonly kind: string; readonly frame: number };
   /** Since it fell, or null while it is wound up. */
   readonly struckMs: number | null;
+  /** The colour of the air behind it, or null for plain steel. */
+  readonly tint: TrailTint | null;
 }
 /** Any shield will do for the look of a push; which one it was only its bearer knows. */
 function pushOf(registry: ContentRegistry): WeaponBlow | null { for (const kind of registry.weaponKinds.values()) if (kind.guard !== undefined) return kind.guard.push; return null; }
 export function blowView(registry: ContentRegistry, actionKind: string, weaponKind: string, elapsedMs: number): BlowView | null {
   const seen = parseBlowAction(actionKind); if (seen === null || elapsedMs < 0) return null;
   const blow = seen.move === 'push' ? pushOf(registry) : seenBlow(registry, seen.move, weaponKind, ''); if (blow === null) return null;
+  const tint = seen.move === 'push' ? null : WEAPON_TRAILS[weaponKind] ?? null;
   const ticks = elapsedMs / AUTHORITY_TICK_MS, kind = `blow_${blow.pose}${blow.back === true ? 'back' : ''}`;
-  if (!seen.struck) return ticks > LONGEST_WINDUP_TICKS + blow.windup ? null : { blow, action: { kind, frame: blowFrame(blow, ticks) }, struckMs: null };
+  if (!seen.struck) return ticks > LONGEST_WINDUP_TICKS + blow.windup ? null : { blow, action: { kind, frame: blowFrame(blow, ticks) }, struckMs: null, tint };
   if (ticks >= blow.strike * (blow.strikes ?? 1) + blow.recovery) return null;
-  return { blow, action: { kind, frame: blowFrame(blow, blow.windup, ticks) }, struckMs: elapsedMs };
+  return { blow, action: { kind, frame: blowFrame(blow, blow.windup, ticks) }, struckMs: elapsedMs, tint };
 }
 
 const ANGLES: Readonly<Record<string, number>> = { right: 0, downRight: 45, down: 90, downLeft: 135, left: 180, upLeft: 225, up: 270, upRight: 315 };
 const pictures = new Map<string, { readonly image: OffscreenCanvas | HTMLCanvasElement; readonly x: number; readonly y: number } | null>();
 const MOST_PICTURES = 400;
-function picture(blow: WeaponBlow, facing: string, frame: number): ReturnType<typeof pictures.get> {
-  const key = `${blow.pose}/${blow.back === true}/${JSON.stringify(blow.shape)}/${facing}/${frame}`; let known = pictures.get(key);
+function picture(blow: WeaponBlow, facing: string, frame: number, tint: TrailTint | null): ReturnType<typeof pictures.get> {
+  const key = `${blow.pose}/${blow.back === true}/${JSON.stringify(blow.shape)}/${facing}/${frame}/${tint}`; let known = pictures.get(key);
   if (known === undefined) {
-    const trail = blowTrail(blow, (ANGLES[facing] ?? 90) * Math.PI / 180, frame, /left/i.test(facing)); known = null;
+    const trail = blowTrail(blow, (ANGLES[facing] ?? 90) * Math.PI / 180, frame, /left/i.test(facing), tint); known = null;
     if (trail !== null && typeof document !== 'undefined') {
       const image = document.createElement('canvas'); image.width = trail.width; image.height = trail.height; const paint = image.getContext('2d')!, data = paint.createImageData(trail.width, trail.height);
       data.data.set(trail.rgba); paint.putImageData(data, 0, 0); known = { image, x: trail.originX, y: trail.originY };
@@ -43,7 +47,7 @@ export function drawBlowTrail(context: CanvasRenderingContext2D, view: BlowView,
   if (view.struckMs === null) return;
   const strikeMs = view.blow.strike * AUTHORITY_TICK_MS, hit = Math.min((view.blow.strikes ?? 1) - 1, Math.floor(view.struckMs / strikeMs)), frame = Math.floor((view.struckMs - hit * strikeMs) / TRAIL_FRAME_MS);
   if (frame >= TRAIL_FRAMES) return;
-  const shown = picture(hit % 2 === 1 ? { ...view.blow, back: view.blow.back !== true } : view.blow, facing, frame); if (shown == null) return;
+  const shown = picture(hit % 2 === 1 ? { ...view.blow, back: view.blow.back !== true } : view.blow, facing, frame, view.tint); if (shown == null) return;
   const side = scale / TRAIL_DETAIL;
   context.drawImage(shown.image, Math.round((x - shown.x) * scale) - Math.round(cameraX * scale), Math.round((y - shown.y) * scale) - Math.round(cameraY * scale), shown.image.width * side, shown.image.height * side);
 }

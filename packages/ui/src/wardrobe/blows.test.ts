@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '@orchard/sim';
+import { localWardrobe } from './testing.js';
+import { blowSheets, carriedLook, figureLayers, lookSheets, LookHold, prefetchBlows, wornItemLook, type WardrobeLook } from './index.js';
+import { SHIELD_DESIGNS, WEAPON_DESIGNS, WEAPON_TRAILS } from './weapon-looks.js';
+
+const art = await localWardrobe(256 * 1024 * 1024), wardrobe = art.wardrobe!;
+const look = (weapon: string, ...worn: string[]): WardrobeLook => ({ skin: 'tan', hair: null, beard: null, shirt: wardrobe.starters.shirt[0]!, pants: wardrobe.starters.pants[0]!, shoes: wardrobe.starters.shoes[0]!,
+  worn: Object.fromEntries(worn.map(kind => wornItemLook(kind)!)), held: carriedLook(weapon)! }) as unknown as WardrobeLook;
+
+it('has a drawing in the hand or on the arm for every new weapon and shield', () => {
+  const items = bootstrapContentRegistry().items;
+  for (const [kind, design] of Object.entries(WEAPON_DESIGNS)) { expect(items.has(`item:${kind}`), kind).toBe(true); expect(wardrobe.held[design], design).toBeDefined(); expect(wardrobe.sheets.has(`${wardrobe.held[design]!.sheet}_blow`) || items.get(`item:${kind}`)!.ranged !== undefined, design).toBe(true); }
+  for (const [kind, drawing] of Object.entries(SHIELD_DESIGNS)) { expect(items.has(`item:${kind}`), kind).toBe(true); expect(wardrobe.pieces[`shield_${drawing}`]?.slot).toBe('shield'); }
+});
+it('colours the air behind every weapon of legend and of the four sets, and behind no plain one', () => {
+  const registry = bootstrapContentRegistry();
+  for (const kind of Object.keys(WEAPON_DESIGNS)) {
+    const item = registry.items.get(`item:${kind}`)!, strikes = registry.weaponKinds.get(item.combat!.kind!)?.blows !== undefined, great = item.quality === 'legendary' || item.quality === 'epic';
+    expect(WEAPON_TRAILS[kind] !== undefined, kind).toBe(strikes && great);
+  }
+});
+it('strikes with the blow drawings of body, clothes and weapon together, and never fetches them for what nobody strikes with', async () => {
+  const armed = look('broadsword', 'hearth_rare_shield'); expect(blowSheets(armed, wardrobe).length).toBeGreaterThan(4); expect(blowSheets(look('watering_can'), wardrobe)).toEqual([]);
+  await Promise.all(lookSheets(armed, wardrobe).map(sheet => art.request(sheet))); prefetchBlows(armed, art);
+  await Promise.all(blowSheets(armed, wardrobe).map(sheet => art.request(sheet)));
+  const layers = figureLayers(armed, 'blow_slash_right', 2, wardrobe, sheet => art.has(sheet))!; expect(layers.length).toBeGreaterThan(5); expect(layers.filter(({ sheet }) => !sheet.endsWith('_blow')).map(({ part, sheet }) => `${part} ${sheet}`)).toEqual([]);
+});
+it('asks for the blows as soon as somebody takes a weapon in the hand', async () => {
+  const fresh = await localWardrobe(), asked: string[] = [], request = fresh.request.bind(fresh); fresh.request = (name, density) => { asked.push(name); return request(name, density); };
+  const hold = new LookHold(fresh), armed = look('broadsword'); hold.resolve('me', armed); await Promise.all(lookSheets(armed, fresh.wardrobe!).map(sheet => request(sheet))); expect(asked.some(name => name.endsWith('_blow'))).toBe(false);
+  hold.resolve('me', armed); expect(asked).toContain(`${fresh.wardrobe!.held[carriedLook('broadsword')!.design!]!.sheet}_blow`);
+});

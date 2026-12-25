@@ -5,6 +5,7 @@ import { compileEquipmentLoadout } from '@orchard/sim/equipment-loadout';
 import { activeEquipmentSlotAccepts, EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 import { itemContainerContentResolver } from '@orchard/sim/item-containers';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
+import { weaponKindOf } from '@orchard/sim/weapon-kinds';
 import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
@@ -43,6 +44,21 @@ export function courseNote(registry:ContentRegistry, itemKind:string):string|nul
   return [...(stars===undefined?[]:[`${stars} of 3 stars`]), ...effect.modifiers.map(equipmentModifierLabel),
     `Lasts ${minutes} minutes`, `One ${effect.course} at a time`].join('\n');
 }
+const inTiles=(reach:number)=>`${Number((reach/TILE_SIZE_FIXED).toFixed(1))} tiles`;
+/** What the kind of a weapon or shield means for the one who carries it (wiki: Systems/Weapon Kinds). */
+export function weaponKindLines(registry:ContentRegistry, itemKind:string):readonly string[] {
+  const kind=weaponKindOf(registry,itemKind);
+  if (kind===null) return [];
+  const {blows,draw,guard}=kind, lines=[guard!==undefined?kind.name:`${kind.name} / ${kind.hands===2?'two hands':'one hand'}`];
+  if (blows!==undefined) {
+    const {light,second,heavy,special}=blows, ticks=(blow:typeof light)=>blow.windup+blow.strike*(blow.strikes??1)+blow.recovery;
+    lines.push(`Reaches ${inTiles(light.shape.reach)}, a blow every ${((ticks(light)+ticks(second))/40).toFixed(1)} s`);
+    lines.push(`Hold F: heavy blow, ${(heavy.damage/light.damage).toFixed(1)} times the damage`, `Y: ${special.name}, with Weapon Arts`);
+  }
+  if (draw!==undefined) lines.push(`${draw.thrown===true?'Flies':'Shoots'} ${Math.round(draw.rangePixels/16)} tiles, full draw ${Number((draw.drawMs/1000).toFixed(1))} s`, `Y while drawing: ${draw.special.name}, with Weapon Arts`);
+  if (guard!==undefined) lines.push(`Covers ${guard.degrees}°`, `F while blocking: ${guard.push.name}, with Weapon Arts`);
+  return lines;
+}
 /** The same preview serves inventory and purchase/crafting cards. It never
  * changes the player's trained ranks, selected item or inventory custody. */
 export function equipmentDescriptionLines(
@@ -66,20 +82,23 @@ export function equipmentDescriptionLines(
   const after=compileEquipmentLoadout({registry,inventory:previewInventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
   const lines=[item.displayName,`${sentenceCase(item.quality)} / ${slot.label}`];
   if (item.equip?.itemLevel!==undefined) lines.push(`Item level ${item.equip.itemLevel}`);
+  const ofKind=weaponKindLines(registry,itemKind);
+  lines.push(...ofKind);
   if (item.combat!==undefined) {
     const old=previousItem?.combat;
     const change=old?.attackKind===item.combat.attackKind?` (current ${old.baseDamageCenti/100})`:'';
     lines.push(`Base damage ${item.combat.baseDamageCenti/100}${change}`);
     lines.push('Bonuses apply when equipped and selected');
-    if (item.ranged !== undefined) lines.push(`Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
+    if (item.ranged !== undefined) lines.push(item.combat.kind==='weapon_kind:throwing_knives' ? 'Throws knives from your bags'
+      : `Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
   }
   lines.push(...(item.modifiers??[]).map(equipmentModifierLabel));
   if (item.tool?.swing !== undefined) {
     if (item.combat === undefined && item.tool.swing.baseDamageCenti !== undefined) lines.push(`Base damage ${item.tool.swing.baseDamageCenti / 100}`);
-    lines.push('F: swing in facing direction');
+    if (ofKind.length===0) lines.push('F: swing in facing direction');
     if (item.tool.specialization === 'mining') lines.push('Left click: dig cellar wall');
     if (item.tool.specialization === 'farming') lines.push('Left click: till / Right click: restore');
-    lines.push(`Swing ${item.tool.swing.arcDegrees} deg / ${item.tool.swing.rangeFixed / TILE_SIZE_FIXED} tiles`);
+    if (ofKind.length===0) lines.push(`Swing ${item.tool.swing.arcDegrees} deg / ${item.tool.swing.rangeFixed / TILE_SIZE_FIXED} tiles`);
   }
   if (item.durability !== undefined) lines.push(`Max durability ${item.durability.max}`);
   if (item.equip?.skillNode!==undefined) {

@@ -14,10 +14,19 @@ export const TRAIL_FRAMES = 6;
 export const TRAIL_FRAME_MS = 38;
 /** The hands are this far above the feet, in pixels of the world. */
 const HAND = 8;
+/** A whip goes on in the air where the end of its lash in the hand is: so far ahead, and a little higher. */
+const LASH_FROM = 21, LASH_HAND = 12;
 type Ink = readonly [number, number, number, number];
 const STEEL: readonly Ink[] = [[250, 247, 236, 235], [205, 215, 219, 190], [142, 158, 172, 130], [98, 112, 130, 74]];
 const EARTH: readonly Ink[] = [[226, 211, 182, 215], [183, 163, 132, 170], [137, 118, 96, 120], [104, 90, 76, 70]];
 const CORD: readonly Ink[] = [[244, 224, 188, 240], [176, 128, 84, 225], [116, 78, 52, 190], [92, 64, 48, 90]];
+/** The air behind a blade that is more than steel takes its colour. Not a light either: it only colours the trail. */
+export type TrailTint = 'ember' | 'frost' | 'storm' | 'moon' | 'scale' | 'sun';
+const TINTS: Readonly<Record<TrailTint, readonly Ink[]>> = {
+  ember: [[255, 236, 170, 240], [255, 160, 70, 205], [210, 78, 40, 150], [120, 44, 40, 90]], frost: [[236, 252, 255, 240], [150, 214, 240, 200], [84, 148, 206, 145], [52, 88, 150, 85]],
+  storm: [[255, 246, 180, 240], [126, 196, 255, 205], [62, 120, 214, 150], [44, 66, 140, 90]], moon: [[250, 246, 255, 240], [205, 186, 245, 200], [140, 112, 204, 145], [84, 66, 140, 85]],
+  scale: [[238, 255, 214, 235], [132, 220, 140, 195], [56, 150, 96, 145], [34, 92, 76, 85]], sun: [[255, 250, 214, 240], [255, 214, 110, 205], [226, 150, 50, 150], [140, 92, 44, 90]],
+};
 
 export function trailForm(blow: WeaponBlow): TrailForm | null {
   if (blow.pose === 'guard') return null;
@@ -31,7 +40,8 @@ function grain(a: number, b: number): number { const n = Math.sin(a * 127.1 + b 
 const turned = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** `angle`: where the striker looks, 0 to the right, clockwise on the screen. `frame`: 0 to TRAIL_FRAMES - 1. */
-export function blowTrail(blow: WeaponBlow, angle: number, frame: number, mirrored = false): TrailImage | null {
+export function blowTrail(blow: WeaponBlow, angle: number, frame: number, mirrored = false, tint: TrailTint | null = null): TrailImage | null {
+  const steel = tint === null ? STEEL : TINTS[tint], cord = tint === null ? CORD : TINTS[tint];
   const form = trailForm(blow); if (form === null) return null;
   const reach = blow.shape.reach / 16, size = Math.ceil(reach + 6) * TRAIL_DETAIL * 2, middle = size / 2, rgba = new Uint8ClampedArray(size * size * 4), time = (frame + 1) / TRAIL_FRAMES;
   const set = (x: number, y: number, ink: Ink): void => {
@@ -58,11 +68,11 @@ export function blowTrail(blow: WeaponBlow, angle: number, frame: number, mirror
       if (deep > width && !pair) {
         // Two or three threads of air inside the crescent.
         const band = Math.floor(deep * 1.6); if (deep > width + 5 || behind < .08 || grain(band, 3) < .62 || behind > .35 + grain(band, 7) * .5 || worn > .3) continue;
-        set(x, y, STEEL[3]!); continue;
+        set(x, y, steel[3]!); continue;
       }
       if (worn > 0 && grain(Math.floor(r * 2), Math.floor(ahead * 14)) < worn * .8) continue;
       const depth = pair ? (deep - 4.4) / Math.max(.1, width) : deep / Math.max(.1, width), shade = behind * 1.9 + depth * 1.4 + worn * 1.6;
-      set(x, y, STEEL[Math.min(3, Math.floor(shade))]!);
+      set(x, y, steel[Math.min(3, Math.floor(shade))]!);
     }
   }
   if (form === 'point') {
@@ -71,29 +81,29 @@ export function blowTrail(blow: WeaponBlow, angle: number, frame: number, mirror
       const part = (along - from) / long, wide = width * Math.min(part * 1.1, (1 - part) * 5) * (1 - time * .45);
       for (let across = -wide; across <= wide; across += .4) {
         if (time > .6 && grain(Math.floor(along), Math.floor(across * 2)) < (time - .6) * 1.7) continue;
-        put(along, across, STEEL[Math.min(3, Math.floor(Math.abs(across) / Math.max(.4, wide) * 1.5 + (1 - part) * 1.7 + (time > .6 ? 1 : 0)))]!);
+        put(along, across, steel[Math.min(3, Math.floor(Math.abs(across) / Math.max(.4, wide) * 1.5 + (1 - part) * 1.7 + (time > .6 ? 1 : 0)))]!);
       }
       // Two threads beside the point.
-      for (const side of [-1, 1]) if (time < .75 && part > .25 && part < .8 && grain(side, Math.floor(along / 3)) > .3) put(along, side * (width + 1.1), STEEL[3]!);
+      for (const side of [-1, 1]) if (time < .75 && part > .25 && part < .8 && grain(side, Math.floor(along / 3)) > .3) put(along, side * (width + 1.1), steel[3]!);
     }
   }
   if (form === 'lash') {
     // The bend runs out along the cord; at its end it cracks.
-    const out = reach * Math.min(1, .35 + time * 1.05), slack = 5.5 * (1 - Math.min(1, time * 1.15)) + (time > .8 ? 1.6 : 0);
-    for (let along = 5; along <= out; along += .25) {
-      const part = along / out, across = Math.sin(part * Math.PI * 1.9 + time * 5) * slack * Math.sin(part * Math.PI) * turn - turn * (1 - part) * 1.5, thick = part < .45 ? .9 : part < .8 ? .5 : .2;
+    const out = reach * Math.min(1, .45 + time * .95), slack = 4.5 * (1 - Math.min(1, time * 1.15)) + (time > .8 ? 1.6 : 0);
+    for (let along = LASH_FROM; along <= out; along += .25) {
+      const part = along / out, free = (along - LASH_FROM) / (out - LASH_FROM || 1), across = Math.sin(free * Math.PI * 1.9 + time * 5) * slack * Math.sin(free * Math.PI) * turn, thick = part < .45 ? .9 : part < .8 ? .5 : .2;
       if (time > .84 && grain(Math.floor(along * 1.5), 1) < .45) continue;
-      for (let w = -thick; w <= thick; w += .4) put(along, across + w, CORD[part < .45 ? 2 : part < .85 ? 1 : 0]!);
+      for (let w = -thick; w <= thick; w += .4) put(along, across + w, cord[part < .45 ? 2 : part < .85 ? 1 : 0]!);
     }
     if (time > .55 && time < .95) for (let ray = 0; ray < 6; ray += 1) {
       const a = ray * Math.PI / 3 + .3, r0 = time < .7 ? 1 : 2.4, r1 = time < .7 ? 3.4 : 4.6;
-      for (let r = r0; r < r1; r += .4) put(reach - 1 + Math.cos(a) * r, Math.sin(a) * r, STEEL[time < .7 ? 0 : 1]!);
+      for (let r = r0; r < r1; r += .4) put(reach - 1 + Math.cos(a) * r, Math.sin(a) * r, steel[time < .7 ? 0 : 1]!);
     }
   }
   if (form === 'dust') {
     // Where it strikes the ground the earth jumps up in a flat ring; a blow all around has its ring at the feet.
     const around = blow.shape.form === 'circle', far = around ? 0 : reach * .62, wide = (around ? reach : reach * .5) * (.45 + .55 * Math.sqrt(time)), centreX = far * cos, centreY = far * sin + HAND;
-    if (!around && time < .55) for (let a = -.42; a <= .42; a += .02) for (let deep = 0; deep < 3.4 * (1 - Math.abs(a) * 1.6); deep += .4) put(Math.cos(a) * (reach * .92 - deep), Math.sin(a) * (reach * .92 - deep), STEEL[Math.min(3, Math.floor(deep / 1.2 + time * 3))]!);
+    if (!around && time < .55) for (let a = -.42; a <= .42; a += .02) for (let deep = 0; deep < 3.4 * (1 - Math.abs(a) * 1.6); deep += .4) put(Math.cos(a) * (reach * .92 - deep), Math.sin(a) * (reach * .92 - deep), steel[Math.min(3, Math.floor(deep / 1.2 + time * 3))]!);
     for (let puff = 0; puff < (around ? 26 : 15); puff += 1) {
       const count = around ? 26 : 15, a = (puff + grain(puff, 2) * .7) / count * Math.PI * 2, r = wide * (.8 + grain(puff, 5) * .3), big = (1.3 + grain(puff, 6) * 1.7) * (time < .3 ? .7 + time : 1.15 - time * .75);
       const x = centreX + Math.cos(a) * r, y = centreY + Math.sin(a) * r * .5 - time * (2 + grain(puff, 7) * 3);
@@ -107,7 +117,7 @@ export function blowTrail(blow: WeaponBlow, angle: number, frame: number, mirror
       for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]] as const) set(x + ox, y + oy, EARTH[chip % 2 === 0 ? 0 : 2]!);
     }
   }
-  return { width: size, height: size, originX: middle / TRAIL_DETAIL, originY: middle / TRAIL_DETAIL + HAND, rgba };
+  return { width: size, height: size, originX: middle / TRAIL_DETAIL, originY: middle / TRAIL_DETAIL + (form === 'lash' ? LASH_HAND : HAND), rgba };
 }
 
 /** The sparks of a hit: six splinters that fly and cool. Places in pixels of the world around the hit. */
