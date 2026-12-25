@@ -45,7 +45,8 @@ export interface GameDockMenuOptions {
   readonly onAction: (id: string) => void; readonly onClose: () => void;
 }
 export interface GameDockSize { readonly width: number; readonly height: number }
-const WIDTH = 214, TILE_HEIGHT = 34, GAP = 2;
+const WIDTH = 214, TILE_HEIGHT = 34, PRICE_LINE = 11, GAP = 2;
+/** Room for the price beside the picture, in a tile of the narrowest menu. */ const PRICE_WIDTH = 60;
 
 /** A menu that stays beside the world while one builds in it. The host gives it the room it may take; it answers with
  * the room it needs, so that its canvas covers no more of the world than the window itself. */
@@ -143,32 +144,47 @@ export class GameDockMenu {
         box.setProps({ value: part.value }); return box;
       }
       case 'tiles': {
-        const grid = this.keep(name, live, () => uiGrid({ columns: 2, gap: GAP, alignSelf: 'stretch', shrink: 0 }));
-        fill(grid, part.tiles.map(tile => this.tile(tile, live))); return grid;
+        // Two beside each other are as tall as the taller one; other rows keep their own height.
+        const list = this.keep(name, live, () => uiFlex({ gap: GAP, alignSelf: 'stretch', shrink: 0 }));
+        fill(list, part.tiles.flatMap((_, at) => { if (at % 2) return [];
+          const pair = part.tiles.slice(at, at + 2), height = Math.max(...pair.map(tileHeight)), row = this.keep(`${name}.${at}`, live, () => uiGrid({ columns: 2, gap: GAP, alignSelf: 'stretch', shrink: 0 }));
+          fill(row, pair.map(tile => this.tile(tile, live, height))); return [row]; }));
+        return list;
       }
     }
   }
   private readonly tiles = new WeakMap<UiElement, GameDockTile>();
-  private tile(tile: GameDockTile, live: Set<string>): UiElement {
+  private readonly heights = new WeakMap<UiElement, number>();
+  private tile(tile: GameDockTile, live: Set<string>, height: number): UiElement {
     const button = this.keep(`tile.${tile.id}`, live, () => {
       const face = new UiElement({ kind: 'dock-tile', pointerMode: 'passthrough', style: { width: 'grow', height: 'grow' }, paint: (element, { context, art }) => {
         const now = this.tiles.get(button), r = element.rect; if (!art || art.missingArt || !now) return;
         const p = { ...painter(context, art, element, this.items), ground: UI_GROUNDS.paper, groundName: 'paper' };
         now.picture?.(context, { x: r.x + 4, y: r.y + Math.floor((r.height - 16) / 2), width: 16, height: 16 });
-        const lines = wrap(now.name, r.width - 28, true, 2), top = r.y + (lines.length > 1 ? 3 : 7);
+        const lines = wrap(now.name, r.width - 28, true, 2), prices = priceLines(now.price), used = lines.length * 9 + prices.length * PRICE_LINE;
+        const top = r.y + Math.max(3, Math.min(7, Math.floor((r.height - used) / 2)));
         lines.forEach((line, at) => text(p, r.x + 24, top + at * 9, line, { font: 'bold' }));
-        let x = r.x + 23; const y = top + lines.length * 9 - 1;
-        for (const { itemKind, count, short } of now.price) {
-          const words = String(count); if (x + 12 + measurePixelText(words) > r.x + r.width - 2) break;
-          itemPicture(p, itemKind, x, y, 11); x += 12; x += text(p, x, y + 3, words, { ink: short ? p.ground.bad : p.ground.muted }) + 4;
-        }
+        prices.forEach((line, at) => { let x = r.x + 23; const y = top + lines.length * 9 - 1 + at * PRICE_LINE;
+          for (const { itemKind, count, short } of line) { itemPicture(p, itemKind, x, y, 11); x += 12; x += text(p, x, y + 3, String(count), { ink: short ? p.ground.bad : p.ground.muted }) + 4; } });
       } });
-      const button: UiElement = uiButton({ id: `${this.options.id}.${tile.id}`, label: '', ariaLabel: tile.words, children: [face], onPress: () => this.options.onAction(tile.id), layout: { width: 'grow', minWidth: uiFixed(0), height: uiFixed(TILE_HEIGHT), padding: 0 } });
+      const button: UiElement = uiButton({ id: `${this.options.id}.${tile.id}`, label: '', ariaLabel: tile.words, children: [face], onPress: () => this.options.onAction(tile.id), layout: { width: 'grow', minWidth: uiFixed(0), height: uiFixed(height), padding: 0 } });
       return button;
     });
+    if (this.tiles.has(button) && this.heights.get(button) !== height) button.setStyle({ height: uiFixed(height) });
+    this.heights.set(button, height);
     this.tiles.set(button, tile); button.setProps({ selected: tile.selected === true }); button.label = tile.words; return button;
   }
 }
+/** The whole price, in as many lines as it needs: nobody should find out at the building site that something is missing. */
+function priceLines(price: readonly GameDockPrice[]): GameDockPrice[][] {
+  const lines: GameDockPrice[][] = []; let used = 0;
+  for (const one of price) {
+    const width = 12 + measurePixelText(String(one.count)); if (!lines.length || used + width > PRICE_WIDTH) { lines.push([]); used = 0; }
+    lines.at(-1)!.push(one); used += width + 4;
+  }
+  return lines;
+}
+const tileHeight = ({ name, price }: GameDockTile): number => Math.max(TILE_HEIGHT, wrap(name, PRICE_WIDTH - 3, true, 2).length * 9 + priceLines(price).length * PRICE_LINE + 6);
 function painter(context: CanvasRenderingContext2D, art: UiKitArt, element: UiElement, items?: UiSlotArt): UiMachinePaint {
   return { context, art, ground: uiElementGround(element) ?? UI_GROUNDS.smoked, groundName: 'smoked', now: 0, still: true, ...(items ? { items } : {}) };
 }

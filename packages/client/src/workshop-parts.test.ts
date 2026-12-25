@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GAUGE_OVER, bootstrapMachineCatalogue, emptyMachine, type Direction, type Machine } from '@orchard/sim/automation';
-import { ARM_POSES, armPose, partAsset, partOf, pipeJoins, sorterFrame, sorterSide } from './workshop-parts.js';
+import { GAUGE_OVER, WIND_HOLDS_TICKS, bootstrapMachineCatalogue, emptyMachine, windStrength, type Direction, type Machine } from '@orchard/sim/automation';
+import { ARM_POSES, armPose, partAsset, partOf, pipeJoins, sailsFrame, sorterFrame, sorterSide } from './workshop-parts.js';
 import { cargo } from './workshop-render.js';
 import { machineGrid } from './workshop.js';
 
@@ -26,6 +26,12 @@ describe('what moves on a machine', () => {
     const over = at('power_gauge', 0, 0, 'east', { state: 'overloaded', cursor: GAUGE_OVER });
     expect(partOf(over, over, spec('power_gauge'), machines)).toMatchObject({ animation: `at_${GAUGE_OVER}` });
     expect(partOf(over, { ...over, state: 'off' }, spec('power_gauge'), machines)).toMatchObject({ animation: 'at_0' });
+  });
+  it('turns the sails faster the harder the wind blows', () => {
+    const winds = Array.from({ length: 200 }, (_, n) => n * WIND_HOLDS_TICKS).sort((a, b) => windStrength(a) - windStrength(b)), turned = winds.map(tick => sailsFrame(10_000, tick));
+    expect(turned).toEqual([...turned].sort((a, b) => a - b));
+    expect(turned.at(-1)! / turned[0]!).toBeGreaterThan(1.5);
+    expect(turned[0]).toBeGreaterThanOrEqual(50);
   });
   it('fills a tank and a pipe with what is in them', () => {
     const tank = (count: number) => at('liquid_tank', 0, 0, 'east', { input: count ? [{ kind: 'water', count }] : [] }), part = (m: Machine) => partOf(m, m, spec(m.kind), machines);

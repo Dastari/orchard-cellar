@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { bootstrapContentDefinitions } from '../packages/sim/src/index.js';
 import { Editor } from './developer-mode-scenes.js';
-import { MAX_CONTENT_UPSERTS_PER_PUBLISH } from '../packages/world/src/content/contracts.js';
+import { MAX_CONTENT_DELETES_PER_PUBLISH, MAX_CONTENT_UPSERTS_PER_PUBLISH } from '../packages/world/src/content/contracts.js';
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** The rows of the content are only asked for by need (`subscribeContentRows` in the client). These scenes look at the two moments
@@ -131,7 +131,10 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
       const row = { note, definitions: count, 'MB sent': Math.round(upserts.length / 1e5) / 10, ms: Math.round(performance.now() - begun), before, after: await memory() }; told.push(row); console.log(JSON.stringify(row));
     };
     // The world writes every row it is sent, also one that is as before: so the content stays what it is.
-    for (const round of [1, 2, 3]) { for (const count of [500, 2000, rows.length, all.length]) await publish(count, `round ${round}`); await publish(1, 'the extra things go', extra); }
+    for (const round of [1, 2, 3]) {
+      for (const count of [500, 2000, rows.length, all.length]) await publish(count, `round ${round}`);
+      for (let from = 0; from < extra.length; from += MAX_CONTENT_DELETES_PER_PUBLISH) await publish(1, 'the extra things go', extra.slice(from, from + MAX_CONTENT_DELETES_PER_PUBLISH));
+    }
     await writeFile(join(stage.out, 'content-whole.json'), JSON.stringify(told, null, 1));
   },
 };

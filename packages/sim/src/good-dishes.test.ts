@@ -13,7 +13,8 @@ const modifiers = (...effects: string[]): Modifier[] => effects.flatMap((id) => 
 
 describe('good dishes', () => {
   it('are baked at the Bread Oven, each from something no shop sells', () => {
-    const recipes = benchRecipes(registry, 'oven');
+    // Plain bread is no dish: both shops of the village sell what it needs, and it earns nothing.
+    const recipes = benchRecipes(registry, 'oven').filter(({ output }) => output.itemKind !== 'bread');
     expect(recipes.map(({ output }) => output.itemKind).sort()).toEqual(DISHES);
     for (const recipe of recipes) {
       expect(recipeIngredientStacks(recipe).filter(({ itemKind }) => registry.items.get(`item:${itemKind}`)!.economy.buy === null).length, recipe.id).toBeGreaterThan(1);
