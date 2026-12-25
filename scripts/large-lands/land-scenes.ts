@@ -27,7 +27,7 @@ export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
   async 'land-look'(stage) {
     const eve = await stage.join(`Eve${tag}`), hours = (process.env['LAND_HOURS'] ?? '12 19').split(' ').map(Number);
     for (const place of (process.env['LAND_PLACES'] ?? '').split(' ')) {
-      const [name = '', x = '0', y = '0', zoom = '2'] = place.split(','); await stands(stage, eve, Number(x), Number(y)); await eve.look(Number(zoom)); await stage.sleep(5000);
+      const [name = '', x = '0', y = '0', zoom = '2'] = place.split(','); await stands(stage, eve, Number(x), Number(y)); await eve.look(Number(zoom)); await stage.sleep(Number(process.env['LAND_WAIT'] ?? 12_000));
       for (const hour of hours) { await eve.light(hour); await stage.sleep(700); await eve.shot(`${name}-${hour}`); }
     }
   },
