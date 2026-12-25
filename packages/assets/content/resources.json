@@ -1578,7 +1578,7 @@
     "seedItem": "item:date_seed",
     "fruitHarvest": {
       "item": "item:date",
-      "quantity": 4,
+      "quantity": 3,
       "cooldownTicks": 24000,
       "seasons": [
         "summer",
