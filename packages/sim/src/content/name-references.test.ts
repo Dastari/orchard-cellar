@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions, bootstrapContentRows } from './bootstrap-registry.js';
 import { bootstrapDefinitionsOfKind } from './bootstrap-pack-loader.js';
 import type { ContentDefinitionRow, SupportedContentDefinition } from './definitions.js';
-import { fillNames, fillNamesIn, linkNamesIn, hasBraces, nameReferenceProblems, readNameReferences, withName, writtenLength, writtenName } from './name-references.js';
+import { fillNames, fillNamesIn, fullName, linkNamesIn, hasBraces, nameReferenceProblems, readNameReferences, withName, writtenLength, writtenName } from './name-references.js';
 import { buildContentRegistry } from './registry.js';
 
 const made = (id: string, fields: object): SupportedContentDefinition => ({ id, kind: id.split(':')[0], schemaVersion: 1, ...fields }) as unknown as SupportedContentDefinition;
 const names = new Map([
   made('npc:sample_farmer', { displayName: 'Farmer Sample', shortName: 'Sample' }),
   made('npc:sample_cook', { displayName: 'Testina' }),
+  made('npc:sample_kin', { displayName: 'Quillon', familyName: 'Tester' }),
   made('npc:sample_long', { displayName: 'Testina of the Mill' }),
   made('item:sample_seeds', { displayName: '{first:npc:sample_farmer}’s Seeds' }),
   made('place:sample_a', { name: '{name:place:sample_b}' }), made('place:sample_b', { name: '{name:place:sample_a}' }),
@@ -20,6 +21,12 @@ describe('names in texts', () => {
     expect(fillNames('{name:npc:sample_farmer} sent me. Ask {first:npc:sample_farmer} or {first:npc:sample_cook}.', names)).toBe('Farmer Sample sent me. Ask Sample or Testina.');
     expect(fillNames('Bring {name:item:sample_seeds}!', names)).toBe('Bring Sample’s Seeds!');
     expect(fillNames('Hits {percent} harder.', names)).toBe('Hits {percent} harder.');
+  });
+
+  it('fills in the name of a family for who has one', () => {
+    expect(fillNames('Old {family:npc:sample_kin} bakes.', names)).toBe('Old Tester bakes.'); expect(nameReferenceProblems('{family:npc:sample_kin}', names)).toEqual([]);
+    expect(nameReferenceProblems('{family:npc:sample_cook}', names).join()).toContain('without a family name');
+    expect(fullName({ displayName: 'Farmer Sample', shortName: 'Sample', familyName: 'Tester' })).toBe('Sample Tester'); expect(fullName({ displayName: 'Farmer Sample', shortName: 'Sample' })).toBe('Farmer Sample');
   });
 
   it('never shows braces for a name that is lost, and never runs in a circle', () => {
@@ -62,6 +69,10 @@ describe('writing with names', () => {
     const typed = made('dialogue:sample', { nodes: [{ id: 'a', speaker: 'Testina', body: 'Ask Farmer Sample, Sample or Testina. Samples are free, {first:npc:sample_cook}.' }] });
     expect(linkNamesIn(typed, undefined, names)).toEqual(made('dialogue:sample', { nodes: [{ id: 'a', speaker: '{name:npc:sample_cook}', body: 'Ask {name:npc:sample_farmer}, {first:npc:sample_farmer} or {first:npc:sample_cook}. Samples are free, {first:npc:sample_cook}.' }] }));
     const item = made('item:sample_pot', { displayName: 'Testina Pot' }); expect(linkNamesIn(item, undefined, names)).toBe(item);
+  });
+
+  it('joins a full name that is typed into a talk, and leaves the family name alone where it may be a word', () => {
+    expect(bodies(linkNamesIn(talk('Ask Quillon Tester. A Tester tests.'), undefined, names))).toEqual(['Ask {first:npc:sample_kin} {family:npc:sample_kin}. A Tester tests.']);
   });
 
   it('leaves a name alone that two people have', () => {

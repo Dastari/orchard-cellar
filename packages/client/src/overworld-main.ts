@@ -129,7 +129,7 @@ import {hearthFerryApproachClear,hearthFerryStandPoint,runtimeHearthFerryNetwork
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
-import { targetKind } from './target-kind.js';
+import { targetKind, targetPerson } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 import { roomMap } from './room-map.js';
@@ -5246,6 +5246,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     displayName,
     ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
       ...(outdoorProfile === undefined && rogueProfile === undefined && hunting === null ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
+    ...targetPerson(authored),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {

@@ -1,3 +1,4 @@
+import { fullName } from '@orchard/sim/content/name-references';
 import { sentenceCase, type OverworldUiTargetVitals } from '@orchard/ui';
 
 /** What the game knows of somebody who is not a player. */
@@ -14,4 +15,10 @@ export function targetKind({ name, enemy, species, mount }: TargetTraits): Pick<
   const animal = species ?? mount; if (animal === undefined) return { kind: 'person' };
   const word = sentenceCase(animal.replaceAll('_', ' '));
   return { kind: 'animal', ...(name.toLowerCase().includes(word.toLowerCase()) ? {} : { doing: word }) };
+}
+/** The frame says all of somebody's name, above their head stands the short one. What they are, such as the fisherman in Fisherman Fin, moves to the line below. */
+export function targetPerson(person: { readonly displayName: string; readonly shortName?: string; readonly familyName?: string } | null | undefined): Pick<OverworldUiTargetVitals, 'displayName' | 'doing'> | null {
+  if (person?.familyName === undefined) return null;
+  const { displayName, shortName } = person, before = shortName !== undefined && displayName.endsWith(` ${shortName}`) ? displayName.slice(0, -shortName.length - 1) : '';
+  return { displayName: fullName(person), ...(before === '' ? {} : { doing: before }) };
 }
