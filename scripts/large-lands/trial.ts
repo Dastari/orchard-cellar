@@ -17,6 +17,7 @@ import { decodeWorldChunk, encodeWorldChunk, type WorldChunkManifest } from '../
 import { assertSoakTarget, connectWorld, subscribeChunkInputs, type WorldConnection } from '../chunk-authority-live-rows.js';
 import { publishFixtureMap } from '../chunk-fixture-publication.js';
 import { assembleChunkLiveIslandRuntime } from '../../packages/world/src/content/chunk-authority-runtime.js';
+import { tables as worldTables } from '../../packages/world-bindings/src/index.js';
 import { syntheticLand } from './synthetic-land.js';
 
 const run = promisify(execFile), [stateArg, folderArg, blobArg, ...steps] = process.argv.slice(2), state = resolve(stateArg!), folder = resolve(folderArg!), blobFolder = resolve(blobArg!);
@@ -39,12 +40,19 @@ function keepOpen(spaceId: number, width: number, height: number, blocked: Array
   }
   writeFileSync(join(state, `open-${spaceId}.json`), JSON.stringify(found)); return found.length;
 }
-/** Longest stretch without a tick in the log between two times, in seconds: the clock of the world stood still. Only means something while a player is there. */
+/** Every tick of the world as a client sees it. The log names one tick in twenty, so it can never show less than a second. */
+const beats: number[] = [];
+async function watchClock() {
+  const { connection } = await connectWorld(target, token);
+  await new Promise<void>((done, fail) => { connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(new Error('no clock'))).subscribe([worldTables.worldClock]); });
+  connection.db.worldClock.onUpdate(() => { beats.push(Date.now()); });
+}
+await watchClock();
+/** Longest stretch without a tick between two times, in seconds: the clock of the world stood still. Only means something while a player is there. */
 async function standstill(from: number, until: number) {
-  const { stdout } = await run('spacetime', ['logs', target.database, '--server', target.host, '--no-config', '-n', '20000'], { maxBuffer: 1 << 28 });
-  const times = stdout.split('\n').filter((line) => line.includes('step_world.tick')).map((line) => Date.parse(line.slice(0, 27))).filter((at) => at >= from && at <= until); let longest = 0;
+  const times = [from, ...beats.filter((at) => at >= from && at <= until), until]; let longest = 0;
   for (let n = 1; n < times.length; n++) longest = Math.max(longest, times[n]! - times[n - 1]!);
-  return { ticks: times.length, longestStandstillSeconds: longest / 1000 };
+  return { ticks: times.length - 2, longestStandstillSeconds: longest / 1000 };
 }
 async function timings(seconds: number) {
   // The logs belong to the identity of the command line that published the module, not to the owner in the game.
@@ -55,15 +63,17 @@ async function timings(seconds: number) {
   return { coreShare: Number(spent.toFixed(2)), stages: Object.fromEntries([...stages].map(([name, list]) => { list.sort((a, b) => a - b); return [name, { ticks: list.length, median: Number(list[list.length >> 1]!.toFixed(2)), slowest: Number(list.at(-1)!.toFixed(2)) }]; })) };
 }
 
+/** Quiet stretch before and after a publication, to compare the two. */
+const quietMs = Number(process.env['TRIAL_QUIET_SECONDS'] ?? 3) * 1000;
 let manifestNow: WorldChunkManifest, blobsNow: Map<string, Uint8Array>;
 /** Hands in chunks and publishes the land with them, while the owner plays. */
 async function publishLand(step: string, blobs: readonly Uint8Array[]) {
   const began = Date.now(); for (let at = 0; at < blobs.length; at += 8) await Promise.all(blobs.slice(at, at + 8).map((bytes) => owner.connection.reducers.stageWorldChunkBlob({ bytes })));
-  const stageSeconds = (Date.now() - began) / 1000; await owner.connection.reducers.heartbeat({ active: true }); await sleep(3000);
-  const publishing = Date.now(), before = await standstill(publishing - 3000, publishing), expectedRevision = [...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)?.revision ?? 0; let refused: string | null = null;
+  const stageSeconds = (Date.now() - began) / 1000; await owner.connection.reducers.heartbeat({ active: true }); await sleep(quietMs);
+  const publishing = Date.now(), before = await standstill(publishing - quietMs, publishing), expectedRevision = [...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)?.revision ?? 0; let refused: string | null = null;
   try { await owner.connection.reducers.publishLandChunks({ manifestJson: JSON.stringify(manifestNow), contentHash: bootstrapContentRegistry().contentHash, expectedRevision }); } catch (error) { refused = String(error); }
-  const publishSeconds = (Date.now() - publishing) / 1000; await sleep(3000);
-  say({ step, refused, handedIn: blobs.length, stageSeconds, publishSeconds, idleGapSeconds: before.longestStandstillSeconds, ...await standstill(publishing - 200, Date.now()), load: loadavg()[0], hostMb: memoryMb() });
+  const publishSeconds = (Date.now() - publishing) / 1000; await sleep(quietMs);
+  say({ step, refused, handedIn: blobs.length, stageSeconds, publishSeconds, idleTicks: before.ticks, idleGapSeconds: before.longestStandstillSeconds, ...await standstill(publishing - 200, Date.now()), load: loadavg()[0], hostMb: memoryMb() });
 }
 
 for (const step of steps) {
@@ -105,7 +115,7 @@ for (const step of steps) {
     const up = Date.now(); owner = await connectWorld(target, token);
     // The first call of a player waits for the module to be loaded and the ground to be put together. The owner's own rows are asked for afterwards.
     const connected = Date.now(); await owner.connection.reducers.heartbeat({ active: true }); await owner.connection.reducers.setInput({ direction: 'down', sequence: BigInt(Date.now()), clientTick: 1n, sprinting: false }).catch(() => undefined);
-    const played = Date.now(); await subscribeChunkInputs(owner);
+    const played = Date.now(); await subscribeChunkInputs(owner); await watchClock();
     say({ step, offAndOnSeconds: (up - began) / 1000, untilConnectedSeconds: (connected - up) / 1000, firstCallSeconds: (played - connected) / 1000, ownerRowsSeconds: (Date.now() - played) / 1000, hostMb: memoryMb() });
   } else if (what === 'cross') {
     const manifest = JSON.parse([...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)!.manifestJson) as { height: number }, line = manifest.height - 36;
