@@ -2,8 +2,8 @@
  * same drawing apart. It knows no map; the pieces are placed like all others of `north-set.ts`. Trees here are scenery: nobody fells them. */
 import type { NorthPiece, NorthPlace } from './north-set.js';
 
-/** How many drawings a piece has, whether its foot stops people, and whether it moves (then each drawing is a group of its own, `k0`, `k1`, …). */
-interface WildPiece { readonly count: number; readonly solid: boolean; readonly moves?: true }
+/** How many drawings a piece has, and whether its foot stops people. None of them moves: a wide land is full of them, and one moving flag is worth more than a moving meadow (Art/Art Bible/What Moves). */
+interface WildPiece { readonly count: number; readonly solid: boolean }
 const LANDS = ['shore', 'wood', 'moor', 'swamp', 'desert', 'jungle', 'mushroom', 'fire', 'snow', 'pale', 'dead'] as const;
 export type WildLand = (typeof LANDS)[number];
 export const WILD_LANDS: readonly WildLand[] = LANDS;
@@ -14,9 +14,8 @@ export const WILD_PIECES: Readonly<Record<string, WildPiece>> = {
   ...Object.fromEntries(LANDS.flatMap(land => (['low', 'mid', 'tall'] as const).map(size => [`prop_north_boulder_${land}_${size}`, { count: 4, solid: true }]))),
   prop_north_thorn: { count: 4, solid: true }, prop_north_gorse: { count: 5, solid: true }, prop_north_trunk: { count: 3, solid: true }, prop_north_stump_giant: { count: 3, solid: true },
   prop_north_heather: { count: 6, solid: false }, prop_north_fern: { count: 6, solid: false }, prop_north_bracken: { count: 4, solid: false }, prop_north_thrift: { count: 4, solid: false }, prop_north_drift: { count: 4, solid: false },
-  ...Object.fromEntries(['kale', 'toadstool', 'bramble', 'marshleaf', 'agave', 'saltbush', 'bigleaf', 'orchid', 'capling', 'coral', 'emberbush', 'snowbush', 'dryrose'].map(name => [`prop_north_${name}`, { count: 6, solid: false }])), prop_north_cactus: { count: 6, solid: true },
-  ...Object.fromEntries(['poppy', 'foxglove', 'rush', 'sedge', 'bamboo', 'curlgrass', 'ashgrass', 'rime', 'moonflower', 'glassgrass', 'bonegrass'].map(name => [`prop_north_${name}`, { count: 6, solid: false, moves: true as const }])),
-  prop_north_cotton: { count: 4, solid: false, moves: true }, prop_north_dune: { count: 5, solid: false, moves: true },
+  ...Object.fromEntries(['kale', 'toadstool', 'bramble', 'marshleaf', 'agave', 'saltbush', 'bigleaf', 'orchid', 'capling', 'coral', 'emberbush', 'snowbush', 'dryrose', 'poppy', 'foxglove', 'rush', 'sedge', 'bamboo', 'curlgrass', 'ashgrass', 'rime', 'moonflower', 'glassgrass', 'bonegrass'].map(name => [`prop_north_${name}`, { count: 6, solid: false }])), prop_north_cactus: { count: 6, solid: true },
+  prop_north_cotton: { count: 4, solid: false }, prop_north_dune: { count: 5, solid: false },
 };
 
 /** What a land is made of, with a weight each, and its large single pieces: one or two in a stretch of map, never a row. */
@@ -61,6 +60,6 @@ export function wildPieces(places: readonly (NorthPlace & { readonly asset: stri
     }
     const far = Math.max(...nearest), free = nearest.flatMap((distance, drawing) => distance === far ? [drawing] : []), drawing = free[Math.floor(chance(tileX, tileY, 7) * free.length)]!;
     const key = cell(asset, cellX, cellY), here = used.get(key); if (here === undefined) used.set(key, [{ tileX, tileY, drawing }]); else here.push({ tileX, tileY, drawing });
-    return { asset, visual: piece.moves ? { kind: 'animation', name: `k${drawing}` } : { kind: 'variant', name: 'base', frameIndex: drawing }, tileX, tileY, layer: 'objects', solid: piece.solid };
+    return { asset, visual: { kind: 'variant', name: 'base', frameIndex: drawing }, tileX, tileY, layer: 'objects', solid: piece.solid };
   });
 }

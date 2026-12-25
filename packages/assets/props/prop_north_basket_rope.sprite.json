@@ -58,28 +58,6 @@
       [
         ".00.",
         "0110",
-        ".010",
-        ".020",
-        ".020",
-        ".050",
-        ".050",
-        ".030",
-        ".030",
-        ".010",
-        ".020",
-        ".030",
-        ".050",
-        ".020",
-        ".030",
-        ".050",
-        ".010",
-        ".010",
-        "0120",
-        ".00."
-      ],
-      [
-        ".00.",
-        "0110",
         "0310",
         "0110",
         "0410",
@@ -120,35 +98,12 @@
         "030.",
         "0120",
         ".00."
-      ],
-      [
-        ".00.",
-        "0310",
-        "030.",
-        "030.",
-        "040.",
-        "030.",
-        "040.",
-        "020.",
-        "020.",
-        "040.",
-        "010.",
-        "020.",
-        "020.",
-        "040.",
-        "010.",
-        "030.",
-        "040.",
-        "030.",
-        "0120",
-        ".00."
       ]
     ]
   },
   "frameKinds": {
     "base": "animation"
   },
-  "fps": 2.4,
   "tags": [
     "north"
   ],
@@ -172,5 +127,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_basket_rope.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_basket_rope.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_basket_rope.hd2.png",
+  "fps": 1.6
 }

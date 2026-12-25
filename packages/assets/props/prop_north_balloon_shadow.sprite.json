@@ -198,12 +198,12 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "bakedShadowColor": "#00000064",
   "sourcePalette": {
     "S": "#00000064"
   },
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_balloon_shadow.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_balloon_shadow.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_balloon_shadow.hd2.png",
+  "bakedShadowColor": "#00000064"
 }
