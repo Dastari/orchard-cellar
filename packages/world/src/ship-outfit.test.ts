@@ -1,4 +1,4 @@
-import { bootstrapContentRegistry, TICKS_PER_DAY, TILE_SIZE_FIXED } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { SHIP_DATA } from '@orchard/sim/sailing';
 import { SHIP_PARTS } from '@orchard/sim/ship-parts';
 import { Identity } from 'spacetimedb';
@@ -65,6 +65,6 @@ it('catches more over a fishing ground than beside it', () => {
   const ground = [...registry.seas.values()].flatMap(({ grounds = [] }) => grounds).find(({ seasons }) => seasons.length === 4)!;
   const at = { x: ground.at[0] * TILE_SIZE_FIXED, y: ground.at[1] * TILE_SIZE_FIXED };
   // Every hour of one day, so that some of them are its hours.
-  const day = (from: typeof at) => Array.from({ length: 24 }, (_, hour) => trawl(launch('fishing_smack'), 1_200, from, BigInt(hour * TICKS_PER_DAY / 24))).reduce((sum, one) => sum + one, 0);
+  const day = (from: typeof at) => Array.from({ length: 24 }, (_, hour) => trawl(launch('fishing_smack'), 1_200, from, BigInt(hour * AUTHORITY_TICKS_PER_DAY / 24))).reduce((sum, one) => sum + one, 0);
   expect(day(at)).toBeGreaterThan(day(open) * 1.3);
 });
