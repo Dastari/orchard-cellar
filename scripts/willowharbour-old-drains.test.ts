@@ -48,7 +48,7 @@ describe('the old drains map step', () => {
 
   it('refuses when somebody has settled there, beside other things, off the paving and when it is built twice', () => {
     expect(() => build({ world_chest: [{ id: 1, spaceId: 0, tileX: 203, tileY: 401 }] })).toThrow('somebody has settled');
-    const crate = build().document.objects.find(({ id }) => id.startsWith('old-drains-great'))!;
+    const crate = build().document.objects.find(({ id }) => id.includes('great-barrel'))!;
     const crowded = build().document; expect(() => build({}, { ...base, prefabs: crowded.prefabs, objects: [...base.objects, { ...crate, id: 'cargo' }] })).toThrow('cargo stands on the ground');
     expect(() => build({}, { ...base, cells: { ...base.cells, '162,396': { elevation: 0, surface: 'grass', biome: 'meadow' } } } as typeof base)).toThrow('no level paving');
     expect(() => build({}, build().document)).toThrow('already built');
@@ -60,8 +60,8 @@ describe('the old drains map step', () => {
     const { portals = [], ...space } = registry.spaces.get('space:old_drains')!;
     expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === space.spaceId)).toHaveLength(1);
     for (const [x, y] of [QUAY_HATCH, GREEN_HATCH]) {
-      expect(portals.filter(({ fromTileX, fromTileY, toSpaceId }) => fromTileX === x && fromTileY === y && toSpaceId === space.spaceId)).toHaveLength(1);
-      expect(portals.filter(({ toTileX, toTileY, fromSpaceId }) => toTileX === x && toTileY === y + 1 && fromSpaceId === space.spaceId)).toHaveLength(1);
+      expect(portals.filter(({ fromTileX, fromTileY, toSpace }) => fromTileX === x && fromTileY === y && toSpace === space.id)).toHaveLength(1);
+      expect(portals.filter(({ toTileX, toTileY, fromSpace }) => toTileX === x && toTileY === y + 1 && fromSpace === space.id)).toHaveLength(1);
     }
     expect(RELEASE_STEPS).toContain('old-drains');
   });
