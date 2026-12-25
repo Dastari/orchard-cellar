@@ -1,4 +1,4 @@
-import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
+import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/stored-appearance';
 import type { NpcOutfitContentDefinition } from '@orchard/sim';
 import type { WornSlot } from './catalogue.js';
 

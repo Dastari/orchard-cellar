@@ -24,7 +24,7 @@ export function deskRefusal(error: unknown): string | null {
 
 export function editorShortcut(game: Game, load = fetchFrame): Frame & { ready(): boolean; open(): void } {
   const listener = new AbortController();
-  let frame: Frame | undefined, pending = false;
+  let frame: Frame | undefined, pending = false, waiting: DbConnection | null = null;
   function eligible(connection: DbConnection): boolean {
     const member = game.view().membership;
     return !listener.signal.aborted && game.connection() === connection && !!member && !member.blocked
@@ -65,8 +65,18 @@ export function editorShortcut(game: Game, load = fetchFrame): Frame & { ready()
     return connection && eligible(connection) ? connection : null;
   };
   function ask(connection: DbConnection) {
-    if (game.ready()) void enter(connection);
-    else game.notice('Close what is open and wait until the land is there. Then try again.', 'info');
+    if (game.ready()) {
+      const arrival = game.contentArrival?.() ?? null;
+      if (arrival === null) { void enter(connection); return; }
+      game.notice('What the world holds is still on its way. Developer Mode opens by itself when it is here.', 'info');
+      if (waiting === connection) return;
+      waiting = connection;
+      void arrival.then(() => {
+        if (waiting !== connection) return;
+        waiting = null;
+        if (allowed() === connection) ask(connection);
+      });
+    } else game.notice('Close what is open and wait until the land is there. Then try again.', 'info');
   }
   window.addEventListener('keydown', event => {
     if (event.code !== 'F4' || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
