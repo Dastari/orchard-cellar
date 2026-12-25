@@ -11,7 +11,7 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
-  id: __t.string(),
+  id: __t.string().primaryKey(),
   list: __t.string(),
   itemKind: __t.string().name("item_kind"),
   quantity: __t.u32(),

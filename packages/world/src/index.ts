@@ -9055,7 +9055,7 @@ export const ownShopSpared = spacetimedb.view(
 export const ownBoardOrders = spacetimedb.view(
   { name: 'own_board_orders', public: true },
   t.array(t.row('OwnBoardOrder', {
-    id: t.string(), list: t.string(), itemKind: t.string(), quantity: t.u32(), totalBronze: t.u64(),
+    id: t.string().primaryKey(), list: t.string(), itemKind: t.string(), quantity: t.u32(), totalBronze: t.u64(),
     sinceMicros: t.i64(), untilMicros: t.i64(), done: t.bool(),
   })),
   (ctx) => ownBoardOrderRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
