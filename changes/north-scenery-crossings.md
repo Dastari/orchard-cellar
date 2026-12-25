@@ -1,0 +1,2 @@
+- New for the lands to come: rope bridges, a long stone bridge with a gatehouse, a broken bridge that masons mend, a pass between walls of snow, a tunnel, a ferry on a rope, a log over the rapids, a frozen river and a great gate. All of them can be crossed by everybody.
+- White water that runs, ice along shores, mist in deep gorges, stones and thorns above high cliffs, and a few things one sees from far away: a frozen lighthouse, a ruined aqueduct, the bones of a giant, standing stones and a dead giant tree.
