@@ -34714,7 +34714,7 @@
           "item.placeable",
           "small_home",
           "emits.light",
-          "station.campfire"
+          "station.oven"
         ]
       },
       "sprite": {
@@ -34747,12 +34747,6 @@
         ],
         "requiresRole": "builder"
       },
-      "states": {
-        "lit": {
-          "type": "bool",
-          "default": true
-        }
-      },
       "furniture": [
         17,
         14
@@ -34767,81 +34761,22 @@
         "profile": "flicker",
         "offsetY": -8
       },
-      "container": {
-        "slotCount": 3,
-        "access": "private",
-        "sortAllowed": false,
-        "restrictions": [
-          {
-            "slots": [
-              1
-            ],
-            "readOnly": true
-          }
-        ]
-      },
-      "processor": {
-        "processTag": "station.campfire",
-        "slotRoles": {
-          "input": [
-            0
-          ],
-          "fuel": [
-            2
-          ],
-          "output": [
-            1
-          ]
-        },
-        "ticksPerUnit": 1000,
-        "catchUpCap": 64,
-        "autoStart": true,
-        "completionRewards": {
-          "statistics": [
-            {
-              "statistic": "statistic:food_cooked",
-              "quantity": "units",
-              "subject": "output"
-            }
-          ]
-        }
-      },
       "interactions": [
         {
           "id": "open",
           "verb": "use",
+          "reachTiles": 1.5,
           "conditions": [],
           "effects": [
             {
-              "openFrame": "frame:cooking"
+              "openFrame": "frame:bench"
             }
           ],
           "priority": 70
-        },
-        {
-          "id": "light",
-          "verb": "secondary",
-          "conditions": [
-            {
-              "state": "lit",
-              "equals": false
-            }
-          ],
-          "effects": [
-            {
-              "toggleState": "lit"
-            },
-            {
-              "setLight": {
-                "enabled": true
-              }
-            }
-          ],
-          "priority": 71
         }
       ],
       "frame": {
-        "ref": "frame:cooking"
+        "ref": "frame:bench"
       }
     }
   },

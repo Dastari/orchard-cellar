@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash,
-  parseMapDocumentV3, positionCollides, roomPlanCollisionForSpace, runtimeLandmarkCampfirePlans, terrainPlacementRefusal, TOPSIDE_SPACE_ID,
+  parseMapDocumentV3, positionCollides, roomPlanCollisionForSpace, runtimeLandmarkPlaceablePlans, terrainPlacementRefusal, TOPSIDE_SPACE_ID,
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { site } from '../packages/world/src/resident-route.js';
@@ -61,13 +61,14 @@ describe('the Tide House at the end of the quay', () => {
     expect(RELEASE_STEPS).toContain('village-tide-house');
   });
 
-  it('has a bed for whoever sleeps there by day, and a stove everybody may cook on and nobody can put out', () => {
+  it('has a bed for whoever sleeps there by day, and a stove at which everybody has a bench of their own, as at the oven of the bakery', () => {
     const space = registry.spaces.get('space:willow_tide_house')!, lodger = registry.npcs.get('npc:quay_night_buyer')!, sleep = lodger.rounds!.find(({ act }) => act === 'sleep')!, [bed] = sleep.stops;
     expect(sleep).toMatchObject({ from: 5, to: 22, spaceId: space.spaceId });
     expect(positionCollides(site(space.spaceId, bed!.tileX, bed!.tileY), roomPlanCollisionForSpace(registry, space.spaceId)!)).toBe(false);
-    const stove = runtimeLandmarkCampfirePlans(registry).find(({ objectDefinitionId }) => objectDefinitionId === 'object:furniture_tide_galley_stove')!;
-    expect(stove.automation).toBeUndefined();
-    const uses = registry.objects.get(stove.objectDefinitionId as never)!.components.interactions!.filter(({ effects = [] }) => effects.some(effect => 'toggleState' in effect));
-    expect(uses.map(({ conditions }) => conditions)).toEqual([[{ state: 'lit', equals: false }]]);
+    const stove = registry.objects.get('object:furniture_tide_galley_stove')!.components, oven = registry.objects.get('object:furniture_bakery_great_oven')!.components;
+    // Slots of a thing in a house of the village are shut for guests: whatever has them can be opened there and never filled.
+    expect([stove.container, stove.processor, stove.frame, stove.interactions]).toEqual([undefined, undefined, oven.frame, oven.interactions]);
+    expect(stove.identity!.tags).toContain('station.oven');
+    expect(runtimeLandmarkPlaceablePlans(registry).find(({ objectDefinitionId }) => objectDefinitionId === 'object:furniture_tide_galley_stove')).toMatchObject({ spaceId: space.spaceId, tileX: 12, tileY: 21 });
   });
 });

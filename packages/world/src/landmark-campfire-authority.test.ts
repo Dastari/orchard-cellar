@@ -6,13 +6,12 @@ const world=readFileSync(new URL('./index.ts',import.meta.url),'utf8');
 const main=readFileSync(new URL('../../client/src/overworld-main.ts',import.meta.url),'utf8');
 const painter=readFileSync(new URL('../../client/src/gameplay-painter-decorations.ts',import.meta.url),'utf8');
 
-it('projects every durable landmark fire from active content without identity branches',()=>{
+it('projects both durable landmark fires from active content without identity branches',()=>{
   expect(runtimeLandmarkCampfirePlans(bootstrapContentRegistry()).map(plan=>({
     id:plan.runtimeId,definition:plan.objectDefinitionId,automated:plan.automation!==undefined,
   }))).toEqual([
     {id:3000000004n,definition:'object:camp_cooking_fire',automated:true},
     {id:3200000003n,definition:'object:campfire',automated:false},
-    {id:3600000000n,definition:'object:furniture_tide_galley_stove',automated:false},
   ]);
   for(const source of [world,main,painter]){
     expect(source).not.toContain('MARLOW_CAMPFIRE_ID');
