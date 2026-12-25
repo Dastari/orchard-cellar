@@ -3,17 +3,16 @@
   "category": "props",
   "size": [
     32,
-    83
+    82
   ],
   "anchor": [
     16,
-    81
+    80
   ],
   "frames": {
     "base": [
       [
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-        "00000000000000111100000011111000",
+        "00000000000000111110000111111000",
         "11000000000000111100000011111000",
         "11000000000000111100000011111100",
         "00000000000000111100000011111000",
@@ -31,7 +30,7 @@
         "00000000000000000001111000000000",
         "00000000000000001111110000000000",
         "00000000000000011111110000000000",
-        "dddddddddddddddddddddddddddddddd",
+        "cccccccccccccccccccccccccccccccc",
         "00000000000000000000000000000000",
         "00000000000000000000000000000000",
         "00000000000000000000000000000000",
@@ -46,12 +45,12 @@
         "32533253325332533253325332533253",
         "32533253325332533253325332533253",
         "00000000000000000000000000000000",
-        "cccccccccccccccccccccccccccccccc",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "55555555555555555555555555555555",
         "55555555555555555555555555555555",
-        "88888ig88ig88ig88ig88ig88ig88888",
-        "99998fg88ff88ff88ff88fg88fg89999",
-        "hh948fg84884988hh8848ff848f4944h",
+        "88888hf88hf88hf88hf88hf88hf88888",
+        "99998ef88ee88ee88ee88ef88ef89999",
+        "gg948ef84884988gg8848ee848e4944g",
         "44944884488498844884488448849444",
         "44944884444494444424488448849444",
         "44944884444262226222608444449444",
@@ -62,7 +61,7 @@
         "a444222277SSSSSSSSSSSS772622444a",
         "44422227SSSSSSSSSSSSSSSS722224aa",
         "4426227SSSSSSSSSSSSSSSSSS7222244",
-        "4422227SSSSSSSSSSSSSSSSSS7c62244",
+        "4422227SSSSSSSSSSSSSSSSSS7b62244",
         "442227SSSSSSSSSSSSSSSSSSSS722244",
         "962227SSSSSSSSSSSSSSSSSSSS722229",
         "42267SSSSSSSSSSSSSSSSSSSSSS76664",
@@ -72,29 +71,29 @@
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "92227SSSSSSSSSSSSSSSSSSSSSS76669",
-        "h2227SSSSSSSSSSSSSSSSSSSSSS76666",
+        "g2227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "66667SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "92227SSSSSSSSSSSSSSSSSSSSSS76669",
-        "h2227SSSSSSSSSSSSSSSSSSSSSS76666",
+        "g2227SSSSSSSSSSSSSSSSSSSSSS76666",
         "66667SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "42227SSSSSSSSSSSSSSSSSSSSSS76666",
         "92227SSSSSSSSSSSSSSSSSSSSSS76669",
-        "1111bSSSSSSSSSSSSSSSSSSSSSSb0111",
-        "4444eSSSSSSSSSSSSSSSSSSSSSSeh944",
-        "aaaaeSSSSSSSSSSSSSSSSSSSSSSea9aa",
-        "aaaaeSSSSSSSSSSSSSSSSSSSSSSe49aa",
-        "aaaaeSSSSSSSSSSSSSSSSSSSSSSe49aa",
-        "aaaaeSSSSSSSSSSSSSSSSSSSSSSea9aa",
-        "aaaaeSSSSSSSSSSSSSSSSSSSSSSea9aa",
-        "9999e......................ea999",
-        "eeee........................eeee"
+        "1111iSSSSSSSSSSSSSSSSSSSSSSi0111",
+        "4444dSSSSSSSSSSSSSSSSSSSSSSdg944",
+        "aaaadSSSSSSSSSSSSSSSSSSSSSSda9aa",
+        "aaaadSSSSSSSSSSSSSSSSSSSSSSd49aa",
+        "aaaadSSSSSSSSSSSSSSSSSSSSSSd49aa",
+        "aaaadSSSSSSSSSSSSSSSSSSSSSSda9aa",
+        "aaaadSSSSSSSSSSSSSSSSSSSSSSda9aa",
+        "9999d......................da999",
+        "dddd........................dddd"
       ]
     ]
   },
@@ -114,7 +113,6 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "bakedShadowColor": "#00000064",
   "sourcePalette": {
     "0": "#ffffff",
     "1": "#eaf1f7",
@@ -127,18 +125,19 @@
     "8": "#35293a",
     "9": "#8f7a70",
     "a": "#b79c80",
-    "b": "#2c3a58",
-    "c": "#fbf5e2",
-    "d": "#4a5c80",
-    "e": "#1f1926",
-    "f": "#b4dbe6",
-    "g": "#86bace",
-    "h": "#e6d4ae",
-    "i": "#daf0f4",
+    "b": "#fbf5e2",
+    "c": "#4a5c80",
+    "d": "#1f1926",
+    "e": "#b4dbe6",
+    "f": "#86bace",
+    "g": "#e6d4ae",
+    "h": "#daf0f4",
+    "i": "#2c3a58",
     "S": "#00000064"
   },
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_palace_arcade_snow.hd2.png",
-  "sourcePath": "packages/assets/detail/castle/prop_palace_arcade_snow.hd2.png"
+  "sourcePath": "packages/assets/detail/castle/prop_palace_arcade_snow.hd2.png",
+  "bakedShadowColor": "#00000064"
 }

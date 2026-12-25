@@ -6,7 +6,7 @@
 import type { HousePlan } from './house-plans.js';
 import { housePartPrefab, housePartPrefabId, houseTilePrefab, houseTilePrefabId, type HousePicture } from './house-prefabs.js';
 import {
-  HOUSE_PARTS, HOUSE_RISE, HOUSE_STOREY, houseSlates, type HouseEdge, type HouseLook, type HousePart, type HousePartName, type HousePartPlace, type HousePitch, type HouseTile,
+  HOUSE_PARTS, HOUSE_RISE, HOUSE_STOREY, houseSlates, type HouseEdge, type HouseLook, type HousePart, type HousePartName, type HousePartPlace, type HousePitch, type HouseSlates, type HouseTile,
 } from './house-set.js';
 import type { MapDocumentV3, MapObjectInstance } from './map-document-v3.js';
 import type { MapPoint } from './map-editing.js';
@@ -189,7 +189,7 @@ function* between(from: MapPoint, to: MapPoint): Generator<MapPoint> {
 /** A place on a house that a part can take. */
 export interface HouseSpot { readonly tile: HouseTile; readonly storey: number; readonly raise: number; readonly shift: number }
 /** How far the foot of a chimney lies under the ridge, so that its shafts look over it. */
-const CHIMNEY_UNDER = { pale: 36, old: 72 } as const;
+const CHIMNEY_UNDER: Readonly<Record<HouseSlates, number>> = { pale: 36, old: 72, fortress: 36, palace: 36, fortress_snow: 36, palace_snow: 36 };
 const GABLE_RAISE: Readonly<Partial<Record<HousePartName, { readonly pale: number; readonly old: number }>>> = { attic: { pale: -4, old: 2 }, sign: { pale: -2, old: -5 } };
 
 /** The spot for this part under a point of the map as it is drawn, in pixels, or null where it cannot hang. */

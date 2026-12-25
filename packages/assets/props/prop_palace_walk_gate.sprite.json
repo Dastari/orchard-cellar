@@ -224,7 +224,6 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "bakedShadowColor": "#00000064",
   "sourcePalette": {
     "0": "#fbf5e2",
     "1": "#d3bb95",
@@ -255,5 +254,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_palace_walk_gate.hd2.png",
-  "sourcePath": "packages/assets/detail/castle/prop_palace_walk_gate.hd2.png"
+  "sourcePath": "packages/assets/detail/castle/prop_palace_walk_gate.hd2.png",
+  "bakedShadowColor": "#00000064"
 }

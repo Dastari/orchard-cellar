@@ -96,7 +96,7 @@ describe('the brush for houses', () => {
       expect(draw(world(there), tool, [at(20, 19)]), plan.id).toEqual({ ok: false, why: 'There is not enough free, level ground for this house.' });
       expect(draw(world(empty), tool, [at(2, 20)]).ok, plan.id).toBe(false); expect(draw(world(empty, { elevationAt: ({ tileX }) => (tileX > 18 ? 1 : 0) }), tool, [at(18, 20)]).ok, plan.id).toBe(false);
       // Taken away, it goes as a whole and leaves its neighbour alone.
-      const two = after(there, house(), [at(2, 30), at(5, 33)]), left = after(two, tool, [at(18, plan.rows.length > 4 ? 17 : 20)], true); expect([mapHouses(left).tiles.size, left.objects.length], plan.id).toEqual([16, 16]);
+      const two = after(there, house(), [at(2, 30), at(5, 33)]), left = after(two, tool, [at(18, plan.rows.length > 3 ? 17 : 20)], true); expect([mapHouses(left).tiles.size, left.objects.length], plan.id).toEqual([16, 16]);
     }
   });
   it('knows one kind of object for each stone and each part', () => {

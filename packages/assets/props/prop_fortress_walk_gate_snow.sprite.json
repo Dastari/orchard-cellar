@@ -125,7 +125,6 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "bakedShadowColor": "#00000064",
   "sourcePalette": {
     "0": "#6b635e",
     "1": "#ffffff",
@@ -165,5 +164,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_fortress_walk_gate_snow.hd2.png",
-  "sourcePath": "packages/assets/detail/castle/prop_fortress_walk_gate_snow.hd2.png"
+  "sourcePath": "packages/assets/detail/castle/prop_fortress_walk_gate_snow.hd2.png",
+  "bakedShadowColor": "#00000064"
 }
