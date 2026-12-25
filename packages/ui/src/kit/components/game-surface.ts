@@ -16,6 +16,9 @@ import { uiHelpBook } from './help-book.js';
 import { uiQuestLog, type UiQuestLogOptions } from './quest-log.js';
 import { uiSkills, type UiSkillsOptions } from './skills/window.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
+import { uiGameBookPage } from './character-book.js';
+import { uiLooks, type UiLooksElement } from './looks.js';
+import { LooksDraft } from '../looks/draft.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';
 import { uiCraftingFrame, type UiCraftingSnapshot } from './crafting-frame.js';
@@ -60,7 +63,7 @@ export interface UiGameSurfaceOptions {
   readonly feedback?: readonly UiWorldFeedbackEntry[];
   readonly effects?: readonly UiStatusEffect[];
   readonly quests?: readonly UiQuestTrackerEntry[]; readonly selectedSlot?: number; readonly vitals?: UiVitalValues; readonly stats?: readonly UiGameRow[]; readonly settings?: readonly UiGameSetting[]; readonly progress?: number; readonly balance?: number; readonly loading?: boolean;
-  readonly trade?: UiTradeOptions['model']; readonly dialogue?: UiDialogueOptions['model']; readonly dialoguePortrait?: UiDialogueOptions['portrait']; readonly merchantRows?: Readonly<Record<'buy'|'sell',readonly UiMerchantRow[]>>; readonly questLogEntries?: UiQuestLogOptions['entries']; readonly skills?: UiSkillsOptions['model']; readonly skillArtwork?: UiSkillsOptions['artwork']; readonly characterAsset?: UiCharacterOptions['asset']; readonly character?: UiCharacterOptions['model']; readonly renderCharacterPortrait?: UiCharacterOptions['renderPortrait']; readonly statistics?: StatisticsScreenModel; readonly crafting?: UiCraftingSnapshot; readonly inventory?: UiContentFrameOptions; readonly portrait?: UiElement; readonly minimap?: UiElement; readonly art?: UiKitArt;
+  readonly trade?: UiTradeOptions['model']; readonly dialogue?: UiDialogueOptions['model']; readonly dialoguePortrait?: UiDialogueOptions['portrait']; readonly merchantRows?: Readonly<Record<'buy'|'sell',readonly UiMerchantRow[]>>; readonly questLogEntries?: UiQuestLogOptions['entries']; readonly skills?: UiSkillsOptions['model']; readonly skillArtwork?: UiSkillsOptions['artwork']; readonly characterAsset?: UiCharacterOptions['asset']; readonly character?: UiCharacterOptions['model']; readonly characterPage?: 'character' | 'look'; readonly renderCharacterPortrait?: UiCharacterOptions['renderPortrait']; readonly statistics?: StatisticsScreenModel; readonly crafting?: UiCraftingSnapshot; readonly inventory?: UiContentFrameOptions; readonly portrait?: UiElement; readonly minimap?: UiElement; readonly art?: UiKitArt;
   readonly onAction?: (action: string, value?: unknown) => void; readonly onClose?: () => void; readonly layout?: UiStyle;
 }
 /** These exact compositions are registered in the migration gallery before a
@@ -165,9 +168,13 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
     case 'touch-controls': children = [uiTouchControls({ placement: 'hud', layout: { height: uiFixed(180), shrink: 0 }, onDirection: direction => invoke('move',direction), onAction: value => invoke(value) }), action('Menu', 'menu')]; break;
     case 'character': {
       if (!options.character) { children = [uiText('Waiting for character data.')]; break; }
-      let model = options.character;
+      const model = options.character;
+      if (options.characterPage === 'look') {
+        const looks: UiLooksElement = uiLooks({ model, page: uiGameBookPage(640, 400), renderPortrait: options.renderCharacterPortrait,
+          draft: new LooksDraft(model.appearance, appearance => { invoke('appearance', appearance); }, () => looks.refreshLooks()), onNavigate: page => invoke('navigate', page), onClose: () => invoke('close') });
+        return looks.setProps({ migrationSurface: options.id });
+      }
       const character = uiCharacter({ model, asset: options.characterAsset, artwork: options.inventory?.artwork, renderPortrait: options.renderCharacterPortrait,
-        onAppearance: appearance => { model = { ...model, appearance }; character.updateCharacter(model); invoke('appearance', appearance); },
         onNavigate: page => invoke('navigate', page), onOpenSkills: () => invoke('skills'), onClose: () => invoke('close'), layout: options.layout,
       }); return character.setProps({ migrationSurface: options.id });
     }

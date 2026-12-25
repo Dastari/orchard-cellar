@@ -3,7 +3,7 @@
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, SKILL_NODE_DEFINITIONS, itemDefinition } from '@orchard/sim';
 import { uiBookWindow, type UiBookChapter } from '../components/book-window.js';
 import { skillWindowRect } from '../../skill-tree-ui.js';
-import { uiGameBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow } from '../components/character-book.js';
+import { uiGuideBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow } from '../components/character-book.js';
 import type { UiFactory } from '../components/index.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
@@ -370,7 +370,7 @@ function helmSheet(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewpo
 function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
   const { width, height } = DESIGN_VIEWPORTS[viewport];
   const view = ui.helpBook({ art: mocks.art });
-  view.setBookPage(uiGameBookPage(width, height), viewport.startsWith('phone'));
+  view.setBookPage(uiGuideBookPage(width, height), viewport.startsWith('phone'));
   return view;
 }
 

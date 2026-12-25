@@ -10,7 +10,7 @@ import type { UiRoot } from './kit/runtime/root.js';
 import { GameUiRuntime } from './game-host/runtime.js';
 import { setUiFailurePolicy, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import { runtimePlayerAppearanceCatalog } from '@orchard/sim';
-import { cycleAppearanceValue, type CharacterScreenModel } from './character-screen.js';
+import type { CharacterScreenModel } from './character-screen.js';
 
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1), querySelector: () => null }); });
@@ -60,9 +60,10 @@ function fixture() {
 }
 function element(root: UiRoot, id: string) { root.arrange(); const node = root.entries().find(entry => entry.element.id === id)?.element; expect(node, id).toBeDefined(); return node!; }
 function point(root: UiRoot, id: string) { const node = element(root, id); root.focus.set(node); root.arrange(); expect(node.clip.height).toBe(node.rect.height); return { x: node.clip.x + node.clip.width / 2, y: node.clip.y + node.clip.height / 2 }; }
-const hair = 'character.appearance.hairKind.next';
+const hair = 'look.hairKind.quiff';
+function openLooks(f: ReturnType<typeof fixture>) { f.ui.openWindow = 'character'; f.roots.character.focus.set(element(f.roots.character, 'book.tab.look')); f.runtime.key({ key: 'Enter' }); }
 it('routes appearance once through the real parent and cancels old view captures on close and reconnect', () => {
-  const f = fixture(); f.ui.openWindow = 'character'; const p = point(f.roots.character, hair);
+  const f = fixture(); openLooks(f); const p = point(f.roots.character, hair);
   f.runtime.pointer({ type: 'down', point: p, pointerId: 1, button: 0 }); expect(f.handlers.setAppearance).not.toHaveBeenCalled();
   f.runtime.pointer({ type: 'up', point: p, pointerId: 1, button: 0 }); expect(f.handlers.setAppearance).toHaveBeenCalledOnce();
   f.runtime.key({ key: 'Enter', repeat: true }); expect(f.handlers.setAppearance).toHaveBeenCalledOnce();
@@ -72,11 +73,11 @@ it('routes appearance once through the real parent and cancels old view captures
   f.runtime.key({ key: 'Escape' }); expect(f.ui.openWindow).toBeNull();
 });
 it('retains the rejecting transport contract and follows external appearance authority', async () => {
-  const f = fixture(); const next = cycleAppearanceValue(appearance, catalog, 'hairKind', 1);
-  f.update({ character: { ...character(), appearance: next } }); f.ui.openWindow = 'character';
+  const f = fixture(); const next = { ...appearance, hairKind: 'crest' };
+  f.update({ character: { ...character(), appearance: next } }); openLooks(f);
   f.roots.character.focus.set(element(f.roots.character, hair)); f.handlers.setAppearance.mockRejectedValueOnce(new Error('rejected'));
-  f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith(cycleAppearanceValue(next, catalog, 'hairKind', 1));
-  await Promise.resolve(); f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith(cycleAppearanceValue(next, catalog, 'hairKind', 1));
+  f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith({ ...next, hairKind: 'quiff' });
+  await Promise.resolve(); f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith({ ...next, hairKind: 'quiff' });
 });
 it('preserves parent shortcuts, shared navigation and compact bounds without legacy outer chrome', () => {
   const f = fixture(); f.ui.openWindow = 'character'; f.runtime.key({ key: 'k' }); expect(f.ui.openWindow).toBe('skills');

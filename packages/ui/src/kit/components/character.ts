@@ -1,14 +1,12 @@
 import { paintUiHeadingRule, uiHeading } from './parts.js';
 import { paintUiSkin } from './art.js';
-import { sentenceCase } from '../../wording.js';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
 import { paintUiCharacterPortrait } from './character-portrait.js';
 import type { LoadedAsset } from '../../assets.js';
 import type { ContentRegistry, Direction, PlayerAppearanceSelection } from '@orchard/sim';
 import { skillLevelForExperience, skillExperienceForLevel } from '@orchard/sim/skill-trees';
-import { sameAppearance } from '@orchard/sim/appearance';
 import { ATTRIBUTE_IDS } from '@orchard/sim/stats';
-import { characterUnspentSkillPoints, cycleAppearanceValue, type CharacterEquipmentItem, type CharacterScreenModel } from '../../character-screen.js';
+import { characterUnspentSkillPoints, type CharacterEquipmentItem, type CharacterScreenModel } from '../../character-screen.js';
 import type { UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
@@ -16,18 +14,21 @@ import { uiButton } from './button.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiGlyphButton } from './window.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import { uiBookBar, uiGameBook, uiLedgerRow, uiPageLabel, type UiGameBookChapter } from './character-book.js';
+import { uiBookBar, uiGameBook, uiGameBookPage, uiLedgerRow, uiPageLabel, type UiGameBookChapter } from './character-book.js';
 import { uiText } from './text.js';
 import { uiPaperDoll, type UiSlotOptions } from './inventory.js';
 import { uiViewport } from './viewport.js';
-import { personLook, prefetchLook, wardrobeArt, wornItemLook } from '../../wardrobe/index.js';
+import type { UiBookMark, UiBookPage } from './book-window.js';
 export interface UiCharacterOptions {
   readonly onKey?: (key: string, repeat: boolean) => boolean;
   readonly model: CharacterScreenModel; readonly asset?: (name:string)=>LoadedAsset|undefined; readonly artwork?: UiSlotOptions['artwork'];
-  readonly onAppearance: (appearance: PlayerAppearanceSelection) => void | Promise<void>;
+  /** The look to show while the player is choosing one on the Looks page; without it the one of the model. */
+  readonly shown?: () => PlayerAppearanceSelection;
+  /** The player's own face, on the tab of the Looks page. */
+  readonly face?: UiBookMark;
   readonly onNavigate?: (chapter: UiGameBookChapter)=>void; readonly onOpenSkills?: () => void; readonly onClose?:()=>void;
   /** Leaf size of the book spread (see uiGameBookPage). */
-  readonly page?: { readonly width: number; readonly height: number };
+  readonly page?: UiBookPage;
   readonly renderPortrait?: (context:CanvasRenderingContext2D,appearance:PlayerAppearanceSelection,facing:Direction,bounds:UiRect)=>void;
   /** Icon only, in the slot's icon well: the kit slot draws the count and wear bar. */
   readonly renderEquipment?: (context: CanvasRenderingContext2D, bounds: UiRect, item: CharacterEquipmentItem) => void;
@@ -35,42 +36,17 @@ export interface UiCharacterOptions {
   readonly contentRegistry?: () => ContentRegistry | undefined;
   readonly layout?:UiStyle;
 }
-export interface UiCharacterElement extends UiElement { updateCharacter(model:CharacterScreenModel):void; focusCharacter(): void; setPage(page: { readonly width: number; readonly height: number }): void }
+export interface UiCharacterElement extends UiElement { updateCharacter(model:CharacterScreenModel):void; focusCharacter(): void; setPage(page: UiBookPage): void;
+  /** The look being chosen has changed. */
+  refreshAppearance(): void }
 const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Journeyman', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage'], ['industry', 'Industry', 'Engineer']] as const;
 const ATTRIBUTE_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom', cha: 'Charisma' } as const;
-const WARDROBE = [['hairKind', 'Hair'], ['hairColour', 'Hair colour'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['beard', 'Beard'], ['shirtKind', 'Chest'], ['pantsKind', 'Legs'], ['shoesKind', 'Boots']] as const;
-const SHEET_AXES: readonly (keyof PlayerAppearanceSelection)[] = ['hairKind', 'beard', 'shirtKind', 'pantsKind', 'shoesKind'];
 const INK = '#3f2832', MUTED = '#7a4632';
-function wardrobeLabel(value: string): string { return sentenceCase(value.replace(/^farmer_/, '')); }
-/** A wardrobe value in a stepper: its part in small muted letters over the current choice. The element's label is the choice. */
-function wardrobeValue(caption: string, short = caption): UiElement {
-  return new UiElement({ kind: 'wardrobe-value', label: '', style: { width: 'grow', height: uiFixed(20) },
-    paint(element, { context, art }) {
-      if (!art) return; const r = element.rect;
-      const part = measurePixelText(caption, 1, art.pixel.font) <= r.width ? caption : short;
-      drawPixelText(context, art.pixel, part, r.x + Math.floor((r.width - measurePixelText(part, 1, art.pixel.font)) / 2), r.y + 1, { color: MUTED });
-      const value = fitPixelText(element.label, r.width, 1, art.pixel.font);
-      drawPixelText(context, art.pixel, value, r.x + Math.floor((r.width - measurePixelText(value, 1, art.pixel.font)) / 2), r.y + 11, { color: INK });
-    } });
-}
-/** Character chapter of the player's book: name, level and paper doll with turn and wardrobe on the left leaf;
+/** Character chapter of the player's book: name, level and paper doll that turns on the left leaf;
  * attributes, vitals, professions and effects on the right. */
 export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
-  let model=options.model, preview=model.appearance, facing=0, detailsKey='', prefetchKey='', skillsPoints = -1;
-  let request = 0, live = true;
-  let pending: { generation: number; appearance: PlayerAppearanceSelection; baselines: PlayerAppearanceSelection[]; settled: boolean } | null = null;
-  const prefetchNeighbours = (): void => {
-    if (wardrobeArt.wardrobe === undefined) return;
-    const wornEntries = model.equipment.flatMap(item => { const look = wornItemLook(item.itemKind); return look ? [look] : []; });
-    const key = `${preview.hairKind}|${preview.beard}|${preview.shirtKind}|${preview.pantsKind}|${preview.shoesKind}|${wornEntries.map(([s, w]) => `${s}:${w.piece}`).join(',')}`;
-    if (key === prefetchKey) return;
-    prefetchKey = key;
-    const worn = Object.fromEntries(wornEntries);
-    for (const axis of SHEET_AXES) for (const step of [-1, 1] as const) {
-      const next = cycleAppearanceValue(preview, model.appearanceCatalog, axis, step);
-      if (next[axis] !== preview[axis]) prefetchLook({ ...personLook(next), worn }, wardrobeArt);
-    }
-  };
+  let model=options.model, facing=0, detailsKey='', skillsPoints = -1;
+  const shown = (): PlayerAppearanceSelection => options.shown?.() ?? model.appearance;
   let professionsHead: UiElement | null = null;
   const makeProfessionsHead = (unspent: number): UiElement => {
     const star = new UiElement({ kind: 'skills-star', style: { width: 'grow', height: 'grow' },
@@ -119,26 +95,7 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
       paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16);
     } });
   const details=uiFlex({direction:'column',gap:4,alignSelf:'stretch'});
-  const portrait=uiViewport({label:'Character preview',render:(context,bounds)=>{if(options.renderPortrait)options.renderPortrait(context,preview,facings[facing]!,bounds);else if(options.asset)paintUiCharacterPortrait(context,preview,facings[facing]!,bounds,options.asset,`character:${model.playerId}`);}});
-  const labels=new Map<keyof PlayerAppearanceSelection,UiElement>();
-  const refreshAppearance=()=>{for(const [kind,node] of labels) { node.label=wardrobeLabel(preview[kind]); node.invalidate(); } portrait.invalidate(); prefetchNeighbours();};
-  const stepper=([kind,label]:(typeof WARDROBE)[number])=>{
-    const value=wardrobeValue(label,kind==='hairColour'?'Colour':label);labels.set(kind,value);
-    const cycle=(step:-1|1)=>{
-      const previous = preview;
-      preview=cycleAppearanceValue(preview,model.appearanceCatalog,kind,step);refreshAppearance();
-      const generation = ++request;
-      const baselines = pending ? [...pending.baselines] : [model.appearance];
-      if (!baselines.some(seen => sameAppearance(seen, previous))) baselines.push(previous);
-      pending = { generation, appearance: preview, baselines, settled: false };
-      const reject = () => { if (live && pending?.generation === generation) { pending = null; preview = model.appearance; refreshAppearance(); } };
-      const accept = () => { if (live && pending?.generation === generation) pending.settled = true; };
-      try { const result = options.onAppearance(preview); if (result) void result.then(accept, reject); } catch { reject(); }
-    };
-    return uiFlex({direction:'row',gap:2,align:'center',width:'grow',basis:uiFixed(64)},[
-      characterGlyph(`character.appearance.${kind}.previous`,'glyph.previous',`Previous ${label}`,()=>cycle(-1)),value,
-      characterGlyph(`character.appearance.${kind}.next`,'glyph.next',`Next ${label}`,()=>cycle(1))]);
-  };
+  const portrait=uiViewport({label:'Character preview',render:(context,bounds)=>{if(options.renderPortrait)options.renderPortrait(context,shown(),facings[facing]!,bounds);else if(options.asset)paintUiCharacterPortrait(context,shown(),facings[facing]!,bounds,options.asset,`character:${model.playerId}`);}});
   // The wearer stands in the paper doll's own well, between the armour and accessory columns.
   const equipment=uiPaperDoll({id:'character.equipment',container:'equipment',slotSize:'sm',artwork:options.artwork,portrait,contentRegistry:options.contentRegistry,
     stack:index=>model.equipment.find(item=>item.slot===index)??null,
@@ -152,27 +109,18 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
   if (options.renderEquipment) for (const slot of slots(equipment)) slot.setDisabled(false);
   const turn=(step:number)=>{facing=(facing+step+4)%4;portrait.invalidate();};
   const left=uiScrollArea({id:'character.figure',width:'grow',height:'grow',scrollStyle:'wood',gap:4,align:'center'},[heading,equipment,
-    uiFlex({direction:'row',gap:4,align:'center'},[characterGlyph('character.turn.left','glyph.previous','Turn left',()=>turn(-1)),uiText('Turn',{role:'caption'}),characterGlyph('character.turn.right','glyph.next','Turn right',()=>turn(1))]),
-    uiFlex({direction:'row',wrap:true,gap:4,alignSelf:'stretch'},WARDROBE.map(stepper))]);
+    uiFlex({direction:'row',gap:4,align:'center'},[characterGlyph('character.turn.left','glyph.previous','Turn left',()=>turn(-1)),uiText('Turn',{role:'caption'}),characterGlyph('character.turn.right','glyph.next','Turn right',()=>turn(1))])]);
   const right=uiScrollArea({id:'character.content',width:'grow',height:'grow',scrollStyle:'wood'},[details]);
-  const book=uiGameBook({id:'game.character',active:'character',left,right,page:options.page??{width:200,height:248},onNavigate:options.onNavigate,onClose:options.onClose});
+  const book=uiGameBook({id:'game.character',active:'character',left,right,page:options.page??uiGameBookPage(640,400),first:()=>212,face:options.face,onNavigate:options.onNavigate,onClose:options.onClose});
   // The leaf keeps 18 px for its scroll bar.
-  const setPage = (page: { readonly width: number; readonly height: number }) => { book.setBookPage(page); equipment.fitWidth(page.width - 18); };
-  if (options.page) equipment.fitWidth(options.page.width - 18);
+  const setPage = (page: UiBookPage) => { book.setBookPage(page); equipment.fitWidth(page.width - 18); };
+  equipment.fitWidth((options.page ?? uiGameBookPage(640, 400)).width - 18);
   const frame = new UiElement({ id: 'game.character.host', kind: 'character-screen', children: [book],
     style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { touchScroll: true, singlePointer: true },
-    onKeyCapture(event) { if (options.onKey?.(event.key, event.repeat === true)) return true; if (event.key !== 'Escape') return false; if (!event.repeat) options.onClose?.(); return true; },
-    onDispose() { live = false; request++; } });
+    onKeyCapture(event) { if (options.onKey?.(event.key, event.repeat === true)) return true; if (event.key !== 'Escape') return false; if (!event.repeat) options.onClose?.(); return true; } });
   const updateCharacter=(next:CharacterScreenModel):void=>{
-    if (next.playerId !== model.playerId) { request++; facing = 0; pending = null; prefetchKey = ''; }
-    if (pending && !pending.settled && !pending.baselines.some(seen => sameAppearance(seen, next.appearance))) {
-      pending.baselines.push(next.appearance);
-    }
-    if (!pending || sameAppearance(next.appearance, pending.appearance)
-      || (pending.settled && !pending.baselines.some(seen => sameAppearance(seen, next.appearance)))) {
-      pending = null; preview = next.appearance;
-    }
-    model=next;heading.label=next.displayName;heading.invalidate();refreshAppearance();equipment.invalidate();
+    if (next.playerId !== model.playerId) facing = 0;
+    model=next;heading.label=next.displayName;heading.invalidate();portrait.invalidate();equipment.invalidate();
     const key=JSON.stringify(next,(_key,value)=>typeof value==='bigint'?value.toString():value);if(key===detailsKey)return;detailsKey=key;
     const unspent = characterUnspentSkillPoints(next);
     const keepHead = professionsHead !== null && skillsPoints === unspent;
@@ -196,9 +144,9 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
       details.append(uiBookBar(label,capped?1:Number(xp-start),capped?1:Math.max(1,Number(end-start)),'gold',capped?`Lv ${level} Max`:`Lv ${level}`));
     }
     details.append(uiPageLabel('Effects', 'clock')).append(uiText(next.effects.length?next.effects.join(', '):'None',{wrap:true,layout:{alignSelf:'stretch'}}));
-  };updateCharacter(model);return Object.assign(frame,{updateCharacter,setPage,focusCharacter:()=>{
+  };updateCharacter(model);return Object.assign(frame,{updateCharacter,setPage,refreshAppearance:()=>{portrait.invalidate();},focusCharacter:()=>{
     book.setStyle({ visible: true });
-    const find = (node: UiElement): UiElement | undefined => node.id === 'character.appearance.hairKind.next' ? node : node.children.map(find).find(Boolean);
+    const find = (node: UiElement): UiElement | undefined => node.id === 'character.turn.right' ? node : node.children.map(find).find(Boolean);
     find(frame)?.requestFocus();
   }});
 }

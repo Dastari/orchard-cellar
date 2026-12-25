@@ -112,7 +112,7 @@ import { afterEach, beforeAll, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { StatisticsScreen, type PlayerStatisticModel } from './statistics-screen.js';
 import { progressionWindowRect } from './character-screen.js';
-import { uiGameBookPage } from './kit/components/character-book.js';
+import { uiGameBookPage, uiGameBookRect } from './kit/components/character-book.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
 import type { UiKitArt } from './kit/components/art.js';
 import type { UiElement } from './kit/runtime/element.js';
@@ -227,13 +227,13 @@ describe('production retained statistics adapter', () => {
     expect(f.node('statistics.rows')).toBe(area); expect(root.focus.current).toBe(row);
     root.key({ key: 'Home' }); expect(root.focus.current?.id).toBe(item(0));
   });
-  it('sizes the spread from the viewport, resizes it in place and centres it in the host bounds', () => {
+  it('sizes the spread from the viewport, resizes it in place and lays it where every page of the book is', () => {
     const f = fixture(640, 400), root = f.root, book = f.node('game.statistics'), tab = f.node('book.tab.quests');
     for (const [width, height] of [[960, 540], [390, 797], [640, 400]] as const) {
       f.screen.setBounds(progressionWindowRect(width, height), width, height); root.arrange();
-      const page = uiGameBookPage(width, height), bounds = progressionWindowRect(width, height);
+      const page = uiGameBookPage(width, height), bounds = uiGameBookRect(width, height);
       expect(f.node('game.statistics')).toBe(book); expect(f.node('book.tab.quests')).toBe(tab);
-      expect(book.rect.width).toBe(page.width * 2 + 56); expect(book.rect.height).toBe(page.height + 32);
+      expect(book.rect.width).toBe(page.single ? page.width + 32 : page.width * 2 + 56); expect(book.rect.height).toBe(page.height + 32);
       const host = f.node('game.statistics.host');
       expect(host.rect).toEqual(bounds);
       const window = f.node('game.statistics.window');

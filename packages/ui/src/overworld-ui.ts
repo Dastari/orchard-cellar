@@ -109,6 +109,7 @@ import {
   type UiSkin,
 } from './skin.js';
 import { widget, type WidgetNode } from './widget.js';
+import { LooksFigures } from './kit/looks/figure.js';
 import { CharacterScreen, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
 import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';
@@ -1545,7 +1546,7 @@ export class OverworldUi {
   disposeRetainedBench(): void { this.tradeBench?.dispose(); this.tradeBench = null; }
 
   enableRetainedCharacter(art: UiKitArt): { readonly character: UiRoot; readonly statistics: UiRoot; readonly skills: UiRoot } {
-    const navigation = { onKey: (key: string, repeat: boolean) => { if (!['i', 'c', 'p', 'k', 'o', 'l'].includes(key.toLowerCase())) return false; if (!repeat) this.handleKeyDown(`Key${key.toUpperCase()}`, false); return true; }, onNavigate: (page: UiGameBookChapter) => { this.openWindow = page; }, onOpenSkills: () => { this.openWindow = 'skills'; }, onClose: () => { this.openWindow = null; } };
+    const navigation = { onKey: (key: string, repeat: boolean) => { if (!['i', 'c', 'p', 'k', 'o', 'l'].includes(key.toLowerCase())) return false; if (!repeat) this.handleKeyDown(`Key${key.toUpperCase()}`, false); return true; }, onNavigate: (page: UiGameBookChapter) => { this.turnBook(page); }, face: this.ownFace, onOpenSkills: () => { this.openWindow = 'skills'; }, onClose: () => { this.openWindow = null; } };
     if (!this.characterScreen || !this.statisticsScreen || !this.skillTree) {
       this.characterScreen = new CharacterScreen(art, { setAppearance: appearance => this.callbacks.setAppearance?.(appearance) },
         this.drawPlayerDoll, (context, rect, item) => this.drawItemIcon(context, rect, item.itemKind, item.lit), navigation,
@@ -1563,6 +1564,16 @@ export class OverworldUi {
     }
     this.syncRetainedCharacter(); return { character: this.characterScreen.root, statistics: this.statisticsScreen.root, skills: this.skillTree.root };
   }
+  /** Turns the player's book to a page. Character and Looks share one window. */
+  private turnBook(page: UiGameBookChapter): void {
+    if (page === 'character' || page === 'look') { this.characterScreen?.open(page); this.openWindow = 'character'; } else this.openWindow = page;
+  }
+  private readonly faces = new LooksFigures();
+  /** The player's own face on the tab of the Looks page, with the look that is being chosen. */
+  private readonly ownFace = (context: CanvasRenderingContext2D, bounds: UiRect): boolean => {
+    const looks = this.characterScreen?.shown ?? this.model.character?.appearance;
+    return looks !== undefined && this.faces.face(context, looks, bounds);
+  };
   get retainedCharacterActive(): boolean {
     return this.openWindowValue === 'character' && this.characterScreen?.active === true
       || this.openWindowValue === 'statistics' && this.statisticsScreen?.active === true
@@ -1726,7 +1737,7 @@ export class OverworldUi {
       this.questLog = new QuestLog(art, {
         setPinned: (id, pinned) => this.callbacks.setQuestPinned(id, pinned),
         drop: id => this.callbacks.abandonQuest(id),
-      }, () => { this.openWindow = null; }, page => { this.openWindow = page; });
+      }, () => { this.openWindow = null; }, page => { this.turnBook(page); }, this.ownFace);
       this.helpBook = new HelpBook(art, () => { this.openWindow = 'system'; }, undefined, uiSlotArt({ artwork: () => this.ensureRetainedArtwork(),
         contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }),
         () => this.model.contentRegistry?.definitions);
@@ -2685,6 +2696,7 @@ export class OverworldUi {
       this.callbacks.returnInventoryCursor();
     }
     if (nextWindow !== this.openWindowValue) this.spellHand.putDown();
+    if (!['character', 'quests', 'statistics', 'skills'].includes(nextWindow ?? '')) this.characterScreen?.closed();
     if (nextWindow === 'help' && this.openWindowValue !== 'help') this.helpBook?.reset();
     this.openWindowValue = nextWindow;
     this.syncActiveWindow();

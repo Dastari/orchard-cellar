@@ -1,5 +1,5 @@
 import { drawArt } from '../../art-density.js';
-import { containsPoint } from '../../geometry.js';
+import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import type { LoadedAsset } from '../../assets.js';
 import { selectAtlasFrame } from '../../sprite.js';
@@ -9,7 +9,7 @@ import { paintUiSkin } from './art.js';
 import { uiFlex } from './layout.js';
 import { uiTextLines } from './text.js';
 import { UI_BAR_HEIGHT, paintUiBar, paintUiCheck, paintUiHeadingRule, paintUiRowWash, uiHeading, type UiBarKind, type UiKitIconName } from './parts.js';
-import { uiBookWindow, type UiBookWindowElement } from './book-window.js';
+import { uiBookWindow, uiBookWindowSize, type UiBookMark, type UiBookPage, type UiBookWindowElement } from './book-window.js';
 
 /** Book inks: dark plum body, muted brown, and success/danger for gains and shortfalls. */
 const INK = '#3f2832', MUTED = '#7a4632', GOOD = '#22593e', BAD = '#9e2835';
@@ -119,17 +119,31 @@ export function uiObjective(label: string, progress: string, complete: boolean):
     } });
 }
 
-/** The player's book: one set of chapter tabs shared by the character, quests and records hosts. */
-export type UiGameBookChapter = 'character' | 'quests' | 'statistics';
+/** The player's book: one set of chapter tabs shared by the character, looks, quests and records hosts. */
+export type UiGameBookChapter = 'character' | 'look' | 'quests' | 'statistics';
 export const UI_GAME_BOOK_CHAPTERS: readonly { readonly id: UiGameBookChapter; readonly label: string; readonly icon: string; readonly hotkey?: string }[] = [
   { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P' },
+  { id: 'look', label: 'Looks', icon: 'chapter.character' },
   { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L' },
   { id: 'statistics', label: 'Records', icon: 'chapter.statistics' },
 ];
-/** Leaf size for a viewport: the approved 200×248 spread on wide screens, 160-wide leaves on phones,
+export interface UiGameBookPage extends UiBookPage { readonly single: boolean }
+/** The one size of the player's book. Its tabs are pages of one book, so every page takes its size and its place from here and from
+ * `uiGameBookRect`, and turning a page moves nothing: two leaves of 280 by 248 on a wide screen, narrower and lower ones where they do
+ * not fit, and a single page on a phone held upright. */
+export function uiGameBookPage(viewportWidth: number, viewportHeight: number): UiGameBookPage {
+  if (viewportWidth < 480 && viewportHeight > viewportWidth) return { width: Math.max(200, viewportWidth - 64), height: Math.max(96, Math.min(660, viewportHeight - 72)), single: true };
+  // The spread is two leaves, the gutter and 32px of cover; 16px more keeps it off the edge of the screen.
+  return { width: Math.max(96, Math.min(280, Math.floor((viewportWidth - 72) / 2))), height: Math.max(96, Math.min(248, viewportHeight - 72)), single: false };
+}
+/** Where the player's book lies, its tabs included: in the middle of the screen. */
+export function uiGameBookRect(viewportWidth: number, viewportHeight: number): UiRect {
+  const { width, height } = uiBookWindowSize(uiGameBookPage(viewportWidth, viewportHeight));
+  return { x: Math.max(0, Math.floor((viewportWidth - width) / 2)), y: Math.max(0, Math.floor((viewportHeight - height) / 2)), width, height };
+}
+/** Leaf size of the guide, which is another book: a 200 by 248 spread on wide screens, 160-wide leaves on phones,
  * shrinking to fit whatever height is left (tabs 24, cover 32, margins 16). */
-export function uiGameBookPage(viewportWidth: number, viewportHeight: number): { readonly width: number; readonly height: number } {
-  // The spread is two leaves, a 24px spine gap and 32px of cover; 16px more keeps it inside the host's margin.
+export function uiGuideBookPage(viewportWidth: number, viewportHeight: number): { readonly width: number; readonly height: number } {
   const width = viewportWidth >= 480 ? 200 : Math.max(96, Math.min(160, Math.floor((viewportWidth - 72) / 2)));
   const tall = viewportWidth < 480 ? 300 : 248;
   return { width, height: Math.max(96, Math.min(tall, viewportHeight - 72)) };
@@ -137,13 +151,15 @@ export function uiGameBookPage(viewportWidth: number, viewportHeight: number): {
 export interface UiGameBookOptions {
   readonly id: string; readonly active: UiGameBookChapter;
   readonly left: UiElement; readonly right: UiElement;
-  readonly page: { readonly width: number; readonly height: number };
+  readonly page: UiBookPage; readonly first?: (height: number) => number;
+  /** The player's own face, on the tab of the Looks page. */
+  readonly face?: UiBookMark;
   readonly onNavigate?: (chapter: UiGameBookChapter) => void; readonly onClose?: () => void;
 }
 /** One open spread of the player's book. Other chapters are tabs that ask the host to navigate. */
 export function uiGameBook(options: UiGameBookOptions): UiBookWindowElement {
-  const chapters = UI_GAME_BOOK_CHAPTERS.map(chapter => ({ ...chapter,
+  const chapters = UI_GAME_BOOK_CHAPTERS.map(chapter => ({ ...chapter, ...(chapter.id === 'look' && options.face ? { mark: options.face } : {}),
     left: () => chapter.id === options.active ? options.left : uiFlex({}, []), right: () => chapter.id === options.active ? options.right : uiFlex({}, []) }));
-  return uiBookWindow({ id: options.id, chapters, active: options.active, page: options.page,
+  return uiBookWindow({ id: options.id, chapters, active: options.active, page: options.page, first: options.first,
     onChapter: id => { if (id !== options.active) options.onNavigate?.(id as UiGameBookChapter); }, onClose: options.onClose });
 }

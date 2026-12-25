@@ -1,6 +1,7 @@
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { uiGameBookPage, type UiGameBookChapter } from './kit/components/character-book.js';
+import type { UiBookMark, UiBookPage } from './kit/components/book-window.js';
+import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter } from './kit/components/character-book.js';
 import { uiQuestLog, type UiQuestLogElement } from './kit/components/quest-log.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
@@ -28,7 +29,7 @@ export interface QuestLogCallbacks {
   readonly drop: (questId: string) => void;
 }
 
-/** Outer size of the player's book for one leaf size: two leaves, spine and cover, plus the tab row. */
+/** Outer size of a book for one leaf size: two leaves, spine and cover, plus the tab row. */
 export function gameBookSize(page: { readonly width: number; readonly height: number }): { readonly width: number; readonly height: number } {
   return { width: page.width * 2 + 24 + 32, height: page.height + 32 + 24 };
 }
@@ -44,12 +45,12 @@ export function centreGameBook(frame: UiRect, size: { readonly width: number; re
 export class QuestLog {
   readonly root: UiRoot;
   private placed: UiRect | undefined;
-  private page: { readonly width: number; readonly height: number } | undefined;
+  private page: UiBookPage | undefined;
   private readonly view: UiQuestLogElement;
 
-  constructor(art: UiKitArt, callbacks: QuestLogCallbacks, onClose?: () => void, onNavigate?: (chapter: UiGameBookChapter) => void) {
+  constructor(art: UiKitArt, callbacks: QuestLogCallbacks, onClose?: () => void, onNavigate?: (chapter: UiGameBookChapter) => void, face?: UiBookMark) {
     this.root = new UiRoot({ art, scale: 1, label: 'Quest log' });
-    this.view = uiQuestLog({ entries: [], ...callbacks, onClose, onNavigate });
+    this.view = uiQuestLog({ entries: [], ...callbacks, onClose, onNavigate, face });
     this.root.mount(this.view);
   }
 
@@ -57,11 +58,12 @@ export class QuestLog {
   select(questId: string): boolean { return this.view.select(questId); }
   get selectedQuest(): string | null { return this.view.selectedQuest; }
 
-  setBounds(frame: UiRect, viewportWidth: number, viewportHeight: number): void {
+  /** The book has one place for all its pages, in the middle of the screen, whatever room the host has in mind. */
+  setBounds(_frame: UiRect, viewportWidth: number, viewportHeight: number): void {
     this.root.resize(viewportWidth, viewportHeight);
     const page = uiGameBookPage(viewportWidth, viewportHeight);
-    if (!this.page || this.page.width !== page.width || this.page.height !== page.height) { this.page = page; this.view.setBookPage(page); }
-    const placed = centreGameBook(frame, gameBookSize(page), viewportWidth, viewportHeight);
+    if (!this.page || this.page.width !== page.width || this.page.height !== page.height || this.page.single !== page.single) { this.page = page; this.view.setBookPage(page); }
+    const placed = uiGameBookRect(viewportWidth, viewportHeight);
     if (!this.placed || this.placed.x !== placed.x || this.placed.y !== placed.y || this.placed.width !== placed.width || this.placed.height !== placed.height) {
       this.placed = placed;
       this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(placed.x), top: uiFixed(placed.y) },

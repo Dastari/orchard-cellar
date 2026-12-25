@@ -55,7 +55,7 @@ export const UI_LAB_MIGRATION_SURFACES = [
   { id: 'cooking', title: 'Cooking Fire', category: 'storage', description: 'Raw/cooked slots and cooking progress', specimenSize: { width: 900, height: 420 }, closable: true },
   { id: 'press', title: 'Fruit Press', category: 'storage', description: 'Fruit, must, pomace, and pressing progress', specimenSize: { width: 900, height: 420 }, closable: true },
   { id: 'fermentation', title: 'Fermentation Cask', category: 'storage', description: 'Must, bottles, and fermentation progress', specimenSize: { width: 900, height: 420 }, closable: true },
-  { id: 'character', title: 'Character', category: 'progression', description: 'Character chapter: paper doll, wardrobe, attributes, vitals and professions', specimenSize: { width: 980, height: 500 }, closable: true },
+  { id: 'character', title: 'Character', category: 'progression', description: 'Character chapter: paper doll, attributes, vitals and professions; Looks chapter: hair, face, body and clothes', specimenSize: { width: 980, height: 500 }, closable: true },
   { id: 'skills', title: 'Skill Tree', category: 'progression', description: 'Skills chapter: tracks, selected skill and the authored tree', specimenSize: { width: 980, height: 500 }, closable: true },
   { id: 'quest-log', title: 'Quest Log', category: 'progression', description: 'Quests chapter: active and completed quests, objectives and actions', specimenSize: { width: 800, height: 410 }, closable: true },
   { id: 'help-book', title: 'Help Book', category: 'progression', description: 'Help book: chapter tabs, topic list, markdown pages and links', specimenSize: { width: 840, height: 440 }, closable: true },
