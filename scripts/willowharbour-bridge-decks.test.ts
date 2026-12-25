@@ -8,33 +8,34 @@ import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { rowsUnderMapChange } from '../packages/engine/src/map-change-rows.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
-import { buildBridgeDeck } from './willowharbour-village/bridge-decks.js';
+import { buildBridgeDeck, RIVER_BRIDGES } from './willowharbour-village/bridge-decks.js';
 import { CROSSINGS } from './willowharbour-village/bridges.js';
 import { CHANGES } from './willowharbour-village/publish.js';
 
 const landmarks = activeSurvivalLandmarks(bootstrapContentRegistry(), TOPSIDE_SPACE_ID), parse = (json: string): MapDocumentV3 => parseMapDocumentV3(json, landmarks);
 const art = JSON.parse(readFileSync(new URL('../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: ArtEntry[] };
-/** The brick bridge as it has stood since 0.108: its way took the place of the river, which is only drawn below it. */
-const base = (() => {
-  const map = parse(JSON.stringify(createLiveIslandMapDocument())), cells = { ...map.cells }, near = (x: number, y: number) => x >= 125 && x <= 155 && y >= 365 && y <= 395, plan = CROSSINGS[0]!;
-  for (let y = 365; y <= 395; y += 1) for (let x = 125; x <= 155; x += 1) cells[`${x},${y}`] = x >= 137 && x <= 143 ? { elevation: 0, surface: 'water', biome: 'freshwater' }
-    : y === 379 || y === 380 ? { elevation: 0, surface: 'stone', biome: 'paving', parts: [{ slot: 'surface', family: 'village_brick' }] } : { elevation: 0, surface: 'grass', biome: 'plains' };
+/** A bridge as it has stood since 0.108: its way took the place of the river, which is only drawn below it. */
+function stands(crossing: number): MapDocumentV3 {
+  const map = parse(JSON.stringify(createLiveIslandMapDocument())), cells = { ...map.cells }, plan = CROSSINGS[crossing]!, { tileX: left, tileY: way, span } = plan, right = left + span - 1;
+  const near = (x: number, y: number) => x >= left - 12 && x <= right + 12 && y >= way - 12 && y <= way + 12;
+  for (let y = way - 12; y <= way + 12; y += 1) for (let x = left - 12; x <= right + 12; x += 1) cells[`${x},${y}`] = x >= left && x <= right ? { elevation: 0, surface: 'water', biome: 'freshwater' }
+    : y === way || y === way + 1 ? { elevation: 0, surface: 'stone', biome: 'paving', parts: [{ slot: 'surface', family: 'village_brick' }] } : { elevation: 0, surface: 'grass', biome: 'plains' };
   const free = parse(JSON.stringify({ ...map, cells, objects: map.objects.filter(({ tileX, tileY }) => !near(tileX, tileY)) }));
-  const laid = layBridge(free, plan, name => ({ assetId: art.assets.find(entry => entry.name === name)!.assetId, revision: art.revision }), 'willow-1'); if (!laid.ok) throw new Error(laid.why);
-  const stands = withBridge(free, laid.change), way = { ...stands.cells };
-  for (const { layer, tileX, tileY } of laid.change.added) if (layer === 'ground' && tileX >= 137 && tileX <= 143) way[`${tileX},${tileY}`] = { elevation: 0, surface: 'stone', biome: 'paving', parts: [{ slot: 'water', family: 'freshwater' }] };
-  return parse(JSON.stringify({ ...stands, cells: way, decks: undefined }));
-})();
-const build = (map = base): MapDocumentV3 => parse(JSON.stringify(buildBridgeDeck(map, 'brick')));
-const walkOver = (map: MapDocumentV3): number => { const { walk } = createIslandWalker(map); let x = 134; while (x < 146 && walk(x, 380, 1, 0) && walk(x + 1, 380, -1, 0)) x += 1; return x; };
-const water = (map: MapDocumentV3, x: number): number => { let y = 375; while (y < 385 && resolvedMapBiomeAt(map, x, y + 1) === 'freshwater') y += 1; return y; };
+  const laid = layBridge(free, plan, name => ({ assetId: art.assets.find(entry => entry.name === name)!.assetId, revision: art.revision }), `willow-${crossing + 1}`); if (!laid.ok) throw new Error(laid.why);
+  const built = withBridge(free, laid.change), under = { ...built.cells };
+  for (const { layer, tileX, tileY } of laid.change.added) if (layer === 'ground' && tileX >= left && tileX <= right) under[`${tileX},${tileY}`] = { elevation: 0, surface: 'stone', biome: 'paving', parts: [{ slot: 'water', family: 'freshwater' }] };
+  return parse(JSON.stringify({ ...built, cells: under, decks: undefined }));
+}
+const walkOver = (map: MapDocumentV3, from: number, to: number, y: number): number => { const { walk } = createIslandWalker(map); let x = from; while (x < to && walk(x, y, 1, 0) && walk(x + 1, y, -1, 0)) x += 1; return x; };
+const water = (map: MapDocumentV3, x: number, from: number, to: number): number => { let y = from; while (y < to && resolvedMapBiomeAt(map, x, y + 1) === 'freshwater') y += 1; return y; };
 
-describe('the brick bridge of Willowharbour as a deck (BUG-218)', () => {
+describe.each([['brick', 0], ['setts', 1], ['greenhouse', 3]] as const)('the %s bridge of Willowharbour as a deck (BUG-218)', (which, crossing) => {
+  const base = stands(crossing), build = (map = base): MapDocumentV3 => parse(JSON.stringify(buildBridgeDeck(map, which))), { at: [middle, way] } = RIVER_BRIDGES[which], { tileX: left, span } = CROSSINGS[crossing]!, right = left + span - 1;
   it('lets the river and its boats through below, where they stopped on the back wall, and people over it as before', () => {
-    const target = build();
-    expect([137, 140, 143].map(x => [water(base, x), water(target, x)])).toEqual([[378, 385], [378, 385], [378, 385]]);
-    expect([walkOver(base), walkOver(target)]).toEqual([146, 146]);
-    const { walk } = createIslandWalker(target); expect([walk(140, 379, 0, -1), walk(140, 380, 0, 1)]).toEqual([false, false]);
+    const target = build(), stops = (map: MapDocumentV3) => [left, middle, right].map(x => water(map, x, way - 4, way + 6));
+    expect([stops(base), stops(target)]).toEqual([[way - 1, way - 1, way - 1], [way + 6, way + 6, way + 6]]);
+    expect([base, target].map(map => walkOver(map, left - 3, right + 3, way + 1))).toEqual([right + 3, right + 3]);
+    const { walk } = createIslandWalker(target); expect([walk(middle, way, 0, -1), walk(middle, way + 1, 0, 1)]).toEqual([false, false]);
   });
 
   it('looks as before: no piece of it comes, goes or moves', () => {
@@ -42,23 +43,27 @@ describe('the brick bridge of Willowharbour as a deck (BUG-218)', () => {
   });
 
   it('may be published while people stand on it, and refuses what somebody has set down there', () => {
-    const at = (x: number, y: number) => ({ x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED, spaceId: 0 }), box = { minX: 126, minY: 366, maxX: 154, maxY: 394 };
-    const fates = (tables: Parameters<typeof rowsUnderMapChange>[2]) => rowsUnderMapChange(base, build(), tables, box, [134, 380]).rows.map(({ table, fate }) => [table, fate]);
-    expect(fates({ player_position: [{ identity: 'a', ...at(140, 380) }], world_npc: [{ id: 1, kind: 'resident', ...at(141, 379) }], world_placeable: [{ id: 2, tileX: 139, tileY: 380, spaceId: 0 }] }))
+    const at = (x: number, y: number) => ({ x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED, spaceId: 0 }), box = { minX: left - 11, minY: way - 11, maxX: right + 11, maxY: way + 11 };
+    const fates = (tables: Parameters<typeof rowsUnderMapChange>[2]) => rowsUnderMapChange(base, build(), tables, box, [left - 3, way + 1]).rows.map(({ table, fate }) => [table, fate]);
+    expect(fates({ player_position: [{ identity: 'a', ...at(middle, way + 1) }], world_npc: [{ id: 1, kind: 'resident', ...at(middle + 1, way) }], world_placeable: [{ id: 2, tileX: middle - 1, tileY: way + 1, spaceId: 0 }] }))
       .toEqual([['world_placeable', 'blocked'], ['world_npc', 'stays'], ['player_position', 'stays']]);
   });
 
   it('can be taken back, and refuses a map without the bridge or with the deck already', () => {
-    const target = build();
+    const target = build(), wrong = `is not at ${middle},${way}, or it is a deck already`;
     expect([terrainPlacementRefusal(base, target), terrainPlacementRefusal(target, base)]).toEqual([null, null]);
     expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(target, createMapDocumentDelta(target, base))))).toBe(mapDocumentSemanticHash(base));
-    expect(() => build(target)).toThrow('is not at 140,379, or it is a deck already'); expect(() => build(parse(JSON.stringify(createLiveIslandMapDocument())))).toThrow('is not at 140,379');
+    expect(() => build(target)).toThrow(wrong); expect(() => build(parse(JSON.stringify(createLiveIslandMapDocument())))).toThrow(wrong);
   });
 
   it('refuses a river that is shut below it', () => {
-    const cells = { ...base.cells }; for (let x = 137; x <= 143; x += 1) cells[`${x},383`] = { elevation: 0, surface: 'grass', biome: 'plains' };
+    const cells = { ...base.cells }; for (let x = left; x <= right; x += 1) cells[`${x},${way + 4}`] = { elevation: 0, surface: 'grass', biome: 'plains' };
     expect(() => build(parse(JSON.stringify({ ...base, cells })))).toThrow('does not run through');
   });
 
-  it('is a step of the release and needs no new picture', async () => { expect(RELEASE_STEPS).toContain('willow-brick-deck'); expect((await CHANGES['willow-brick-deck'].pieces()).size).toBe(0); });
+  it('is a step of the release and needs no new picture', async () => { expect(RELEASE_STEPS).toContain(`willow-${which}-deck`); expect((await CHANGES[`willow-${which}-deck`].pieces()).size).toBe(0); });
+});
+
+it('leaves the bridge to the field alone: the freight cart drives over it and does not know decks', () => {
+  expect(() => buildBridgeDeck(stands(2), 'field', { name: 'the bridge to the field', at: [127, 430], banks: [[122, 430], [133, 430]], river: [[127, 426], [127, 435]] })).toThrow('the freight cart would stop: 124,430: freshwater instead of paving');
 });
