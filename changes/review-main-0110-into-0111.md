@@ -1,0 +1,1 @@
+- A new land beside the island goes live in short steps, so the world hardly waits for it.

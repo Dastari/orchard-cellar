@@ -328,12 +328,14 @@ import * as AdminStudioScopesProcedure from "./admin_studio_scopes_procedure";
 import * as AdminTelemetryProcedure from "./admin_telemetry_procedure";
 import * as AdminValidateWorldProcedure from "./admin_validate_world_procedure";
 import * as AuditChunkAuthorityProcedure from "./audit_chunk_authority_procedure";
+import * as BringBackLiveMapInStepsProcedure from "./bring_back_live_map_in_steps_procedure";
 import * as InspectWorldChunkShadowProcedure from "./inspect_world_chunk_shadow_procedure";
 import * as ListLiveMapChunkHistoryProcedure from "./list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_history_copy_status_procedure";
 import * as PreviewStudioScopeProcedure from "./preview_studio_scope_procedure";
 import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_procedure";
 import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
+import * as PublishLiveMapInStepsProcedure from "./publish_live_map_in_steps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
 import * as ReadQuestLettersProcedure from "./read_quest_letters_procedure";
@@ -2594,12 +2596,14 @@ const proceduresSchema = __procedures(
   __procedureSchema("admin_telemetry", AdminTelemetryProcedure.params, AdminTelemetryProcedure.returnType),
   __procedureSchema("admin_validate_world", AdminValidateWorldProcedure.params, AdminValidateWorldProcedure.returnType),
   __procedureSchema("audit_chunk_authority", AuditChunkAuthorityProcedure.params, AuditChunkAuthorityProcedure.returnType),
+  __procedureSchema("bring_back_live_map_in_steps", BringBackLiveMapInStepsProcedure.params, BringBackLiveMapInStepsProcedure.returnType),
   __procedureSchema("inspect_world_chunk_shadow", InspectWorldChunkShadowProcedure.params, InspectWorldChunkShadowProcedure.returnType),
   __procedureSchema("list_live_map_chunk_history", ListLiveMapChunkHistoryProcedure.params, ListLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("live_map_chunk_history_copy_status", LiveMapChunkHistoryCopyStatusProcedure.params, LiveMapChunkHistoryCopyStatusProcedure.returnType),
   __procedureSchema("preview_studio_scope", PreviewStudioScopeProcedure.params, PreviewStudioScopeProcedure.returnType),
   __procedureSchema("previous_live_map_document", PreviousLiveMapDocumentProcedure.params, PreviousLiveMapDocumentProcedure.returnType),
   __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
+  __procedureSchema("publish_live_map_in_steps", PublishLiveMapInStepsProcedure.params, PublishLiveMapInStepsProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
   __procedureSchema("read_quest_letters", ReadQuestLettersProcedure.params, ReadQuestLettersProcedure.returnType),

@@ -61,7 +61,7 @@ async function publishLand(step: string, blobs: readonly Uint8Array[]) {
   const began = Date.now(); for (let at = 0; at < blobs.length; at += 8) await Promise.all(blobs.slice(at, at + 8).map((bytes) => owner.connection.reducers.stageWorldChunkBlob({ bytes })));
   const stageSeconds = (Date.now() - began) / 1000; await owner.connection.reducers.heartbeat({ active: true }); await sleep(3000);
   const publishing = Date.now(), before = await standstill(publishing - 3000, publishing), expectedRevision = [...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)?.revision ?? 0; let refused: string | null = null;
-  try { await owner.connection.reducers.publishLandChunks({ manifestJson: JSON.stringify(manifestNow), contentHash: bootstrapContentRegistry().contentHash, expectedRevision }); } catch (error) { refused = String(error); }
+  try { await owner.connection.procedures.publishLandChunks({ manifestJson: JSON.stringify(manifestNow), contentHash: bootstrapContentRegistry().contentHash, expectedRevision }); } catch (error) { refused = String(error); }
   const publishSeconds = (Date.now() - publishing) / 1000; await sleep(3000);
   say({ step, refused, handedIn: blobs.length, stageSeconds, publishSeconds, idleGapSeconds: before.longestStandstillSeconds, ...await standstill(publishing - 200, Date.now()), load: loadavg()[0], hostMb: memoryMb() });
 }
@@ -81,7 +81,7 @@ for (const step of steps) {
     await owner.connection.reducers.heartbeat({ active: true }); await sleep(3000);
     const publishing = Date.now(); let refused: string | null = null;
     const expectedRevision = [...owner.connection.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)?.revision ?? 0;
-    try { await owner.connection.reducers.publishLandChunks({ manifestJson: JSON.stringify(made.manifest), contentHash: bootstrapContentRegistry().contentHash, expectedRevision }); } catch (error) { refused = String(error); }
+    try { await owner.connection.procedures.publishLandChunks({ manifestJson: JSON.stringify(made.manifest), contentHash: bootstrapContentRegistry().contentHash, expectedRevision }); } catch (error) { refused = String(error); }
     const published = Date.now(); await sleep(4000); const stood = await standstill(publishing - 3000, Date.now());
     const runtime = assembleChunkLiveIslandRuntime(made.manifest, (hash) => made.blobs.get(hash), { contentHash: 'trial' });
     say({ step, refused, ...stood, mb: Math.round(bytes / 2 ** 20), stageSeconds: (publishing - staged) / 1000 - 3, publishSeconds: (published - publishing) / 1000, openPlaces: keepOpen(1, made.manifest.width, made.manifest.height, runtime.ground.blocked), hostMb: memoryMb() });

@@ -1,1 +1,0 @@
-- Slowed rowing boats from 2.0 to 1.4 pixels per step while keeping Sea Legs, horses, and sailing ships unchanged.

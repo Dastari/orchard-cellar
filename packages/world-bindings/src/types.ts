@@ -3164,6 +3164,17 @@ export const WorldChunkBlobStage = __t.object("WorldChunkBlobStage", {
 });
 export type WorldChunkBlobStage = __Infer<typeof WorldChunkBlobStage>;
 
+export const WorldChunkChecked = __t.object("WorldChunkChecked", {
+  contentHash: __t.string(),
+  byteLength: __t.u32(),
+  spaceId: __t.u64(),
+  cx: __t.i32(),
+  cy: __t.i32(),
+  assetRevision: __t.string(),
+  picturesJson: __t.string(),
+});
+export type WorldChunkChecked = __Infer<typeof WorldChunkChecked>;
+
 export const WorldChunkHead = __t.object("WorldChunkHead", {
   id: __t.string(),
   spaceId: __t.u64(),

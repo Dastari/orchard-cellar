@@ -6,6 +6,67 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.110.0 / Game 0.82.0 / World 0.57.0 / Sim 0.60.0 / Engine 0.51.0 / Assets 0.49.0 / UI 0.74.0 / Studio 0.36.0 — A new book, homes to come back to, and rivers that fall
+
+### Your book
+
+- **All five pages of your book are drawn anew,** in the same book, the same size and the same place: Character, Looks, Skills, Quests and Records.
+- **Character** shows you in the mirror between the things you wear, with your best profession below your name. Beside it stand health, mana and vigour, your attributes, all five professions with their level and the points that wait, and every effect with the time it still lasts. Press a profession to open its tree.
+- **Skills is a page of the book now,** no longer a window of its own. The trees keep their painted lands. They open so near that every name can be read; drag them to look around, zoom with the wheel or two fingers, and press All to see the whole tree. The magnifying glass finds a skill in any tree. A green number on the star tab says how many points wait to be spent.
+- **Quests** puts what is ready to hand in on top, then the quests you follow, then the rest. A quest begins with what to do next. Pin and Unpin are now called Follow and Stop following. Finished quests stand behind a tab of their own, with how long ago you handed them in.
+- **Records** has medals of bronze, silver and gold for the milestones you reach. You see what you won lately, what you are close to, and at every record how far it is to the next medal. If you have only just begun, three first medals are put forward to go after. Counters that only matter to the house, such as how often you signed in, are no longer listed.
+- On a phone every page is one tall page with buttons as big as a finger. With keys or a gamepad you reach everything, and Home and End jump to the ends of a list.
+- **Looks has a page of its own in your book,** on the tab with your own face: Body, Hair, Face and Clothes, with a picture for every choice, a big figure that turns, a box to see it with or without your gear, Random, and Undo all, which goes back to how you looked when you opened the book. Nothing on it scrolls, also on a phone.
+- The arrow keys walk over the pictures, Page Up and Page Down or the shoulder buttons of a gamepad change between Body, Hair, Face and Clothes.
+- Every hairstyle stands whole in its picture, buns and ponytails too, and the pictures of a page always change from coarse to fine together.
+- People no longer stay coarse for good on devices with little memory for pictures.
+- Changing hair, skin, colour or clothes in the character book no longer flicks the figure back to a default person while new drawings load; the old look stays in the book, in the world and in the small portrait until the new look is ready, then switches in one frame.
+- Each skill tree remembers its place while the book is open, and keys or a gamepad bring the chosen skill into view.
+
+### Homes for Marlow, Bob and Fin
+
+- Marlow's tent is a real tent inside: canvas on poles with a ridge, daylight through the open flap, trodden earth under a rug, a camp bed, the books, the table and tools for trade. The way out is the flap; there is no house door any more.
+- Bob's farmhouse and Fin's hut can be entered. Bob has a farm kitchen with a hearth and a chamber beside it, Fin one room with a bunk, nets, rods and a stove.
+- Marlow, Bob and Fin sleep at home now, a few steps from their work, and no longer cross the water to bed. Their rooms in Willowharbour stay, for guests.
+- Rooms can have hours: windows and an open flap give light by day, lamps by night, and it is darker at night in these three homes.
+- 34 new pieces of furniture for a tent, a farm and a hut can be built at the workbench. The Willowharbour furnisher sells the three books of plans.
+
+### Rivers, boats and animals
+
+- Waterfalls belong to their river now: the water darkens and runs faster before it bends over the edge, falls in the colours of that river, and its foam thins out into ripples below. This holds for every width of river and every height of cliff.
+- The rowing boat has a picture of its own for each of the eight ways it steers, empty and rowed, with whoever rows it on the middle thwart. The stroke is longer and calmer, and the ripples round it have the colours of the river instead of bright blue.
+- Red, blue, green and black rowing boats can lie on the water on the slant, in four directions.
+- Ducks, swans and capybaras lie in the river with a waterline, their shade and thin ripples, instead of in a bright blue ring.
+- Rowing boats go slower than before, at about two thirds of the old speed. Sea Legs, horses and sailing ships are as they were.
+- Three blows with a woodcutting axe break an empty rowing boat that is yours or nobody's, and you get the boat back as an item. Boats with somebody in them and boats of other players stay whole.
+- Ducks and swans paddle while they swim and sleep on the water; until now they swam asleep and slept as if on land.
+- Land animals and resting horses no longer stand in rivers. After a change of the map, the world leads them to dry ground once (BUG-224).
+
+### Fine things to make
+
+- **Twenty-four fine things:** goblets, candlesticks, rings, a brooch, silver for the table, small paintings, a clock,
+  glass and porcelain and more, each with a picture of its own. Twenty can be made at the anvil or the workbench
+  with Marlow's book. All of them sell well, and none is worth more than what goes into it.
+- Four moonwort plants that the new pine wood had closed in grow at its edge again, where they can be reached.
+
+### The world
+
+- A new character always begins on open ground. The start places were chosen for the first map of the island, and one of them now lies inside a new house.
+- A world that has no map yet lets its first players in again.
+- Farmer Jane's grave is drawn once and no longer throws two shadows (BUG-007).
+
+### Speed
+
+- The game starts with less waiting: its code is about a fifth smaller to download, and the item and recipe lists are prepared once instead of four times.
+- The map editor and map releases work out a changed map faster: walls and cliffs about 40 times, the ground about 5 times. The result is the same to the byte.
+
+### For authors and releases
+
+- Prepared embedded Developer Mode map publishing for worker repainting (keeping `DEVELOPER_MAP_PUBLISHING = false` until the private-world verification passes): enabled `repaint: true` in the embedded frame, enforced the 4 MiB `CHUNK_MANIFEST_MAX_LENGTH` check inside the publication worker before staging/upload, and added plain-language refusal messages naming the affected tile area for changed painted forest squares.
+- Publishing a map again after a try that failed an hour ago no longer loses chunks that were handed in the first time.
+- Publishing a map, or bringing a former one back, no longer makes the whole world stand still for several seconds. Everybody can keep walking meanwhile.
+- When a map cannot be published because a painted forest was changed, the map editor now says so within seconds, before it lays out and paints the island.
+
 ## Root 0.109.0 / Game 0.81.0 / World 0.56.0 / Sim 0.59.0 / Engine 0.50.0 / Assets 0.48.0 / UI 0.73.0 / Studio 0.35.0 — A longer day, recorded music, and houses to visit
 
 ### New places on the main island

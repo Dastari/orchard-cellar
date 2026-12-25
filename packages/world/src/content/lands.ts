@@ -2,6 +2,7 @@ import type { ContentRegistry, GeneratedSurvivalResource, SpaceContentDefinition
 import {
   ChunkAuthorityDispatcher, type ChunkAuthorityDispatcherOptions, type ChunkAuthoritySource, type ChunkShadowRowView,
 } from './chunk-authority-dispatch.js';
+import type { WorldChunk } from '@orchard/sim/world-chunk';
 import type { LiveIslandCollisionRuntime } from './chunk-authority-runtime.js';
 
 /**
@@ -68,8 +69,18 @@ export class LandRuntimes {
   /** Why the last try gave nothing, for the refusal of a publication. */
   reason(spaceId: number): string | null { return this.#lands.get(spaceId)?.dispatcher.status().lastResolution?.reason ?? null; }
 
-  /** After a publication that was taken back: nothing of it may stay. */
-  release(spaceId?: number): void { if (spaceId === undefined) this.#lands.clear(); else this.#lands.delete(spaceId); }
+  /** A chunk was handed in, and is decoded already: whoever puts the land together next need not read it again (BUG-228). `land` is null for a space that is none. */
+  handedIn(land: Pick<LandSpace, 'spaceId' | 'sizeTiles'> | null, chunk: WorldChunk, byteLength: number): void {
+    if (land !== null) this.#land(land).dispatcher.handedIn(chunk, byteLength);
+  }
+
+  /** After a publication that was taken back: no ground of it may stay. The decoded chunks do; they are known by the hash of their bytes, whatever became of the publication. */
+  release(spaceId: number): void {
+    const kept = this.#lands.get(spaceId);
+    if (kept === undefined) return;
+    delete kept.served; delete kept.source;
+    kept.dispatcher.release();
+  }
 }
 
 /** A land is its own source: what its publication says it was made from is what it is. */
