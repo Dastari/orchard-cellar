@@ -536,8 +536,8 @@ export class ChunkRuntimeController {
   }
   /** Travel magic: puts the chunk at a far tile and its ring into the persistent cache, before somebody arrives there,
    * and loads its art. Best effort: what fails here is fetched again on arrival. */
-  async prefetch(tileX: number, tileY: number): Promise<void> {
-    const cache = this.#cache, manifest = this.#active?.manifest; if (cache === undefined || manifest === undefined || this.status.mode !== 'on') return;
+  async prefetch(tileX: number, tileY: number, manifest = this.#active?.manifest): Promise<void> {
+    const cache = this.#cache; if (cache === undefined || manifest === undefined || this.status.mode !== 'on') return;
     const cx = Math.floor(tileX / 64), cy = Math.floor(tileY / 64);
     await Promise.all(manifest.chunks.filter(head => Math.abs(head.cx - cx) <= 1 && Math.abs(head.cy - cy) <= 1).map(async head => {
       try {
@@ -547,6 +547,17 @@ export class ChunkRuntimeController {
       } catch { /* the arrival asks again, with the world database behind it */ }
     }));
   }
+  /** The same for the sea of another space that somebody sails towards; its publication is asked for once, and `false` means it is not there yet. */
+  prefetchBeyond(connection: DbConnection, spaceId: number, tileX: number, tileY: number): boolean {
+    if (this.#beyond?.connection !== connection || this.#beyond.spaceId !== spaceId) {
+      this.#beyond = { connection, spaceId };
+      connection.subscriptionBuilder().subscribe([`SELECT * FROM world_chunk_shadow WHERE space_id = ${spaceId}`]);
+    }
+    const row = connection.db.worldChunkShadow.spaceId.find(BigInt(spaceId)); if (!row) return false;
+    try { void this.prefetch(tileX, tileY, validateRuntimeManifest(JSON.parse(row.manifestJson))); } catch { /* the arrival says what is wrong with it */ }
+    return true;
+  }
+  #beyond: { readonly connection: DbConnection; readonly spaceId: number } | undefined;
   sample(x: number, y: number): ChunkCollisionSample | undefined {
     return this.store?.sample(x, y);
   }

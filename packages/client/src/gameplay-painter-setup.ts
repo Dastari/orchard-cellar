@@ -10,7 +10,7 @@ import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { createGameplayPainter } from './gameplay-painter.js';
 import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/engine/celestial-lighting';
-import { AUTHORITY_TICK_MS, hasPublishedGround, TOPSIDE_SPACE_ID, nightEyesLight, roomPlanForSpace } from '@orchard/sim';
+import { AUTHORITY_TICK_MS, hasPublishedGround, nightEyesLight, roomPlanForSpace } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
 import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type RgbColor, type UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';

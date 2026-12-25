@@ -201,6 +201,7 @@ import { ResourcePerceptionCache, identifiedOreAtWorldPoint } from './resource-p
 import { WorldSource, type WorldSourceCollision } from './world-source.js';
 import { topsideDecorationLightCasters, topsideDecorationsFor, topsideMapRecords as topsideMapRecordsFrom, type TopsideMapRecords } from './topside-map-records.js';
 import { SpawnReadinessGate, type SpawnReadiness } from './spawn-readiness.js';
+import { SeaLine } from './sea-line.js';
 import type { ChunkTerrainWindow, TileBounds } from '@orchard/engine/chunk-terrain-window';
 import { terrainIndexAt, terrainTileBounds } from '@orchard/engine/terrain-index';
 import { WorldTouchInput, type WorldTouchPoint } from './world-touch-input.js';
@@ -669,6 +670,7 @@ const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pi
   ] });
 /** Static world S4f: in chunk mode `on`, movement waits for the terrain around the player. */
 const spawnReadiness = new SpawnReadinessGate();
+const seaLine = new SeaLine((spaceId, tileX, tileY) => network.prefetchSea(spaceId, tileX, tileY));
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
 const farmMiniatures = new FarmMiniatures();
@@ -3161,12 +3163,14 @@ function update(): void {
     && (predicted === null || authoritativePosition.spaceId !== observedSpaceId
       || nextSpacePresentationKey !== observedSpacePresentationKey)) {
     releaseDynamicLighting();
+    const carried = SeaLine.carried(snapshot.content.registry, observedSpaceId, authoritativePosition.spaceId, predicted?.position);
     observedSpaceId = authoritativePosition.spaceId;
     observedSpacePresentationKey = nextSpacePresentationKey;
     activeSpaceDefinition = nextSpaceDefinition
       ?? clientSpaceDefinition(snapshot.content.registry, TOPSIDE_SPACE_ID)
       ?? activeSpaceDefinition;
-    portalTransitionStartedAtMs = performance.now();
+    const sailed = carried !== null && SeaLine.near(carried, authoritativePosition);
+    if (!sailed) portalTransitionStartedAtMs = performance.now();
     collisionKey = '';
     groundCache.invalidateResource(0, 0);
     remoteBuffers.clear(); remoteDisplay.clear(); previousRemoteDisplay.clear();
@@ -3178,6 +3182,7 @@ function update(): void {
     previous = predicted;
     previousPredicted = predicted;
     presentationCorrection.clear();
+    if (sailed) presentationCorrection.begin(carried, predicted.position, 0.4);
     const minimum = renderer.minimumZoom(activeSpaceDefinition.sizeTiles * 16);
     worldZoomTarget = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoomTarget));
     worldZoom = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoom));
@@ -3242,6 +3247,7 @@ function update(): void {
   const climbing = ownPlace !== undefined && climbsStill(way, ownPlace.actionStartedTick, tick);
   if (predicted) {
     const ride = localMount(snapshot);
+    if (ride !== null) seaLine.approach(snapshot.content.registry, { spaceId: activeSpaceDefinition.spaceId, ...predicted.position });
     const terrain = renderTerrainFor(snapshot);
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);

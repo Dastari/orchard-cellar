@@ -46,6 +46,24 @@ export function seaCrossing(registry: Pick<ContentRegistry, 'spaces'>, at: SeaPl
   return null;
 }
 
-/** Whether going from the one space to the other is sailing over a line of the sea, so that nothing should blink. */
-export const sailsBetween = (registry: Pick<ContentRegistry, 'spaces'>, from: number, to: number): boolean =>
-  seaJoins(registry).some((entry) => (entry.from === from && entry.join[0] === to) || (entry.from === to && entry.join[0] === from));
+/** What is added to a place of the one space to find the same water in the other, in fixed units; null when the two share no sea. */
+export function seaShift(registry: Pick<ContentRegistry, 'spaces'>, from: number, to: number): { readonly x: number; readonly y: number } | null {
+  for (const { from: land, join: [other, , , shiftX, shiftY] } of seaJoins(registry)) {
+    const sign = land === from && other === to ? 1 : land === to && other === from ? -1 : 0;
+    if (sign !== 0) return { x: sign * shiftX * TILE_SIZE_FIXED, y: sign * shiftY * TILE_SIZE_FIXED };
+  }
+  return null;
+}
+
+/** The place on the line nearest to somebody who has less than `reach` tiles to go to it, told in the space beyond, so that its ground can be fetched in time. */
+export function seaAhead(registry: Pick<ContentRegistry, 'spaces'>, at: SeaPlace, reach: number): { readonly spaceId: number; readonly tileX: number; readonly tileY: number } | null {
+  for (const { from, join } of seaJoins(registry)) {
+    const [to, edge, line, shiftX, shiftY] = join, out = at.spaceId === from;
+    if (!out && at.spaceId !== to) continue;
+    const landX = Math.floor(at.x / TILE_SIZE_FIXED) - (out ? 0 : shiftX), landY = Math.floor(at.y / TILE_SIZE_FIXED) - (out ? 0 : shiftY), over = beyond(join, landX, landY);
+    if ((out ? -over : over) > reach) continue;
+    const row = edge === 'north' || edge === 'south', x = row ? landX : line, y = row ? line : landY;
+    return out ? { spaceId: to, tileX: x + shiftX, tileY: y + shiftY } : { spaceId: from, tileX: x, tileY: y };
+  }
+  return null;
+}

@@ -74,7 +74,6 @@ import {
   topsideDynamicQueryCount,
   topsideDynamicWindowBounds,
   topsideStaticWindowBounds,
-  topsideWindowCoversWillowCart,
   type TileBounds,
   type TopsideStaticRetentionSnapshot,
   type TopsideWindowBounds,
@@ -1783,6 +1782,8 @@ export class OverworldConnection {
   leaveLodestone(): Promise<void> { return this.reducer(connection => connection.reducers.leaveLodestone({})); }
   travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }
   prefetchLand(tileX: number, tileY: number): Promise<void> { return this.chunkRuntime?.prefetch(tileX, tileY) ?? Promise.resolve(); }
+  /** The sea beyond the line one sails towards; false until its publication is known. */
+  prefetchSea(spaceId: number, tileX: number, tileY: number): boolean { return this.connection !== null && this.chunkRuntime?.prefetchBeyond(this.connection, spaceId, tileX, tileY) === true; }
 
   // ---- spyglass ----
   /** Everybody near who looks through a glass, oneself among them. */

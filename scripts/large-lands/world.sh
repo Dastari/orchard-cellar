@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A private world for a land of any size: own host on a loopback port, a copy of this checkout's module without production sign-in, and a content
-# pack with one more space, `space:trial_land` (id 1). Three trial-only reducers are added to the copy: `trialGo` (stand somewhere), `trialBoat`
+# pack with one more space, `space:northern_lands` (id 1). Three trial-only reducers are added to the copy: `trialGo` (stand somewhere), `trialBoat`
 # (a boat under one's feet) and `trialFill` (animals all over a space). Stays up until TERM or INT, then stops what it started and deletes its directory.
 #   LAND_WORLD_PORT=39230 bash scripts/large-lands/world.sh <state directory> [size of the land in tiles] [its height, if not square]
 # LAND_WORLD_DISK=1 keeps the world on disk instead of in memory; USR1 then stops the host and starts it again (target.json gets the new pid).
@@ -30,7 +30,7 @@ cp -a "$root/scripts" "$work/scripts"; for file in package.json tsconfig.json ts
 find "$work/packages/world/src" -name '*.test.ts' -delete
 node -e '
   const fs = require("fs"), [file, size, high] = process.argv.slice(1), tall = Math.ceil(high / 64) * 64, spaces = JSON.parse(fs.readFileSync(file));
-  spaces.push({ id: "space:trial_land", kind: "space", schemaVersion: 1, spaceId: 1, name: "Trial Land", sizeTiles: Math.ceil(size / 64) * 64, generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin: [0, "south", tall - 36, 0, 64 - tall] });
+  spaces.push({ id: "space:northern_lands", kind: "space", schemaVersion: 1, spaceId: 1, name: "The Northern Lands", sizeTiles: Math.ceil(size / 64) * 64, generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin: [0, "south", tall - 36, 0, 64 - tall] });
   fs.writeFileSync(file, JSON.stringify(spaces.sort((a, b) => a.id < b.id ? -1 : 1)));' "$work/packages/assets/content/spaces.json" "$size" "$high"
 host="http://127.0.0.1:$port"
 host_up() {

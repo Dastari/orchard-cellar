@@ -529,4 +529,16 @@ describe('a far land that is about to be entered',()=>{
   await h.controller.prefetch(3*64+5,10);
   expect([2,3,4].map(at=>kept.has(published.chunks[at]!.head.contentHash))).toEqual([true,true,false]);
  });
+ it('asks for the publication of the sea beyond once, and fetches its ring when it is known',async()=>{
+  const kept=new Map<string,Uint8Array>(),cache={get:async(hash:string)=>kept.get(hash),put:async(hash:string,bytes:Uint8Array)=>{kept.set(hash,bytes);},prune:async()=>undefined} as unknown as ChunkBlobCache;
+  const h=harness({authority:'on',cache}),published=revision(0,assetRevision,[[0,0],[1,0]]);
+  h.controller.update(h.connection,0n,view,source);await Promise.resolve();
+  const queries:string[][]=[],connection={...h.connection,subscriptionBuilder:()=>({subscribe:(query:string[])=>{queries.push(query);}})} as unknown as typeof h.connection;
+  expect(h.controller.prefetchBeyond(connection,0,5,5)).toBe(false);expect(h.controller.prefetchBeyond(connection,0,5,5)).toBe(false);
+  expect(queries).toEqual([['SELECT * FROM world_chunk_shadow WHERE space_id = 0']]);
+  h.publish(1,published);await vi.waitFor(()=>expect(h.controller.status.mode).toBe('on'));
+  expect(h.controller.prefetchBeyond(connection,0,5,5)).toBe(true);
+  await vi.waitFor(()=>expect(published.chunks.every(({head})=>kept.has(head.contentHash))).toBe(true));
+  h.controller.dispose();
+ });
 });

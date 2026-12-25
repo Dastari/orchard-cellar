@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The real client on a land in a private world (scripts/travel-world.sh): a copy of this checkout whose content has one more space, `space:trial_land`.
+# The real client on a land in a private world (scripts/travel-world.sh): a copy of this checkout whose content has one more space, `space:northern_lands`.
 #   bash scripts/large-lands/look.sh make <folder of the land>   the copy; land.json of the folder says how the space is
 #   bash scripts/large-lands/look.sh up|module|client|down       as travel-world.sh, in the copy
 #   LAND_FOLDER=<folder> bash scripts/large-lands/look.sh play land-publish   puts the land up · land-look: pictures, LAND_PLACES="name,x,y[,facing] …" LAND_HOURS="12 19"
@@ -13,7 +13,7 @@ if [[ ${1:-} == make ]]; then
   art=${LAND_ART:-$root/packages/assets/generated}; [[ -f $art/atlas.packs.json ]] || { echo "no built art: npm run assets:build, or LAND_ART" >&2; exit 69; }
   rsync -a "$art/" "$copy/packages/assets/generated/"
   node -e '
-    const fs = require("fs"), [file, from] = process.argv.slice(1), spaces = JSON.parse(fs.readFileSync(file)).filter(({ id }) => id !== "space:trial_land"), { width, height, knockoutPlaces, seaJoin } = JSON.parse(fs.readFileSync(from));
-    spaces.push({ id: "space:trial_land", kind: "space", schemaVersion: 1, spaceId: 1, name: "Trial Land", sizeTiles: Math.max(width, height), generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin, knockoutPlaces });
+    const fs = require("fs"), [file, from] = process.argv.slice(1), spaces = JSON.parse(fs.readFileSync(file)).filter(({ id }) => id !== "space:northern_lands"), { width, height, knockoutPlaces, seaJoin } = JSON.parse(fs.readFileSync(from));
+    spaces.push({ id: "space:northern_lands", kind: "space", schemaVersion: 1, spaceId: 1, name: "The Northern Lands", sizeTiles: Math.max(width, height), generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin, knockoutPlaces });
     fs.writeFileSync(file, JSON.stringify(spaces.sort((a, b) => a.id < b.id ? -1 : 1)));' "$copy/packages/assets/content/spaces.json" "$land/land.json"
 else cd "$copy"; exec bash scripts/travel-world.sh "$@"; fi

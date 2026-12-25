@@ -5,7 +5,7 @@ import type { Stage, Traveller } from '../travel-connected.js';
 
 /** The real client on a land beside the island, in the disposable world of `large-lands/look.sh`. */
 const tag = Date.now().toString(36).slice(-4), folder = (): string => { const own = process.env['LAND_FOLDER']; if (own === undefined) throw new Error('LAND_FOLDER names the folder of the land'); return own; };
-const SPACE = 'space:trial_land';
+const SPACE = 'space:northern_lands';
 const revisionOf = (stage: Stage): number => [...stage.owner.db.worldChunkShadow.iter()].find((row) => row.spaceId === 1n)?.revision ?? 0;
 
 async function stands(stage: Stage, who: Traveller, x: number, y: number): Promise<void> {
