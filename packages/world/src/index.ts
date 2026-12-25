@@ -58,7 +58,7 @@ import { rememberInteraction } from './town-social.js';
 import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
-import { isAwaited, residentAttending, residentStreetRows } from './residents.js';
+import { isAwaited, residentAttending, residentStreetRows, residentStride } from './residents.js';
 import { residentGround } from './resident-route.js';
 import { houseDoors, seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
 import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
@@ -108,6 +108,7 @@ import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { beginBlow, dropBlow, markEnemy, noteStrike, player_blow, readyBlow, ripostePercent, turnAside } from './blow-state.js';
+import { campHasOtherPeople, campIsSeen, campsToSettle, type CampsToSettle } from './camp-changes.js';
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
@@ -198,7 +199,11 @@ import { benchWorkTerms, sluiceOfWheel, placeableWithinTiles, placeableWorkedAt,
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { worldTimers } from './world-timers.js';
-import { roomSightCollision, stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
+import { roomSightCollision,
+  HUNTERS_STRIDE_PERCENT, LEGACY_HORSE_MOUNT_TUNING, besideWalkers, footPermille, horsePermille, pacedShip, pathfinderPermille, runtimeWildlifeSleepingAtTick, skyRadiance, stepWithStatus,
+  travelPace,
+  warningTicks,
+} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland, walkChangedGround } from './map-change-check.js';
@@ -238,7 +243,7 @@ import {
   FULL_DRAW_MS, bowChargeFraction, specialVolley, weaponDraw, shieldGuard, strikesWithBothHands, blowAction, blowContains, blowTicks, type WeaponBlow, type SeenMove,
   directionUnitVector,
   combatSkillEffects, bowDrawTimeMs, bowDrawProgressMs, resolveBowVolley, rotatedShot, MULTISHOT_VIGOUR_PERCENT,
-  explorerSkillEffects, pathfinderSpeedPermille, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
+  explorerSkillEffects, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
   piercingVelocity, piercingTarget, PIERCING_FLIGHT_TICKS, guardRaise, guardBreakRecoveryTicks, enemyAttackInterruptible,
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
   REEL_TICKS, quietApplied, quietDamage, CombatRegionPolicy, policyWithCamps, campRecoveryAt, finishingBlow, GIVES_UP, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
@@ -524,7 +529,6 @@ import {
   quickMoveItemStack,
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
-  movePlayer,
   boatPlacementClear, vesselCollision,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
@@ -676,6 +680,7 @@ import {
   authorityDayProgress,
   clockMinutesAtDayProgress,
   isBreadDay,
+  childAsleep,
   isChild,
   keptWhole,
   createHandlerRegistry,
@@ -952,7 +957,7 @@ import {
   type LegacyFarmRetirementSource,
 } from './legacy-farm-retirement.js';
 import { frameActionHandlerRegistrations } from '@orchard/sim';
-import { collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
+import { biomeWalked, collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
 import { arrived, atHeight, deckParts, heightAt, reachesHull, setDownUp } from './decks.js';
 import {
   claimProcessJobBehaviour,
@@ -24012,6 +24017,7 @@ export const interactNpc = spacetimedb.reducer(
       || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
+    if (childAsleep(registry, npc)) throw new SenderError('npc_asleep');
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
@@ -25872,11 +25878,11 @@ export const steerShip = spacetimedb.reducer(
   { boatId: t.u64(), sequence: t.u32(), throttle: t.u8(), steer: t.i8(), pole: t.i8(), anchor: t.i8() },
   (ctx, { boatId, sequence, throttle, steer, pole, anchor }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? shipOf(ctx.db, boat) : null;
+    const boat = mountedNpcFor(ctx, ctx.sender), plain = boat?.id === boatId ? shipOf(ctx.db, boat) : null;
     const position = ctx.db.player_position.identity.find(ctx.sender), clock = ctx.db.world_clock.id.find(0);
     // An order that was on its way while the pilot stepped off is no mistake.
-    if (boat === null || ship === null || position === null || clock === null) return;
-    const registry = contentRegistry(ctx);
+    if (boat === null || plain === null || position === null || clock === null) return;
+    const registry = contentRegistry(ctx), ship = pacedShip(plain, travelPace(registry));
     orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
       steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, clock.authorityTick) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
         : { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
@@ -27345,8 +27351,8 @@ function damageHuntableWildlife(
 
 const OUTDOOR_NPC_ID_BASE=8_900_000_000_000n;
 type OutdoorProfileRow=NonNullable<ReturnType<WorldReducerContext['db']['outdoor_enemy_profile']['npcId']['find']>>;
-function clearOutdoorAdds(ctx:WorldReducerContext,encounterId:string):void {
-  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)])if(isHelper(profile)){
+function clearOutdoorAdds(ctx:WorldReducerContext,encounterId:string,goes:(profile:OutdoorProfileRow)=>boolean=isHelper):void {
+  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)])if(goes(profile)){
     ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetFight(ctx,profile.npcId);forgetEverybody(ctx,profile.npcId);ctx.db.world_npc.id.delete(profile.npcId);
     ctx.db.outdoor_enemy_profile.npcId.delete(profile.npcId);OUTDOOR_RETURN_PATHS.delete(profile.npcId);
   }
@@ -27523,7 +27529,8 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
     maximumHealthCenti:state.maximumHealthCenti,healthCenti:state.healthCenti,worldSeed:state.worldSeed,rewardJson:JSON.stringify(state.reward),
     respawnAfterTick:0n,respawnDelayTicks:definition.respawnDelayTicks,lastNearbyTick:tick,lastTargetTick:tick,returnStartedTick:0n,
     activated:false,conflict:'',players:1};
-  clearOutdoorAdds(ctx,definition.id);clearPatches(ctx,definition.id);
+  // Whoever has no place in the camp of today goes: called helpers, and those of a larger number of before.
+  clearOutdoorAdds(ctx,definition.id,profile=>isHelper(profile)||!members.some(({id})=>id===profile.npcId));clearPatches(ctx,definition.id);
   if(old===null)ctx.db.outdoor_encounter.insert(row);else ctx.db.outdoor_encounter.id.update(row);
   for(const contribution of [...ctx.db.outdoor_encounter_contribution.by_encounter.filter(definition.id)])ctx.db.outdoor_encounter_contribution.id.delete(contribution.id);
   for(const [slot,{authored,id,x,y,level,elite,might}] of members.entries()) {
@@ -27577,7 +27584,7 @@ function moveOutdoorNpc(ctx:WorldReducerContext,npc:WorldNpcRow,target:{x:number
   policy:CombatRegionPolicy,collision:CollisionMap,tick:bigint,activity:string,speedPermille=1000):boolean {
   const stepped=stepNpcTowardPoint({id:npc.id,position:npc,home:{x:npc.homeX,y:npc.homeY},facing:parseNpcFacing(npc.facing),
     moving:npc.moving,wanderDirection:null,nextDecisionTick:Number(npc.nextDecisionTick)},target,Number(tick),collision,TILE_SIZE_FIXED*.1);
-  const distance=hearthEnemyStepDistance(tick,speedPermille);
+  const distance=hearthEnemyStepDistance(tick,besideWalkers(travelPace(contentRegistry(ctx)),speedPermille));
   const candidate=arrived(npc,stairPacedPosition(npc,{x:npc.x+Math.sign(stepped.position.x-npc.x)*distance,
     y:npc.y+Math.sign(stepped.position.y-npc.y)*distance},collision),collision);
   if(!outdoorMovementAllowed(policy,definition,npc,candidate,collision))return false;
@@ -27614,11 +27621,40 @@ function stepQuietEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,mood:EnemyMood,d
 }
 /** Camps in which everybody stands at home and nobody is near: they are looked at once a second. Only a memory; a restart looks again. */
 const SLEEPING_CAMPS=new Map<string,bigint>();
+const CAMPS_TO_SETTLE:CampsToSettle={registry:null,ids:new Set()};
+/** After new content: a camp that has other people now begins the same life anew with them, and the people of a camp that is gone
+ * go as well, each as soon as nobody is near to see it (BUG-250). The row of the camp stays, so that no life is paid twice. A camp
+ * is struck from the list only when a later look finds it in order, and one ground is made at a time. */
+function settleOutdoorCamps(ctx:WorldReducerContext,definitions:readonly HearthEncounterDefinition[],tick:bigint,
+  onlinePlayers:readonly PlayerPositionRow[],islandPolicy:CombatRegionPolicy|undefined):void {
+  const registry=contentRegistry(ctx);
+  for(const id of campsToSettle(ctx.db,registry,CAMPS_TO_SETTLE)) {
+    const camp=ctx.db.outdoor_encounter.id.find(id),definition=definitions.find(row=>row.id===id);
+    if(camp===null||!campHasOtherPeople(ctx.db,registry,camp,definition,OUTDOOR_NPC_ID_BASE+BigInt((definition?.runtimeIndex??0)*16))){CAMPS_TO_SETTLE.ids.delete(id);continue;}
+    if(campIsSeen(ctx.db,registry,id,onlinePlayers))continue;
+    if(definition===undefined) {
+      clearOutdoorAdds(ctx,id,()=>true);clearPatches(ctx,id);
+      for(const contribution of [...ctx.db.outdoor_encounter_contribution.by_encounter.filter(id)])ctx.db.outdoor_encounter_contribution.id.delete(contribution.id);
+      continue;
+    }
+    const space=definition.spaceId,island=space===TOPSIDE_SPACE_ID,players=onlinePlayers.filter(player=>player.spaceId===space);
+    // As every camp of a land, it sleeps while nobody is on it.
+    if(!island&&players.length===0)continue;
+    const away=campReturnTiles(registry,definition,space,OUTDOOR_SIGHT_PADDING_TILES),policy=island?islandPolicy:liveIslandCombatPolicy(ctx,space);
+    if(players.some(player=>outdoorInsideCamp(definition,player,away))
+      ||policy===undefined||!policy.allowsHostileDamage({spaceId:space,tileX:definition.tileX+.5,tileY:definition.tileY+.5}))continue;
+    spawnOutdoorEncounter(ctx,definition,tick,policy,outdoorCollisionMap(ctx,undefined,island?undefined:landRuntime(ctx,space),space,[definition]));
+    // To the end of the list: one that finds no room keeps nobody else waiting.
+    CAMPS_TO_SETTLE.ids.delete(id);CAMPS_TO_SETTLE.ids.add(id);
+    return;
+  }
+}
 /** Five indexed camp probes, with no island-wide NPC/resource scan. Existing
  * generations/claims survive restarts; only a completed quiet camp advances. */
 function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers:readonly PlayerPositionRow[],
   islandPolicy:CombatRegionPolicy|undefined,watch:Watch):void {
   const registry=contentRegistry(ctx),definitions=activeHearthEncounterDefinitions(registry);
+  if(tick%20n===0n)settleOutdoorCamps(ctx,definitions,tick,onlinePlayers,islandPolicy);
   // One ground for the tick, only round the camps with somebody near: what grows somewhere else is not asked. A camp that sleeps and
   // still needs it (to come back, or to look once a second) adds all the others.
   let tickCollision:CollisionMap|undefined,covered:readonly HearthEncounterDefinition[]=[];
@@ -27663,10 +27699,11 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       }))continue;
       const restoredMembers=[...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].filter(profile=>!isHelper(profile))
         .map(profile=>({profile,npc:ctx.db.world_npc.id.find(profile.npcId)}));
-      if(restoredMembers.length!==definition.members.length||restoredMembers.some(({profile,npc})=>npc===null
-        ||profile.generation!==camp!.generation||runtimeHearthEnemyDefinition(registry,profile.enemyKind)===null))continue;
-      if(camp.conflict==='return_path_blocked'&&restoredMembers.some(({npc})=>npc!.health>0
-        &&outdoorReturnWaypoint(npc!,definition,policy,collision)===null))continue;
+      // A beaten camp needs nobody: its next life brings the people of today (BUG-250).
+      if(camp.phase!=='completed'&&(restoredMembers.length!==definition.members.length||restoredMembers.some(({profile,npc})=>npc===null
+        ||profile.generation!==camp!.generation||runtimeHearthEnemyDefinition(registry,profile.enemyKind)===null)))continue;
+      if(camp.conflict==='return_path_blocked'&&restoredMembers.some(({npc})=>npc!==null&&npc.health>0
+        &&outdoorReturnWaypoint(npc,definition,policy,collision)===null))continue;
       // Resume interrupted fights by returning and resetting, never by granting
       // another generation. Completed packs retain their paid cooldown.
       camp={...camp,conflict:'',phase:camp.phase==='active'?'returning':camp.phase,
@@ -27748,8 +27785,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         }
       }
       const home=members.filter(member=>!isHelper(member.profile)).every(({npc})=>npc!.health===0||(npc!.x-npc!.homeX)**2+(npc!.y-npc!.homeY)**2<=(TILE_SIZE_FIXED*.15)**2);
-      // An arena is ready again as soon as everybody is home, whoever waits at its edge.
-      if(home&&(definition.arena!==undefined||!near&&tick>=camp.lastNearbyTick+600n))spawnOutdoorEncounter(ctx,definition,tick,policy,collision);
+      // Ready again as soon as everybody is home, whoever waits at the edge: at home they can be fought, and nobody stands there like
+      // a post (BUG-253). A camp that is no arena and has nobody near takes its half a minute.
+      if(home&&(definition.arena!==undefined||near||tick>=camp.lastNearbyTick+600n))spawnOutdoorEncounter(ctx,definition,tick,policy,collision);
       else if(!home&&tick>camp.returnStartedTick+400n)disableOutdoorEncounter(ctx,definition.id,'return_path_blocked',tick);
       continue;
     }
@@ -27802,7 +27840,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         &&outdoorHostileSegment(policy,npc!,target)&&!shotObstructed(npc!,target,actorCollision)) {
         const baseCommitment=commitEnemyAttack(attackProfile.pattern,tick,tick,npc!,target,range);
         const timing=authored.behavior.engine==='warden'?hearthWardenAttack(profile.wardenPhase as HearthWardenPhase,profile.attackCycle):baseCommitment;
-        const commitment={...baseCommitment,tellTicks:timing.tellTicks,activeTicks:timing.activeTicks,recoveryTicks:timing.recoveryTicks};
+        const commitment={...baseCommitment,tellTicks:warningTicks(travelPace(registry),timing.tellTicks),activeTicks:timing.activeTicks,recoveryTicks:timing.recoveryTicks};
         if(definition.roles.includes('coordinated_attacks')&&!hearthAttackImpactsSeparated(commitment,
           profiles.filter(other=>other.npcId!==profile!.npcId).flatMap(other=>{
             const row=ctx.db.enemy_attack.npcId.find(other.npcId);return row===null?[]:[attackCommitmentFromRow(row)];
@@ -28472,7 +28510,8 @@ function stepRogueEnemy(
     && !combatSegmentObstructed(npc,target,collision)) {
     const pattern=runtimeRogueEnemyAttackPattern(contentRegistry(ctx),npc.kind,profile.archetype);
     if(pattern!==null){
-      const commitment=commitEnemyAttack(pattern,authorityTick,authorityTick,npc,target,attackRange);
+      const plain=commitEnemyAttack(pattern,authorityTick,authorityTick,npc,target,attackRange);
+      const commitment={...plain,tellTicks:warningTicks(travelPace(contentRegistry(ctx)),plain.tellTicks)};
       ctx.db.enemy_attack.insert({...commitment,npcId:npc.id,targetIdentity:target.identity,
         lastProcessedTick:authorityTick,elevation:combatElevationAt(collision,npc.x,npc.y,npc.deck),
         damageCenti:profile.damage*100,hitIdentities:[],ability:'',spaceId:npc.spaceId,chunkX:npc.chunkX,chunkY:npc.chunkY});
@@ -28510,8 +28549,9 @@ function stepRogueEnemy(
   };
   if (!enemySteps(ctx.db, npc.id, authorityTick)) return;
   const steps = Math.max(1, Math.min(3, Math.round(delvePace(ctx, delveServices, run, profile) / 650)));
+  const stride = { ...LEGACY_HORSE_MOUNT_TUNING.wander, speedFixed: besideWalkers(travelPace(contentRegistry(ctx)), LEGACY_HORSE_MOUNT_TUNING.wander.speedFixed) };
   for (let step = 0; step < steps; step += 1) {
-    stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0);
+    stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0, stride);
   }
   updateWorldNpc(ctx, {
     ...npc,
@@ -30798,7 +30838,7 @@ export const stepWorld = spacetimedb.reducer(
     const maintenanceAuthorityTick = clock.authorityTick + 1n;
     const oneHertzMaintenanceTick = maintenanceAuthorityTick % BigInt(AUTHORITY_HZ) === 0n;
     runOneHertzTickMaintenance(ctx, maintenanceAuthorityTick, updateCounters);
-    const wildlifeRegistry = contentRegistry(ctx);
+    const wildlifeRegistry = contentRegistry(ctx), pace = travelPace(wildlifeRegistry);
     const wildlifeGeneration = ctx.db.world_wildlife_generation.id.find(0);
     if (wildlifeGeneration === null || wildlifeGeneration.version < WILDLIFE_GENERATION_VERSION) {
       // Only this deterministic layer is replaced. Player identities, farms,
@@ -31279,7 +31319,7 @@ export const stepWorld = spacetimedb.reducer(
       // Ice carries people, but no animals, carts or boats.
       const ice = mounted ? [] : icePaths(ctx.db, row.spaceId, authorityTick), movementCollision = iceCollision(bare, ice), walking = iceCollision(collision, ice);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
-      const haul = haulOf(ctx.db, row, mount?.id ?? null, authorityTick);
+      const haul = haulOf(ctx.db, row, mount?.id ?? null, authorityTick, pace);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
         ctx.timestamp.microsSinceUnixEpoch,
@@ -31318,7 +31358,7 @@ export const stepWorld = spacetimedb.reducer(
         && (input.low || input.settleDirection.includes('~')) && !handsOccupiedFor(ctx, row.identity);
       let helm = mannedHelm(ctx.db, mount, row.identity);
       if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
-      const ship = helm === null || mount === null ? null : shipOf(ctx.db, mount);
+      const plainShip = helm === null || mount === null ? null : shipOf(ctx.db, mount), ship = plainShip === null ? null : pacedShip(plainShip, pace);
       if (helm !== null && ship !== null && mount !== null) {
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
@@ -31373,10 +31413,12 @@ export const stepWorld = spacetimedb.reducer(
           );
         let sprintStepsMoved = 0;
         let sprintCostCenti = 0;
-        const pathfinder = mounted || row.spaceId !== TOPSIDE_SPACE_ID || drained.intents.length === 0
-          ? 0 : explorerSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).pathfinder;
-        const sailing = medium === 'water' && drained.intents.length > 0
-          ? sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)) : null;
+        const ranks = drained.intents.length === 0 ? null : playerSkillRanks(ctx, row.identity);
+        const explorer = ranks === null ? null : explorerSkillEffects(wildlifeRegistry, ranks);
+        const pathfinder = mounted || row.spaceId !== TOPSIDE_SPACE_ID ? 0 : explorer?.pathfinder ?? 0;
+        const horsemanship = mounted && medium !== 'water' ? explorer?.horsemanship ?? 0 : 0;
+        const { huntersStride, softStep } = mounted || ranks === null ? { huntersStride: 0, softStep: 0 } : combatSkillEffects(wildlifeRegistry, ranks);
+        const sailing = medium === 'water' && ranks !== null ? sailingSkillEffects(wildlifeRegistry, ranks) : null;
         const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
         const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', calendarTick);
         const statuses = mounted ? [] : statusesOf(ctx.db, row, authorityTick);
@@ -31398,23 +31440,22 @@ export const stepWorld = spacetimedb.reducer(
           const rogueMoveSpeed = mounted ? 0 : rogueUpgradeMagnitude(
             ctx, row.identity, 'move_speed',
           );
-          const movementSpeedPermille = pathfinderSpeedPermille(canSprint && sprintAbility !== null
-            ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
-            : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
-            : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
-          const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
+          const worn = pathfinder === 0 ? undefined
+            : biomeWalked(tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)), player, movementCollision);
+          const pacePermille = footPermille(pace, {
+            running: canSprint && sprintAbility !== null && sprintDefinition !== null
+              ? { permille: sprintAbility.speedPermille, plain: sprintDefinition.speedPermille } : null,
+            low: intent.low && mayWalkLow, softStep, boonPermille: rogueMoveSpeed,
+            skillPermille: huntersStride * HUNTERS_STRIDE_PERCENT * 10 + pathfinderPermille(pathfinder, worn),
+          });
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = haul !== null
             ? haul.step(player, walks ?? 'idle', movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
-              : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
+              : biomeWalked(tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)), player, movementCollision))
             : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
-              sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind))
-            : stepPermille !== 1_000
-                ? movePlayerAtSpeedPermille(
-                  player, walks, walking, stepPermille,
-                )
-                : movePlayer(player, walks, walking);
+              sailing === null ? horsePermille(horsemanship) : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind), pace)
+            : movePlayerAtSpeedPermille(player, walks, walking, stepPermille);
           if (canSprint && (player.position.x !== beforeX || player.position.y !== beforeY)) {
             sprintStepsMoved += 1;
             sprintCostCenti = nextSprintCost;
@@ -32133,7 +32174,7 @@ export const stepWorld = spacetimedb.reducer(
       return rack;
     };
     const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
-    const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry);
+    const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry), roundsStride = residentStride(activeContentRegistry);
     if (authorityTick % SWEEP_TICKS === 0n) {
       settleStandingCamps(ctx);
       const near = new Set(occupiedNpcs.map(({ id }) => id));
@@ -32269,7 +32310,7 @@ export const stepWorld = spacetimedb.reducer(
 
       const walker = authoredNpcsByRuntimeId.get(npc.id.toString());
       if (walker?.rounds !== undefined) {
-        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: roundsWatched, breadDay, doors: roundsDoors });
+        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), stride: roundsStride, watched: roundsWatched, breadDay, doors: roundsDoors });
         if (step !== null) {
           updateWorldNpc(ctx, { ...npc, ...step, chunkX: chunkAt(step.x), chunkY: chunkAt(step.y), authorityTick });
           recordTickRowTouch(updateCounters, 'npcUpdates');
@@ -32356,7 +32397,7 @@ export const stepWorld = spacetimedb.reducer(
             moving: npc.moving,
             activity: npc.wanderDirection,
             nextDecisionTick: Number(npc.nextDecisionTick),
-          }, { authorityTick: Number(authorityTick), collision: movement('ground', actor), friend });
+          }, { authorityTick: Number(authorityTick), collision: movement('ground', actor), friend, pace });
           updateRowWhenChanged(npc, {
             ...npc,
             x: stepped.position.x,

@@ -1,6 +1,10 @@
 import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
-import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress } from '../packages/sim/src/index.js';
+import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL } from '../packages/sim/src/index.js';
+import { cartPace } from '../packages/sim/src/carts/horse-cart.js';
+import { USUAL_TRAVEL_PACE } from '../packages/sim/src/travel-pace.js';
+import { MILL_BRIDGE } from './main-island/mill-bridge.js';
+import { RIVER_BRIDGES, type RiverBridgeName } from './willowharbour-village/bridge-decks.js';
 import { TRIAL } from './deck-trial-map.js';
 import type { Screen, Stage, Traveller } from './travel-connected.js';
 
@@ -15,6 +19,8 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     deckrope     down from the edge by the climbing rope and up again
  *     deckfoe      foes run after a player over the low bridge, and through below the high one, where they leave whoever stands above alone
  *                  (play it last: its camp stays)
+ *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
+ *     brickbridge, settsbridge, greenhousebridge   three bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -28,10 +34,10 @@ async function watch(stage: Stage): Promise<void> {
   if (watched) return; watched = true;
   await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([tables.worldNpc.where(one => one.id.eq(BigInt(RESIDENT))), tables.worldNpc.where(one => one.kind.eq('pig')), tables.horseCart, tables.horseTeam, tables.worldClock]));
 }
-/** Holds a key until the player is where they should be. */
+/** Holds a key until the player is where they should be. Whoever stands still for three seconds presses it anew, and says so: a browser window can lose its keys. */
 async function goes(stage: Stage, who: Traveller, code: string, there: () => boolean, ms = 20_000): Promise<void> {
-  await who.page.keyboard.down(code);
-  try { for (const end = Date.now() + ms; !there(); await stage.sleep(20)) if (Date.now() > end) { await who.shot(`stuck-${who.name}`); throw Error(`${who.name} does not get there: ${JSON.stringify(place(stage, who))}`); } }
+  await who.page.keyboard.down(code); let still = Date.now(), last = place(stage, who);
+  try { for (const end = Date.now() + ms; !there(); await stage.sleep(20)) { const now = place(stage, who); if (now.x !== last.x || now.y !== last.y) { still = Date.now(); last = now; } else if (Date.now() - still > 3_000) { say(`${who.name} stands still and presses ${code} again`, now); still = Date.now(); await who.page.keyboard.up(code); await stage.sleep(80); await who.page.keyboard.down(code); } if (Date.now() > end) { await who.shot(`stuck-${who.name}`); throw Error(`${who.name} does not get there: ${JSON.stringify(place(stage, who))}`); } } }
   finally { await who.page.keyboard.up(code); } await stage.sleep(300);
 }
 /** Onto a line with short steps: whoever held the key a moment too long stands at a parapet or a pier. */
@@ -56,6 +62,35 @@ const x = (stage: Stage, who: Traveller): number => place(stage, who).x, y = (st
 /** From the hill in the west onto the bridge, on one's own feet, as far as the road below. */
 async function ontoBridge(stage: Stage, who: Traveller, to = under + .5): Promise<void> { await comes(who, valley[0] - 3, way); await goes(stage, who, 'KeyD', () => x(stage, who) >= to); }
 async function pair(stage: Stage, first = 'Ada', second = 'Bob', screen: Screen = 'desktop'): Promise<readonly [Traveller, Traveller]> { await watch(stage); const one = await stage.join(`${first}${tag}`, screen), other = await stage.join(`${second}${tag}`, screen); for (const who of [one, other]) await who.light(12); return [one, other]; }
+
+/** How far moves with an empty horse cart are from whole steps at its pace on the road, and off it: near 0 for the right one. One move of the world is some
+ * steps of a client, more of them on a busy computer, so the clock says nothing about the pace. */
+function strides(moves: readonly { from: number; to: number }[]): { count: number; road: number; off: number } {
+  const from = (onRoad: boolean): number => { const step = cartPace('horse', [{ level: 0, worn: false }], onRoad, USUAL_TRAVEL_PACE) * FIXED_UNITS_PER_PIXEL / 1000, parts = moves.map(move => (move.to - move.from) / step).map(part => Math.abs(part - Math.round(part))).sort((a, b) => a - b); return Math.round((parts[parts.length >> 1] ?? 1) * 1000) / 1000; };
+  return { count: moves.length, road: from(true), off: from(false) };
+}
+/** A bridge of Willowharbour with the river below it. */
+async function riverBridge(stage: Stage, which: RiverBridgeName): Promise<void> {
+  const { at: [middle, north], banks: [[west], [east]], river: [[boatX, above], [, below]] } = RIVER_BRIDGES[which], way = north + 1.3, /** Somewhere off the road; whoever finds no room stays. */ aside = (who: Traveller) => comes(who, west - 8, north - 5).catch(() => undefined), walker = () => stage.owner.db.worldNpc.id.find(BigInt(RESIDENT))!;
+  for (const [when, at] of ([['day', 12], ['night', 23]] as const).filter(([name]) => (process.env['DECK_HOURS'] ?? name) === name)) {
+    await watch(stage); await hour(stage, at); const [zoe, max] = await pair(stage, `Zoe${when[0]}`, `Max${when[0]}`), ron = await stage.join(`Ron${when[0]}${tag}`); for (const who of [zoe, max, ron]) await who.light(at);
+    await comes(zoe, west - 2, north + 1); await comes(max, boatX - 3, above); await lever(max, 'afloat', '', boatX, above); await stage.sleep(900); await max.shot(`${which}-${when}-boat-before`);
+    await lines(stage, zoe, ALONG, () => y(stage, zoe), way); await goes(stage, zoe, 'KeyD', () => x(stage, zoe) >= middle - .5); check(place(stage, zoe).up, `${when}: on the bridge one is up`, place(stage, zoe));
+    await goes(stage, max, 'KeyS', () => y(stage, max) >= way - .4); await stage.sleep(500); await Promise.all([max.shot(`${which}-${when}-boat-under`), zoe.shot(`${which}-${when}-over`)]); check(!place(stage, max).up && place(stage, zoe).up, `${when}: a boat below and somebody above`, { boat: place(stage, max), over: place(stage, zoe) });
+    await goes(stage, max, 'KeyS', () => y(stage, max) >= below - 1); await stage.sleep(400); await max.shot(`${which}-${when}-boat-through`); check(y(stage, max) >= below - 1, `${when}: the boat is through`, place(stage, max));
+    await goes(stage, max, 'KeyW', () => y(stage, max) <= above + 1); check(y(stage, max) <= above + 1, `${when}: and back again`, place(stage, max));
+    // Somebody of the village over it, while the one in the boat looks on.
+    await lever(zoe, 'body', 'willow_resident_farmer', RESIDENT); await goes(stage, zoe, 'KeyA', () => x(stage, zoe) <= west - 1); const seen: { x: number; up: boolean }[] = [];
+    for (let step = 0; step < 60; step += 1) { await lever(zoe, 'walk', `${east + 2},${north + 1},0`, RESIDENT, 2); const one = walker(); seen.push({ x: Math.round(one.x / 256), up: one.deck }); }
+    check(seen.some(({ up }) => up) && seen.at(-1)!.x > east && !seen.at(-1)!.up, `${when}: a resident goes over it and off it`, seen.at(-1));
+    // The road goes on over the bridge: a cart is as fast there as on a road. The cart of the day stays in the east, so the one of the night stops before it.
+    await aside(zoe); await comes(ron, west - 2, north + 1); await lines(stage, ron, ALONG, () => y(stage, ron), way); await ron.key('KeyD', 120); await lever(ron, 'ride', 'horse', 1); await stage.sleep(1200); const moves: { from: number; to: number }[] = [];
+    const moved = (_: unknown, was: { identity: Identity; x: number }, now: { x: number }): void => { if (was.identity.toHexString() === ron.identity && now.x > was.x) moves.push({ from: was.x, to: now.x }); }; stage.owner.db.playerPosition.onUpdate(moved);
+    try { await goes(stage, ron, 'KeyD', () => x(stage, ron) >= middle + .5); await ron.shot(`${which}-${when}-cart`); await goes(stage, ron, 'KeyD', () => x(stage, ron) >= east + (when === 'day' ? 6 : 1.2)); } finally { stage.owner.db.playerPosition.removeOnUpdate(moved); }
+    check(!place(stage, ron).up, `${when}: horse and cart go over it`, place(stage, ron)); const deck = strides(moves.filter(one => one.from > (middle - 2.5) * 256 && one.to < (middle + 2.5) * 256)); check(deck.count > 3 && deck.road < deck.off / 2, `${when}: at the pace of the road`, deck);
+    for (const who of [max, ron]) await aside(who);
+  }
+}
 
 export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
   async deckwalk(stage) {
@@ -164,4 +199,21 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     } finally { clearInterval(heal); }
     await leaves(stage, vic, una);
   },
+  async millbridge(stage) {
+    const { from, to } = MILL_BRIDGE, line = from.tileY + 1, out = (who: Traveller) => goes(stage, who, 'KeyD', () => x(stage, who) >= to.tileX + 2), mid = (from.tileX + to.tileX + 1) / 2;
+    for (const [when, at] of [['day', 12], ['night', 23]] as const) {
+      await watch(stage); await hour(stage, at); const [ivy, joe] = await pair(stage, `Ivy${when[0]}`, `Joe${when[0]}`), pia = await stage.join(`Pia${when[0]}${tag}`); for (const who of [ivy, joe, pia]) await who.light(at);
+      await comes(ivy, from.tileX - 4, line); await comes(joe, from.tileX + 1, line + 7); await lever(joe, 'afloat', '', from.tileX + 2, line + 7); await stage.sleep(900);
+      await lines(stage, ivy, ALONG, () => y(stage, ivy), line + .3); await goes(stage, ivy, 'KeyD', () => x(stage, ivy) >= mid); await stage.sleep(400); await ivy.shot(`mill-${when}-over`); check(place(stage, ivy).up, `${when}: on the bridge one is up`, place(stage, ivy));
+      await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line + 3.4); await stage.sleep(400); await joe.shot(`mill-${when}-boat-before`);
+      await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line + .4); await stage.sleep(500); await joe.shot(`mill-${when}-boat-under`); check(!place(stage, joe).up && place(stage, ivy).up, `${when}: a boat below and somebody above`, { boat: place(stage, joe), over: place(stage, ivy) });
+      await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line - 4); await stage.sleep(400); await joe.shot(`mill-${when}-boat-through`);
+      await out(ivy); check(!place(stage, ivy).up, `${when}: in the east one is on the ground again`, place(stage, ivy)); await ivy.shot(`mill-${when}-east`);
+      await comes(pia, from.tileX - 5, line); await pia.key('KeyD', 120); await lever(pia, 'ride', 'horse', 1); await stage.sleep(1200); await goes(stage, pia, 'KeyD', () => x(stage, pia) >= mid + 1.5); await stage.sleep(400); await pia.shot(`mill-${when}-cart`);
+      // The cart of the day stands farther on.
+      await goes(stage, pia, 'KeyD', () => x(stage, pia) >= to.tileX + (when === 'day' ? 5 : 2.3)); check(!place(stage, pia).up, `${when}: horse and cart go over it`, place(stage, pia));
+      for (const [index, who] of [ivy, joe, pia].entries()) await comes(who, from.tileX - 10 + index, line + 4);
+    }
+  },
+  brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'),
 };

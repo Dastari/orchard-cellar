@@ -51,5 +51,9 @@ Industry track and the Sailing branch, eight per row. Each
 exact pixels of its square. The same icons in more detail are in
 `packages/assets/detail/icons/`.
 
+`travel-skills.png` holds the project-drawn 16×16 icons of Hunter's Stride, Soft Step
+and Horsemanship, in this order. `packages/assets/ui/icon_skill_{hunters_stride,soft_step,horsemanship}.sprite.json`
+have the exact pixels; the detailed icons are in `packages/assets/detail/icons/`.
+
 `trades-skills.png` holds the 16×16 emblems of the trades in the Journeyman tree,
 one row for each trade. `packages/tools/src/import-trade-skills.ts` writes it.

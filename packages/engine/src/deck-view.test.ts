@@ -96,9 +96,12 @@ describe('the picture of a deck', () => {
 
   it('throws its shade on the ground right below it, over what lies there and under who walks there', () => {
     const land = ground(), all = { left: 0, top: 0, right: 400, bottom: 400 }; land.elevations[12 * SIZE + 6] = 2;
-    const shade = (height: number, seen = all) => { const context = { fillRect: vi.fn() }, items = [...deckShadeItems(deckView(land, deckLayer([deck(height)]))!, land, seen, { ...at, context: context as unknown as CanvasRenderingContext2D })]; for (const { item } of items) item.draw(); return { items, rects: context.fillRect.mock.calls }; };
+    const shade = (height: number, seen = all) => { const styles: string[] = [], context = { fillStyle: '', fillRect: vi.fn(() => { styles.push(context.fillStyle); }) }, items = [...deckShadeItems(deckView(land, deckLayer([deck(height)]))!, land, seen, { ...at, context: context as unknown as CanvasRenderingContext2D })]; for (const { item } of items) item.draw(); return { items, styles, rects: context.fillRect.mock.calls }; };
     // Six tiles wide and four rows deep; where the land comes up to the floor there is no below.
-    expect(shade(3).rects).toEqual([[64, 160, 96, 16], [64, 176, 96, 16], [64, 192, 32, 16], [112, 192, 48, 16], [64, 208, 96, 16]]);
+    expect(shade(3).rects).toEqual([[64, 160, 96, 16], [64, 176, 96, 16], [64, 192, 32, 16], [112, 192, 48, 16],
+      // To the south it ends before its last tile does, in paler steps that take the corners off: no hard line on the grass.
+      [64, 208, 96, 5], [66, 213, 92, 2], [68, 215, 88, 2], [70, 217, 84, 2]]);
+    const tones = shade(3).styles.slice(-4).map(style => Number.parseInt(style.slice(7), 16)); expect(tones).toEqual([...tones].sort((a, b) => b - a)); expect(new Set(tones).size).toBe(4);
     expect(shade(1).rects).toEqual([]); expect(shade(3, { ...all, right: 40 }).rects).toEqual([]);
     const { item } = shade(3).items[0]!, road: WorldDepthItem = { ...item, mapY: item.mapY! - 0.5, tie: 'road' };
     expect(order([person(10, 'who'), { ...item, tie: 'shade' }, road])).toEqual(['road', 'shade', 'who']);

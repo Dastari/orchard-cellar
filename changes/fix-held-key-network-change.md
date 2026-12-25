@@ -1,0 +1,1 @@
+- Whoever holds a key goes on walking when the network of the computer changes for a moment. Before, they stood still until the key was pressed again (BUG-255).

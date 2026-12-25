@@ -1,10 +1,9 @@
 import { collisionCellIndex, collisionTileIsBlocked, positionCollides } from './movement.js';
 import { belowDecks, standsUp, type DeckLayer } from './deck.js';
 import { deckTiles } from './map-decks.js';
-import { SHIP_DATA, facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
+import { facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
 import {
   FIXED_UNITS_PER_PIXEL,
-  SIM_TICKS_PER_SECOND,
   TILE_SIZE_FIXED,
   type CollisionMap,
   type Direction,
@@ -173,12 +172,4 @@ export function vesselCollision(ground: CollisionMap, kind: string | undefined):
   if (ship === null) return belowDecks(ground);
   const map = belowDecks(waterForMasts(ground.overhead === undefined && ground.decks !== undefined ? { ...ground, overhead: ground.decks } : ground));
   return { ...map, clearance: (to, from) => shipStep(shipReach(ship), to, from, map) };
-}
-
-/** Pixels a step for a boat steered the old way; a ship by its own data. */
-export function mountedSpeed(kind: string | undefined): number {
-  const ship = SHIP_DATA[kind ?? ''];
-  if (ship !== undefined) return ship.speed / SIM_TICKS_PER_SECOND;
-  if (kind === 'boat') return 1.4;
-  return 2;
 }

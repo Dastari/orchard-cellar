@@ -1476,6 +1476,48 @@
    "width": 34
   }
  },
+ "static:65493:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:b32e6cfaa823c705de3334e83462f3bb2560c219975f5d0314e95b24b90c8589",
+   "blocked": "sha256:ce70854945005765b742a1a0479066a99d69665826f14286c360b3cf4b887aba",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "dirtTerraces": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "elevations": "sha256:25da24c3db39d74ebdb89074ca462fddc12359b68a0ef00518765a8db20fcf9e",
+   "generator": "room_plan",
+   "height": 34,
+   "horseJumpableTerrain": "sha256:af12c5c978f9549b89869c05d1c60ad0b6555cc0788f161d7c094a35f227f057",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:c81e35800a65154276aef7a44aaa624d3ff206d01554d09848e5adfee3a3ec26",
+   "seed": 1234,
+   "spaceId": 65493,
+   "version": 7,
+   "width": 34
+  }
+ },
+ "static:65493:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:b32e6cfaa823c705de3334e83462f3bb2560c219975f5d0314e95b24b90c8589",
+   "blocked": "sha256:ce70854945005765b742a1a0479066a99d69665826f14286c360b3cf4b887aba",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "dirtTerraces": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "elevations": "sha256:25da24c3db39d74ebdb89074ca462fddc12359b68a0ef00518765a8db20fcf9e",
+   "generator": "room_plan",
+   "height": 34,
+   "horseJumpableTerrain": "sha256:af12c5c978f9549b89869c05d1c60ad0b6555cc0788f161d7c094a35f227f057",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:c81e35800a65154276aef7a44aaa624d3ff206d01554d09848e5adfee3a3ec26",
+   "seed": 1234,
+   "spaceId": 65493,
+   "version": 7,
+   "width": 34
+  }
+ },
  "static:65530:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
@@ -1516,6 +1558,48 @@
    "spaceId": 65530,
    "version": 7,
    "width": 34
+  }
+ },
+ "static:65492:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:9f3d19732725ce147680ebc1b002faff64805897dd50397b163917f379979112",
+   "blocked": "sha256:994265a51ad9ceab11850bea4b8a71aef756f4f36edf0ee9835253fc288949a4",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:a3ee0499df20aac01613a94cc017e0964d2287d3e96214d6fab263ba3627a18b",
+   "dirtTerraces": "sha256:a3ee0499df20aac01613a94cc017e0964d2287d3e96214d6fab263ba3627a18b",
+   "elevations": "sha256:09ae796553ac6468ff0fb27dcb8cdc858cde9e83c6421544dbed45dd194a3fe2",
+   "generator": "room_plan",
+   "height": 40,
+   "horseJumpableTerrain": "sha256:58b9439664545d2f22517ada88d3d95380df1373fe5dc62d8e4434786946a306",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:0431a9eddc4323cbb84d1ca7d4c83a3cb6701123a6bfab9d7d03befc01ee9fb9",
+   "seed": 1234,
+   "spaceId": 65492,
+   "version": 7,
+   "width": 40
+  }
+ },
+ "static:65492:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:9f3d19732725ce147680ebc1b002faff64805897dd50397b163917f379979112",
+   "blocked": "sha256:994265a51ad9ceab11850bea4b8a71aef756f4f36edf0ee9835253fc288949a4",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:a3ee0499df20aac01613a94cc017e0964d2287d3e96214d6fab263ba3627a18b",
+   "dirtTerraces": "sha256:a3ee0499df20aac01613a94cc017e0964d2287d3e96214d6fab263ba3627a18b",
+   "elevations": "sha256:09ae796553ac6468ff0fb27dcb8cdc858cde9e83c6421544dbed45dd194a3fe2",
+   "generator": "room_plan",
+   "height": 40,
+   "horseJumpableTerrain": "sha256:58b9439664545d2f22517ada88d3d95380df1373fe5dc62d8e4434786946a306",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:0431a9eddc4323cbb84d1ca7d4c83a3cb6701123a6bfab9d7d03befc01ee9fb9",
+   "seed": 1234,
+   "spaceId": 65492,
+   "version": 7,
+   "width": 40
   }
  },
  "static:65495:room_plan/bootstrap": {
@@ -1600,6 +1684,48 @@
    "spaceId": 65524,
    "version": 7,
    "width": 38
+  }
+ },
+ "static:65494:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:8a679760e38dfdbe60a008bf3cc0d4b6909c266691174083b35b1ced4186154e",
+   "blocked": "sha256:827cdf08b1fa7e8bea49da747fa21d50ae04dc95ac42b7be31a593d23d318ac8",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "dirtTerraces": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "elevations": "sha256:2f2373689a903dc201184b95a7d6f9d17c7ad02a2f82cb796e71d7298237420b",
+   "generator": "room_plan",
+   "height": 36,
+   "horseJumpableTerrain": "sha256:00e2aa4b168780fef3786dd59e84a9606980b91a0f5a85ca16593747f5e3f958",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:607b526d992218a675dda34f53235117b4d2c2bcce24bbdcfa5c4449db2fc551",
+   "seed": 1234,
+   "spaceId": 65494,
+   "version": 7,
+   "width": 36
+  }
+ },
+ "static:65494:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:8a679760e38dfdbe60a008bf3cc0d4b6909c266691174083b35b1ced4186154e",
+   "blocked": "sha256:827cdf08b1fa7e8bea49da747fa21d50ae04dc95ac42b7be31a593d23d318ac8",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "dirtTerraces": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "elevations": "sha256:2f2373689a903dc201184b95a7d6f9d17c7ad02a2f82cb796e71d7298237420b",
+   "generator": "room_plan",
+   "height": 36,
+   "horseJumpableTerrain": "sha256:00e2aa4b168780fef3786dd59e84a9606980b91a0f5a85ca16593747f5e3f958",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:607b526d992218a675dda34f53235117b4d2c2bcce24bbdcfa5c4449db2fc551",
+   "seed": 1234,
+   "spaceId": 65494,
+   "version": 7,
+   "width": 36
   }
  },
  "static:65490:room_plan/bootstrap": {

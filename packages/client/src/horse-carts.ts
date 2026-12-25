@@ -1,11 +1,12 @@
 import { drawCart, drawCartBar, drawCartLantern, cartLantern, shaftPin, shownRing, type ShownCart } from '@orchard/engine/horse-cart-view';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { PointLight } from '@orchard/engine/lighting';
-import { cartHoldNumber, FIXED_UNITS_PER_PIXEL as PX, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '@orchard/sim';
+import { biomeWalked, cartHoldNumber, FIXED_UNITS_PER_PIXEL as PX, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '@orchard/sim';
 import {
   cartForItem, cartGivesWay, cartMayStand, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, COUPLE_REACH, directionStep, drive, horseGround, isCartRoad,
   type CartKind, type CartLink, type CartTeam,
 } from '@orchard/sim/horse-cart';
+import { USUAL_TRAVEL_PACE, type TravelPace } from '@orchard/sim/travel-pace';
 import type { HorseCart, HorseTeam, ShipHold } from '@orchard/world-bindings/types';
 import type { FailureWording } from './failure-wording.js';
 import { RemoteSnapshotBuffer, type MovementReplay } from './net/netcode.js';
@@ -37,13 +38,14 @@ export class CartDriver implements MovementReplay {
   private row: HorseTeam | null = null;
   private chain: readonly HorseCart[] = [];
   private map: CollisionMap | null = null;
+  private travel: TravelPace = USUAL_TRAVEL_PACE;
   private biome: (tileX: number, tileY: number) => string | null | undefined = () => null;
   /** The cart that stops all others, by its place, while one pushes on. */
   stuck: number | undefined;
 
   /** Once a tick, before anything moves. */
-  update(row: HorseTeam | null, rows: readonly HorseCart[], player: PlayerState | null, map: CollisionMap, biome: (tileX: number, tileY: number) => string | null | undefined): void {
-    this.row = row; this.chain = row === null ? [] : chainOf(rows, row.lead); this.map = map; this.biome = biome;
+  update(row: HorseTeam | null, rows: readonly HorseCart[], player: PlayerState | null, map: CollisionMap, biome: (tileX: number, tileY: number) => string | null | undefined, travel: TravelPace): void {
+    this.travel = travel; this.row = row; this.chain = row === null ? [] : chainOf(rows, row.lead); this.map = map; this.biome = biome;
     if (row === null || this.chain.length === 0) { this.team = this.before = null; this.stuck = undefined; return; }
     if (this.team?.links.length !== this.chain.length && player !== null) this.begin(player);
     this.before = this.team;
@@ -60,8 +62,8 @@ export class CartDriver implements MovementReplay {
   }
   step(player: PlayerState, direction: Direction | null): PlayerState {
     if (this.team === null || this.map === null) return { ...player, moving: false };
-    const biome = this.biome(Math.floor(player.position.x / TILE_SIZE_FIXED), Math.floor(player.position.y / TILE_SIZE_FIXED));
-    const next = drive(player, this.team, direction, this.map, cartPace(this.team.by, this.chain.map(cart => ({ level: cart.loadLevel, worn: cartWorn(cart.wear) })), isCartRoad(biome)));
+    const biome = biomeWalked(this.biome(Math.floor(player.position.x / TILE_SIZE_FIXED), Math.floor(player.position.y / TILE_SIZE_FIXED)), player, this.map);
+    const next = drive(player, this.team, direction, this.map, cartPace(this.team.by, this.chain.map(cart => ({ level: cart.loadLevel, worn: cartWorn(cart.wear) })), isCartRoad(biome), this.travel));
     this.team = next.team; this.stuck = direction === null ? undefined : next.stuck;
     return next.player;
   }

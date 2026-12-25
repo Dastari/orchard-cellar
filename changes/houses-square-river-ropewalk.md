@@ -1,0 +1,3 @@
+- Three more houses in Willowharbour. Lucia Roulier, of the council, lives on the square: a long table for eight, the whole town carved from firewood, a book that says what the town pays for, and a box of pears before the door. Tabitha Koens, the midwife, lives below a great reed roof in the wood by the river, with a stork on the chimney, a round room for tea and small feet in ink on the wall.
+- The rope walk stands on the way to the mill. Letitia Cassel lets everybody use her wheel: eleven strings become four ropes there in one go, where a workbench needs twelve.
+- Ada sells three new books of plans with thirty pieces: A House on the Square, A House by the River and A Rope Walk.

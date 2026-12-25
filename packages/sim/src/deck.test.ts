@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivesUp, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
+import { arrivesUp, biomeWalked, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
 import { deckError, parseMapDecks, type MapDeck } from './map-decks.js';
 import { findPlayerJumpLanding, movePlayerAtSpeedPermille, PLAYER_HITBOX_FOOT_OFFSET, terrainPlaneAtPosition } from './movement.js';
 import { firstProjectileBlock } from './ranged.js';
@@ -35,6 +35,13 @@ describe('a deck above the ground', () => {
     // On foot nobody can be below, so also somebody without the mark stands on the bridge.
     expect(sameLevel(walker, at(11, 11).position, map)).toBe(true); expect(sameLevel(walker, boat, map)).toBe(false); expect(sameLevel(boat, { ...boat }, map)).toBe(true);
     expect(sameLevel(boat, at(6, 11).position, map)).toBe(true);
+  });
+
+  it('is a road to whoever walks on it, whatever lies below, and no road to whoever walks below', () => {
+    const river = ground([{ ...BRIDGE, height: 0 }], () => 0, x => x >= 8 && x < 14), dry = ground([BRIDGE]);
+    expect(biomeWalked('freshwater', at(10, 11), river)).toBe('paving'); expect(biomeWalked('freshwater', at(10, 11, true), river)).toBe('paving');
+    expect(biomeWalked('grass', at(10, 11, true), dry)).toBe('paving'); expect(biomeWalked('grass', at(10, 11), dry)).toBe('grass');
+    expect(biomeWalked('grass', at(5, 11), dry)).toBe('grass'); expect(biomeWalked(undefined, at(10, 11), ground(undefined))).toBeUndefined();
   });
 
   it('lets others pass below the same spot, in both directions, without ever coming up', () => {
