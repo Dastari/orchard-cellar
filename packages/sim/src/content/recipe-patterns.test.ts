@@ -17,6 +17,8 @@ const SHAPELESS_ALLOWED = new Set([
   'recipe:garden_pavilion',
   // Nor does a gate of 16.
   'recipe:garden_gate',
+  // Eleven strings on one hook, at the long wheel of the rope walk.
+  'recipe:rope_walk_rope',
   'recipe:flour', 'recipe:rye_flour', 'recipe:dough', 'recipe:bread', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice', 'recipe:date_cake', 'recipe:saffron_rice', 'recipe:valerian_tea',
   // Written and bound at the book binder's bench.
   'recipe:arrow_shell_scroll', 'recipe:calm_scroll', 'recipe:fair_wind_scroll', 'recipe:lantern_scroll', 'recipe:mend_scroll', 'recipe:mist_scroll',

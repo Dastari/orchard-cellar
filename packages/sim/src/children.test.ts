@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { childHome, childRound, childrenOf, isBreadDay, isChild, keptWhole } from './children.js';
+import { childAsleep, childHome, childRound, childrenOf, isBreadDay, isChild, keptWhole } from './children.js';
 import { bootstrapContentRows } from './content/bootstrap-registry.js';
 import { CHILDREN_OUT } from './content/people-life-definition.js';
 import { parseNpcDefinition } from './content/npc-definition.js';
@@ -50,5 +50,22 @@ describe('nothing ever happens to a child', () => {
     ['is a child or is not', { child: false }],
   ])('a child %s, or the content is refused', (_, wrong) => {
     expect(parseNpcDefinition(source).child).toBe(true); expect(() => parseNpcDefinition({ ...source, ...wrong })).toThrow();
+  });
+});
+
+describe('children can be spoken to', () => {
+  it('nobody wakes one who sleeps, and grown-ups are not meant', () => {
+    expect(childAsleep(registry, { id: children[0]!.runtimeId, wanderDirection: 'sleep' })).toBe(true); expect(childAsleep(registry, { id: children[0]!.runtimeId, wanderDirection: 'stand' })).toBe(false);
+    expect(childAsleep(registry, { id: registry.npcs.get('npc:willow_innkeeper')!.runtimeId, wanderDirection: 'sleep' })).toBe(false);
+  });
+  it.each(children.map(child => [child.displayName, child] as const))('%s has words of their own and nothing to sell', (_, child) => {
+    const talk = registry.dialogues.get(child.dialogue!)!; expect(talk.shop).toBeUndefined(); expect(Object.keys(talk.nodes)).toHaveLength(2);
+  });
+  it('a dare gives one button and a little experience, never a coin, and is told while they are outside', () => {
+    const dares = [...registry.quests.values()].filter(({ giver }) => registry.npcs.get(giver)?.child === true); expect(dares.length).toBeGreaterThan(0);
+    for (const { id, offerWhen, prerequisites, endings } of dares) {
+      expect(offerWhen, id).toEqual([{ timeOfDay: { fromMinute: 15 * 60, toMinute: 20 * 60 } }]); expect(prerequisites, id).toBeUndefined();
+      expect(endings.map(({ reward }) => reward), id).toEqual([{ bronze: 0, experience: [{ skill: 'explorer', amount: 25 }], items: [{ item: 'item:button', count: 1 }] }]);
+    }
   });
 });

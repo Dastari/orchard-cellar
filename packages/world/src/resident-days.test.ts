@@ -46,8 +46,8 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home).not.toBeNull();
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
-    // The sixteen of the village, five in the bakery and the school, five in the two cottages.
-    expect(residentRoster(registry)).toHaveLength(26);
+    // The sixteen of the village, five in the bakery and the school, five in the two cottages, three in the houses on the square, by the river and on the rope walk.
+    expect(residentRoster(registry)).toHaveLength(29);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {

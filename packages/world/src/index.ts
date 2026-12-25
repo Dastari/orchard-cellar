@@ -679,6 +679,7 @@ import {
   authorityDayProgress,
   clockMinutesAtDayProgress,
   isBreadDay,
+  childAsleep,
   isChild,
   keptWhole,
   createHandlerRegistry,
@@ -24015,6 +24016,7 @@ export const interactNpc = spacetimedb.reducer(
       || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
+    if (childAsleep(registry, npc)) throw new SenderError('npc_asleep');
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }

@@ -25,8 +25,15 @@ describe('every quest of the game on the board', () => {
   it.each(ids)('%s passes Play through, on every road', id => {
     const { faults, roads, complete, endings } = playThrough(get(id), content, live, words); expect(faults).toEqual([]); expect(complete).toBe(true); expect(roads.length).toBeGreaterThan(0); expect(roads.every(({ good }) => good)).toBe(true); expect(endings).toBe(get(id).endings.length);
   });
+  it('says of a road that begins again that it comes round, and of one without a way on that it stops', () => {
+    const quest = get('quest:the_third_lamp'), { roads } = playThrough(quest, content, live, words); expect(roads.filter(({ ends }) => ends.startsWith('Comes round to '))).toHaveLength(2); expect(roads.filter(({ pays }) => pays !== '')).toHaveLength(2);
+    const cut = { ...quest, stages: quest.stages.map(stage => stage.id === 's4' ? { ...stage, lines: [] } : stage) }; expect(playThrough(cut, content, live, words).roads.find(({ lines }) => lines.join() === 'l1')).toMatchObject({ good: false, ends: expect.stringMatching(/^Stops at /u) as string });
+  });
   it.each(ids)('%s can be walked by hand to its end', id => {
-    const walk = new QuestWalk(get(id), content, words); for (let step = 0; !walk.over && step < 20; step++) { const act = walk.acts()[0]; expect(act, `${id} stops: ${walk.told.join(' ')}`).toBeDefined(); expect(act!.label).not.toMatch(CODE); walk.act(act!.id); }
+    const walk = new QuestWalk(get(id), content, words), tried = new Set<string>(); for (let step = 0; !walk.over && step < 20; step++) {
+      // Some quests begin again after a wrong turn: like a person, do what was not tried yet.
+      const acts = walk.acts(), act = acts.find(entry => !tried.has(`${walk.here} ${entry.id}`)) ?? acts[0]; tried.add(`${walk.here} ${act?.id}`);
+      expect(act, `${id} stops: ${walk.told.join(' ')}`).toBeDefined(); expect(act!.label).not.toMatch(CODE); walk.act(act!.id); }
     expect(walk.over).toBe(true); expect(walk.told.at(-1)).toMatch(/^Ends: /u); expect(walk.player.paid.some(({ kind }) => kind === 'reward')).toBe(true);
   });
   const inPeople = ids.filter(id => get(id).offer === undefined);

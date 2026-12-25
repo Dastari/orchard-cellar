@@ -160,3 +160,8 @@ describe('farm to inn', () => {
     expect(small.plots).toHaveLength(2);
   });
 });
+
+it('works out the way from farm to inn once for a set of content', () => {
+  expect(farmProduction(registry)).toBe(farmProduction(registry));
+  expect(farmProduction({ ...registry })).not.toBe(farmProduction(registry));
+});
