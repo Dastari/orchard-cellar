@@ -131,7 +131,7 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,
     recordPlayerStatistic: noop, recordHearthResourceDepletion: noop, playerSkillRanks: () => ranks,
-    grantSkillExperience: noop, lootAuthorityDependencies: {},
+    grantSkillExperience: noop, lootAuthorityDependencies: {}, fruitLabel: noop,
     collisionForSpace: () => ({ width: 32, height: 32, blocked: new Uint8Array(1024) }),
     registeredLifecycleLoot: () => ({ drops: resource.growthStage === 3 ? primary : [{ itemKind: 'stick', quantity: 1 }] }),
     applyLootDropsBehaviour: (_ctx: unknown, drops: sim.LootDrop[]) => payouts.push(drops),

@@ -75,6 +75,11 @@ describe('the Bread Oven', () => {
     expect(dishes[2]!.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
   });
 
+  it('shows the stars that the finest goods in the bag give', () => {
+    const fine = larder.map((stack) => ({ ...stack, label: '4' })), stew = tradeBenchPieces(facts(fine, { station: 'oven', title: 'Bread Oven' })).find(({ id }) => id === 'hearty_stew')!;
+    expect(stew.output.label).toBe('4'); expect(stew.line).toBe('4 of 5 stars'); expect(stew.gives).toContain('+17% max health');
+  });
+
   // A picture for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/game-host/trade-bench.test.ts
   it.skipIf(process.env['DESIGN_RENDER'] !== '1')('draws its window', async () => {
     const oven = facts(larder, { station: 'oven', title: 'Bread Oven' }), kinds = new Set(tradeBenchPieces(oven).flatMap(({ output, needs }) => [output.itemKind, ...needs.map(({ itemKind }) => itemKind)]));

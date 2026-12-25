@@ -62,7 +62,8 @@ describe('harvest/cellar authority', () => {
 
   it('runs the full harvest handler and keeps failed seed insertion ahead of crop deletion and daily counters', () => {
     let cropDeleted = false;
-    const inserts: string[] = [], amounts: number[] = [];
+    const inserts: string[] = [], amounts: number[] = [], labels: (string | undefined)[] = [], asked: sim.CropStarsInput[] = [];
+    let earned = 4;
     const statistics: string[] = [];
     let failSeed = true, moonlit = false;
     const crop = { id: 'crop', owner, cropKind: 'grape', growthTicks: 1n, growthUpdatedAtTick: 0n,
@@ -77,7 +78,9 @@ describe('harvest/cellar authority', () => {
       cropCalendarOffset: () => 0n, cropGreenhouseProtected: () => false, homesteadUpgradeRank: () => 0,
       contentRegistry: () => registry, playerSkillRanks: () => ({}),
       farmingHarvestReward: () => ({ quantity: 8, seeds: 1 }), moonlitCrop: () => moonlit,
-      insertPlayerCarriedItem: (_ctx: unknown, kind: string, quantity: number) => { inserts.push(kind); amounts.push(quantity); return !(failSeed && kind === 'grape_seed'); },
+      insertPlayerCarriedItem: (_ctx: unknown, kind: string, quantity: number, more: { label?: string } = {}) => { inserts.push(kind); amounts.push(quantity); labels.push(more.label); return !(failSeed && kind === 'grape_seed'); },
+      landKindAt: () => 'highland', magicServices: { skillLevel: () => 12 },
+      cropStars: (_registry: unknown, input: sim.CropStarsInput) => { asked.push(input); return { stars: earned, points: 0, parts: [] }; },
       scheduleEmptyTopsideSoilDecay: () => {}, recordPlayerStatistic: (_ctx: unknown, _who: unknown, kind: string) => statistics.push(kind),
       grantSkillExperience: () => {},
     });
@@ -95,6 +98,10 @@ describe('harvest/cellar authority', () => {
     expect(cropDeleted).toBe(true);
     expect(inserts).toEqual(['grape', 'grape_seed', 'grape', 'grape_seed']);
     expect(statistics).toContain('crops_harvested');
+    // The fruit has the stars it earned here, by this farmer; the seeds have none.
+    expect(labels.slice(-2)).toEqual(['4', undefined]);
+    expect(asked.at(-1)).toMatchObject({ land: 'highland', farmingLevel: 12, plantedAtTick: 1n, authorityTick: 1n });
+    earned = 0; harvest(ctx, { tileX: 1, tileY: 1 }); expect(labels.slice(-2)).toEqual([undefined, undefined]);
     // One more of each crop under a Harvest Moon, and no more seeds.
     inserts.length = amounts.length = 0; moonlit = true;
     harvest(ctx, { tileX: 1, tileY: 1 });

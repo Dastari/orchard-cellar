@@ -14563,20 +14563,18 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:fiber",
-        "count": 4
-      },
-      {
-        "item": "item:leather",
-        "count": 1
-      },
-      {
-        "item": "item:coal",
-        "count": 1
-      }
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:leather",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:coal",
+        "item:fiber"
+      ]
     ]
   },
   {

@@ -34,7 +34,7 @@ import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
 import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
-import { runtimeProgression } from '@orchard/sim';
+import { runtimeProgression, skillLevelForExperience } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
 import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
@@ -307,7 +307,7 @@ import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
-import { farmPlotsOf, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
+import { farmPlotsOf, farmShift, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
 import { FARM_STAIRS } from '@orchard/sim/farm-stairs';
 import { FARM_SPACE_SIZE_TILES, isFarmLand } from '@orchard/sim/spaces';
 import { FarmMiniatures } from './farm-miniature.js';
@@ -2570,7 +2570,7 @@ function treeForecast(snapshot: OverworldView, tree: WorldResource): StarForecas
 function treeToFeed(snapshot: OverworldView): WorldResource | null {
   if (activeSpaceDefinition.generator !== 'homestead' || targetCrop(snapshot) !== null
     || liveItemDefinition(snapshot, selectedItem(snapshot))?.tags.includes('item.farming.compost') !== true) return null;
-  const target = targetInteraction(snapshot)?.target ?? null;
+  const target = targetInteraction(snapshot)?.payload;
   return target?.kind === 'orchard' ? target.resource : null;
 }
 

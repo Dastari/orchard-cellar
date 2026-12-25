@@ -17,6 +17,7 @@ import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmShutsIn, farmStairPrice, farmStairRefusal, farmStairSteps, farmStairTiles, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
 import { feedsPlants, plantFed } from './plant-care.js';
+import { ripeSince } from '@orchard/sim/crops';
 import { cropStars, farmStars, labelStars, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
 import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmShift, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
@@ -5580,10 +5581,6 @@ function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityT
     rails: rails === null ? [] : Object.values((JSON.parse(rails.stateJson) as RailwayState).network),
   }, authorityTick, land);
 }
-
-/** A crop that is full keeps the tick at which it was, so a late picker is not told it was dry. */
-const ripeSince = (crop: { readonly growthTicks: bigint; readonly growthUpdatedAtTick: bigint }, full: bigint, tick: bigint): bigint =>
-  crop.growthTicks >= full ? crop.growthUpdatedAtTick : tick;
 
 /** Rain is the world's own watering can. While a shower runs, every crop in an
  * open-air space — the island and every homestead — is topped up on the weather
@@ -13942,14 +13939,15 @@ function worldBehaviourEffectWriter(
       if (remaining !== 0) throw new SenderError('anvil_material_missing');
       updateEquippedForIdentity(ctx, ctx.sender);
     },
-    restoreHunger: (amount) => {
+    restoreHunger: (plain) => {
       const selected = effectSelected;
       if (selected === undefined) throw new SenderError('behaviour_selected_item_required');
       const survival = ctx.db.player_survival.identity.find(ctx.sender);
       if (survival === null) throw new SenderError('player_not_ready');
+      const amount = starredHunger(contentRegistry(ctx), selected.label, plain);
       ctx.db.player_survival.identity.update({
         ...survival,
-        ...restoreHunger(survival, starredHunger(contentRegistry(ctx), selected.label, amount)),
+        ...restoreHunger(survival, amount),
       });
     },
     repairSelected: () => {
