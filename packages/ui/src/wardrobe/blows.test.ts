@@ -24,7 +24,8 @@ it('strikes with the blow drawings of body, clothes and weapon together, and nev
   const armed = look('broadsword', 'hearth_rare_shield'); expect(blowSheets(armed, wardrobe).length).toBeGreaterThan(4); expect(blowSheets(look('watering_can'), wardrobe)).toEqual([]);
   await Promise.all(lookSheets(armed, wardrobe).map(sheet => art.request(sheet))); prefetchBlows(armed, art);
   await Promise.all(blowSheets(armed, wardrobe).map(sheet => art.request(sheet)));
-  const layers = figureLayers(armed, 'blow_slash_right', 2, wardrobe, sheet => art.has(sheet))!; expect(layers.length).toBeGreaterThan(5); expect(layers.filter(({ sheet }) => !sheet.endsWith('_blow')).map(({ part, sheet }) => `${part} ${sheet}`)).toEqual([]);
+  // The legs stand still during a blow; everything that moves with the arms has a drawing of its own.
+  const layers = figureLayers(armed, 'blow_slash_right', 2, wardrobe, sheet => art.has(sheet))!; expect(layers.length).toBeGreaterThan(5); expect(layers.filter(({ sheet }) => !sheet.endsWith('_blow')).map(({ part }) => part).sort()).toEqual(['pants', 'shoes']);
 });
 it('asks for the blows as soon as somebody takes a weapon in the hand', async () => {
   const fresh = await localWardrobe(), asked: string[] = [], request = fresh.request.bind(fresh); fresh.request = (name, density) => { asked.push(name); return request(name, density); };
