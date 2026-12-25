@@ -1,5 +1,21 @@
 [
   {
+    "id": "shop:bakery_seller",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:bread"
+      },
+      {
+        "item": "item:salt"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:camp_cook",
     "kind": "shop",
     "schemaVersion": 1,
@@ -1155,6 +1171,15 @@
       },
       {
         "item": "item:inn_plans"
+      },
+      {
+        "item": "item:bakery_plans"
+      },
+      {
+        "item": "item:school_plans"
+      },
+      {
+        "item": "item:family_beds_plans"
       },
       {
         "item": "item:smithy_plans"

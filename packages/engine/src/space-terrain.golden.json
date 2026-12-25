@@ -972,6 +972,48 @@
    "width": 32
   }
  },
+ "static:65496:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:8a679760e38dfdbe60a008bf3cc0d4b6909c266691174083b35b1ced4186154e",
+   "blocked": "sha256:fc3cd9e0b9ce83263ede98c3b90dca6ae587e2ccc7ac72da2abcbebad44b0254",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "dirtTerraces": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "elevations": "sha256:2f2373689a903dc201184b95a7d6f9d17c7ad02a2f82cb796e71d7298237420b",
+   "generator": "room_plan",
+   "height": 36,
+   "horseJumpableTerrain": "sha256:00e2aa4b168780fef3786dd59e84a9606980b91a0f5a85ca16593747f5e3f958",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:4f89c14fad972a413e1c6000a5dd050e8d2d1c183e7d7401ae0d8c299ee6b5c3",
+   "seed": 1234,
+   "spaceId": 65496,
+   "version": 7,
+   "width": 36
+  }
+ },
+ "static:65496:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:8a679760e38dfdbe60a008bf3cc0d4b6909c266691174083b35b1ced4186154e",
+   "blocked": "sha256:fc3cd9e0b9ce83263ede98c3b90dca6ae587e2ccc7ac72da2abcbebad44b0254",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "dirtTerraces": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "elevations": "sha256:2f2373689a903dc201184b95a7d6f9d17c7ad02a2f82cb796e71d7298237420b",
+   "generator": "room_plan",
+   "height": 36,
+   "horseJumpableTerrain": "sha256:00e2aa4b168780fef3786dd59e84a9606980b91a0f5a85ca16593747f5e3f958",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:4f89c14fad972a413e1c6000a5dd050e8d2d1c183e7d7401ae0d8c299ee6b5c3",
+   "seed": 1234,
+   "spaceId": 65496,
+   "version": 7,
+   "width": 36
+  }
+ },
  "static:65528:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
@@ -1474,6 +1516,48 @@
    "spaceId": 65530,
    "version": 7,
    "width": 34
+  }
+ },
+ "static:65495:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:8a679760e38dfdbe60a008bf3cc0d4b6909c266691174083b35b1ced4186154e",
+   "blocked": "sha256:7d019ee9c665c98bb71b3292732e61483e93c4260651658e529f1eaf614072db",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "dirtTerraces": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "elevations": "sha256:2f2373689a903dc201184b95a7d6f9d17c7ad02a2f82cb796e71d7298237420b",
+   "generator": "room_plan",
+   "height": 36,
+   "horseJumpableTerrain": "sha256:00e2aa4b168780fef3786dd59e84a9606980b91a0f5a85ca16593747f5e3f958",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:a6861f7976d737d9a956bb22e7ace6e6e639e8525e4f6871e068fc181ab847f9",
+   "seed": 1234,
+   "spaceId": 65495,
+   "version": 7,
+   "width": 36
+  }
+ },
+ "static:65495:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:8a679760e38dfdbe60a008bf3cc0d4b6909c266691174083b35b1ced4186154e",
+   "blocked": "sha256:7d019ee9c665c98bb71b3292732e61483e93c4260651658e529f1eaf614072db",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "dirtTerraces": "sha256:c9e861407f9f7aff0730ee051986805d92944059c791600add145beac65cccce",
+   "elevations": "sha256:2f2373689a903dc201184b95a7d6f9d17c7ad02a2f82cb796e71d7298237420b",
+   "generator": "room_plan",
+   "height": 36,
+   "horseJumpableTerrain": "sha256:00e2aa4b168780fef3786dd59e84a9606980b91a0f5a85ca16593747f5e3f958",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:a6861f7976d737d9a956bb22e7ace6e6e639e8525e4f6871e068fc181ab847f9",
+   "seed": 1234,
+   "spaceId": 65495,
+   "version": 7,
+   "width": 36
   }
  },
  "static:65524:room_plan/bootstrap": {

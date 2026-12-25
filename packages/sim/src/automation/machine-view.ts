@@ -136,6 +136,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
     }) : null,
     liquid: machine.liquid ?? (store ? machine.input.find(({ kind }) => catalogue.liquid(kind))?.kind : undefined) ?? null,
     pipes: engine?.type === 'pipe' || (store && (spec?.tank.input ?? 0) > 0 && spec?.room.input === 0),
+    ...(spec?.boils === undefined ? {} : { boils: { kind: spec.boils, stock: countOf(machine.input, spec.boils), room: spec.tank.input, links: from(spec.boils) } }),
     charge: engine?.type === 'jar' || engine?.type === 'hand_crank' ? { leftTicks: (machine.burning?.left ?? 0) / WORK_PER_TICK, totalTicks: engine.holdsTicks } : null,
     fuel: spec?.burns.length ? {
       burning: machine.burning && { kind: machine.burning.kind, leftTicks, totalTicks: burnTicks(machine.burning.kind) },
