@@ -1285,6 +1285,18 @@
           "space": "space:island",
           "tileX": 206,
           "tileY": 395
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 405,
+          "tileY": 318
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 654,
+          "tileY": 209
         }
       ],
       "letters": [
