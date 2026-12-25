@@ -1185,13 +1185,13 @@
         "stops": [
           {
             "tileX": 214,
-            "tileY": 400,
+            "tileY": 402,
             "facing": "right",
             "act": "sit"
           },
           {
             "tileX": 214,
-            "tileY": 400,
+            "tileY": 402,
             "facing": "right",
             "act": "stand"
           },
