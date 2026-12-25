@@ -323,6 +323,206 @@
         "from": 7,
         "until": 19
       }
+    ],
+    "buoys": [
+      {
+        "at": [
+          228,
+          402
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          228,
+          391
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          236,
+          403
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          236,
+          390
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          449,
+          279
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          436,
+          277
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          450,
+          266
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          434,
+          266
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          638,
+          224
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          652,
+          226
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          246,
+          514
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          234,
+          514
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          222,
+          300
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          270,
+          284
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          612,
+          222
+        ],
+        "side": "starboard"
+      }
+    ],
+    "beacons": [
+      {
+        "id": "willow_light",
+        "name": "Willow Light",
+        "at": [
+          213,
+          379
+        ],
+        "up": 92,
+        "reach": 24,
+        "turn": 14
+      }
+    ],
+    "passages": [
+      {
+        "id": "harbour_packet",
+        "name": "Harbour Packet",
+        "open": true,
+        "craft": "ship",
+        "look": "trading_ketch",
+        "price": 15,
+        "takes": 42,
+        "waits": 25,
+        "places": 8,
+        "ends": [
+          {
+            "name": "Willowharbour",
+            "at": [
+              219,
+              400
+            ]
+          },
+          {
+            "name": "the North Quay",
+            "at": [
+              442,
+              291
+            ]
+          }
+        ],
+        "legs": [
+          {
+            "space": "space:island",
+            "line": [
+              [
+                223,
+                402
+              ],
+              [
+                223,
+                396
+              ],
+              [
+                231,
+                388
+              ],
+              [
+                232,
+                373
+              ],
+              [
+                318,
+                288
+              ],
+              [
+                328,
+                284
+              ],
+              [
+                338,
+                284
+              ],
+              [
+                353,
+                274
+              ],
+              [
+                440,
+                274
+              ],
+              [
+                446,
+                281
+              ],
+              [
+                446,
+                291
+              ]
+            ]
+          }
+        ]
+      }
     ]
   }
 ]

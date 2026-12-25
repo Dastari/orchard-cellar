@@ -1,4 +1,4 @@
-import { STREAM_FADE, type SeaContentDefinition, type SeaGroundData, type SeaPoint, type SeaStreamData, type SeaSwellData } from './content/sea-definition.js';
+import { STREAM_FADE, type SeaBeaconData, type SeaBuoyData, type SeaContentDefinition, type SeaGroundData, type SeaPoint, type SeaStreamData, type SeaSwellData } from './content/sea-definition.js';
 import { headingBetween, headingOf, windHeading, wrapHeading, type SailingWeather, type StreamWind } from './sailing.js';
 import { TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
 import { rainForWeatherMode, windVectorForMode, type WeatherMode, type WindDirectionMode } from './weather.js';
@@ -63,14 +63,14 @@ export function streamAt(streams: readonly SeaStream[], place: Vec2Fixed): Strea
 
 /** One sea, ready to be asked. Only what is open is in it. */
 export interface Sea {
-  readonly name: string; readonly streams: readonly SeaStream[]; readonly swells: readonly SeaSwell[]; readonly grounds: readonly SeaGroundData[];
+  readonly name: string; readonly streams: readonly SeaStream[]; readonly swells: readonly SeaSwell[]; readonly grounds: readonly SeaGroundData[]; readonly buoys: readonly SeaBuoyData[]; readonly beacons: readonly SeaBeaconData[];
   readonly streamAt: (place: Vec2Fixed) => StreamHere | null;
   /** Thousandths of the highest waves at a place, on a dry day or in rain and wind. */ readonly swellAt: (place: Vec2Fixed, foul: boolean) => number;
 }
-export function buildSea({ name, streams, swells, grounds = [] }: Pick<SeaContentDefinition, 'name' | 'streams' | 'swells'> & { readonly grounds?: readonly SeaGroundData[] }): Sea {
+export function buildSea({ name, streams, swells, grounds = [], buoys = [], beacons = [] }: Pick<SeaContentDefinition, 'name' | 'streams' | 'swells'> & Partial<Pick<SeaContentDefinition, 'grounds' | 'buoys' | 'beacons'>>): Sea {
   const roads = buildSeaStreams(streams.filter(({ open }) => open)), waves = swells.filter(({ open }) => open).map(swell => Object.freeze({ ...swell, ...road(swell.id, swell.halfWidth, swell.line) }));
   return Object.freeze({
-    name, streams: roads, swells: waves, grounds, streamAt: (place: Vec2Fixed) => roads.length === 0 ? null : streamAt(roads, place),
+    name, streams: roads, swells: waves, grounds, buoys, beacons, streamAt: (place: Vec2Fixed) => roads.length === 0 ? null : streamAt(roads, place),
     swellAt: (place: Vec2Fixed, foul: boolean) => {
       let most = 0;
       for (const swell of waves) if (!beyond(swell, place)) most = Math.max(most, Math.trunc(Math.max(0, inside(swell.halfWidth, swell.fade, Math.min(...waysTo(swell, place)))) * (foul ? swell.foul : swell.fair) / FULL));

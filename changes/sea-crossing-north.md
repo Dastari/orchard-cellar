@@ -1,0 +1,4 @@
+- **A packet ferry.** It sails to and fro between Willowharbour and the North Quay, day and night, by the same clock for everybody. Wait on the quay, pay 15 coins and ride with whoever else is aboard; no ship of your own is needed.
+- **Buoys and a light.** Red and green buoys mark the deep water, and by night they blink. The lighthouse of Willowharbour turns its beam over the bay.
+- **Life at sea.** Dolphins swim along with a fast ship, gulls wheel over fishing grounds, flying fish leap out of the bow wave, whales blow far out, and jellyfish glow under the water on warm nights.
+- **Goods adrift.** Barrels, crates and now and then a chest float on the open sea: sail over them and your crew hauls them aboard. Wrecks lie awash far out; stop beside one and dive for what is left.

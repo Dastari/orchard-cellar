@@ -36,7 +36,7 @@ function sine(heading: number): number {
   return turn >= HALF ? 0 - value : value;
 }
 /** A distance along a heading, split into right and down. Backwards is exactly the opposite. */
-function along(heading: number, distance: number): Vec2Fixed {
+export function along(heading: number, distance: number): Vec2Fixed {
   return { x: Math.trunc(distance * sine(heading) / SINE_ONE) + 0, y: Math.trunc(distance * -sine(heading + QUARTER) / SINE_ONE) + 0 };
 }
 /** The heading of a way to the right and down. By halves, because browsers may differ in the last digit of Math.atan2. */

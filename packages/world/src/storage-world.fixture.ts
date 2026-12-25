@@ -46,7 +46,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
   const plain = (primary: string, indexes: Record<string, (found: Row) => unknown> = {}, unique: readonly string[] = []) => memoryTable(primary, indexes, unique, log);
   const db = {
     inventory_migration: plain('identity'), player_survival: plain('identity'), player_stats: plain('identity'), player_public: plain('identity'),
-    player_seat: plain('identity'), rail_rider: plain('identity'), rail_network: plain('spaceId'),
+    player_seat: plain('identity'), rail_rider: plain('identity'), passage_rider: plain('identity'), rail_network: plain('spaceId'),
     player_container_cell: plain('id', { by_identity: byOwner, by_identity_container: found => [found['identity'], found['container']] }),
     placeable_container_cell: plain('id', { by_placeable: byPlaceable }), container: plain('id', { by_owner: found => found['owner'] }, ['number']),
     world_placeable_slot: plain('id', { by_placeable: byPlaceable }), placeable_container_copy: plain('placeableId'),

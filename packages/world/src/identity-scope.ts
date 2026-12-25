@@ -142,6 +142,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   bow_charge: { identity: 'character' },
   fishing_cast: { identity: 'character' },
   rail_rider: { identity: 'character' },
+  passage_rider: { identity: 'character' },
   ship_hold: { owner: 'character' },
   container: { owner: 'character' },
   ship_helm: { pilot: 'character' },
