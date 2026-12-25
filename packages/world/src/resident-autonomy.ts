@@ -455,6 +455,11 @@ export function fixtureAt(point: Site) {
   return fixtures.get(point);
 }
 
+// Furniture says what one can do at it by the end of its name. A joiner's or a gardener's bench is no seat.
+const SEAT = /(?<!_joiner|_potting)_(bench|stool|loveseat|(chair|armchair|settle)(_up|_left|_right)?)$/;
+const WASH = /_(washstand|wash_stand|bath|bathtub)$/;
+const READ = /_(bookshelf|bookcase|bookcase_narrow|writing_table|writing_desk|letter_table)$/;
+
 export function activitySites(furniture: readonly Furniture[], bed: Site) {
   const near = (pattern: RegExp) =>
     furniture
@@ -472,8 +477,8 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
         }),
       );
   const table = near(/_(dining_table|writing_table|cupboard)$/);
-  const seat = near(/_(chair|armchair|bench|stool|loveseat)$/);
-  const wash = near(/_(washstand|bath)$/);
+  const seat = near(SEAT);
+  const wash = near(WASH);
   return {
     meal: table,
     drink: table,
@@ -481,7 +486,7 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
     wash: wash.length ? wash : [bed],
     toilet: wash.length ? wash : [bed],
     rest: seat,
-    read: near(/_(bookshelf|writing_table)$/),
+    read: near(READ),
     care: [bed],
     shelter: [bed],
     retreat: [bed],

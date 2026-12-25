@@ -9511,7 +9511,7 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_small_table",
+          "object": "object:furniture_old_house_writing_desk",
           "at": [
             204,
             424
@@ -11049,10 +11049,18 @@
           "up": 16
         },
         {
-          "object": "object:furniture_old_house_stool",
+          "object": "object:furniture_old_house_letter_table",
           "at": [
-            228,
-            232
+            222,
+            240
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_wash_stand",
+          "at": [
+            224,
+            194
           ],
           "style": "country"
         },
@@ -11487,10 +11495,10 @@
           "up": 16
         },
         {
-          "object": "object:furniture_old_house_linen_basket",
+          "object": "object:furniture_old_house_letter_table",
           "at": [
-            222,
-            236
+            214,
+            240
           ],
           "style": "country"
         },
@@ -13546,10 +13554,10 @@
             {
               "look": "old_rug",
               "shape": [
-                188,
-                216,
-                228,
-                240
+                164,
+                214,
+                200,
+                238
               ]
             }
           ]
@@ -13773,10 +13781,18 @@
           "up": 16
         },
         {
-          "object": "object:furniture_old_house_trunk",
+          "object": "object:furniture_old_house_letter_table",
           "at": [
-            226,
-            212
+            220,
+            238
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_wash_stand",
+          "at": [
+            224,
+            194
           ],
           "style": "country"
         },
@@ -15164,10 +15180,10 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_stool",
+          "object": "object:furniture_old_house_letter_table",
           "at": [
-            326,
-            232
+            322,
+            238
           ],
           "style": "country"
         }
