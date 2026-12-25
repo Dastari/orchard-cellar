@@ -203,8 +203,8 @@ describe('resource-only discovery subscriptions', () => {
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "magic_cast"'))).toHaveLength(1);
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(2);
 
-      // Removing ore_mapping drops ore discovery (31 -> 30) via atomic dynamic handover while
-      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (30 -> 29).
+      // Removing ore_mapping drops ore discovery (34 -> 33) via atomic dynamic handover while
+      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (33 -> 32).
       const skillTable = table('ownPlayerSkillNodes');
       const oreMappingRow = skillTable.rows.find((row) => row.nodeId === 'ore_mapping')!;
       skillTable.deleted[0]?.({ event: { id: 'del-ore-mapping' } }, oreMappingRow);

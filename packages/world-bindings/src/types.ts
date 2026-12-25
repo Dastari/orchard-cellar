@@ -513,8 +513,51 @@ export const EnemyAttack = __t.object("EnemyAttack", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  ability: __t.string(),
 });
 export type EnemyAttack = __Infer<typeof EnemyAttack>;
+
+export const EnemyFight = __t.object("EnemyFight", {
+  npcId: __t.u64(),
+  phase: __t.u8(),
+  phaseSince: __t.u64(),
+  cueUntil: __t.u64(),
+  resting: __t.array(__t.string()),
+  restUntil: __t.array(__t.u64()),
+  openUntil: __t.u64(),
+  openPermille: __t.u16(),
+  shieldCenti: __t.u32(),
+  shieldUntil: __t.u64(),
+  hiddenUntil: __t.u64(),
+  reflectUntil: __t.u64(),
+  hasteUntil: __t.u64(),
+  hastePermille: __t.u16(),
+  powerUntil: __t.u64(),
+  powerPermille: __t.u16(),
+  called: __t.bool(),
+  fleeUntil: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+});
+export type EnemyFight = __Infer<typeof EnemyFight>;
+
+export const EnemyPatch = __t.object("EnemyPatch", {
+  id: __t.string(),
+  encounterId: __t.string(),
+  ability: __t.string(),
+  x: __t.i32(),
+  y: __t.i32(),
+  radius: __t.u32(),
+  elevation: __t.i16(),
+  damageCenti: __t.u32(),
+  since: __t.u64(),
+  until: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+});
+export type EnemyPatch = __Infer<typeof EnemyPatch>;
 
 export const EnterpriseSnapshot = __t.object("EnterpriseSnapshot", {
   snapshotJson: __t.string(),
@@ -1021,6 +1064,7 @@ export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   returnStartedTick: __t.u64(),
   activated: __t.bool(),
   conflict: __t.string(),
+  players: __t.u8(),
 });
 export type OutdoorEncounter = __Infer<typeof OutdoorEncounter>;
 
@@ -1064,6 +1108,8 @@ export const OutdoorEnemyProfile = __t.object("OutdoorEnemyProfile", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  level: __t.u8(),
+  elite: __t.string(),
 });
 export type OutdoorEnemyProfile = __Infer<typeof OutdoorEnemyProfile>;
 

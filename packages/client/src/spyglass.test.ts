@@ -82,7 +82,7 @@ describe('the window of the glass', () => {
   it('is small beside the usual one', () => {
     const far = tileBoundsArea(spyglassWindowBounds(500, 500, SPYGLASS_DYNAMIC_RADIUS_TILES, SIZE).tileBounds);
     expect(far / tileBoundsArea(topsideDynamicWindowBounds(500, 500, SIZE).tileBounds)).toBeLessThan(.21);
-    expect(spyglassQueries([500, 500], SIZE).length).toBeLessThanOrEqual(28);
+    expect(spyglassQueries([500, 500], SIZE).length).toBeLessThanOrEqual(30);
   });
   function windows() {
     const asked: { applied: () => void; failed: () => void; active: boolean }[] = [];

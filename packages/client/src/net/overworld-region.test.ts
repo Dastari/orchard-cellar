@@ -206,8 +206,8 @@ describe('overworld regional subscriptions', () => {
     const bounds = subscriptionChunkBounds(20, 20, viewRadiusForViewport(1920, 1080, 1));
     const stage2Settled = 2 + 5 + 30 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
-    // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(67);
+    // that table from ordinary viewport churn. The fights of enemies and the ground they leave are two tables.
+    expect(stage2Settled).toBe(69);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });
