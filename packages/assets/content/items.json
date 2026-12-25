@@ -16822,7 +16822,7 @@
     "durability": {
       "max": 704,
       "repairMaterial": "item:steel_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 5100,
@@ -17311,7 +17311,7 @@
     "durability": {
       "max": 704,
       "repairMaterial": "item:steel_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 5300,
@@ -17564,7 +17564,7 @@
     "durability": {
       "max": 656,
       "repairMaterial": "item:storm_glass",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3300,
@@ -18070,7 +18070,7 @@
     "durability": {
       "max": 680,
       "repairMaterial": "item:storm_glass",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 2700,
@@ -18370,7 +18370,7 @@
     "durability": {
       "max": 692,
       "repairMaterial": "item:silver_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3300,
@@ -18923,7 +18923,7 @@
     "durability": {
       "max": 644,
       "repairMaterial": "item:storm_glass",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 1900,
@@ -19112,7 +19112,7 @@
     "durability": {
       "max": 680,
       "repairMaterial": "item:storm_glass",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3300,
@@ -19524,7 +19524,7 @@
     "durability": {
       "max": 692,
       "repairMaterial": "item:steel_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3900,
@@ -19666,7 +19666,7 @@
     "durability": {
       "max": 680,
       "repairMaterial": "item:silver_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 2300,
@@ -19808,7 +19808,7 @@
     "durability": {
       "max": 668,
       "repairMaterial": "item:storm_glass",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3300,
@@ -20061,7 +20061,7 @@
     "durability": {
       "max": 704,
       "repairMaterial": "item:silver_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3000,
@@ -20409,7 +20409,7 @@
     "durability": {
       "max": 692,
       "repairMaterial": "item:steel_bar",
-      "repairCost": 2
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 3100,
@@ -32916,7 +32916,7 @@
     },
     "vigour": {
       "costCenti": 4000,
-      "minimumSwingTicks": 7
+      "minimumSwingTicks": 8
     },
     "tool": {
       "tier": 0,

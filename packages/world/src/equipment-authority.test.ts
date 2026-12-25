@@ -377,6 +377,12 @@ describe('authoritative player defenses',()=>{
     expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
     expect(()=>f.api.applyWeaponBlow(f.ctx,'begin','light')).toThrow('combat_recovery');
   });
+  it('leaves the time between two blows to the blows, and never lets the older rest of a tool refuse one',()=>{
+    const f=fixture();f.inventory.set(33,{...f.inventory.get(33)!,itemKind:'stone_sword'});
+    f.api.spendToolVigour(f.ctx,f.ctx.sender,'stone_sword',100n,false,100,false,true);
+    expect(()=>f.api.validateToolVigourSpend(f.ctx,f.ctx.sender,'stone_sword',102n,false,100)).toThrow('swing_too_soon');
+    expect(()=>f.api.validateToolVigourSpend(f.ctx,f.ctx.sender,'stone_sword',102n,false,100,false,true)).not.toThrow();
+  });
   it('asks for the skill of the arts, and lets no blow fall from another weapon, a seat or after a feint',()=>{
     const f=fixture(),g=fixture({weapon_arts:1}),hand=(on:typeof f,itemKind:string)=>on.inventory.set(33,{...on.inventory.get(33)!,itemKind});
     hand(f,'sword');hand(g,'sword');

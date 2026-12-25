@@ -107,7 +107,7 @@ export function parseWeaponKindFields(source: Source): Omit<WeaponKindContentDef
       push: { ...special(push, '$.guard.push'), baseDamageCenti: integer(push.baseDamageCenti, '$.guard.push.baseDamageCenti', 1, 100_000) } } }),
   };
 }
-interface ItemLike { readonly id: string; readonly retired?: boolean; readonly tags: readonly string[]; readonly combat?: { readonly attackKind: 'melee' | 'ranged'; readonly kind?: string }; readonly shield?: { readonly kind: string }; readonly vigour?: { readonly minimumSwingTicks: number } }
+interface ItemLike { readonly id: string; readonly retired?: boolean; readonly tags: readonly string[]; readonly combat?: { readonly attackKind: 'melee' | 'ranged'; readonly kind?: string }; readonly shield?: { readonly kind: string } }
 /** An item and its kind must fit: blows for the hand, a draw for a bow, a guard for a shield. */
 export function weaponKindIssues(kinds: readonly WeaponKindContentDefinition[], items: readonly ItemLike[]): readonly { readonly id: string; readonly path: string; readonly message: string }[] {
   const byId = new Map(kinds.filter(kind => kind.retired !== true).map(kind => [kind.id as string, kind])), issues: { id: string; path: string; message: string }[] = [];
@@ -118,10 +118,6 @@ export function weaponKindIssues(kinds: readonly WeaponKindContentDefinition[], 
       const kind = byId.get(named);
       if (kind === undefined) issues.push({ id: item.id, path: '$.combat.kind', message: `unknown weapon kind ${named}` });
       else if (item.combat!.attackKind === 'melee' ? kind.blows === undefined : kind.draw === undefined) issues.push({ id: item.id, path: '$.combat.kind', message: `${named} does not fit a ${item.combat!.attackKind} weapon` });
-      else if (kind.blows !== undefined) {
-        const { light, second } = kind.blows, rest = Math.min(light.strike + light.recovery + second.windup, second.strike + second.recovery + light.windup);
-        if ((item.vigour?.minimumSwingTicks ?? 0) > rest) issues.push({ id: item.id, path: '$.vigour.minimumSwingTicks', message: `two blows of ${named} are ${rest} ticks apart, the weapon asks for more` });
-      }
     }
     if (guard !== undefined && byId.get(guard)?.guard === undefined) issues.push({ id: item.id, path: '$.shield.kind', message: `${guard} is not a shield kind` });
   }

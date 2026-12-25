@@ -6882,6 +6882,8 @@ function validateToolVigourSpend(
   whiff: boolean,
   baseCostOverride?: number,
   suppressVigourRegen = false,
+  /** A blow of a weapon kind keeps its own time (`beginBlow`). */
+  ownTime = false,
 ): void {
   requireCombatActionReady(ctx, identity, authorityTick);
   const row = previewPlayerStats(ctx, identity, authorityTick, suppressVigourRegen);
@@ -6896,7 +6898,7 @@ function validateToolVigourSpend(
     throw new SenderError('tool_vigour_not_authored');
   }
   const profile = activeCharacterCombatBalance(ctx);
-  const interval = Math.max(1, resolveModifierTarget(
+  const interval = ownTime ? 1 : Math.max(1, resolveModifierTarget(
     'swingSpeed', balance.minimumSwingTicks, modifiers, profile,
   ));
   const fullCost = resolveModifierTarget(
@@ -6916,6 +6918,8 @@ function spendToolVigour(
   whiff: boolean,
   baseCostOverride?: number,
   suppressVigourRegen = false,
+  /** A blow of a weapon kind keeps its own time (`beginBlow`). */
+  ownTime = false,
 ): void {
   requireCombatActionReady(ctx, identity, authorityTick);
   const row = advancePlayerStats(ctx, identity, authorityTick, suppressVigourRegen);
@@ -6930,7 +6934,7 @@ function spendToolVigour(
     throw new SenderError('tool_vigour_not_authored');
   }
   const profile = activeCharacterCombatBalance(ctx);
-  const interval = Math.max(1, resolveModifierTarget(
+  const interval = ownTime ? 1 : Math.max(1, resolveModifierTarget(
     'swingSpeed', balance.minimumSwingTicks, modifiers, profile,
   ));
   const fullCost = resolveModifierTarget(
@@ -27102,9 +27106,9 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
     // Checked after classification, so a swing that only meets resisting contacts needs only the whiff price.
     preflight: empty => {
       if (empty && boatRefusal !== null) throw boatRefusal;
-      if (stroke?.paid !== true) validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty, cost);
+      if (stroke?.paid !== true) validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty, cost, false, stroke !== undefined);
     },
-    spend: empty => { if (stroke?.paid !== true) spendToolVigour(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty, cost); },
+    spend: empty => { if (stroke?.paid !== true) spendToolVigour(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty, cost, false, stroke !== undefined); },
     hit: target => apply(target, true),
     finish: wear => {
       if (wear > 0) wearInventoryTool(ctx, slot, wear);

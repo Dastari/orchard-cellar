@@ -44,7 +44,6 @@ describe('weapon kinds of the game', () => {
     expect(weaponKindIssues(kinds, [...registry.items.values()])).toEqual([]);
     expect(weaponKindOf(registry, 'halberd')?.hands).toBe(2);
     expect(weaponKindIssues(kinds, [{ id: 'item:x', tags: [], combat: { attackKind: 'melee', kind: 'weapon_kind:long_bow' } }])).toHaveLength(1);
-    expect(weaponKindIssues(kinds, [{ id: 'item:x', tags: [], combat: { attackKind: 'melee', kind: 'weapon_kind:sword' }, vigour: { minimumSwingTicks: 30 } }])).toHaveLength(1);
   });
   it('shows a heavy blow at least twice as long as a light one, and pays for the wait', () => {
     for (const [kind, { light, heavy }] of struck) {
