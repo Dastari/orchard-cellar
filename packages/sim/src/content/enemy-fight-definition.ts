@@ -33,6 +33,8 @@ export interface EnemyPhase {
   /** The first thing it does in this phase. */
   readonly opens?: CombatAbilityDefinitionId;
   readonly speedPermille?: number;
+  /** What of a blow comes through in this phase, but not while it stands open. */
+  readonly takenPermille?: number;
   readonly movement?: PhaseMovement;
   readonly enterClip?: string;
   /** How long the change lasts, 20 when it is left out. It cannot be hit meanwhile. */
@@ -72,6 +74,7 @@ function parsePhase(value: unknown, index: number): EnemyPhase {
     abilities: parseAbilityIds(abilities, `${path}.abilities`),
     ...(opens === undefined ? {} : { opens: parseAbilityIds([opens], `${path}.opens`)[0]! }),
     ...row.maybe('speedPermille', key => row.whole(key, 1, 10_000)), ...row.maybe('movement', key => row.one(key, PHASE_MOVEMENTS)),
+    ...row.maybe('takenPermille', key => row.whole(key, 100, 3_000)),
     ...row.maybe('enterClip', key => row.text(key, SLUG, 'snake_case name')), ...row.maybe('cueTicks', key => row.whole(key, 10, 200)),
   };
   row.end();

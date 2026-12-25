@@ -10,7 +10,7 @@ vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
   const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
-    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','fightGround','callOutdoorHelper','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
+    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','fightGround','callOutdoorHelper','growArena','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
   const definitions=names.map(name=>{
@@ -445,5 +445,33 @@ describe('a camp that looks and listens',()=>{
     const camp=[...f.db.outdoor_enemy_profile.by_encounter.filter('cinder-terrace-kiln')].map(row=>String(row.npcId));
     expect([...f.db.enemy_alarm.rows.keys()].sort()).toEqual(camp.sort());
     expect(f.camp('cinder-caldera-warden')).toMatchObject({phase:'dormant',activated:false});
+  });
+});
+describe('an arena',()=>{
+  const id='cinder-basalt-field',arena={resetTicks:160,healthPermillePerPlayer:700,damagePermillePerPlayer:80,mostPlayers:3};
+  const withArena=()=>{const registry=sim.bootstrapContentRegistry(),encounters=new Map(registry.encounters);
+    for(const [key,row] of encounters)if(row.runtimeId===id)encounters.set(key,{...row,arena});
+    const f=fixture(false,false,{...registry,encounters} as sim.ContentRegistry);f.spawn();f.wake(id);
+    const who=(letter:string,x=715.5)=>({...f.player,identity:Identity.fromString(letter.repeat(64)),x:x*f.unit,y:209.5*f.unit});
+    const enemy=()=>{const profile=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)][0]!;return {profile,npc:f.db.world_npc.id.find(profile.npcId)!};};
+    return {f,who,enemy};};
+  it('grows with each who comes in, keeps the share of Health, and never shrinks',()=>{
+    const {f,who,enemy}=withArena(),before=enemy().profile;f.tick(100n,[who('a')]);
+    expect(enemy().profile.maximumHealth).toBe(before.maximumHealth);
+    f.db.world_npc.id.update({...enemy().npc,health:Number(enemy().npc.health)/2});f.db.outdoor_encounter.id.update({...f.camp(id),healthCenti:Number(enemy().npc.health)*100});
+    f.tick(101n,[who('a'),who('b')]);
+    const most=Math.round(Number(before.maximumHealth)*1.7),left=Math.ceil(Number(before.maximumHealth)/2*1.7);
+    expect(enemy().profile).toMatchObject({maximumHealth:most,damageCenti:Math.round(Number(before.damageCenti)*1.08)});
+    expect(enemy().npc.health).toBe(left);expect(f.camp(id)).toMatchObject({players:2,maximumHealthCenti:most*100,healthCenti:left*100});
+    f.tick(102n,[who('a')]);expect(enemy().profile.maximumHealth).toBe(most);
+    f.tick(103n,['a','b','c','d'].map(letter=>who(letter)));expect(f.camp(id).players).toBe(3);
+  });
+  it('waits its own time, then begins anew at once, whoever stands at its edge',()=>{
+    const {f,who,enemy}=withArena();f.tick(100n,[who('a'),who('b')]);f.hurt(id);
+    const edge=who('a',735.5);f.tick(259n,[edge]);expect(f.camp(id).phase).toBe('active');
+    for(let tick=260n;tick<330n;tick++)f.tick(tick,[edge]);
+    const {profile,npc}=enemy();
+    expect(f.camp(id)).toMatchObject({phase:'active',players:1,generation:1n});expect(npc.health).toBe(profile.maximumHealth);
+    expect(f.camp(id).healthCenti).toBe(Number(profile.maximumHealth)*100);
   });
 });

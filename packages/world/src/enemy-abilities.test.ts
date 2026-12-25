@@ -144,6 +144,11 @@ describe('a boss goes through its phases', () => {
     f.run(115, Number(began) + 30); expect(f.attack()?.ability).toBe('b');
     f.run(Number(began) + 31, Number(began) + 60); expect(f.attack()?.ability).toBe('a');
   });
+  it('may take less in a phase, and takes as much as anybody while it stands open', () => {
+    const f = fight({ a: { ...blow, opening: { when: 'always', ticks: 40, damageTakenPermille: 1000 } } });
+    f.step(100n); expect(fightTakes(f.ctx, 5n, 10, 100n, false, 500)).toBe(5);
+    f.run(101, 113); expect(fightTakes(f.ctx, 5n, 10, 114n, false, 500)).toBe(10);
+  });
   it('may walk in another way', () => {
     const authored = { behavior: { engine: 'pursue', minimumAttackRangeTiles: 0, repositionTicks: 0 } } as HearthEnemyProfile;
     expect(movementProfile(authored, { name: 'Two', abilities: [], movement: 'keep_away' }).behavior).toMatchObject({ engine: 'kite', retreatBelowTiles: 3 });

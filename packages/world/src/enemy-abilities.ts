@@ -101,11 +101,11 @@ export function clearPatches(ctx: Context, encounterId: string): void {
 
 /** What of a blow comes through to an enemy: nothing while it is hidden or changes, less behind a shield, more while it
  * stands open. Whole points of Health. */
-export function fightTakes(ctx: Context, npcId: bigint, damage: number, tick: bigint, arrow: boolean): number {
+export function fightTakes(ctx: Context, npcId: bigint, damage: number, tick: bigint, arrow: boolean, phasePermille = 1000): number {
   const fight = ctx.db.enemy_fight.npcId.find(npcId);
   if (fight === null || damage <= 0) return damage;
   if (tick < fight.cueUntil || tick < fight.hiddenUntil || arrow && tick < fight.reflectUntil) return 0;
-  const whole = tick < fight.openUntil ? Math.ceil(damage * fight.openPermille / 1000) : damage;
+  const whole = Math.ceil(damage * (tick < fight.openUntil ? fight.openPermille : phasePermille) / 1000);
   if (tick >= fight.shieldUntil || fight.shieldCenti === 0) return whole;
   const held = Math.min(fight.shieldCenti, whole * 100);
   ctx.db.enemy_fight.npcId.update({ ...fight, shieldCenti: fight.shieldCenti - held });

@@ -177,7 +177,7 @@ import {
   damageOutdoorEncounter, parseEncounterRewardProfile, newOutdoorEncounter, type OutdoorEncounterState,
   runtimeHearthFerryNetwork, isHearthFerryDock, hearthFerryApproachClear, hearthFerryLanding, hearthFerryStandPoint,
   HEARTH_ISLANDS, OUTDOOR_SIGHT_PADDING_TILES,
-  activeHearthEncounterDefinitions, runtimeHearthEncounterDefinition, runtimeHearthEnemyDefinition, rankOf,
+  ARENA_RESET_TICKS, arenaGrowth, activeHearthEncounterDefinitions, runtimeHearthEncounterDefinition, runtimeHearthEnemyDefinition, rankOf,
   runtimeRogueEnemyAttackPattern,
   runtimeRogueEnemyKind,
   hearthAttackImpactsSeparated, hearthWardenDesiredPhase, hearthWardenAttack, WARDEN_PHASE_CUE_TICKS, type HearthWardenPhase,
@@ -3424,6 +3424,8 @@ const outdoor_encounter=table({name:'outdoor_encounter'}, {
   worldSeed:t.u32(),rewardJson:t.string(),respawnAfterTick:t.u64(),respawnDelayTicks:t.u64(),
   lastNearbyTick:t.u64().default(0n),lastTargetTick:t.u64().default(0n),returnStartedTick:t.u64().default(0n),
   activated:t.bool().default(false),conflict:t.string().default(''),
+  /** The most who have been in this fight at once. */
+  players:t.u8().default(1),
 });
 const outdoor_encounter_contribution=table({name:'outdoor_encounter_contribution',indexes:[
   {accessor:'by_encounter',algorithm:'btree',columns:['encounterId']},
@@ -25893,7 +25895,7 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
   const row={id:definition.id,generation,phase:definition.activation==='interact'?'dormant':'active',
     maximumHealthCenti:state.maximumHealthCenti,healthCenti:state.healthCenti,worldSeed:state.worldSeed,rewardJson:JSON.stringify(state.reward),
     respawnAfterTick:0n,respawnDelayTicks:definition.respawnDelayTicks,lastNearbyTick:tick,lastTargetTick:tick,returnStartedTick:0n,
-    activated:false,conflict:''};
+    activated:false,conflict:'',players:1};
   clearOutdoorAdds(ctx,definition.id);clearPatches(ctx,definition.id);
   if(old===null)ctx.db.outdoor_encounter.insert(row);else ctx.db.outdoor_encounter.id.update(row);
   for(const contribution of [...ctx.db.outdoor_encounter_contribution.by_encounter.filter(definition.id)])ctx.db.outdoor_encounter_contribution.id.delete(contribution.id);
@@ -26024,6 +26026,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         spawnOutdoorEncounter(ctx,definition,tick,policy,getCollision());
       continue;
     }
+    const resetTicks=BigInt(definition.arena?.resetTicks??ARENA_RESET_TICKS);
     const watchful=definition.activation==='proximity',hurt=camp.healthCenti<camp.maximumHealthCenti;
     // Somebody thinned it out unseen and went away. It fills up again as after an open fight.
     if(watchful&&camp.phase==='active'&&!camp.activated&&hurt&&!near&&tick>=camp.lastNearbyTick+600n){
@@ -26069,11 +26072,11 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
           +(runtimeHearthEnemyDefinition(registry,profile.enemyKind)?.behavior.engine==='orbit'?20:0))});
       camp={...camp,activated:true,lastTargetTick:tick};ctx.db.outdoor_encounter.id.update(camp);
     }
-    if(!watchful&&camp.phase==='active'&&engaged&&tick>=camp.lastTargetTick+80n) {
+    if(!watchful&&camp.phase==='active'&&engaged&&tick>=camp.lastTargetTick+resetTicks) {
       camp={...camp,phase:'returning',returnStartedTick:tick,activated:false};ctx.db.outdoor_encounter.id.update(camp);
     }
     // They have left, or they hid so well that everybody gave up. Only an open fight that was left starts anew.
-    if(watchful&&camp.phase==='active'&&camp.activated&&(targets.length===0?tick>=camp.lastTargetTick+80n:!engaged)) {
+    if(watchful&&camp.phase==='active'&&camp.activated&&(targets.length===0?tick>=camp.lastTargetTick+resetTicks:!engaged)) {
       for(const {profile} of members){ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetEverybody(ctx,profile.npcId);}
       camp={...camp,activated:false,...(targets.length===0&&hurt?{phase:'returning',returnStartedTick:tick}:{})};
       ctx.db.outdoor_encounter.id.update(camp);
@@ -26091,11 +26094,13 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         }
       }
       const home=members.filter(member=>!isHelper(member.profile)).every(({npc})=>npc!.health===0||(npc!.x-npc!.homeX)**2+(npc!.y-npc!.homeY)**2<=(TILE_SIZE_FIXED*.15)**2);
-      if(home&&!near&&tick>=camp.lastNearbyTick+600n)spawnOutdoorEncounter(ctx,definition,tick,policy,collision);
+      // An arena is ready again as soon as everybody is home, whoever waits at its edge.
+      if(home&&(definition.arena!==undefined||!near&&tick>=camp.lastNearbyTick+600n))spawnOutdoorEncounter(ctx,definition,tick,policy,collision);
       else if(!home&&tick>camp.returnStartedTick+400n)disableOutdoorEncounter(ctx,definition.id,'return_path_blocked',tick);
       continue;
     }
     if(!engaged&&moods===null)continue;
+    if(definition.arena!==undefined&&camp.activated)growArena(ctx,definition,targets.length);
     stepOutdoorSummons(ctx,definition,tick,players,policy,collision);
     for(const {profile:originalProfile} of members) {
       let profile=ctx.db.outdoor_enemy_profile.npcId.find(originalProfile.npcId);
@@ -26162,6 +26167,22 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     }
     if(hasPatches(ctx,definition.id))stepPatches(fightGround(ctx,definition,policy,collision,targets,tick));
   }
+}
+/** Another player has come into an arena: everybody in it grows, and keeps the share of Health they had. Those who leave
+ * change nothing, so nobody makes a fight easier by going. */
+function growArena(ctx:WorldReducerContext,definition:HearthEncounterDefinition,here:number):void {
+  const camp=ctx.db.outdoor_encounter.id.find(definition.id)!,players=Math.min(here,definition.arena?.mostPlayers??6);
+  if(players<=camp.players)return;
+  const before=arenaGrowth(definition.arena,camp.players),now=arenaGrowth(definition.arena,players);
+  let health=0,maximum=0;
+  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].filter(row=>!isHelper(row))) {
+    const npc=ctx.db.world_npc.id.find(profile.npcId)!,maximumHealth=Math.round(profile.maximumHealth*now.healthPermille/before.healthPermille);
+    const left=Math.min(maximumHealth,Math.ceil(npc.health*maximumHealth/profile.maximumHealth));
+    ctx.db.outdoor_enemy_profile.npcId.update({...profile,maximumHealth,damageCenti:Math.round(profile.damageCenti*now.damagePermille/before.damagePermille)});
+    if(left!==npc.health)updateWorldNpc(ctx,{...npc,health:left});
+    health+=left*100;maximum+=maximumHealth*100;
+  }
+  ctx.db.outdoor_encounter.id.update({...camp,players,healthCenti:health,maximumHealthCenti:maximum});
 }
 /** What the island lends to a fight with abilities (`enemy-abilities.ts`). */
 function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,collision:CollisionMap,
@@ -26259,7 +26280,8 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
   const origin=attackOrigin??player;
   const definition=runtimeHearthEncounterDefinition(contentRegistry(ctx),camp.id);
   if(definition===null||runtimeHearthEnemyDefinition(contentRegistry(ctx),profile.enemyKind)===null
-    ||!outdoorInsideCamp(definition,npc,2)||!outdoorInsideCamp(definition,origin,2))return false;
+    // Nobody shoots into an arena from outside.
+    ||!outdoorInsideCamp(definition,npc,2)||!outdoorInsideCamp(definition,origin,definition.arena===undefined?2:0))return false;
   const policy=liveIslandCombatPolicy(ctx);
   if(policy===undefined)return false;
   const collision=outdoorCollisionMap(ctx);
@@ -26284,7 +26306,7 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   const permille=xpTrack==='magic'?1000:firstBlow(ctx,npc,attacker,{by:attackOrigin===undefined?'melee':'bow',
     target:rank==='elite'?'strong':rank,
     alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=permille>1000;
-  const applied=Math.min(npc.health,fightTakes(ctx,npc.id,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)/100)),tick,attackOrigin!==undefined));
+  const applied=Math.min(npc.health,fightTakes(ctx,npc.id,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)/100)),tick,attackOrigin!==undefined,phaseOf(ctx,npc.id,authored)?.takenPermille));
   if(applied===0)return 0;
   if(!isHelper(profile)){
     const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
