@@ -3,6 +3,7 @@ import { collisionAt, stepped, type Standing } from '../deck.js';
 import { collisionTileIsBlockedAtPlane, movePlayerAtSpeedPermille, terrainPlaneAtPosition, PLAYER_HITBOX_FOOT_OFFSET, PLAYER_HITBOX_TOP } from '../movement.js';
 import { AUTHORITY_HZ } from '../net-timing.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Direction, type PlayerState, type Vec2Fixed } from '../state.js';
+import type { TravelPace } from '../travel-pace.js';
 
 /**
  * Carts behind a horse or a person (wiki: Decisions/Craft-D5, Art/Art Bible/Horse Carts).
@@ -273,11 +274,16 @@ export function couple(team: CartTeam, cart: Pick<CartLink, 'kind' | 'x' | 'y' |
 /** Loads by how full the places are: 0 empty, 1 a little, 2 half, 3 heaped. */
 export const cartLevel = (used: number, places: number): number => (used <= 0 ? 0 : used * 3 <= places ? 1 : used * 3 < places * 2 ? 2 : 3);
 export interface Hauled { readonly level: number; readonly worn: boolean }
-/** Speed in thousandths of a walk. Every cart and every load makes it slower, the road makes it faster. */
-export function cartPace(by: 'horse' | 'person', carts: readonly Hauled[], onRoad: boolean): number {
+/** What a horse and a person made when the numbers of the carts were tried out. */
+const TRIED_AT = { horse: 2_000, person: 1_000 } as const;
+/**
+ * Thousandths for a step. Every cart and every load makes it slower, the road makes it faster. A cart keeps its ratio to the horse without one, or to somebody
+ * who walks with free hands, whatever the pace is.
+ */
+export function cartPace(by: 'horse' | 'person', carts: readonly Hauled[], onRoad: boolean, travel: Pick<TravelPace, 'horse' | 'walk'>): number {
   const { pace } = data, drag = carts.reduce((sum, { level }) => sum + pace.eachCart + level * pace.eachLevel, 0) * (by === 'person' ? 0.6 : 1);
   const base = Math.max(pace.least, pace[by] - drag);
-  return Math.round(base * (onRoad ? 1 : pace.offRoad / 1000) * (carts.some(({ worn }) => worn) ? pace.worn / 1000 : 1));
+  return Math.round(base * (onRoad ? 1 : pace.offRoad / 1000) * (carts.some(({ worn }) => worn) ? pace.worn / 1000 : 1) * (by === 'horse' ? travel.horse : travel.walk) / TRIED_AT[by]);
 }
 /** The grounds a cart rolls well on. */
 export const isCartRoad = (biome: string | null | undefined): boolean => biome === 'dirt_terrace' || biome === 'paving';

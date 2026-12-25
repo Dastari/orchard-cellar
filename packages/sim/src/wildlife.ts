@@ -1,4 +1,5 @@
 import { stepped, type Standing } from './deck.js';
+import { besideWalkers, type TravelPace } from './travel-pace.js';
 import { WILDLIFE_SPECIES, type WildlifeSpecies } from './wildlife-species.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import { runtimeCreatureDefinition } from './content/runtime.js';
@@ -891,7 +892,7 @@ const FOLLOW_REST_FIXED = 1.5 * TILE_SIZE_FIXED;
 const FOLLOW_START_FIXED = 2.5 * TILE_SIZE_FIXED;
 const FOLLOW_HURRY_FIXED = 4 * TILE_SIZE_FIXED;
 const FOLLOW_LOST_FIXED = 20 * TILE_SIZE_FIXED;
-/** A player walks 48 a tick: a friend keeps up at a stroll and trots to catch up. */
+/** Beside a player who walks 48 a tick: a friend keeps up at a stroll and trots to catch up. `pace` makes both fit the walk of today. */
 const FOLLOW_SPEED_FIXED = 40;
 const FOLLOW_HURRY_SPEED_FIXED = 60;
 
@@ -899,7 +900,7 @@ const FOLLOW_HURRY_SPEED_FIXED = 60;
  * its habitat freely but never passes walls, water or other obstacles. */
 export function stepFollowingWildlife(
   state: AmbientWildlifeState,
-  options: { readonly authorityTick: number; readonly collision: CollisionMap; readonly friend: Vec2Fixed },
+  options: { readonly authorityTick: number; readonly collision: CollisionMap; readonly friend: Vec2Fixed; readonly pace: TravelPace },
 ): AmbientWildlifeState {
   const distance = Math.hypot(options.friend.x - state.position.x, options.friend.y - state.position.y);
   // Unchanged while it waits, so a resting friend costs no row updates.
@@ -907,7 +908,7 @@ export function stepFollowingWildlife(
     : { ...state, moving: false, activity: 'rest', nextDecisionTick: options.authorityTick + 20 };
   if (distance > FOLLOW_LOST_FIXED
     || distance <= (state.moving ? FOLLOW_REST_FIXED : FOLLOW_START_FIXED)) return resting;
-  const speed = distance > FOLLOW_HURRY_FIXED ? FOLLOW_HURRY_SPEED_FIXED : FOLLOW_SPEED_FIXED;
+  const speed = besideWalkers(options.pace, distance > FOLLOW_HURRY_FIXED ? FOLLOW_HURRY_SPEED_FIXED : FOLLOW_SPEED_FIXED);
   // Only the three headings nearest the friend: it slides along a wall but
   // never paces back and forth behind one.
   for (const direction of directionsTowardTarget(state, options.friend, options.authorityTick).slice(0, 3)) {

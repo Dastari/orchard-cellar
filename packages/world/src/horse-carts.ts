@@ -4,6 +4,7 @@ import {
   type CartKind, type CartLink, type CartPart, type CartPuller, type CartTeam,
 } from '@orchard/sim/horse-cart';
 import { CART_LOAD_TICKS, serviceCart } from '@orchard/sim/cart-loading';
+import type { TravelPace } from '@orchard/sim/travel-pace';
 import { table, t } from 'spacetimedb/server';
 import { ownHold, recoverShipCargo } from './ship-cargo.js';
 import { openHold, writeHold, type HoldCell } from './filled-containers.js';
@@ -137,7 +138,7 @@ const teamFor = (db: CartDb, identity: Identity, mountId: bigint | null): TeamRo
 };
 export const pullsCart = (db: CartDb, identity: Identity, mountId: bigint | null): bigint | null => teamFor(db, identity, mountId)?.lead ?? null;
 /** The carts behind this player, or null. If the player is no longer where the shafts are (thrown, called home, carried off), they are let out. */
-export function haulOf(db: CartDb, at: { readonly identity: Identity; readonly x: number; readonly y: number; readonly spaceId: number }, mountId: bigint | null, tick: bigint): Haul | null {
+export function haulOf(db: CartDb, at: { readonly identity: Identity; readonly x: number; readonly y: number; readonly spaceId: number }, mountId: bigint | null, tick: bigint, travel: TravelPace): Haul | null {
   const row = teamFor(db, at.identity, mountId);
   if (row === null) return null;
   const chain = chainOf(db, row.lead), ground = horseGround(at), by: CartPuller = row.person === undefined ? 'horse' : 'person';
@@ -146,7 +147,7 @@ export function haulOf(db: CartDb, at: { readonly identity: Identity; readonly x
   let team = start;
   return {
     step(player, direction, map, biome) {
-      const next = drive(player, team, direction === 'idle' ? null : direction, map, cartPace(by, hauled, isCartRoad(biome)));
+      const next = drive(player, team, direction === 'idle' ? null : direction, map, cartPace(by, hauled, isCartRoad(biome), travel));
       team = next.team;
       return next.player;
     },
