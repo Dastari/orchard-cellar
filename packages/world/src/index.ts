@@ -147,7 +147,8 @@ import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import {
-  HUNTERS_STRIDE_PERCENT, besideWalkers, footPermille, horsePermille, pacedShip, pathfinderPermille, runtimeWildlifeSleepingAtTick, skyRadiance, travelPace,
+  HUNTERS_STRIDE_PERCENT, LEGACY_HORSE_MOUNT_TUNING, besideWalkers, footPermille, horsePermille, pacedShip, pathfinderPermille, runtimeWildlifeSleepingAtTick, skyRadiance,
+  travelPace,
   warningTicks,
 } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
