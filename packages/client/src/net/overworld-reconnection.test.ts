@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { INPUT_REFRESH_STEPS } from '@orchard/sim';
 import { Identity } from 'spacetimedb';
 import { AlgebraicType, BinaryReader, BinaryWriter } from 'spacetimedb';
 import { bootstrapContentRows, contentDefinitionRowsHash, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
@@ -407,6 +408,19 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.gameplayReady).toBe(true);
     expect(connections).toHaveLength(1);
     expect(connection.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('BUG-255: a held key goes on counting when only the network changes, and is forgotten when the tab is hidden', async () => {
+    const network = create(); await flush();
+    const connection = connections[0]!; await hydrate(connection); applyTopsideCore(connection); await flush();
+    const own = { position: { x: 0, y: 0 }, facing: 'right', moving: true, location: 'estate' } as const, sent = connection.reducers.setMovement;
+    /** The game says a direction only when it changes; after that the connection repeats it while people walk. */
+    const walks = async (): Promise<unknown> => { sent.mockClear(); for (let step = 0; step < 2 * INPUT_REFRESH_STEPS; step += 1) network.recordPredictedStep('right', own); await flush(); return sent.mock.calls.at(-1)?.[0]; };
+    network.setMovementIntent('right', false); await flush();
+    expect(await walks()).toMatchObject({ direction: 'right' });
+    network.resume(); expect(await walks()).toMatchObject({ direction: 'right' }); expect(connections).toHaveLength(1);
+    vi.stubGlobal('document', { hidden: true }); network.pause(); vi.stubGlobal('document', { hidden: false }); network.resume(); await flush();
+    expect(sent.mock.calls.at(-1)?.[0]).toMatchObject({ direction: 'idle' }); expect(await walks()).toMatchObject({ direction: 'idle' });
   });
 
   it('#250 review: a long hide stops heartbeating after the limit, so the lease lapses exactly once, and resumes cleanly', async () => {
