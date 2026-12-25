@@ -41,7 +41,7 @@ function character(): CharacterScreenModel {
   return { playerId: 'self', displayName: 'Mara', appearance, appearanceCatalog: catalog,
     baseAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, resolvedAttributes: { str: 12, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     health: 8000, maxHealth: 10000, mana: 5000, maxMana: 10000, vigour: 9000, maxVigour: 10000,
-    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: ['Rested'],
+    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: [{ kind: 'rested', name: 'Rested', seconds: 372 }],
     equipment: [] };
 }
 
@@ -82,8 +82,9 @@ it('retains the rejecting transport contract and follows external appearance aut
 it('preserves parent shortcuts, shared navigation and compact bounds without legacy outer chrome', () => {
   const f = fixture(); f.ui.openWindow = 'character'; f.runtime.key({ key: 'k' }); expect(f.ui.openWindow).toBe('skills');
   f.ui.openWindow = 'character';
-  expect(f.roots.character.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
-  f.roots.character.focus.set(element(f.roots.character, 'character.skills')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
+  f.roots.character.focus.set(element(f.roots.character, 'book.tab.skills')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
+  // A profession leads to its own tree.
+  f.ui.openWindow = 'character'; f.roots.character.focus.set(element(f.roots.character, 'character.profession.farming')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
   for (const window of ['character', 'statistics'] as const) {
     f.ui.openWindow = window; f.update({ width: 320, height: 180 }); const root = f.roots[window];
     const host = element(root, `game.${window}.host`); expect(host.rect.x).toBeGreaterThanOrEqual(0); expect(host.rect.y).toBeGreaterThanOrEqual(0); expect(host.rect.x + host.rect.width).toBeLessThanOrEqual(320); expect(host.rect.y + host.rect.height).toBeLessThanOrEqual(180);
@@ -96,13 +97,13 @@ it('draws the Records chapter when a statistic arrives twice for the same subjec
   const f = fixture();
   // The same statistic and subject in two subscription rows: the ledger shows one line, with the larger value.
   f.update({ statistics: { statistics: [
-    { statisticKind: 'connections_opened', subjectKind: '', value: 3n },
+    { statisticKind: 'appearance_changes', subjectKind: '', value: 3n },
     { statisticKind: 'time_played', subjectKind: '', value: 400n },
-    { statisticKind: 'connections_opened', subjectKind: '', value: 5n },
+    { statisticKind: 'appearance_changes', subjectKind: '', value: 5n },
   ] } });
   f.ui.openWindow = 'statistics';
   const root = f.roots.statistics; root.arrange();
-  const records = root.entries().filter(entry => entry.element.id === 'statistics.record:connections_opened:');
+  const records = root.entries().filter(entry => entry.element.id === 'statistics.record:appearance_changes:');
   expect(records).toHaveLength(1);
   expect(records[0]!.element.props['value']).toBe('5');
   const canvas = createCanvas(800, 600);
@@ -113,7 +114,7 @@ it('keeps a broken retained view a hard error in tests and development (BUG-066)
   expect(uiFailurePolicy()).toBe('throw');
   const f = fixture();
   const screen = (f.ui as unknown as { statisticsScreen: { update(): void } }).statisticsScreen;
-  screen.update = () => { throw new Error('Duplicate UI id: statistics.record:connections_opened:'); };
+  screen.update = () => { throw new Error('Duplicate UI id: statistics.record:appearance_changes:'); };
   expect(() => { f.ui.openWindow = 'statistics'; f.update({}); }).toThrow('Duplicate UI id');
 });
 it('contains a broken retained view in production: the frame, Escape and the other windows keep working (BUG-063, BUG-066)', () => {
@@ -122,7 +123,7 @@ it('contains a broken retained view in production: the frame, Escape and the oth
   try {
     const f = fixture();
     // Any kit invariant failure inside the Records view (the owner's was a duplicate UI id).
-    const broken = () => { throw new Error('Duplicate UI id: statistics.record:connections_opened:'); };
+    const broken = () => { throw new Error('Duplicate UI id: statistics.record:appearance_changes:'); };
     const screen = (f.ui as unknown as { statisticsScreen: { update(): void; draw(): void } }).statisticsScreen;
     screen.update = broken; screen.draw = broken;
     f.roots.statistics.arrange = broken;
