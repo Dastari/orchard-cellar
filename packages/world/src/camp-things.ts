@@ -37,8 +37,8 @@ export function campThingTiles({ definition, tileX, tileY }: Pick<CampThingPlan,
   return rows.flatMap((row, y) => row.map((_, x) => ({ tileX: tileX + x, tileY: tileY + y })));
 }
 /** The row of something that nobody made. */
-export const campThingRow = <Owner>({ id, object, tileX, tileY, lit }: CampThingPlan, placedBy: Owner) => ({
-  id, kind: object.slice('object:'.length), tileX, tileY, chunkX: Math.floor(tileX / SURVIVAL_CHUNK_TILES), chunkY: Math.floor(tileY / SURVIVAL_CHUNK_TILES), spaceId: 0,
+export const campThingRow = <Owner>({ id, spaceId, object, tileX, tileY, lit }: CampThingPlan, placedBy: Owner) => ({
+  id, kind: object.slice('object:'.length), tileX, tileY, chunkX: Math.floor(tileX / SURVIVAL_CHUNK_TILES), chunkY: Math.floor(tileY / SURVIVAL_CHUNK_TILES), spaceId,
   placedBy, facing: 'down', open: false, lit, definitionId: object, stateJson: '{}', carriedBy: undefined,
   smeltStartTick: undefined, barrelSealedTick: undefined, barrelSealedBy: undefined, cookStartTick: undefined, cookStartedBy: undefined, cookInputKind: undefined,
   processStartTick: undefined, processStartedBy: undefined, processInputKind: undefined,

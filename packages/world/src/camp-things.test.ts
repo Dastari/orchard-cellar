@@ -4,8 +4,8 @@ import { campThingRow, campThingTiles, settleCampThings, type CampGrounds } from
 
 const fire = { id: 'object:fire', components: { states: { lit: { type: 'bool', default: true } }, collision: { footprint: [[15]] } } };
 const crates = { id: 'object:crates', components: { collision: { footprint: [[15, 15, 15]] } } };
-const content = (npcThings: object[], campThings: object[] = []) => ({ objects: new Map([fire, crates].map(object => [object.id, object])),
-  npcs: new Map([['npc:cook', { things: npcThings }]]), encounters: new Map([['encounter:camp', { things: campThings }]]) }) as unknown as ContentRegistry;
+const content = (npcThings: object[], campThings: object[] = [], spaceId = 0) => ({ objects: new Map([fire, crates].map(object => [object.id, object])),
+  npcs: new Map([['npc:cook', { home: { spaceId, tileX: 0, tileY: 0 }, things: npcThings }]]), encounters: new Map([['encounter:camp', { things: campThings }]]) }) as unknown as ContentRegistry;
 const at = (object: string, tileX: number, tileY: number) => ({ object, tileX, tileY });
 function world(taken: readonly string[] = []) {
   const rows = new Map<bigint, ReturnType<typeof campThingRow<string>>>(); let writes = 0;
@@ -33,6 +33,11 @@ describe('what stands in a camp', () => {
   it('keeps the fire of a camp going', () => {
     const { grounds, rows } = world(), registry = content([at('object:fire', 3, 4)]); settleCampThings(registry, grounds);
     const [row] = rows.values(); rows.set(row!.id, { ...row!, lit: false }); settleCampThings(registry, grounds); expect(rows.get(row!.id)!.lit).toBe(true);
+  });
+  it('stands in the land where the person has their home', () => {
+    const { grounds, rows } = world(), away = content([at('object:fire', 3, 4)], [at('object:crates', 3, 4)], 1); settleCampThings(away, grounds);
+    expect([...rows.values()].map(row => [row.spaceId, row.kind])).toEqual([[1, 'fire'], [0, 'crates']]);
+    for (const id of rows.keys()) expect(isCampThingId(id)).toBe(true);
   });
   it('gives a tile to the first who claims it, and skips what is not in the content', () => {
     expect(campThingPlans(content([at('object:fire', 3, 4)], [at('object:crates', 3, 4), at('object:gone', 5, 5)])).map(plan => plan.object)).toEqual(['object:fire']);
