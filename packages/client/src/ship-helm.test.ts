@@ -137,7 +137,7 @@ describe('the helm under the keys', () => {
   });
   it('has nothing to do with rowing boats, horses and land', () => {
     const { helm, sent } = helmsman();
-    expect(helm.update({ boatId: 100n, kind: 'boat', row: null, mine: false, direction: 'up', water, keepOpen: [], weather })).toBeNull();
+    expect(helm.update({ boatId: 100n, ship: null, row: null, mine: false, direction: 'up', water, keepOpen: [], weather })).toBeNull();
     expect(helm.update(null)).toBeNull();
     expect(sent).toHaveLength(0);
   });
