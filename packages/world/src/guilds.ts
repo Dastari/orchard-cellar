@@ -16,6 +16,7 @@ import {
 } from '@orchard/sim';
 import type { QuestFacts, QuestGuildMembership } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
+import { changeSideStanding, sideStanding } from './standing.js';
 
 /**
  * Private per-character guild membership state.
@@ -40,6 +41,7 @@ export const player_guild = table(
     finishedAtMicros: t.option(t.u64()),
     dutyDay: t.u32().default(0),
     dutyStandingCount: t.u16().default(0),
+    paidUntilMicros: t.u64().default(0n),
   },
 );
 
@@ -68,6 +70,7 @@ export const ownGuildRow = t.object('OwnGuildRecord', {
   finishedAtMicros: t.option(t.u64()),
   dutyDay: t.u32(),
   dutyStandingCount: t.u16(),
+  paidUntilMicros: t.u64(),
 });
 
 type Identity = Context['sender'];
@@ -88,6 +91,7 @@ function recordFromRow(row: GuildRow): GuildMembershipRecord {
     finishedAtMicros: row.finishedAtMicros,
     dutyDay: row.dutyDay,
     dutyStandingCount: row.dutyStandingCount,
+    paidUntilMicros: row.paidUntilMicros,
   };
 }
 
@@ -106,6 +110,7 @@ function rowFromRecord(identity: Identity, record: GuildMembershipRecord): Guild
     finishedAtMicros: record.finishedAtMicros,
     dutyDay: record.dutyDay,
     dutyStandingCount: record.dutyStandingCount,
+    paidUntilMicros: record.paidUntilMicros ?? 0n,
   };
 }
 
@@ -139,10 +144,10 @@ export function ownGuildRows(ctx: Pick<Context, 'db' | 'sender'>) {
     .filter(({ state }) => state !== 'none')
     .map(({
       identity, guildId, state, rank, standing, timesJoined, timesLeft,
-      joinedAtMicros, leftAtMicros, finishedAtMicros, dutyDay, dutyStandingCount,
+      joinedAtMicros, leftAtMicros, finishedAtMicros, dutyDay, dutyStandingCount, paidUntilMicros,
     }) => ({
       identity, guildId, state, rank, standing, timesJoined, timesLeft,
-      joinedAtMicros, leftAtMicros, finishedAtMicros, dutyDay, dutyStandingCount,
+      joinedAtMicros, leftAtMicros, finishedAtMicros, dutyDay, dutyStandingCount, paidUntilMicros,
     }));
 }
 
@@ -180,7 +185,7 @@ export function playerGuildFacts(
     standing: (holder: string): number => (
       holder.startsWith('guild:')
         ? ctx.db.player_guild?.id.find(guildRowId(identity, holder))?.standing ?? 0
-        : 0
+        : sideStanding(ctx, identity, holder)
     ),
   };
 }
@@ -204,6 +209,13 @@ export function joinPlayerGuild(
   }
   writeRow(ctx, identity, decision.value);
   return true;
+}
+
+/** Until when the dues of a guild are paid. Only for somebody who has a record with it. */
+export function setPlayerGuildPaidUntil(ctx: Pick<Context, 'db'>, identity: Identity, guildId: string, paidUntilMicros: bigint): void {
+  const existing = ctx.db.player_guild.id.find(guildRowId(identity, guildId));
+  if (existing === null) throw new SenderError('guild_not_member');
+  ctx.db.player_guild.id.update({ ...existing, paidUntilMicros });
 }
 
 export function leavePlayerGuild(
@@ -276,7 +288,7 @@ export function changePlayerGuildStanding(
   amount: number,
   options: { readonly duty?: boolean; readonly throwOnRefusal: boolean },
 ): boolean {
-  if (!holder.startsWith('guild:')) return false;
+  if (!holder.startsWith('guild:')) return changeSideStanding(ctx, identity, holder, amount);
   const guild = registry.guilds.get(holder);
   if (guild === undefined || guild.retired === true) {
     if (options.throwOnRefusal) throw new SenderError('guild_not_found');

@@ -1,10 +1,7 @@
-import './inn-service.css';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
   decodeInnServiceNotice,
-  dishLabel,
   dishSprite,
-  type InnDish,
   type InnSeatProjection,
   type InnServiceProjection,
 } from '../../sim/src/living/inn-service.js';
@@ -348,6 +345,10 @@ export function innServiceDepthItems(
   return items;
 }
 
+/** The world tells who speaks for the kitchen, with the name of today. */
+const kitchenMood = (projection: InnServiceProjection): string =>
+  `${projection.dialogue.find((line) => line.speakerId === 'npc:willow_cook')?.speakerName ?? 'Kitchen'}: ${projection.nellMood}`;
+
 /**
  * Render a standalone in-world dining hall scene preview (using native table & food sprites)
  * suitable for visual verification, Studio preview, or UI thumbnails.
@@ -431,349 +432,38 @@ export function seatActionForViewer(
   projection: InnServiceProjection,
 ): InnServiceSeatAction | null {
   if (seat.phase === 'booked' || seat.phase === 'cleared') {
-    return { label: 'Take Seat', action: `service/seat/${seat.seatId}` };
+    return { label: 'Sit down', action: `service/seat/${seat.seatId}` };
   }
   if (seat.phase === 'seated') {
     const hasStock =
       projection.pantry.fishReady > 0 ||
       projection.pantry.pantryLunch > 0 ||
       projection.pantry.stapleMeal > 0;
-    if (hasStock) return { label: 'Serve Meal', action: `service/serve/${seat.seatId}` };
-    if (seat.isViewer) return { label: 'Leave (Sold Out)', action: `service/leave/${seat.seatId}` };
+    if (hasStock) return { label: 'Serve', action: `service/serve/${seat.seatId}` };
+    if (seat.isViewer) return { label: 'Leave', action: `service/leave/${seat.seatId}` };
     return null;
   }
   if (seat.phase === 'served' || (seat.phase === 'eating' && seat.eatProgress < 1)) {
-    if (seat.isViewer) return { label: 'Eat Meal', action: `service/eat/${seat.seatId}/60` };
+    if (seat.isViewer) return { label: 'Eat', action: `service/eat/${seat.seatId}/60` };
     return null;
   }
   if (seat.phase === 'eating' && seat.eatProgress >= 1) {
     if (seat.isViewer) {
       return {
-        label: `Pay Tab (${seat.priceBronze + seat.drinkBronze}b)`,
+        label: `Pay ${seat.priceBronze + seat.drinkBronze} bronze`,
         action: `service/pay/${seat.seatId}`,
       };
     }
     return null;
   }
   if (seat.phase === 'paid') {
-    if (seat.isViewer) return { label: 'Leave Table', action: `service/leave/${seat.seatId}` };
+    if (seat.isViewer) return { label: 'Leave', action: `service/leave/${seat.seatId}` };
     return null;
   }
   if (seat.phase === 'dirty') {
-    return { label: 'Clear Table (+2b)', action: `service/clean/${seat.seatId}` };
+    return { label: 'Clear, 2 bronze', action: `service/clean/${seat.seatId}` };
   }
   return null;
-}
-
-/** The world tells who speaks for the kitchen, with the name of today. */
-const kitchenMood = (projection: InnServiceProjection): string =>
-  `${projection.dialogue.find((line) => line.speakerId === 'npc:willow_cook')?.speakerName ?? 'Kitchen'}: ${projection.nellMood}`;
-
-function createSpriteIconCanvas(spriteName: string, pixelScale = 2): HTMLElement {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'inn-service-icon';
-  const sheet = INN_SERVICE_NATIVE_SPRITES[spriteName];
-  const width = (sheet?.size[0] ?? 16) * pixelScale;
-  const height = (sheet?.size[1] ?? 16) * pixelScale;
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
-  if (ctx) {
-    ctx.imageSmoothingEnabled = false;
-    drawNativeSpriteSheet(ctx, spriteName, 0, 0, pixelScale);
-  }
-  return canvas;
-}
-
-export interface InnServiceWidgetOptions {
-  container: HTMLElement;
-  send: (action: string, revision: number) => Promise<void>;
-}
-
-export interface InnServiceWidget {
-  readonly element: HTMLElement;
-  render: (projection: InnServiceProjection | null, activeSpeakerId?: string) => void;
-  setVisible: (visible: boolean) => void;
-  destroy: () => void;
-}
-
-/** Create a reusable, mobile-friendly chalkboard menu, table controls, and dialogue consequence panel. */
-export function createInnServiceWidget(options: InnServiceWidgetOptions): InnServiceWidget {
-  const panel = document.createElement('details');
-  panel.className = 'inn-service';
-  panel.hidden = true;
-
-  const summary = document.createElement('summary');
-  const lanternIcon = createSpriteIconCanvas('item_cf_lantern', 1);
-  const titleText = document.createElement('span');
-  titleText.textContent = 'Supper Service';
-  const moodBadge = document.createElement('span');
-  moodBadge.className = 'inn-service-mood';
-  summary.append(lanternIcon, titleText, moodBadge);
-
-  const body = document.createElement('div');
-  const status = document.createElement('div');
-  status.className = 'inn-service-status';
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-live', 'polite');
-
-  panel.append(summary, body, status);
-  options.container.append(panel);
-
-  let busy = false;
-  let lastKey = '';
-  let latestRevision = 0;
-
-  async function dispatch(action: string, revision: number, label: string) {
-    if (busy) return;
-    busy = true;
-    status.textContent = `${label}…`;
-    const buttons = panel.querySelectorAll('button');
-    buttons.forEach((b) => {
-      (b as HTMLButtonElement).disabled = true;
-    });
-    try {
-      await options.send(action, revision);
-      status.textContent = 'Supper board updated.';
-    } catch (error) {
-      status.textContent = error instanceof Error ? error.message : 'Action unavailable';
-      buttons.forEach((b) => {
-        (b as HTMLButtonElement).disabled = false;
-      });
-    } finally {
-      busy = false;
-    }
-  }
-
-  function actionButton(label: string, action: string, revision: number) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = label;
-    btn.onclick = () => {
-      void dispatch(action, revision, label);
-    };
-    return btn;
-  }
-
-  function render(projection: InnServiceProjection | null, activeSpeakerId?: string) {
-    if (!projection) {
-      lastKey = '';
-      body.replaceChildren();
-      panel.hidden = true;
-      return;
-    }
-    latestRevision = projection.revision;
-    const key = JSON.stringify([projection, activeSpeakerId ?? '']);
-    if (key === lastKey) return;
-    lastKey = key;
-
-    titleText.textContent = `${projection.innName} · ${projection.counts.mealsServed}/${projection.targetBookings} served`;
-    moodBadge.textContent = kitchenMood(projection);
-    moodBadge.setAttribute('data-mood', projection.nellMood);
-
-    body.replaceChildren();
-
-    // Consequence banner
-    const banner = document.createElement('div');
-    banner.className = 'inn-service-banner';
-    banner.setAttribute('data-delivery', projection.delivery.status);
-    const headline = document.createElement('strong');
-    headline.textContent = projection.menu.headline;
-    const consequence = document.createElement('div');
-    consequence.textContent = projection.menu.consequence;
-    banner.append(headline, consequence);
-    if (projection.menu.carryoverNote) {
-      const carry = document.createElement('div');
-      carry.className = 'inn-service-carryover';
-      carry.textContent = projection.menu.carryoverNote;
-      banner.append(carry);
-    }
-    if (projection.menu.nextDayNote) {
-      const nextNote = document.createElement('div');
-      nextNote.className = 'inn-service-dish-meta';
-      nextNote.textContent = projection.menu.nextDayNote;
-      banner.append(nextNote);
-    }
-    body.append(banner);
-
-    // Top refresh / open controls
-    const topActions = document.createElement('div');
-    topActions.className = 'inn-service-actions';
-    topActions.append(actionButton('Refresh Service', 'check', latestRevision));
-    body.append(topActions);
-
-    // Evening chalkboard menu with native sprites
-    const menuHeading = document.createElement('div');
-    menuHeading.className = 'inn-service-section-title';
-    menuHeading.textContent = 'Tonight’s Pantry Menu';
-    const menuList = document.createElement('div');
-    menuList.className = 'inn-service-menu';
-    for (const dish of projection.menu.dishes) {
-      const row = document.createElement('div');
-      row.className = 'inn-service-dish';
-      row.setAttribute('data-status', dish.status);
-      const icon = createSpriteIconCanvas(dish.sprite, 1);
-      const info = document.createElement('div');
-      const name = document.createElement('strong');
-      name.textContent = dish.label;
-      const note = document.createElement('div');
-      note.className = 'inn-service-dish-meta';
-      note.textContent = dish.note;
-      info.append(name, note);
-      const price = document.createElement('span');
-      price.className = 'inn-service-price';
-      price.textContent = `${dish.priceBronze}b`;
-      row.append(icon, info, price);
-      menuList.append(row);
-    }
-    body.append(menuHeading, menuList);
-
-    // Dining tables & seats
-    const seatHeading = document.createElement('div');
-    seatHeading.className = 'inn-service-section-title';
-    seatHeading.textContent = `Supper Tables (${projection.seats.length} bookings)`;
-    const seatGrid = document.createElement('div');
-    seatGrid.className = 'inn-service-seats';
-    for (const seat of projection.seats) {
-      const card = document.createElement('div');
-      card.className = 'inn-service-seat';
-      card.setAttribute('data-phase', seat.phase);
-      card.setAttribute('data-viewer', String(seat.isViewer));
-
-      const seatTitle = document.createElement('strong');
-      seatTitle.textContent = `${seat.seatId.replace('table-', 'T').replace('-seat-', ' · S')} · ${seat.phase.replace('_', ' ')}`;
-      const guestLine = document.createElement('div');
-      guestLine.textContent = seat.guestLabel
-        ? `${seat.guestLabel}${seat.dish ? ` — ${dishLabel(seat.dish as InnDish)}` : ''}`
-        : seat.turnedAwayReason
-          ? `Turned away (${seat.turnedAwayReason.replaceAll('_', ' ')})`
-          : 'Open supper booking';
-      card.append(seatTitle, guestLine);
-
-      if (seat.phase === 'eating') {
-        const bar = document.createElement('div');
-        bar.className = 'inn-service-progress';
-        const fill = document.createElement('span');
-        fill.style.width = `${Math.round(seat.eatProgress * 100)}%`;
-        bar.append(fill);
-        card.append(bar);
-      }
-
-      if (seat.provenanceSummary) {
-        const prov = document.createElement('div');
-        prov.className = 'inn-service-dish-meta';
-        prov.textContent = seat.provenanceSummary;
-        card.append(prov);
-      }
-
-      const nextAction = seatActionForViewer(seat, projection);
-      if (nextAction) {
-        card.append(actionButton(nextAction.label, nextAction.action, latestRevision));
-      }
-      seatGrid.append(card);
-    }
-    body.append(seatHeading, seatGrid);
-
-    // Dialogue consequences
-    const dialogueHeading = document.createElement('div');
-    dialogueHeading.className = 'inn-service-section-title';
-    dialogueHeading.textContent = 'Inn Voices & Ledger';
-    const dialogueBox = document.createElement('div');
-    dialogueBox.className = 'inn-service-dialogue';
-    const orderedLines = activeSpeakerId
-      ? [
-          ...projection.dialogue.filter((d) => d.speakerId === activeSpeakerId),
-          ...projection.dialogue.filter((d) => d.speakerId !== activeSpeakerId),
-        ]
-      : projection.dialogue;
-    for (const entry of orderedLines) {
-      const quote = document.createElement('div');
-      quote.className = 'inn-service-quote';
-      const speaker = document.createElement('strong');
-      speaker.textContent = `${entry.speakerName}: `;
-      quote.append(speaker, entry.line);
-      dialogueBox.append(quote);
-    }
-    body.append(dialogueHeading, dialogueBox);
-  }
-
-  return {
-    element: panel,
-    render,
-    setVisible(visible: boolean) {
-      panel.hidden = !visible;
-    },
-    destroy() {
-      panel.remove();
-    },
-  };
-}
-
-export interface InnServiceNetworkSource {
-  readonly innBoard: {
-    readonly position: { readonly spaceId: number; readonly x: number; readonly y: number };
-    readonly board: { readonly revision: number; readonly notice: string };
-  } | null;
-  innOrder(action: string, revision: number): Promise<void>;
-  view(): {
-    readonly activeDialogue?: { readonly npcId: bigint } | null;
-    readonly content: {
-      readonly registry: {
-        readonly npcs: ReadonlyMap<string, { readonly id: string; readonly runtimeId: string }>;
-      };
-    };
-  };
-}
-
-/**
- * Ready-to-wire client hook for shared entrypoints (e.g. overworld-main.ts).
- * Parses `[Inn service v1]` from the existing `own_inn_board` subscription with zero schema changes.
- */
-export function installInnService(
-  network: InnServiceNetworkSource,
-  visible: () => boolean,
-  container: HTMLElement = document.body,
-) {
-  const widget = createInnServiceWidget({
-    container,
-    send: (action, revision) => network.innOrder(action, revision),
-  });
-  let current: InnServiceProjection | null = null;
-
-  const poll = () => {
-    const data = visible() ? network.innBoard : null;
-    if (!data) {
-      current = null;
-      widget.render(null);
-      widget.setVisible(false);
-      return;
-    }
-    const projection = decodeInnServiceNotice(data.board.notice, data.board.revision);
-    current = projection;
-    if (!projection || data.position.spaceId !== projection.spaceId) {
-      widget.setVisible(false);
-      return;
-    }
-    const view = network.view();
-    const npcId = view.activeDialogue?.npcId;
-    const activeSpeaker =
-      npcId !== undefined
-        ? [...view.content.registry.npcs.values()].find((n) => String(n.runtimeId) === String(npcId))?.id
-        : undefined;
-    widget.render(projection, activeSpeaker);
-    widget.setVisible(true);
-  };
-
-  const timer = window.setInterval(poll, 300);
-  return {
-    widget,
-    poll,
-    projection: () => current,
-    dispose() {
-      window.clearInterval(timer);
-      widget.destroy();
-    },
-  };
 }
 
 export { decodeInnServiceNotice };

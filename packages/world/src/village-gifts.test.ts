@@ -40,7 +40,9 @@ describe('gifts in the world', () => {
     const { tables, ctx, give } = village(), [first] = gifts;
     give(ann, cost - 1_000n); raiseVillageWorks(ctx, registry, () => true); expect(tables.world_placeable.rows).toEqual([]);
     give(ben, 1_000n); raiseVillageWorks(ctx, registry, (_space, tileX) => tileX !== first!.things[0]!.tileX); expect(tables.world_placeable.rows).toEqual([]);
-    raiseVillageWorks(ctx, registry, () => true); raiseVillageWorks(ctx, registry, () => true);
+    // Whoever writes to the givers hears of it once.
+    const heard: string[] = [], stands = ({ name }: { readonly name: string }) => { heard.push(name); };
+    raiseVillageWorks(ctx, registry, () => true, stands); raiseVillageWorks(ctx, registry, () => true, stands); expect(heard).toEqual([first!.name]);
     expect(tables.world_placeable.rows.map(({ definitionId, tileX, tileY, spaceId }) => ({ object: definitionId, tileX, tileY, spaceId }))).toEqual(first!.things.map((thing) => ({ ...thing, spaceId: 0 })));
     // Of the world, not of the last giver.
     expect(tables.world_placeable.rows.every(({ placedBy }) => placedBy === world_)).toBe(true);

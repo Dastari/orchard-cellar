@@ -4,7 +4,7 @@ import { islandDoors, workHours } from '@orchard/sim/living/harbour';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { without } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { PeopleStage } from './people-stage.js';
@@ -72,7 +72,7 @@ export class PeopleScreen implements ContentPage {
     const face: UiStudioPictureSource = () => app.pictures.somebody(person), placing = this.job === 'place';
     const jobs = studio.band({ id: 'people.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `people.job.${id}`, label: name, picture: id === 'looks' ? face : { icon }, chosen: this.job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) });
     const beside = this.#asking ? this.#askWindow(session, people, person, next, Math.min(300, all - 60), body) : null, center = ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, beside ? [beside] : placing ? [] : this.#windows(session, person, next, faults, all, Math.min(body, this.job === 'looks' ? 380 : this.job === 'day' ? 320 : 280)));
-    const behind = placing ? this.stage.page(person, this.#company(people, person), this.writable, { position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } }) : app.map!.backdrop(person.home.spaceId === 0 ? person.home : SQUARE, .55);
+    const behind = placing ? this.stage.page(person, this.#company(people, person), this.writable, { position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } }) : app.backdrop(person.home.spaceId === 0 ? person.home : SQUARE, .55);
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [jobs, ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [behind, ...(placing && !beside ? [] : [center]), ...(placing && !beside && this.panel === null ? [this.#placeWindow(person, next)] : []), ...this.#floats(session, room)]), this.#shelf(people, person, room)])]);
   }
   #scroll(children: UiElement[], gap: 2 | 4 = 4): UiElement { return ui.scrollArea({ width: 'grow', height: 'grow', gap }, children); }
@@ -207,7 +207,7 @@ export class PeopleScreen implements ContentPage {
   #floats(session: TalkSession, room: number): UiElement[] {
     const floats: UiElement[] = [], corner = (window: UiElement) => ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [window]);
     if (this.panel === 'publish') floats.push(corner(contentPublishWindow(this, session))); if (this.panel === 'before') floats.push(corner(contentBeforeWindow(this, session)));
-    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [ui.studio.note({ id: 'people.news', width: 260, ...news })]));
+    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [contentNews(this, news)]));
     return floats;
   }
 }

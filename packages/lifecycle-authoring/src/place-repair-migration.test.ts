@@ -32,10 +32,10 @@ describe('authored placement and repair migration', () => {
       'item:trading_ketch',
       'item:homestead_deed',
     ].sort());
-    expect(handlers).toHaveLength(64);
+    expect(handlers).toHaveLength(74);
     expect(handlers.every(({ triggers }) => triggers?.[0] === 'place')).toBe(true);
     expect(metadata.handlers.filter(({ id }) => id.endsWith('.place')))
-      .toHaveLength(64);
+      .toHaveLength(74);
   });
 
   it('gives every durability-bearing tool and weapon one exact anvil callback', () => {

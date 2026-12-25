@@ -5,7 +5,7 @@ describe('bounded asset request queue', () => {
   afterEach(() => vi.useRealTimers());
 
   it('caps concurrent work and drains every queued request', async () => {
-    const queue = new BoundedAssetRequestQueue(2, 0);
+    const queue = new BoundedAssetRequestQueue(2);
     let active = 0;
     let maximum = 0;
     const releases: Array<() => void> = [];
@@ -30,7 +30,7 @@ describe('bounded asset request queue', () => {
   });
 
   it('releases a slot after a failed request', async () => {
-    const queue = new BoundedAssetRequestQueue(1, 0);
+    const queue = new BoundedAssetRequestQueue(1);
     const first = queue.run(async () => { throw new Error('nope'); });
     const second = queue.run(async () => 'ready');
     await expect(first).rejects.toThrow('nope');
@@ -38,20 +38,14 @@ describe('bounded asset request queue', () => {
     expect(queue.active).toBe(0);
   });
 
-  it('paces fast request starts below the configured origin rate', async () => {
+  it('waits for nothing between two requests: hundreds from the store of the browser are there at once', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(10_000);
-    const queue = new BoundedAssetRequestQueue(6, 40);
-    const starts: number[] = [];
-    const tasks = Array.from({ length: 6 }, () => queue.run(async () => {
-      starts.push(Date.now());
-    }));
-
-    await vi.advanceTimersByTimeAsync(200);
-    await Promise.all(tasks);
-
-    expect(starts).toHaveLength(6);
-    expect(starts.slice(1).map((start, index) => start - starts[index]!))
-      .toEqual([40, 40, 40, 40, 40]);
+    const queue = new BoundedAssetRequestQueue(6);
+    let done = 0;
+    const all = Promise.all(Array.from({ length: 250 }, () => queue.run(async () => { done += 1; })));
+    // No timer runs in this test, so a queue that waited for one would never end.
+    await all;
+    expect(done).toBe(250);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

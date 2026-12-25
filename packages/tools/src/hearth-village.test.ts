@@ -26,7 +26,8 @@ describe('Willowharbour facades', () => {
     // The trees of the art pass are taller and wider: only the size and pivot of eight tree prefabs change; every object, and the tile under each trunk, stays.
     // Camp and farm pieces of the art pass are larger pictures: only size, pivot and cells of their prefabs change.
     // The harbour sign of the art pass is a larger picture: only size, pivot and cells of its prefab change.
-    expect(sha256(scenery.prefabs)).toBe('37b6a1e69d0aa1c096bfc1837dcc29c0401b0466474e27b355b9d06ff1835455');
+    // The cow of the art pass is a longer animal: only size and pivot of its prefab change.
+    expect(sha256(scenery.prefabs)).toBe('1af1b2d3b12cc0b9816c00831b3fb8588fea3d6fe84f984aa2056e1bb22ba22b');
     expect(sha256(scenery.objects)).toBe('3f8fdca2464c49a99db29b65a29f19d9d460d4c5f60e68ca484a3c0cf86742e9');
   });
   it('marks only public service thresholds with nonblocking ground runners',()=>{

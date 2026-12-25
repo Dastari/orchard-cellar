@@ -1,5 +1,5 @@
 import { accountOfIdentity } from '@orchard/sim/account-characters';
-import { settledAppearance } from '@orchard/sim/appearance';
+import { settledAppearance } from '@orchard/sim/stored-appearance';
 import type { CampHero } from '@orchard/ui/camp';
 
 /** What one browser tab remembers between the camp and the world. A refresh while playing returns to the world; a new

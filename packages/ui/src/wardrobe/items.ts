@@ -1,3 +1,4 @@
+import { splitDyedKind } from '@orchard/sim/dyeing';
 import type { WornSlot } from './catalogue.js';
 import type { HeldLook, WornChoice } from './look.js';
 
@@ -54,13 +55,18 @@ for (const rank of RANKS) for (const slot of ['head', 'body', 'legs', 'feet', 'h
 /** The pieces of each slot by item. An item has the name of its design unless it is written out. */
 const OWN_PIECES: Readonly<Record<Exclude<WornSlot, 'shield'>, readonly (string | readonly [kind: string, design: string, way?: string])[]>> = {
   head: ['straw_hat', 'chefs_hat', 'tricorn', 'felt_cap', ['bobble_hat', 'wool_hat'], 'wizard_hat', 'crown', 'flower_garland', 'cooks_headscarf', 'bandana', 'cloth_hood', 'leather_cap',
-    'miners_helmet', 'kettle_hat', ['mail_coif', 'mail_coif', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'sallet', ['greathelm', 'greathelm', 'metal.steel/metal.gold/metal.copper/cloth.red']],
+    'miners_helmet', 'kettle_hat', ['mail_coif', 'mail_coif', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'sallet', ['greathelm', 'greathelm', 'metal.steel/metal.gold/metal.copper/cloth.red'],
+    'fur_hood', 'souwester', 'ranger_hood', 'scale_helm', 'crystal_helm', 'bulwark_helm', 'flat_cap', 'sun_bonnet', 'boater', 'felt_hat', 'plumed_beret'],
   body: ['overalls', 'chef_jacket', 'smith_apron', 'linen_tunic', ['flannel', 'flannel_braces'], ['vest', 'sleeveless_vest'], 'long_robe', 'wrap_coat', ['studded_jerkin', 'leather_jerkin'], 'brigandine',
-    ['bronze_mail', 'scale_hauberk', 'metal.bronze/leather.brown/metal.brass/cloth.red'], ['steel_cuirass', 'breastplate'], ['iron_cuirass', 'full_cuirass', 'metal.iron/metal.bronze/cloth.red/leather.dark'], 'cook_apron'],
-  legs: ['kilt', 'trousers', ['dungarees', 'overalls'], 'breeches', 'long_skirt', 'leather_leggings', ['mail_chausses', 'mail_chausses', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'greaves'],
-  feet: ['sandals', 'gumboots', 'soft_shoes', 'work_boots', 'riding_boots', 'fur_boots', 'clogs', 'sabatons'],
-  hands: ['fingerless_gloves', 'wrist_wraps', 'work_gloves', 'leather_bracers', ['mail_mittens', 'mail_mittens', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'gauntlets'],
-  cloak: ['short_cape', 'hooded_cloak', 'ragged_mantle'],
+    ['bronze_mail', 'scale_hauberk', 'metal.bronze/leather.brown/metal.brass/cloth.red'], ['steel_cuirass', 'breastplate'], ['iron_cuirass', 'full_cuirass', 'metal.iron/metal.bronze/cloth.red/leather.dark'], 'cook_apron',
+    'fur_parka', 'oilskin_coat', 'ranger_coat', 'dune_hauberk', 'crystal_cuirass', 'bulwark_plate', 'summer_shirt', 'knit_jumper', 'greatcoat', 'feast_coat', 'summer_dress', 'feast_dress', 'shawl_blouse'],
+  legs: ['kilt', 'trousers', ['dungarees', 'overalls'], 'breeches', 'long_skirt', 'leather_leggings', ['mail_chausses', 'mail_chausses', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'greaves',
+    'hide_trousers', 'swamp_waders', 'ranger_leggings', 'sirwal', 'crystal_greaves', 'bulwark_legs', 'summer_shorts', 'layered_skirt'],
+  feet: ['sandals', 'gumboots', 'soft_shoes', 'work_boots', 'riding_boots', 'fur_boots', 'clogs', 'sabatons',
+    'snow_boots', 'wader_boots', 'ranger_boots', 'curled_boots', 'crystal_sabatons', 'bulwark_boots', 'dance_shoes', 'lace_boots'],
+  hands: ['fingerless_gloves', 'wrist_wraps', 'work_gloves', 'leather_bracers', ['mail_mittens', 'mail_mittens', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'gauntlets',
+    'fur_mitts', 'oil_gloves', 'archer_gloves', 'scale_gloves', 'crystal_gauntlets', 'bulwark_fists', 'lace_gloves', 'knit_mittens'],
+  cloak: ['short_cape', 'hooded_cloak', 'ragged_mantle', 'wolf_pelt', 'reed_pack', 'leaf_cloak', 'sand_cloak', 'crystal_mantle', 'war_cape', 'long_scarf', 'feast_shawl', 'field_basket', 'satchel', 'tool_belt'],
 };
 for (const [slot, pieces] of Object.entries(OWN_PIECES) as [WornSlot, (typeof OWN_PIECES)['head']][]) for (const value of pieces) {
   const [kind, design, way] = typeof value === 'string' ? [value, value, undefined] as const : value;
@@ -88,4 +94,7 @@ export function carriedLook(kind: string, lit = true): HeldLook | undefined {
 }
 /** A quiver is seen on the back while it is in the off hand slot. */
 export function quiverItemLook(kind: string): WornChoice | undefined { return QUIVERS.has(kind) ? { piece: kind } : undefined; }
-export function wornItemLook(kind: string): readonly [WornSlot, WornChoice] | undefined { return WORN[kind]; }
+/** A worn item by its kind, with its dyes when they are told with it (`greatcoat@red/-/-/-`). */
+export function wornItemLook(told: string): readonly [WornSlot, WornChoice] | undefined {
+  const { itemKind, dyes } = splitDyedKind(told), look = WORN[itemKind]; return look === undefined || dyes === '' ? look : [look[0], { ...look[1], dyes }];
+}

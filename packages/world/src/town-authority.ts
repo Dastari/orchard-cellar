@@ -9,6 +9,7 @@ import type { Wellbeing } from '../../sim/src/living/needs.js';
 import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
 import {
+  lateEvening,
   residentRoster,
   residentCue,
   newRoutine,
@@ -312,6 +313,7 @@ function defaultRoster(
   available: Availability,
   cover: ResidentHooks['cover'],
   delivering?: bigint,
+  awaited?: ResidentHooks['awaited'],
 ) {
   const base = residentRoster(registry, cover);
   const plans = new Map<bigint, MovementPlan>(base.map((p) => [p.id, p]));
@@ -359,7 +361,8 @@ function defaultRoster(
   }
   return base.map((p) => ({
     member: { town: 'willowharbour', id: p.id, legacyRole: p.role },
-    plan: plans.get(p.id)!,
+    // Whoever has other work now, or none, does that.
+    plan: plans.get(p.id) === p ? lateEvening(p, time, awaited) : plans.get(p.id)!,
     job: null,
     household: '',
   }));
@@ -545,7 +548,7 @@ export function tickTownResidents(
           {
             compiled: null,
             hooks,
-            rows: defaultRoster(registry, time, availability(hooks), hooks.cover, hooks.delivering),
+            rows: defaultRoster(registry, time, availability(hooks), hooks.cover, hooks.delivering, hooks.awaited),
           },
         ]
       : []),

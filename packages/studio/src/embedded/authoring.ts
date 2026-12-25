@@ -1,5 +1,6 @@
 import { contentDefinitionRowsHash } from '@orchard/sim';
 import type { SubscriptionHandle } from '@orchard/world-bindings';
+import { CONTENT_SCOPES } from '../../../sim/src/studio-scopes.js';
 import { resolveStudioScopes, type StudioScope } from '../shell/access.js';
 import type { StudioConnectionView } from '../shell/studio-connection.js';
 import { StudioQuestLetters } from '../tools/narrative/letters.js';
@@ -7,7 +8,8 @@ import type { GameMapFrame } from '../tools/paint/app.js';
 import type { LiveGame } from './map-live.js';
 
 type Catalogue = Required<Pick<StudioConnectionView, 'contentHead' | 'contentDefinitions' | 'contentRevisions'>>;
-const tools: readonly StudioScope[] = ['map', 'actors', 'items_economy', 'narrative', 'objects'];
+/** Every right that some page of the game needs. Rights over players and members have no page here. */
+const tools: readonly StudioScope[] = [...new Set<StudioScope>(['map', ...CONTENT_SCOPES])];
 
 /** The game already has membership, the head and every runtime definition. Only the
  * caller's scope overrides and revision history are missing. Borrow them for this visit. */
@@ -26,8 +28,19 @@ export async function openAuthoring(game: LiveGame, drafts: GameMapFrame['drafts
     if (!closed && handle.isActive()) handle.unsubscribe();
     closed = true;
   };
+  // Whoever changed something is mostly not in the world now, so their names are asked for by themselves.
+  const asked = new Set<string>(), names: SubscriptionHandle[] = [];
+  const nameOf = (actor: string): string | null => {
+    if (actor === connection.identity?.toHexString()) return 'you';
+    for (const row of connection.db.playerPublic.iter()) if (row.identity.toHexString() === actor) return row.displayName?.trim() || null;
+    if (!closed && asked.size < 24 && /^[0-9a-f]{64}$/u.test(actor) && !asked.has(actor)) {
+      asked.add(actor); names.push(connection.subscriptionBuilder().onApplied(changed).onError(() => undefined).subscribe([`SELECT * FROM player_public WHERE identity = 0x${actor}`]));
+    }
+    return null;
+  };
+  const closeAll = () => { for (const name of names) if (name.isActive()) name.unsubscribe(); close(); };
   try {
-    return { ...authoring(game, drafts, changed), close, failed: () => failed };
+    return { ...authoring(game, drafts, changed), nameOf, close: closeAll, failed: () => failed };
   } catch (error) { close(); throw error; }
 }
 

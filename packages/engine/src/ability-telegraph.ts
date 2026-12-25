@@ -1,4 +1,4 @@
-import { abilityAreas, abilityAreasAt, FIXED_UNITS_PER_PIXEL, WARNING_LEAD_TICKS, warningFill, type AbilityCast, type AbilityShape, type CombatAbilityFields, type PatchGround } from '@orchard/sim';
+import { abilityAreas, abilityAreasAt, brightnessOf, FIXED_UNITS_PER_PIXEL, radiance, WARNING_LEAD_TICKS, warningFill, type AbilityCast, type AbilityShape, type CombatAbilityFields, type PatchGround, type RgbColor } from '@orchard/sim';
 
 /**
  * The warning of an ability on the ground. The shapes come from the same place as those the server hits with, so what is
@@ -81,8 +81,13 @@ function chevrons(context: CanvasRenderingContext2D, band: Extract<AbilityShape,
   }
 }
 
-/** Ground that stays dangerous: always there to be seen, and fading in its last second. */
-export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchGround, patch: { readonly x: number; readonly y: number; readonly radius: number; readonly until: bigint }, tick: bigint, view: GroundView): void {
+/** How strongly the warnings are drawn once more over the darkness: not at all by day, a little under a full moon, by half
+ * where it is darkest. Everything else stays as dark as it is. */
+export const warningOverDark = (ambient: RgbColor): number => Math.max(0, 0.55 * (1 - brightnessOf(radiance(ambient)) / 0.5));
+
+/** Ground that stays dangerous: always there to be seen, and fading in its last second. What only lies there and shelters
+ * has a whole edge. */
+export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchGround, patch: { readonly x: number; readonly y: number; readonly radius: number; readonly until: bigint }, tick: bigint, view: GroundView, shelter = false): void {
   const left = Number(patch.until - tick);
   if (left <= 0) return;
   const [fill, edge] = PATCH_COLOURS[ground];
@@ -90,6 +95,6 @@ export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchG
   context.globalAlpha *= Math.min(1, 0.4 + left / 20 * 0.6);
   traceShape(context, { kind: 'slice', at: patch, radius: patch.radius, inner: 0, angle: 0, half: Math.PI }, view);
   context.fillStyle = fill; context.fill();
-  context.strokeStyle = edge; context.lineWidth = Math.max(1, view.scale); context.setLineDash([3 * view.scale, 3 * view.scale]); context.stroke();
+  context.strokeStyle = edge; context.lineWidth = Math.max(1, view.scale); if (!shelter) context.setLineDash([3 * view.scale, 3 * view.scale]); context.stroke();
   context.restore();
 }

@@ -1,5 +1,115 @@
 [
   {
+    "id": "enemy:angry_bees",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "angry_bees",
+    "displayName": "Angry Bees",
+    "npcKind": "angry_bees",
+    "health": 26,
+    "damageCenti": 500,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 360,
+      "hearingPermille": 1200
+    },
+    "speedPermille": 1900,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:beeswax",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 6000
+      },
+      {
+        "item": "item:honeycomb",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:angry_bees_dive",
+      "combat_ability:angry_bees_cloud"
+    ],
+    "group": {
+      "callTiles": 6,
+      "role": "flank"
+    },
+    "resist": {
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 500
+    }
+  },
+  {
+    "id": "enemy:bark_walker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "bark_walker",
+    "displayName": "Bark Walker",
+    "npcKind": "bark_walker",
+    "health": 98,
+    "damageCenti": 1200,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 100,
+      "hearingPermille": 1500
+    },
+    "strong": true,
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:wood",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:stick",
+        "minimum": 2,
+        "maximum": 3,
+        "chanceBasisPoints": 6000
+      }
+    ],
+    "abilities": [
+      "combat_ability:bark_walker_slam",
+      "combat_ability:bark_walker_roots"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 800,
+      "slowed": 500,
+      "rooted": 1000
+    }
+  },
+  {
     "id": "enemy:caldera_warden",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -203,6 +313,68 @@
     }
   },
   {
+    "id": "enemy:crag_hurler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "crag_hurler",
+    "displayName": "Crag Hurler",
+    "npcKind": "crag_hurler",
+    "health": 66,
+    "damageCenti": 900,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 11,
+      "sightDegrees": 120,
+      "hearingPermille": 800
+    },
+    "strong": true,
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 12,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 6,
+      "alternateAttack": {
+        "cycleModulo": 3,
+        "cycle": 2,
+        "pattern": "burst",
+        "damageCenti": 800
+      }
+    },
+    "drops": [
+      {
+        "item": "item:stone",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:iron_ore",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "abilities": [
+      "combat_ability:crag_hurler_throw",
+      "combat_ability:crag_hurler_slam"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "burning": 400,
+      "poisoned": 1000
+    }
+  },
+  {
     "id": "enemy:ember_cowling",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -276,6 +448,179 @@
     }
   },
   {
+    "id": "enemy:moor_tusker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "moor_tusker",
+    "displayName": "Tusker",
+    "npcKind": "moor_tusker",
+    "health": 78,
+    "damageCenti": 1100,
+    "pattern": "charge",
+    "rangeTiles": 6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 110,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 1200,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "alternateAttack": {
+        "cycleModulo": 3,
+        "cycle": 2,
+        "pattern": "burst",
+        "damageCenti": 800
+      }
+    },
+    "drops": [
+      {
+        "item": "item:raw_pork",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:animal_fat",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:moor_tusker_charge",
+      "combat_ability:moor_tusker_gore"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "slowed": 400,
+      "rooted": 300
+    }
+  },
+  {
+    "id": "enemy:moor_wolf",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "moor_wolf",
+    "displayName": "Moor Wolf",
+    "npcKind": "moor_wolf",
+    "health": 44,
+    "damageCenti": 700,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 140,
+      "hearingPermille": 2600
+    },
+    "speedPermille": 2400,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 24,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:moor_wolf_bite",
+      "combat_ability:moor_wolf_howl"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "resist": {
+      "chilled": 300
+    }
+  },
+  {
+    "id": "enemy:old_boar",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "old_boar",
+    "displayName": "Old Boar",
+    "npcKind": "old_boar",
+    "health": 330,
+    "damageCenti": 1500,
+    "pattern": "charge",
+    "rangeTiles": 7,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 110,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 1000,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 2,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:animal_fat",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:old_boar_charge",
+      "combat_ability:old_boar_gore"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "slowed": 600,
+      "rooted": 700,
+      "afraid": 1000
+    }
+  },
+  {
     "id": "enemy:rogue_skeleton",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -303,6 +648,161 @@
       "engine": "pursue",
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 0
+    }
+  },
+  {
+    "id": "enemy:shore_crab",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "shore_crab",
+    "displayName": "Shore Crab",
+    "npcKind": "shore_crab",
+    "health": 54,
+    "damageCenti": 800,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 280,
+      "hearingPermille": 900
+    },
+    "speedPermille": 1000,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:salt",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:sand",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 6000
+      }
+    ],
+    "abilities": [
+      "combat_ability:shore_crab_claw",
+      "combat_ability:shore_crab_foam"
+    ],
+    "group": {
+      "role": "guard"
+    },
+    "resist": {
+      "poisoned": 300,
+      "slowed": 500
+    }
+  },
+  {
+    "id": "enemy:web_spider",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "web_spider",
+    "displayName": "Web Spider",
+    "npcKind": "web_spider",
+    "health": 42,
+    "damageCenti": 700,
+    "pattern": "bolt",
+    "rangeTiles": 6,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 240,
+      "hearingPermille": 2200
+    },
+    "speedPermille": 1300,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "retreatBelowTiles": 1.5,
+      "holdWithinTiles": 5
+    },
+    "drops": [
+      {
+        "item": "item:spider_silk",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 7000
+      }
+    ],
+    "abilities": [
+      "combat_ability:web_spider_net",
+      "combat_ability:web_spider_pounce"
+    ],
+    "group": {
+      "callTiles": 6,
+      "role": "back",
+      "keepTiles": 4
+    },
+    "resist": {
+      "poisoned": 1000,
+      "rooted": 600
+    }
+  },
+  {
+    "id": "enemy:wild_stag",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wild_stag",
+    "displayName": "Wild Stag",
+    "npcKind": "wild_stag",
+    "health": 62,
+    "damageCenti": 1000,
+    "pattern": "charge",
+    "rangeTiles": 7,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 10,
+      "sightDegrees": 200,
+      "hearingPermille": 2800
+    },
+    "strong": true,
+    "speedPermille": 2200,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 18
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:wild_stag_charge",
+      "combat_ability:wild_stag_stamp"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "slowed": 300,
+      "afraid": 500
     }
   }
 ]

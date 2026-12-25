@@ -2,16 +2,23 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiButton, type UiButtonDrag } from './button.js';
 import { uiFlex, uiScrollArea } from './layout.js';
-import { drawOutlinedPixelText, fitPixelText } from '../../pixel-ui.js';
+import { drawOutlinedPixelText, fitPixelText, wrapPixelText } from '../../pixel-ui.js';
 import { paintUiSkin } from './art.js';
 /** The tracker's inks: yellow text with a black outline, paler for objectives and darker once done. */
 export const UI_QUEST_INK = Object.freeze({ outline: '#000000', header: '#ffe36e', title: '#ffe36e', objective: '#fff3a0', done: '#d9bd5c', lit: '#fffbe0' });
 export interface UiQuestTrackerEntry {
   readonly id: string; readonly title: string; readonly complete: boolean; readonly objectives: readonly string[];
 }
-export const UI_QUEST_TRACKER_METRICS = Object.freeze({ width: 170, header: 16, line: 11, gap: 4, padding: 2, rowPadding: 1 });
-export function uiQuestTrackerEntryHeight(entry: UiQuestTrackerEntry): number {
-  return (1 + Math.max(1, entry.objectives.length)) * UI_QUEST_TRACKER_METRICS.line + UI_QUEST_TRACKER_METRICS.rowPadding * 2;
+export const UI_QUEST_TRACKER_METRICS = Object.freeze({ width: 170, header: 16, line: 11, gap: 4, padding: 2, rowPadding: 1,
+  /** At the right end of the rows, for the scrollbar of a long list. */ scroll: 8 });
+/** The lines one goal needs: a long goal goes on in a second line, so its last word (often the name) stays readable. */
+export function uiQuestTrackerGoalLines(objective: string, width: number = UI_QUEST_TRACKER_METRICS.width): readonly string[] {
+  const available = width - UI_QUEST_TRACKER_METRICS.scroll - 14, lines = wrapPixelText(`- ${objective}`, Math.max(1, available));
+  return lines.length <= 2 ? lines : [lines[0]!, fitPixelText(lines.slice(1).join(' '), available)];
+}
+export function uiQuestTrackerEntryHeight(entry: UiQuestTrackerEntry, width: number = UI_QUEST_TRACKER_METRICS.width): number {
+  const goals = entry.objectives.reduce((lines, objective) => lines + uiQuestTrackerGoalLines(objective, width).length, 0);
+  return (1 + Math.max(1, goals)) * UI_QUEST_TRACKER_METRICS.line + UI_QUEST_TRACKER_METRICS.rowPadding * 2;
 }
 export function uiQuestTrackerHeight(entries: readonly UiQuestTrackerEntry[], collapsed: boolean): number {
   const m = UI_QUEST_TRACKER_METRICS;
@@ -39,7 +46,7 @@ export function uiQuestTracker(options: UiQuestTrackerOptions): UiQuestTrackerEl
       drawOutlinedPixelText(context, art.pixel, 'Quests', r.x + 15, r.y + 5, { color: hovered || focused ? UI_QUEST_INK.lit : UI_QUEST_INK.header, outlineColor: UI_QUEST_INK.outline });
     },
   });
-  const list = uiScrollArea({ width: 'grow', height: 'grow', gap: 2 }, []);
+  const list = uiScrollArea({ width: 'grow', height: 'grow', gap: 2, padding: { right: UI_QUEST_TRACKER_METRICS.scroll } }, []);
   const tracker = uiFlex({ width: uiFixed(UI_QUEST_TRACKER_METRICS.width),
     height: uiFixed(uiQuestTrackerHeight(options.entries, options.collapsed ?? false)),
     gap: 2, ...options.layout }, [header, list]);
@@ -67,10 +74,10 @@ export function uiQuestTracker(options: UiQuestTrackerOptions): UiQuestTrackerEl
               return;
             }
             drawOutlinedPixelText(context, art.pixel, fitPixelText(quest.title, r.width - 4, 1, font), r.x + 2, y, { color: lit ? UI_QUEST_INK.lit : UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
-            for (const text of objectives) {
+            for (const [index, text] of objectives.flatMap(objective => uiQuestTrackerGoalLines(objective).map((goal, at) => [at, goal] as const))) {
               y += line;
               if (element.clip.height > 0 && y + 7 > clipBottom) break;
-              drawOutlinedPixelText(context, art.pixel, fitPixelText(`- ${text}`, r.width - 8, 1, font), r.x + 6, y, { color: quest.complete ? UI_QUEST_INK.done : UI_QUEST_INK.objective, outlineColor: UI_QUEST_INK.outline });
+              drawOutlinedPixelText(context, art.pixel, fitPixelText(text, r.width - (index ? 14 : 8), 1, font), r.x + (index ? 12 : 6), y, { color: quest.complete ? UI_QUEST_INK.done : UI_QUEST_INK.objective, outlineColor: UI_QUEST_INK.outline });
             }
           } });
         row = { button, content, key: '', current }; rows.set(id, row);

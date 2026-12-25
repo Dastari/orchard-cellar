@@ -111,17 +111,25 @@ export const PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownPartyInvites', reason: 'invitations that end by themselves after two minutes' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_FISH_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   { accessor: 'villageWork', reason: 'what everybody has given for a wish of a village; others can add to it at any time, and ownVillageGift remains exact' },
   { accessor: 'villageThanks', reason: 'names and titles of those who gave most; follows the gifts of others too' },
   { accessor: 'seaDrift', reason: 'goods and wrecks afloat come and sink by the clock and belong to nobody' },
   { accessor: 'seaHunt', reason: 'a hunt at sea lasts for minutes and ends without its helmsman; damage to the ship is in its own row' },
   { accessor: 'passageRider', reason: 'a place aboard a ferry or a friend\'s ship; the timetable and the ship move it, playerPosition is covered exactly' },
+  { accessor: 'ownFarmVisits', reason: 'who knocked at a farm or may look round today; every row ends by itself, and the way in of a farm is covered by ownCurrentHomestead' },
+] as const);
+
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_FISH_REJOIN_EXCLUSIONS,
+  { accessor: 'fishBest', reason: 'the heaviest fish of everybody; others can catch a heavier one at any time, and ownFishRecords remains exact' },
+  { accessor: 'ownFarmhands', reason: 'hired hands work on, spend their wage by the hour and fill their basket; the wallet and the chests remain exact' },
+  { accessor: 'ownRest', reason: 'the extra experience that waits for somebody who was away; it grows with every hour out of the world' },
 ] as const);
 
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -143,7 +151,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'mail' | 'fish_records' | 'treasure_maps' | 'market_stalls';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -221,6 +229,15 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownParty', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'friends' },
   { accessor: 'ownVillageGift', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'village_gifts' },
   { accessor: 'ownParcels', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'parcels' },
+  // A stall somebody has paid for and the goods laid out there: everybody sees them, the check compares one's own.
+  { accessor: 'marketStall', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'identity', introducedWith: 'market_stalls' },
+  { accessor: 'marketGood', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'identity', introducedWith: 'market_stalls' },
+  { accessor: 'ownMarketTill', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'market_stalls' },
+  { accessor: 'ownLetters', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'mail' },
+  { accessor: 'ownMailChoice', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'mail' },
+  { accessor: 'ownShutOut', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'mail' },
+  { accessor: 'ownFishRecords', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'fish_records' },
+  { accessor: 'ownTreasureSpot', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'treasure_maps' },
   { accessor: 'ownChatChannels', categories: ['social'], cardinality: 'at_least_one', identityScoped: false, query: 'caller_view' },
   { accessor: 'visibleChatMessages', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
 ]);
@@ -510,7 +527,7 @@ export function compareWorldRejoinSnapshots(
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'bench_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'mail' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' || introducedWith === 'market_stalls' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

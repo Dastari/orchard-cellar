@@ -1,8 +1,8 @@
+import { developerDesk } from '../developer-desk.js';
 import { GameFeedback } from './feedback.js';
-import { outdoorRewardsLayout } from '../outdoor-rewards.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { OverworldUi, overworldUiLayout, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
+import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
 import type { UiSkin } from '../skin.js';
 import type { PixelUi } from '../pixel-ui.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
@@ -80,6 +80,12 @@ it('guards admin actions and retires a held command when authority disappears', 
   f.update({ canAdministerWorld: false }); f.runtime.pointer({ type: 'up', point: p, pointerId: 5, button: 0 }); expect(f.handlers.shiftDay).not.toHaveBeenCalled(); expect(f.ui.openWindow).toBe('system');
   f.update({ canAdministerWorld: true }); f.ui.openWindow = 'developer'; press(f.root, 'developer.next-day'); f.runtime.key({ key: 'Enter', repeat: true }); expect(f.handlers.shiftDay).toHaveBeenCalledExactlyOnceWith(1);
   press(f.root, 'developer.pages:tab:render'); press(f.root, 'developer.lighting-effects'); expect(f.handlers.setLightingModel).toHaveBeenCalledWith('unified'); expect(f.handlers.setLightingQuality).toHaveBeenCalledWith('dynamic');
+});
+it('leads into Developer Mode only when it is switched on for this admin', () => {
+  const open = vi.fn(), f = fixture({ canAdministerWorld: true }); f.ui.openWindow = 'developer'; f.root.arrange(); expect(f.root.entries().some(({ element: { id } }) => id === 'developer.desk')).toBe(false);
+  const { ready, open: was } = developerDesk; Object.assign(developerDesk, { ready: () => true, open });
+  try { for (const [width, height] of [[320, 180], [844, 390], [800, 600]]) { f.update({ width, height }); const desk = element(f.root, 'developer.desk'), frame = element(f.root, 'game.developer'); const back = f.root.entries().find(({ element: { props } }) => props['label'] === 'Back')!.element; expect(back.rect.y + back.rect.height, 'under Back, never on it').toBeLessThanOrEqual(desk.rect.y); expect([desk.rect.x, desk.rect.width], 'as wide as Back').toEqual([back.rect.x, back.rect.width]); expect(desk.rect.x + desk.rect.width).toBeLessThanOrEqual(frame.rect.x + frame.rect.width); expect(desk.rect.y + desk.rect.height).toBeLessThanOrEqual(frame.rect.y + frame.rect.height); }
+    press(f.root, 'developer.desk'); expect(open).toHaveBeenCalledOnce(); expect(f.ui.openWindow).toBeNull(); } finally { Object.assign(developerDesk, { ready, open: was }); }
 });
 it.each(['system', 'settings', 'developer'] as const)('paints only the shared %s composition in compact and wide layouts with reachable controls', window => {
   const f = fixture({ canAdministerWorld: true }); f.ui.openWindow = window;
@@ -248,8 +254,11 @@ it('opens pending rewards from the touch HUD and collects through the existing r
   f.runtime.pointer({ ...input, type: 'up' });
   expect(f.ui.openWindow).toBe('outdoor-rewards');
   expect(f.handlers.claimOutdoorReward).not.toHaveBeenCalled();
-  const { collect } = outdoorRewardsLayout(overworldUiLayout(width, height).progressionWindow);
-  f.ui.pointerDown({ x: collect.x + 4, y: collect.y + 4 }, 0, { pointerType: 'touch' });
+  const rewards = f.ui.enableRetainedSmall(art);
+  f.runtime.register({ id: 'small-windows', root: rewards, priority: 500, active: () => f.ui.retainedSmallActive, blocking: () => true });
+  // The window is drawn twice as large where there is room: a finger comes down in pixels of the screen.
+  const at = point(rewards, 'rewards.collect.receipt'), take = { point: { x: at.x * rewards.zoom, y: at.y * rewards.zoom }, pointerId: 2, pointerType: 'touch', button: 0 };
+  f.runtime.pointer({ ...take, type: 'down' }); f.runtime.pointer({ ...take, type: 'up' });
   await Promise.resolve();
   expect(f.handlers.claimOutdoorReward).toHaveBeenCalledExactlyOnceWith('receipt');
   f.ui.openWindow = null;

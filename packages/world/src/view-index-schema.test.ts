@@ -41,7 +41,8 @@ describe('Architecture/World-SpacetimeDB T4 indexed caller views', () => {
     expect(views.length).toBeGreaterThan(20);
     expect(views.filter(([body]) => body.includes('ctx.db.world_clock')).map(([, name]) => name)).toEqual([]);
     // Quests ask for the time through their services; this view gives them the tick of the talk instead of the clock.
-    expect(views.filter(([body]) => /cropCalendarTick\(|questServices(?!, calendarTick)/u.test(body)).map(([, name]) => name)).toEqual([]);
+    // A count of deeds is one row of one player and knows no time.
+    expect(views.filter(([body]) => /cropCalendarTick\(|questServices(?!, calendarTick|\.statisticValue\b)/u.test(body)).map(([, name]) => name)).toEqual([]);
   });
 
   it('contains no full-table iterators in the optimized view and helper bodies', () => {

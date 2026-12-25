@@ -180,7 +180,7 @@ describe('overworld retained UI layout', () => {
     ui.handleKeyDown('Enter',false);await Promise.resolve();expect(handlers.claimOutdoorReward).toHaveBeenCalledTimes(1);
   });
 
-  it('routes touch selection through the ferry window and closes after departure',async()=>{
+  it('routes a chosen shore through the ferry window and closes after departure',async()=>{
     const travelHearthFerry=vi.fn().mockResolvedValue(undefined);
     const ui=new OverworldUi({} as UiSkin,{} as PixelUi,{} as OverworldUiItemArt,{...callbacks(),travelHearthFerry});
     ui.update({width:480,height:270,connected:true,playerCount:1,selectedSlot:0,inventory:[],hasBackpack:false,
@@ -188,8 +188,8 @@ describe('overworld retained UI layout', () => {
       raining:false,weatherMode:'auto',prompt:null,toast:null,
       contentRegistry:buildContentRegistry(bootstrapContentRows()).registry});
     ui.openFerry('orchard');expect(ui.openWindow).toBe('ferry');
-    const frame=overworldUiLayout(480,270).progressionWindow;
-    ui.pointerDown({x:frame.x+30,y:frame.y+100},0,{pointerType:'touch'});
+    // The first shore on the board, by its number.
+    expect(ui.handleKeyDown('Digit1',false)).toBe(true);
     for(let i=0;i<6;i++)await Promise.resolve();
     expect(travelHearthFerry).toHaveBeenCalledWith('orchard','willowharbour');expect(ui.openWindow).toBeNull();
   });

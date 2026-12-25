@@ -24,16 +24,23 @@ runs:
     - shell: bash
       run: npm ci
     # The atlas build is a pure function of these files; scripts/test-schedule.test.ts checks that the list
-    # covers every source file it imports. Runs on main fill the cache for all branches.
+    # covers every source file it imports. Runs on main fill the cache for all branches. When the art changed, the
+    # newest earlier build comes back instead, and only the pages that differ from it are compressed again.
     - uses: actions/cache@v5
       if: inputs.assets == 'true'
       id: assets
       with:
         path: |
           packages/assets/generated
+          packages/assets/.atlas-pages.json
           packages/client/public/ui/lucide
           packages/studio/public/ui/lucide
-        key: assets-v1-${{ hashFiles('.nvmrc', 'packages/assets/**', 'packages/tools/src/assets/**', 'packages/tools/src/wardrobe/**', 'packages/tools/src/build-atlas.ts', 'packages/tools/src/build-backdrop-pages.ts', 'packages/tools/src/copy-ui-public.ts', 'packages/ui/public/**', 'packages/client/public/ui/island-background.png') }}
+        key: assets-v1-${{ hashFiles('.nvmrc', 'packages/assets/**', 'packages/tools/src/assets/**', 'packages/tools/src/wardrobe/**', 'packages/ui/src/wardrobe/more.ts', 'packages/ui/src/wardrobe/repository.ts', 'packages/tools/src/build-atlas.ts', 'packages/tools/src/build-backdrop-pages.ts', 'packages/tools/src/copy-ui-public.ts', 'packages/ui/public/**', 'packages/client/public/ui/island-background.png') }}
+        restore-keys: assets-v1-
     - if: inputs.assets == 'true' && steps.assets.outputs.cache-hit != 'true'
       shell: bash
-      run: npm run assets:build
+      # The earlier build moves aside, so that nothing old stays in the output.
+      run: |
+        rm -rf packages/client/public/ui/lucide packages/studio/public/ui/lucide
+        if [ -d packages/assets/generated ]; then mv packages/assets/generated "$RUNNER_TEMP/atlas-earlier"; fi
+        ORCHARD_ATLAS_EARLIER="$RUNNER_TEMP/atlas-earlier" npm run assets:build

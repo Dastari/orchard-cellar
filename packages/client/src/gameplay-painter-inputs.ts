@@ -137,7 +137,11 @@ export interface GameplayPainterInputs {
   readonly projectTargetable: (entity: TargetableWorldEntity, worldX: number, worldFootY: number) => TargetableWorldEntity;
   readonly horseAnimationFrame: number;
   readonly targetableFromVisualBounds: (target: SelectedEntityTarget, bounds: WorldVisualBounds | null, fallbackX: number, fallbackY: number, fallback: { readonly halfWidth: number; readonly height: number; }) => TargetableWorldEntity;
-  readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; } | null;
+  readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; readonly family?: string } | null;
+  /** The eggs in each nest of this farm. */
+  readonly eggsInNests: ReadonlyMap<bigint, number>;
+  /** The hired hands of the farm one stands on. */
+  readonly farmhands: readonly import('./farmhands.js').Farmhand[];
   readonly NPC_HIT_FLASH_MS: number;
   readonly remoteDisplay: Map<string, SampledRemote>;
   readonly previousRemoteDisplay: Map<string, SampledRemote>;

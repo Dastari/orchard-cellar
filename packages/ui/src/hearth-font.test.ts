@@ -13,8 +13,11 @@ import { changeSmoothLetters, DEFAULT_SMOOTH_LETTERS, SMOOTH_LETTERS_MODES, type
 const FACES = Object.keys(HEARTH_FACE_DATA) as HearthFace[];
 const packages = fileURLToPath(new URL('../../', import.meta.url));
 
+/** A seal in a quest stands for words nobody has read yet. It is never drawn, and `scripts/quest-check.ts` looks at the words. */
+const SEAL = /^✉[0-9a-f]{16}\.\d+$/u;
 /** Every character inside the texts of a content file. */
 function charactersIn(value: unknown, found: Set<string>): Set<string> {
+  if (typeof value === 'string' && SEAL.test(value)) return found;
   if (typeof value === 'string') for (const character of value) found.add(character);
   else if (Array.isArray(value)) for (const entry of value) charactersIn(entry, found);
   else if (value !== null && typeof value === 'object') for (const entry of Object.values(value)) charactersIn(entry, found);

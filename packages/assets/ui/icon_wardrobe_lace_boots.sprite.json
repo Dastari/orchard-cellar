@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_lace_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....000011112200",
+        "....023344515660",
+        "....023344511110",
+        "....711111116660",
+        "....01815551660.",
+        "...788115551660.",
+        "....01115551660.",
+        "...788815551560.",
+        "...781115551560.",
+        "..0411115551560.",
+        ".044223355515660",
+        "0444223545515660",
+        "0111111111151110",
+        "0666666666611119",
+        "966666666666111.",
+        ".99999999999...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#2a0f1a",
+    "2": "#e59f68",
+    "3": "#c97345",
+    "4": "#a04c36",
+    "5": "#73302a",
+    "6": "#4c1d22",
+    "7": "#2c081c",
+    "8": "#ffa184",
+    "9": "#2c1a18"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_lace_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_lace_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

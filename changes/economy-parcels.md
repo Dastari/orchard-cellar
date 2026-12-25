@@ -1,1 +1,0 @@
-- The notice board on the village square takes parcels. Choose a friend and a stack from your bag and pay 1 silver. The parcel is there after ten minutes, also when your friend is not playing, and it waits as long as it has to. You can take a parcel back as long as nobody has taken it.

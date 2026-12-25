@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_felt_hat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............010",
+        ".....2....2..010",
+        "....232..2420510",
+        "....266224420510",
+        "...2666774785910",
+        "...2666774785110",
+        "...266444778510.",
+        "...26444778510..",
+        "..2abbbcc75910..",
+        "228abbbccde1e822",
+        "338abbbccdeef844",
+        "2338bbbccddf8442",
+        ".27788888888772.",
+        "..227777777722..",
+        "....22222222....",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#b52a36",
+    "2": "#0a2430",
+    "3": "#cbf28e",
+    "4": "#3cb64a",
+    "5": "#f56c55",
+    "6": "#86dc58",
+    "7": "#1f8f48",
+    "8": "#0c3b40",
+    "9": "#ffa184",
+    "a": "#e59f68",
+    "b": "#c97345",
+    "c": "#a04c36",
+    "d": "#73302a",
+    "e": "#2a0f1a",
+    "f": "#4c1d22"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_felt_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_felt_hat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

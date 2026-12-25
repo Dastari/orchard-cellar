@@ -1,0 +1,96 @@
+{
+  "name": "prop_north_wayside_rod_bundles",
+  "category": "props",
+  "size": [
+    62,
+    23
+  ],
+  "anchor": [
+    30,
+    20
+  ],
+  "frames": {
+    "base": [
+      [
+        "...................................................55888......",
+        "......8885555..............................5.555555114448.....",
+        ".....844411t155555555qq55555555555555555qq515611t1000hhho8....",
+        "....84php00111110000099111gg01111110010mm961111100101oh4o8....",
+        "....8444410g1611100099m000000000000010009911111111010444il8...",
+        "...8444440110g01000009901000g11000g000009900011111111444ii8...",
+        "...84444400000066001699g000001100g06621999906100200004i4ll8...",
+        "...84ii44600001606629990662600002660060099960066g0626iiillc8..",
+        "..8c4444i666222e6eeec9s6gbcbee11c2ggdj62ss6gcc62b6gg6iiilccc8.",
+        "..84c4h4obcbgbbcbbb1nnn222222222222222222nn1226g610gecicclcl8.",
+        "..84p42cc22222222222nnn2g122222221222222gnn222222210d0hhlclp8.",
+        "..8444bdd0tkdd00011m911022222j11u2111u11m991000d10tkjj4444cl8S",
+        ".84444jddbdddd0000m9m0001061101110000g10m91000dddb0djjph4ic8SS",
+        "8pppohdd0dd00000011m90006101116110000011mm001000ddg0ddphhoc8SS",
+        "8lhh4hg0000g061016199966e1ej111111116jj199901116006000hhhoc8SS",
+        "8p444h666e0a66eeeef99bbcfbedfeeajjcbbjj9s99eejjf6ejef244lic8SS",
+        ".8h4fiedebbbdcbcebas9kkbakeebedabbdeekbd9sbdbfjcbebbf1foico8SS",
+        ".8hhfoacfafbkkbk1ca97118a5kga5k7588fkfcfvssbbfkkejebaaiaac8aSS",
+        "..88alaf631588da557qqa5a7Sa57Sf5SfSffafaqqfa5a55cafba7i788Sa..",
+        "..a.877aa35.aaa7.777.7773S3a7S3aSf7a77a7faa7S73373a5758787....",
+        "...733333r7.7777.33r333333.7a337.a37377.77737733r.333.33373...",
+        ".........73.333.73....77.7.773.7.73333r.333.33r.........33r...",
+        ".........333..........333..33r.3333r....3.3..................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#8a7d70",
+    "1": "#453d3e",
+    "2": "#17151d",
+    "3": "#1e4430",
+    "4": "#e8d0a8",
+    "5": "#100e16",
+    "6": "#2b262c",
+    "7": "#2e6238",
+    "8": "#171019",
+    "9": "#c7a97e",
+    "a": "#4c8240",
+    "b": "#3d2c33",
+    "c": "#1f1620",
+    "d": "#5e4745",
+    "e": "#a78a72",
+    "f": "#7aa44c",
+    "g": "#655a55",
+    "h": "#6a4c3e",
+    "i": "#ccac84",
+    "j": "#cbb092",
+    "k": "#82675a",
+    "l": "#ac8866",
+    "m": "#e4cca0",
+    "n": "#241a1e",
+    "o": "#44302c",
+    "p": "#8c6a50",
+    "q": "#1a1218",
+    "r": "#142a22",
+    "s": "#a38262",
+    "t": "#b2a690",
+    "u": "#ead6b6",
+    "v": "#4a3630",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_rod_bundles.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_rod_bundles.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

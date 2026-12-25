@@ -28,10 +28,10 @@ export { agoWords } from './kit/components/book/words.js';
 export * from './bounded-stepper.js';
 export * from './canvas-text-input.js';
 export * from './character-name-prompt.js';
+export * from './farm-visitor-card.js';
 export * from './character-screen.js';
 export * from './chat-command.js';
 export * from './chat-overlay.js';
-export * from './dom-panel-skin.js';
 export * from './homestead-build-palette.js';
 export * from './npc-interaction-ui.js';
 export * from './orchard-backdrop.js';
@@ -67,6 +67,7 @@ export * from './studio/index.js';
 
 export * from './asset-frame-types.js';
 export * from './render-operation-counters.js';
+export { developerDesk } from './developer-desk.js';
 export { renderProtocolAction } from './render-protocol-action.js';
 
 export * from "./outdoor-rewards.js";

@@ -63,7 +63,7 @@ export interface GameHudModel {
   /** Drawing remains independent of the coordinator's runtime input eligibility. */
   readonly visible?: Partial<Record<GameHudSurface, boolean>>;
   readonly controls?: { readonly weapon?: boolean; readonly crafting?: boolean; readonly build?: boolean; readonly system?: boolean;
-    /** A menu of the homestead that can open here, by the name it goes by. */ readonly workshop?: GameHudMenu | undefined; readonly railway?: GameHudMenu | undefined };
+    /** A menu of the homestead that can open here, by the name it goes by. */ readonly workshop?: GameHudMenu | undefined; readonly railway?: GameHudMenu | undefined; /** The board with the work of a town, where there is one. */ readonly work?: GameHudMenu | undefined };
 }
 export interface GameHudCallbacks {
   readonly focusSurface?: (surface: GameHudSurface) => void;
@@ -74,7 +74,7 @@ export interface GameHudCallbacks {
   readonly toggleInventory: () => void;
   readonly toggleCrafting: () => void;
   readonly toggleBuild?: () => void;
-  readonly toggleMenu?: (menu: 'workshop' | 'railway') => void;
+  readonly toggleMenu?: (menu: 'workshop' | 'railway' | 'work') => void;
   readonly openSystem: () => void;
   readonly openCharacter?: () => void;
   readonly openFieldMap?: () => void;
@@ -189,7 +189,7 @@ export class GameHud {
   private readonly purse: UiElement;
   private readonly weapon: UiElement;
   private readonly crafting: UiElement;
-  private readonly workshop: UiElement;
+  private readonly workshop: UiElement; private readonly work: UiElement;
   private readonly railway: UiElement;
   private readonly build: UiElement;
   private readonly system: UiElement;
@@ -282,7 +282,7 @@ export class GameHud {
     // stay in their tooltips). The main hand shows its equipped item, lit while it is selected.
     const roundShortcut = (id: string, tooltip: string | (() => string), press: () => void, icon: string | undefined,
       content?: { readonly shown: () => boolean; readonly draw: (context: CanvasRenderingContext2D, bounds: UiRect) => void }, lit?: () => boolean) => scoped(uiTooltip(tooltip,
-      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : id === 'game.hud.weapon' ? 'Main Hand' : id === 'game.hud.railway' ? 'Railway' : 'Workshop', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
+      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : id === 'game.hud.weapon' ? 'Main Hand' : id === 'game.hud.railway' ? 'Railway' : id === 'game.hud.work' ? 'Work' : 'Workshop', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
         face: (element, { context, art, hovered, focused, pressed }) => {
           const r = element.rect, centre = uiTouchDiscCentre(r, pressed), bounds = { x: centre.x - 8, y: centre.y - 8, width: 16, height: 16 };
           const shown = content?.shown() ?? false;
@@ -300,10 +300,10 @@ export class GameHud {
     this.build = action('game.hud.build', 'B', 'hud.hammer', 'Build · B', () => this.callbacks.toggleBuild?.());
     this.system = action('game.hud.system', 'M', 'hud.gear', 'Menu · Escape', () => this.callbacks.openSystem());
     // A homestead with machines or rails adds a disc for each, lit while its menu is open.
-    const menu = (id: 'workshop' | 'railway', icon: string) => roundShortcut(`game.hud.${id}`, () => this.model?.controls?.[id]?.name ?? '', () => this.callbacks.toggleMenu?.(id), icon,
+    const menu = (id: 'workshop' | 'railway' | 'work', icon: string) => roundShortcut(`game.hud.${id}`, () => this.model?.controls?.[id]?.name ?? '', () => this.callbacks.toggleMenu?.(id), icon,
       undefined, () => this.model?.controls?.[id]?.open === true);
-    this.workshop = menu('workshop', 'hud.workshop'); this.railway = menu('railway', 'hud.railway');
-    for (const node of [this.system, this.build, this.crafting, this.workshop, this.railway]) mount('hotbarVitals', node);
+    this.workshop = menu('workshop', 'hud.workshop'); this.railway = menu('railway', 'hud.railway'); this.work = menu('work', 'hud.work');
+    for (const node of [this.system, this.build, this.crafting, this.workshop, this.railway, this.work]) mount('hotbarVitals', node);
     this.target = uiUnitFrame({ id: 'game.hud.target', label: 'Target', mirrored: true, reach: UI_UNIT_REACH, model: () => this.model?.target ? targetUnit(this.model.target) : null,
       portrait: (context, bounds) => { const target = this.model?.target; if (target) this.painters.drawTargetPortrait(context, target.id, bounds); },
       tooltip: part => { const target = this.model?.target; return !target || part === 'hunger' ? '' : part === 'name' ? [target.name, target.doing].filter(Boolean).join('\n') : vitalLabel(part, target.values, false); } });
@@ -407,7 +407,7 @@ export class GameHud {
   }
   get twoBars(): boolean { return this.bothBars; }
   /** In the order they stand in. */
-  private get shortcuts(): readonly UiElement[] { return [this.system, this.build, this.crafting, this.weapon, this.workshop, this.railway]; }
+  private get shortcuts(): readonly UiElement[] { return [this.system, this.build, this.crafting, this.weapon, this.workshop, this.railway, this.work]; }
   get active(): boolean { return this.model !== null; }
   isVisible(surface: GameHudSurface): boolean { return this.model !== null && this.model.visible?.[surface] !== false; }
   get minimapBounds(): UiRect { return { ...this.map.rect }; }
@@ -515,7 +515,7 @@ export class GameHud {
     this.compactEmptyStatus.setStyle({ visible: !model.target && model.effects.length === 0 });
     this.weapon.setStyle({ visible: model.controls?.weapon !== false }); this.crafting.setStyle({ visible: model.controls?.crafting !== false });
     this.build.setStyle({ visible: model.controls?.build === true && Boolean(this.callbacks.toggleBuild) }); this.system.setStyle({ visible: model.controls?.system !== false });
-    for (const id of ['workshop', 'railway'] as const) { this[id].setStyle({ visible: Boolean(model.controls?.[id]) }); this[id].invalidate(); }
+    for (const id of ['workshop', 'railway', 'work'] as const) { this[id].setStyle({ visible: Boolean(model.controls?.[id]) }); this[id].invalidate(); }
     const width = this.width, height = this.height, { width: barWidth, height: barHeight } = hudHotbarSize(width, this.compactTouchLayout);
     const bottom = height - 6, barY = Math.max(0, bottom - barHeight);
     const shortcuts = this.shortcuts.filter(node => node.style.visible !== false);

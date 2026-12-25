@@ -27,7 +27,7 @@ class Table {
   list(): string[] { return [...this.rows.values()].map(plain).sort(); }
 }
 
-const BY_ID = ['player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag', 'player_scene', 'player_guild', 'guild_clock'] as const;
+const BY_ID = ['player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag', 'player_scene', 'player_guild', 'guild_clock', 'player_standing', 'quest_store'] as const;
 
 export class QuestWorld {
   readonly me = { toHexString: () => 'me', isEqual: (other: unknown) => other === this.me };
@@ -110,6 +110,7 @@ export class QuestWorld {
       if (table.identity.find(this.me) === null) table.insert(row); else table.identity.update(row);
     },
     guildFacts: (ctx, identity) => playerGuildFacts(ctx, this.registry, identity),
+    trackLevel: (_ctx, _identity, track) => skillLevelForExperience(this.experience.get(track) ?? 0n, runtimeProgression(this.registry)),
     joinGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { joinPlayerGuild(ctx, this.registry, identity, guildId, throwOnRefusal); },
     leaveGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { leavePlayerGuild(ctx, identity, guildId, throwOnRefusal); },
     setGuildRank: (ctx, identity, guildId, rank, _tick, throwOnRefusal) => {

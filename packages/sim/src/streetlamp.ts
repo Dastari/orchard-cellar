@@ -16,6 +16,8 @@ const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay',
  'building_willow_smithy','building_willow_workshop','building_willow_coal_shed','building_willow_brick_stack','building_willow_pole_hut','prop_willow_charcoal_mound',
  'building_farmers_union_hall','prop_farmers_union_steelyard',
  'building_ashguard_hall','prop_ashguard_notices','prop_ashguard_brazier','prop_ashguard_lantern','prop_ashguard_ring_1','prop_ashguard_ring_8',
+ 'building_sunken_court','prop_sunken_court_lamp','prop_sunken_court_candles',
+ 'building_wood_lodge','building_wood_lodge_lookout',
  'prop_bridge_lantern_far','prop_bridge_lantern_near','prop_bridge_lantern_side']);
 /** True for map art with a `base` and an `on` drawing that the time of day chooses between. */
 export const isClockLampAsset=(assetName:string):boolean=>assetName===STREETLAMP_ASSET||SCENERY_LAMP_ASSETS.has(assetName);

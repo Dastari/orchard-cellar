@@ -38,7 +38,10 @@ export function verifyRuntimeChunk(bytes: Uint8Array, manifest: WorldChunkManife
   storage: 'owned' | 'borrow' = 'owned'): WorldChunk {
   const head = manifest.chunks.find(row => row.cx === cx && row.cy === cy);
   if (!head || bytes.byteLength !== head.byteLength || bytes.byteLength > CHUNK_RUNTIME_MAX_BLOB_BYTES) throw new Error('chunk_size_or_head_mismatch');
-  const chunk = decodePublicationChunk(bytes, head.contentHash, reader, storage);
+  return requireChunkOfHead(decodePublicationChunk(bytes, head.contentHash, reader, storage), manifest, cx, cy);
+}
+/** A decoded chunk is the one the manifest means at this place. */
+export function requireChunkOfHead(chunk: WorldChunk, manifest: WorldChunkManifest, cx: number, cy: number): WorldChunk {
   if (chunk.spaceId !== manifest.spaceId || chunk.cx !== cx || chunk.cy !== cy || chunk.assetRevision !== manifest.assetRevision
     || chunk.mediumSchema !== 1) throw new Error('chunk_revision_mismatch');
   return chunk;

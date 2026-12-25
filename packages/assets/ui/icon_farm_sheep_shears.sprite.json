@@ -1,0 +1,66 @@
+{
+  "name": "icon_farm_sheep_shears",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........222...",
+        ".........2a88c..",
+        "........35aa882.",
+        ".......3567228b.",
+        ".....005673.2ab2",
+        "....011673.3562.",
+        "...011110035673.",
+        "..011110005673..",
+        ".011110.04d73...",
+        ".01100.04440....",
+        "0100...94440....",
+        "......09940.....",
+        ".....01990......",
+        ".....0110.......",
+        ".....000........",
+        "....00.........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#120f1f",
+    "3": "#260d1a",
+    "4": "#b1c6de",
+    "5": "#f7bd78",
+    "6": "#df8b4b",
+    "7": "#8a3a29",
+    "8": "#bfc4cb",
+    "9": "#dfecf5",
+    "a": "#17162a",
+    "b": "#44475f",
+    "c": "#8b91a1",
+    "d": "#1d2140"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_sheep_shears.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_sheep_shears.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

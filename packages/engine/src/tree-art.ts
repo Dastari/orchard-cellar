@@ -4,7 +4,7 @@ import { lazyAssetRecord } from './lazy-art.js';
 
 /** Every kind of tree has a drawing of its own for each stage and for the stump of each stage
  * (wiki: Art/Art Bible/Trees). Growing changes the picture only: all of them stand on one foot. */
-const TREE_KINDS = ['oak', 'birch', 'spruce', 'apple', 'cherry', 'peach', 'pear', 'palm', 'acacia', 'ashwood', 'cactus'] as const;
+const TREE_KINDS = ['oak', 'birch', 'spruce', 'apple', 'cherry', 'peach', 'pear', 'palm', 'date', 'acacia', 'ashwood', 'cactus'] as const;
 const FULL_GROWN: Readonly<Record<string, string>> = { ashwood: 'resource_cf_hearth_ashwood', cactus: 'resource_cf_cactus' };
 const STAGE = { small: 'sapling', medium: 'young', big: 'mature' } as const;
 const STUMP = { small: 'stump_small', medium: 'stump_medium', big: 'stump' } as const;

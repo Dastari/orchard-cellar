@@ -1,13 +1,14 @@
-import { bootstrapContentRegistry, villageBoards, TILE_SIZE_FIXED as tile } from '@orchard/sim';
+import { bootstrapContentRegistry, mailFields, villageBoards, TILE_SIZE_FIXED as tile } from '@orchard/sim';
 import { expect, it } from 'vitest';
 import { placedObjectObstacles } from '../packages/sim/src/object-bounds.js';
 import { residentGround } from '../packages/world/src/resident-route.js';
 import type { SourcedObstacle } from './object-bounds-walk.js';
 import { residentFaults, sampleGround } from './resident-ways.js';
 
-// What the village wishes for is put up in the living world, so its places are checked on the ground of the real island.
+// What the village wishes for, and its post boxes, are put up in the living world, so their places are checked on the ground of the real island.
 const registry = bootstrapContentRegistry(), { map, water, sources } = sampleGround(), board = villageBoards(registry)[0]!;
-const things = board.fields.gifts.flatMap(({ things: list }) => list), obstacles = placedObjectObstacles(registry, things.map(({ object, tileX, tileY }) => ({ kind: object.slice(7), definitionId: object, tileX, tileY, spaceId: 0, stateJson: '{}' })) as never);
+// The post boxes are put up in the same way.
+const boxes = mailFields(registry)!.boxes, things = [...board.fields.gifts.flatMap(({ things: list }) => list), ...boxes], obstacles = placedObjectObstacles(registry, things.map(({ object, tileX, tileY }) => ({ kind: object.slice(7), definitionId: object, tileX, tileY, spaceId: 0, stateJson: '{}' })) as never);
 const gifts: SourcedObstacle[] = obstacles.flatMap((list, index) => list.map((obstacle) => ({ sourceId: `${things[index]!.object} at ${things[index]!.tileX},${things[index]!.tileY}`, obstacle })));
 
 it('stands on open ground, and nothing stands in anything else', () => {

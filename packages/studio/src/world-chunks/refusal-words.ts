@@ -42,5 +42,6 @@ export function mapRefusalWords(message: string): string {
     return `Not published: something changed in or near a painted forest around ${tileX}, ${tileY}, and its trees have to be painted first.`;
   }
   const answer = ANSWERS.find(([code]) => message.includes(code))?.[1];
-  return answer === undefined ? message : `Not published: ${answer}.`;
+  // A procedure of the world puts this before its own word.
+  return answer === undefined ? message.replace(/^The module instance encountered a fatal error: /u, '') : `Not published: ${answer}.`;
 }

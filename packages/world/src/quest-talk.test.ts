@@ -1,9 +1,10 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { calendarAtTick, parseContentDefinition, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
+import { calendarAtAuthorityTick, parseContentDefinition, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_WORDS_LOST, readQuestTalkNode, sealQuest } from '@orchard/sim/quest-engine';
 import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
+import { joinPlayerGuild } from './guilds.js';
 import { acceptQuest, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkShown } from './quest-talk.js';
@@ -36,6 +37,18 @@ describe('quest talk in the world', () => {
     expect(speaker.menu).toEqual(['The Letter (offer)']);
     expect(speaker.to(bram).menu).toEqual([]);
     expect(speaker.pick('The Letter')).toBe('dialogue_choice_unavailable');
+  });
+
+  it('says in the offer of a trial which level the rank asks for, and what the player has', () => {
+    const union = base.guilds.get('guild:farmers')!, keeper = base.npcs.get('npc:willow_storekeeper')!, speaker = new Speaker(base).to(keeper), { world } = speaker;
+    joinPlayerGuild(world.ctx, base, world.identity, union.id, true);
+    const row = [...world.db['player_guild']!.rows.values()][0]!; world.db['player_guild']!.id.update({ ...row, standing: union.ranks[1]!.requiredStanding } as never);
+    const offer = speaker.shown.menu.find(({ id }) => id.startsWith('quest/union_first_basket/'))!;
+    expect(speaker.say(offer.id)).toBeNull();
+    expect(speaker.shown.page!.body).toContain(`(To be called ${union.ranks[1]!.name} you also need farming level ${union.ranks[1]!.requiredLevel}. You are at level 0.)`);
+    world.experience.set('farming', 100_000_000n);
+    expect(speaker.shown.page!.body).toContain('level 8. You have it.)');
+    expect(speaker.say('a')).toBeNull(); expect(speaker.shown.page!.body).not.toContain('level');
   });
 
   it('takes the quest with an answer and goes on on the next page', () => {
@@ -133,7 +146,7 @@ describe('quest talk in the world', () => {
 
   it('moves an open talk on when an hour or a season comes that a quest asks about, and at no other tick', () => {
     const night = parseContentDefinition('quest', { ...JSON.parse(written) as object, offerWhen: [{ timeOfDay: { fromMinute: 21 * 60, toMinute: 5 * 60 } }] });
-    const at = (hour: number, minute = 0): bigint => { for (let tick = 0; ; tick += 1) { const time = calendarAtTick(tick); if (time.hour === hour && time.minute >= minute) return BigInt(tick); } };
+    const at = (hour: number, minute = 0): bigint => { for (let tick = 0n; ; tick += 1n) { const time = calendarAtAuthorityTick(tick); if (time.hour === hour && time.minute >= minute) return tick; } };
     const nights = { ...base, quests: new Map([...base.quests, [night.id, night]]) } as ContentRegistry, speaker = new Speaker().to(ada), offset = 7n;
     const talk = { identity: speaker.world.identity, npcId: speaker.npcId, nodeId: 'hello', judgedTick: at(20) - offset }, update = vi.fn((row: typeof talk) => { Object.assign(talk, row); });
     const ctx = { db: { active_dialogue: { iter: () => [{ ...talk }], identity: { update } } } } as unknown as typeof speaker.world.ctx, passes = (tick: bigint, content = nights) => keepQuestTalksOnTime(ctx, content, tick - offset, offset);

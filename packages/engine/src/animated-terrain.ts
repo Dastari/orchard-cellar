@@ -182,8 +182,8 @@ export function drawAnimatedTerrain(
   nowMs = performance.now(),
   windStrength = 0,
   windDirectionX = 1,
-  /** Tiles ("x:y") without tufts of grass: the ground of a farm that shows its small picture. */
-  bare?: ReadonlySet<string>,
+  /** Tiles ("x:y") without tufts of grass: the ground of a farm that shows its small picture. `all`: a land whose painted ground has its own grass. */
+  bare?: ReadonlySet<string> | 'all',
 ): number {
   // Clamped to the terrain's own tiles (a chunk render window's, S4c).
   const bounds = terrainTileBounds(terrain);
@@ -243,7 +243,7 @@ export function drawAnimatedTerrain(
             context, art.waterRockFlow, 'flow', rockFrame + phase,
             tileX, tileY, cameraX, cameraY, scale, viewportScreenWidth, viewportScreenHeight,
           )) draws += 1;
-        } else if (bare === undefined || bare.size === 0 || !bare.has(`${tileX}:${tileY}`)) {
+        } else if (bare === undefined || (bare !== 'all' && (bare.size === 0 || !bare.has(`${tileX}:${tileY}`)))) {
           const phase = entry.noise % Math.max(1, grassFrames.length);
           const grassFrame = windGrassFrame(
             nowMs, grassFps, grassFrames.length, windStrength, windDirectionX, phase,

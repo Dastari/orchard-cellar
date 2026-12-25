@@ -30,3 +30,17 @@ it('presents quotes without sending before confirmation, locks pending and retir
     expect(find('merchant.panel.confirm').disabled).toBe(true);
     root.dispose();
 });
+it('stays as wide as before when a note comes under the lines', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(960, 540);
+    const model: UiMerchantPanelModel = { id: 'pay', title: 'Pay', lines: ['You pay: 10 silver'], rows: [], notice: '', pending: false, backLabel: 'Back', confirmLabel: 'Pay', canConfirm: true };
+    const panel = uiMerchantPanel({ model, select: vi.fn(), confirm: vi.fn(), back: vi.fn(), close: vi.fn(), page: vi.fn() });
+    root.mount(panel);
+    root.arrange();
+    const before = panel.rect.width;
+    panel.updatePanel({ ...model, notice: 'That did not work. Nothing was paid.' });
+    root.arrange();
+    expect(panel.rect.width).toBe(before);
+    expect(before).toBeLessThan(400);
+    root.dispose();
+});

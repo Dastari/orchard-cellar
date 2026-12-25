@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_crystal_greaves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..00000..00000..",
+        ".012340..053610.",
+        ".016640..052610.",
+        ".072810..017280.",
+        ".97781a99b17889.",
+        ".9c78ca99bc78c9.",
+        ".de78eeddee78ed.",
+        ".deefegddhefeed.",
+        ".dee8egddhe7eed.",
+        ".de78egddhe78ed.",
+        ".de78ed..de78ed.",
+        ".dh26ed..de26gd.",
+        ".dhe6ed..de2egd.",
+        ".dheegd..dieegd.",
+        "..dbaad..dbbad..",
+        "..dddd....dddd.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#2a1448",
+    "2": "#f0d6ff",
+    "3": "#a068cc",
+    "4": "#7341a4",
+    "5": "#d0a0ec",
+    "6": "#a35bec",
+    "7": "#cf96ff",
+    "8": "#7436c4",
+    "9": "#3a1018",
+    "a": "#f99c1c",
+    "b": "#fff0a0",
+    "c": "#5a1a1c",
+    "d": "#1c1b36",
+    "e": "#2a2a4c",
+    "f": "#2a1150",
+    "g": "#7c8bb4",
+    "h": "#ffffff",
+    "i": "#d8e5f0"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crystal_greaves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crystal_greaves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

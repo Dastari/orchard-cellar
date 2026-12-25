@@ -1,26 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { editorShortcut } from './developer-gate.js';
+import { deskRefusal, editorShortcut } from './developer-gate.js';
 import type { Game } from './developer-mode.js';
 
 function fixture(role = 'admin') {
   const keyboard = new EventTarget();
   vi.stubGlobal('window', keyboard);
-  let enabled = true;
+  let enabled = true, settled = true;
   const callReducer = vi.fn<(name: string, input: Uint8Array) => Promise<void>>().mockResolvedValue(undefined);
   const connection = { callReducer, db: { spaceAdminFlag: { spaceId: { find: () => ({ flagsJson: JSON.stringify({ developerMode: enabled }) }) } } } };
   const member = { role, blocked: false };
   const here = { x: 50, y: 90, spaceId: 0 };
-  const notice = vi.fn(), suspend = vi.fn();
+  const notice = vi.fn(), suspend = vi.fn(), tryContent = vi.fn(() => true);
   const game = {
     view: () => ({ membership: member, identityHex: 'a', players: new Map([['a', here]]) }),
-    ready: () => true, connection: () => connection, suspend, notice,
+    ready: () => settled, connection: () => connection, suspend, notice, tryContent,
   } as unknown as Game;
-  const start = vi.fn(() => ({ active: true, draw: vi.fn(), dispose: vi.fn() }));
+  const start = vi.fn(() => ({ active: true, look: () => null, draw: vi.fn(), dispose: vi.fn() }));
   const load = vi.fn(async () => ({ start }));
   const frame = editorShortcut(game, load);
   const press = (code = 'F4') => keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
-  return { connection, callReducer, load, start, game, frame, notice, suspend, press, disable: () => { enabled = false; } };
+  return { tryContent, connection, callReducer, load, start, game, frame, notice, suspend, press, disable: () => { enabled = false; }, unsettle: () => { settled = false; } };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -46,6 +46,26 @@ describe('game shortcut', () => {
     await vi.waitFor(() => expect(test.frame.active).toBe(false));
     for (const fn of [test.load, test.notice, test.suspend]) expect(fn).not.toHaveBeenCalled();
   });
+  it('opens from the menu as from the key, and only when it is switched on', async () => {
+    const test = fixture();
+    expect(test.frame.ready()).toBe(true);
+    test.frame.open(); expect(test.frame.ready()).toBe(false); test.frame.open();
+    await vi.waitFor(() => expect(test.start).toHaveBeenCalledOnce()); expect(test.callReducer).toHaveBeenCalledOnce();
+    const off = fixture(); off.disable(); expect(off.frame.ready()).toBe(false); off.frame.open(); expect(off.callReducer).not.toHaveBeenCalled();
+    const friend = fixture('friend'); expect(friend.frame.ready()).toBe(false); friend.frame.open(); expect(friend.callReducer).not.toHaveBeenCalled();
+  });
+  it('says what to do when the land is still coming or a window is open', () => {
+    const test = fixture(); test.unsettle(); expect(test.frame.ready()).toBe(true); expect(test.press()).toBe(false); expect(test.notice).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('try again'), 'info'); expect(test.callReducer).not.toHaveBeenCalled();
+    const friend = fixture('friend'); friend.unsettle(); friend.press(); expect(friend.notice).not.toHaveBeenCalled();
+  });
+  it('says why the world keeps the desk closed at this place, and downloads nothing', async () => {
+    const test = fixture();
+    test.callReducer.mockRejectedValueOnce(new Error('developer_mode_unsafe'));
+    test.press();
+    await vi.waitFor(() => expect(test.notice).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('outdoors on the main island'), 'info'));
+    expect(test.load).not.toHaveBeenCalled(); expect(test.suspend).not.toHaveBeenCalled(); expect(test.callReducer).toHaveBeenCalledOnce();
+    expect(deskRefusal(new Error('developer_mode_busy'))).toContain('trade'); expect(deskRefusal('studio_scope_required:map')).toBeNull(); expect(deskRefusal(new Error('developer_mode_disabled'))).toBeNull();
+  });
   it('waits for world admission before the only download and reuses the game connection', async () => {
     const test = fixture();
     let admit!: () => void;
@@ -55,7 +75,7 @@ describe('game shortcut', () => {
     expect(test.callReducer).toHaveBeenCalledExactlyOnceWith('begin_developer_map', new Uint8Array());
     admit();
     await vi.waitFor(() => expect(test.start).toHaveBeenCalledExactlyOnceWith(test.game, test.connection, { x: 50, y: 90, spaceId: 0 }));
-    expect(test.load).toHaveBeenCalledOnce();
+    expect(test.load).toHaveBeenCalledOnce(); expect(test.tryContent).toHaveBeenCalledExactlyOnceWith(null);
   });
   it('skips the download if activation expires during admission', async () => {
     const test = fixture();
@@ -78,6 +98,6 @@ describe('game shortcut', () => {
     const overworld = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
     expect(overworld).toContain('(!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true)');
     expect(overworld).toContain('if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain');
-    expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === TOPSIDE_SPACE_ID');
+    expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === activeSpaceDefinition.spaceId && island ?');
   });
 });

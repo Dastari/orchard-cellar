@@ -1,5 +1,6 @@
+import type { LoadedAsset } from '@orchard/ui';
 import { describe, expect, it } from 'vitest';
-import { CLOUD_VISUAL_SCALES, CloudDriftIntegrator, cloudVariantIndex, cloudVisualScale, treeSwayOffset, weatherCellNoise, weatherLoopPhase, windDirectionLabel, windLeafEmission, windLeafOpacity } from './weather-effects.js';
+import { CLOUD_VISUAL_SCALES, CloudDriftIntegrator, cloudVariantIndex, cloudVisualScale, leafPicture, treeSwayOffset, weatherCellNoise, weatherLoopPhase, windDirectionLabel, windLeafEmission, windLeafOpacity } from './weather-effects.js';
 
 describe('deterministic weather effects', () => {
   it('keeps world-cell placement stable and distinct', () => {
@@ -35,6 +36,18 @@ describe('deterministic weather effects', () => {
     expect(weatherLoopPhase(1, 4, 0)).toBe(0.25);
     expect(weatherLoopPhase(5, 4, 0)).toBe(0.25);
     expect(weatherLoopPhase(-1, 4, 0)).toBe(0.75);
+  });
+
+  it('turns a flying leaf over and over, and leaves an old leaf as it is', () => {
+    const leaf = (animations: Record<string, unknown[]>): LoadedAsset => (
+      { metadata: { animations, animationMeta: { tumble: { fps: 10 } } } } as unknown as LoadedAsset
+    );
+    const turning = leaf({ base: [{}], tumble: Array.from({ length: 8 }, () => ({})) });
+    const seen = Array.from({ length: 16 }, (_, step) => leafPicture(turning, (step + 0.5) / 10, 0));
+    expect(seen.every(([group]) => group === 'tumble')).toBe(true);
+    expect(seen.map(([, picture]) => picture)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(leafPicture(turning, 0, 0.5)).toEqual(['tumble', 4]);
+    expect(leafPicture(leaf({ base: [{}] }), 1.3, 0.5)).toEqual(['base', 0]);
   });
 
   it('fades tree leaves out instead of popping at the lifetime boundary', () => {

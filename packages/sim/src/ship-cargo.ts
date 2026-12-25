@@ -24,6 +24,11 @@ export interface CargoCell {
   label?: string | undefined;
 }
 
+/** Numbers of cart holds in `ship_hold.boatId`, far above every ship. */
+export const CART_HOLD_BASE = 1n << 48n;
+export const cartHoldNumber = (cartId: bigint): bigint => CART_HOLD_BASE + cartId;
+export const isCartHold = (hold: Pick<ShipCargo, 'boatId'>): boolean => hold.boatId >= CART_HOLD_BASE;
+
 export interface ShipCargo {
   readonly id: bigint;
   readonly boatId: bigint;

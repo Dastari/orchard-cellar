@@ -1,5 +1,141 @@
 [
   {
+    "id": "loot:buried_treasure",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "chest",
+        "rollTag": "treasure.chest",
+        "entries": [
+          {
+            "id": "silver_goblet",
+            "weight": 26,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_cutlery",
+            "weight": 22,
+            "target": {
+              "item": "item:silver_cutlery",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_mirror",
+            "weight": 14,
+            "target": {
+              "item": "item:silver_mirror",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_teapot",
+            "weight": 12,
+            "target": {
+              "item": "item:silver_teapot",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_branch_light",
+            "weight": 8,
+            "target": {
+              "item": "item:silver_branch_light",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "gold_goblet",
+            "weight": 8,
+            "target": {
+              "item": "item:gold_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "gold_bar",
+            "weight": 6,
+            "target": {
+              "item": "item:gold_bar",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pearl_string",
+            "weight": 4,
+            "target": {
+              "item": "item:pearl_string",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "stones",
+        "rollTag": "treasure.stones",
+        "entries": [
+          {
+            "id": "amethyst",
+            "weight": 1,
+            "target": {
+              "item": "item:amethyst_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "emerald",
+            "weight": 1,
+            "target": {
+              "item": "item:emerald_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "ruby",
+            "weight": 1,
+            "target": {
+              "item": "item:ruby_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "sapphire",
+            "weight": 1,
+            "target": {
+              "item": "item:sapphire_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "topaz",
+            "weight": 1,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:delve_victory",
     "kind": "loot",
     "schemaVersion": 1,
@@ -272,6 +408,313 @@
             "weight": 20,
             "target": {
               "loot": "loot:fishing_gem"
+            }
+          }
+        ]
+      },
+      {
+        "id": "kind",
+        "rollTag": "fishing.kind",
+        "conditions": [
+          {
+            "context": {
+              "key": "luck",
+              "operator": "gte",
+              "value": 1
+            }
+          },
+          {
+            "rareRoll": {
+              "seedTag": "fishing.kind_bites",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bream_always",
+            "weight": 40,
+            "target": {
+              "item": "item:bream",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "perch_spring",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "spring"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:perch",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "perch_summer",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "summer"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:perch",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "trout_rain",
+            "weight": 90,
+            "conditions": [
+              {
+                "context": {
+                  "key": "rain",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:trout",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "carp_summer",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "summer"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:carp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "eel_summer",
+            "weight": 70,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "summer"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:eel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "eel_autumn",
+            "weight": 70,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "autumn"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:eel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pike_autumn",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "autumn"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:pike",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pike_winter",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "winter"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:pike",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "burbot_winter",
+            "weight": 80,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "winter"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:burbot",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sturgeon_spring",
+            "weight": 10,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "spring"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:sturgeon",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "map",
+        "rollTag": "fishing.map",
+        "conditions": [
+          {
+            "context": {
+              "key": "luck",
+              "operator": "gte",
+              "value": 1
+            }
+          },
+          {
+            "rareRoll": {
+              "seedTag": "fishing.map_bites",
+              "comparison": "lt",
+              "threshold": 3,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "treasure_map",
+            "weight": 1,
+            "target": {
+              "item": "item:treasure_map",
+              "min": 1,
+              "max": 1
             }
           }
         ]
@@ -2939,6 +3382,148 @@
   },
   {
     "id": "loot:resource_tree_cherry",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "big_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 3,
+              "max": 3
+            }
+          },
+          {
+            "id": "medium_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "small_stick",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 1
+                }
+              }
+            ],
+            "target": {
+              "item": "item:stick",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_tree_date",
     "kind": "loot",
     "schemaVersion": 1,
     "groups": [

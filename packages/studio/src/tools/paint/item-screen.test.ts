@@ -12,7 +12,7 @@ const DEFINITIONS = bootstrapContentDefinitions(), HEAD = createItemsContentHead
 /** The page with a draft behind it, on a screen of this size, without a world. */
 function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), restore = vi.fn(async () => undefined), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
-  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined }, map: { backdrop: () => ui.flex({}), places: () => [{ at: { tileX: 0, tileY: 0 } }, { at: { tileX: 0, tileY: 0 } }] } };
+  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined }, backdrop: () => ui.flex({}), map: { backdrop: () => ui.flex({}), places: () => [{ at: { tileX: 0, tileY: 0 } }, { at: { tileX: 0, tileY: 0 } }] } };
   const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: restore }) }), session = new ItemSession(model, () => undefined);
   const screen = new ItemScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };

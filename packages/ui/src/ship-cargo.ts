@@ -1,4 +1,5 @@
 import type { FrameContentDefinition, ShipCargo } from '@orchard/sim';
+import { isCartHold } from '@orchard/sim/ship-cargo';
 
 /** Keep the definition stable while stacks change so filtering, focus and drag gestures survive updates. */
 export function shipInventoryFrame() {
@@ -7,11 +8,11 @@ export function shipInventoryFrame() {
     if (previous?.source === source && previous.id === hold.id && previous.capacity === hold.capacity) return previous.frame;
     // A larger hold is wider where the screen has room for it.
     const columns = hold.capacity > 16 ? 6 : 4;
-    const frame: FrameContentDefinition = {
+    const cart = isCartHold(hold), frame: FrameContentDefinition = {
       ...source,
-      title: 'Ship inventory',
+      title: cart ? 'Cart' : 'Ship inventory',
       panes: [...source.panes, {
-        id: 'cargo', kind: 'slots', label: 'Cargo hold', columns, rows: Math.min(4, Math.ceil(hold.capacity / columns)),
+        id: 'cargo', kind: 'slots', label: cart ? 'Load' : 'Cargo hold', columns, rows: Math.min(4, Math.ceil(hold.capacity / columns)),
         bind: { entitySlots: Array.from({ length: hold.capacity }, (_, i) => i) },
       }],
     };

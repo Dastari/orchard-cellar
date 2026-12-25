@@ -1,0 +1,56 @@
+{
+  "name": "icon_anglers_notebook",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "...0000000000...",
+        "...0122222210...",
+        "...0122222210...",
+        "...0122222210...",
+        "...0122333210...",
+        "...0123333310...",
+        "...0123333330...",
+        "...0122333210...",
+        "...0122222210...",
+        "...0122222210...",
+        "...0122222210...",
+        "...0444444440...",
+        "....000000000...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c0d18",
+    "1": "#38191f",
+    "2": "#7a3f2c",
+    "3": "#f2cb5e",
+    "4": "#f5e7c8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_anglers_notebook.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_anglers_notebook.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

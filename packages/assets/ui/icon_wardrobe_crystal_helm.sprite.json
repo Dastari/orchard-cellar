@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_crystal_helm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...000.00.000...",
+        "0..0120000310..0",
+        "0003320140322000",
+        "0130556146550310",
+        "0235763142685320",
+        "025796332268a520",
+        ".0799633226aaa0.",
+        ".b666663266666b.",
+        "bcccccd32deeeeeb",
+        ".b666fd32de666b.",
+        ".g788hh32hh8aag.",
+        ".g788hhhhhh8aag.",
+        ".g788hiiiih8aag.",
+        "..g88hiiiih8ag..",
+        "..g88hjjjjheag..",
+        "...ggg....ggg..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0b38",
+    "1": "#f0d6ff",
+    "2": "#7436c4",
+    "3": "#cf96ff",
+    "4": "#a35bec",
+    "5": "#2a1150",
+    "6": "#2a2a4c",
+    "7": "#ffffff",
+    "8": "#abbcd6",
+    "9": "#d8e5f0",
+    "a": "#7c8bb4",
+    "b": "#3a1018",
+    "c": "#fff0a0",
+    "d": "#5a1a1c",
+    "e": "#f99c1c",
+    "f": "#ffcb3a",
+    "g": "#1c1b36",
+    "h": "#2a1448",
+    "i": "#4a2678",
+    "j": "#1c0c34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crystal_helm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crystal_helm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

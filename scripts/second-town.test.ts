@@ -64,6 +64,9 @@ it('adds two distinct staffed homes without moving any legacy worker or quest', 
   expect(residentRoster(registry)).toEqual(legacy);
   expect(registry.quests).toEqual(original.quests);
   for (const [id, actor] of original.npcs) expect(registry.npcs.get(id)).toEqual(actor);
+  // Two spaces with one number would be neither: the rooms of the second town keep theirs, and new places take others.
+  const numbers = [...registry.spaces.values()].map(({ spaceId }) => spaceId);
+  expect(numbers.filter((id, at) => numbers.indexOf(id) !== at)).toEqual([]);
   const review = reviewTown(registry, decode(JSON.stringify(pkg)), 0, null);
   const verified = verifyTownPackage(registry, 'yarrow-fold', JSON.parse(review.raw), null, []);
   expect(verified.notes).toContain('2 coverage intervals for 2 shifts');

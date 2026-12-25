@@ -111,6 +111,7 @@ describe('the world as a whole', () => {
   it('knows every table with goods in it: a new one is read here, or named with the reason why not', () => {
     const NOT_READ: Readonly<Record<string, string>> = {
       board_order: 'what a village asks for, which nobody has given yet', village_store: 'the stock of a village, which holds nothing back like that of the towns',
+      fish_record: 'a note of what somebody has caught', heaviest_fish: 'a note of the heaviest catch of all',
       bow_charge: 'the bow in the hand, which is in the bag', player_process_job_receipt: 'a note of a job that is done', quest_world_item: 'things of a quest, which names them itself',
       shop_spared: 'a number of goods that are counted where they lie',
     };
