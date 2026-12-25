@@ -140,7 +140,7 @@ import {
 } from './filled-containers.js';
 import {
   buildCart, carryTeam, cartHold, cartObstacles, cartOfHold, coupleCart, harnessedForAnother, haulOf, hitchCart, horse_cart, horse_team, letOutAbsent, placeCart, pullsCart, repairCart,
-  setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
+  serviceCarts, setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
 } from './horse-carts.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import {
@@ -194,9 +194,10 @@ import { runtimeActivityExperience, skillLevelForExperience, runtimeProgression 
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
-import { benchWorkTerms, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { benchWorkTerms, sluiceOfWheel, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
+import { worldTimers } from './world-timers.js';
 import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
@@ -6508,15 +6509,15 @@ function finishTickTelemetry(
     tickTelemetryObstacleTotal = 0;
   }
   if (authorityTick % TICK_TELEMETRY_LOG_TICKS === 0n) {
-    console.timeEnd('step_world.tick');
+    worldTimers.timeEnd('step_world.tick');
   }
 }
 
 function tickStageTiming(enabled: boolean, stage: string, ending = false): void {
   if (!enabled) return;
   const label = `step_world.${stage}`;
-  if (ending) console.timeEnd(label);
-  else console.time(label);
+  if (ending) worldTimers.timeEnd(label);
+  else worldTimers.time(label);
 }
 
 const STATISTIC_TIME_FLUSH_TICKS = 20n;
@@ -13337,11 +13338,13 @@ function worldBehaviourEffectWriter(
     return row;
   };
   const authorizedVisitorGates = new Set<bigint>();
-  const authorizeTargetMutation = (visitorGate?: WorldPlaceableRow): void => {
+  /** `everybodys`: a thing the place itself put there to be used, so nobody has to own the land. */
+  const authorizeTargetMutation = (visitorGate?: WorldPlaceableRow, everybodys = false): void => {
     if (!actorIsSender) return;
     if (target?.kind === 'world_item') return;
     const position = actorPosition();
-    if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
+    if (everybodys) requireWorldModificationReady(ctx, position);
+    else if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
       requireWorldModificationAuthorized(ctx, position, visitorGate);
       if (visitorGate !== undefined) authorizedVisitorGates.add(visitorGate.id);
     }
@@ -14090,7 +14093,7 @@ function worldBehaviourEffectWriter(
     if (kind === 'setState') {
       if (!('setState' in effect)) throw new SenderError('behaviour_state_invalid');
       const row = targetPlaceable();
-      authorizeTargetMutation();
+      authorizeTargetMutation(undefined, sluiceOfWheel(contentRegistry(ctx), row) !== undefined && isAuthoredLandmarkPlaceable(ctx, row.id));
       try {
         planPlaceableStateEffect(contentRegistry(ctx), row, effect);
       } catch (error: unknown) {
@@ -30684,7 +30687,7 @@ function landIsOpen(ctx: WorldReducerContext, land: string): boolean {
 export const stepWorld = spacetimedb.reducer(
   { onSchedule: movement_timer },
   { scheduledMessage: movement_timer.rowType },
-  (ctx) => {
+  worldTimers.closing((ctx) => {
     if (!ctx.sender.isEqual(ctx.databaseIdentity)) throw new SenderError('scheduled_reducer_only');
     const clock = ctx.db.world_clock.id.find(0);
     if (clock === null) return;
@@ -31082,6 +31085,9 @@ export const stepWorld = spacetimedb.reducer(
         if (player && player.spaceId >= FIRST_HOMESTEAD_SPACE_ID) spaces.add(player.spaceId);
       }
       stepRailways(ctx, spaces);
+      serviceCarts(ctx.db, contentRegistry(ctx), spaces, authorityTick, (spaceId) => ctx.db.workshop.spaceId.find(spaceId)?.automated !== true ? null :
+        serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore(),
+      (spaceId, owner) => { const home = ctx.db.homestead.spaceId.find(spaceId); return home !== null && sameAccount(owner, home.owner); });
       for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
       stepWorkshops([...spaces].flatMap((spaceId) => ctx.db.workshop.spaceId.find(spaceId) ?? []), (spaceId) =>
         serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore());
@@ -32457,7 +32463,7 @@ export const stepWorld = spacetimedb.reducer(
     stepDelves(ctx, delveServices, authorityTick);
     tickStageTiming(telemetryTimingSample, 'npc', true);
     finishTickTelemetry(authorityTick, updateCounters, obstacleCount);
-  },
+  }),
 );
 
 /** Known chunk publication refusals reach the client as SenderError codes; anything else is rethrown. */

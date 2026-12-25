@@ -44,6 +44,13 @@ function pickup(carrier = worker) {
 }
 
 describe('farm to inn', () => {
+  it('goes on with an item that was published before anybody can get it, and keeps the crop in the ground', () => {
+    const items = new Map(registry.items).set('item:unknown', { ...registry.items.get('item:carrot')!, id: 'item:unknown' });
+    const later = farmProduction({ ...registry, items }), crop = { ...player, request: 'c', kind: 'plant', crop: 'carrot', count: 2 } as const;
+    expect(later.trace).toEqual(trace);
+    // A crop planted before the item came goes on after it.
+    expect(later.apply(apply(create(options), 0, crop), 0, { ...crop, request: 'p', crop: 'potato', count: 1 })).toEqual(plant());
+  });
   it('resumes after unrelated content updates but keeps active batches pinned to their production rules', () => {
     function edit(id: string, patch: Record<string, unknown>) {
       const next = buildContentRegistry([...registry.definitions.values()].map(def => ({

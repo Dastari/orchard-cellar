@@ -159,10 +159,11 @@ function report(w: ReturnType<typeof world>) {
   return plans.map((p) => {
     const row = [...w.saves.values()].find((a) => a.npcId === p.id)!;
     const { satiety, hydration, health, hygiene } = JSON.parse(row.state).person.levels;
-    const id = homes.find((a) => a.runtimeId === String(p.id))!.household;
+    const id = homes.find((a) => a.runtimeId === String(p.id))?.household;
     const h = e.households.find((h) => h.id === id);
     return {
       role: p.role,
+      paid: id !== undefined,
       earned: h?.earned ?? 0,
       bronze: h?.bronze ?? 0,
       meals: h?.meals ?? 0,
@@ -183,7 +184,9 @@ function report(w: ReturnType<typeof world>) {
 it('sustains autonomous purchases, needs and staffing across a cold restart', () => {
   const days = fixture ? 14 : 3;
   let w = world();
-  expect(plans).toHaveLength(16);
+  // Sixteen live on their wages. The five of the bakery and the school eat at home and have no part in that economy.
+  expect(plans).toHaveLength(21);
+  expect(homes).toHaveLength(16);
   const history: ReturnType<typeof report>[] = [];
   for (let d = 0; d < days; d++) {
     w.served.clear();
@@ -230,6 +233,10 @@ it('sustains autonomous purchases, needs and staffing across a cold restart', ()
     expect(sponsored - dayOneSponsored).toBe(0);
   }
   for (const [i, r] of history.at(-1)!.entries()) {
+    if (!r.paid) {
+      expect([r.earned, r.bronze, r.meals, r.drinks], r.role).toEqual([0, 0, 0, 0]);
+      continue;
+    }
     const before = history.at(-3)![i]!;
     expect(r.earned, r.role).toBeGreaterThan(before.earned);
     expect(r.meals, r.role).toBeGreaterThan(before.meals);

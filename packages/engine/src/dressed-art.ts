@@ -136,12 +136,14 @@ export function placedPicture(asset: LoadedAsset, animation: string, style: unkn
   const frames = isArtStyle(style) ? dressedArt(asset, animation, style) : null;
   return frames === null || frames.length === 0 ? { asset, animation, frame } : { asset: frames[frame % frames.length]!, animation: 'base', frame: 0 };
 }
-/** The outline of a standing picture, from its first frame. */
+/** The outline of a standing picture, from its first frame. What only sways or idles has no `base`. */
 export function silhouette(asset: LoadedAsset): Silhouette | null {
   if (isLoadingArt(asset)) return null;
   let known = silhouettes.get(asset);
   if (known === undefined) {
-    const { x, y, width, height } = atlasFrames(asset.metadata, 'base')[0]!, { data } = read(asset.image, x, y, width, height), solid = new Uint8Array(width * height);
+    const first = atlasFrames(asset.metadata, 'base')[0] ?? Object.values(asset.metadata.animations)[0]?.[0];
+    if (first === undefined) return null;
+    const { x, y, width, height } = first, { data } = read(asset.image, x, y, width, height), solid = new Uint8Array(width * height);
     for (let at = 0; at < solid.length; at++) solid[at] = data[at * 4 + 3] === 255 ? 1 : 0;
     silhouettes.set(asset, known = { width, height, anchor: [asset.anchor[0], asset.anchor[1]], solid });
   }

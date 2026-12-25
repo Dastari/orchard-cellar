@@ -1,6 +1,7 @@
+import { existsSync } from 'node:fs';
 import { bootstrapContentDefinitions, parseContentDefinition, SUPPORTED_CONTENT_KINDS } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
-import { ELSEWHERE, lootChance, movedOffer, OWN_PAGE, percentWords, RULE_FACTS, ruleDraftOf, ruleGroupOf, shownFact, withFact, withLootEntry, withMoreLoot, withOffer, withoutLootEntry, withoutOffer } from './rules-groups.js';
+import { drawingOf, ELSEWHERE, lootChance, movedOffer, OWN_PAGE, percentWords, RULE_FACTS, ruleDraftOf, ruleGroupOf, shownFact, withFact, withLootEntry, withMoreLoot, withOffer, withoutLootEntry, withoutOffer } from './rules-groups.js';
 
 const ALL = bootstrapContentDefinitions(), first = <Kind extends (typeof ALL)[number]['kind']>(kind: Kind, good: (entry: Extract<(typeof ALL)[number], { kind: Kind }>) => boolean = () => true) => ALL.find((entry): entry is Extract<(typeof ALL)[number], { kind: Kind }> => entry.kind === kind && good(entry as never))!;
 describe('what can be changed inside the game', () => {
@@ -11,8 +12,11 @@ describe('what can be changed inside the game', () => {
       if (page) expect(ruleDraftOf(kind), `${kind} is in no draft`).not.toBeNull();
     }
   });
+  it('has a drawing for every animal and every tree', () => {
+    for (const entry of ALL) if (entry.kind === 'creature' || entry.kind === 'resource' && entry.visual.kind === 'tree') expect(['characters', 'props', 'trees'].some(folder => existsSync(new URL(`../../../../assets/${folder}/${drawingOf(entry)}.sprite.json`, import.meta.url))), entry.id).toBe(true);
+  });
   it('keeps what an enemy can do beside the enemies, and the parts of a land beside the places', () => {
-    expect([ruleGroupOf('combat_ability')?.id, ruleGroupOf('zone')?.id]).toEqual(['enemies', 'places']);
+    expect([ruleGroupOf('combat_ability')?.id, ruleGroupOf('zone')?.id, ruleGroupOf('sea')?.id]).toEqual(['enemies', 'places', 'places']);
     const ability = first('combat_ability'), warning = RULE_FACTS.combat_ability!.find(({ path }) => path === 'windUpTicks')!, short = withFact(ability, warning, 0);
     expect(shownFact(short, warning), 'half a second is the least a player needs').toBe(.5); expect(() => parseContentDefinition('combat_ability', short)).not.toThrow();
     const zone = { id: 'zone:test', kind: 'zone', schemaVersion: 1, name: 'Test', space: 'space:topside', levels: [3, 8], biome: 'moor', areas: [[[0, 0], [4, 0], [4, 4]]] } as never;
