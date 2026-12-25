@@ -1,5 +1,5 @@
 import type { LoadedAsset } from '@orchard/ui';
-import { weatherCellNoise } from './weather-effects.js';
+import { weatherCellNoise } from './cell-noise.js';
 
 /** The shapes a crop can be drawn in. A picture without the later ones always grows in its first shape. */
 const SHAPES = ['base', 'shape_2', 'shape_3'] as const;
