@@ -41,7 +41,7 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
     } } },
   } };
   const noop = () => {};
-  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry,
+  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry, openGround: (_ctx: unknown, spaceId: number) => spaceId === sim.TOPSIDE_SPACE_ID,
     requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
     requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, isVitalsToolKind: () => true,

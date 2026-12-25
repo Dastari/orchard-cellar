@@ -83,10 +83,12 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     const stretches: { readonly line: Corner[]; level: number; banks: boolean }[] = [];
     if (border === true) stretches.push({ line: [...drawn], level: borderLevel(id), banks: false });
     else {
-      const seen = drawn.filter(([x, y]) => wholeAt(x, y) >= 0); if (seen.length < 2) continue;
-      const line = flat(wholeAt(...seen[0]!)) < flat(wholeAt(...seen.at(-1)!)) ? seen.reverse() : seen; let now = { line: [line[0]!], level: flat(wholeAt(...line[0]!)), banks: false }; stretches.push(now);
+      // The corner after the last one on land is kept: it says where the river meets the sea.
+      const on = (corner: Corner | undefined): boolean => corner !== undefined && wholeAt(...corner) >= 0, ashore = drawn.filter(on); if (ashore.length === 0) continue;
+      const seen = drawn.filter((corner, n) => on(corner) || on(drawn[n - 1]) || on(drawn[n + 1])), up = flat(wholeAt(...ashore[0]!)) < flat(wholeAt(...ashore.at(-1)!)); if (seen.length < 2) continue;
+      const line = up ? seen.reverse() : seen; let now = { line: [line[0]!], level: flat(wholeAt(...(up ? ashore.at(-1)! : ashore[0]!))), banks: false }; stretches.push(now);
       for (const [x, y] of line.slice(1)) {
-        const next = Math.min(now.level, flat(wholeAt(x, y))); if (next === now.level) { now.line.push([x, y]); continue; }
+        const next = on([x, y]) ? Math.min(now.level, flat(wholeAt(x, y))) : now.level; if (next === now.level) { now.line.push([x, y]); continue; }
         // The river that feeds it from the border above may lie lower than the land there.
         const above = Math.min(now.level, ...plan.rivers.flatMap((other) => other.border === true && other.line.some(([ox, oy]) => oy < y && Math.hypot(ox - x, oy - y) < 8) ? [borderLevel(other.id)] : []));
         if (above > next && flat(wholeAt(x, y - 7)) > next && flat(wholeAt(x, y + 6)) <= next) {
@@ -307,7 +309,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     if (kind[i] === SEA) { if (laid) atSea += 1; continue; }
     const biome = plan.zones[zones[i]!]!.biome, look = LOOK[biome]!, parts: CellPart[] = [{ slot: 'land', family: look.land }], elevation = level[i]!;
     if (kind[i] === RIVER) {
-      if (laid && !crest.has(i)) { boards += 1; parts.push({ slot: 'water' }, { slot: 'path:boards', family: look.land }); cells[`${x},${y}`] = { elevation, surface: 'stone', biome: 'paving', parts }; }
+      if (laid && !crest.has(i)) { boards += 1; /* The river runs on below; a part without a frame of its own would be dropped. */ parts.push({ slot: 'water', exact: { frame: 4 } }, { slot: 'path:boards', family: look.land }); cells[`${x},${y}`] = { elevation, surface: 'stone', biome: 'paving', parts }; }
       else cells[`${x},${y}`] = { elevation, surface: 'water', biome: crest.has(i) ? 'waterfall' : 'freshwater', parts };
       continue;
     }
