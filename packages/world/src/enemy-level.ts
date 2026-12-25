@@ -1,5 +1,5 @@
 import {
-  campMemberLevel, eliteAbility, eliteBalance, fighterLevel, levelBalance, levelDifference, levelGrowth, rankOf, rewardLevel, runtimeProgression, skillLevelForExperience, TILE_SIZE_FIXED, wornItemLevels, zoneAt,
+  campMemberLevel, eliteAbility, eliteBalance, fighterLevel, levelBalance, levelDifference, levelGrowth, rankOf, rewardLevel, runtimeProgression, skillLevelForExperience, wornItemLevels, zoneAt,
   type CombatAbilityContentDefinition, type ContentRegistry, type HearthEncounterDefinition, type HearthEnemyProfile, type LevelDifference,
 } from '@orchard/sim';
 import { carriedPlayerCellRows } from './container-cells.js';

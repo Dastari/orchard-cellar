@@ -33,7 +33,8 @@ describe('elites', () => {
     expect(eliteReward(balance, { ...reward, drops: Array.from({ length: 12 }, () => drop) }, 1, 1).drops).toHaveLength(16);
   });
   it('has its word before the name in the ability, and refuses a list of nothing', () => {
-    const { id: _id, kind: _kind, schemaVersion: _version, ...row } = registry.combatAbilities.get('combat_ability:elite_stomp')!;
+    const row: Record<string, unknown> = { ...registry.combatAbilities.get('combat_ability:elite_stomp')! };
+    for (const key of ['id', 'kind', 'schemaVersion']) delete row[key];
     expect(parseCombatAbilityFields(row as never).elite).toEqual({ title: 'Heavy' });
     expect(() => parseCombatAbilityFields({ ...row, elite: { title: 'Heavy', biomes: [] } } as never)).toThrow('biomes');
   });
