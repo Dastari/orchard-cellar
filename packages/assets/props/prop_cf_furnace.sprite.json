@@ -255,7 +255,7 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_cf_furnace.hd2.png",
-  "sourcePath": "packages/assets/detail/structures/prop_cf_furnace.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/prop_cf_furnace.hd2.png",
   "sourcePathsByGroup": {
     "burn": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Furnace_Anim.png"
   },

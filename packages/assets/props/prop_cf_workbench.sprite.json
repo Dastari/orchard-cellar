@@ -93,7 +93,7 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_cf_workbench.hd2.png",
-  "sourcePath": "packages/assets/detail/structures/prop_cf_workbench.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/prop_cf_workbench.hd2.png",
   "tags": [
     "world.placeable",
     "station.workbench"

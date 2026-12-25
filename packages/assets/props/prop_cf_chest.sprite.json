@@ -147,7 +147,7 @@
     "m": "#260a1a",
     "S": "#00000064"
   },
-  "sourcePath": "packages/assets/detail/structures/prop_cf_chest.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/prop_cf_chest.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_cf_chest.hd2.png",

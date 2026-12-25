@@ -315,7 +315,7 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_cf_standing_torch.hd2.png",
-  "sourcePath": "packages/assets/detail/structures/prop_cf_standing_torch.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/prop_cf_standing_torch.hd2.png",
   "tags": [
     "world.placeable",
     "emits.light",

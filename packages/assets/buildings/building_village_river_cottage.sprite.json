@@ -27,7 +27,7 @@
     "builderAvailable": false
   },
   "importedFrom": "building_village_river_cottage.hd2.png",
-  "sourcePath": "packages/assets/detail/structures/building_village_river_cottage.hd2.png",
+  "sourcePath": "packages/assets/detail/village/building_village_river_cottage.hd2.png",
   "sourcePaletteMode": "exact",
   "sourcePalette": {
     "0": "#b8654b",
