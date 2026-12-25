@@ -115,6 +115,8 @@ export interface TrespassNow {
   /** A guard still looks for them. */ readonly sought: boolean;
 }
 export type TrespassWord = 'closing' | 'leave' | 'intruder';
+/** So long somebody who has asked takes to be sure again whether the other one has gone. */
+export const LOOK_AGAIN_SECONDS = 3;
 /** One look at somebody. It returns what is remembered of them from now on, and what is said. */
 export function stepTrespass(rule: TrespassRule, before: Trespass | null, now: TrespassNow): { readonly row: Trespass | null; readonly says?: TrespassWord } {
   const { tick, area } = now, after = (seconds: number): bigint => tick + BigInt(Math.round(seconds * now.rate));
@@ -130,8 +132,8 @@ export function stepTrespass(rule: TrespassRule, before: Trespass | null, now: T
   if (stay?.stage === 'asked' && tick < stay.dueTick) return { row: stay };
   if (stay?.stage === 'called' && now.sought) return { row: stay };
   const unseen: Trespass = stay?.stage === 'unseen' ? stay : { area, stage: 'unseen', sinceTick: stay?.sinceTick ?? tick, dueTick: 0n, asked };
-  // Whoever asked looks up in the next moment. Until then nobody is told that nobody sees them.
-  if (!now.seen) return { row: stay?.stage === 'asked' && tick < stay.dueTick + BigInt(now.rate) ? stay : unseen };
+  // Whoever asked looks again, and that takes a moment. Until then nobody is told that nobody sees them.
+  if (!now.seen) return { row: stay?.stage === 'asked' && tick < stay.dueTick + BigInt(LOOK_AGAIN_SECONDS * now.rate) ? stay : unseen };
   // Asked as often as the rule says, with time to go each time. Only then somebody calls.
   if (asked >= rule.askSeconds.length) return { row: { ...unseen, stage: 'called', dueTick: 0n }, says: 'intruder' };
   return { row: { ...unseen, stage: 'asked', dueTick: after(rule.askSeconds[asked]!), asked: asked + 1 }, says: 'leave' };

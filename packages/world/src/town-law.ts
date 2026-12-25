@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
-  isSettleWay, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
+  isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
@@ -281,7 +281,7 @@ function wayOut(ctx: Context, registry: ContentRegistry, one: Position): Site | 
   return out === undefined ? doors(registry).out.get(one.spaceId)?.to ?? null : placeOf(registry, out);
 }
 /** How long a guard looks round at each stop inside a house. */
-const LOOK_ROUND_SECONDS = 3, WAIT_AFTER_SECONDS = 3;
+const LOOK_ROUND_SECONDS = 3;
 /** Beside somebody. */
 const BESIDE_TILES = 1.5;
 /** Whoever is held and goes this far has run away. */
@@ -554,7 +554,7 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
 /** Whoever has asked somebody to leave stays until they have gone, and a moment longer to look whether they did. */
 function waitsFor(npc: Npc, state: Guard, asked: readonly { readonly identity: Identity; readonly stage: string; readonly seenBy: bigint; readonly dueTick: bigint }[], player: ReadonlyMap<string, Position>, tick: bigint): Npc | null {
   const row = asked.find(({ identity, seenBy }) => seenBy === npc.id && player.get(identity.toHexString())?.spaceId === npc.spaceId);
-  if (row?.stage === 'asked') state.waitTick = row.dueTick + second(WAIT_AFTER_SECONDS);
+  if (row?.stage === 'asked') state.waitTick = row.dueTick + second(LOOK_AGAIN_SECONDS);
   else if (row === undefined || tick >= state.waitTick) {
     // They have gone: no more time here than for a look round.
     if (state.waitTick > tick + second(LOOK_ROUND_SECONDS)) state.waitTick = 0n;

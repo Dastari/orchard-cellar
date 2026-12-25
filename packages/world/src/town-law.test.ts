@@ -403,7 +403,11 @@ describe('where one should not be', () => {
   it('lets nobody wonder about somebody they have already spoken to, however far off they stand', () => {
     for (const x of [16.5, 18.5, 20.5, 22.5]) {
       const it = round(x); let wondered = 0; expect(it.inside()).toMatchObject({ asked: 1 });
-      for (let n = 0; n < seconds(rule.askSeconds[0]! + rule.askSeconds[1]!) + 60; n += 1) { it.step(1); if (it.hears('wonder')) wondered += 1; }
+      for (let n = 0; n < seconds(rule.askSeconds[0]! + rule.askSeconds[1]!) + 60; n += 1) {
+        it.step(1); if (it.hears('wonder')) wondered += 1;
+        // Nor does the sign say in between that nobody sees them.
+        expect([x, n, it.inside()?.['stage']]).not.toEqual([x, n, 'unseen']);
+      }
       expect([x, wondered]).toEqual([x, 0]);
     }
   });

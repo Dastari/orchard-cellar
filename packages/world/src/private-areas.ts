@@ -74,7 +74,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     if (next.says === 'closing') closing(one, area);
     // One word at a time: whoever has just been told to put something back, or is looked for already, is not asked to leave as well.
     const busy = looksFor(ctx, one.identity) || ctx.db.town_hand.identity.find(one.identity)?.stage === 'warned';
-    found.push({ one, area, unseen: next.row.stage === 'unseen' && !busy });
+    found.push({ one, area, unseen: (next.row.stage === 'unseen' || (next.row.stage === 'asked' && tick >= next.row.dueTick)) && !busy });
   }
   // Whoever is gone, or in a scene, did not choose to stay.
   for (const row of [...ctx.db.trespass.iter()]) if (!here.has(row.identity.toHexString()) && row.stage !== 'left' && row.stage !== 'away') keep(ctx, { ...row, stage: 'away', dueTick: 0n, seenBy: 0n });
