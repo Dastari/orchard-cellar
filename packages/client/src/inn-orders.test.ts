@@ -96,11 +96,14 @@ it('sends goods by cart from the stable, a step at a time', async () => {
   const { desk, network } = village([], [109, 445]);
   expect(desk.firstTab).toBe('cart'); await press(desk, 'Cinderwake');
   expect(network.shipFreight).toHaveBeenCalledWith('cinderwake', '');
-  network.shipFreight.mockRejectedValueOnce(new Error('Visit the stable loading pad on foot.')); await press(desk, 'Bell Lake'); expect(desk.model()!.said).toEqual({ good: false, text: 'Stand close to Bramble, on foot.' });
+  network.shipFreight.mockRejectedValueOnce(new Error('Visit the stable loading pad on foot.')); await press(desk, 'Bell Lake'); expect(desk.model()!.said).toEqual({ good: false, text: 'Stand close to Bramble, on foot' });
+  for (const code of ['freight_unavailable', 'target_out_of_reach']) { network.shipFreight.mockRejectedValueOnce(new Error(code)); await press(desk, 'Bell Lake'); expect(desk.model()!.said!.text, code).not.toContain('_'); }
   network.innBoard!.position.x = 0; expect(desk.model()!.cart).toBeNull();
   network.shipment = { status: 'staged_at_quay', lotId: 'shipment/100', destination: 'cinderwake' };
   await press(desk, 'Load two apples');
   expect(network.shipFreight).toHaveBeenLastCalledWith('load', 'shipment/100');
+  // Nothing can be done for the cart inside the inn, and a phone has no room for a fourth tab beside the supper.
+  network.innBoard!.position.spaceId = 65520; expect(desk.model()!.cart).toBeNull(); network.innBoard!.position.spaceId = 0; expect(desk.model()!.cart).not.toBeNull();
   network.shipment = { ...network.shipment, status: 'recovered' }; expect(desk.model()!.cart).toBeNull();
 });
 

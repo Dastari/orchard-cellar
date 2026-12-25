@@ -1,5 +1,5 @@
 - On a phone, selling an apple or a pear to the merchant of Willowharbour shows its price in coins beside the button.
 - On a phone, the windows for rewards and for the ferry no longer break names in two.
 - A window with a single thing in a row, such as a reward with one good, has no big empty hole in it any more.
-- "Donate 2 apples" shows only where Bramble can take them, not with a lamp post in between, and the cart page says where to stand.
+- "Donate 2 apples" shows only where Bramble can take them, not with a lamp post in between. The cart page says where to stand, and says it in plain words when Bramble is on the road.
 - At the supper, a chair that nobody has taken is called free, not booked.
