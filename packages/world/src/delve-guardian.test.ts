@@ -3,6 +3,7 @@ import { Identity } from 'spacetimedb';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 vi.mock('spacetimedb/server', () => ({ SenderError: class extends Error {}, table: () => ({}), t: new Proxy({}, { get: () => () => new Proxy({}, { get: () => () => ({}) }) }) }));
+import { placeSubject } from './spell-guards.js';
 import { delvePace, delveTakes, endDelveFight, lentTables, stepDelveMoves } from './delve-guardian.js';
 
 type Row = Record<string, unknown>;
@@ -20,7 +21,7 @@ const who = (letter: string): Identity => Identity.fromString(letter.repeat(64))
 function hall({ theme = 'cave', roomKind = 'boss', players = [[ada, 17.5, 16.5]] as readonly (readonly [Identity, number, number])[], health = 400, rock = -1 } = {}) {
   const db = {
     world_npc: table('id'), rogue_enemy_profile: table('npcId', ['by_run', 'runId']), enemy_attack: table('npcId', ['by_target', 'targetIdentity']), enemy_fight: table('npcId'), enemy_patch: table('id', ['by_encounter', 'encounterId']),
-    player_position: table('identity'), player_stats: table('identity'), player_combat_state: table('identity'), spell_state: table('id'), rogue_run: table('id'), rogue_run_member: table('identity', ['by_run', 'runId']),
+    player_position: table('identity'), player_stats: table('identity'), player_combat_state: table('identity'), spell_state: table('id', ['by_space', 'spaceId']), rogue_run: table('id'), rogue_run_member: table('identity', ['by_run', 'runId']),
     delve_run_state: table('runId'), delve_member: table('identity', ['by_run', 'runId']),
   };
   const run: Row = { id: 3n, spaceId: 50_003, seed: 7, roomNumber: 3, roomKind, theme, phase: 'combat', wave: 0 };
@@ -112,8 +113,18 @@ describe('the guardians of the Delve', () => {
     const old = hall(); old.db.delve_run_state.rows.clear(); expect(old.step(1)).toBeNull();
   });
 
+  it('do not see who stands in mist', () => {
+    const one = hall(), at = one.db.player_position.rows.get(text(ada))!;
+    one.db.spell_state.insert({ id: 1n, subject: placeSubject('mist', at['spaceId'] as number, at as never), kind: 'veiled', spaceId: at['spaceId'], owner: ada, amount: 3 * T, since: 0n, until: 10_000n });
+    one.play(1, 400); expect(one.db.enemy_attack.rows.size).toBe(0);
+    const two = hall(); let began = false; for (let tick = 1; tick <= 400 && !began; tick += 1) { two.play(tick, tick); began = two.db.enemy_attack.rows.size > 0; } expect(began).toBe(true);
+  });
+
   it('lend the abilities every table they ask for', () => {
     const source = readFileSync(new URL('./enemy-abilities.ts', import.meta.url), 'utf8'), lent = Object.keys(lentTables(hall().db as never));
     for (const [, name] of source.matchAll(/\bdb\.([a-z_]+)/gu)) expect(lent, name).toContain(name);
+    // A rule of another module gets what it asks for as well, and still sees the enemies of the run as members of a camp.
+    const db = { ...hall().db, player_cover: { of: 'the world' } }, view = lentTables(db as never) as unknown as Record<string, unknown>;
+    expect(view['player_cover']).toBe(db.player_cover); expect(view['outdoor_enemy_profile']).not.toBe((db as Record<string, unknown>)['outdoor_enemy_profile']);
   });
 });
