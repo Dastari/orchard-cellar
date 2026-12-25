@@ -2330,7 +2330,7 @@ let attackTouched = false;
 function updateBlow(): void {
   // The thumb left the button: what was wound up falls.
   if (attackTouched && !touchControls.attackHeld) { attackTouched = false; blowInput.release(performance.now()); }
-  if (blowInput.busy && (!defenseInputAvailable() || selectedItem(latestSnapshot) !== blowKind)) blowInput.drop();
+  if (blowInput.busy && (!blowInputAvailable() || selectedItem(latestSnapshot) !== blowKind)) blowInput.drop();
   blowInput.step(performance.now());
 }
 
@@ -2344,11 +2344,13 @@ function defenseAim(): {x: number; y: number} {
   return {x: /left/i.test(facing) ? -1 : /right/i.test(facing) ? 1 : 0,
     y: /up/i.test(facing) ? -1 : /down/i.test(facing) ? 1 : 0};
 }
-function defenseInputAvailable(): boolean {
-  return worldTouchActionAvailable() && !document.hidden && !interfaceHidden && !homesteadBuildMode
+/** The hands are free for a blow. A hidden interface does not bind them. */
+function blowInputAvailable(): boolean {
+  return worldTouchActionAvailable() && !document.hidden && !homesteadBuildMode
     && !overworldUi.blockingUpdatePromptVisible && latestSnapshot.tradeSession === null
     && !characterNamePrompt.isActive && !npcInteractionUi.active && !spyglass.looking;
 }
+function defenseInputAvailable(): boolean { return blowInputAvailable() && !interfaceHidden; }
 function releaseDefenseHold(): void { defenseHoldInput.release(); }
 function updateDefenseHold(): void {
   defenseHoldInput.update(defenseInputAvailable() && (keys.has('KeyX') || touchControls.blockHeld),defenseAim(),performance.now());
@@ -9012,7 +9014,7 @@ window.addEventListener('keydown', (event) => {
     showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');
     event.preventDefault();return;
   }
-  if (event.code === WEAPON_ART_KEY && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && defenseInputAvailable()) { pressSpecial(); event.preventDefault(); return; }
+  if (event.code === WEAPON_ART_KEY && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && blowInputAvailable()) { pressSpecial(); event.preventDefault(); return; }
   if (event.code === 'KeyX') { keys.add(event.code); event.preventDefault();return; }
   if (event.code === LOW_WALK_KEY && !event.ctrlKey && !event.metaKey && !event.altKey) {
     if (!event.repeat) lowWalk.press(performance.now());

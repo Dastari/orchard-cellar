@@ -50,7 +50,7 @@ await order('skill points', common => admin.adminGrantSkillPoints({ identity, ..
 const token = await page.evaluate(`Object.entries(localStorage).filter(([key]) => /token/i.test(key)).map(([, value]) => value)`) as string[]; let learned = false;
 for (const one of token) try { const self = await connectWorld(target as never, one); if (self.identityHex === me) { for (const nodeId of ['combat_root', 'blade_training', 'battle_conditioning', 'weapon_arts']) await self.connection.reducers.purchaseSkillNode({ nodeId }).catch((error: unknown) => { console.log(nodeId, String(error)); }); learned = true; } self.connection.disconnect(); } catch (error) { console.log('token', String(error)); }
 console.log('weapon arts', learned);
-await page.evaluate(`window.__orchardOverworld.setInterfaceHidden(${process.env.WEAPON_SHOW_UI ? 'false' : 'true'})`);
+await page.evaluate(`window.__orchardOverworld.setInterfaceHidden(${process.env.WEAPON_HIDE_UI ? 'true' : 'false'})`);
 await eye.send('Page.startScreencast', { format: 'png', maxWidth: size.width, maxHeight: size.height, everyNthFrame: 1 }); rolling = true;
 let stood = '';
 for (const plan of plans) {

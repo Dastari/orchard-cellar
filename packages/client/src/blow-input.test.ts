@@ -43,3 +43,7 @@ describe('the hand at a weapon', () => {
     expect(readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8')).not.toContain(`'${WEAPON_ART_KEY}'`);
   });
 });
+it('strikes with a hidden interface too: only a window, a talk or a building plan takes the hands away', () => {
+  const source = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8'), body = (name: string): string => source.slice(source.indexOf(`function ${name}(`), source.indexOf('\n}\n', source.indexOf(`function ${name}(`)));
+  expect(body('updateBlow')).toContain('!blowInputAvailable()'); expect(body('blowInputAvailable')).toContain('worldTouchActionAvailable()'); expect(body('blowInputAvailable')).not.toContain('interfaceHidden');
+});
