@@ -40,6 +40,13 @@ export interface SystemMenuCommands {
   readonly time: (fraction: number) => void;
 }
 
+/** The column inside a window that holds this part, so that a further row lines up with the ones it has. */
+function columnOf(window: UiElement, part: string): UiElement {
+  const holds = (element: UiElement): UiElement | null => element.children.some(({ id }) => id === part) ? element
+    : element.children.reduce<UiElement | null>((found, child) => found ?? holds(child), null);
+  return holds(window) ?? window;
+}
+
 /** Production menu adapter: all preference and world writes remain host commands. */
 export class SystemMenus {
   readonly root: UiRoot;
@@ -73,6 +80,8 @@ export class SystemMenus {
     this.root.resize(model.width, model.height);
     if (window === null) return;
     if (!this.view) {
+      // Stands in the last row, under Back. The world asks again for the right to it.
+      if (window === 'developer') this.desk = uiButton({ id: 'developer.desk', label: 'Change the world', icon: 'wrench', size: 'sm', tone: 'success', layout: { shrink: 0 }, onPress: () => { if (!this.model?.canAdministerWorld || !developerDesk.ready()) return; this.commands.close(); developerDesk.open(); } });
       if (window === 'system') this.view = uiGameMenu({ model, onAction: action => this.commands.action(action) });
       else if (window === 'settings') this.view = uiSettings({ model, tab: this.settingsTab,
         onTab: tab => { this.settingsTab = tab; }, onBack: this.commands.back,
@@ -85,10 +94,9 @@ export class SystemMenus {
         onTab: tab => { if (tab === 'world' || tab === 'render') this.developerTab = tab; },
         onBack: this.commands.back, onAction: action => { if (this.model?.canAdministerWorld) this.commands.action(action); },
         onTime: value => { if (this.model?.canAdministerWorld) this.commands.time(value); } });
-      // Stands in the free corner of the last row, across from Back. The world asks again for the right to it.
-      if (window === 'developer') this.desk = uiButton({ id: 'developer.desk', label: 'Change the world', icon: 'wrench', size: 'sm', tone: 'success', onPress: () => { if (!this.model?.canAdministerWorld || !developerDesk.ready()) return; this.commands.close(); developerDesk.open(); } });
+      if (this.desk) columnOf(this.view, 'developer.pages').append(this.desk);
       this.root.mount(new UiElement({ id: 'game.system-host', style: { display: window === 'developer' ? 'stack' : 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
-        props: { singlePointer: true, touchScroll: true }, children: [this.view, ...(this.desk ? [this.desk] : [])], pointerMode: 'capture', onPointer: () => true,
+        props: { singlePointer: true, touchScroll: true }, children: [this.view], pointerMode: 'capture', onPointer: () => true,
         onKeyCapture: event => {
           if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
           if (this.root.focus.current?.props['selectionControl']) return false;
@@ -124,7 +132,6 @@ export class SystemMenus {
       // the developer tools keep the fixed progression frame.
       if (window === 'developer') this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
       else this.view.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)) });
-      this.desk?.setStyle({ position: 'absolute', inset: { right: uiFixed(model.width - frame.x - frame.width + 14), bottom: uiFixed(model.height - frame.y - frame.height + 10) } });
     }
     this.root.arrange();
     if (changed) this.focus();

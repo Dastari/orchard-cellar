@@ -108,6 +108,15 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
     if (!await ed.part('rules.publish.return')) await ed.press('studio.publish'); await ed.press('rules.publish.return'); await vera.until('sees the second', `${expression} !== ${JSON.stringify(told['first'])}`, 30_000); told['second on top'] = await vera.page.evaluate(expression);
     console.log(JSON.stringify(told)); await writeFile(join(stage.out, 'developer-conflict.json'), JSON.stringify(told));
   },
+  /** Presses the land all over what one sees and tells what answered, then goes from the first of each kind to its page. */
+  async point(stage) {
+    const { ed } = await desk(stage); await ed.open(); const land = (await ed.part('map.stage'))!, found = new Map<string, { readonly x: number; readonly y: number; readonly pages: readonly string[] }>();
+    const at = async (x: number, y: number) => { await ed.page.mouse.move(x, y); await ed.page.mouse.down(); await ed.page.mouse.up(); await ed.who.settle(120); const parts = await ed.parts('world.pointed'); return { name: parts.find(({ id }) => id === 'world.pointed')?.label ?? '', pages: parts.filter(({ id }) => /^world\.pointed\.\d/u.test(id)).map(({ label }) => label), open: parts.length > 0 }; };
+    for (let y = land.y + 100; y < land.y + land.height - 20; y += 48) for (let x = land.x + 230; x < land.x + land.width - 20; x += 32) { const told = await at(x, y); if (told.open && !found.has(told.name)) found.set(told.name, { x, y, pages: told.pages }); }
+    const rows: Record<string, unknown>[] = [];
+    for (const [name, { x, y, pages }] of found) { const row: Record<string, unknown> = { name, pages }; rows.push(row); await at(x, y); await ed.who.shot(`developer-point-${rows.length}`); if (pages.length > 0) { await ed.press('world.pointed.0'); await ed.who.settle(300); row['leads to'] = (await ed.parts('')).filter(({ id }) => /\.(?:chosen|fact|looks|search)/u.test(id)).slice(0, 3).map(({ id }) => id); await ed.who.shot(`developer-point-${rows.length}-page`); await ed.tool('map'); await ed.who.settle(300); } }
+    console.log(JSON.stringify(rows)); await writeFile(join(stage.out, 'developer-point.json'), JSON.stringify(rows, null, 1));
+  },
   /** Pictures of the way: the menu, Bob pressed on the land, a page of rules, the window to publish, and the land again. */
   async pictures(stage) {
     const { ed } = await desk(stage); await ed.who.light(12); await ed.who.to(384, 381); await ed.who.settle(1500); const bob = await ed.who.until('bob', `(() => { const found = window.__orchardOverworld.snapshot().npcs.find(npc => npc.displayName === 'Farmer Bob' && npc.spaceId === 0); return found && { tileX: Math.floor(found.x / 256), tileY: Math.floor(found.y / 256) }; })()`).catch(() => null) as { readonly tileX: number; readonly tileY: number } | null;
@@ -123,7 +132,7 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   async phone(stage) {
     await desk(stage); const phone = await stage.join(`Pip${tag}`, 'phone'); await phone.lever('admin'); await phone.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); await phone.until('calm', calm, 60_000);
     // Where to tap, one after another: the gear, "Developer" in the menu, and "Change the world" there.
-    const taps = (process.env['DEVELOPER_TAPS'] ?? '25,362;422,330').split(';').map(tap => tap.split(',').map(Number) as [number, number]);
+    const taps = (process.env['DEVELOPER_TAPS'] ?? '25,362;422,330;422,337').split(';').map(tap => tap.split(',').map(Number) as [number, number]);
     for (const [index, [x, y]] of taps.entries()) { await phone.page.touchscreen.tap(x, y); await phone.settle(900); await phone.shot(`developer-phone-tap-${index}`); }
     if (taps.length < 3) return;
     await phone.until('desk', `(${look})?.parts.some(part => part.id === 'studio.game')`, 40_000);
