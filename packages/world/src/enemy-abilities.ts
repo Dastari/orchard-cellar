@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, statelessRoll,
+  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, blowSource, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, shelteredBy, statelessRoll,
   TILE_SIZE_FIXED as T, type AbilityCast, type AbilityStatus, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -54,6 +54,7 @@ type Npc = NonNullable<ReturnType<Db['world_npc']['id']['find']>>;
 type Player = NonNullable<ReturnType<Db['player_position']['identity']['find']>>;
 type Profile = NonNullable<ReturnType<Db['outdoor_enemy_profile']['npcId']['find']>>;
 type Attack = NonNullable<ReturnType<Db['enemy_attack']['npcId']['find']>>;
+type Patch = NonNullable<ReturnType<Db['enemy_patch']['id']['find']>>;
 export type EnemyFight = NonNullable<ReturnType<Db['enemy_fight']['npcId']['find']>>;
 type Ability = CombatAbilityContentDefinition;
 
@@ -242,7 +243,8 @@ export function stepAbility(ground: FightGround, npc: Npc, attack: Attack): bool
   if (elapsed >= blow && elapsed < rest) {
     const body = abilityBodyAt(ability, cast, tick);
     if (body !== null) {
-      const free = ability.form === 'leap' ? elapsed < rest - 1 || ground.mayStand(body) : ground.mayWalk(npc, body);
+      const free = ability.form === 'leap' ? elapsed < rest - 1 || ground.mayStand(body)
+        : ground.mayWalk(npc, body) && !sheltersOf(ground).some(thing => inside(thing, body) && !inside(thing, npc));
       if (free) at = body;
       // It ran into something: it stops there, and may be open for it.
       else { rests(ground, npc, ability, row, true); return true; }
@@ -267,13 +269,18 @@ function rests(ground: FightGround, npc: Npc, ability: Ability, row: Attack, blo
   if (profile !== null && profile.nextAttackTick < until) ctx.db.outdoor_enemy_profile.npcId.update({ ...profile, nextAttackTick: until });
   ground.moveNpc({ ...npc, moving: false, wanderDirection: open === null ? 'recovery' : 'stagger', authorityTick: tick });
 }
+/** The things that lie in the arena and keep blows off. */
+const sheltersOf = (ground: FightGround): readonly Patch[] => [...ground.ctx.db.enemy_patch.by_encounter.filter(ground.encounterId)]
+  .filter(patch => ground.tick < patch.until && abilityOf(ground.registry, patch.ability)?.patch?.shelter === true);
+const inside = (thing: Patch, at: CombatPoint): boolean => Math.hypot(at.x - thing.x, at.y - thing.y) <= thing.radius;
 function blowLands(ground: FightGround, npc: Npc, ability: Ability, row: Attack, cast: AbilityCast): Attack {
   const { ctx, tick } = ground, hit = ability.hit, origin = { x: cast.originX, y: cast.originY }, shapes = abilityAreasAt(ability, cast, tick);
   const flies = ability.form === 'shot' || ability.form === 'volley' || ability.form === 'lob';
   const thrown = ability.form === 'lob' || ability.form === 'patch' || ability.form === 'leap';
   if (hit !== undefined) for (const shape of shapes) for (const player of ground.players) {
-    const from = thrown && shape.kind === 'slice' ? shape.at : origin;
-    if (row.hitIdentities.some(who => who.isEqual(player.identity)) || !shapeHolds(shape, player) || !ground.reaches(from, player)) continue;
+    const falls = thrown && shape.kind === 'slice', from = falls ? shape.at : origin, comes = falls ? from : blowSource(ability, cast, player);
+    if (row.hitIdentities.some(who => who.isEqual(player.identity)) || !shapeHolds(shape, player) || !ground.reaches(comes, player)) continue;
+    if (!thrown && sheltersOf(ground).some(thing => shelteredBy(thing, comes, player))) continue;
     row = { ...row, hitIdentities: [...row.hitIdentities, player.identity] };
     if (!ground.strike(player, { from, damageCenti: Math.round(row.damageCenti * (hit.damagePermille ?? 0) / 1000), blockable: hit.blockable !== false, flies })) continue;
     // A knockout carried them away.
@@ -343,6 +350,7 @@ export function stepPatches(ground: FightGround): void {
   for (const patch of [...ctx.db.enemy_patch.by_encounter.filter(ground.encounterId)]) {
     const authored = abilityOf(ground.registry, patch.ability)?.patch;
     if (tick >= patch.until || authored === undefined) { ctx.db.enemy_patch.id.delete(patch.id); continue; }
+    if (authored.shelter === true) continue;
     const age = tick - patch.since;
     if (age === 0n || age % BigInt(authored.everyTicks) !== 0n) continue;
     for (const player of ground.players) if (Math.hypot(player.x - patch.x, player.y - patch.y) <= patch.radius && ground.reaches(patch, player))
