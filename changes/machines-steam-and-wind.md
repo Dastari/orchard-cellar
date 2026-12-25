@@ -1,0 +1,2 @@
+- A boiler no longer has to stand by the river: lead a water pipe to it.
+- The sails of a windmill turn faster the harder the wind blows.
