@@ -29983,9 +29983,12 @@ export const stepWorld = spacetimedb.reducer(
             );
           }
         } else {
+          // People of a land walk while somebody is there, on the ground that was put together for the players: a whole land in each step would be too much.
+          const land = landSpace(activeContentRegistry, space) === null ? null : collisionBySpace.get(space);
+          if (land === undefined) return null;
           const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
-          const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
-          map = residentGround(activeContentRegistry, ground, () => waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+          const ground = land ?? collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
+          map = residentGround(activeContentRegistry, ground, () => (land === null ? undefined : waterCollisionBySpace.get(space)) ?? waterCollisionForSpace(ctx, space, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null, rows?.chunkScope, ground));
           // Read the post-movement footprint, including when nobody is on the street.
           if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
         }
@@ -30007,9 +30010,8 @@ export const stepWorld = spacetimedb.reducer(
         };
         climates.set(spaceId, location);
       }
-      const biome = spaceId === TOPSIDE_SPACE_ID
-        ? tickLiveMapRuntime?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED))
-        : undefined;
+      const biome = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))
+        ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
     }, enterpriseTargetForNpc);
     const occupiedHomesteadSpaces = new Set<number>();
