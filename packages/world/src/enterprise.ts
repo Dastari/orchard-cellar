@@ -8,6 +8,7 @@ import {
   type ContentRegistry,
 } from '@orchard/sim';
 import { footprint, type Made, type MachineCatalogue, type Works } from '@orchard/sim/automation';
+import type { TravelPace } from '@orchard/sim/travel-pace';
 import {
   ENTERPRISE_LIMITS,
   applyEnterpriseCommand,
@@ -220,12 +221,13 @@ export function estimateEnterpriseCommuteTicks(
   homeEnterTile: { readonly tileX: number; readonly tileY: number } | null,
   portalFromTile: { readonly tileX: number; readonly tileY: number },
   crossIsland: boolean,
+  { walk }: Pick<TravelPace, 'walk'>,
 ): number {
   const dist = homeEnterTile
     ? Math.abs(homeEnterTile.tileX - portalFromTile.tileX) + Math.abs(homeEnterTile.tileY - portalFromTile.tileY)
     : 20;
-  // 4 ticks per tile walking speed; clamp so valid off-duty shifts keep safe village/sleep buffers.
-  const walkTicks = dist * 4;
+  // 4 ticks per tile at a pace of a thousand, longer for a slower walk; clamp so valid off-duty shifts keep safe village/sleep buffers.
+  const walkTicks = Math.ceil(dist * 4_000 / walk);
   return crossIsland
     ? Math.max(60, Math.min(240, walkTicks + 40))
     : Math.max(20, Math.min(160, walkTicks + 12));

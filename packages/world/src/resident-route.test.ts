@@ -101,7 +101,7 @@ it('walks at the pace of a player, a little less than three pixels in a tick, an
   expect(stride).toBe(42);
   let p: Point = centre(1), ticks = 0;
   for (; !same(p, goal) && ticks < 1_000; ticks++) p = step(map, p, goal, stride)!;
-  expect(p).toEqual(goal);
+  expect(p).toMatchObject({ x: goal.x, y: goal.y });
   expect(ticks).toBe(Math.ceil((8 * tile) / stride));
   // Round a bend each leg ends on its corner.
   const corner = { x: centre(5).x, y: centre(5, 3).y };

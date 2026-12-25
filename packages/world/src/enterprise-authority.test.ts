@@ -826,7 +826,7 @@ describe('player enterprise world backend integration', () => {
     // Walk Smith across the Willowharbour -> Orchard ferry and into Alice's Orchard homestead!
     h.setClock(200n, BigInt(atHour(18, 5)));
     let reachedPartialWork = false;
-    for (let step = 0; step < 1800; step++) {
+    for (let step = 0; step < 2400; step++) {
       h.stepWorld(1);
       const ent = loadEnterprise({
         claim: { owner: h.alice.hex, type: 'plot', id: String(h.aliceSpace) },
@@ -857,7 +857,7 @@ describe('player enterprise world backend integration', () => {
     // Smith walks OUT of Alice's Orchard homestead, crosses ferry BACK to Willowharbour, and returns home!
     let returnedToWillowharbour = false;
     let returnedHome = false;
-    for (let step = 0; step < 1800; step++) {
+    for (let step = 0; step < 2400; step++) {
       h.stepWorld(1);
       const npc = h.npcs.get(smith.id)!;
       if (npc.spaceId === 0 && npc.x >= 64 * TILE_SIZE_FIXED && npc.x <= 223 * TILE_SIZE_FIXED) {

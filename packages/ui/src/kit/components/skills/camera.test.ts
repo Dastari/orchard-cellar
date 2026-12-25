@@ -54,7 +54,7 @@ describe('SkillRoadCamera', () => {
       ranks: [
         'combat_root', 'archery_basics', 'steady_draw', 'critical_eye', 'piercing_shot', 'multishot', 'perfect_volley',
         'blade_training', 'quick_recovery', 'power_swing', 'blade_dancer',
-        'battle_conditioning', 'shield_discipline', 'battle_hardened',
+        'battle_conditioning', 'shield_discipline', 'battle_hardened', 'hunters_stride', 'soft_step',
       ].map(nodeId => ({ nodeId, rank: 5 })),
       balanceBronze: 0n,
     };
