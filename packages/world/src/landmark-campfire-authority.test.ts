@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
-import {bootstrapContentRegistry,runtimeLandmarkCampfirePlans} from '@orchard/sim';
+import {bootstrapContentRegistry,runtimeLandmarkCampfirePlans,runtimeLandmarkPlaceablePlans} from '@orchard/sim';
 
 const world=readFileSync(new URL('./index.ts',import.meta.url),'utf8');
 const main=readFileSync(new URL('../../client/src/overworld-main.ts',import.meta.url),'utf8');
@@ -21,11 +21,14 @@ it('projects both durable landmark fires from active content without identity br
 });
 
 it('uses active landmark lifecycle authority for materialization, targeting, rendering and NPC automation',()=>{
+  const registry=bootstrapContentRegistry();
+  const placeableIds=new Set(runtimeLandmarkPlaceablePlans(registry).map(plan=>plan.runtimeId));
+  for(const fire of runtimeLandmarkCampfirePlans(registry))expect(placeableIds.has(fire.runtimeId)).toBe(true);
   expect(world).toContain('runtimeLandmarkCampfirePlans(contentRegistry(ctx))');
   expect(world).toContain('ensureLandmarkCampfireStates(ctx');
   expect(world).toContain('ensureLandmarkPlaceables(ctx');
   expect(main).toContain('runtimeLandmarkCampfirePlans(snapshot.content.registry)');
-  expect(painter).toContain('cachedLandmarkCampfires(snapshot.content.registry, activeSpaceDefinition.spaceId)');
-  expect(painter).toContain('runtimeLandmarkCampfirePlans(registry)');
-  expect(painter).toContain('landmarkCampfires.get(BigInt(decoration.id))');
+  expect(painter).toContain('cachedLandmarkPlaceables(snapshot.content.registry, activeSpaceDefinition.spaceId)');
+  expect(painter).toContain('runtimeLandmarkPlaceablePlans(registry)');
+  expect(painter).toContain('landmarkPlaceables.get(BigInt(decoration.id))');
 });

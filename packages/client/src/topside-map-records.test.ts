@@ -61,8 +61,9 @@ vi.mock('@orchard/engine/connected-objects', async (original) => ({
 }));
 
 /** Captured from the pre-S4e painters and overworld-main functions on main 11d46f47,
- * refreshed for the 46-minute day clock ticks and BUG-219 occludesLocalLight on zero-collision flora. */
-const PRE_S4E_GOLDEN = 'fdf5b0acffc804edaa62ab15a12c47f898d0ef020daf3f77b0c4d38fc48471f2';
+ * refreshed for the 46-minute day clock ticks, BUG-219 occludesLocalLight on zero-collision flora,
+ * and BUG-007 deduplication of materialized landmark placeables (farm_grave / 3100000138). */
+const PRE_S4E_GOLDEN = '519b3949c20f32534613fca343cfae0dc091f73d15d04c47cf0e6af3d722c840';
 
 const registry = bootstrapContentRegistry();
 const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY));
@@ -186,4 +187,52 @@ describe('topside map records in modes off and shadow (static world S4e)', () =>
     expect(outputs['ferry']).toContain(true);
     expect(createHash('sha256').update(stable(outputs)).digest('hex')).toBe(PRE_S4E_GOLDEN);
   }, 120_000);
+
+  it('skips materialized landmark placeables like farm_grave (390,371) in decoration draw and shadow passes (BUG-007)', () => {
+    const fixture = topsideAuthoredFixture(registry);
+    const live = liveIslandDocument(topsideFixtureRow(fixture, 'bug-007'), registry)!;
+    const decorations = legacyTopsideDecorations(live, SURVIVAL_WORLD_SEED, registry);
+    const grave = decorations.find((d) => d.id === 3100000138 && d.kind === 'farm_grave');
+    expect(grave).toMatchObject({ tileX: 390, tileY: 371 });
+
+    const queued: string[] = [];
+    enqueueGameplayDecorations({
+      collectLights: false, debugEntitiesHidden: false,
+      activeSpaceDefinition: { spaceId: TOPSIDE_SPACE_ID, generator: 'survival_island' },
+      snapshot: { content: { registry }, portals: [], placeables: [], homesteads: [], clock: { authorityTick: tick(12) } },
+      pointLights: [], projectedLight: (light: object) => light,
+      homesteadSurroundingDecorations: () => [], seed: SURVIVAL_WORLD_SEED,
+      topsideDecorations: () => decorations, topsideMapRecords: live,
+      visible: WHOLE_MAP, lightVisible: WHOLE_MAP,
+      enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queued.push(String(item.tie)),
+      context: recordingContext(), art: {}, cameraX: 0, cameraY: 0, scale: 2,
+      visualTickClock: { renderTick: 0 }, renderWeather: { wind: 0 }, frameLightingModel: 'unified',
+      drawSouthFacingReceiver: () => undefined, nameplates: [], renderedPlayerAnchors: new Map(), objectPresentations: {},
+    } as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
+
+    expect(queued.some((tie) => tie.includes('landmark-3100000138'))).toBe(false);
+    const casters = topsideDecorationLightCasters(decorations, live, registry, TOPSIDE_SPACE_ID);
+    expect(casters.some((caster) => caster.decoration.id === 3100000138)).toBe(false);
+
+    // Moving the landmark off the materialized placeable tile keeps it visible and casting shadows.
+    const moved = decorations.map((d) => d.id === 3100000138 ? { ...d, tileX: 391 } : d);
+    const movedQueued: string[] = [];
+    enqueueGameplayDecorations({
+      collectLights: false, debugEntitiesHidden: false,
+      activeSpaceDefinition: { spaceId: TOPSIDE_SPACE_ID, generator: 'survival_island' },
+      snapshot: { content: { registry }, portals: [], placeables: [], homesteads: [], clock: { authorityTick: tick(12) } },
+      pointLights: [], projectedLight: (light: object) => light,
+      homesteadSurroundingDecorations: () => [], seed: SURVIVAL_WORLD_SEED,
+      topsideDecorations: () => moved, topsideMapRecords: live,
+      visible: WHOLE_MAP, lightVisible: WHOLE_MAP,
+      enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => movedQueued.push(String(item.tie)),
+      context: recordingContext(), art: {}, cameraX: 0, cameraY: 0, scale: 2,
+      visualTickClock: { renderTick: 0 }, renderWeather: { wind: 0 }, frameLightingModel: 'unified',
+      drawSouthFacingReceiver: () => undefined, nameplates: [], renderedPlayerAnchors: new Map(), objectPresentations: {},
+    } as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
+
+    expect(movedQueued.some((tie) => tie.includes('landmark-3100000138'))).toBe(true);
+    const movedCasters = topsideDecorationLightCasters(moved, live, registry, TOPSIDE_SPACE_ID);
+    expect(movedCasters.some((caster) => caster.decoration.id === 3100000138)).toBe(true);
+  });
 });

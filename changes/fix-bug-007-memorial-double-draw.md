@@ -1,0 +1,1 @@
+- Fixed Farmer Jane's grave at `(390, 371)` being drawn twice and casting a duplicate shadow by skipping all materialized landmark placeables (`runtimeLandmarkPlaceablePlans`) in the client landmark painter, light-caster collector, and Studio live map renderer (BUG-007).
