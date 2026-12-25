@@ -2,8 +2,9 @@ import type { PointLight } from '@orchard/engine/lighting';
 import type { ShipPose } from '@orchard/engine/ship-art';
 import type { SeaLifeView, SeaSight } from '@orchard/engine/sea-life';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
-import { PASSAGE_REACH, clockWords, crewPlace, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type PassageContent, type PassageNow, type SeaPassage } from '@orchard/sim/sea-passage';
+import { PASSAGE_REACH, clockWords, crewPlace, passageEnd, passageFacing, passageNow, passageOf, passagePlace, seaPassages, type PassageContent, type PassageNow, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
+import { rideHeight } from './passage-rides.js';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { Direction } from '@orchard/sim';
 import { ShipViews, shipArtOf, shipLight } from './ship-view.js';
@@ -18,30 +19,31 @@ const RISE = 7, HIGH = 74, DECK = 5;
 /** In the air one passes before everything that stands on the land behind and beside it. */
 export const aloftDepth = (up: number): number => up > DECK + 3 ? 160 : 0;
 
-export interface PassageCraft { readonly passage: SeaPassage; readonly now: PassageNow; /** World pixels. */ readonly x: number; readonly y: number; readonly up: number }
+export interface PassageCraft { readonly passage: SeaPassage; readonly now: PassageNow; /** World pixels. */ readonly x: number; readonly y: number; readonly up: number;
+  /** The height of the ground it is level with, and that in world pixels. */ readonly high: number; readonly lift: number }
 /** How far up a craft and its riders are, in world pixels. */
 export const passageHeight = ({ craft, takes }: Pick<SeaPassage, 'craft' | 'takes'>, now: Pick<PassageNow, 'waiting' | 'left'>): number => {
-  if (craft === 'ship') return DECK;
+  if (craft !== 'balloon') return DECK;
   const part = now.waiting ? 0 : Math.max(0, Math.min(1, Math.min(now.left / AUTHORITY_HZ, takes - now.left / AUTHORITY_HZ) / RISE));
   return DECK + HIGH * part * part * (3 - 2 * part);
 };
 export function passageCrafts(content: PassageContent, spaceId: number, tick: number, view: SeaLifeView | null): readonly PassageCraft[] {
   return seaPassages(content).flatMap(passage => {
     const now = passageNow(passage, tick);
-    if (now.spaceId !== spaceId || view !== null && (now.x < view.left - 8 || now.x > view.right + 8 || now.y < view.top - 8 || now.y > view.bottom + 14)) return [];
-    return [{ passage, now, x: now.x * PIXELS, y: now.y * PIXELS, up: passageHeight(passage, now) }];
+    if (now.spaceId !== spaceId || view !== null && (now.x < view.left - 8 || now.x > view.right + 8 || now.y - now.high < view.top - 8 || now.y - now.high > view.bottom + 14)) return [];
+    return [{ passage, now, x: now.x * PIXELS, y: now.y * PIXELS, up: passageHeight(passage, now), high: now.high, lift: now.high * PIXELS }];
   });
 }
 
-export interface AboardAt { /** Fixed units, feet on deck. */ readonly x: number; readonly y: number; /** Where the craft touches the water: what hides whom. */ readonly footY: number; readonly up: number; readonly facing: Direction; readonly craft: SeaPassage['craft'] }
+export interface AboardAt { /** Fixed units, feet on deck. */ readonly x: number; readonly y: number; /** Where the craft touches the water: what hides whom. */ readonly footY: number; /** How far above its place it is drawn, and the part of that which is height of the ground. */ readonly up: number; readonly lift?: number; readonly facing: Direction; readonly craft: SeaPassage['craft'] }
 /** Where a rider stands; null while the craft is in another space than the one on screen. */
 export function aboardAt(content: PassageContent, rider: Pick<PassageRider, 'passage' | 'place'>, spaceId: number, tick: number): AboardAt | null {
   const passage = passageOf(content, rider.passage), now = passage === null ? null : passageNow(passage, tick);
   if (passage === null || now === null || now.spaceId !== spaceId) return null;
   const [x, y] = passagePlace(passage.craft, now.heading, rider.place);
   // Whoever stands nearer to the eye covers the others; all of them stand on the craft, never under it.
-  const up = passageHeight(passage, now);
-  return { x: now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL, y: now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL, footY: now.y * TILE_SIZE_FIXED + (1 + (y + 40) / 80 + aloftDepth(up)) * FIXED_PER_PIXEL, up, facing: headingFacing(now.heading), craft: passage.craft };
+  const flies = passage.craft === 'ship' || passage.craft === 'balloon', over = flies ? passageHeight(passage, now) : rideHeight(passage, now), lift = now.high * PIXELS;
+  return { x: now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL, y: now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL, footY: now.y * TILE_SIZE_FIXED + (1 + (y + 40) / 80 + (flies ? aloftDepth(over) : 0)) * FIXED_PER_PIXEL, up: lift + over, lift, facing: passageFacing(passage.craft, now.heading), craft: passage.craft };
 }
 
 /** Where somebody of the crew stands on a ship that another one steers. `ship`: where the ship is drawn, in fixed units. */
@@ -88,15 +90,16 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
     const here = passageEnd(passage, end), x = (here.tileX + .5) * TILE_SIZE_FIXED, y = (here.tileY + .5) * TILE_SIZE_FIXED;
     if (here.spaceId !== spaceId || Math.hypot(place.x - x, place.y - y) > PASSAGE_REACH * TILE_SIZE_FIXED) continue;
     const now = passageNow(passage, tick), round = (passage.takes + passage.waits) * AUTHORITY_HZ;
-    if (now.waiting && now.end === end) return { x, y, kind: 'board', prompt: `[E] ${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: ${coins(passage.price)}, leaves in ${clockWords(now.left)}` };
+    if (now.waiting && now.end === end && !(passage.oneWay === true && end === 1)) return { x, y, kind: 'board', prompt: `[E] ${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: ${passage.price === 0 ? 'free' : coins(passage.price)}, leaves in ${clockWords(now.left)}` };
     // Under way to here, or lying at the other end, or still on its way there.
+    if (passage.oneWay === true && end === 1) return { x, y, kind: 'away', prompt: `${passage.name}: one can only come down here` };
     const comes = now.end === end ? now.left : now.waiting ? now.left + passage.takes * AUTHORITY_HZ : now.left + round;
     return { x, y, kind: 'away', prompt: `${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: here in ${clockWords(comes)}` };
   }
   return null;
 }
 export const PASSAGE_FAILURES: readonly (readonly [string, string])[] = [
-  ['passage_away', 'It has just left'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
+  ['passage_away', 'It has just left'], ['passage_one_way', 'This only goes down'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
   ['crew_no_landing', 'There is no land close enough here'], ['ship_under_way', 'Wait until the ship lies still'], ['crew_no_helmsman', 'Nobody steers this ship'], ['mount_out_of_range', 'The ship is too far away'],
   ['dismount_first', 'Leave your mount ashore first'], ['hands_occupied', 'Put down what you carry'], ['stand_before_action', 'Stand up first'],
 ];

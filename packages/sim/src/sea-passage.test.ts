@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { headingBetween } from './sailing.js';
-import { clockWords, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from './sea-passage.js';
+import { parseSeaFields } from './content/sea-definition.js';
+import { clockWords, passageEnd, passageFacing, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from './sea-passage.js';
 
 const leg = (spaceId: number, line: readonly (readonly [number, number])[]) => { const far = [0]; line.forEach(([x, y], at) => { if (at > 0) far.push(far[at - 1]! + Math.hypot(x - line[at - 1]![0], y - line[at - 1]![1])); }); return { spaceId, line, far, long: far.at(-1)! }; };
 const way = (...legs: ReturnType<typeof leg>[]) => ({ takes: 40, waits: 20, legs, long: legs.reduce((sum, { long }) => sum + long, 0) }), T = AUTHORITY_HZ;
@@ -38,4 +39,22 @@ it('has passages in the game whose ends lie beside their quays', () => {
     expect(at).toMatchObject({ end, waiting: true, spaceId }); expect(Math.hypot(at.x - tileX - .5, at.y - tileY - .5), passage.id).toBeLessThan(6);
   }
   expect(passageOf(registry, 'gone')).toBeNull();
+});
+
+describe('a passage over uneven land', () => {
+  const [sea] = [...registry.seas!.values()], row = sea!.passages[0]!, { id: _id, kind: _kind, schemaVersion: _version, ...fields } = sea!;
+  const read = (more: object) => parseSeaFields({ ...fields, passages: [{ ...row, craft: 'cage', look: 'plain', places: 2, legs: [{ space: sea!.space, line: [[5, 9], [5, 9]], high: [0, 4] }], ...more }] }).passages[0]!;
+  it('is level with the land at every corner, and goes straight up where only the height changes', () => {
+    expect(read({}).legs[0]!.high).toEqual([0, 4]);
+    const climb = { spaceId: 0, line: [[5, 9], [5, 9]] as const, high: [0, 4], far: [0, 4], long: 4 }, lift = { takes: 10, waits: 5, legs: [climb], long: 4 };
+    expect(passageNow(lift, 5 * T)).toMatchObject({ high: 0, x: 5.5, y: 9.5 }); expect(passageNow(lift, 10 * T).high).toBeCloseTo(2, 5); expect(passageNow(lift, 15 * T).high).toBe(4); expect(passageNow(bend, 40 * T).high).toBe(0);
+  });
+  it('takes no row that could not work', () => {
+    expect(() => read({ legs: [{ space: sea!.space, line: [[5, 9], [5, 9]], high: [4, 4] }] })).toThrow(/same as the point before/u); expect(() => read({ legs: [{ space: sea!.space, line: [[5, 9], [5, 9]], high: [0] }] })).toThrow(/height for every corner/u);
+    expect(() => read({ places: 4 })).toThrow(/1 to 3/u); expect(() => read({ craft: 'slide', places: 2 })).toThrow(/1 to 1/u); expect(() => read({ craft: 'dragon' })).toThrow(/expected one of/u); expect(() => read({ oneWay: false })).toThrow(/expected true/u); expect(read({ oneWay: true }).oneWay).toBe(true);
+  });
+  it('gives every rider a place of their own, and lets those in a lift look out', () => {
+    for (const [craft, places] of [['basket', 2], ['cage', 3], ['train', 2]] as const) for (const heading of [0, 16_384]) expect(new Set(Array.from({ length: places }, (_, place) => passagePlace(craft, heading, place).join())).size).toBe(places);
+    expect(passageFacing('cage', 0)).toBe('down'); expect(passageFacing('ship', 16_384)).toBe('right');
+  });
 });

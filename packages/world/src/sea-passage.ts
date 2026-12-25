@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import { positionCollides, type CollisionMap, type ContentRegistry } from '@orchard/sim';
-import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
+import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageFacing, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { WorldReducerContext } from './index.js';
@@ -29,6 +29,7 @@ export function boardPassage(db: Db, registry: ContentRegistry, who: Identity, f
   if (here === null) throw new Error('passage_not_here');
   if (db.passage_rider.identity.find(who) !== null) throw new Error('passage_aboard');
   const { passage, end } = here, now = passageNow(passage, Number(tick));
+  if (passage.oneWay === true && end === 1) throw new Error('passage_one_way');
   if (!now.waiting || now.end !== end) throw new Error('passage_away');
   const taken = new Set([...db.passage_rider.iter()].filter(rider => rider.passage === passage.id).map(({ place }) => place)), place = Array.from({ length: passage.places }, (_, one) => one).find(one => !taken.has(one));
   if (place === undefined) throw new Error('passage_full');
@@ -69,7 +70,7 @@ export function crewAt({ kind, spaceId, x, y, heading }: CrewedShip, place: numb
 }
 export function riderAt(passage: SeaPassage, now: ReturnType<typeof passageNow>, place: number): Place & { readonly facing: string } {
   const [x, y] = passagePlace(passage.craft, now.heading, place);
-  return { spaceId: now.spaceId, x: Math.round(now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL), y: Math.round(now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL), facing: headingFacing(now.heading) };
+  return { spaceId: now.spaceId, x: Math.round(now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL), y: Math.round(now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL), facing: passageFacing(passage.craft, now.heading) };
 }
 /** Free ground where the passage ends, the nearest first. */
 export function ashore(passage: SeaPassage, end: 0 | 1, ground: CollisionMap): Place {

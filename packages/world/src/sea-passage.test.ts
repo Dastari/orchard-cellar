@@ -56,3 +56,9 @@ it('takes friends along on a ship that somebody steers, as many as it has places
   ships.set(7n, { ...ship, x: 90_000, spaceId: 3 }); tick(2n); expect(place).toMatchObject(crewAt({ ...ship, x: 90_000, spaceId: 3 }, 0)); const moved = carry.mock.calls.length; tick(3n); expect(carry.mock.calls.length).toBe(moved);
   ships.clear(); tick(4n); expect(overboard).toHaveBeenCalledExactlyOnceWith(who(1)); expect(db.passage_rider.identity.find(who(1))).toBeNull();
 });
+
+it('lets nobody aboard at the lower end of a slide, though the seat lies there', () => {
+  const slide = { ...registry, seas: new Map([...registry.seas!].map(([id, sea]) => [id, { ...sea, passages: sea.passages.map(data => ({ ...data, craft: 'slide' as const, oneWay: true as const })) }])) } as typeof registry, below = BigInt((passage.takes + passage.waits) * AUTHORITY_HZ + 5), { db, coins } = world();
+  expect(() => boardPassage(db, slide, who(1), quay(1), below)).toThrow('passage_one_way'); expect(coins()).toBe(100n);
+  expect(boardPassage(db, slide, who(1), quay(0), 5n)).toMatchObject({ spaceId: quay(0).spaceId }); expect(db.passage_rider.identity.find(who(1))).toMatchObject({ toEnd: 1 });
+});

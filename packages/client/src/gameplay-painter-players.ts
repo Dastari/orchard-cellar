@@ -425,7 +425,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'
-        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined, aboard === null ? climb : { level: 0, lift: aboard.up });
+        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined, aboard === null ? climb : { level: Math.floor((aboard.lift ?? 0) / 16), lift: aboard.up });
     }
   }
 }
