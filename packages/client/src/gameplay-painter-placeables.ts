@@ -36,7 +36,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
   'visible' | 'enqueueWorldDepth' | 'drawSouthFacingReceiver' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'projectionAt' | 'targetableEntities' |
-  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests' | 'farmhands'
+  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests' | 'farmhands' | 'skyTick'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -56,7 +56,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
   } = input;
   const nowMs = performance.now();
-  const calendarTick = calendarTickForSnapshot(snapshot);
+  const calendarTick = input.skyTick ?? calendarTickForSnapshot(snapshot);
   const windowsLit = windowsLitAt(calendarTick), hour = windowHour(calendarTick);
   const activeChestId = snapshot.activeChest?.id ?? null;
   if (activeChestId !== animatedOpenChestId) {

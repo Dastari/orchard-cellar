@@ -1,4 +1,5 @@
 import { AUTHORITY_TICKS_PER_DAY } from '@orchard/sim';
+import type { UiDayLook } from '../../ui/src/kit/components/developer.js';
 import { calendarAt, type CalendarPace } from '../../sim/src/calendar-pace.js';
 
 interface Clocks { readonly authorityTick: bigint; readonly calendarTick: bigint }
@@ -23,6 +24,13 @@ export class DayLengthLook {
     if (this.look !== null) this.from(clocks, this.skyTick(clocks) + BigInt(hours) * HOUR, this.look.pace.dayMinutes);
   }
   end(): void { this.look = null; }
+  /** What Developer tools ask for, and the words that tell it. */
+  show(clocks: Clocks, asked: UiDayLook): string {
+    if (asked === null) this.end();
+    else if ('minutes' in asked) this.begin(clocks, asked.minutes);
+    else this.later(clocks, asked.hoursLater);
+    return this.minutes === null ? 'The look is over. You see the day of the world again' : `Only a look, on your screen: a day of ${this.minutes} minutes`;
+  }
   private from({ authorityTick, calendarTick }: Clocks, sky: bigint, dayMinutes: number): void {
     this.look = { pace: { atTick: authorityTick, calendarTick: sky, dayMinutes }, offset: calendarTick - authorityTick };
   }

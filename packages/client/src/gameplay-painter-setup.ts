@@ -32,7 +32,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'context' | 'seasonalDynamic' | 'localX' | 'localTerrainContactY' | 'art' |
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
-  'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
+  'lightingPreview' | 'renderWeatherTick' | 'skyTick' | 'renderWeather' | 'alpha'
 > & { decks?: DeckView | undefined; localOnDeck?: boolean; sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -154,7 +154,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       cameraY,
       scale,
       timeMs: weatherVisualTick * AUTHORITY_TICK_MS,
-      calendarTick: calendarTickForSnapshot(snapshot),
+      calendarTick: input.skyTick ?? calendarTickForSnapshot(snapshot),
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
@@ -181,11 +181,11 @@ function buildPrepareGameplayPainter(input: Inputs) {
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
   const nightEyes = input.nightEyes ?? 0, brightness = input.brightness ?? 1;
   const outdoorSky = dimmedSky(nightEyesSky(lightingPreview === null
-    ? celestialLightingAtTick(renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, alpha)
+    ? celestialLightingAtTick(input.skyTick ?? renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, (input.skyTick ?? renderWeatherTick) === renderWeatherTick ? alpha : 0)
     : celestialLightingAtCalendar(lightingPreview), nightEyes), brightness);
   const frameAmbient = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky.combined
-    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(roomAmbient(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, activeSpaceDefinition.ambient, windowsLitAt(calendarTickForSnapshot(snapshot))), nightEyes), brightness);
+    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(roomAmbient(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, activeSpaceDefinition.ambient, windowsLitAt(input.skyTick ?? calendarTickForSnapshot(snapshot))), nightEyes), brightness);
   const frameSky = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky : { ...outdoorSky, diffuse: frameAmbient, combined: frameAmbient,
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },

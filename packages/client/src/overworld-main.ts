@@ -226,6 +226,7 @@ import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { readPlayerNameplates, writePlayerNameplates } from './player-ui-preferences.js';
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
+import { DayLengthLook } from './day-length-look.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { DyeVats, isDyeVats } from './dye-vats.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -1127,6 +1128,7 @@ function setLightingModel(model: LightingModel): void {
 
 const CELLAR_ORE_PREVIEW_KEY = 'orchard.developer.cellar-ore-preview';
 let cellarOrePreview = localStorage.getItem(CELLAR_ORE_PREVIEW_KEY) === 'true';
+const dayLook = new DayLengthLook();
 let debugTerrainPoint: { readonly worldX: number; readonly worldY: number } | null = null;
 let debugTerrainLayerKey = '';
 let debugTerrainLayerVisibility: boolean[] = [];
@@ -1587,6 +1589,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     localStorage.setItem(CELLAR_ORE_PREVIEW_KEY, String(cellarOrePreview));
     setToast(`Cellar ore veins ${cellarOrePreview ? 'shown' : 'hidden'}`);
   },
+  lookAtDay: look => setToast(dayLook.show(snapshotTimingClocks(latestSnapshot), look)),
   setQuestPinned: (questId, pinned) => showResult(
     network.setQuestPinned(questId, pinned).then(() => worldSounds.action('quest')), pinned ? 'Quest tracked' : 'Quest untracked',
   ),
@@ -7122,6 +7125,7 @@ function renderFrame(alpha = 1): void {
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView: far !== null,
     snapshot, celestialPass, activeSpaceDefinition, renderItems, weatherVisualTick,
     lightingPreview, renderWeatherTick, renderWeather, alpha,
+    skyTick: dayLook.skyTick(snapshotTimingClocks(snapshot)),
     // Every lighting mode lights its sources: Basic draws them as hard-edged pools (BUG-061).
     collectLights: true,
     farmMiniature: (spaceId: number) => {
@@ -7190,7 +7194,7 @@ function renderFrame(alpha = 1): void {
   }
   // While a scene plays, nobody else walks through it.
   if (carts.length > 0) {
-    const own = cartDriver.poses(alpha), glide = presentationCorrection.apply({ x: 0, y: 0 }, alpha), dark = streetlampState('{}', calendarTickForSnapshot(snapshot)).lit;
+    const own = cartDriver.poses(alpha), glide = presentationCorrection.apply({ x: 0, y: 0 }, alpha), dark = streetlampState('{}', dayLook.skyTick(snapshotTimingClocks(snapshot))).lit;
     const playerAt = (hex: string) => {
       if (hex === snapshot.identityHex) return renderedLocal === null ? null : { ...renderedLocal, facing: predicted?.facing ?? 'right' };
       const now = remoteDisplay.get(hex);
@@ -8133,6 +8137,7 @@ function renderFrame(alpha = 1): void {
     lightingFallbackReason: lightingQuality.reason,
     lightingModel,
     cellarOrePreview,
+    dayLook: { minutes: dayLook.minutes, sun: formatDayTime(simTickOfDayAtAuthorityTick(dayLook.skyTick(snapshotTimingClocks(snapshot))), TICKS_PER_DAY) },
     fullscreen: standaloneWebApp || documentIsFullscreen(),
     fullscreenAvailable: webFullscreenAvailable,
     pwaUpdateStatus: pwaClient.status,

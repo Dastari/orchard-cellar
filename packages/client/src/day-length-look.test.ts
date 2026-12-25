@@ -23,6 +23,12 @@ it('goes an hour on at a press and keeps its pace', () => {
   const look = new DayLengthLook(); look.begin(at(0n), 190); look.later(at(0n), 1);
   expect(look.skyTick(at(0n))).toBe(900n + DAY / 24n); expect(look.minutes).toBe(190);
 });
+it('says with every press that it is only a look, and when it is over', () => {
+  const look = new DayLengthLook();
+  expect(look.show(at(0n), { minutes: 190 })).toBe('Only a look, on your screen: a day of 190 minutes');
+  expect(look.show(at(0n), { hoursLater: 2 })).toContain('Only a look'); expect(look.skyTick(at(0n))).toBe(900n + DAY / 12n);
+  expect(look.show(at(0n), null)).toContain('over'); expect(look.skyTick(at(0n))).toBe(900n);
+});
 it('follows when the clock of the world is turned', () => {
   const look = new DayLengthLook(); look.begin(at(0n), 450);
   expect(look.skyTick(at(100n, 900n + DAY)) - look.skyTick(at(100n))).toBe(DAY);

@@ -52,6 +52,8 @@ export interface GameplayPainterInputs {
   readonly weatherVisualTick: number;
   readonly lightingPreview: { clockHours: number; continuousDay: number; lunarProgress: number; lunarIllumination: number; cloudCover?: number; cameraX?: number; cameraY?: number; } | null;
   readonly renderWeatherTick: bigint;
+  /** The calendar tick of the sun, the moon, the lamps and the lit windows, when somebody looks at a day of another length. Absent: that of the world. */
+  readonly skyTick?: bigint;
   readonly renderWeather: import("@orchard/sim").WeatherVisualState;
   readonly alpha: number;
   /** Gather light sources into pointLights. Every lighting mode uses them; Basic draws hard-edged pools (BUG-061). */
