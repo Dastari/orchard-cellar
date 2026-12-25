@@ -1,5 +1,2433 @@
 [
   {
+    "id": "quest:a_pair_of_boots",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Pair of Boots",
+    "summary": "{first:npc:willow_smith} soled a pair of boots two years ago. They were paid for and never fetched. Their owner sits in the hall of the Ashguard on Cinderwake.",
+    "giver": "npc:willow_smith",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_smith",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉505ff902c98c2a00.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉505ff902c98c2a00.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉505ff902c98c2a00.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉505ff902c98c2a00.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉505ff902c98c2a00.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉505ff902c98c2a00.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉505ff902c98c2a00.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉505ff902c98c2a00.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉505ff902c98c2a00.8",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.9",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.10",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉505ff902c98c2a00.11",
+                    "to": "p3"
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉505ff902c98c2a00.12",
+                    "to": "p4"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉505ff902c98c2a00.13",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.14",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉505ff902c98c2a00.15",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.16",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p4",
+                "body": "✉505ff902c98c2a00.17",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.18",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.19"
+              }
+            ]
+          }
+        ],
+        "shows": "✉505ff902c98c2a00.20",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉505ff902c98c2a00.21",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Step out in front of the hall",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 171904,
+            "y": 44672,
+            "radiusFixed": 1024
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.22"
+              }
+            ]
+          }
+        ],
+        "scene": "✉505ff902c98c2a00.23",
+        "lines": [
+          {
+            "id": "l4",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l5",
+            "to": "s6",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "s7",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉505ff902c98c2a00.24",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.25",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.26",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉505ff902c98c2a00.27",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.28",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉505ff902c98c2a00.29",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉505ff902c98c2a00.30",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.31",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.32",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉505ff902c98c2a00.33",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.34",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉505ff902c98c2a00.35",
+        "lines": [
+          {
+            "id": "l8",
+            "to": "d",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s7",
+        "text": "✉505ff902c98c2a00.36",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.37",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.38",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉505ff902c98c2a00.39",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.40",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉505ff902c98c2a00.41",
+        "lines": [
+          {
+            "id": "l9",
+            "to": "e",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉505ff902c98c2a00.42",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.43",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.44",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉505ff902c98c2a00.45",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.46",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉505ff902c98c2a00.47",
+        "lines": [
+          {
+            "id": "l10",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉505ff902c98c2a00.48",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "npc:willow_smith",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉505ff902c98c2a00.49",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.50",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉505ff902c98c2a00.51",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉505ff902c98c2a00.52",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉505ff902c98c2a00.53",
+        "lines": [
+          {
+            "id": "l11",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉505ff902c98c2a00.54",
+        "text": "✉505ff902c98c2a00.55",
+        "outcome": "success",
+        "reward": {
+          "bronze": 600,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉505ff902c98c2a00.56",
+        "text": "✉505ff902c98c2a00.57",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉505ff902c98c2a00.58",
+        "text": "✉505ff902c98c2a00.59",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉505ff902c98c2a00.60",
+        "text": "✉505ff902c98c2a00.61",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "e",
+        "title": "✉505ff902c98c2a00.62",
+        "text": "✉505ff902c98c2a00.63",
+        "outcome": "success",
+        "reward": {
+          "bronze": 600,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:a_polite_cutting",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Cutting, Politely",
+    "summary": "In the winter garden of the old country house a rose flowers when nothing else does. {first:npc:willow_resident_gardener} would like a cutting, and would like it asked for.",
+    "giver": "npc:willow_resident_gardener",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_resident_gardener",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉cd2112bbab330968.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉cd2112bbab330968.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉cd2112bbab330968.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉cd2112bbab330968.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉cd2112bbab330968.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉cd2112bbab330968.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉cd2112bbab330968.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉cd2112bbab330968.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉cd2112bbab330968.8",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.9",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.10",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉cd2112bbab330968.11",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉cd2112bbab330968.12",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.13",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉cd2112bbab330968.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.15",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉cd2112bbab330968.16",
+                    "to": "p2"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "own:o2",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.17",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.18",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉cd2112bbab330968.19"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉cd2112bbab330968.20",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.21",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉cd2112bbab330968.22"
+              }
+            ]
+          },
+          {
+            "id": "t3",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.23"
+              }
+            ]
+          }
+        ],
+        "shows": "✉cd2112bbab330968.24",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉cd2112bbab330968.25",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Have three {name:item:compost} with you",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:compost",
+                "count": 3
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "own:o1",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.26"
+              }
+            ]
+          },
+          {
+            "id": "t5",
+            "npc": "own:o1",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.27",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.28",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉cd2112bbab330968.29"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l4",
+            "to": "s3",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:compost",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉cd2112bbab330968.30",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.31",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.32",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉cd2112bbab330968.33",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉cd2112bbab330968.34"
+              },
+              {
+                "id": "p3",
+                "body": "✉cd2112bbab330968.35"
+              }
+            ]
+          }
+        ],
+        "shows": "✉cd2112bbab330968.36",
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "b",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉cd2112bbab330968.37",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.38",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.39",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉cd2112bbab330968.40"
+              }
+            ]
+          }
+        ],
+        "shows": "✉cd2112bbab330968.41",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉cd2112bbab330968.42",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉cd2112bbab330968.43",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉cd2112bbab330968.44",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉cd2112bbab330968.45"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l8",
+            "to": "d",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉cd2112bbab330968.46",
+        "text": "✉cd2112bbab330968.47",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉cd2112bbab330968.48",
+        "text": "✉cd2112bbab330968.49",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉cd2112bbab330968.50",
+        "text": "✉cd2112bbab330968.51",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉cd2112bbab330968.52",
+        "text": "✉cd2112bbab330968.53",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:flower_garland",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:a_well_on_the_map",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Well on the Map",
+    "summary": "The map in the archive shows a well on the big island, on the open ground south of {name:place:marlow_camp}. {first:npc:willow_archivist} has had three letters from thirsty people.",
+    "giver": "npc:willow_archivist",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_archivist",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉0127badd130e24c1.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉0127badd130e24c1.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉0127badd130e24c1.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉0127badd130e24c1.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉0127badd130e24c1.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉0127badd130e24c1.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉0127badd130e24c1.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉0127badd130e24c1.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉0127badd130e24c1.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Go to the place where the map shows a well",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 87168,
+            "y": 96640,
+            "radiusFixed": 1024
+          },
+          {
+            "id": "g2",
+            "label": "Find out what is there instead",
+            "kind": "talk",
+            "npcs": [
+              "own:o1"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.9"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:willow_archivist",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.10"
+              }
+            ]
+          }
+        ],
+        "shows": "✉0127badd130e24c1.11",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉0127badd130e24c1.12",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:marlow",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.13",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉0127badd130e24c1.14",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉0127badd130e24c1.15",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉0127badd130e24c1.16",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉0127badd130e24c1.17",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉0127badd130e24c1.18",
+                    "to": "p5",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉0127badd130e24c1.19"
+              },
+              {
+                "id": "p4",
+                "body": "✉0127badd130e24c1.20"
+              },
+              {
+                "id": "p5",
+                "body": "✉0127badd130e24c1.21"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "npc:willow_archivist",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.22"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉0127badd130e24c1.23",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_archivist",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.24",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉0127badd130e24c1.25",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉0127badd130e24c1.26",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉0127badd130e24c1.27"
+              },
+              {
+                "id": "p3",
+                "body": "✉0127badd130e24c1.28"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "d",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉0127badd130e24c1.29",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:willow_archivist",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.30",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉0127badd130e24c1.31",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉0127badd130e24c1.32"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l7",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉0127badd130e24c1.33",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_archivist",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉0127badd130e24c1.34",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉0127badd130e24c1.35",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉0127badd130e24c1.36"
+              }
+            ]
+          }
+        ],
+        "shows": "✉0127badd130e24c1.37",
+        "lines": [
+          {
+            "id": "l8",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉0127badd130e24c1.38",
+        "text": "✉0127badd130e24c1.39",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉0127badd130e24c1.40",
+        "text": "✉0127badd130e24c1.41",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉0127badd130e24c1.42",
+        "text": "✉0127badd130e24c1.43",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉0127badd130e24c1.44",
+        "text": "✉0127badd130e24c1.45",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:buttons_for_pears",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Buttons for Pears",
+    "summary": "Somebody comes into the orchard at night and picks pears. For every pear there is a button in the grass. {first:npc:willow_resident_orchard} does not know whether to be angry.",
+    "giver": "npc:willow_resident_orchard",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_resident_orchard",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉6985065f9bec64bc.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉6985065f9bec64bc.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉6985065f9bec64bc.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉6985065f9bec64bc.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉6985065f9bec64bc.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉6985065f9bec64bc.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉6985065f9bec64bc.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉6985065f9bec64bc.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉6985065f9bec64bc.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Go to the trees in front of {first:npc:willow_resident_orchard}'s cottage",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 29056,
+            "y": 110976,
+            "radiusFixed": 1280
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉6985065f9bec64bc.9"
+              }
+            ]
+          }
+        ],
+        "scene": "✉6985065f9bec64bc.10",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉6985065f9bec64bc.11",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉6985065f9bec64bc.12",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.13",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉6985065f9bec64bc.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.15",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉6985065f9bec64bc.16",
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉6985065f9bec64bc.17",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉6985065f9bec64bc.18",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.19",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉6985065f9bec64bc.20",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.21",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l6",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉6985065f9bec64bc.22",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉6985065f9bec64bc.23",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.24",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉6985065f9bec64bc.25",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.26",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉6985065f9bec64bc.27",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉6985065f9bec64bc.28",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉6985065f9bec64bc.29",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.30",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉6985065f9bec64bc.31",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉6985065f9bec64bc.32",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l8",
+            "to": "d",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉6985065f9bec64bc.33",
+        "text": "✉6985065f9bec64bc.34",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:pear",
+              "count": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉6985065f9bec64bc.35",
+        "text": "✉6985065f9bec64bc.36",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:pear",
+              "count": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉6985065f9bec64bc.37",
+        "text": "✉6985065f9bec64bc.38",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:pear",
+              "count": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉6985065f9bec64bc.39",
+        "text": "✉6985065f9bec64bc.40",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:pear",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:fair_weather_bottled",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Fair Weather, Bottled",
+    "summary": "Somebody near {name:place:farmers_union} sells weather in bottles. {first:npc:willow_storekeeper} would like to know whether to stock it.",
+    "giver": "npc:willow_storekeeper",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_storekeeper",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉29591a9e967b8ebb.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉29591a9e967b8ebb.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉29591a9e967b8ebb.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉29591a9e967b8ebb.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉29591a9e967b8ebb.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉29591a9e967b8ebb.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉29591a9e967b8ebb.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉29591a9e967b8ebb.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉29591a9e967b8ebb.8",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.9",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.10",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉29591a9e967b8ebb.11",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉29591a9e967b8ebb.12",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.13",
+                    "to": "p4"
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉29591a9e967b8ebb.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.15",
+                    "to": "p4"
+                  }
+                ]
+              },
+              {
+                "id": "p4",
+                "body": "✉29591a9e967b8ebb.16",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.17",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:willow_storekeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.18"
+              }
+            ]
+          }
+        ],
+        "shows": "✉29591a9e967b8ebb.19",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉29591a9e967b8ebb.20",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Test the bench",
+            "kind": "talk",
+            "npcs": [
+              "own:o2"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "own:o2",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.21"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.22"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉29591a9e967b8ebb.23",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Bring two {name:item:plank} to the bench",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:plank",
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "own:o2",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.24"
+              }
+            ]
+          },
+          {
+            "id": "t6",
+            "npc": "own:o2",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.25",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.26",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t7",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.27"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:plank",
+                    "count": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉29591a9e967b8ebb.28",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.29",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.30",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉29591a9e967b8ebb.31",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉29591a9e967b8ebb.32",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉29591a9e967b8ebb.33"
+              },
+              {
+                "id": "p3",
+                "body": "✉29591a9e967b8ebb.34"
+              },
+              {
+                "id": "p4",
+                "body": "✉29591a9e967b8ebb.35"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l5",
+            "to": "s6",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "s7",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉29591a9e967b8ebb.36",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t9",
+            "npc": "npc:willow_storekeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.37",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.38",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉29591a9e967b8ebb.39"
+              }
+            ]
+          }
+        ],
+        "shows": "✉29591a9e967b8ebb.40",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉29591a9e967b8ebb.41",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t10",
+            "npc": "npc:willow_storekeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.42",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.43",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉29591a9e967b8ebb.44"
+              }
+            ]
+          }
+        ],
+        "shows": "✉29591a9e967b8ebb.45",
+        "lines": [
+          {
+            "id": "l8",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s7",
+        "text": "✉29591a9e967b8ebb.46",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t11",
+            "npc": "npc:willow_storekeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉29591a9e967b8ebb.47",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉29591a9e967b8ebb.48",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉29591a9e967b8ebb.49"
+              }
+            ]
+          }
+        ],
+        "shows": "✉29591a9e967b8ebb.50",
+        "lines": [
+          {
+            "id": "l9",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉29591a9e967b8ebb.51",
+        "text": "✉29591a9e967b8ebb.52",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉29591a9e967b8ebb.53",
+        "text": "✉29591a9e967b8ebb.54",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉29591a9e967b8ebb.55",
+        "text": "✉29591a9e967b8ebb.56",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
     "id": "quest:farmer_bob_fast_strawberries",
     "kind": "quest",
     "schemaVersion": 1,
@@ -178,6 +2606,518 @@
           "items": [
             {
               "item": "item:fishing_handbook",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:half_a_pace",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Half a Pace",
+    "summary": "The corner stone between the farmyard and the orchard is not where it used to be. {first:npc:willow_resident_farmer} says it has been moved. {first:npc:willow_resident_orchard} says it was a present.",
+    "giver": "npc:willow_resident_farmer",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_resident_farmer",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉d7af82ae2153de99.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉d7af82ae2153de99.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉d7af82ae2153de99.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉d7af82ae2153de99.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉d7af82ae2153de99.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉d7af82ae2153de99.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉d7af82ae2153de99.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉d7af82ae2153de99.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉d7af82ae2153de99.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Look at the corner stone",
+            "kind": "talk",
+            "npcs": [
+              "own:o1"
+            ],
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "Look around beside it",
+            "kind": "talk",
+            "npcs": [
+              "own:o2"
+            ],
+            "count": 1
+          },
+          {
+            "id": "g3",
+            "label": "Hear {first:npc:willow_resident_orchard}",
+            "kind": "talk",
+            "npcs": [
+              "npc:willow_resident_orchard"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.9"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "own:o2",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.10"
+              }
+            ]
+          },
+          {
+            "id": "t3",
+            "npc": "npc:willow_resident_orchard",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.11",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d7af82ae2153de99.12",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d7af82ae2153de99.13"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "npc:willow_resident_farmer",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.14"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d7af82ae2153de99.15",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉d7af82ae2153de99.16",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Go back to the corner stone",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 30080,
+            "y": 112768,
+            "radiusFixed": 1280
+          }
+        ],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.17"
+              }
+            ]
+          },
+          {
+            "id": "t6",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.18"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d7af82ae2153de99.19",
+        "scene": "✉d7af82ae2153de99.20",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          },
+          {
+            "id": "l5",
+            "to": "s6",
+            "trigger": {
+              "kind": "scene",
+              "ends": "d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉d7af82ae2153de99.21",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.22",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d7af82ae2153de99.23",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d7af82ae2153de99.24",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d7af82ae2153de99.25",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉d7af82ae2153de99.26"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d7af82ae2153de99.27",
+        "lines": [
+          {
+            "id": "l6",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉d7af82ae2153de99.28",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.29",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d7af82ae2153de99.30",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉d7af82ae2153de99.31",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d7af82ae2153de99.32"
+              },
+              {
+                "id": "p3",
+                "body": "✉d7af82ae2153de99.33"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d7af82ae2153de99.34",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉d7af82ae2153de99.35",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t9",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.36",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d7af82ae2153de99.37",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d7af82ae2153de99.38"
+              }
+            ]
+          },
+          {
+            "id": "t10",
+            "npc": "npc:willow_resident_orchard",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.39"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d7af82ae2153de99.40",
+        "lines": [
+          {
+            "id": "l8",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉d7af82ae2153de99.41",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t11",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d7af82ae2153de99.42",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d7af82ae2153de99.43",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d7af82ae2153de99.44"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d7af82ae2153de99.45",
+        "lines": [
+          {
+            "id": "l9",
+            "to": "d",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉d7af82ae2153de99.46",
+        "text": "✉d7af82ae2153de99.47",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 50
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉d7af82ae2153de99.48",
+        "text": "✉d7af82ae2153de99.49",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 50
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉d7af82ae2153de99.50",
+        "text": "✉d7af82ae2153de99.51",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 50
+            }
+          ],
+          "items": [
+            {
+              "item": "item:cabbage",
+              "count": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉d7af82ae2153de99.52",
+        "text": "✉d7af82ae2153de99.53",
+        "outcome": "success",
+        "reward": {
+          "bronze": 300,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 50
+            }
+          ],
+          "items": [
+            {
+              "item": "item:cabbage",
               "count": 1
             }
           ]
@@ -657,6 +3597,3536 @@
               "count": 1
             }
           ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:the_best_pot",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Best Pot",
+    "summary": "There is a cooking contest in front of {name:place:farmers_union} on the big island. {first:npc:willow_cook} cannot leave her stove and wants to know what one has to do to win.",
+    "giver": "npc:willow_cook",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_cook",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉159d6b215caaf4bc.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉159d6b215caaf4bc.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉159d6b215caaf4bc.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉159d6b215caaf4bc.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉159d6b215caaf4bc.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉159d6b215caaf4bc.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉159d6b215caaf4bc.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉159d6b215caaf4bc.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉159d6b215caaf4bc.8",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.9",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.10",
+                    "to": "p2",
+                    "conditions": [
+                      {
+                        "hasItem": {
+                          "item": "item:fish_pie",
+                          "count": 1
+                        }
+                      }
+                    ],
+                    "lacks": "✉159d6b215caaf4bc.11",
+                    "effects": [
+                      {
+                        "kind": "takeItems",
+                        "items": [
+                          {
+                            "item": "item:fish_pie",
+                            "count": 1
+                          }
+                        ]
+                      }
+                    ],
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉159d6b215caaf4bc.12",
+                    "to": "p2",
+                    "conditions": [
+                      {
+                        "hasItem": {
+                          "item": "item:hearty_stew",
+                          "count": 1
+                        }
+                      }
+                    ],
+                    "lacks": "✉159d6b215caaf4bc.13",
+                    "effects": [
+                      {
+                        "kind": "takeItems",
+                        "items": [
+                          {
+                            "item": "item:hearty_stew",
+                            "count": 1
+                          }
+                        ]
+                      }
+                    ],
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉159d6b215caaf4bc.14",
+                    "to": "p2",
+                    "conditions": [
+                      {
+                        "hasItem": {
+                          "item": "item:fruit_tart",
+                          "count": 1
+                        }
+                      }
+                    ],
+                    "lacks": "✉159d6b215caaf4bc.15",
+                    "effects": [
+                      {
+                        "kind": "takeItems",
+                        "items": [
+                          {
+                            "item": "item:fruit_tart",
+                            "count": 1
+                          }
+                        ]
+                      }
+                    ],
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a4",
+                    "label": "✉159d6b215caaf4bc.16",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉159d6b215caaf4bc.17"
+              },
+              {
+                "id": "p3",
+                "body": "✉159d6b215caaf4bc.18"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.19"
+              }
+            ]
+          }
+        ],
+        "shows": "✉159d6b215caaf4bc.20",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉159d6b215caaf4bc.21",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Stand by the long table",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 95104,
+            "y": 105600,
+            "radiusFixed": 1024
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.22"
+              }
+            ]
+          }
+        ],
+        "scene": "✉159d6b215caaf4bc.23",
+        "lines": [
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l5",
+            "to": "s6",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "s7",
+            "trigger": {
+              "kind": "scene",
+              "ends": "d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉159d6b215caaf4bc.24",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Stand by the long table",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 95104,
+            "y": 105600,
+            "radiusFixed": 1024
+          }
+        ],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.25"
+              }
+            ]
+          }
+        ],
+        "scene": "✉159d6b215caaf4bc.26",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l8",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l9",
+            "to": "s6",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          },
+          {
+            "id": "l10",
+            "to": "s7",
+            "trigger": {
+              "kind": "scene",
+              "ends": "d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉159d6b215caaf4bc.27",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.28",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.29",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉159d6b215caaf4bc.30",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.31",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉159d6b215caaf4bc.32",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.33",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l11",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉159d6b215caaf4bc.34",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.35",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.36",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉159d6b215caaf4bc.37",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.38",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉159d6b215caaf4bc.39",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.40",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l12",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉159d6b215caaf4bc.41",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.42",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.43",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉159d6b215caaf4bc.44",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.45",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l13",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s7",
+        "text": "✉159d6b215caaf4bc.46",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉159d6b215caaf4bc.47",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.48",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉159d6b215caaf4bc.49",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.50",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉159d6b215caaf4bc.51",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉159d6b215caaf4bc.52",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l14",
+            "to": "d",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉159d6b215caaf4bc.53",
+        "text": "✉159d6b215caaf4bc.54",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉159d6b215caaf4bc.55",
+        "text": "✉159d6b215caaf4bc.56",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉159d6b215caaf4bc.57",
+        "text": "✉159d6b215caaf4bc.58",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉159d6b215caaf4bc.59",
+        "text": "✉159d6b215caaf4bc.60",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:the_blank_pages",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Blank Pages",
+    "summary": "The very important book has a few blank pages at the end. Somebody has begun a list there, and {first:npc:marlow} seems to know the hand.",
+    "giver": "npc:marlow",
+    "prerequisites": [
+      "quest:marlow_important_book"
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:marlow",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉f69b0d1695b7818d.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉f69b0d1695b7818d.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉f69b0d1695b7818d.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉f69b0d1695b7818d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉f69b0d1695b7818d.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉f69b0d1695b7818d.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉f69b0d1695b7818d.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉f69b0d1695b7818d.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉f69b0d1695b7818d.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "\"Greet the farmer. Ask what grows here.\"",
+            "kind": "talk",
+            "npcs": [
+              "npc:farmer_bob"
+            ],
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "\"Greet the fisherman. Do not ask much.\"",
+            "kind": "talk",
+            "npcs": [
+              "npc:fisherman_fin"
+            ],
+            "count": 1
+          },
+          {
+            "id": "g3",
+            "label": "\"Eat something before you are hungry.\"",
+            "kind": "statistic",
+            "statisticKind": "food_eaten",
+            "subjectKind": "",
+            "count": 1,
+            "anySubject": true
+          },
+          {
+            "id": "g4",
+            "label": "\"Make one thing with your own hands.\"",
+            "kind": "statistic",
+            "statisticKind": "crafting_actions",
+            "subjectKind": "",
+            "count": 1,
+            "anySubject": true
+          },
+          {
+            "id": "g5",
+            "label": "\"Look at the prices at {name:place:farmers_union}.\"",
+            "kind": "location",
+            "place": "place:farmers_union"
+          },
+          {
+            "id": "g6",
+            "label": "\"Cross the water once, only to see.\"",
+            "kind": "location",
+            "place": "place:willowharbour_landing"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:marlow",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉f69b0d1695b7818d.9"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:farmer_bob",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉f69b0d1695b7818d.10"
+              }
+            ]
+          },
+          {
+            "id": "t3",
+            "npc": "npc:fisherman_fin",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉f69b0d1695b7818d.11"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "npc:marlow",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉f69b0d1695b7818d.12",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉f69b0d1695b7818d.13",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉f69b0d1695b7818d.14",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉f69b0d1695b7818d.15"
+              },
+              {
+                "id": "p3",
+                "body": "✉f69b0d1695b7818d.16"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "a",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "b",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉f69b0d1695b7818d.17",
+        "text": "✉f69b0d1695b7818d.18",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 75
+            }
+          ],
+          "items": [
+            {
+              "item": "item:field_map",
+              "count": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉f69b0d1695b7818d.19",
+        "text": "✉f69b0d1695b7818d.20",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 75
+            }
+          ],
+          "items": [
+            {
+              "item": "item:compass",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:the_last_verse",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Last Verse",
+    "summary": "{first:npc:willow_carpenter} has been humming the same song at the workbench for twenty years, and does not know how it ends. Others may.",
+    "giver": "npc:willow_carpenter",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_carpenter",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉d71bea0aab8af710.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉d71bea0aab8af710.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉d71bea0aab8af710.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉d71bea0aab8af710.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉d71bea0aab8af710.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉d71bea0aab8af710.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉d71bea0aab8af710.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉d71bea0aab8af710.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉d71bea0aab8af710.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Ask {first:npc:willow_harbour_guide} at the landing",
+            "kind": "talk",
+            "npcs": [
+              "npc:willow_harbour_guide"
+            ],
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "Ask {first:npc:fisherman_fin} at the dock",
+            "kind": "talk",
+            "npcs": [
+              "npc:fisherman_fin"
+            ],
+            "count": 1
+          },
+          {
+            "id": "g3",
+            "label": "Ask {first:npc:farmer_bob} at the farm",
+            "kind": "talk",
+            "npcs": [
+              "npc:farmer_bob"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:willow_harbour_guide",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.9"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:fisherman_fin",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.10"
+              }
+            ]
+          },
+          {
+            "id": "t3",
+            "npc": "npc:farmer_bob",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.11"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "npc:willow_carpenter",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉d71bea0aab8af710.13",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_carpenter",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d71bea0aab8af710.15",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉d71bea0aab8af710.16",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉d71bea0aab8af710.17",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d71bea0aab8af710.18"
+              },
+              {
+                "id": "p3",
+                "body": "✉d71bea0aab8af710.19"
+              },
+              {
+                "id": "p4",
+                "body": "✉d71bea0aab8af710.20"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉d71bea0aab8af710.21",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:willow_carpenter",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.22"
+              }
+            ]
+          },
+          {
+            "id": "t7",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.23"
+              }
+            ]
+          }
+        ],
+        "scene": "✉d71bea0aab8af710.24",
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉d71bea0aab8af710.25",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "npc:willow_carpenter",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.26"
+              }
+            ]
+          },
+          {
+            "id": "t9",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.27"
+              }
+            ]
+          }
+        ],
+        "scene": "✉d71bea0aab8af710.28",
+        "lines": [
+          {
+            "id": "l6",
+            "to": "b",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉d71bea0aab8af710.29",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t10",
+            "npc": "npc:willow_carpenter",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.30"
+              }
+            ]
+          },
+          {
+            "id": "t11",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d71bea0aab8af710.31"
+              }
+            ]
+          }
+        ],
+        "scene": "✉d71bea0aab8af710.32",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "c",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉d71bea0aab8af710.33",
+        "text": "✉d71bea0aab8af710.34",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉d71bea0aab8af710.35",
+        "text": "✉d71bea0aab8af710.36",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉d71bea0aab8af710.37",
+        "text": "✉d71bea0aab8af710.38",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:the_second_mug",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Second Mug",
+    "summary": "One of the two mugs on {first:npc:farmer_bob}'s table has lost its handle. He would like it put right before anybody notices.",
+    "giver": "npc:farmer_bob",
+    "prerequisites": [
+      "quest:farmer_bob_fast_strawberries"
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:farmer_bob",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉12f498704b7c23e3.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉12f498704b7c23e3.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉12f498704b7c23e3.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉12f498704b7c23e3.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉12f498704b7c23e3.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉12f498704b7c23e3.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉12f498704b7c23e3.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉12f498704b7c23e3.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉12f498704b7c23e3.8",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:willow_furnisher",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.9",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉12f498704b7c23e3.10",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉12f498704b7c23e3.11",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉12f498704b7c23e3.12",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉12f498704b7c23e3.13"
+              },
+              {
+                "id": "p3",
+                "body": "✉12f498704b7c23e3.14"
+              },
+              {
+                "id": "p4",
+                "body": "✉12f498704b7c23e3.15"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:farmer_bob",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.16"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉12f498704b7c23e3.17",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Bring a {name:item:copper_piece}",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:copper_piece",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:willow_furnisher",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.18"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "npc:willow_furnisher",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.19",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉12f498704b7c23e3.20",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:copper_piece",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉12f498704b7c23e3.21",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:farmer_bob",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.22",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉12f498704b7c23e3.23",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉12f498704b7c23e3.24",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉12f498704b7c23e3.25"
+              },
+              {
+                "id": "p3",
+                "body": "✉12f498704b7c23e3.26"
+              }
+            ]
+          }
+        ],
+        "shows": "✉12f498704b7c23e3.27",
+        "lines": [
+          {
+            "id": "l5",
+            "to": "b",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "c",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉12f498704b7c23e3.28",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:farmer_bob",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.29",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉12f498704b7c23e3.30",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉12f498704b7c23e3.31"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l7",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉12f498704b7c23e3.32",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:farmer_bob",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉12f498704b7c23e3.33",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉12f498704b7c23e3.34",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉12f498704b7c23e3.35"
+              }
+            ]
+          }
+        ],
+        "shows": "✉12f498704b7c23e3.36",
+        "lines": [
+          {
+            "id": "l8",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉12f498704b7c23e3.37",
+        "text": "✉12f498704b7c23e3.38",
+        "outcome": "success",
+        "reward": {
+          "bronze": 600,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:fruit_tart",
+              "count": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉12f498704b7c23e3.39",
+        "text": "✉12f498704b7c23e3.40",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉12f498704b7c23e3.41",
+        "text": "✉12f498704b7c23e3.42",
+        "outcome": "success",
+        "reward": {
+          "bronze": 550,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": [
+            {
+              "item": "item:fruit_tart",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:the_second_watch",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Second Watch",
+    "summary": "{first:npc:willow_harbour_guide} needs somebody to stand by the lamp at the landing of Willowharbour for one night. Nothing ever happens there. That is what the watch is for.",
+    "giver": "npc:willow_harbour_guide",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_harbour_guide",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉4b870e2773075fe1.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉4b870e2773075fe1.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉4b870e2773075fe1.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉4b870e2773075fe1.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉4b870e2773075fe1.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉4b870e2773075fe1.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉4b870e2773075fe1.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉4b870e2773075fe1.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉4b870e2773075fe1.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Go to {name:place:willowharbour_landing}",
+            "kind": "location",
+            "place": "place:willowharbour_landing"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:willow_harbour_guide",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4b870e2773075fe1.9"
+              }
+            ]
+          }
+        ],
+        "scene": "✉4b870e2773075fe1.10",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉4b870e2773075fe1.11",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:willow_harbour_guide",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4b870e2773075fe1.12",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.13",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4b870e2773075fe1.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.15",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉4b870e2773075fe1.16",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:willow_harbour_guide",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4b870e2773075fe1.17",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.18",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉4b870e2773075fe1.19",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4b870e2773075fe1.20",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.21",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉4b870e2773075fe1.22",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.23",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉4b870e2773075fe1.24",
+        "lines": [
+          {
+            "id": "l6",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉4b870e2773075fe1.25",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:willow_harbour_guide",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4b870e2773075fe1.26",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.27",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4b870e2773075fe1.28",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.29",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "shows": "✉4b870e2773075fe1.30",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉4b870e2773075fe1.31",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_harbour_guide",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4b870e2773075fe1.32",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.33",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4b870e2773075fe1.34",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4b870e2773075fe1.35",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l8",
+            "to": "d",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉4b870e2773075fe1.36",
+        "text": "✉4b870e2773075fe1.37",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉4b870e2773075fe1.38",
+        "text": "✉4b870e2773075fe1.39",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉4b870e2773075fe1.40",
+        "text": "✉4b870e2773075fe1.41",
+        "outcome": "success",
+        "reward": {
+          "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": [
+            {
+              "item": "item:candle",
+              "count": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉4b870e2773075fe1.42",
+        "text": "✉4b870e2773075fe1.43",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:three_taps",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Three Taps",
+    "summary": "The gull that knocks at the window of the inn has not come for three evenings. {first:npc:willow_innkeeper} would like to know that he is well. He crosses the water when the wind is right, and {first:npc:fisherman_fin} feeds anything that sits still.",
+    "giver": "npc:willow_innkeeper",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_innkeeper",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉d77e5ebbf3e95acb.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉d77e5ebbf3e95acb.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉d77e5ebbf3e95acb.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉d77e5ebbf3e95acb.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉d77e5ebbf3e95acb.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉d77e5ebbf3e95acb.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉d77e5ebbf3e95acb.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉d77e5ebbf3e95acb.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉d77e5ebbf3e95acb.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Look around at {name:place:fin_dock}",
+            "kind": "location",
+            "place": "place:fin_dock"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.9"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:fisherman_fin",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.10"
+              }
+            ]
+          }
+        ],
+        "scene": "✉d77e5ebbf3e95acb.11",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "scene"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉d77e5ebbf3e95acb.12",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:fisherman_fin",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.13",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d77e5ebbf3e95acb.14",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d77e5ebbf3e95acb.15",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d77e5ebbf3e95acb.16",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉d77e5ebbf3e95acb.17",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉d77e5ebbf3e95acb.18",
+                    "to": "p5",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉d77e5ebbf3e95acb.19"
+              },
+              {
+                "id": "p4",
+                "body": "✉d77e5ebbf3e95acb.20"
+              },
+              {
+                "id": "p5",
+                "body": "✉d77e5ebbf3e95acb.21"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉d77e5ebbf3e95acb.22",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.23",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d77e5ebbf3e95acb.24",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d77e5ebbf3e95acb.25"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉d77e5ebbf3e95acb.26",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Have a {name:item:raw_fish} with you",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:raw_fish",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_innkeeper",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.27"
+              }
+            ]
+          },
+          {
+            "id": "t6",
+            "npc": "npc:willow_innkeeper",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.28",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d77e5ebbf3e95acb.29",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d77e5ebbf3e95acb.30"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d77e5ebbf3e95acb.31",
+        "lines": [
+          {
+            "id": "l6",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:raw_fish",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉d77e5ebbf3e95acb.32",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉d77e5ebbf3e95acb.33",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉d77e5ebbf3e95acb.34",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉d77e5ebbf3e95acb.35",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉d77e5ebbf3e95acb.36"
+              },
+              {
+                "id": "p3",
+                "body": "✉d77e5ebbf3e95acb.37"
+              }
+            ]
+          }
+        ],
+        "shows": "✉d77e5ebbf3e95acb.38",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉d77e5ebbf3e95acb.39",
+        "text": "✉d77e5ebbf3e95acb.40",
+        "outcome": "success",
+        "reward": {
+          "bronze": 300,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉d77e5ebbf3e95acb.41",
+        "text": "✉d77e5ebbf3e95acb.42",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": [
+            {
+              "item": "item:fish_pie",
+              "count": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉d77e5ebbf3e95acb.43",
+        "text": "✉d77e5ebbf3e95acb.44",
+        "outcome": "success",
+        "reward": {
+          "bronze": 400,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": [
+            {
+              "item": "item:fish_pie",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:two_hundred_steps",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Two Hundred Steps",
+    "summary": "{first:npc:willow_resident_reader} has written a letter to a neighbour. It took five years. The neighbour, {first:npc:willow_resident_gardener}, lives a few minutes away on foot.",
+    "giver": "npc:willow_resident_reader",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:willow_resident_reader",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉9074e5b548f89c13.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉9074e5b548f89c13.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉9074e5b548f89c13.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉9074e5b548f89c13.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉9074e5b548f89c13.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉9074e5b548f89c13.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉9074e5b548f89c13.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉9074e5b548f89c13.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉9074e5b548f89c13.8",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.9",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.10",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉9074e5b548f89c13.11",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.12",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.13",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉9074e5b548f89c13.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.15",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.16",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.17",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.18"
+              }
+            ]
+          },
+          {
+            "id": "t3",
+            "npc": "npc:willow_resident_reader",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.19"
+              }
+            ]
+          }
+        ],
+        "shows": "✉9074e5b548f89c13.20",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉9074e5b548f89c13.21",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.22",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.23",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉9074e5b548f89c13.24",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.25"
+              },
+              {
+                "id": "p3",
+                "body": "✉9074e5b548f89c13.26"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉9074e5b548f89c13.27",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.28",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.29",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.30"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉9074e5b548f89c13.31",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:willow_resident_gardener",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.32",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.33",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉9074e5b548f89c13.34",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉9074e5b548f89c13.35",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "c"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.36",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.37",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉9074e5b548f89c13.38"
+              },
+              {
+                "id": "p4",
+                "body": "✉9074e5b548f89c13.39"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l6",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l7",
+            "to": "s6",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          },
+          {
+            "id": "l8",
+            "to": "s7",
+            "trigger": {
+              "kind": "choice",
+              "choice": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉9074e5b548f89c13.40",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Bring a {name:item:copper_piece}",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:copper_piece",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:willow_resident_gardener",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.41"
+              }
+            ]
+          },
+          {
+            "id": "t8",
+            "npc": "npc:willow_resident_gardener",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.42",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.43",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.44"
+              }
+            ]
+          }
+        ],
+        "shows": "✉9074e5b548f89c13.45",
+        "lines": [
+          {
+            "id": "l9",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:copper_piece",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉9074e5b548f89c13.46",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t9",
+            "npc": "npc:willow_resident_reader",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.47",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.48",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.49"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l10",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s7",
+        "text": "✉9074e5b548f89c13.50",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t10",
+            "npc": "npc:willow_resident_reader",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉9074e5b548f89c13.51",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉9074e5b548f89c13.52",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉9074e5b548f89c13.53"
+              }
+            ]
+          }
+        ],
+        "shows": "✉9074e5b548f89c13.54",
+        "lines": [
+          {
+            "id": "l11",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉9074e5b548f89c13.55",
+        "text": "✉9074e5b548f89c13.56",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉9074e5b548f89c13.57",
+        "text": "✉9074e5b548f89c13.58",
+        "outcome": "success",
+        "reward": {
+          "bronze": 300,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉9074e5b548f89c13.59",
+        "text": "✉9074e5b548f89c13.60",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": [
+            {
+              "item": "item:candle",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:two_pairs_of_hands",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Two Pairs of Hands",
+    "summary": "The boat beside the path to the dock has lain keel up for years. {first:npc:fisherman_fin} has the tar and lacks a second pair of hands, and will not ask twice.",
+    "giver": "npc:fisherman_fin",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:fisherman_fin",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉4865e2e4824aa2fb.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉4865e2e4824aa2fb.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉4865e2e4824aa2fb.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉4865e2e4824aa2fb.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉4865e2e4824aa2fb.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉4865e2e4824aa2fb.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉4865e2e4824aa2fb.6",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉4865e2e4824aa2fb.7"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉4865e2e4824aa2fb.8",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Bring six {name:item:plank}",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:plank",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:fisherman_fin",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4865e2e4824aa2fb.9"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:fisherman_fin",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4865e2e4824aa2fb.10",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4865e2e4824aa2fb.11",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4865e2e4824aa2fb.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:plank",
+                    "count": 6
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉4865e2e4824aa2fb.13",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Go to the boat beside the path",
+            "kind": "location",
+            "spaceId": 0,
+            "x": 102272,
+            "y": 83584,
+            "radiusFixed": 1024
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:fisherman_fin",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4865e2e4824aa2fb.14"
+              }
+            ]
+          }
+        ],
+        "scene": "✉4865e2e4824aa2fb.15",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          },
+          {
+            "id": "l4",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉4865e2e4824aa2fb.16",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:fisherman_fin",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4865e2e4824aa2fb.17",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4865e2e4824aa2fb.18",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4865e2e4824aa2fb.19"
+              }
+            ]
+          }
+        ],
+        "shows": "✉4865e2e4824aa2fb.20",
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉4865e2e4824aa2fb.21",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:fisherman_fin",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4865e2e4824aa2fb.22",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4865e2e4824aa2fb.23",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4865e2e4824aa2fb.24"
+              }
+            ]
+          }
+        ],
+        "shows": "✉4865e2e4824aa2fb.25",
+        "lines": [
+          {
+            "id": "l6",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉4865e2e4824aa2fb.26",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:fisherman_fin",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉4865e2e4824aa2fb.27",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉4865e2e4824aa2fb.28",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉4865e2e4824aa2fb.29"
+              }
+            ]
+          }
+        ],
+        "shows": "✉4865e2e4824aa2fb.30",
+        "lines": [
+          {
+            "id": "l7",
+            "to": "c",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉4865e2e4824aa2fb.31",
+        "text": "✉4865e2e4824aa2fb.32",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "b",
+        "title": "✉4865e2e4824aa2fb.33",
+        "text": "✉4865e2e4824aa2fb.34",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "c",
+        "title": "✉4865e2e4824aa2fb.35",
+        "text": "✉4865e2e4824aa2fb.36",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
         }
       }
     ]

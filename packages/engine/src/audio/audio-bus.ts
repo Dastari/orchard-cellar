@@ -464,7 +464,8 @@ export class AudioBus implements GameAudio {
   async playSfx(name: string, gain = 1): Promise<void> {
     if (document.hidden && !this.settings.soundsInBackground) return;
     if (!this.context || !this.sfx || !this.reverb || this.context.state !== 'running') return;
-    const take = /^recording:([a-z_]+)_(\d+)$/u.exec(name);
+    // The scenes of a quest write only the name: `bell_1`.
+    const take = /^(?:recording:)?([a-z_]+)_(\d+)$/u.exec(name);
     if (take && Object.hasOwn(takes, take[1]!)) {
       await this.recorded?.play({ action: 'detail', recording: take[1] as Recording, take: Number(take[2]), gain });
       return;
