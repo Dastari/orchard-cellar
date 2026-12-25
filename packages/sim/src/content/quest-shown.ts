@@ -32,6 +32,8 @@ export interface QuestShownPerson extends QuestShownAt {
    * quest is written for the one they stand in for.
    */
   readonly standsFor?: `npc:${string}`;
+  /** They walk along with the player, wherever that is, from where they stood. Nobody can hurt them. When they are to be lost, a line of the stage says so. */
+  readonly follows?: true;
 }
 /** An item, or an object of the game in one of its states. */
 export type QuestShownLook = { readonly item: `item:${string}` } | { readonly object: `object:${string}`; readonly lit?: boolean; readonly open?: boolean };

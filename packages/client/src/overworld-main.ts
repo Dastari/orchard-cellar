@@ -135,6 +135,7 @@ import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
+import { OwnFollowers } from './own-followers.js';
 import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
@@ -1686,7 +1687,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
   const standsIn = latestSnapshot.questTalk?.standIn !== undefined;
-  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => row.kind === 'person' && (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
+  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => (row.kind === 'person' || row.kind === 'follower') && (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
   if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }
   const npc = network.npcRow(npcId);
   if (npc === undefined) return;
@@ -2437,6 +2438,7 @@ function topsideMapRecords(snapshot: OverworldView): TopsideMapRecords | null {
 
 /** Objects that look different for this player only. */
 const ownPictures = new OwnPictures();
+const ownFollowers = new OwnFollowers();
 
 /** Topside decorations, unsuppressed: the chunk window's records (static world S4e, S6). */
 function topsideDecorations(snapshot: OverworldView): readonly RuntimeSurvivalDecoration[] {
@@ -5193,7 +5195,7 @@ worldInteractions.register('lodestone', snapshot => predicted === null || localM
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
 const worldSpellPages = new WorldSpellPages();
-worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
+worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(ownFollowers.placed(snapshot.ownShown), activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
 }));
@@ -6361,7 +6363,8 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
-  const ownRows = [...ownPicture.rows, ...sceneStage.rows];
+  ownFollowers.step(ownPicture.rows, { spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY }, performance.now());
+  const ownRows = [...ownFollowers.placed(ownPicture.rows), ...sceneStage.rows];
   if (ownRows.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId, rows: ownRows });
   const nearbySpellPages = network.ownNearbySpellPages();
   if (nearbySpellPages.length > 0) {

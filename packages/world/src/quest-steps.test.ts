@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
-import { mendCart, sampleCart, STEP_SAMPLES } from '../../sim/src/quest-engine/steps.fixture.js';
+import { mendCart, sampleCart, sampleCarter, STEP_SAMPLES } from '../../sim/src/quest-engine/steps.fixture.js';
 import { drivenOffBy } from './driven-off.js';
 import { acceptQuest, countQuestWork, questFacts, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
@@ -70,6 +70,15 @@ describe('steps of quests in the world', () => {
     w.stand(0, farm.x, farm.y); w.count('quest_locations_reached', 'sample_hold:field'); second(); second(); expect(stage()).toBe('hold'); second(); expect(stage()).toBe('over');
   });
 
+  it('lets somebody walk along to a place, and has them back where they stood when the player falls', () => {
+    const { w, stage } = begin('sample_lead'), rows = () => questShownRows(w.ctx, w.services).map(({ npcId, kind, answers }) => [npcId, kind, answers]);
+    expect(rows()).toEqual([[sampleCarter, 'person', true]]);
+    w.count('quest_npc_talks', sampleCarter.toString()); expect([stage(), rows()]).toEqual(['lead', [[sampleCarter, 'follower', true]]]);
+    w.count('times_knocked_out'); expect([stage(), rows()]).toEqual(['ask', [[sampleCarter, 'person', true]]]);
+    w.count('quest_npc_talks', sampleCarter.toString()); w.stand(0, farm.x, farm.y); w.count('quest_locations_reached', 'sample_lead:field');
+    expect([stage(), rows()]).toEqual(['over', []]);
+  });
+
   it('sends whoever is noticed at the guarded place away, and nobody who is noticed elsewhere', () => {
     const { w, stage } = begin('sample_unseen', (world) => world.stand(0, farm.x + farm.radiusFixed * 2, farm.y));
     w.count('times_noticed'); expect(stage()).toBe('take');
@@ -99,6 +108,8 @@ describe('steps of quests in the world', () => {
     const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8'), index = read('./index.ts'), part = (from: string, to: string) => index.slice(index.indexOf(from), index.indexOf(to, index.indexOf(from)));
     expect(part('function interactWithOwn(', 'function chooseWithOwn(')).toMatch(/ownShownWithinReach[\s\S]*workOnOwn\([\s\S]*openOwnTalk/u);
     expect(index).toMatch(/healthCenti \?\? 0\) > 0\) passQuestSecond\(/u); expect(index).toMatch(/drivenOffBy\(npc, authorityTick\);\s+if \(drivenOff !== null\) recordWhenKnown\(ctx, drivenOff, 'creatures_driven_off'/u);
+    // Whoever walks along can be spoken to wherever the player is, but not from the saddle.
+    expect(part('function ownShownWithinReach(', 'function interactWithOwn(')).toMatch(/!along && own\.entry\.spaceId[\s\S]*mounted_action_forbidden[\s\S]*if \(along\) return own;[\s\S]*npc_out_of_range/u);
     expect(index.match(/'times_noticed'/gu)).toHaveLength(2);
     for (const file of ['./standing.ts', './quest-steps.ts']) expect(read(file)).not.toContain('public: true');
     expect(index).not.toMatch(/db\.(?:quest_store|player_standing)/u);

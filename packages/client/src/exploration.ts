@@ -186,7 +186,7 @@ export class SightProjection {
         chests: this.chests(view.chests, sight, actor, tileVisible),
         resources: this.resources(view.resources, sight, actor, tileVisible),
         surfaces: this.surfaces(view.surfaces, sight, actor, tileVisible),
-        ownShown: view.ownShown.filter(tileVisible),
+        ownShown: view.ownShown.filter((row) => row.kind === 'follower' || tileVisible(row)),
       }),
       combatTargets: this.targets(view.combatTargets, sight, actor, at),
       projectiles: this.projectiles(view.projectiles, sight, actor, at),

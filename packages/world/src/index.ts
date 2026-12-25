@@ -66,7 +66,7 @@ import {
 } from './guilds.js';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
-import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
+import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
@@ -23032,8 +23032,10 @@ function raiseAuthoredNpcTickEvent(
 type ActiveDialogueRow = NonNullable<ReturnType<WorldReducerContext['db']['active_dialogue']['identity']['find']>>;
 function ownShownWithinReach(ctx: WorldReducerContext, npcId: bigint) {
   const position = ctx.db.player_position.identity.find(ctx.sender), own = questShownTo(ctx, questServices, npcId);
-  if (position === null || own === null || own.entry.spaceId !== position.spaceId) throw new SenderError('npc_not_interactable');
+  const along = own !== null && followsPlayer(own.entry);
+  if (position === null || own === null || (!along && own.entry.spaceId !== position.spaceId)) throw new SenderError('npc_not_interactable');
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  if (along) return own;
   const x = own.entry.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y = (own.entry.tileY + 1) * TILE_SIZE_FIXED;
   if (!npcWithinInteractionReach(position, { x, y })) throw new SenderError('npc_out_of_range');
   return own;

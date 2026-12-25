@@ -1,3 +1,4 @@
 - Quests can ask for more now: mend or load a thing in several steps, fill a store together with all other players, drive animals off, take something without being noticed, and hold a place for a time.
 - Quests can remember how well you stand with two sides that do not get on.
 - Your records count the animals you drove off, and how often an enemy noticed you.
+- Somebody of a quest can walk along with you.

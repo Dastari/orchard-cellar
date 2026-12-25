@@ -62,10 +62,24 @@ export const holdPlace = {
   ],
 };
 
+const carter = { id: 'carter', kind: 'person', name: 'Sample Carter', facing: 'down', spaceId: 0, tileX: 11, tileY: 12, greeting: 'Sample: good day.', outfit: { looks: { hairKind: 'short', shirtKind: 'farmer_green', pantsKind: 'farmer_blue', shoesKind: 'red', hairColour: 'brown', skin: 'light', eyes: 'brown', beard: 'none' } } };
+/** Somebody walks along to a place. When the player falls on the way, they are back where they stood. */
+export const leadAlong = {
+  ...base, id: 'quest:sample_lead', title: 'Sample: Lead Them', summary: 'Sample: bring the carter to the field.', start: 'ask', endings: over,
+  stages: [
+    { id: 'ask', title: 'Sample: ask', shows: [carter], goals: [{ id: 'carter', kind: 'talk', label: 'Speak with the carter', npcs: ['own:carter'], count: 1 }], lines: [{ id: 'asked', to: 'lead', trigger: { kind: 'done' } }] },
+    {
+      id: 'lead', title: 'Sample: lead', shows: [{ ...carter, follows: true }], goals: [{ id: 'field', kind: 'location', label: 'Bring the carter to the field', place: 'place:bob_farm' }],
+      lines: [{ id: 'fell', to: 'ask', trigger: { kind: 'event', counter: { statisticKind: 'times_knocked_out', subjectKind: '' }, count: 1 } }, { id: 'brought', to: 'over', trigger: { kind: 'done' } }],
+    },
+  ],
+};
+export const sampleCarter = questOwnNpcId('sample_lead', 'carter');
+
 /** Two sides that do not get on: one asks for wood, and the other hears of it. Only friends of the first are asked. */
 export const twoSides = {
   ...base, id: 'quest:sample_sides', title: 'Sample: Two Sides', summary: 'Sample: help one side.', start: 'help', endings: [{ ...over[0], effects: [{ kind: 'changeStanding', with: 'side:a', amount: 20 }, { kind: 'changeStanding', with: 'side:b', amount: -20 }] }],
   offerWhen: [{ standing: { with: 'side:a', atLeast: 0 } }, { not: { standing: { with: 'side:b', atLeast: 10 } } }],
   stages: [{ id: 'help', goals: [{ id: 'wood', kind: 'give', label: 'Bring wood', npcs: ['npc:marlow'], item: 'item:wood', count: 1 }], lines: [{ id: 'helped', to: 'over', trigger: { kind: 'done' } }] }],
 };
-export const STEP_SAMPLES = { mendCart, fillStore, driveOff, takeUnseen, holdPlace, twoSides };
+export const STEP_SAMPLES = { mendCart, fillStore, driveOff, takeUnseen, holdPlace, leadAlong, twoSides };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
-import { parseContentDefinition, type SupportedContentDefinition } from '../content/definitions.js';
+import { bootstrapContentDefinitions, bootstrapContentRegistry } from '../content/bootstrap-registry.js';
+import { parseContentDefinition } from '../content/definitions.js';
 import { questDefinitionIssues } from '../content/quest-check.js';
 import { parseQuestDefinition } from '../content/quest-definition.js';
 import { QUEST_OWN_COUNTER, questGraph } from '../quests.js';
@@ -8,10 +8,10 @@ import { questRoads } from './check.js';
 import { refreshQuest, startQuest } from './engine.js';
 import { questStage } from './model.js';
 import { playQuestRoad, QuestPlayer } from './play.js';
-import { isQuestSide, questWorkAt, sideStandingAfter } from './steps.js';
+import { keepsStanding, questWorkAt, sideStandingAfter } from './steps.js';
 import { mendCart, sampleCart, STEP_SAMPLES, takeUnseen, twoSides } from './steps.fixture.js';
 
-const registry = bootstrapContentRegistry(), content = new Map([...Object.values(registry)].flatMap((part) => part instanceof Map ? [...part.entries()] as [string, SupportedContentDefinition][] : []));
+const registry = bootstrapContentRegistry(), content = new Map(bootstrapContentDefinitions().map((definition) => [definition.id as string, definition]));
 const issues = (quest: unknown) => questDefinitionIssues(parseQuestDefinition(quest), content).filter(({ severity }) => severity === 'error').map(({ path, message }) => `${path}: ${message}`);
 /** The same sample with something in it changed. */
 const changed = (quest: unknown, from: string, to: string): unknown => { const text = JSON.stringify(quest); expect(text).toContain(from); return JSON.parse(text.replaceAll(from, to)); };
@@ -46,7 +46,10 @@ describe('the kinds of steps beyond counting', () => {
     expect(issues(changed(mendCart, 'item:wood","count":2', 'item:no_such_thing","count":2')).join()).toContain('no_such_thing');
     expect(issues({ ...mendCart, stages: [{ ...mendCart.stages[0]!, goals: [{ ...mendCart.stages[0]!.goals[0]!, steps: [] }] }] }).join()).toContain('steps must be 1 to');
     for (const sample of [STEP_SAMPLES.holdPlace, takeUnseen, STEP_SAMPLES.driveOff]) expect(issues(changed(sample, 'place:bob_farm', 'place:nowhere')).join()).toContain('place:nowhere');
-    expect(issues(changed(twoSides, 'side:b', 'the_others')).join()).toContain('no guild and no side');
+    expect(issues(changed(twoSides, 'side:b', 'the_others')).join()).toContain('no guild, no side and no person');
+    expect(issues(changed(STEP_SAMPLES.leadAlong, '"follows":true', '"follows":true,"standsFor":"npc:marlow"')).join()).toContain("cannot walk along and do somebody's work");
+    expect(issues(changed(STEP_SAMPLES.leadAlong, '"follows":true', '"follows":true,"until":"ever"')).join()).toContain('cannot walk along when the quest is over');
+    expect(() => parseQuestDefinition(changed(STEP_SAMPLES.leadAlong, '"follows":true', '"follows":false'))).toThrow('is true or not there');
     expect(() => parseQuestDefinition(changed(STEP_SAMPLES.fillStore, 'sample_camp', 'Sample Camp'))).toThrow('slug');
   });
 
@@ -57,7 +60,7 @@ describe('the kinds of steps beyond counting', () => {
   });
 
   it('a side is a plain name, and nobody is loved or hated without end', () => {
-    expect(['side:a', 'side:north_2', 'guild:a', 'side:', 'side:A', 'a'].map(isQuestSide)).toEqual([true, true, false, false, false, false]);
+    expect(['side:a', 'side:north_2', 'guild:a', 'side:', 'side:A', 'a', 'npc:marlow'].map(keepsStanding)).toEqual([true, true, false, false, false, false, true]);
     expect([sideStandingAfter(990, 50), sideStandingAfter(-990, -50), sideStandingAfter(5, -10)]).toEqual([1_000, -1_000, -5]);
   });
 });

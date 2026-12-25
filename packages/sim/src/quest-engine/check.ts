@@ -5,7 +5,7 @@ import {
   type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage, type QuestTalk, type QuestTalkAnswer,
 } from './model.js';
 import { questCondition } from './content.js';
-import { isQuestSide } from './steps.js';
+import { keepsStanding } from './steps.js';
 import { questSceneEnds, questSceneIssues } from './scene.js';
 
 export type QuestIssueCode =
@@ -64,10 +64,10 @@ const covers = (lines: readonly QuestLine[]): boolean => lines.some(free)
 const falls = (stage: QuestStage, line: QuestLine): boolean => free(line) && (line.trigger.kind === 'when'
   || (line.trigger.kind === 'done' && (stage.need === 0 || !stage.goals.some((goal) => goal.optional !== true))));
 
-/** Whoever can think well or badly of somebody: a guild, or one side of two that do not get on. */
+/** Whoever can think well or badly of somebody: a guild, one side of two that do not get on, or a person. */
 function checkHolder(holder: string, world: QuestCheckWorld, add: Add, where: Where): void {
   if (holder.startsWith('guild:')) { if (world.has?.('guild', holder) === false) add({ code: 'missing_reference', ...where, message: `asks for guild ${holder}, which is not there` }); }
-  else if (!isQuestSide(holder)) add({ code: 'missing_reference', ...where, message: `${holder} is no guild and no side, so nobody keeps this standing` });
+  else if (!keepsStanding(holder)) add({ code: 'missing_reference', ...where, message: `${holder} is no guild, no side and no person, so nobody keeps this standing` });
 }
 
 function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: Add, where: Where): void {

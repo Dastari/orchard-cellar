@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
-import { placeContains, QUEST_OWN_COUNTER, type ContentRegistry } from '@orchard/sim';
-import { openQuestGoals, questObjectiveProgress, questWorkAt, type QuestGoal, type QuestGraph, type QuestRun } from '@orchard/sim/quest-engine';
+import { placeContains, QUEST_OWN_COUNTER, questObjectiveProgress, type ContentRegistry } from '@orchard/sim';
+import { openQuestGoals, questWorkAt, type QuestGoal, type QuestGraph, type QuestRun } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 import { questFacts, running, type QuestServices } from './quest-runs.js';
 import type { OwnShown } from './quest-shown.js';

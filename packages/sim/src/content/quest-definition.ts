@@ -425,7 +425,7 @@ function parseShown(value: unknown, path: string): QuestShown {
   }
   const name = source.text('name');
   return source.end(kind === 'person'
-    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')) }
+    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')), ...source.maybe('follows', only) }
     : { ...at, name, kind, look: parseLook(source.raw('look'), source.at('look')), ...source.maybe('line', (key) => source.text(key)), ...source.maybe('quiet', only) });
 }
 /** The list as it is written, or the mark that stands in its place. */
@@ -475,7 +475,7 @@ function parseSceneStep(value: unknown, path: string): QuestSceneStep {
 export function parseQuestScene(value: unknown, path = 'scene'): QuestSceneWritten {
   if (typeof value === 'string') return readQuestMark(value) === null ? fail(path, 'expected object') : value;
   const source = new Reader(value, path);
-  const figure = (entry: unknown, at: string): QuestShownFigure => { const made = parseShown(entry, at); return isQuestFigure(made) ? made : fail(`${at}.kind`, 'is somebody or something of the scene'); };
+  const figure = (entry: unknown, at: string): QuestShownFigure => { const made = parseShown(entry, at); if ('follows' in made) fail(`${at}.follows`, 'is not for a scene'); return isQuestFigure(made) ? made : fail(`${at}.kind`, 'is somebody or something of the scene'); };
   const scene = source.end({ spaceId: source.integer('spaceId'), tileX: source.integer('tileX'), tileY: source.integer('tileY'), withinTiles: source.integer('withinTiles', 1), ...source.maybe('when', (key) => source.list(key, parseCondition)),
     cast: source.list('cast', figure), steps: source.list('steps', parseSceneStep) });
   if (scene.cast.length > QUEST_SCENE_LIMITS.cast) fail(`${path}.cast`, `expected ${QUEST_SCENE_LIMITS.cast} at most`);
