@@ -18,7 +18,6 @@ if (result.document === null) throw new Error(result.conflicts.join(','));
 const document = result.document, compiled = compileMapDocument(terrainDocumentForMapV3(document));
 const supplyCache=runtimeHearthSupplyCache(bootstrapContentRegistry());
 if(supplyCache===null)throw new Error('missing authored supply cache');
-const feet = (JSON.parse(readFileSync(new URL('../../assets/content/object-bounds.json', import.meta.url), 'utf8')) as { objects: Record<string, { feet: readonly unknown[] }> }).objects;
 const base = collisionMapForCompiledMapDocument(compiled), obstacles: CollisionObstacle[] = [];
 const cells = document.objects.flatMap(object => mapObjectCollisionCells(document, object));
 for (const cell of cells) for (let bit = 0; bit < 16; bit++) {
@@ -54,23 +53,15 @@ it('covers the native anchored bottom-six-row width including eastern pillar and
   for (const [name, bounds] of Object.entries(HEARTH_CINDER_NATIVE_BASES)) {
     const category = name.startsWith('building_') ? 'buildings' : 'props';
     const source = JSON.parse(readFileSync(new URL(`../../assets/${category}/${name}.sprite.json`, import.meta.url), 'utf8')) as {
-      anchor: [number, number]; frames: { base: string[][] }; sourcePalette: Record<string, string>; sourcePath: string };
+      anchor: [number, number]; frames: { base: string[][] }; sourcePalette: Record<string, string> };
     const xs: number[] = [];
     for (let y = source.anchor[1] - 5; y <= source.anchor[1]; y++) {
       for (const [x, key] of [...source.frames.base[0]![y]!].entries()) {
         if (key !== '.' && source.sourcePalette[key]?.length === 7) xs.push(x);
       }
     }
-    if (source.sourcePath.startsWith('packages/assets/detail/')) {
-      // Drawn anew since the island was laid out: the layout keeps its base, the new foot stays within a quarter tile
-      // of it, and what blocks today is the row of the piece in the list of feet.
-      expect(Math.abs(Math.min(...xs) - bounds.left), name).toBeLessThanOrEqual(4);
-      expect(Math.abs(Math.max(...xs) - bounds.right), name).toBeLessThanOrEqual(4);
-      expect(feet[name]?.feet.length, name).toBeGreaterThan(0);
-    } else {
-      expect(Math.min(...xs), name).toBe(bounds.left);
-      expect(Math.max(...xs), name).toBe(bounds.right);
-    }
+    expect(Math.min(...xs), name).toBe(bounds.left);
+    expect(Math.max(...xs), name).toBe(bounds.right);
     for (const placement of HEARTH_CINDER_SCENERY_PLACEMENTS.filter(row => row.asset === name)) {
       const object = document.objects.find(row => row.id === `hearth-cinder-${placement.id}`)!;
       const foundation = mapObjectCollisionCells(document, object);

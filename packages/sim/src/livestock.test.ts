@@ -5,7 +5,7 @@ import {
   livestockOfYoung, mayStroke, newFarmAnimal, settleFarmAnimals, stepFarmAnimal, strokedAnimal, givenAnimal, type FarmAnimalState, type MovingFarmAnimal,
 } from './livestock.js';
 import { TILE_SIZE_FIXED, type CollisionMap } from './state.js';
-import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime, DAYS_PER_SEASON } from './time.js';
 
 const registry = bootstrapContentRegistry(), rules = farmLivestock(registry)!;
 const of = (species: string) => registry.creatures.get(`creature:${species}`)!.livestock!;
@@ -99,7 +99,7 @@ describe('barn and coop', () => {
   });
 
   const map: CollisionMap = { width: 40, height: 40, blocked: new Uint8Array(1600) } as unknown as CollisionMap;
-  const at = (hour: number, day = 1) => BigInt(Math.floor((day + hour / 24) * AUTHORITY_TICKS_PER_DAY));
+  const at = (hour: number, day = 1) => BigInt(Math.floor((day + dayProgressAtClockTime(hour)) * AUTHORITY_TICKS_PER_DAY));
   const door = barnDoor({ tileX: 10, tileY: 10 }, { width: 4, height: 3 });
   const grazing = (change: Partial<MovingFarmAnimal> = {}): MovingFarmAnimal =>
     ({ id: 24n, position: { x: door.x + 3 * TILE_SIZE_FIXED, y: door.y + 2 * TILE_SIZE_FIXED }, facing: 'down', moving: false, activity: 'graze', nextDecisionTick: 0, ...change });

@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_summer_shorts",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "..111112211111..",
+        "..133342546661..",
+        "..177777777771..",
+        "..89aabb7abbc8..",
+        "..89cabb7abcc8..",
+        "..89aabb7abbc8..",
+        "..8aaabbdaabc8..",
+        "..8aaab88aabc8..",
+        "..8aaab88aabc8..",
+        "..8aaab88aabc8..",
+        "..8aaab88aabc8..",
+        "..8eefg88eefg8..",
+        "..8eefg88eefg8..",
+        "...8888..8888...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c1a18",
+    "1": "#1e0b16",
+    "2": "#fffbcc",
+    "3": "#c97345",
+    "4": "#2a0f1a",
+    "5": "#d4ac40",
+    "6": "#73302a",
+    "7": "#5a3012",
+    "8": "#3c1e14",
+    "9": "#fff8c4",
+    "a": "#f0c446",
+    "b": "#cc9428",
+    "c": "#96601c",
+    "d": "#ffe67e",
+    "e": "#f3eee0",
+    "f": "#ddd6c9",
+    "g": "#bbb1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_summer_shorts.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_summer_shorts.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

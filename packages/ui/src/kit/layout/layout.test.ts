@@ -169,6 +169,11 @@ describe('BUG-036: wrapping justified rows', () => {
     const row = new UiElement({ style: { display: 'flex', direction: 'row', wrap: true, justify, gap: 4 }, children: [leaf(20), leaf(30)] });
     expect(measureUiElement(row, { width: 400, height: 100 }).preferred).toEqual({ width: 54, height: 10 });
   });
+  // A row with a single child cannot wrap. It once measured itself as high as all the room there was.
+  for (const align of ['stretch', 'center', 'end'] as const) it(`is as high as its only child, aligned ${align}`, () => {
+    const row = new UiElement({ style: { display: 'flex', direction: 'row', wrap: true, align, gap: 4 }, children: [leaf(20)] });
+    expect(measureUiElement(row, { width: 400, height: 100 }).preferred).toEqual({ width: 20, height: 10 });
+  });
   it('still wraps and keeps the widest line when the space runs out', () => {
     const row = new UiElement({ style: { display: 'flex', direction: 'row', wrap: true, justify: 'center', gap: 4 }, children: [leaf(20), leaf(30), leaf(40)] });
     expect(measureUiElement(row, { width: 60, height: 100 }).preferred).toEqual({ width: 54, height: 24 });

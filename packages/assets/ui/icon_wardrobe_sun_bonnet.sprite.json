@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_sun_bonnet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "...0121311210...",
+        "..013333444410..",
+        ".01333344444410.",
+        "0233355555546620",
+        "0133577777756810",
+        "0333588888856660",
+        "0188588888856660",
+        "0144588888856610",
+        "0244588888856620",
+        ".01458888885660.",
+        ".01455555555610.",
+        "..091122221190..",
+        "...a1112b111a...",
+        "....ac9aa91a....",
+        "....aca..a1a...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#4a9fe2",
+    "2": "#d6f3ff",
+    "3": "#ffffff",
+    "4": "#f3eee0",
+    "5": "#574e60",
+    "6": "#ddd6c9",
+    "7": "#8a8088",
+    "8": "#bbb1ae",
+    "9": "#16204e",
+    "a": "#10163a",
+    "b": "#2b70bf",
+    "c": "#8fd2fa"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sun_bonnet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sun_bonnet.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,2 @@
+- Four new crops from far lands: rye, which grows even in winter and loves snow; rice and cranberries, which love wet ground; and the prickly pear, which loves the dry heat. The farm shop has the seeds.
+- Rye makes flour as wheat does. Rice and cranberries make Cranberry Rice at the oven: whoever eats it heals faster for an hour.

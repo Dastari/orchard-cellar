@@ -7,3 +7,4 @@
 - Stones and reeds in the water, the pond, the fountain on the square, the cellar ladder, the cave timber and three old floors are drawn anew.
 - Horses have a mane of single locks, a shining coat with muscles under it and a round shadow, in all five colours, also under a rider and before a cart.
 - The cinder ore in your bag glows in its cracks.
+- Dust, sand and snow fly up behind you when you run, water splashes when you wade, and in autumn the leaves of the woods hop up behind your heels. Hooves do it too. With reduced motion the ground stays still.

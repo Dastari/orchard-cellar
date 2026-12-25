@@ -140,6 +140,8 @@ export interface GameplayPainterInputs {
   readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; readonly family?: string } | null;
   /** The eggs in each nest of this farm. */
   readonly eggsInNests: ReadonlyMap<bigint, number>;
+  /** The hired hands of the farm one stands on. */
+  readonly farmhands: readonly import('./farmhands.js').Farmhand[];
   readonly NPC_HIT_FLASH_MS: number;
   readonly remoteDisplay: Map<string, SampledRemote>;
   readonly previousRemoteDisplay: Map<string, SampledRemote>;

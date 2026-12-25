@@ -57,5 +57,5 @@ export function bringBoardOrder(ctx: Context, registry: ContentRegistry, input: 
   ctx.db.board_done.insert({ id, account: input.account, orderId: order.id });
   const stock = ctx.db.village_store.id.find(`${order.list}/${order.itemKind}`);
   if (stock !== null) ctx.db.village_store.id.update({ ...stock, ...storeAfterDelivery(found.list, stock, order.quantity) });
-  return { order, npc: registry.npcs.get(found.list.npc), containers: plan.containers, nextBalanceBronze: plan.nextBalanceBronze };
+  return { order, days: found.list.days, npc: registry.npcs.get(found.list.npc), containers: plan.containers, nextBalanceBronze: plan.nextBalanceBronze };
 }

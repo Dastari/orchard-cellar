@@ -1,7 +1,10 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import ts from 'typescript';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { Identity } from 'spacetimedb';
+import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { mayEnterFarm } from './farm-visits.js';
 
 const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 
@@ -38,9 +41,23 @@ describe('homestead gate, mount, and mutation authority', () => {
     const schema = sourceBetween('const homestead = table(', 'const world_surface = table(');
     expect(schema).toContain('gateOpen: t.bool().default(false)');
     const portal = sourceBetween('function usePortalRow(', 'function collisionForSpace(');
-    expect(portal).toContain('!destinationHomestead.gateOpen');
+    expect(portal).toContain('!farmLetsIn(ctx, destinationHomestead, position.identity)');
     expect(portal).toContain("throw new SenderError('homestead_private')");
     expect(portal).not.toContain('sourceHomestead.gateOpen');
+  });
+
+  it('keeps a stranger out behind a closed gate, and lets the farm its own people in', () => {
+    const registry = sim.bootstrapContentRegistry(), start = source.indexOf('const farmLetsIn = '), code = ts.transpile(source.slice(start, source.indexOf('\n};', start) + 3), { target: ts.ScriptTarget.ESNext });
+    const roleOf = (_ctx: unknown, _home: unknown, identity: Identity) => (identity as unknown as { role?: string }).role ?? null;
+    const letsIn = new Function('homesteadRoleFor', 'mayEnterFarm', 'checkSpaceLandAction', 'contentRegistry', `${code}; return farmLetsIn;`)(roleOf, mayEnterFarm, sim.checkSpaceLandAction, () => registry) as (ctx: unknown, home: unknown, identity: Identity) => boolean;
+    const person = (number: bigint, role?: string) => Object.assign(new Identity((0xc200n << 240n) + number), { role }), none = { find: () => null, filter: () => [] };
+    const ctx = { db: { world_clock: { id: { find: () => ({ authorityTick: 100n }) } }, farm_visit: { id: none, by_account: none, by_space: none }, friendship: { id: none, by_one: none, by_other: none } } };
+    const closed = { spaceId: 10, owner: person(1n), gateOpen: false, friendsWelcome: false }, open = { ...closed, gateOpen: true };
+    expect([letsIn(ctx, closed, person(9n)), letsIn(ctx, open, person(9n))]).toEqual([false, true]);
+    // The owner chose "only my own people": a friend waits outside too, until friends are welcome again.
+    const roles = ['owner', ...sim.HOMESTEAD_MEMBER_ROLES], allowed = (home: object) => roles.filter((role) => letsIn(ctx, home, person(2n, role)));
+    expect(allowed(closed)).toEqual(['owner', 'worker', 'builder']); expect(allowed({ ...closed, friendsWelcome: true })).toEqual(roles);
+    expect(letsIn(ctx, { ...closed, friendsWelcome: true }, person(9n))).toBe(false);
   });
 
   it('moves a mounted horse across outdoor farm portals but rejects interiors', () => {

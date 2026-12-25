@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_shawl_blouse",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....000..000....",
+        "...0111002220...",
+        "..011113322220..",
+        ".04111115222260.",
+        ".04718111582260.",
+        ".07787911188aa0.",
+        ".b333777111333b.",
+        ".bc3368779133db.",
+        "bec3677877713dcb",
+        "bec3779337773dcb",
+        "bdd37fghhif93jjb",
+        ".bddfgghhiifjjb.",
+        ".bbb33333333bbb.",
+        "...bdddddjjkb...",
+        "...bbbbbbbbbb...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2434",
+    "1": "#98e8c4",
+    "2": "#23908a",
+    "3": "#574e60",
+    "4": "#dafbe2",
+    "5": "#0f3a4a",
+    "6": "#4cbfa6",
+    "7": "#f8c84a",
+    "8": "#5e3412",
+    "9": "#fffbd2",
+    "a": "#d6962a",
+    "b": "#332c3e",
+    "c": "#f3eee0",
+    "d": "#ddd6c9",
+    "e": "#ffffff",
+    "f": "#30141c",
+    "g": "#cf8f5a",
+    "h": "#aa6640",
+    "i": "#804330",
+    "j": "#bbb1ae",
+    "k": "#8a8088"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_shawl_blouse.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_shawl_blouse.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

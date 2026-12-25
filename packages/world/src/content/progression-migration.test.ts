@@ -23,7 +23,7 @@ describe('pre-F2 durable content compatibility', () => {
   });
   it('also accepts legacy tuples for the current authored pack', () => {
     const rows=bootstrapContentDefinitions().filter(row=>row.kind!=='progression').map(row=>{
-      if(row.kind!=='balance'||!('profile' in row)||row.profile==='shop_appetite'||row.profile==='shop_wish'||row.profile==='farm_stars'||row.profile==='farm_livestock'||row.profile==='village_board')return {id:row.id,kind:row.kind,json:serializeContentDefinitionForTransport(row)};
+      if(row.kind!=='balance'||!('profile' in row)||row.profile==='shop_appetite'||row.profile==='shop_wish'||row.profile==='farm_stars'||row.profile==='farm_livestock'||row.profile==='farmhands'||row.profile==='farm_visits'||row.profile==='farmers_union'||row.profile==='market_stalls'||row.profile==='village_board'||row.profile==='mail')return {id:row.id,kind:row.kind,json:serializeContentDefinitionForTransport(row)};
       const {fields,...legacy}=row;
       return {id:row.id,kind:row.kind,json:JSON.stringify({...legacy,values:balanceFieldsTuple(row.profile,fields)})};
     });

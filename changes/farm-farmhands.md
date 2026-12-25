@@ -1,0 +1,2 @@
+- Farmhands: build a Farmhand's Hut and somebody moves in. The board beside the door sets the work: water the field, pick what is ripe, carry goods to the chest, or feed the animals and gather eggs. Put a day's wage into the pay box, and the hand works from seven to six.
+- A hand needs a chest near the hut, is slower than you, and its goods have at most three stars. The finest things are still your own.

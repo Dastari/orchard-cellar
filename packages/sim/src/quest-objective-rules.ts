@@ -1,6 +1,12 @@
 import { HEARTH_FURNISHING_CATEGORIES } from './hearth-furnishing-categories.js';
 import type { QuestItemRequirement, QuestObjectiveDefinition } from './quests.js';
 
+export const MAX_QUEST_WORK_STEPS = 12;
+/** Longer than this nobody stands anywhere. */
+export const MAX_QUEST_STAY_SECONDS = 1_800;
+/** The name of a store that all players fill together. */
+export const QUEST_STORE_NAME = /^[a-z][a-z0-9_]{0,39}$/u;
+
 export function validateItemRequirements(
   requirements: readonly QuestItemRequirement[],
   path: string,
@@ -51,6 +57,16 @@ export function validateQuestObjective(objective: QuestObjectiveDefinition): rea
       errors.push(`${path}.count must be a positive safe integer`);
     }
     if (objective.kind === 'give' && objective.itemKind.trim().length === 0) errors.push(`${path}.itemKind must not be empty`);
+    if (objective.kind === 'give' && objective.store !== undefined && !QUEST_STORE_NAME.test(objective.store)) errors.push(`${path}.store must be a name in small letters`);
+  } else if (objective.kind === 'work') {
+    if (objective.npcId <= 0n) errors.push(`${path}.npcId must be a thing of the quest`);
+    if (objective.steps.length === 0 || objective.steps.length > MAX_QUEST_WORK_STEPS) errors.push(`${path}.steps must be 1 to ${MAX_QUEST_WORK_STEPS}`);
+    for (const [index, { does, takes }] of objective.steps.entries()) {
+      if (does.trim().length === 0) errors.push(`${path}.steps[${index}].does must not be empty`);
+      if (takes !== undefined) errors.push(...validateItemRequirements(takes, `${path}.steps[${index}].takes`));
+    }
+  } else if (objective.kind === 'stay') {
+    if (!Number.isSafeInteger(objective.seconds) || objective.seconds <= 0 || objective.seconds > MAX_QUEST_STAY_SECONDS) errors.push(`${path}.seconds must be 1 to ${MAX_QUEST_STAY_SECONDS}`);
   } else if (objective.kind === 'action') {
     if (objective.actionKind.trim().length === 0) errors.push(`${path}.actionKind must not be empty`);
     if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {

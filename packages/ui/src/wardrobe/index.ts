@@ -15,6 +15,7 @@ export * from './catalogue.js';
 export * from './colours.js';
 export * from './compose.js';
 export * from './draw.js';
+export * from './dyes.js';
 export * from './figures.js';
 export * from './hold.js';
 export * from './items.js';

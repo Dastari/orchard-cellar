@@ -46,6 +46,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   // The shared farm.
   homestead: { owner: 'account' },
   homestead_upgrade: { purchasedBy: 'character' },
+  farm_visit: { account: 'account' },
   homestead_guest: { guest: 'account', invitedBy: 'character' },
   homestead_deed_claim: { identity: 'account' },
   farm_entry: { identity: 'character' },
@@ -68,6 +69,13 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   board_done: { account: 'account' },
   village_gift: { account: 'account' },
   parcel: { sender: 'account', recipient: 'account' },
+  letter: { recipient: 'account', sender: 'account' },
+  mail_choice: { account: 'account' },
+  mail_shut_out: { account: 'account', writer: 'account' },
+  // A character is in the union, so a character has the stall, the goods and the coins.
+  market_stall: { owner: 'character' },
+  market_good: { owner: 'character' },
+  market_till: { owner: 'character' },
 
   // The character.
   player_public: { identity: 'character' },
@@ -111,6 +119,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_quest_run: { identity: 'character' },
   player_quest_flag: { identity: 'character' },
   player_guild: { identity: 'character' },
+  player_standing: { identity: 'character' },
   player_scene: { identity: 'character' },
   player_scene_seen: { identity: 'character' },
   scene_trial: { identity: 'character' },
@@ -148,6 +157,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   spyglass_look: { identity: 'character' },
   spell_state: { owner: 'character' },
   climbing_rope: { owner: 'character' },
+  clothes_dye: { owner: 'character' },
   bow_charge: { identity: 'character' },
   fishing_cast: { identity: 'character' },
   rail_rider: { identity: 'character' },

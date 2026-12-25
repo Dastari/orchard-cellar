@@ -11,10 +11,12 @@ import { gameCanOpen } from '../packages/studio/src/tools/paint/embedded-tools.j
 import type { StudioFrameApp } from '../packages/studio/src/tools/paint/app.js';
 
 const ROWS = bootstrapContentRows().map(({ id, kind, json }) => ({ id, kind, json }));
+let accounts = 0;
 function fixture(more: readonly { id: string; kind: string; json: string }[] = []) {
   // The quests of the repository are sealed already, and nobody here knows their words.
   const letters = sealQuestRows(more, () => undefined), data = [...ROWS, ...letters.rows].map(row => ({ ...row }));
   const hash = contentDefinitionRowsHash(data);
+  const account = `trial-${accounts++}`;
   let revision = 1n;
   const overrides: { scope: string; revokedAt: bigint }[] = [];
   const empty = { iter: () => [] }, unsubscribe = vi.fn();
@@ -25,7 +27,7 @@ function fixture(more: readonly { id: string; kind: string; json: string }[] = [
     subscribe: vi.fn(() => { queueMicrotask(applied); return { isActive: () => true, unsubscribe }; }),
   };
   const connection = {
-    identity: { toHexString: () => 'trial' },
+    identity: { toHexString: () => account },
     subscriptionBuilder: () => subscription,
     db: {
       ownMembership: { iter: () => [{ role: 'admin', blocked: false }] },
@@ -54,7 +56,7 @@ describe('developer authoring', () => {
     controller.chooseEnvironment('local');
     await controller.connectExplicit();
     const app = { controller, game: {} } as StudioFrameApp;
-    for (const path of ['/author/items', '/author/npcs', '/author/dialogue', '/author/quests', '/build/map']) expect(gameCanOpen(app, path)).toBe(true);
+    for (const path of ['/author/items', '/author/npcs', '/author/dialogue', '/author/quests', '/author/rooms', '/author/names', '/author/rules', '/build/map']) expect(gameCanOpen(app, path)).toBe(true);
     expect(gameCanOpen(app, '/operate/membership')).toBe(false);
     const people = studioPeopleModel(controller, 'write'), items = studioItemsModel(controller, 'write');
     expect(people.snapshot().definitions.some(row => row.kind === 'npc')).toBe(true);
@@ -75,6 +77,11 @@ describe('developer authoring', () => {
     expect(game.connection.reducers.publishContentChangeSet).toHaveBeenCalledOnce();
     controller.disconnect();
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to send anything while the character plays', async () => {
+    const { game } = fixture(); let sits = true; const parked = { ...game, current: () => sits }, live = liveMap(parked, () => {}, await openAuthoring(parked, mapDrafts(game.connection))); live.adapter.connect();
+    await live.adapter.publishContentChangeSet!({} as never); sits = false; await expect(live.adapter.publishContentChangeSet!({} as never)).rejects.toThrow('not_connected'); await expect(live.adapter.restoreContentRevision!({} as never)).rejects.toThrow('not_connected'); sits = true; await live.adapter.publishContentChangeSet!({} as never); expect(game.connection.reducers.publishContentChangeSet).toHaveBeenCalledTimes(2);
   });
 
   it('honours explicit revocation, keeps drafts in memory and refuses incomplete catalogue rows', async () => {

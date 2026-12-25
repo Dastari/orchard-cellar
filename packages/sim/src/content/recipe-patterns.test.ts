@@ -17,7 +17,7 @@ const SHAPELESS_ALLOWED = new Set([
   'recipe:garden_pavilion',
   // Nor does a gate of 16.
   'recipe:garden_gate',
-  'recipe:flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette',
+  'recipe:flour', 'recipe:rye_flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice', 'recipe:date_cake', 'recipe:saffron_rice', 'recipe:valerian_tea',
   // Written and bound at the book binder's bench.
   'recipe:arrow_shell_scroll', 'recipe:calm_scroll', 'recipe:fair_wind_scroll', 'recipe:lantern_scroll', 'recipe:mend_scroll', 'recipe:mist_scroll',
   'recipe:root_bridge_scroll', 'recipe:ward_scroll', 'recipe:warm_breeze_scroll', 'recipe:wayfarer_charms', 'recipe:lamp_charms', 'recipe:river_charms',
@@ -29,7 +29,7 @@ const SHAPELESS_ALLOWED = new Set([
  * something no shop sells, and the shops get full of them after a few a day (balance:shop_appetite_dishes). */
 // A hide in the vat becomes leather with time, as it always did in the barrel.
 const RESALE_EXEMPT = new Set(['recipe:leather_vat', 'recipe:spin_string', 'recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore',
-  'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette']);
+  'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie', 'recipe:omelette', 'recipe:cranberry_rice', 'recipe:date_cake', 'recipe:saffron_rice']);
 
 function trimmed(pattern: readonly (readonly (string | null)[])[]): string {
   const rows = pattern.map((row, y) => ({ row, y })).filter(({ row }) => row.some((cell) => cell !== null)).map(({ y }) => y);

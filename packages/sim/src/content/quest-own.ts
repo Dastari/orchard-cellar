@@ -18,6 +18,8 @@ export function questOwnIssues(quest: QuestContentDefinition): readonly QuestOwn
     lists.set(id, shows);
     shows.forEach((entry, index) => {
       if (shows.findIndex((other) => other.id === entry.id) !== index) add(`${entry.id} stands twice in the same stage`, `stages[${s}].shows[${index}].id`);
+      if (entry.kind === 'person' && entry.follows === true && entry.standsFor !== undefined) add(`${entry.name} cannot walk along and do somebody's work`, `stages[${s}].shows[${index}].follows`);
+      if (entry.kind === 'person' && entry.follows === true && entry.until === 'ever') add(`${entry.name} cannot walk along when the quest is over`, `stages[${s}].shows[${index}].until`);
     });
   });
   const lasting = [...lists.values()].flat().filter(isQuestFigure).filter(({ until }) => until !== undefined);
@@ -37,6 +39,12 @@ export function questOwnIssues(quest: QuestContentDefinition): readonly QuestOwn
   }
   if (sealed) return issues;
   for (const { goal, path } of questContentGoals(quest)) {
+    if (goal.kind === 'work') {
+      const entry = meant(goal.thing, quest.stages.find(({ goals }) => goals.includes(goal))!.id);
+      if (entry === undefined) add(`nothing called ${goal.thing} is shown in this stage`, `${path}.thing`);
+      else if (entry.kind !== 'thing') add(`${entry.name} is a person, and nobody works on people`, `${path}.thing`);
+      continue;
+    }
     if (goal.kind !== 'talk' && goal.kind !== 'give') continue;
     const stage = quest.stages.find(({ goals }) => goals.includes(goal))!.id;
     goal.npcs.forEach((npc, index) => {

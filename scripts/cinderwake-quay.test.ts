@@ -1,5 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
+import { decodePng } from "../packages/tools/src/assets/png.js";
+import type { AssetSource } from "../packages/tools/src/assets/types.js";
+import { isOwnDrawing, ownDrawingFaults } from "../packages/tools/src/own-drawing.js";
 import { quayArt } from "./cinderwake-quay-art.js";
 import {
   onQuay,
@@ -21,23 +24,14 @@ it("ships reproducible native frames with a common anchor and valid palette", ()
         ".json",
       import.meta.url,
     );
-    const kept = JSON.parse(readFileSync(path, "utf8"));
-    // A piece drawn anew has pixels of its own. It lies where the first drawing lay.
-    if (/\.hd[24]\.png$/.test(kept.sourcePath)) {
-      expect(
-        existsSync(new URL("../" + kept.sourcePath, import.meta.url)),
-      ).toBe(true);
-      for (const key of [
-        "name",
-        "category",
-        "size",
-        "anchor",
-        "collision",
-        "placement",
-        "approved",
-      ] as const)
-        expect(kept[key], key).toEqual((art as Record<string, unknown>)[key]);
-    } else expect(kept).toEqual(art);
+    const made = JSON.parse(readFileSync(path, "utf8")) as AssetSource;
+    if (isOwnDrawing(made)) {
+      // Drawn anew: the exact copy of its own sheet, in the size and on the foot that this file gives it.
+      const { name, category, size, anchor } = made;
+      expect({ name, category, size, anchor }).toEqual({ name: art.name, category: art.category, size: art.size, anchor: art.anchor });
+      const sheet = decodePng(readFileSync(new URL("../" + made.sourcePath, import.meta.url)));
+      expect(ownDrawingFaults(made, sheet).every((wrong) => wrong === 0), art.name).toBe(true);
+    } else expect(made).toEqual(art);
     for (const frame of art.frames.base) {
       expect(frame.length).toEqual(art.size[1]);
       for (const row of frame) expect(row).toHaveLength(art.size[0]!);

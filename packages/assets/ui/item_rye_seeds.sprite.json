@@ -1,0 +1,67 @@
+{
+  "name": "item_rye_seeds",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..355555555553..",
+        "..367767676763..",
+        "..367767676763..",
+        "..388888888883..",
+        "..09bba41abb20..",
+        "..09ba4411ae20..",
+        "..09a41cc11de0..",
+        "..0944cc1dd120..",
+        "..0a41ccdd1420..",
+        "..0941cfd14420..",
+        "..09a111144a20..",
+        "..09b111144b20..",
+        "..092e111a2220..",
+        "..09222e222220..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#5a4550",
+    "2": "#d2a26c",
+    "3": "#0e2026",
+    "4": "#fffaee",
+    "5": "#cfe0c4",
+    "6": "#6c9c84",
+    "7": "#44786a",
+    "8": "#28554a",
+    "9": "#fff4da",
+    "a": "#bfa28e",
+    "b": "#f8e2b8",
+    "c": "#14302e",
+    "d": "#4a2e1a",
+    "e": "#6a3a2c",
+    "f": "#fcf0c4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_rye_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_rye_seeds.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

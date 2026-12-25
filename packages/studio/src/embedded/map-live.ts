@@ -51,7 +51,7 @@ export function liveMap(
     const state = { verifiedBlobs: new Map(verifiedBlobs), onProgress(value: ChunkMapLoadProgress) {
       if (!signal.aborted) { reading = value; if (value.verifiedChunks % 16 === 0) changed(); }
     } };
-    void loadChunkMapHead('live-island', next.manifestJson, read, 4, signal, state).then(result => {
+    void loadChunkMapHead('live-island', next.manifestJson, read, 12, signal, state).then(result => {
       if (signal.aborted || !game.current()) return;
       const manifest = validateRuntimeManifest(JSON.parse(next.manifestJson));
       verifiedBlobs = new Map(manifest.chunks.map(({ contentHash }) => [contentHash, state.verifiedBlobs.get(contentHash)!]));
@@ -65,7 +65,7 @@ export function liveMap(
 
   const adapter: StudioLiveAdapter = {
     ...(author && {
-      contentDrafts: author.contentDrafts,
+      contentDrafts: author.contentDrafts, nameOf: author.nameOf,
       publishContentChangeSet: async request => active().reducers.publishContentChangeSet(request),
       restoreContentRevision: async request => active().reducers.restoreContentRevision(request),
       tryScene: async (scene, path) => { active(); await connection.reducers.tryScene({ scene, path: [...path] }); },
@@ -110,5 +110,7 @@ export function liveMap(
       } finally { progress = null; changed(); }
     },
   };
-  return { adapter, sync };
+  /** Somebody sits down again after playing: people and things have moved meanwhile. */
+  function again() { rows.markAll(); rows.refresh(db); sync(); changed(); }
+  return { adapter, sync, again };
 }

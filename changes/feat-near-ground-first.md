@@ -1,0 +1,1 @@
+- After a jump across the island the ground around you is painted first, and what lies outside the screen after it.

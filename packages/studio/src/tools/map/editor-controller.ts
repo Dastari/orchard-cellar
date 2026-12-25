@@ -684,9 +684,10 @@ export function mapEditorLiveMarkers(liveRows: StudioLiveRows | null, registry: 
       label: row.displayName?.trim() || identity.slice(0, 8), spaceId: row.spaceId, tileX, tileY,
       worldX: row.x / FIXED_UNITS_PER_PIXEL, worldY: row.y / FIXED_UNITS_PER_PIXEL,
       elevation: null, footprint: Object.freeze({ width: 1, height: 1 }), layer: 'gameplay',
-      color: row.online === false ? MAP_SPATIAL_COLOURS.offlinePlayer : MAP_SPATIAL_COLOURS.onlinePlayer, facing: liveMarkerFacing(row.facing),
+      color: row.online === true ? MAP_SPATIAL_COLOURS.onlinePlayer : MAP_SPATIAL_COLOURS.offlinePlayer, facing: liveMarkerFacing(row.facing),
       moving: row.moving, activity: row.equippedKind, appearance: row.appearance,
-      online: row.online, animationPhase: identity.length % 19 });
+      // As in the game: somebody is here only when the world says so. A profile that has not come yet says nothing.
+      online: row.online === true, animationPhase: identity.length % 19 });
   }
   return Object.freeze(markers);
 }

@@ -99,6 +99,21 @@
         "item": "item:grape_seeds"
       },
       {
+        "item": "item:rye_seeds"
+      },
+      {
+        "item": "item:rice_seeds"
+      },
+      {
+        "item": "item:cranberry_seeds"
+      },
+      {
+        "item": "item:prickly_pear_seeds"
+      },
+      {
+        "item": "item:date_seed"
+      },
+      {
         "item": "item:red_vine_cutting"
       },
       {
@@ -136,6 +151,18 @@
       },
       {
         "item": "item:hedge_cutting"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
       }
     ],
     "currency": {
@@ -1206,6 +1233,18 @@
       },
       {
         "item": "item:furniture_rustic_hay_stack_plan"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
       }
     ],
     "currency": {

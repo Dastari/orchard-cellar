@@ -8,7 +8,7 @@ import { recipeIngredientStacks } from './recipes.js';
 import { benchRecipes } from './trades.js';
 
 const registry = bootstrapContentRegistry();
-const DISHES = ['fish_pie', 'fruit_tart', 'hearty_stew', 'meat_pie', 'omelette', 'vegetable_pie'];
+const DISHES = ['cranberry_rice', 'date_cake', 'fish_pie', 'fruit_tart', 'hearty_stew', 'meat_pie', 'omelette', 'saffron_rice', 'vegetable_pie'];
 const modifiers = (...effects: string[]): Modifier[] => effects.flatMap((id) => [...registry.effects.get(`effect:${id}`)!.modifiers]);
 
 describe('good dishes', () => {

@@ -35,7 +35,7 @@ export const processInputs = (process: ProcessContentDefinition) => [process.inp
 const slug = (id: string) => id.startsWith('item:') ? id.slice(5) : id;
 const lower = (name: string) => name.toLowerCase();
 /** "Iron Bar" reads "Iron bar" in a window. */
-const UNCOUNTED = /(ore|coal|wood|bread|must|pomace|sand|clay|corn|garlic|wheat|barley|spinach|lettuce|rice|cotton|flax|beef|pork|mutton|chicken|fish|leather|hide|glass|flour|dough|salt|s)$/u;
+const UNCOUNTED = /(ore|coal|wood|bread|must|pomace|sand|clay|corn|garlic|wheat|barley|spinach|lettuce|rice|cotton|flax|beef|pork|mutton|chicken|fish|leather|hide|glass|flour|dough|salt|bark|tannin|liquor|dye|wool|yarn|silk|cloth|thread|fiber|filigree|dust|powder|oil|paper|wax|glue|s)$/u;
 /** "3 grapes", "14 iron ore", "1 tomato". Names that are already many, or cannot be counted, stay as they are. */
 export function uiCountOf(count: number, name: string): string { return `${count} ${uiManyOf(count, name)}`; }
 export function uiManyOf(count: number, name: string): string {

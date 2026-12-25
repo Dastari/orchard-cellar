@@ -15,6 +15,11 @@ const rowsOf = (db: WorldReducerContext['db'], account: Identity): Stored[] => (
 const plain = (row: Stored): FriendRow => ({ id: row.id, asker: row.asker.toHexString(), asked: row.asked.toHexString(), askedMicros: row.askedMicros,
   sinceMicros: row.sinceMicros, refusedMicros: row.refusedMicros, takenBackMicros: row.takenBackMicros });
 
+/** Whether two accounts are friends: both have said yes. */
+export const areFriends = (db: WorldReducerContext['db'], me: Identity, other: Identity): boolean => (
+  [...db.player_friend.by_asker.filter(me)].some((row) => row.asked.isEqual(other) && row.sinceMicros !== undefined)
+  || [...db.player_friend.by_asked.filter(me)].some((row) => row.asker.isEqual(other) && row.sinceMicros !== undefined));
+
 /** Asks somebody by any of their characters, or says yes when they have asked already. */
 export function askFriend(ctx: Context, registry: ContentRegistry, me: Identity, person: Identity, refuse: Refuse): void {
   if (ctx.db.player_public.identity.find(person) === null) return refuse('player_not_found');

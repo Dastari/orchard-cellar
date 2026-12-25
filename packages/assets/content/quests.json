@@ -7326,5 +7326,709 @@
         }
       }
     ]
+  },
+  {
+    "id": "quest:union_first_basket",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A First Basket",
+    "summary": "Who would be a grower of the union shows {first:npc:willow_storekeeper} one full basket first.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:willow_storekeeper",
+      "label": "✉279cf6baf8fb761c.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉279cf6baf8fb761c.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉279cf6baf8fb761c.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉279cf6baf8fb761c.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉279cf6baf8fb761c.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "a",
+            "label": "Twenty potatoes and twenty carrots",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:potato",
+                "count": 20
+              },
+              {
+                "item": "item:carrot",
+                "count": 20
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉279cf6baf8fb761c.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉279cf6baf8fb761c.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉279cf6baf8fb761c.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉279cf6baf8fb761c.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉279cf6baf8fb761c.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉279cf6baf8fb761c.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉279cf6baf8fb761c.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:potato",
+                    "count": 20
+                  },
+                  {
+                    "item": "item:carrot",
+                    "count": 20
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉279cf6baf8fb761c.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 600,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "grower"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:union_from_far_fields",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "From Far Fields",
+    "summary": "Rice, dates and cranberries do not grow at everybody’s door. {first:npc:willow_storekeeper} thinks an elder of the union should know them.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 1600
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:willow_storekeeper",
+      "label": "✉5af22c3c8660fa26.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉5af22c3c8660fa26.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉5af22c3c8660fa26.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉5af22c3c8660fa26.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉5af22c3c8660fa26.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "a",
+            "label": "Forty rice, forty cranberries and thirty dates",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:rice",
+                "count": 40
+              },
+              {
+                "item": "item:cranberry",
+                "count": 40
+              },
+              {
+                "item": "item:date",
+                "count": 30
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉5af22c3c8660fa26.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5af22c3c8660fa26.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉5af22c3c8660fa26.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5af22c3c8660fa26.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉5af22c3c8660fa26.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉5af22c3c8660fa26.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉5af22c3c8660fa26.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:rice",
+                    "count": 40
+                  },
+                  {
+                    "item": "item:cranberry",
+                    "count": 40
+                  },
+                  {
+                    "item": "item:date",
+                    "count": 30
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉5af22c3c8660fa26.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 15000,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 500
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "elder"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:union_full_pantry",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Full Pantry",
+    "summary": "The union feeds more people than its own. Who would be a steward brings {first:npc:willow_storekeeper} goods from the field and from the shed.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 400
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:willow_storekeeper",
+      "label": "✉987cf7a6b05e6d45.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉987cf7a6b05e6d45.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉987cf7a6b05e6d45.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉987cf7a6b05e6d45.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉987cf7a6b05e6d45.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "a",
+            "label": "Thirty grapes, ten eggs and six pails of milk",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:grape",
+                "count": 30
+              },
+              {
+                "item": "item:egg",
+                "count": 10
+              },
+              {
+                "item": "item:milk",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉987cf7a6b05e6d45.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉987cf7a6b05e6d45.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉987cf7a6b05e6d45.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉987cf7a6b05e6d45.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉987cf7a6b05e6d45.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉987cf7a6b05e6d45.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉987cf7a6b05e6d45.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:grape",
+                    "count": 30
+                  },
+                  {
+                    "item": "item:egg",
+                    "count": 10
+                  },
+                  {
+                    "item": "item:milk",
+                    "count": 6
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉987cf7a6b05e6d45.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 2400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 150
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "steward"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:union_long_table",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Long Table",
+    "summary": "Once in a season the farmers eat together. {first:npc:willow_storekeeper} is looking for a reeve who can cook for all of them.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 900
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:willow_storekeeper",
+      "label": "✉4ce40e9981505527.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉4ce40e9981505527.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉4ce40e9981505527.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉4ce40e9981505527.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉4ce40e9981505527.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "a",
+            "label": "Three hearty stews, three vegetable pies and three omelettes",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:hearty_stew",
+                "count": 3
+              },
+              {
+                "item": "item:vegetable_pie",
+                "count": 3
+              },
+              {
+                "item": "item:omelette",
+                "count": 3
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉4ce40e9981505527.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉4ce40e9981505527.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:willow_storekeeper",
+            "label": "✉4ce40e9981505527.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉4ce40e9981505527.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉4ce40e9981505527.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉4ce40e9981505527.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉4ce40e9981505527.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:hearty_stew",
+                    "count": 3
+                  },
+                  {
+                    "item": "item:vegetable_pie",
+                    "count": 3
+                  },
+                  {
+                    "item": "item:omelette",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉4ce40e9981505527.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 9000,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 300
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "reeve"
+          }
+        ]
+      }
+    ]
   }
 ]

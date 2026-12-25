@@ -3,6 +3,7 @@ export * from './conditions.js';
 export * from './engine.js';
 export * from './talk.js';
 export * from './shown.js';
+export * from './steps.js';
 export * from './scene.js';
 export * from './scene-content.js';
 export * from './scene-screen.js';

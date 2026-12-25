@@ -881,7 +881,12 @@
     },
     "dialogue": "dialogue:willow_storekeeper",
     "shop": "shop:willow_storekeeper",
-    "questGiver": [],
+    "questGiver": [
+      "quest:union_first_basket",
+      "quest:union_from_far_fields",
+      "quest:union_full_pantry",
+      "quest:union_long_table"
+    ],
     "health": 100,
     "runtimeKind": "willow_storekeeper",
     "commerce": {
