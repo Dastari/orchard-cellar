@@ -57,7 +57,7 @@ function fixture(ranks:Record<string,number>={}) {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={special:new WeakSet<object>(),run:false,mounted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={special:new WeakSet<object>(),strokes:[] as Record<string,unknown>[],run:false,mounted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
@@ -80,7 +80,7 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit','shieldInHand','parries','pushingShield',
+    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit','shieldInHand','parries','pushingShield','applyWeaponBlow','leapLanding','startLeap',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
@@ -90,6 +90,7 @@ function fixture(ranks:Record<string,number>={}) {
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0)}),
+    applyToolSwingLifecycle:(_ctx:unknown,_mutate:boolean,stroke:Record<string,unknown>)=>{state.strokes.push(stroke);},accountOf:(who:unknown)=>who,
     inputIsStale:()=>state.stale,mountedNpcFor:()=>state.mounted?{}:null,cancelFishingCastFor:()=>{},noteFight:()=>{},
     loadPlayerInventory:()=>({containers:containers()}),storedLit:(_kind:string,lit:boolean)=>lit,
     handsOccupiedFor:()=>false,requireUsableTool:()=>{},spendPlayerHunger:()=>{},recordPlayerStatistic:()=>{},
@@ -363,6 +364,30 @@ describe('authoritative player defenses',()=>{
     const small=guards('buckler'),round=guards('round_shield'),tall=guards('tall_shield');
     expect(small.degrees).toBeLessThan(round.degrees);expect(round.degrees).toBeLessThan(tall.degrees);
     expect(small.through).toBeGreaterThan(tall.through);expect(small.drain).toBeLessThan(tall.drain);
+  });
+  it('gathers a blow and lets it fall in two steps, with the wind-up measured by the world',()=>{
+    const f=fixture(),hand=(itemKind:string)=>f.inventory.set(33,{...f.inventory.get(33)!,itemKind}),light=sim.weaponBlows(sim.bootstrapContentRegistry(),'iron_great_sword')!.light;
+    const at=(tick:bigint)=>{f.clock.authorityTick=tick;},action=()=>f.ctx.db.player_position.identity.find()!.actionKind;
+    hand('iron_great_sword');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
+    f.api.applyWeaponBlow(f.ctx,'begin','light');expect(action()).toBe('blow_light_wind');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_ready');
+    at(100n+BigInt(light.windup));f.api.applyWeaponBlow(f.ctx,'fire','light');
+    expect(f.state.strokes).toMatchObject([{move:'light',percent:light.damage,paid:false}]);
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'begin','light')).toThrow('combat_recovery');
+  });
+  it('asks for the skill of the arts, and lets no blow fall from another weapon, a seat or after a feint',()=>{
+    const f=fixture(),g=fixture({weapon_arts:1}),hand=(on:typeof f,itemKind:string)=>on.inventory.set(33,{...on.inventory.get(33)!,itemKind});
+    hand(f,'sword');hand(g,'sword');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'begin','special')).toThrow('weapon_arts_required');
+    expect(()=>g.api.applyWeaponBlow(g.ctx,'begin','special')).not.toThrow();
+    f.api.applyWeaponBlow(f.ctx,'begin','light');f.clock.authorityTick=110n;
+    hand(f,'iron_great_sword');expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
+    hand(f,'sword');f.ctx.db.player_seat.identity.update({identity:f.ctx.sender});
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('stand_before_action');
+    f.ctx.db.player_seat.identity.delete();f.api.applyWeaponBlow(f.ctx,'cancel','');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');expect(f.state.strokes).toEqual([]);
   });
   it('leaves no arm for a shield while the weapon in the hand is struck with both',()=>{
     const f=fixture(),held=(itemKind:string)=>f.inventory.set(33,{...f.inventory.get(33)!,itemKind});
