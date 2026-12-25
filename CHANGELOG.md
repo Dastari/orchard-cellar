@@ -55,14 +55,20 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - **Ten children live in Willowharbour.** From three in the afternoon until eight in the evening they are outside: on the quay with the gulls, on a post beside the boats, at the well, under the big trees, in the orchard. They run, sit, talk and hop about, and each of them has a face, clothes and words of their own.
 - At eight they run home, each to their own house and their own bed. Look for them after dark, and you find them asleep.
 - Nothing ever happens to a child. Nobody can hurt one or take anything from one, and no enemy ever sees one.
-<!-- 0.112: here, when it is merged: one can talk to the children, and some have a dare for you -->
+- You can talk to the children of Willowharbour. Whoever talks to a child has their time, and nobody can wake one who is
+  asleep.
+- Between three and eight in the afternoon some of them have a dare for you. A dare takes a few minutes and needs no
+  strength and no coins. If it goes wrong you simply try again. Whoever does it gets a button.
 - Willowharbour has a bakery. The family bakes from early morning, sells bread over the counter, and lets everybody use the great oven behind it. Bread is new: one dough and a piece of wood make two loaves, in any bread oven.
 - A schoolhouse with a bell on the roof stands in the grove north of the inn. Go in, look at the slate wall, the painted map and the cabinet of finds, and ring the bell.
 - Two families have moved into the cottages by the river. Reedbank Cottage has a gardener who joins fruit trees, a workroom with a coat on its stand and a pair of scales, and a kite in the boys' room. The Fisherman's Hut has a net to mend, three berths side by side, and a board that says who is out and who is in.
-<!-- 0.112: here, when it is merged: three more houses, on the square, by the river, and the rope walk -->
+- Three more houses. Lucia Roulier, of the council, lives on the square: a long table for eight, the whole town carved
+  from firewood, and a book that says what the town pays for. Tabitha Koens, the midwife, lives below a great reed roof in
+  the wood by the river, with a stork on the chimney and a round room for tea.
+- The rope walk stands on the way to the mill. Letitia Cassel lets everybody use her wheel: eleven strings become four
+  ropes there in one go, where a workbench needs twelve.
 - Everybody in the village has a bed now: double beds at the smithy, the store and the farm, low beds and small beds where children sleep, and a bed of hay in the barn.
-- Ada sells four new books of plans: the things of the bakery, the things of the school, family beds with a bed for two among them, and the cottages by the river.
-<!-- 0.112: here, when it is merged: Ada's three books for the houses of the line above; then she sells seven new ones -->
+- Ada sells seven new books of plans: the things of the bakery, the things of the school, family beds with a bed for two among them, the cottages by the river, a house on the square, a house by the river, and a rope walk.
 - Select somebody in town and the frame tells you their full name: Nell Swigg, Mara Versluijs, Fin Profett. Above their heads everybody keeps the name people call them.
 - The people you meet in your first hours stay at their places until one in the night while somebody new has not met them yet.
 - Somebody who asks for a quiet moment no longer welcomes you in the same breath.
@@ -97,7 +103,11 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Places of the land can have a second level above the ground, such as a high bridge over a road. People, animals, horses and carts go over and under the same spot, and whoever is below sees the floor above them turn see-through.
 - Arrows, blows, spells, prompts and things on the ground stay on their own level, and a watcher on a bridge does not see who is right below it.
 - The climbing rope also hangs from the edge of such a place, if there is ground below that one can walk on.
-<!-- 0.112: here, when they are merged: the first bridge of the main island (Mill Bridge); the brick, setts and greenhouse bridges of Willowharbour; rain, gusts, leaves and cloud shadows are back -->
+- The main island has its first bridge: stone, over the river east of the arrival stone. Walk, ride or drive your cart
+  across it to the hill of the mage tower, a third of the way round the lake. Boats go through below.
+- Rain falls again where you can see it, with drops and little splashes, by day and by night. On windy days gusts and
+  leaves blow across the land, and clouds draw their shadows over fields and roofs.
+<!-- 0.112: here, when they are merged: the brick, setts and greenhouse bridges of Willowharbour -->
 - The Old Drains under Willowharbour have grown into a maze that takes some ten minutes to cross: channels with bridges, a cistern, warm pipes, old stones, and more than one way in. Look for two new hatches, by the brook and behind the smithy.
 - Three wheels move the water down there: one draws up a grate, two flood one way and dry out another. Nobody can be shut in, however they stand, and a wheel turns back by itself after a while.
 - You see what your eyes reach from where you stand. What lies round a corner is dark until you have been there, and afterwards you remember the place but not who is in it. People come out of the dark little by little.
@@ -134,7 +144,8 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - E at a door opens the door, also when you press it the moment you arrive and a market stall stands beside it.
 - The list of quests no longer says "Done" about something you have not done yet. It could happen when a quest had two tasks one after the other.
 - The offer of an errand for a higher rank in a union now says which level that rank asks for, and whether you have it.
-<!-- 0.112: here, when it is merged: letters typed into the game no longer hide every house, tree and person -->
+- Letters typed into the game no longer hide every house, tree and person. The two keys for that work only while the F3
+  panel is open.
 
 ### Made, but not in the world yet
 
