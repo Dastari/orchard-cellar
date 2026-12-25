@@ -166,11 +166,20 @@ function reachValue(node: SkillNodeDefinition, nodes: readonly SkillNodeDefiniti
   return null;
 }
 
+/** Skills of the trades change work at a bench by a share the data gives. */
+function benchValue(node: SkillNodeDefinition): SkillValue | null {
+  const effect = node.benchEffects?.[0]; if (!effect) return null;
+  if (effect.kind === 'faster') return { what: 'time a piece takes', at: rank => percent(100 - effect.percentPerRank * rank) };
+  if (effect.kind === 'bright') return { what: 'time metal stays bright', at: rank => percent(100 + effect.percentPerRank * rank) };
+  if (effect.kind === 'blows') return { what: 'blows a piece needs', at: rank => percent(100 - effect.percentPerRank * rank) };
+  return { what: effect.kind === 'extra' ? 'chance of one more' : 'chance to save material', at: rank => some(rank, () => percent(effect.percentPerRank * rank)) };
+}
+
 /** The value of a skill at each rank, or null when the game has no number for it: the window then shows its description. */
 export function skillValueOf(node: SkillNodeDefinition, { ranks, nodes }: SkillValueContext): SkillValue | null {
   if (node.root) return null;
   // The first comb a wild hive gives, with the ranks the player has for more of them.
   if (node.id === 'beekeeping') return { what: 'honeycomb from a wild hive', at: rank => some(rank, () => String(wildHiveHoneycombs(1_000_000, { hiveKeeper: ranks['hive_keeper'] ?? 0 }).combs)) };
   const effect = node.effectsPerRank?.[0];
-  return RULES[node.id] ?? spellValue(node, { ranks, nodes }) ?? reachValue(node, nodes) ?? (effect ? effectValue(effect) : null);
+  return RULES[node.id] ?? spellValue(node, { ranks, nodes }) ?? reachValue(node, nodes) ?? benchValue(node) ?? (effect ? effectValue(effect) : null);
 }

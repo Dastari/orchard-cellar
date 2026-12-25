@@ -62,6 +62,15 @@ const BLOW = /^swing_(axe|pickaxe|hoe)$/;
 /** After the blow the thing goes straight back to where it is held ready. */
 const BLOW_FRAMES = 4;
 
+/** How the hands move at a trade bench: pictures of heavier work, played slowly and to and fro. `fps` is their own speed. */
+export const BENCH_POSES: Readonly<Record<string, { readonly fps: number; readonly steps: readonly (readonly [group: string, index: number])[] }>> = {
+  work_scrape: { fps: 6, steps: [['swing_hoe', 3], ['swing_hoe', 2], ['swing_hoe', 1], ['swing_hoe', 1], ['swing_hoe', 2], ['swing_hoe', 3]] },
+  work_stitch: { fps: 4, steps: [['idle_carry', 0], ['idle_carry', 0], ['water', 2], ['water', 3], ['water', 3], ['water', 2]] },
+  work_turn: { fps: 6, steps: [['swing_axe', 3], ['swing_axe', 2], ['swing_axe', 1], ['swing_axe', 2], ['swing_axe', 3], ['swing_axe', 4]] },
+  work_stir: { fps: 5, steps: [['water', 2], ['water', 5], ['water', 3], ['water', 4], ['water', 5], ['water', 2]] },
+  work_hammer: { fps: 7, steps: [['swing_pickaxe', 4], ['swing_pickaxe', 0], ['swing_pickaxe', 0], ['swing_pickaxe', 1], ['swing_pickaxe', 1], ['swing_pickaxe', 2], ['swing_pickaxe', 3]] },
+  work_saw: { fps: 8, steps: [['swing_hoe', 3], ['swing_hoe', 2], ['swing_hoe', 1], ['swing_hoe', 2]] },
+};
 /** The arms for a thing in the hand, or undefined when there is none. */
 function handPose(look: WardrobeLook, wardrobe: Wardrobe | undefined, carry: CarryClass | undefined, facing: Direction): string | undefined {
   const size = look.held?.thing === undefined ? undefined : wardrobe?.things[look.held.thing];
@@ -90,6 +99,8 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
     return { group: `${action.kind}_${face}`, index: action.frame, stride: lean };
   }
   if (action && !jump) {
+    const bench = BENCH_POSES[action.kind]?.steps;
+    if (bench) { const [group, index] = bench[action.frame % bench.length]!; return { group: `${group}_${face}`, index }; }
     if (action.kind === 'ranged_weapon') {
       const step = action.drawing ? DRAWN[Math.min(2, action.frame)]! : action.frame >= LOWERED ? LOWERED : LOOSED;
       // A sling has no string to draw: it is gathered and thrown.

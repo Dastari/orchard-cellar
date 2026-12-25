@@ -10,9 +10,12 @@ import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, ro
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawHorseInShafts } from '@orchard/engine/horse-cart-view';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
-import { drawShip, shipArtOf } from './ship-view.js';
+import { drawShip, shipArtOf, shipLight } from './ship-view.js';
+import { BEFORE_CREW } from './passages.js';
+import { SERPENT } from './sea-serpent-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 /** Whoever is hit shakes so long, and the sparks fly at this height above the feet. */
@@ -25,7 +28,8 @@ type Inputs = Pick<GameplayPainterInputs,
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
->;
+  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed'
+> & { /** This horse stands between the shafts of a cart. */ readonly inShafts?: (npcId: bigint) => boolean };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayNpcs(input: Inputs): void {
@@ -36,6 +40,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
     NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase,
+    collectLights, lightVisible, pointLights, projectedLight,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -86,6 +91,11 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     if (questMarker !== null) {
       questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: questMarker });
     }
+    // The sea serpent is drawn by sea-serpent-view.ts, along the way it swam.
+    if (npc.kind === SERPENT) {
+      targetableEntities.push(projectTargetable({ target: { kind: 'npc', id: npc.id }, x, y, halfWidth: 16, height: 38 }, x, y));
+      continue;
+    }
     const definition = runtimeNpcDefinition(snapshot.content.registry, npc);
     if (definition?.mount?.adapter === 'boat') {
       const ship = shipArtOf(npc.kind);
@@ -94,13 +104,17 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       }, x, y));
       const pose = ship === null ? null : shipPose(npc, facing, false);
       if (pose !== null) shipOnWater(npc, pose, x, y);
+      const lantern = ship === null || pose === null || !collectLights || !worldPointVisible(x, y, lightVisible) ? null : shipLight(ship, pose, x, y);
+      if (lantern !== null) pointLights.push(projectedLight(lantern));
       const boatShaking = ship === null && (boatShakeRemaining?.get(npc.id) ?? 0) > 0;
       const boatShakeX = boatShaking && !reducedMotionPreference.matches ? ((effectPhase ?? 0) < 2 ? -1 : 1) : 0;
+      const crewed = ship !== null && input.crewed?.(npc.id) === true;
+      if (crewed && pose !== null) enqueueWorldDepth(x, y, { footY: y + BEFORE_CREW, tie: `boat:${npc.id}:sails`, draw: () => { drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false, part: 'over' }); } });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
         draw: () => ship !== null && pose !== null
-          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false })
+          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false, ...(crewed && { part: 'under' }) })
           : drawOverworldBoat(
             context, art, x + boatShakeX, y, facing, npc.moving,
             horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,
@@ -203,7 +217,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     ), x, y));
     const drawWildlifeActor = (): void => {
       drawWildlifeHitFlash(context, () => hitAge < NPC_HIT_FLASH_MS && !reducedMotionPreference.matches && !readReducedFlashes(), () => {
-      if (horseAdapter) drawOverworldHorse(
+      if (horseAdapter && input.inShafts?.(npc.id) === true) drawHorseInShafts(context, art, { x: x + hitShake, y, facing, moving, frame: animationFrame }, profile?.variant ?? 0, { cameraX, cameraY, zoom: scale }, null);
+      else if (horseAdapter) drawOverworldHorse(
         context, art, x + hitShake, y, facing, moving, animationFrame,
         cameraX, cameraY, scale, false, undefined, profile?.variant ?? 0, npc.wanderDirection,
       );

@@ -1,0 +1,5 @@
+- Fruit, vegetables, dishes and wine can now have one to five stars. They come from care, never from luck: the soil and the season a plant likes, steady water, compost, picking in time, and your Farming level.
+- Stars stay on the goods in the press, the cask, the mill and the kitchen. Good fruit makes better wine, and a bottle tells its year and who filled it.
+- Goods with stars sell for more, dishes and wines with stars do more and last longer, and good food fills more. Selling and handing in takes the plainest first.
+- Compost also feeds the fruit trees on your farm, for a whole year.
+- A Grower's Notebook, made at a Workbench, tells how many stars a plant will have and what it still lacks.

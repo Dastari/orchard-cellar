@@ -6,6 +6,7 @@ import type { PlaceContentDefinition } from './place-definition.js';
 import type { CombatAbilityContentDefinition } from './combat-ability-definition.js';
 import type { GuildContentDefinition } from './guild-definition.js';
 import type { ZoneContentDefinition } from './zone-definition.js';
+import type { SeaContentDefinition } from './sea-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
 import type { WeaponKindContentDefinition } from './weapon-kind-definition.js';
 import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
@@ -129,6 +130,7 @@ export interface ContentRegistry {
   readonly combatAbilities: ReadonlyMap<string, CombatAbilityContentDefinition>;
   /** Parts of a land with a range of levels: ask `zoneAt` (zone-definition.ts). */
   readonly zones: ReadonlyMap<string, ZoneContentDefinition>;
+  readonly seas: ReadonlyMap<string, SeaContentDefinition>;
   readonly contentHash: string;
   /** Temporary Phase-0 parity view. Runtime consumers can migrate one table at
    * a time without maintaining a second authored source. */
@@ -242,6 +244,7 @@ export function buildContentRegistry(
   const weaponKinds = shown.filter((definition): definition is WeaponKindContentDefinition => definition.kind === 'weapon_kind');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
+  const seas = shown.filter((definition): definition is SeaContentDefinition => definition.kind === 'sea');
   const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
   const combatAbilities = shown.filter((definition): definition is CombatAbilityContentDefinition => definition.kind === 'combat_ability');
   const zones = shown.filter((definition): definition is ZoneContentDefinition => definition.kind === 'zone');
@@ -281,6 +284,7 @@ export function buildContentRegistry(
     weaponKinds: new ImmutableMap(weaponKinds.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
+    seas: new ImmutableMap(seas.map(definition => [definition.id, definition] as const)),
     guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
     combatAbilities: new ImmutableMap(combatAbilities.map(definition => [definition.id, definition] as const)),
     zones: new ImmutableMap(zones.map(definition => [definition.id, definition] as const)),

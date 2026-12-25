@@ -2,7 +2,7 @@ import { BOOTSTRAP_PROGRESSION, runtimeProgression } from './progression.js';
 import type { ProgressionContentDefinition } from './content/progression-definition.js';
 import { type SkillGearMetadata } from './skill-gear-metadata.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
-import type { SkillNodeCapability, SkillNodePassives } from './content/world-definition.js';
+import type { SkillBenchEffect, SkillNodeCapability, SkillNodePassives } from './content/world-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 
 export const SKILL_TRACKS = ['combat', 'explorer', 'farming', 'magic', 'industry'] as const;
@@ -13,6 +13,8 @@ export const SKILL_SPECIALIZATIONS = [
   'farming', 'mining', 'fishing', 'woodcutting', 'animal_husbandry', 'exploration', 'sailing',
   // The branches of Industry.
   'works', 'rail', 'power', 'fire', 'liquids',
+  // The five trades of the Journeyman.
+  'smithing', 'leather', 'tailoring', 'woodwork', 'jewels',
 ] as const;
 export type SkillSpecialization = (typeof SKILL_SPECIALIZATIONS)[number];
 
@@ -28,6 +30,7 @@ export interface SkillNodeDefinition extends SkillGearMetadata {
   readonly prerequisites?: readonly string[];
   readonly passive?: SkillNodePassives;
   readonly capabilities?: readonly SkillNodeCapability[];
+  readonly benchEffects?: readonly SkillBenchEffect[];
   readonly maxRank: number;
   readonly pointCost: number;
   readonly requiresLevel?: number;
@@ -71,7 +74,7 @@ export function specializationRankTotal(
 /** Live equivalent of the bootstrap compatibility helper above. Invalid or
  * orphaned stored ranks do not grant authored tool-specialization access. */
 export function runtimeSpecializationRankTotal(
-  registry: ContentRegistry,
+  registry: Pick<ContentRegistry, 'skillTrees'>,
   ranks: Readonly<Record<string, number>>,
   specialization: SkillSpecialization,
 ): number {

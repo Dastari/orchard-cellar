@@ -12,7 +12,8 @@ const inventory=(quantity=20):Record<string,ContainerSnapshot>=>({
 const input=(containers=inventory())=>({registry,expectedContentHash:registry.contentHash,orderId:'market_carrots',estateVintageRank:0,currentRevision:0n,expectedRevision:0n,balanceBronze:100n,expectedTotalBronze:530n,containers});
 describe('repeatable peaceful order pre-commit plan',()=>{
   it('preserves normal sale value and adds exactly350bronze, including all vintage ranks',()=>{
-    expect(villageOrders(registry).map(order=>villageOrderQuote(registry,order.id,0)?.totalBronze)).toEqual([530n,510n,530n,518n,494n,626n,5350n]);
+    expect(villageOrders(registry).map(order=>villageOrderQuote(registry,order.id,0)?.totalBronze)).toEqual([530n,510n,530n,518n,494n,626n,5350n,
+      140n,190n,136n,238n,233n,70n,146n,430n,202n,60n,186n,605n]);
     expect([0,1,2,3].map(rank=>villageOrderQuote(registry,'inn_vintage',rank)?.totalBronze)).toEqual([5350n,10350n,20350n,40350n]);
     expect(villageOrderQuote(registry,'inn_vintage',4)).toBeNull();
   });
@@ -23,6 +24,12 @@ describe('repeatable peaceful order pre-commit plan',()=>{
     expect(result.containers.hotbar?.slots[0]).toBeNull();expect(result.containers.backpack?.slots[0]).toMatchObject({itemKind:'carrot',quantity:5});
     expect(result.containers.crafting).toBe(before.crafting);
     expect(planVillageOrderDelivery({...input(before),currentRevision:result.nextRevision})).toEqual({ok:false,code:'order_changed'});
+  });
+  it('hands over the plainest goods first, so nobody gives fine ones away at the plain price',()=>{
+    const bag=inventory(0);bag.hotbar={id:'hotbar',capacity:2,slots:[{itemKind:'carrot',quantity:20,label:'5'},{itemKind:'carrot',quantity:15}]};
+    const result=planVillageOrderDelivery(input(bag));
+    expect(result.ok).toBe(true);if(!result.ok)return;
+    expect(result.containers.hotbar?.slots).toEqual([{itemKind:'carrot',quantity:15,label:'5'},null]);
   });
   it('rejects missing goods, stale content, overflow and inaccessible or read-only custody without a partial plan',()=>{
     expect(planVillageOrderDelivery(input(inventory(19)))).toMatchObject({ok:false,code:'sale_quantity_missing'});
