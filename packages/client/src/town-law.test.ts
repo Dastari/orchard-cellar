@@ -80,7 +80,7 @@ describe('the one who buys at night', () => {
     it.client.update(night, [buyer], there.position); expect(it.window.isOpen).toBe(true); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.window.isOpen).toBe(false);
   });
   it('knows about one kind only for whoever is trusted, and only in their hours', () => {
-    const at = law.fences.findIndex(({ trade }) => trade === 'jewellery'), fences = law.fences as { npc?: string }[], before = fences[at]!; fences[at] = { ...before, npc: 'npc:willow_smith' };
+    const at = law.fences.findIndex(({ trade }) => trade === 'jewellery'), fences = law.fences as unknown as { npc?: string }[], before = fences[at]!; fences[at] = { ...before, npc: 'npc:willow_smith' };
     try {
       const smith = { id: BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), spaceId: 0, x: 0, y: 0, displayName: 'Bram' }, mine = { carriedGoods: ['smith_goblet', 'furnisher_clock'], trust: 1 };
       expect(screen(record({ ...mine, trust: 0 })).offers(there, night, [smith])).toEqual([]); expect(screen(record(mine)).offers(there, view({ spaceId: 0 }), [smith])).toEqual([]);
