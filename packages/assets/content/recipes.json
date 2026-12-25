@@ -14754,7 +14754,7 @@
     "pattern": [
       [
         "item:plank",
-        "item:iron_piece",
+        "item:rope",
         "item:plank"
       ],
       [
@@ -15551,7 +15551,7 @@
       ],
       [
         "item:plank",
-        null,
+        "item:leather",
         "item:plank"
       ],
       [
