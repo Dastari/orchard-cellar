@@ -1,4 +1,4 @@
-import { LIVE_ISLAND_MAP_ID, mapStreetlampPlans, type MapDocumentV3, type MapObjectInstance, type StreetlampPlan } from '@orchard/sim';
+import { LIVE_ISLAND_MAP_ID, TOPSIDE_SPACE_ID, mapStreetlampPlans, runtimeLandmarkPlaceablePlans, type ContentRegistry, type MapDocumentV3, type MapObjectInstance, type StreetlampPlan } from '@orchard/sim';
 import type { MapEditorLiveMarker } from './editor-controller.js';
 import { mapStreetlampLiveBindings } from './live-ownership.js';
 
@@ -71,4 +71,41 @@ export function resolveMapLampPresentation(
     });
   }
   return { replacements, liveMarkers, disabledAuthoredIds };
+}
+
+/** Enabled authored landmarks whose materialized live `world_placeable` row is
+ * already visible and drawn at the same tile (campfires, Farmer Jane's grave,
+ * etc.). Skipping the static landmark sprite prevents drawing the same prop
+ * twice when live artwork is active, while offline documents keep drawing it. */
+export function liveCoveredLandmarkIds(
+  document: Pick<MapDocumentV3, 'id' | 'landmarks'>,
+  registry: ContentRegistry | null,
+  markers: readonly MapEditorLiveMarker[],
+  hasArtwork: (marker: MapEditorLiveMarker) => boolean,
+  isLayerVisible: (layer: MapEditorLiveMarker['layer']) => boolean,
+): ReadonlySet<string> {
+  if (document.id !== LIVE_ISLAND_MAP_ID || registry === null || markers.length === 0) return new Set();
+  const plans = new Map(runtimeLandmarkPlaceablePlans(registry)
+    .filter(plan => plan.spaceId === TOPSIDE_SPACE_ID)
+    .map(plan => [plan.runtimeId.toString(), plan] as const));
+  if (plans.size === 0) return new Set();
+  const coveredRuntimeIds = new Map<string, { readonly tileX: number; readonly tileY: number }>();
+  for (const marker of markers) {
+    if (marker.entityKind !== 'placeable' || marker.spaceId !== TOPSIDE_SPACE_ID) continue;
+    const plan = plans.get(marker.id);
+    if (plan === undefined || plan.objectDefinitionId !== marker.definitionId
+      || plan.tileX !== marker.tileX || plan.tileY !== marker.tileY) continue;
+    if (!isLayerVisible(marker.layer) || !hasArtwork(marker)) continue;
+    coveredRuntimeIds.set(marker.id, { tileX: plan.tileX, tileY: plan.tileY });
+  }
+  if (coveredRuntimeIds.size === 0) return new Set();
+  const covered = new Set<string>();
+  for (const landmark of document.landmarks) {
+    if (!landmark.enabled) continue;
+    const match = coveredRuntimeIds.get(String(landmark.sourceDecorationId));
+    if (match !== undefined && match.tileX === landmark.tileX && match.tileY === landmark.tileY) {
+      covered.add(landmark.id);
+    }
+  }
+  return covered;
 }
