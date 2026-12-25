@@ -50,7 +50,7 @@ export class RegionHand {
   /** A private area is on the ground, or up on the deck over it. */
   lift(up: boolean): void {
     const { region, regions } = this; if (region?.kind !== 'private' || (region.deck === true) === up) return;
-    const { deck: _, ...rest } = region, next: MapRegion = up ? { ...rest, deck: true } : rest;
+    const next: MapRegion = up ? { ...region, deck: true } : (Object.fromEntries(Object.entries(region).filter(([key]) => key !== 'deck')) as unknown as MapRegion);
     this.#keep(settleMapRegions(regions.map(other => other === region ? next : other), new Set([region.id])), `${region.name} ${up ? 'on the deck' : 'on the ground'}`, region); this.refresh();
   }
   /** Whether everybody who stands in the private area can walk out of it. It returns a tile from which nobody can. */

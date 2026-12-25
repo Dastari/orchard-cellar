@@ -33,7 +33,7 @@ describe('where one may be', () => {
     expect(privateAreasAt(wall, up, at(0, 4, 5, true)).length).toBe(1); expect(privateAreasAt(wall, up, at(0, 4, 5))).toEqual([]); expect(privateAreasAt(wall, up, at(0, 8, 5, true))).toEqual([]);
   });
   it('is open whenever its people work, so that nobody stands at a closed counter', () => {
-    for (const area of all) if (area.open.length > 0) for (const npc of area.belongs) { const { start, end } = workHours(registry, registry.npcs.get(npc)!); for (let hour = Math.ceil(start); hour < Math.min(end, 21); hour += 1) expect(areaIsOpen(area, hour), `${area.id} at ${hour}`).toBe(true); }
+    for (const area of all) if (area.open.length > 0) for (const npc of area.belongs) { const { from, to } = workHours(registry, registry.npcs.get(npc)!); for (let hour = Math.ceil(from); hour < to; hour += 1) expect(areaIsOpen(area, hour), `${area.id} at ${hour}`).toBe(true); }
   });
   it('is said in the same words everywhere', () => {
     expect(areaNotice({ open: [{ from: 7, to: 21 }], minds: 'own' }, 23)).toBe('Closed, opens at 7'); expect(areaNotice({ open: [], minds: 'own' }, 12)).toBe('Private'); expect(areaNotice({ open: [], minds: 'guards' }, 12)).toBe('Guards only');
@@ -80,7 +80,7 @@ describe('what happens there', () => {
 describe('the line on the floor', () => {
   it('runs between floor inside and floor outside, and nowhere along a wall', () => expect(areaEdges(32, 32, 16, () => true, x => x < 16)).toEqual([{ left: 16, top: 0, right: 16, bottom: 32 }]));
   it('lies in the two doorways behind the shop by day, and nowhere for whoever is welcome', () => {
-    const { plan } = roomPlanForSpace(registry, STORE)!, size = registry.spaces.get('space:willow_general_store')!.width ?? 32, lines = roomAreaEdges(registry, STORE, plan, size, 12, STRANGER);
+    const { plan } = roomPlanForSpace(registry, STORE)!, size = registry.spaces.get('space:willow_general_store')!.sizeTiles, lines = roomAreaEdges(registry, STORE, plan, size, 12, STRANGER);
     expect(lines).toEqual([{ left: 152, top: 244, right: 176, bottom: 244 }, { left: 348, top: 244, right: 368, bottom: 244 }]);
     expect(roomAreaEdges(registry, STORE, plan, size, 12, { everywhere: true, areas: new Set() })).toEqual([]);
   });

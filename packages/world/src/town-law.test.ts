@@ -334,7 +334,7 @@ describe('where one should not be', () => {
   });
   it('is first a word with time to go, then another, and only then a guard', () => {
     const it = watched(); it.step(60);
-    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: SMITH }); expect(it.hears('leave')).toBe(true); expect(it.sought()).toBeUndefined();
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: SMITH }); expect(it.hears('closed')).toBe(true); expect(it.hears('leave')).toBe(false); expect(it.sought()).toBeUndefined();
     it.step(seconds(rule.askSeconds[0]!) - 70); expect(it.inside()).toMatchObject({ asked: 1 }); expect(it.sought()).toBeUndefined();
     it.step(140); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 2 }); expect(it.sought()).toBeUndefined();
     it.step(seconds(rule.askSeconds[1]!) + 60); expect(it.inside()).toMatchObject({ stage: 'called' }); expect(it.hears('intruder')).toBe(true); expect(it.sought()).toMatchObject({ stage: 'called' });
@@ -380,6 +380,24 @@ describe('where one should not be', () => {
     const other = shop(); other.person(idOf('npc:willow_storekeeper'), SMITHY, 15, 27, 'up'); other.step(200); expect(other.inside()).toMatchObject({ stage: 'unseen' });
     const guard = shop(), stop = law.guards[0]!.round.findIndex(({ space }) => space === 'space:willow_smith'); guard.stand({ x: tiles(16.5), y: tiles(26.9) }); guard.person(EAST, SMITHY, 16, 25, 'down');
     guard.db.town_guard.held.set(String(EAST), { npcId: EAST, leg: stop, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); guard.step(60); expect(guard.inside()).toMatchObject({ stage: 'asked', seenBy: EAST });
+  });
+  /** A guard whose round leads through the shop, and somebody inside. */
+  const round = () => {
+    const it = shop(), leg = law.guards[0]!.round.findIndex(({ space }) => space === 'space:willow_smith'); it.stand({ x: tiles(16.5), y: tiles(26.9) }); it.person(EAST, SMITHY, 16, 25, 'down');
+    it.db.town_guard.held.set(String(EAST), { npcId: EAST, leg, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); it.step(60); return it;
+  };
+  it('keeps a guard waiting who has asked, so that they do not walk on and forget it', () => {
+    const it = round(); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: EAST });
+    it.step(seconds(rule.askSeconds[0]!) - 80); expect(it.guard(EAST)).toMatchObject({ spaceId: SMITHY, moving: false }); expect(it.inside()).toMatchObject({ asked: 1 });
+    it.step(140); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 2, seenBy: EAST });
+    for (let n = 0; n < 40 && it.db.player_position.held.get('me')!['spaceId'] === SMITHY; n += 1) it.step(20);
+    expect(it.db.player_position.held.get('me')).toMatchObject({ spaceId: STREET }); expect(it.hears('leadOut')).toBe(true);
+    // A guard does not call for a guard.
+    expect(it.hears('intruder')).toBe(false);
+  });
+  it('lets the guard go on with their round once the stranger has gone', () => {
+    const it = round(); it.stand({ spaceId: STREET, x: tiles(150.5), y: tiles(380.5) }); it.step(seconds(20));
+    expect(it.db.town_guard.held.get(String(EAST))!['waitTick']).toBe(0n); expect(it.guard(EAST)['spaceId']).toBe(STREET);
   });
   it('is not seen by somebody asleep', () => { const it = watched(); it.db.world_npc.held.set(String(SMITH), { ...it.guard(SMITH), wanderDirection: 'sleep' }); it.step(200); expect(it.inside()).toMatchObject({ stage: 'unseen' }); });
   it('is one word at a time: hands first, then the room', () => {

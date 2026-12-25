@@ -281,7 +281,7 @@ function wayOut(ctx: Context, registry: ContentRegistry, one: Position): Site | 
   return out === undefined ? doors(registry).out.get(one.spaceId)?.to ?? null : placeOf(registry, out);
 }
 /** How long a guard looks round at each stop inside a house. */
-const LOOK_ROUND_SECONDS = 3;
+const LOOK_ROUND_SECONDS = 3, WAIT_AFTER_SECONDS = 3;
 /** Beside somebody. */
 const BESIDE_TILES = 1.5;
 /** Whoever is held and goes this far has run away. */
@@ -381,7 +381,9 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
 function speakTo(ctx: Context, law: TownLawDefinition, tick: bigint, stranger: Trespasser, npc: Npc, guard: boolean): void {
   const word = seenInside(ctx, law, tick, stranger, npc);
   if (word === null) return;
-  say(ctx, law, npc, word, tick);
+  // Who comes after closing time hears another word than who goes into a bedroom. A guard calls nobody: they come over themselves.
+  if (word === 'leave') say(ctx, law, npc, stranger.area.open.length > 0 ? 'closed' : 'leave', tick);
+  else if (!guard) say(ctx, law, npc, word, tick);
   if (word === 'intruder') seek(ctx, stranger.one, tick, tick + second(guard ? 0 : law.chase.callSeconds));
 }
 /** Out in the open only those who stand near can see somebody, and nobody turns their head for it. */
@@ -459,6 +461,7 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
     const first = free.sort((a, b) => far(registry, a.npc, sought) - far(registry, b.npc, sought))[0];
     if (first !== undefined) first.state = { ...first.state, target: sought.identity, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 };
   }
+  const asked = [...ctx.db.trespass.iter()].filter(row => row.asked > 0 && (row.stage === 'asked' || row.stage === 'unseen'));
   for (const member of crew) {
     const before = ctx.db.town_guard.npcId.find(member.npc.id)!, state = { ...member.state };
     if (state.target === undefined) meetsKnownFace(ctx, law, env, member.npc, state, about, now);
@@ -470,7 +473,7 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
       Object.assign(state, { target: undefined, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 });
     }
     if (state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
-    else npc = patrol(env, law, registry, member.plan, npc, state, member.duty);
+    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty);
     if (npc !== member.npc && (npc.x !== member.npc.x || npc.y !== member.npc.y || npc.spaceId !== member.npc.spaceId || npc.facing !== member.npc.facing || npc.moving !== member.npc.moving || npc.wanderDirection !== member.npc.wanderDirection)) {
       env.write({ ...npc, chunkX: chunkAt(npc.x), chunkY: chunkAt(npc.y), authorityTick: tick });
     }
@@ -547,9 +550,23 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
   return go(env, registry, plan, npc, state, site(last.spaceId, tileOf(last).tileX, tileOf(last).tileY), chase.runPermille, false) ?? standing('watching');
 }
 
+/** Whoever has asked somebody to leave stays until they have gone, and a moment longer to look whether they did. */
+function waitsFor(npc: Npc, state: Guard, asked: readonly { readonly identity: Identity; readonly stage: string; readonly seenBy: bigint; readonly dueTick: bigint }[], player: ReadonlyMap<string, Position>, tick: bigint): Npc | null {
+  const row = asked.find(({ identity, seenBy }) => seenBy === npc.id && player.get(identity.toHexString())?.spaceId === npc.spaceId);
+  if (row?.stage === 'asked') state.waitTick = row.dueTick + second(WAIT_AFTER_SECONDS);
+  else if (row === undefined || tick >= state.waitTick) {
+    // They have gone: no more time here than for a look round.
+    if (state.waitTick > tick + second(LOOK_ROUND_SECONDS)) state.waitTick = 0n;
+    return null;
+  }
+  return { ...npc, moving: false, facing: row.stage === 'asked' ? facingOf(npc, player.get(row.identity.toHexString())!) : npc.facing, wanderDirection: 'watching' };
+}
+
 function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, duty: boolean): Npc {
   const stop = duty ? plan.round[state.leg % plan.round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
   if (goal === null) { state.leg = (state.leg + 1) % plan.round.length; return standing(); }
+  // On the way nobody looks round, so the next room begins its own time.
+  if (!present(npc, goal)) state.waitTick = 0n;
   if (present(npc, goal)) {
     if (!duty) return standing('down');
     if (stop.space !== undefined) {

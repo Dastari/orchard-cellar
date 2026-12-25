@@ -10,7 +10,7 @@ import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId }
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
-import { parsePrivateAreaDefinition, type PrivateAreaDefinition, type PrivateAreaDefinitionId } from './private-area-definition.js';
+import { parsePrivateAreaDefinition, type PrivateAreaDefinition } from './private-area-definition.js';
 import { parseTownLawDefinition, type TownLawDefinition, type TownLawDefinitionId } from './town-law-definition.js';
 import { parseLandRulesDefinition, type LandRulesContentDefinition, type LandRulesDefinitionId } from './land-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';

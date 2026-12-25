@@ -161,7 +161,7 @@ export interface TownLawDefinition {
   readonly locked: readonly TownLock[];
 }
 /** Who says what, one of them at a time. */
-export const TOWN_WORDS = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated', 'closing', 'leave', 'intruder', 'leadOut'] as const;
+export const TOWN_WORDS = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated', 'closing', 'closed', 'leave', 'intruder', 'leadOut'] as const;
 export type TownWord = (typeof TOWN_WORDS)[number];
 
 const fail = (path: string, message: string): never => { throw new ContentParseError('invalid_type', path, message); };

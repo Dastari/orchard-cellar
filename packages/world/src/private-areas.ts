@@ -69,7 +69,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared: area !== null && areaIsOpen(area, hourBefore), seen: false, sought: looksFor(ctx, one.identity) });
     if (row?.stage === 'called' && next.row?.stage !== 'called' && area === null) callOff(one.identity);
     if (next.row === null) { if (row !== null) ctx.db.trespass.identity.delete(one.identity); continue; }
-    if (row === null || row.stage !== next.row.stage || row.area !== next.row.area || row.dueTick !== next.row.dueTick) keep(ctx, rowOf(one.identity, next.row, next.row.stage === 'unseen' || next.row.stage === 'closing' ? 0n : row?.seenBy ?? 0n));
+    if (row === null || row.stage !== next.row.stage || row.area !== next.row.area || row.dueTick !== next.row.dueTick) keep(ctx, rowOf(one.identity, next.row, next.row.stage === 'closing' ? 0n : row?.seenBy ?? 0n));
     if (area === null) continue;
     if (next.says === 'closing') closing(one, area);
     // One word at a time: whoever has just been told to put something back, or is looked for already, is not asked to leave as well.
@@ -104,5 +104,5 @@ export function ownPrivateAreasRows(ctx: Context) {
   if (welcome === null && row === null) return [];
   // What is remembered outside is no business of the player's sign.
   const inside = row === null || row.stage === 'left' || row.stage === 'away' ? null : row;
-  return [{ everywhere: welcome?.everywhere ?? false, welcome: welcome?.areas ?? [], area: inside?.area ?? '', stage: inside?.stage ?? '', sinceTick: inside?.sinceTick ?? 0n, dueTick: inside?.dueTick ?? 0n, seenBy: inside?.seenBy ?? 0n }];
+  return [{ everywhere: welcome?.everywhere ?? false, welcome: welcome?.areas ?? [], area: inside?.area ?? '', stage: inside?.stage ?? '', sinceTick: inside?.sinceTick ?? 0n, dueTick: inside?.dueTick ?? 0n, seenBy: inside === null || inside.stage === 'unseen' ? 0n : inside.seenBy }];
 }

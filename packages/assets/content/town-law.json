@@ -529,10 +529,14 @@
         "We are closing. Take your time and mind the step.",
         "That is all for today. Come back in the morning!"
       ],
+      "closed": [
+        "It is closed here at this hour. Please come back in the morning.",
+        "It is past closing time. This way out, please."
+      ],
       "leave": [
         "Excuse me, you cannot be here. This way out, please.",
         "This part is private. Please go back.",
-        "Hello? We are not open here. Please leave."
+        "Hello? This is not for visitors. Please leave."
       ],
       "intruder": [
         "Guard! There is somebody in here!",
