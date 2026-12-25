@@ -219,7 +219,7 @@ describe('settling', () => {
 
 const TODAY = Math.floor((1_790_000_000 + 60) / 86_400);
 describe('one who knows about a kind', () => {
-  const kind = law.fences.find(({ trade }) => trade === townGood(law, GOBLET)!.trade)!, known = law.fences as { npc?: string }[], at = law.fences.indexOf(kind), quay = registry.npcs.get(law.buyer.npc)!.home;
+  const kind = law.fences.find(({ trade }) => trade === townGood(law, GOBLET)!.trade)!, known = law.fences as unknown as { npc?: string }[], at = law.fences.indexOf(kind), quay = registry.npcs.get(law.buyer.npc)!.home;
   // For this test the smith is the one, on the quay.
   beforeAll(() => { known[at] = { ...kind, npc: 'npc:willow_smith' }; }); afterAll(() => { known[at] = kind; });
   const there = (trust: number) => { const it = town({ calendarTick: MIDNIGHT }); it.carry(); it.trusted(trust); it.db.world_npc.held.delete(String(BUYER)); it.person(SMITH, STREET, quay.tileX, quay.tileY, 'down'); it.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5), low: false }); return it; };
