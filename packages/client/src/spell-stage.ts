@@ -209,7 +209,7 @@ export class SpellStage {
     const away = Math.hypot(goalX - roam.x, goalY - roam.y), step = Math.min(away, Math.max(1.4, away * .3) * this.step);
     view.walking = away > .8;
     if (view.walking) { const aside = goalX - roam.x; roam.x += (goalX - roam.x) / away * step; roam.y += (goalY - roam.y) / away * step; if (Math.abs(aside) > 1) view.heading = aside < 0 ? -1 : 1; }
-    else { const enemy = row.target ? input.target?.(row.target) : undefined; if (enemy !== undefined && Math.abs(enemy.x - roam.x) > 1) view.heading = enemy.x < roam.x ? -1 : 1; }
+    else { roam.x = goalX; roam.y = goalY; const enemy = row.target ? input.target?.(row.target) : undefined; if (enemy !== undefined && Math.abs(enemy.x - roam.x) > 1) view.heading = enemy.x < roam.x ? -1 : 1; }
     if (row.cells > slot.amount) view.hit = input.tick; slot.amount = row.cells;
     return roam;
   }
