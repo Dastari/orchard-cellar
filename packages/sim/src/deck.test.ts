@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arrivesUp, biomeWalked, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
-import { deckError, parseMapDecks, type MapDeck } from './map-decks.js';
+import { deckError, deckStairs, parseMapDecks, type MapDeck } from './map-decks.js';
 import { findPlayerJumpLanding, movePlayerAtSpeedPermille, PLAYER_HITBOX_FOOT_OFFSET, terrainPlaneAtPosition } from './movement.js';
 import { firstProjectileBlock } from './ranged.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from './state.js';
@@ -126,6 +126,24 @@ describe('a deck above the ground', () => {
     expect([fliesUp(point, false, low), fliesUp(point, false, high), fliesUp(point, true, high), fliesUp({ x: TILE, y: TILE }, true, high), fliesUp(point, true, ground(undefined))]).toEqual([true, false, true, true, false]);
     for (const arrow of [true, false]) for (const deck of [true, false]) expect(flightMeets(arrow, { ...up, deck }, high)).toBe(arrow === deck);
     expect(flightMeets(true, at(5, 5).position, high)).toBe(true); expect(flightMeets(true, up, ground(undefined))).toBe(true);
+  });
+});
+
+/** A wall three steps high with a stair of three tiles on its south side. */
+const WALL: MapDeck = { id: 'wall', tileX: 8, tileY: 10, height: 3, rows: ['######', '......', '##//##', '  //  ', '  //  '], ends: [10, 11].map(tileX => ({ tileX, tileY: 14, side: 's' as const, way: 'stairs' as const })) };
+describe('a stair up to a deck', () => {
+  const map = ground([WALL], () => 0, (x, y) => x >= 8 && x <= 13 && y >= 10 && y <= 11 || (x === 10 || x === 11) && y >= 12 && y <= 14);
+  it('leads up tile by tile, and is walked at the pace of a stair', () => {
+    const up = walk(at(10, 16), 'up', 3, map); expect(up.deck).toBe(true); expect(tileOf(up)[1]).toBeGreaterThan(12);
+    const top = walk(at(10, 16), 'up', 12, map); expect(tileOf(top)).toEqual([10, 11]); expect(tileOf(walk(top, 'right', 6, map))).toEqual([13, 11]); expect(tileOf(walk(top, 'up', 6, map))).toEqual([10, 11]);
+    const down = walk(top, 'down', 12, map); expect(tileOf(down)[1]).toBeGreaterThan(15); expect(down).not.toHaveProperty('deck');
+    // Three steps up over three tiles: twice as long on the screen as on the map, so half as fast on the map.
+    const start = at(10, 14), on = walk(start, 'up', 2, map); expect((start.position.y - on.position.y) / TILE).toBeCloseTo(1, 1);
+  });
+  it('is not stepped on from the side', () => { expect(tileOf(walk(at(8, 13), 'right', 4, map))[0]).toBe(9); });
+  it('begins at the end, whichever way it leads', () => {
+    expect(deckStairs(WALL).map(({ tiles, from }) => [tiles.map(({ tileY }) => tileY), from])).toEqual([[[14, 13, 12], 0], [[14, 13, 12], 0]]);
+    expect(deckStairs({ ...WALL, tileX: 0, tileY: 0, rows: ['.//'], ends: [{ tileX: 2, tileY: 0, side: 'e', way: 'stairs' }] })).toMatchObject([{ from: 1 }]); expect(deckStairs(BRIDGE)).toEqual([]);
   });
 });
 

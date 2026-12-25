@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "Where each drawn object stands. Boxes are [left, top, right, bottom] in pixels from the object's anchor: x from the middle of its tile, y from the bottom edge of its tile (its foot line); right and bottom are exclusive. `line` is the foot line at which an actor changes from behind the object to in front of it. A player is 8 wide and stands 12 to 6 above their own foot line, so every box needs top <= line - 7 and bottom >= line - 12. `solid` stops actors even where the map prefab carries no collision cells. `differs` says why a reviewed area does not follow the lowest rows of its drawing. `use` names the span a player must be able to stand against to use it. Only the feet block. `height` is how far the thing rises above the back edge of its feet (a list gives each box its own, and boxes after its end are low things in front): its picture covers whoever stands behind, up to that edge, and everything that can cover a whole player states it (`npm run assets:bible` compares it with the drawing). `under` lists parts of the picture that are always over people, such as an arch over a way. `hang` lists, for each drawing of a fruit tree, the six points where the stalks are fixed: with n fruit left the first n hang. `low` lists the drawings no taller than an arrow flies: arrows and spells pass over them, as over every fence; anything else stops them at its boxes. `standIn` lists plants people can stand in, by the drawing of their front half: they block nothing, and whoever has their foot line in `area` is inside; the half behind has its own drawing, one tile further north. See packages/sim/src/object-bounds.ts; `npm run content:validate` compares this file with the drawings.",
+  "about": "Where each drawn object stands. Boxes are [left, top, right, bottom] in pixels from the object's anchor: x from the middle of its tile, y from the bottom edge of its tile (its foot line); right and bottom are exclusive. `line` is the foot line at which an actor changes from behind the object to in front of it. A player is 8 wide and stands 12 to 6 above their own foot line, so every box needs top <= line - 7 and bottom >= line - 12. `solid` stops actors even where the map prefab carries no collision cells. `differs` says why a reviewed area does not follow the lowest rows of its drawing. `use` names the span a player must be able to stand against to use it. Only the feet block. `height` is how far the thing rises above the back edge of its feet (a list gives each box its own, and boxes after its end are low things in front): its picture covers whoever stands behind, up to that edge, and everything that can cover a whole player states it (`npm run assets:bible` compares it with the drawing). `under` lists parts of the picture that are always over people, such as an arch over a way. `hang` lists, for each drawing of a fruit tree, the six points where the stalks are fixed: with n fruit left the first n hang. `low` lists the drawings no taller than an arrow flies: arrows and spells pass over them, as over every fence; anything else stops them at its boxes. `standIn` lists plants people can stand in, by the drawing of their front half: they block nothing, and whoever has their foot line in `area` is inside; the half behind has its own drawing, one tile further north. `tops` says how many steps above its foot one walks on a wall or a floor: these join each other where one way goes on, a wall on the ground and the floor of a deck. See packages/sim/src/object-bounds.ts; `npm run content:validate` compares this file with the drawings.",
   "objects": {
     "automation_barrel_filler": { "line": 0, "height": 24, "feet": [[-16, -28, 16, 0]] },
     "automation_bin": { "line": 0, "feet": [[-7, -12, 7, 0]] },
@@ -1729,6 +1729,12 @@
     "vine_white": { "line": 0, "height": 27, "feet": [[-8, -9, 8, -4]], "hang": {"base": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "full": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "red": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]]}, "differs": "Posts, stem and wire stop you, as the trunk of a tree does; the foot of the posts is walked on." },
     "vehicle_cf_boat": { "line": 0, "feet": [[-19, -7, 19, 6]] }
   },
+  "tops": {
+    "fortress_walk": 3, "fortress_walk_span": 3, "fortress_walk_floor": 0, "fortress_walk_open": 0,
+    "fortress_walk_snow": 3, "fortress_walk_span_snow": 3, "fortress_walk_floor_snow": 0, "fortress_walk_open_snow": 0,
+    "palace_walk": 3, "palace_walk_span": 3, "palace_walk_floor": 0, "palace_walk_open": 0,
+    "palace_walk_snow": 3, "palace_walk_span_snow": 3, "palace_walk_floor_snow": 0, "palace_walk_open_snow": 0
+  },
   "joins": {
     "wood_fence": { "rail": [-11, 0], "post": [-4, 4] },
     "wood_small_fence": { "rail": [-11, 0], "post": [-4, 4] },
@@ -1750,8 +1756,6 @@
     "fortress_low_wall_snow": { "rail": [-11, 0], "post": [-6, 6] },
     "fortress_walk": { "rail": [-11, 0], "post": [-8, 8], "height": 65 },
     "fortress_walk_snow": { "rail": [-11, 0], "post": [-8, 8], "height": 65 },
-    "fortress_walk_open": { "rail": [-11, 0], "post": [-8, 8], "height": 55 },
-    "fortress_walk_open_snow": { "rail": [-11, 0], "post": [-8, 8], "height": 55 },
     "fortress_terrace_face": { "rail": [-11, 0], "post": [-8, 8] },
     "fortress_terrace_face_snow": { "rail": [-11, 0], "post": [-8, 8] },
     "fortress_terrace_face_high": { "rail": [-11, 0], "post": [-8, 8] },
@@ -1773,8 +1777,6 @@
     "palace_low_wall_snow": { "rail": [-11, 0], "post": [-6, 6] },
     "palace_walk": { "rail": [-11, 0], "post": [-8, 8], "height": 65 },
     "palace_walk_snow": { "rail": [-11, 0], "post": [-8, 8], "height": 65 },
-    "palace_walk_open": { "rail": [-11, 0], "post": [-8, 8], "height": 55 },
-    "palace_walk_open_snow": { "rail": [-11, 0], "post": [-8, 8], "height": 55 },
     "palace_terrace_face": { "rail": [-11, 0], "post": [-8, 8] },
     "palace_terrace_face_snow": { "rail": [-11, 0], "post": [-8, 8] },
     "palace_terrace_face_high": { "rail": [-11, 0], "post": [-8, 8] },

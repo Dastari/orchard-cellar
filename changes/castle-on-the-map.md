@@ -1,3 +1,5 @@
 - **A castle stands on the north coast of Willowharbour**, with a great court, a training ground, a garden, a gatehouse and a wall over the sea. The road goes up to its gate on a ramp, so horses and carts come in.
 - One can walk through the court hall and the rooms behind it, the left wing, the gatehouse and two bedrooms of the right wing. Lanterns burn at its doors by night.
+- **One walks on its walls:** up a stair from the court, over the gate while carts pass below, and along the wall over the sea. The battlements are too deep for a climbing rope, but for one stretch beside the gate where ivy grows.
+- A deck can have a stair of its own: it rises one step on each tile, and people go up it at the pace of every other stair.
 - What says that it stands in front on its row is now always drawn in front: gate piers, slanting walls, people on a bench.

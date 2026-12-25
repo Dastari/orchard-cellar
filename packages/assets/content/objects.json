@@ -17464,6 +17464,76 @@
     }
   },
   {
+    "id": "object:fortress_walk_floor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor of a deck",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_floor",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_floor_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor of a deck under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_floor_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fortress_walk_gate",
     "kind": "object",
     "schemaVersion": 1,
@@ -17558,7 +17628,7 @@
     "id": "object:fortress_walk_open",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Fortress wall walk without a parapet",
+    "displayName": "Fortress wall walk, floor of a deck without a parapet",
     "components": {
       "identity": {
         "tags": [
@@ -17579,7 +17649,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -17593,7 +17663,7 @@
     "id": "object:fortress_walk_open_snow",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Fortress wall walk without a parapet under snow",
+    "displayName": "Fortress wall walk, floor of a deck without a parapet under snow",
     "components": {
       "identity": {
         "tags": [
@@ -17614,7 +17684,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -63702,6 +63772,76 @@
     }
   },
   {
+    "id": "object:palace_walk_floor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor of a deck",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_floor",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_floor_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor of a deck under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_floor_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:palace_walk_gate",
     "kind": "object",
     "schemaVersion": 1,
@@ -63796,7 +63936,7 @@
     "id": "object:palace_walk_open",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall walk without a parapet",
+    "displayName": "Palace wall walk, floor of a deck without a parapet",
     "components": {
       "identity": {
         "tags": [
@@ -63817,7 +63957,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -63831,7 +63971,7 @@
     "id": "object:palace_walk_open_snow",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall walk without a parapet under snow",
+    "displayName": "Palace wall walk, floor of a deck without a parapet under snow",
     "components": {
       "identity": {
         "tags": [
@@ -63852,7 +63992,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {

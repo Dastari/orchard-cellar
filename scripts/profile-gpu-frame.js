@@ -79,6 +79,8 @@ import {
 import { drawWorldResident, npcLook, warmResidentSheets } from '../packages/client/src/gameplay-residents.js';
 import { loadAuthoredNpcArt } from '../packages/engine/src/authored-npc-art.js';
 import { snapGameplayCamera } from '../packages/client/src/gameplay-camera.js';
+import { deckLayer } from '../packages/sim/src/deck.js';
+import { deckFloorItems, deckShadeItems, deckView, pieceOnDeck } from '../packages/engine/src/deck-view.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
 import { openCoverRoundPlayer } from '../packages/engine/src/player-cover.js';
 import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
@@ -628,9 +630,13 @@ window.setupIsland = async function ({
 
     // 7. Gameplay painter build: raised terrain depth + spatially culled map objects
     const tPainterBuildStart = performance.now();
+    // Decks of the map, as in the game (gameplay-painter-setup.ts); nobody of these pictures looks from one.
+    const decks = deckView(terrain, deckLayer(records.decks)), at = { context: ctx, cameraX, cameraY, scale };
     const painter = createGameplayPainter({
       terrain,
+      decks,
       context: ctx,
+      drawDeckReceiver: (x, y, draw, face = 'south') => drawReceiver(x, y, terrainElevationAtWorldFoot(decks.terrain, x, y), face, draw),
       scale,
       seasonalDynamic: seasonal,
       projectionAt,
@@ -674,6 +680,7 @@ window.setupIsland = async function ({
       enqueueKeptThings(things, { context: ctx, art, cameraX, cameraY, scale, hour: windowHour(calendarTick), visible: (x, y) => worldPointVisible(x, y, visible),
         enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item) });
     }
+    if (decks) for (const { x, footY, item } of deckShadeItems(decks, terrain, visible, at)) painter.enqueueWorldDepth(x, footY, item);
     const mapObjectItems = enqueueMapObjects(records, {
       connectionDocument: records,
       context: ctx,
@@ -681,7 +688,7 @@ window.setupIsland = async function ({
       visibleBounds: visible,
       visibleCircle,
       projectionAt,
-      projectionRange: { min: projectionMeta.minProjection, max: projectionMeta.maxProjection },
+      projectionRange: { min: projectionMeta.minProjection, max: Math.max(projectionMeta.maxProjection, decks?.lift ?? 0) },
       cameraX,
       cameraY,
       scale,
@@ -693,11 +700,18 @@ window.setupIsland = async function ({
       contentRegistry: registry,
       seaPainted: (tileX, tileY) => seaPaintedAt(terrain, tileX, tileY),
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
-      enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
+      ...(decks === undefined ? { enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item) } : {
+        deckLift: (elevation, x, footY) => pieceOnDeck(decks, elevation, x, footY) ? projectionFromElevation(elevation) : undefined,
+        enqueue: (x, footY, item, piece) => {
+          if (piece === undefined || !pieceOnDeck(decks, piece.elevation, x, footY)) painter.enqueueWorldDepth(x, footY, item);
+          else for (const part of item.depthPhase === 'surface' ? deckFloorItems(decks, terrain, item, piece, x, footY, at) : [item]) painter.enqueueOnDeck(x, footY, part);
+        },
+      }),
     });
     activeFixture.enqueue?.({
       context: ctx, art, cameraX, cameraY, scale, timeMs,
       enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
+      enqueueOnDeck: (worldX, worldFootY, item) => painter.enqueueOnDeck(worldX, worldFootY, item),
     });
     const painterBuildMs = performance.now() - tPainterBuildStart;
 
@@ -865,8 +879,9 @@ window.lookAt = async function ({ x, y, actors }) {
   await warmResidentSheets();
   await loadAuthoredNpcArt(art, [...registry.npcs.values()]);
   const people = new Map([...registry.npcs.values()].map((npc) => [npc.runtimeKind, npc]));
-  activeFixture.enqueue = ({ context, cameraX, cameraY, scale, enqueue }) => {
+  activeFixture.enqueue = ({ context, cameraX, cameraY, scale, enqueue: below, enqueueOnDeck }) => {
     for (const [i, actor] of actors.entries()) {
+      const enqueue = actor.deck ? enqueueOnDeck : below;
       const worldX = actor.x * 16 + 8, worldY = actor.y * 16 + 14, facing = actor.facing ?? 'down', activity = actor.activity ?? 'idle';
       const look = npcLook(people.get(actor.kind) ?? null, activity);
       enqueue(worldX, worldY, { footY: worldY, tie: actor.self ? 'player:bench' : `actor:${i}`, draw: () => {

@@ -3,7 +3,7 @@
  * Pictures of a map draft, drawn by the game's own world pass.
  *   nice node scripts/willowharbour-village/render.mjs --map=<map.json> --out=<dir> --views=<views.json> [--only=a,b] [--jobs=2]
  *     [--pictures=<directory of scripts/ground-pictures/paint.ts> [--old-sea]] [--rows=<rows.json of a world: also draw woods, wild trees, fences and crops>]
- * A view is { name, x, y, w, h (tiles), scale (picture pixels per native pixel: 2, or 1 for the same drawing at half size), day?, actors? }. Large views are
+ * A view is { name, x, y, w, h (tiles), scale (picture pixels per native pixel: 2, or 1 for the same drawing at half size), day?, actors? }; an actor with `deck` stands on the deck there. Large views are
  * drawn in parts and joined, so the camera never has to zoom out.
  */
 import { Buffer } from 'node:buffer';

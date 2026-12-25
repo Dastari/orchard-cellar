@@ -78,24 +78,37 @@ const F = 'prop_fortress_';
 interface Joined { readonly art: string; readonly tiles: readonly Tile[]; /** People do not bump into it. */ readonly open?: true }
 export const CASTLE_WALLS: readonly Joined[] = [
   // The wall over the sea: a way on top, with a stair at each end.
-  { art: `${F}walk`, tiles: field([97, 336, 155, 337]).filter(([x, y]) => !(y === 337 && [99, 100, 154, 155].includes(x))) },
-  { art: `${F}walk_open`, tiles: [[99, 337], [100, 337], [154, 337], [155, 337]] },
+  { art: `${F}walk`, tiles: row(337, 97, 155).filter(([x]) => ![99, 100, 154, 155].includes(x)) },
   { art: `${F}wall`, tiles: [...row(338, 160, 184), ...row(364, 93, 114), ...row(362, 118, 122), [117, 363], [117, 362], ...column(123, 360, 362), ...row(359, 123, 134), ...column(158, 360, 361), ...row(363, 160, 184)] },
   // The two long sides, as wide as the wall over the gate, from tower to tower.
   { art: `${F}walk`, tiles: [...field([90, 346, 91, 362]), ...field([186, 341, 187, 361])] },
   // The front by the gate: a way on top that goes on over the gate, and comes down beside the small houses.
-  { art: `${F}walk`, tiles: [...field([142, 358, 145, 359]), ...field([150, 358, 157, 359]), ...field([156, 353, 157, 357])] },
-  { art: `${F}walk_open`, tiles: field([158, 353, 159, 354]) },
-  { art: `${F}walk_span`, tiles: field([146, 358, 149, 359]), open: true },
+  { art: `${F}walk`, tiles: [...row(359, 142, 145), ...row(359, 150, 157)] },
   // Terraces over the covered ways between the houses.
   { art: `${F}walk`, tiles: field([115, 339, 124, 340]) }, { art: `${F}walk_span`, tiles: field([115, 341, 124, 342]), open: true },
   { art: `${F}walk`, tiles: field([157, 341, 162, 342]) }, { art: `${F}walk_span`, tiles: field([157, 343, 162, 344]), open: true },
 ];
-/** What people will walk on once there is a level above the ground (wiki: Decisions/World-D7). Until then it is scenery. */
-export const WALKABLE_LATER: readonly { readonly what: string; readonly boxes: readonly Box[]; readonly up: readonly Box[] }[] = [
-  { what: 'the wall over the sea', boxes: [[97, 336, 155, 337]], up: [[99, 338, 100, 340], [154, 338, 155, 340]] },
-  { what: 'the way over the gate', boxes: [[142, 358, 157, 359], [156, 353, 159, 357]], up: [[158, 355, 159, 357]] },
-  { what: 'the terrace on the left covered way', boxes: [[115, 339, 124, 342]], up: [] }, { what: 'the terrace on the right covered way', boxes: [[157, 341, 162, 344]], up: [] },
+/**
+ * Where people walk on the walls (wiki: Architecture/Decks): the floor behind the front row of the wall, its teeth, and the stairs. A rope goes over
+ * teeth one tile deep and not over two (Decisions/World-D8). So `over` hangs one more row in the air before the teeth, where nobody walks below it on
+ * land: only the stretch of the gate wall between its eastern tower and the corner is left for whoever climbs.
+ */
+export interface CastleDeck {
+  readonly id: string; readonly height: number; readonly floor: readonly Tile[]; /** Floor without teeth, at the head of a stair. */ readonly open: readonly Tile[]; readonly teeth: readonly Tile[]; readonly over: readonly Tile[]; readonly stairs: readonly Box[];
+  /** Floor over a way for people below; everywhere else the ground below is the inside of the wall. */ readonly hollow?: Box;
+}
+export const CASTLE_DECKS: readonly CastleDeck[] = [
+  { id: 'castle-gate-wall', height: 4, floor: [...row(358, 142, 157), ...field([156, 353, 157, 357])], open: field([158, 353, 159, 354]), teeth: row(359, 142, 157), over: row(360, 146, 149), stairs: [[158, 355, 159, 357]], hollow: [146, 358, 149, 360] },
+  { id: 'castle-sea-wall', height: 5, floor: row(336, 97, 155), open: [[99, 337], [100, 337], [154, 337], [155, 337]], teeth: row(337, 97, 155).filter(([x]) => ![99, 100, 154, 155].includes(x)),
+    over: [...field([97, 334, 155, 335]), ...field([95, 334, 96, 337]), ...field([156, 334, 157, 337])], stairs: [[99, 338, 100, 340], [154, 338, 155, 340]] },
+];
+/** Where an intruder with a rope gets up: the last tile of the ground before the wall. */
+export const CASTLE_CLIMB: readonly Tile[] = row(360, 153, 157);
+/** Ivy on the wall there, to be seen from the road. */
+export const CASTLE_IVY: readonly Tile[] = [[154, 359], [156, 359]];
+/** Terraces that are scenery until a door of the upper floor leads out to them. */
+export const WALKABLE_LATER: readonly { readonly what: string; readonly boxes: readonly Box[] }[] = [
+  { what: 'the terrace on the left covered way', boxes: [[115, 339, 124, 342]] }, { what: 'the terrace on the right covered way', boxes: [[157, 341, 162, 344]] },
 ];
 
 // ------------------------------------------------------------------ houses
@@ -160,8 +173,8 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   ...[116, 118, 120, 122, 124].map(x => at(`${F}arcade`, x, 342)), ...[158, 160, 162].map(x => at(`${F}arcade`, x, 344)),
   // The right wing is closed: boards before its windows, and a scaffold at the end where it is being mended.
   ...[164, 166, 168, 172, 174, 176].flatMap(x => [at(`${F}wall_shutters`, x, 344), at(`${F}wall_shutters_high`, x, 344)]), at(`${F}scaffold`, 175, 345),
-  // The gate, the gate over the water, and the stairs to the walls.
-  at(`${F}walk_gate`, 148, 359), at(`${F}tower_cone`, 144, 360), at(`${F}tower_round`, 151, 360), at(`${F}gate_water`, 140, 358), at(`${F}stair_long`, 100, 340), at(`${F}stair_long`, 155, 340), at(`${F}stair_long`, 159, 357),
+  // The gate and the gate over the water.
+  at(`${F}walk_gate`, 148, 359), at(`${F}tower_cone`, 144, 360), at(`${F}tower_round`, 151, 360), at(`${F}gate_water`, 140, 358),
   // Light at the two great doors, up on the terrace.
   lamp(134, 344), lamp(142, 344), lamp(102, 346), lamp(108, 346),
   // The great court.

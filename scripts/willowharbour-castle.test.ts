@@ -2,14 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta,
-  mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type TerrainTransition,
+  deckFaults, mapDocumentSemanticHash, movePlayerAtSpeedPermille, parseMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
+  type CollisionMap, type Direction, type PlayerState, type TerrainTransition,
 } from '../packages/sim/src/index.js';
-import { createIslandWalker } from '../packages/engine/src/island-walker.js';
+import { deckRope } from '../packages/sim/src/climbing-rope.js';
+import { deckLayer, sameLevel } from '../packages/sim/src/deck.js';
+import { createIslandWalker, mapCollision } from '../packages/engine/src/island-walker.js';
+import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { wayBackFrom } from './map-change-make.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import { thingPrefab, type ArtEntry } from './small-place.js';
 import { buildCastle, CASTLE_PIECES } from './willowharbour-village/castle.js';
-import { CASTLE_DOOR, CASTLE_DOORSTEP, CASTLE_FRAME, CASTLE_GOALS, CASTLE_TREES, castleLevel, castleRims, GATE_DOOR, GATE_DOORSTEP, GATE_LANDING, GATE_RAMP, isLake, isNewLand, LOFT_DOOR, LOFT_DOORSTEP, NECK, OLD_TRAIL, WALKABLE_LATER, WING_DOOR, WING_DOORSTEP } from './willowharbour-village/castle-plan.js';
+import { CASTLE_CLIMB, CASTLE_DECKS, CASTLE_DOOR, CASTLE_DOORSTEP, CASTLE_FRAME, CASTLE_GOALS, CASTLE_TREES, castleLevel, castleRims, GATE_DOOR, GATE_DOORSTEP, GATE_LANDING, GATE_RAMP, isLake, isNewLand, LOFT_DOOR, LOFT_DOORSTEP, NECK, OLD_TRAIL, WALKABLE_LATER, WING_DOOR, WING_DOORSTEP } from './willowharbour-village/castle-plan.js';
 
 const registry = bootstrapContentRegistry(), landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
 const parse = (json: string) => parseMapDocumentV3(json, landmarks);
@@ -52,10 +56,38 @@ describe('the castle in the north of Willowharbour', () => {
     for (let x = NECK[0]; x <= NECK[2]; x += 1) for (let y = NECK[1]; y <= NECK[3]; y += 1) expect(built.document.cells[`${x},${y}`]).toEqual(base.cells[`${x},${y}`]);
   });
 
-  it('has nobody standing on the rim of a step, and open stairs to what people walk on later', () => {
+  it('has nobody standing on the rim of a step', () => {
     const [west, top, east] = GATE_LANDING; for (const [x, y] of castleRims()) expect(castleLevel(x, y)! > 0 || y === top && x >= west && x <= east, `${x},${y}`).toBe(true);
-    const { walk } = createIslandWalker(built.document);
-    for (const { boxes, up, what } of WALKABLE_LATER) { expect(boxes.length, what).toBeGreaterThan(0); for (const [left, top, right, bottom] of up) for (let y = top; y <= bottom; y += 1) for (let x = left; x <= right; x += 1) expect([[1, 0], [-1, 0]].some(([a, b]) => walk(x + a!, y + b!, -a!, -b!)), `${what}: its stair at ${x},${y}`).toBe(true); }
+    expect(WALKABLE_LATER.map(({ boxes }) => boxes.length)).toEqual([1, 1]);
+  });
+
+  describe('its walls people walk on', () => {
+    const { document } = built, map: CollisionMap = { ...mapCollision(document), decks: deckLayer(document.decks)!, obstacles: liveMapObjectCollisionObstacles(document) };
+    const at = (x: number, y: number, deck?: true): PlayerState => ({ position: { x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET + 48 }, facing: 'down', moving: false, location: 'estate', ...(deck ? { deck } : {}) });
+    const tileOf = ({ position: { x, y }, deck = false }: PlayerState) => [Math.floor(x / TILE_SIZE_FIXED), Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED), deck];
+    const goes = (who: PlayerState, ...ways: readonly (readonly [Direction, number])[]): PlayerState => { for (const [way, tiles] of ways) for (let step = 0; step < tiles * 16; step += 1) who = movePlayerAtSpeedPermille(who, way, map, 1_000); return who; };
+
+    it('are two decks without a fault, and nobody stands inside them', () => {
+      expect(document.decks!.map(({ id, height }) => [id, height])).toEqual([['castle-gate-wall', 4], ['castle-sea-wall', 5]]); expect(deckFaults(document)).toEqual([]);
+      for (const { floor, open, hollow } of CASTLE_DECKS) for (const [x, y] of [...floor, ...open]) if (document.cells[`${x},${y}`]?.surface !== 'water') expect(document.cells[`${x},${y}`]?.collision, `${x},${y}`).toBe(hollow !== undefined && x >= hollow[0] && x <= hollow[2] && y === hollow[1] ? undefined : 'force_block');
+    });
+    it('lead up from the court by a stair, over the gate to the last tile, and down again', () => {
+      const up = goes(at(158, 359), ['up', 12]); expect(tileOf(up)).toEqual([158, 353, true]);
+      const corner = goes(up, ['left', 1.5], ['down', 6]); expect(tileOf(corner)).toEqual([157, 358, true]); const end = goes(corner, ['left', 20]); expect(tileOf(end)).toEqual([142, 358, true]);
+      expect(tileOf(goes(end, ['right', 16], ['up', 3], ['right', 1], ['up', 5], ['down', 14]))[2]).toBe(false);
+      for (const [x, last] of [[99, 97], [154, 155]] as const) { const sea = goes(at(x, 342), ['up', 14]); expect(tileOf(sea)).toEqual([x, 336, true]); expect(tileOf(goes(sea, [last < x ? 'left' : 'right', 5]))).toEqual([last, 336, true]); expect(tileOf(goes(sea, ['down', 14]))[2]).toBe(false); }
+    });
+    it('let people through the gate below whoever stands over it', () => {
+      expect(tileOf(goes(at(147, 361), ['up', 8]))).toEqual([147, 353, false]); expect(tileOf(goes(at(147, 358, true), ['up', 3], ['down', 3]))).toEqual([147, 358, true]);
+      expect(sameLevel(at(147, 358).position, { ...at(147, 358).position, deck: true }, map)).toBe(false);
+    });
+    it('can be climbed from outside on one stretch only', () => {
+      const from = (x: number, y: number, way: 'up' | 'down') => { const rope = deckRope(at(x, y).position, way, map); return rope !== null && typeof rope !== 'string'; };
+      const before = Array.from({ length: 18 }, (_, i) => 141 + i).filter(x => from(x, 360, 'up')); expect(before.length).toBeGreaterThan(2); for (const x of before) expect(CASTLE_CLIMB.map(([tile]) => tile)).toContain(x);
+      for (let x = 95; x <= 157; x += 1) for (const y of [333, 334, 335]) expect(from(x, y, 'down'), `${x},${y}`).toBe(false);
+      const over = (x: number, y: number, way: 'up' | 'down') => { const rope = deckRope({ ...at(x, y).position, deck: true }, way, map); return rope !== null && typeof rope !== 'string'; };
+      expect(Array.from({ length: 16 }, (_, i) => 142 + i).filter(x => over(x, 358, 'down'))).toEqual(before); for (let x = 97; x <= 155; x += 1) expect(over(x, 336, 'up'), `${x}`).toBe(false);
+    });
   });
 
   it('lets horses and carts in: a ramp as wide as the arch, and no stair, before the gate', () => {

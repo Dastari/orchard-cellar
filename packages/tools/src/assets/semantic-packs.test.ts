@@ -47,7 +47,7 @@ describe('semantic atlas packs', () => {
   it('fetches each castle set only where it stands: walls, walks, pieces and houses apart, and what lies under snow apart from the rest', () => {
     const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
     for (const wall of ['wall', 'high_wall_broken', 'low_wall_pier', 'wall_pier_lamp']) expect(pack(`prop_fortress_${wall}`), wall).toBe('props-fortress-wall');
-    for (const walk of ['walk', 'walk_open', 'walk_span']) expect(pack(`prop_palace_${walk}`), walk).toBe('props-palace-walk');
+    for (const walk of ['walk', 'walk_open', 'walk_span', 'walk_floor']) expect(pack(`prop_palace_${walk}`), walk).toBe('props-palace-walk');
     for (const piece of ['tower_round', 'walk_gate', 'wall_window', 'wall_buttress']) expect(pack(`prop_fortress_${piece}`), piece).toBe('props-fortress');
     expect(pack('prop_fortress_tower_round_snow')).toBe('props-fortress-snow');
     expect(pack('prop_palace_wall_snow')).toBe('props-palace-wall-snow');

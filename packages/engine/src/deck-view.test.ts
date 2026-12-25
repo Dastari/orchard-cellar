@@ -28,6 +28,13 @@ describe('the picture of a deck', () => {
     expect(deckView(land, view.layer)).toBe(view);
   });
 
+  it('lifts whoever goes up a stair evenly, and lays the stair before all who are on it', () => {
+    const stairs: MapDeck = { ...deck(3), rows: ['......', '//////', '//////', '//////'], ends: [{ tileX: 5, tileY: 13, side: 's', way: 'stairs' }] }, land = ground(), view = deckView(land, deckLayer([stairs]))!, x = 5 * 16 + 8;
+    expect([14 * 16, 13 * 16, 12 * 16, 11 * 16, 10 * 16 + 8].map(y => terrainProjectedDepthAtFoot(view.terrain, x, y))).toEqual([0, 16, 32, 48, 48]);
+    const laid = [...deckFloorItems(view, land, floor, { ...piece(3), bottom: 14 * 16 }, x, 14 * 16, at)]; expect(laid.map(({ mapY }) => mapY)).toEqual([11 * 16]);
+    expect(order([...laid, ...[11, 12, 13].map(row => person(row, `${row}`, 24))])).toEqual(['floor', '11', '12', '13']);
+  });
+
   it('hides who is below only from whoever stands on it, and only right below', () => {
     const view = deckView(ground(), deckLayer([deck(3)])), x = 5 * 16 + 8, footY = 12 * 16;
     expect([floorHides(view, true, false, x, footY), floorHides(view, false, false, x, footY), floorHides(view, true, true, x, footY), floorHides(view, true, false, 16, footY), floorHides(undefined, true, false, x, footY)]).toEqual([true, false, false, false, false]);
