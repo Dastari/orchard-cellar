@@ -30,6 +30,11 @@ it('stays inside every screen and cuts no button', () => {
   }
 });
 
+it('gives the name of the dock the whole line on a phone, and says further down that trips are free', () => {
+  const { window, says, node } = windows(); window.update({ ferry: ferry({ from: 'Orchard Landing' }) }, { width: 390, height: 797, touch: true }); window.root.arrange(); expect(says('All trips are free, and so is the way back.')).toBe(true);
+  const heading = window.root.entries().map(({ element }) => element).find(({ label }) => label.startsWith('From Orchard Landing'))!; expect(heading.label).toBe('From Orchard Landing'); expect(heading.rect.width).toBeGreaterThan(node('ferry.page')!.rect.width * .85); window.dispose();
+});
+
 it('is no higher than what it says, and scrolls only what has no room', () => {
   for (const [model, frame, page] of [[{ ferry: ferry() }, 'ferry-window', 'ferry.page'], [{ rewards: rewards() }, 'rewards-window', 'rewards.page']] as const) {
     const { window, node } = windows(); window.update(model, { width: 640, height: 720, touch: false }); window.root.arrange();

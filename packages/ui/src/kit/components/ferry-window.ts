@@ -38,10 +38,12 @@ export function uiFerryWindow(options: UiFerryWindowOptions): UiFerryWindowEleme
   const window = uiWindow({ id: 'ferry-window', title: 'Island ferry', frame: 'notice', onClose: options.onClose, children: [body] });
   const show = (): void => {
     const now = JSON.stringify([model, room]); if (now === shown) return; shown = now;
+    // On a phone the name of the dock needs the whole line.
+    const low = room.width < WIDE + FRAME_WIDTH;
     const focused = options.focused?.(), held = buttons.findIndex((button) => button.id === focused); buttons.length = 0;
     for (const child of [...page.children]) child.dispose();
-    page.replaceChildren(model.from === '' ? [inked('No ferry sails from here now.', 'muted', 'board')] : [uiHeading(`From ${model.from}`, { icon: 'right', right: 'All trips are free' }), ...model.shores.map(shore),
-      ...(model.error ? [inked(model.error, 'bad', 'board')] : [inked(model.pending ? 'Casting off...' : 'The way back is free too.', 'muted', 'board')])]);
+    page.replaceChildren(model.from === '' ? [inked('No ferry sails from here now.', 'muted', 'board')] : [uiHeading(`From ${model.from}`, { icon: 'right', ...(low ? {} : { right: 'All trips are free' }) }), ...model.shores.map(shore),
+      ...(model.error ? [inked(model.error, 'bad', 'board')] : [inked(model.pending ? 'Casting off...' : low ? 'All trips are free, and so is the way back.' : 'The way back is free too.', 'muted', 'board')])]);
     if (held >= 0) (model.pending ? window : buttons[held] ?? window).requestFocus();
   };
   const arrange = (): void => {
