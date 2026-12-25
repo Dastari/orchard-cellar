@@ -9398,6 +9398,7 @@
         }
       ]
     },
+    "sight": "full",
     "portals": [
       {
         "runtimeId": "4294966612",

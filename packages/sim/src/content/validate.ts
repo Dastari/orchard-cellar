@@ -738,6 +738,7 @@ function validateWorldDefinition(
       });
     }
 
+    if ((definition.sight ?? 'off') !== 'off' && definition.roomPlan === undefined) invalid('only a place with planned rooms can hide what is out of sight', 'sight');
     if ((definition.generator === 'room_plan') !== (definition.roomPlan !== undefined)) {
       invalid('a room_plan space needs a plan, and only it may have one', 'roomPlan');
     } else if (definition.roomPlan !== undefined) {

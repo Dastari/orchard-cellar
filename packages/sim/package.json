@@ -95,6 +95,7 @@
     "./room-plan": "./src/room-plan.ts",
     "./room-plan-space": "./src/room-plan-space.ts",
     "./room-dark": "./src/room-dark.ts",
+    "./sight-field": "./src/sight-field.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",
     "./roguelike": "./src/roguelike.ts",
     "./delve-rooms": "./src/delve-rooms.ts",
