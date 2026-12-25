@@ -41,6 +41,7 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   // S7b: the reference calls composeLiveIslandCollision / runtimeSuppressesGeneratedResource directly
   // (browser-safe); these pin that the server still delegates to exactly them.
   // Farms on the land, reviewed: openFarmPlots only takes away what stood on a plot, and gives back the same map without one.
+  // Lands beside the island, reviewed: another space takes its own runtime first. The mirror is topside only, and its branch is unchanged.
   'liveMapCollisionForSpace': 'c247cf9c7cbeb7e1640ab7922c15c99e736af6eae0d2b9437f01600856ebb64f',
   'liveMapRuntimeGeneratedResourceSuppressed': 'a4defdc0c00955bf4819c8688a36f09bfa55337f2ff5ac2d25c1d2639b9f1e01',
 });
