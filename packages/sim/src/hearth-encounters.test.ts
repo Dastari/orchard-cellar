@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {activeHearthEncounterDefinitions,HEARTH_ENCOUNTERS,
-  runtimeHearthEncounterDefinition,runtimeHearthEnemyDefinition,runtimeRogueEnemyAttackPattern,runtimeRogueEnemyKind} from './hearth-encounters.js';
+  runtimeHearthEncounterDefinition,runtimeHearthEnemyDefinition,runtimeRogueEnemyAttackPattern,runtimeRogueEnemyKind,rankOf} from './hearth-encounters.js';
 import {loadBootstrapPackDefinitions} from './content/bootstrap-pack-loader.js';
 import {bootstrapContentRows} from './content/bootstrap-registry.js';
 import {buildContentRegistry} from './content/registry.js';
@@ -118,4 +118,12 @@ describe('reviewed Cinderwake encounter sites',()=>{
       expect.objectContaining({code:'ambiguous_interaction',definitionId:conflicting.id,path:'aliases'}),
     ]));
   });
+});
+
+it('ranks an enemy by its row, or by what its older fields mean',()=>{
+  const pursue={engine:'pursue'} as never,warden={engine:'warden'} as never;
+  expect(rankOf({strong:false,behavior:pursue})).toBe('common');
+  expect(rankOf({strong:true,behavior:pursue})).toBe('strong');
+  expect(rankOf({strong:true,behavior:warden})).toBe('boss');
+  expect(rankOf({rank:'elite',strong:false,behavior:pursue})).toBe('elite');
 });

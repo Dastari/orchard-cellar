@@ -106,7 +106,7 @@ interface AttackRow { readonly startedTick: bigint; readonly tellTicks: number; 
 export function attackMoment(row: AttackRow, tick: number, registry: ContentRegistry, shoots: boolean): FightMoment['attack'] {
   const passed = tick - Number(row.startedTick), { tellTicks, activeTicks, recoveryTicks } = row;
   if (passed < 0 || passed >= tellTicks + activeTicks + recoveryTicks) return undefined;
-  const ability = row.ability ? registry.combatAbilities.get(row.ability) : undefined, clip = fightClip(ability?.form ?? row.pattern as EnemyAttackPattern, ability?.clip, shoots);
+  const ability = row.ability ? registry.combatAbilities.get(`combat_ability:${row.ability}`) : undefined, clip = fightClip(ability?.form ?? row.pattern as EnemyAttackPattern, ability?.clip, shoots);
   const part = (phase: 'tell' | 'act' | 'end', from: number, ticks: number) => ({ clip, phase, progress: Math.min(1, (passed - from) / Math.max(1, ticks)) });
   return passed < tellTicks ? part('tell', 0, tellTicks) : passed < tellTicks + activeTicks ? part('act', tellTicks, activeTicks) : part('end', tellTicks + activeTicks, recoveryTicks);
 }
@@ -165,3 +165,8 @@ export class FightVoices {
   }
 }
 export const SAID_MS = 4_000;
+/** One bubble a head: whoever speaks a line of their own does not also call out what every watcher calls (`watch-call:`). */
+export function ownLineFirst(bubbles: { readonly id: string }[], id: bigint): void {
+  const call = bubbles.findIndex(bubble => bubble.id === `watch-call:${id}`);
+  if (call >= 0) bubbles.splice(call, 1);
+}

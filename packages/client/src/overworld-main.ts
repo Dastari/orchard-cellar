@@ -82,7 +82,7 @@ import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
 import { markedWatchers, WatchMarks } from './watch-marks.js';
-import { FightVoices, personEnemy } from './gameplay-people-fight.js';
+import { FightVoices, ownLineFirst, personEnemy } from './gameplay-people-fight.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
@@ -121,6 +121,7 @@ import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { roomWords } from './room-words.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
+import { drawAbilityWarning, drawEnemyPatch } from '@orchard/engine/ability-telegraph';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
 import { prepareGameplayPainter } from './gameplay-painter-setup.js';
@@ -6381,16 +6382,26 @@ function renderFrame(alpha = 1): void {
         draw:()=>drawFreight(context,freight,cameraX,cameraY,scale)});
     }
   }
+  const fightGroundView={cameraX,cameraY,scale,projectY:(x:number,y:number)=>y-projectionAt(x,y)};
   for(const attack of snapshot.enemyAttacks??[]) {
     if(attack.spaceId!==activeSpaceDefinition.spaceId || (sight && !snapshot.npcs.get(attack.npcId)))continue;
+    const ability=attack.ability?snapshot.content.registry.combatAbilities.get(`combat_ability:${attack.ability}`):undefined;
+    if(attack.ability&&ability===undefined)continue;
     worldDepthItems.push({
       // All caps on this elevation draw first; floor intent stays beneath actors.
       footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:attack.elevation,depthPhase:'surface',
       mapY:terrainLyingMapY(terrain,attack.targetX/FIXED_UNITS_PER_PIXEL,Math.max(attack.originY,attack.targetY)/FIXED_UNITS_PER_PIXEL),
       tie:`combat-intent:${attack.npcId}`,
-      draw:()=>drawEnemyAttackTelegraph(context,{...attack,pattern:attack.pattern as EnemyAttackPattern},renderAuthorityTick,
-        cameraX,cameraY,scale,(x,y)=>y-projectionAt(x,y)),
+      draw:()=>ability===undefined?drawEnemyAttackTelegraph(context,{...attack,pattern:attack.pattern as EnemyAttackPattern},renderAuthorityTick,
+        cameraX,cameraY,scale,(x,y)=>y-projectionAt(x,y)):drawAbilityWarning(context,ability,attack,renderAuthorityTick,fightGroundView),
     });
+  }
+  for(const patch of snapshot.enemyPatches??[]) {
+    const ground=snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch?.ground;
+    if(ground===undefined||patch.spaceId!==activeSpaceDefinition.spaceId||!inSight(patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL))continue;
+    worldDepthItems.push({footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:patch.elevation,depthPhase:'surface',
+      mapY:terrainLyingMapY(terrain,patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL),tie:`combat-ground:${patch.id}`,
+      draw:()=>drawEnemyPatch(context,ground,patch,renderAuthorityTick,fightGroundView)});
   }
   for(const profile of snapshot.outdoorEnemyProfiles??[]) {
     if(profile.spaceId!==activeSpaceDefinition.spaceId)continue;
@@ -7684,6 +7695,7 @@ function renderFrame(alpha = 1): void {
     for (const [id, text] of fightVoices.observe(fighters.map(({ npc, voice }) => ({ id: npc.id, health: npc.health, wanderDirection: npc.wanderDirection, voice })), feedbackNow)) {
       const npc = snapshot.npcs.get(id); if (npc === undefined) continue;
       const screenX = anchorOffsetX(npc.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale, screenY = anchorOffsetY(npc.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
+      ownLineFirst(feedbackSpeech, id);
       if (screenX >= 0 && screenX <= canvasUiWidth && screenY >= 0 && screenY <= canvasUiHeight) feedbackSpeech.push({ id: `fight:${id}`, text, kind: 'say', x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });
     }
     // Whispers never enter public world-speech storage. Render the latest

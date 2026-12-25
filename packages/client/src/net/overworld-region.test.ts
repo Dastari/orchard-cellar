@@ -51,8 +51,8 @@ describe('overworld regional subscriptions', () => {
   });
 
   it('Architecture/Netcode: uses one indexed query per regional table', () => {
-    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(28);
-    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(28);
+    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(30);
+    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(30);
     expect(regionSubscriptionQueryCount(
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,
@@ -206,8 +206,8 @@ describe('overworld regional subscriptions', () => {
     const bounds = subscriptionChunkBounds(20, 20, viewRadiusForViewport(1920, 1080, 1));
     const stage2Settled = 2 + 5 + 28 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
-    // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(63);
+    // that table from ordinary viewport churn. The fights of enemies and the ground they leave are two tables.
+    expect(stage2Settled).toBe(65);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });

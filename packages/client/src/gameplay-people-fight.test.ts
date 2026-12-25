@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { actorPose, outfitLook, WardrobeArt } from '@orchard/ui/wardrobe';
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
-import { attackMoment, fightClip, fightFrame, fightOver, FightVoices, SAID_MS, weaponSwing, type FightMoment } from './gameplay-people-fight.js';
+import { attackMoment, fightClip, fightFrame, fightOver, FightVoices, ownLineFirst, SAID_MS, weaponSwing, type FightMoment } from './gameplay-people-fight.js';
 
 const wardrobe = await new WardrobeArt(await repositoryWardrobe()).load();
 const swing = { kind: 'swing_axe', frames: 6 } as const;
@@ -51,8 +51,8 @@ describe('how fighting people move', () => {
     expect(attackMoment(row, 105, registry, true)).toEqual({ clip: 'shoot', phase: 'tell', progress: 0.5 });
     expect(attackMoment(row, 112, registry, false)).toEqual({ clip: 'throw', phase: 'act', progress: 0.5 });
     expect(attackMoment(row, 120, registry, true)).toBeUndefined();
-    expect(attackMoment({ ...row, ability: 'combat_ability:mend' }, 105, registry, true)!.clip).toBe('call');
-    expect(attackMoment({ ...row, ability: 'combat_ability:powder' }, 105, registry, true)!.clip).toBe('throw');
+    expect(attackMoment({ ...row, ability: 'mend' }, 105, registry, true)!.clip).toBe('call');
+    expect(attackMoment({ ...row, ability: 'powder' }, 105, registry, true)!.clip).toBe('throw');
     expect(fightClip('charge', undefined, false)).toBe('rush');
   });
 });
@@ -65,4 +65,10 @@ it('speaks once when it comes and once when it gives up', () => {
   expect(voices.observe(who('gives_up', 0), 20 + SAID_MS).get(1n)).toBe('Enough.');
   expect(voices.observe(who('idle'), 30 + SAID_MS).size).toBe(0);
   expect(voices.observe(who('alert'), 40 + SAID_MS).get(1n)).toBe('Halt.');
+});
+
+it('leaves one bubble over a head: their own line goes before the call of a watcher', () => {
+  const bubbles = [{ id: 'watch-call:7' }, { id: 'watch-call:8' }, { id: 'aside:7' }];
+  ownLineFirst(bubbles, 7n); ownLineFirst(bubbles, 9n);
+  expect(bubbles.map(({ id }) => id)).toEqual(['watch-call:8', 'aside:7']);
 });
