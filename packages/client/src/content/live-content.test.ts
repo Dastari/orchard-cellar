@@ -1,3 +1,4 @@
+import { Identity, Timestamp } from 'spacetimedb';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry, contentDefinitionRowsHash } from '@orchard/sim';
 import stageAContentRows from '../../../sim/src/content/fixtures/stage-a-content-459.json';
@@ -175,6 +176,18 @@ describe('live client content registry', () => {
     expect(next.needsRows({ ...head, definitionCount: 1 })).toBe(true);
     expect(next.needsRows({ ...head, engineVersion: 2 })).toBe(false);
     expect(next.update({ ...head, engineVersion: 2 }, null).status).toBe('engine_update_required');
+  });
+
+  it('keeps content for the next start when the head is a whole row of the world', () => {
+    const storage = new MemoryStorage(), source = fixture();
+    const rows = source.rows.map((row) => row.id !== 'item:wood' ? row : { ...row, json: JSON.stringify({ ...JSON.parse(String(row.json)), displayName: 'Oak' }) });
+    // The table has more columns than the client reads, a time and an identity among them. JSON refuses both.
+    const head = { ...source.head, contentHash: contentDefinitionRowsHash(rows), updatedBy: Identity.zero(), updatedAt: new Timestamp(1n), clientMutationId: 'a-price' };
+    expect(new LiveContentRegistry('test', storage).update(head, rows).status).toBe('ready');
+    const next = new LiveContentRegistry('test', storage);
+    expect(next.needsRows(head)).toBe(false);
+    expect(next.update(head, null)).toMatchObject({ source: 'live', status: 'ready' });
+    expect(next.state.registry.items.get('item:wood')?.displayName).toBe('Oak');
   });
 
   it('builds an isolated draft overlay without mutating the live base', () => {
