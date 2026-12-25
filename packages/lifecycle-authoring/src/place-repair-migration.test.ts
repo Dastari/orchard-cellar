@@ -35,7 +35,7 @@ describe('authored placement and repair migration', () => {
     expect(handlers).toHaveLength(73);
     expect(handlers.every(({ triggers }) => triggers?.[0] === 'place')).toBe(true);
     expect(metadata.handlers.filter(({ id }) => id.endsWith('.place')))
-      .toHaveLength(69);
+      .toHaveLength(73);
   });
 
   it('gives every durability-bearing tool and weapon one exact anvil callback', () => {
