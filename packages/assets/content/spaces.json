@@ -8948,6 +8948,7 @@
     },
     "weather": false,
     "audioBed": "homestead",
+    "sight": "full",
     "roomPlan": {
       "night": [
         80,
