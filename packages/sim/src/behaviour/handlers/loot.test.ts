@@ -96,8 +96,8 @@ describe('authored loot definition parity', () => {
   });
 
   it('matches fishing quality, depletion pity, and weighted bonuses for 1,000 seeds', () => {
-    // The fish of the seasons and the treasure maps are independent groups that replace no existing drop, as above.
-    const beside = new Set(['treasure_map', ...loots.get('loot:fishing_pool')!.groups.find(({ id }) => id === 'kind')!.entries.flatMap(({ target }) => 'item' in target ? [target.item.slice('item:'.length)] : [])]);
+    // The fish of the seasons, the treasure maps and the scales are independent groups that replace no existing drop, as above.
+    const beside = new Set(['treasure_map', 'scale', ...loots.get('loot:fishing_pool')!.groups.find(({ id }) => id === 'kind')!.entries.flatMap(({ target }) => 'item' in target ? [target.item.slice('item:'.length)] : [])]);
     const corpus = Array.from({ length: 1_000 }, (_, value) => (
       [0, 4, 9, 20].flatMap((dexterity) => (
         [1, 2, 4].map((richness) => { const found = resolveFishingLoot(loots, seed(value), dexterity, richness); return { ...found, drops: found.drops.filter(({ itemKind }) => !beside.has(itemKind)) }; })

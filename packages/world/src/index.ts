@@ -5699,7 +5699,7 @@ function dropDelveWeapon(ctx: WorldReducerContext, member: { readonly identity: 
   const registry = contentRegistry(ctx), lootId = 'loot:delve_weapon'; if (!registry.loots.has(lootId) || registry.loots.get(lootId)!.retired) return;
   for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
     spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
-    durability: registry.items.get(`item:${itemKind}`)?.durability?.max ?? 0, droppedAtTick: tick, reservedFor: member.identity,
+    durability: runtimeItemDefinition(registry, itemKind)?.durability?.max ?? 0, droppedAtTick: tick, reservedFor: member.identity,
   });
 }
 /** What a player did not decide themselves: `by` names the enemy, or `lava`. */

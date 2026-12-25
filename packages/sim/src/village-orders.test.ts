@@ -13,7 +13,9 @@ const input=(containers=inventory())=>({registry,expectedContentHash:registry.co
 describe('repeatable peaceful order pre-commit plan',()=>{
   it('preserves normal sale value and adds exactly350bronze, including all vintage ranks',()=>{
     expect(villageOrders(registry).map(order=>villageOrderQuote(registry,order.id,0)?.totalBronze)).toEqual([530n,510n,530n,518n,494n,626n,5350n,
-      140n,190n,136n,238n,233n,70n,146n,430n,202n,60n,186n,605n]);
+      140n,190n,136n,238n,233n,70n,146n,430n,202n,60n,186n,605n,
+      // The orders of the people of the roads, from the ferryman to the captain of the camp.
+      218n,198n,164n,1040n,144n,120n,96n,210n,154n,188n,282n,208n,316n]);
     expect([0,1,2,3].map(rank=>villageOrderQuote(registry,'inn_vintage',rank)?.totalBronze)).toEqual([5350n,10350n,20350n,40350n]);
     expect(villageOrderQuote(registry,'inn_vintage',4)).toBeNull();
   });

@@ -99,7 +99,7 @@ import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCac
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
-import { FightVoices, ownLineFirst, personEnemy } from './gameplay-people-fight.js';
+import { FightVoices, ownLineFirst, personEnemy, personEnemyLook } from './gameplay-people-fight.js';
 import { plantAt } from '@orchard/sim/hiding-places';
 import { hiddenEye, markedWatchers, WatchCalls, WatchMarks } from './watch-marks.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
@@ -152,6 +152,7 @@ import { drawAbilityWarning, drawEnemyPatch, warningOverDark } from '@orchard/en
 import { BossSounds } from './boss-sounds.js';
 import { bossStandsHigh, enqueueBossBlows, isBossKind } from './boss-view.js';
 import { BossHud, bossPlateOf } from './boss-hud.js';
+import { drawBossFace } from '@orchard/engine/boss-art';
 import { BossLean, bossLeanTo } from './boss-camera.js';
 import { foeMissilesOf } from './foe-moment.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
@@ -1671,7 +1672,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     return;
   }
   const npc = latestSnapshot.npcs.find(row => target.targetId === `npc:${row.id}`);
-  if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc)), rect)) return;
+  if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc))
+    ?? personEnemyLook(latestSnapshot.content.registry, latestSnapshot.outdoorEnemyProfiles?.get(npc.id)?.enemyKind), rect)) return;
+  // A great foe shows the face of its plate.
+  if (npc && isBossKind(npc.kind) && drawBossFace(context, npc.kind, rect)) return;
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
   // The page shows the choice being made, in the clothes the player wears.
@@ -2678,7 +2682,7 @@ function blowBook(): BlowBook {
 }
 /** What the blow costs now, or null when the thing in the hand cannot strike. Says why not. */
 function blowCost(move: SeenMove, kind: string): number | null {
-  const rejection = itemActionRejection(selectedItemRow(latestSnapshot), [], () => null, value => runtimeDurabilityDefinition(latestSnapshot.content.registry, value) !== null);
+  const rejection = itemActionRejection(selectedItemRow(latestSnapshot), /* a blow needs no arrows */ [], () => null, value => runtimeDurabilityDefinition(latestSnapshot.content.registry, value) !== null);
   if (rejection !== null) { setFailureToast(new Error(rejection)); return null; }
   const balance = runtimeCharacterCombatBalance(latestSnapshot.content.registry), base = runtimeVigourDefinition(latestSnapshot.content.registry, kind)?.costCenti, blow = blowBook().blow(move);
   if (balance === null || base === undefined || blow === null) return null;

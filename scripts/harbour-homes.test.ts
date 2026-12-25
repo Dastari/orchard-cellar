@@ -27,7 +27,8 @@ it("preserves duty posts and supper, with one private bed and cupboard per resid
   // Three people of the main island sleep where they work, in houses of their own.
   const athome = ["npc:farmer_bob", "npc:fisherman_fin", "npc:marlow"];
   const locals = [...base.npcs.values()].filter(
-    (n) => !n.mount && !n.retired && !athome.includes(n.id),
+    // The people of the roads (`outfit`) sleep out of doors.
+    (n) => !n.mount && !n.retired && !n.outfit && !athome.includes(n.id),
   );
   expect(locals).toHaveLength(13);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(

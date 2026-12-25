@@ -116,6 +116,10 @@ export function personEnemy(registry: ContentRegistry, enemyKind: string | undef
   const definition = enemyKind === undefined ? null : runtimeHearthEnemyDefinition(registry, enemyKind);
   return definition?.outfit === undefined ? null : definition;
 }
+/** The look for the picture beside their Health; undefined for beasts. */
+export function personEnemyLook(registry: ContentRegistry, enemyKind: string | undefined): { readonly figure: WardrobeLook } | undefined {
+  const outfit = personEnemy(registry, enemyKind)?.outfit; return outfit && { figure: outfitLook(outfit) };
+}
 const unarmed = new WeakMap<WardrobeLook, WardrobeLook>();
 function emptyHanded(look: WardrobeLook): WardrobeLook {
   let bare = unarmed.get(look);
