@@ -94,7 +94,11 @@ async function player(kind: 'desktop' | 'phone', slot: string) {
   // The game calls a new character as the slot in the address is called. Only a name it refuses opens the window for one, and then nothing here can play on.
   await until(`a character called ${name}`, async () => page.evaluate('window.__orchardOverworld.snapshot().characterProfile?.nameChosen === true'));
   await sleep(1500); await page.keyboard.press('Escape'); await page.evaluate('window.__orchardOverworld.openWindow(null)');
-  const go = async (x: number, y: number) => { const refused = await owner.teleport(first.id, x, y); if (refused) throw new Error(`teleport ${x},${y}: ${refused}`); await until(`arrived ${x},${y}`, async () => { const at = await look(); return at && at.spaceId === 0 && Math.abs(at.x - x) < 1.5 && Math.abs(at.y - y) < 1.5 && at.missing === 0 ? at : null; }); };
+  const go = async (x: number, y: number) => {
+    let refused = await owner.teleport(first.id, x, y);
+    // The player of the step before may still stand there: their world lets them go a while after the browser is closed. And a preview is out of date as soon as anything about them changes.
+    for (const end = Date.now() + 40_000; refused !== null && /admin_(?:position_blocked|preview_stale)/u.test(refused) && Date.now() < end; refused = await owner.teleport(first.id, x, y)) await sleep(1000);
+    if (refused) throw new Error(`teleport ${x},${y}: ${refused}`); await until(`arrived ${x},${y}`, async () => { const at = await look(); return at && at.spaceId === 0 && Math.abs(at.x - x) < 1.5 && Math.abs(at.y - y) < 1.5 && at.missing === 0 ? at : null; }); };
   const shot = async (name: string, settle = 1500) => { await page.evaluate(`window.__orchardOverworld.setInterfaceHidden(${process.env.VILLAGE_SHOW_UI ? 'false' : 'true'})`); await sleep(settle); await page.screenshot({ path: join(shots, `${name}.png`) }); say('shot', name); await page.evaluate('window.__orchardOverworld.setInterfaceHidden(false)'); };
   return { page, look, until, go, shot, errors, close: () => browser.close() };
 }
