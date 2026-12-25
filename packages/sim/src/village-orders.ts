@@ -47,7 +47,7 @@ export function villageOrderQuote(registry:ContentRegistry,orderId:string,estate
 /** Lays goods with too few stars aside while the order is taken from the bag, and puts them back in their places. */
 function goodEnough(containers:Readonly<Record<string,ContainerSnapshot>>,itemKind:string,stars:number){
   const aside=(stack:ContainerSnapshot['slots'][number]|undefined)=>!!stack&&stack.itemKind===itemKind&&labelStars(stack.label)<stars;
-  if(!Object.values(containers).some(({slots})=>slots.some(aside)))return {containers,short:false,restore:<T,>(after:T)=>after};
+  if(!Object.values(containers).some(({slots})=>slots.some(aside)))return {containers,short:false,restore:(after:Readonly<Record<string,ContainerSnapshot>>)=>after};
   return {short:true,containers:Object.fromEntries(Object.entries(containers).map(([id,box])=>[id,{...box,slots:box.slots.map(stack=>aside(stack)?null:stack)}])),
     restore:(after:Readonly<Record<string,ContainerSnapshot>>)=>Object.fromEntries(Object.entries(after).map(([id,box])=>[id,{...box,
       slots:box.slots.map((stack,index)=>{const before=containers[id]?.slots[index];return aside(before)?before!:stack;})}]))};
