@@ -16,11 +16,12 @@ export class Editor {
   part(id: string): Promise<Part | null> { return this.page.evaluate(`(${look})?.parts.find(part => part.id === ${JSON.stringify(id)}) ?? null`); }
   parts(start = ''): Promise<readonly Part[]> { return this.page.evaluate(`((${look})?.parts ?? []).filter(part => part.id.startsWith(${JSON.stringify(start)}))`); }
   /** Presses F4 and gives the time until the page takes a press, and until the island is there. */
-  async open(): Promise<{ readonly page: number; readonly settled: number; readonly answer: number }> {
+  async open(whole = true): Promise<{ readonly page: number; readonly settled: number; readonly answer: number }> {
     const start = Date.now(); await this.page.keyboard.press('F4');
     await this.who.until('desk-answer', `(${look}) !== null`, 40_000); const answer = Date.now() - start;
     await this.who.until('desk', `(${look})?.parts.some(part => part.id === 'studio.game')`, 40_000); const page = Date.now() - start;
-    await this.who.until('desk-settled', `(${look})?.settled === true`, 40_000); return { answer, page, settled: Date.now() - start };
+    // The pages of rules, people and talk do not wait for the island.
+    if (whole) await this.who.until('desk-settled', `(${look})?.settled === true`, 90_000); return { answer, page, settled: Date.now() - start };
   }
   async back(): Promise<number> {
     const start = Date.now(); await this.page.keyboard.press('F4');
@@ -81,14 +82,14 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   },
   /** One change of each kind: from "Publish and return" to a second player who has it, and from "Undo it" to the same player who has the old one again. `DEVELOPER_KINDS` picks some by name. */
   async kinds(stage) {
-    const { ed, vera } = await desk(stage), only = process.env['DEVELOPER_KINDS']?.split(','), rows: Record<string, unknown>[] = []; await ed.open();
+    const { ed, vera } = await desk(stage), only = process.env['DEVELOPER_KINDS']?.split(','), rows: Record<string, unknown>[] = []; await ed.open(false);
     for (const job of jobs().filter(({ kind }) => !only || only.includes(kind))) {
       const row: Record<string, unknown> = { kind: job.kind, id: job.id }; rows.push(row);
       try {
-        const expression = known(job.id, job.path), was = await vera.page.evaluate(expression); if (await ed.page.evaluate(`(${look}) === null`)) row['open'] = (await ed.open()).page;
+        const expression = known(job.id, job.path), was = await vera.page.evaluate(expression); if (await ed.page.evaluate(`(${look}) === null`)) row['open'] = (await ed.open(false)).page;
         await job.change(ed); await ed.press('studio.publish'); await ed.who.until('publishable', `(${look})?.parts.some(part => part.id === '${job.page}.publish.return')`); if (rows.length < 3) await ed.who.shot(`developer-publish-${rows.length}`);
         const sent = Date.now(); await ed.press(`${job.page}.publish.return`); await vera.until(`sees ${job.kind}`, `${expression} !== ${JSON.stringify(was)}`, 30_000); row['seen'] = Date.now() - sent; row['value'] = `${String(was).slice(0, 24)} > ${String(await vera.page.evaluate(expression)).slice(0, 24)}`;
-        await ed.who.until('back in the game', `(${look}) === null`, 30_000); row['playing'] = Date.now() - sent; await ed.who.settle(300); row['open again'] = (await ed.open()).page;
+        await ed.who.until('back in the game', `(${look}) === null`, 30_000); row['playing'] = Date.now() - sent; await ed.who.settle(300); row['open again'] = (await ed.open(false)).page;
         const undone = Date.now(); await ed.press(`${job.page}.news.undo`); await vera.until(`has ${job.kind} back`, `${expression} === ${JSON.stringify(was)}`, 30_000); row['undone'] = Date.now() - undone;
         await ed.who.until('undo is told', `(${look})?.parts.some(part => part.id === '${job.page}.news.good')`, 20_000).catch(() => undefined); if (await ed.part(`${job.page}.news.good`)) await ed.press(`${job.page}.news.good`);
       } catch (error: unknown) { row['fault'] = error instanceof Error ? error.message : String(error); await ed.who.shot(`developer-fault-${job.kind.replaceAll(/[^a-z]/gu, '')}`); if (await ed.part('studio.game')) { const page = job.page; if (await ed.part('studio.publish')) { await ed.press('studio.publish'); for (let turn = 0; turn < 2; turn += 1) if (await ed.part(`${page}.publish.away`)) await ed.press(`${page}.publish.away`); } } }
@@ -98,16 +99,16 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   /** Two at once: Vera publishes while Ed still works on the same enemy. Ed's change stays, both are shown, and Ed's goes on top. */
   async conflict(stage) {
     const { ed, vera } = await desk(stage), enemy = jobs().find(({ kind }) => kind === 'enemy')!, expression = known(enemy.id, enemy.path), told: Record<string, unknown> = { before: await vera.page.evaluate(expression) };
-    await ed.open(); await enemy.change(ed); await enemy.change(ed);
+    await ed.open(false); await enemy.change(ed); await enemy.change(ed);
     await vera.lever('admin'); await vera.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); const other = new Editor(vera);
-    await other.open(); await enemy.change(other); await other.press('studio.publish'); await other.press('rules.publish.return'); await vera.until('back', `(${look}) === null`, 30_000); told['first'] = await vera.page.evaluate(expression);
+    await other.open(false); await enemy.change(other); await other.press('studio.publish'); await other.press('rules.publish.return'); await vera.until('back', `(${look}) === null`, 30_000); told['first'] = await vera.page.evaluate(expression);
     await ed.press('studio.publish'); await ed.who.until('both are shown', `(${look})?.parts.some(part => part.id === 'rules.publish.mine')`, 20_000); await ed.who.shot('developer-conflict'); await ed.press('rules.publish.mine');
     if (!await ed.part('rules.publish.return')) await ed.press('studio.publish'); await ed.press('rules.publish.return'); await vera.until('sees the second', `${expression} !== ${JSON.stringify(told['first'])}`, 30_000); told['second on top'] = await vera.page.evaluate(expression);
     console.log(JSON.stringify(told)); await writeFile(join(stage.out, 'developer-conflict.json'), JSON.stringify(told));
   },
   /** Pictures of the way: the menu, Bob pressed on the land, a page of rules, the window to publish, and the land again. */
   async pictures(stage) {
-    const { ed } = await desk(stage), bob = await ed.who.until('bob', `(() => { const found = window.__orchardOverworld.snapshot().npcs.find(npc => npc.displayName === 'Farmer Bob' && npc.spaceId === 0); return found && { tileX: Math.floor(found.x / 256), tileY: Math.floor(found.y / 256) }; })()`).catch(() => null) as { readonly tileX: number; readonly tileY: number } | null;
+    const { ed } = await desk(stage); await ed.who.light(12); await ed.who.to(384, 381); await ed.who.settle(1500); const bob = await ed.who.until('bob', `(() => { const found = window.__orchardOverworld.snapshot().npcs.find(npc => npc.displayName === 'Farmer Bob' && npc.spaceId === 0); return found && { tileX: Math.floor(found.x / 256), tileY: Math.floor(found.y / 256) }; })()`).catch(() => null) as { readonly tileX: number; readonly tileY: number } | null;
     console.log(JSON.stringify(bob)); if (bob) await ed.who.to(bob.tileX, bob.tileY + 2); await ed.who.settle(2000); await ed.open(); await ed.who.settle(700); await ed.who.shot('developer-1-land');
     const land = await ed.part('map.stage'); if (land) for (const down of [64, 96, 48, 32, 80]) { await ed.page.mouse.move(land.x + land.width / 2, land.y + land.height / 2 - down); await ed.page.mouse.down(); await ed.page.mouse.up(); await ed.who.settle(200); if (await ed.part('world.pointed.0')) break; }
     await ed.who.shot('developer-2-pointed'); if (!await ed.part('studio.game.map')) { await ed.press('studio.game.tools'); await ed.who.shot('developer-3-tools'); }
