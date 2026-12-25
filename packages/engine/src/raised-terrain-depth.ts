@@ -35,6 +35,7 @@ import {
   terrainLyingMapY,
   terrainMaximumElevation,
   terrainMinimumElevation,
+  terrainProjectedDepthForElevation,
   terrainProjectedRowsPerLevel,
   terrainProjectedSortOffset,
   terrainProjectionStyle,
@@ -1257,8 +1258,10 @@ export function enqueueRaisedTerrainDepth(
                   entry.tileY,
                   visualOffset,
                 ),
-                () => lightReceiver(entry.tileX * 16 + 8, entry.tileY * 16 + 8, layer.elevationLayer,
-                  layer.stratum === 'cap' ? 'flat' : 'south', () => drawEntryStratum(
+                // A flight climbs the face of the hill, so it takes the light at its foot, as a painted one does; the high ground above is often dark.
+                () => lightReceiver(entry.tileX * 16 + 8, stairGround === null ? entry.tileY * 16 + 8 : stairGround.footY - 8 + terrainProjectedDepthForElevation(terrain, stairGround.elevationLayer),
+                  stairGround?.elevationLayer ?? layer.elevationLayer,
+                  layer.stratum === 'cap' && stairGround === null ? 'flat' : 'south', () => drawEntryStratum(
                   context,
                   art,
                   terrain,
