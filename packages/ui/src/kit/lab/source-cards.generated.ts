@@ -40,7 +40,7 @@ export const UI_LAB_SOURCE_CARDS: Readonly<Record<string, string>> = {
   "migration-cooking": " return ui.gameSurface(uiLabGameOptions('cooking', props, mock)); ",
   "migration-press": " return ui.gameSurface(uiLabGameOptions('press', props, mock)); ",
   "migration-fermentation": " return ui.gameSurface(uiLabGameOptions('fermentation', props, mock)); ",
-  "migration-character": " return ui.gameSurface(uiLabGameOptions('character', props, mock)); ",
+  "migration-character": " return ui.gameSurface({ ...uiLabGameOptions('character', props, mock), characterPage: props['page'] === 'look' ? 'look' : 'character' }); ",
   "migration-skills": " return ui.gameSurface(uiLabGameOptions('skills', props, mock)); ",
   "migration-quest-log": " return ui.gameSurface(uiLabGameOptions('quest-log', props, mock)); ",
   "migration-help-book": " return ui.gameSurface(uiLabGameOptions('help-book', props, mock)); ",
