@@ -52,7 +52,7 @@ describe('a wind stream', () => {
     expect(gain(EAST)).toBeCloseTo(1.3, 2);
     expect(gain(EAST + HEADING_TURN / 6)).toBeCloseTo(1.15, 2);
     expect([SOUTH, WEST, 0].map(heading => gain(heading))).toEqual([1, 1, 1]);
-    const steam: ShipData = { hull: { length: 120, beam: 40 }, speed: 150, neutral: 0, throttle: [{ id: 'stop', permille: 0 }, { id: 'full', permille: 1000 }], speedUpSeconds: 5, slowDownSeconds: 4, steering: 4640, steeringSpeed: .3, rudderSeconds: .5, pole: { speed: 15, turn: 12 } };
+    const steam: ShipData = { hull: { length: 120, beam: 40 }, hold: 60, speed: 150, neutral: 0, throttle: [{ id: 'stop', permille: 0 }, { id: 'full', permille: 1000 }], speedUpSeconds: 5, slowDownSeconds: 4, steering: 4640, steeringSpeed: .3, rudderSeconds: .5, pole: { speed: 15, turn: 12 } };
     expect(gain(EAST, buildShip(steam))).toBe(1);
   });
   it('carries a ship further against the wind of the day, and a step done again comes out the same', () => {
