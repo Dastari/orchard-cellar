@@ -18,4 +18,5 @@ export default __t.row({
   spaceId: __t.u16().name("space_id"),
   chunkX: __t.i16().name("chunk_x"),
   chunkY: __t.i16().name("chunk_y"),
+  fromDeck: __t.bool().name("from_deck"),
 });

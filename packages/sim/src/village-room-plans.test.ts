@@ -26,15 +26,16 @@ function reached(map: CollisionMap, from: { readonly tileX: number; readonly til
 }
 
 describe('houses of the village drawn from a floor plan', () => {
-  it('has all thirteen', () => {
-    expect(HOUSES.map(({ kind }) => kind).sort()).toEqual(['barn', 'carpenter', 'farmhouse', 'furnisher', 'garden-cottage', 'general-store', 'greenhouse', 'guild', 'inn', 'orchard-cottage', 'river-cottage', 'river-hut', 'smith']);
+  it('has all eighteen', () => {
+    expect(HOUSES.map(({ kind }) => kind).sort()).toEqual(['bakery', 'barn', 'carpenter', 'farmhouse', 'furnisher', 'garden-cottage', 'general-store', 'greenhouse', 'guild', 'inn', 'orchard-cottage', 'river-cottage', 'river-house', 'river-hut', 'rope-walk', 'school', 'smith', 'square-house']);
   });
 
   it.each(HOUSES)('$kind leads from the door to the counter, to every bed, cupboard and seat, and to a table', (house) => {
     const map = hearthInteriorCollision(house.spaceId), free = reached(map, house.arrival);
     for (const { tileX, tileY } of [house.exit, house.approach, house.service]) expect(free(tileX, tileY), `${tileX},${tileY}`).toBe(true);
     expect((house.approach.tileX - house.service.tileX) ** 2 + (house.approach.tileY - house.service.tileY) ** 2).toBeLessThanOrEqual(9);
-    for (let y = house.approach.tileY; y <= 27; y++) expect(free(16, y), `16,${y}`).toBe(true);
+    // A counter right behind the door is reached in one straight line. In the bakery, the school and the newer houses it stands beside the way.
+    if (house.kind !== 'bakery' && house.kind !== 'school') for (let y = house.approach.tileY; y <= 27; y++) expect(free(16, y), `16,${y}`).toBe(true);
     for (const { id, kind, tileX, tileY } of house.furniture) {
       if (kind.endsWith('_bed')) expect(free(tileX, tileY + 1), id).toBe(true);
       else if (/_(cupboard|wardrobe|chair|chair_up|bench|stool)$/.test(kind)) expect(beside.some(([x, y]) => free(tileX + x, tileY + y)) || free(tileX, tileY), id).toBe(true);

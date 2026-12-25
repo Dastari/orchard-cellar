@@ -16,6 +16,7 @@ import { runtimeObjectFootprintTiles } from './content/object-capabilities.js';
 import type { ObjectContentDefinition } from './content/object-definition.js';
 import { runtimeSpaceSurfaceObstacle, type RuntimeSpaceSurfaceReference } from './content/runtime.js';
 import { MARLOW_TENT_BOOKSHELF_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE } from './spaces.js';
+import { roomLowObstacles, roomSluiceBoxes, type RoomSluice } from './room-plan.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionObstacle } from './state.js';
 import {
   connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex, connectedObjectIsTall,
@@ -219,6 +220,8 @@ function landmarkFenceMask(landmarks: readonly MapLandmarkInstance[], landmark: 
 }
 
 export interface PlacedObjectRow {
+  /** Only a wheel that moves water is asked for it. */
+  readonly id?: bigint;
   readonly kind: string; readonly definitionId?: string;
   readonly tileX: number; readonly tileY: number;
   readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string;
@@ -251,7 +254,22 @@ export function closedGate<Row extends PlacedObjectRow>(registry: ContentRegistr
   if (collision?.when?.state !== 'open' && !overrides.some(({ when, sprite }) => sprite !== undefined && when['open'] === true)) return null;
   return { ...row, open: false, stateJson: JSON.stringify({ ...storedState(row), open: false }) };
 }
-/** What each placed object blocks. Pass every placed object that is standing in
+const sluices = new WeakMap<object, ReadonlyMap<string, RoomSluice>>();
+/** The sluice a placed wheel moves, or nothing for any other thing. */
+export function sluiceOfWheel(registry: Pick<ContentRegistry, 'spaces'>, { id }: Pick<PlacedObjectRow, 'id'>): RoomSluice | undefined {
+  if (id === undefined || registry.spaces === undefined) return undefined;
+  let known = sluices.get(registry.spaces);
+  if (known === undefined) sluices.set(registry.spaces, known = new Map([...registry.spaces.values()].flatMap(space => space.retired === true ? [] : space.roomPlan?.sluices ?? []).map(sluice => [sluice.wheel, sluice])));
+  return known.size === 0 ? undefined : known.get(String(id));
+}
+const turnedRow = (row: PlacedObjectRow): boolean => (storedState(row)['open'] ?? row.open) === true;
+/** The wheels among everything placed that are turned now. */
+export function turnedWheels(registry: Pick<ContentRegistry, 'spaces'>, rows: Iterable<PlacedObjectRow>): ReadonlySet<string> {
+  const turned = new Set<string>();
+  for (const row of rows) if (sluiceOfWheel(registry, row) !== undefined && turnedRow(row)) turned.add(String(row.id));
+  return turned;
+}
+/** What each placed object blocks, a wheel with the ways it floods and the grates it holds. Pass every placed object that is standing in
  * the space: a fence takes its shape from the pieces beside it, as its drawing does. */
 export function placedObjectObstacles(registry: ContentRegistry, rows: readonly PlacedObjectRow[]): readonly (readonly CollisionObstacle[])[] {
   const catalogue = connectedObjectCatalogue(registry.tilesets);
@@ -285,7 +303,8 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
     return runtimeObjectFootprintTiles(registry, row).map(tile => tileObstacle(tile.tileX, tile.tileY));
   };
   return rows.map((row, index) => {
-    const sides = posts.get(row);
+    const sides = posts.get(row), sluice = sluiceOfWheel(registry, row);
+    if (sluice !== undefined) return [...body(row, index), ...roomLowObstacles(roomSluiceBoxes(sluice, turnedRow(row)))];
     return sides === undefined ? body(row, index) : [...body(row, index),
       ...sides.flatMap(post => footObstacles(joinFeet(post.family, mask(post)) ?? [], post.tileX, post.tileY, !connectedObjectIsTall(post.family)))];
   });

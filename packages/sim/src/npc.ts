@@ -1,3 +1,4 @@
+import { standsUp, stepped, type Standing } from './deck.js';
 import {
   movementPositionAllowed,
   positionCollides,
@@ -24,7 +25,7 @@ export type NpcWanderDirection = NpcFacing | null;
 
 export interface WanderingNpcState {
   readonly id: bigint;
-  readonly position: Vec2Fixed;
+  readonly position: Standing;
   readonly home: Vec2Fixed;
   readonly facing: NpcFacing;
   readonly moving: boolean;
@@ -52,7 +53,7 @@ export type HorseMountAuthorityTuning = Pick<
 export type MountReachAuthorityTuning = Pick<NpcMountContentDefinition, 'reachFixed'>;
 
 /** Compatibility only for callers not yet connected to the active registry. */
-const LEGACY_HORSE_MOUNT_TUNING = Object.freeze({
+export const LEGACY_HORSE_MOUNT_TUNING = Object.freeze({
   reachFixed: HORSE_MOUNT_REACH_FIXED,
   dismountDistanceFixed: HORSE_DISMOUNT_DISTANCE_FIXED,
   jump: Object.freeze({
@@ -270,7 +271,7 @@ export function stepWanderingNpc(
   }
   return {
     ...state,
-    position: candidate,
+    position: stepped(state.position, candidate, collision),
     facing: direction,
     moving: true,
     wanderDirection: direction,
@@ -305,7 +306,7 @@ export function stepNpcTowardPoint(
     if (!movementPositionAllowed(state.position, candidate, collision)) continue;
     return {
       ...state,
-      position: candidate,
+      position: stepped(state.position, candidate, collision),
       facing: direction,
       moving: true,
       wanderDirection: direction,
@@ -342,11 +343,11 @@ export function isMountWithinReach(
 
 /** Chooses a safe landing point beside the horse, preferring the facing side. */
 export function findHorseDismountPosition(
-  horse: Vec2Fixed,
+  horse: Standing,
   facing: NpcFacing,
   collision: CollisionMap,
   tuning: Pick<HorseMountAuthorityTuning, 'dismountDistanceFixed'> = LEGACY_HORSE_MOUNT_TUNING,
-): Vec2Fixed | null {
+): Standing | null {
   const distance = tuning.dismountDistanceFixed;
   const offsets: Record<NpcFacing, Vec2Fixed> = {
     up: { x: 0, y: -distance },
@@ -361,7 +362,7 @@ export function findHorseDismountPosition(
     visited.add(direction);
     const offset = offsets[direction];
     const candidate = { x: horse.x + offset.x, y: horse.y + offset.y };
-    if (movementPositionAllowed(horse, candidate, collision)) return candidate;
+    if (movementPositionAllowed(horse, candidate, collision)) return stepped(horse, candidate, collision);
   }
   return null;
 }
@@ -372,11 +373,13 @@ export function findHorseDismountPosition(
  * not use the jump to bypass a resource obstacle or travel over open ground.
  */
 export function findHorseJumpLanding(
-  horse: Vec2Fixed,
+  horse: Standing,
   facing: NpcFacing,
   collision: CollisionMap,
   tuning: Pick<HorseMountAuthorityTuning, 'jump'> = LEGACY_HORSE_MOUNT_TUNING,
 ): Vec2Fixed | null {
+  // A deck is left at its ends only.
+  if (standsUp(horse, horse.deck, collision)) return null;
   const directions: Record<NpcFacing, Vec2Fixed> = {
     up: { x: 0, y: -TILE_SIZE_FIXED },
     down: { x: 0, y: TILE_SIZE_FIXED },
@@ -392,6 +395,7 @@ export function findHorseJumpLanding(
       x: horse.x + vector.x * distance,
       y: horse.y + vector.y * distance,
     };
+    if (standsUp(candidate, undefined, collision)) return null;
     const terrainBlocked = positionCollidesTerrain(candidate, collision);
     if (blockedTiles === 0) {
       if (terrainBlocked) {

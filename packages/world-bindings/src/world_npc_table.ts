@@ -35,4 +35,5 @@ export default __t.row({
   panicSourceY: __t.i32().name("panic_source_y"),
   residentAction: __t.string().name("resident_action"),
   residentMood: __t.string().name("resident_mood"),
+  deck: __t.bool(),
 });

@@ -99,9 +99,17 @@ function replenish(state: ProductionState, request: string) {
   }
 }
 
-/** Compile the farm rules once. Only the JSON state crosses a save boundary. */
+const compiled = new WeakMap<ContentRegistry, ReturnType<typeof compileFarm>>();
+
+/** Compile the farm rules once for each content. Only the JSON state crosses a save boundary. */
 export function farmProduction(registry: ContentRegistry) {
-  const trace = traceSupply(supplyGraph(registry), meal);
+  let farm = compiled.get(registry);
+  if (farm === undefined) compiled.set(registry, farm = compileFarm(registry));
+  return farm;
+}
+
+function compileFarm(registry: ContentRegistry) {
+  const trace = traceSupply(supplyGraph(registry, { incomplete: true }), meal);
   const recipe = trace.methods.find(m => m.id === 'recipe:pantry_lunch');
   const barrel = runtimeObjectProcessor(registry, { kind: 'barrel' });
   const topology = barrel && processTopologyForObject(barrel.object);

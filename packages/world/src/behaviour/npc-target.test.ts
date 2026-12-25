@@ -72,7 +72,7 @@ it('uses the same two-tile mount reach on the server and never range-blocks the 
   const code = ts.transpileModule(declaration.getText(source) + '\nreturn assertBehaviourTargetReach;', {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  const dependencies = { ...sim, contentRegistry: () => registry, SenderError: Error };
+  const dependencies = { ...sim, deckBetween: () => false, contentRegistry: () => registry, SenderError: Error };
   const assertReach = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
   const horse = { id: 90001n, kind: 'horse', spaceId: 0, x: 2 * sim.TILE_SIZE_FIXED, y: 0,
     rider: undefined as { isEqual: (sender: string) => boolean } | undefined };

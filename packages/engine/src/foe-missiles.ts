@@ -20,6 +20,8 @@ export const FOE_MISSILES = {
   foe_web_shot: { lands: 'foe_web_net', high: 18, from: 10, stays: 30 },
   // Runs through the ground, so it never leaves it.
   foe_root_creep: { lands: 'foe_root_snare', high: 0, from: 0, stays: 30 },
+  foe_cold_flame: { lands: 'foe_cold_burst', high: 0, from: 17 },
+  foe_clay_dart: { lands: 'foe_dart_break', high: 0, from: 12 },
 } as const satisfies Readonly<Record<string, FoeMissile>>;
 export type FoeMissileName = keyof typeof FOE_MISSILES;
 /** Every effect sprite a missile needs. */

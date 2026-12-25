@@ -20,10 +20,14 @@ export function groupFrame(asset: LoadedAsset, animation: string, clock: number)
 /** What people send while they stand at their place in their working hours. */
 const AT_WORK = 'working';
 
-/** The work of somebody at their place, or null for whoever has no such pictures. */
+/** What people do besides standing and walking, and the group that shows it. A strip has only those that it needs: a child sits, plays, runs and lies on a bedroll. */
+const AT_REST: Readonly<Record<string, string>> = { [AT_WORK]: 'work', talk: 'talk', sit: 'sit', eat: 'sit', play: 'play', sleep: 'lie' };
+
+/** The work of somebody at their place, or how they talk, sit or run; null for whoever has no such pictures. */
 export function workAnimation(asset: LoadedAsset, activity: string, moving: boolean, facing: Facing): string | null {
-  const animation = `work_${facing}`;
-  return activity === AT_WORK && !moving && asset.metadata.animations[animation] !== undefined ? animation : null;
+  const group = moving ? activity === 'running' ? 'run' : undefined : AT_REST[activity];
+  const animation = group === 'lie' ? 'lie_down' : `${group}_${facing}`;
+  return group !== undefined && asset.metadata.animations[animation] !== undefined ? animation : null;
 }
 
 /** The picture of a blow so long ago. It plays once: null before a blow and after the last picture. */

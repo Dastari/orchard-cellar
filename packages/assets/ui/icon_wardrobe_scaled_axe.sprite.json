@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_scaled_axe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........0......",
+        "........0001.22.",
+        ".......000311.2.",
+        ".......033454622",
+        "........177889a2",
+        ".......1b4888cd2",
+        "......1b1655cd2.",
+        "....11b1222dda2.",
+        "...1e11.2add22..",
+        "..1f11...222....",
+        ".21b1...........",
+        "2ag1............",
+        ".122............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#160916",
+    "2": "#0d0c1a",
+    "3": "#3b2230",
+    "4": "#d6ffc4",
+    "5": "#0b2f3f",
+    "6": "#08202e",
+    "7": "#7be88a",
+    "8": "#2cc06a",
+    "9": "#0e5550",
+    "a": "#c2cfde",
+    "b": "#763f38",
+    "c": "#15162b",
+    "d": "#8493b0",
+    "e": "#381a28",
+    "f": "#995a44",
+    "g": "#1e0d1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scaled_axe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scaled_axe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

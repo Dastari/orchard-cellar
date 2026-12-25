@@ -1,4 +1,4 @@
-import { coinPurseFromBronze } from '@orchard/sim/commerce';
+import { coinPurseFromBronze } from '@orchard/sim/coin-purse';
 import { fitText, measureText } from './brush.js';
 import type { CampHost, CampScreen } from './host.js';
 import { campShape, days, footRoom, levelLine, sideRoom, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampSheet } from './model.js';

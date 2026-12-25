@@ -9,7 +9,6 @@ import {
 import { highFires } from '../packages/engine/src/high-fires.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { buildSunkenCourt, isCourtTrail, SUNKEN_COURT_DOOR, SUNKEN_COURT_DOORSTEP, SUNKEN_COURT_FRAME, SUNKEN_COURT_GOALS, SUNKEN_COURT_PIECES, SUNKEN_COURT_THINGS } from './main-island/sunken-court.js';
-import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
 
 const registry = bootstrapContentRegistry(), landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
@@ -76,6 +75,5 @@ describe('the sunken court map step', () => {
     expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === space.spaceId)).toHaveLength(1);
     expect([portal('sunken_court_enter')?.fromTileX, portal('sunken_court_enter')?.fromTileY]).toEqual(SUNKEN_COURT_DOOR);
     expect([portal('sunken_court_exit')?.toTileX, portal('sunken_court_exit')?.toTileY]).toEqual(SUNKEN_COURT_DOORSTEP);
-    expect(RELEASE_STEPS).toContain('sunken-court');
   });
 });

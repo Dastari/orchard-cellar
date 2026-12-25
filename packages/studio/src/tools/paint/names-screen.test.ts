@@ -27,7 +27,7 @@ const live = (map: { readonly model: { readonly publishedDocument: () => MapDocu
 
 describe('the page of names', () => {
   it('stands at every size and under every heading, with no id twice', () => {
-    for (const [width, height, access] of [[640, 360, 'write'], [960, 540, 'read_only'], [2560, 915, 'write']] as const) { const it = table(width, height, { access }); for (const key of '12345678') { it.screen.key({ key } as KeyboardEvent); const all = it.show(), ids = all.flatMap(({ id }) => id ? [id] : []); expect(new Set(ids).size, key).toBe(ids.length); for (const { label } of all) expect(label ?? '').not.toMatch(/undefined|NaN|\{(?:name|first):/u); } }
+    for (const [width, height, access] of [[640, 360, 'write'], [960, 540, 'read_only'], [2560, 915, 'write']] as const) { const it = table(width, height, { access }); for (const key of '12345678') { it.screen.key({ key } as KeyboardEvent); const all = it.show(), ids = all.flatMap(({ id }) => id ? [id] : []); expect(new Set(ids).size, key).toBe(ids.length); for (const { label } of all) expect(label ?? '').not.toMatch(/undefined|NaN|\{(?:name|first|family):/u); } }
   });
   it('gives somebody another name everywhere, in one step, and touches nothing else', () => {
     const { screen, people, items, said } = table(); screen.show(BOB); expect(screen.rename(BOB, 'Farmer Zeb')).toBe(true);
@@ -35,6 +35,11 @@ describe('the page of names', () => {
     expect(people.definitions.get('place:bob_farm')).toMatchObject({ name: "Farmer Zeb's farm" }); expect(people.model.snapshot().validation.valid).toBe(true); expect(said()).toContain('Live now: Farmer Bob'); expect(said()).toContain('Thank you, Zeb.'); expect(changeWords(people.changes[0]!)).toBe('Name Farmer Zeb, was Farmer Bob. Called Zeb');
     screen.rename(BOB, 'Farmer Zebedee'); people.undo(); expect(people.changes).toHaveLength(0); people.redo(); expect(people.person(BOB)!.displayName).toBe('Farmer Zebedee');
     screen.putBack(BOB); expect(people.changes).toHaveLength(0);
+  });
+  it('gives a whole family another name in one step, and puts it back', () => {
+    const { screen, people, said } = table(), ada = 'npc:willow_furnisher', tavi = 'npc:willow_storekeeper', salome = 'npc:child_salome'; screen.show(ada); expect(screen.renameFamily(ada, 'Quist')).toBe(true); expect([people.person(ada)!.familyName, people.person(tavi)!.familyName, people.person(salome)!.familyName]).toEqual(['Quist', 'Quist', 'Quist']);
+    expect(people.changes.map(({ id }) => id).sort()).toEqual([salome, ada, tavi]); expect(changeWords(people.changes[0]!)).toBe('Family Quist'); expect(said()).toContain('Live now: Ada Morgen'); expect(screen.renameFamily(ada, '')).toBe(false); expect(screen.renameFamily('npc:marlow', 'Quist')).toBe(false);
+    screen.putBack(ada); expect(people.changes).toHaveLength(0);
   });
   it('keeps a name that holds another name joined to it', () => { const { screen, people } = table(); screen.rename('place:bob_farm', "Farmer Bob's old farm"); expect(people.model.snapshot().definitions.find(({ id }) => id === 'place:bob_farm')).toMatchObject({ name: "{name:npc:farmer_bob}'s old farm" }); expect(screen.changedNames(screen.names()!).map(({ id }) => id)).toEqual(['place:bob_farm']); });
   it('puts every name into the draft of the page where the thing is made', () => {

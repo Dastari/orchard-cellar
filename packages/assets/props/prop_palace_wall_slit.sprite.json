@@ -1,0 +1,74 @@
+{
+  "name": "prop_palace_wall_slit",
+  "category": "props",
+  "size": [
+    6,
+    30
+  ],
+  "anchor": [
+    3,
+    29
+  ],
+  "frames": {
+    "base": [
+      [
+        ".0000.",
+        "033330",
+        "033330",
+        "011110",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "012210",
+        "011110",
+        "000000",
+        "......",
+        "......",
+        "......",
+        "......",
+        "......",
+        "......",
+        "......",
+        "......",
+        "......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "castle",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#261f2c",
+    "1": "#c9b596",
+    "2": "#35293a",
+    "3": "#e2d2b0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_palace_wall_slit.hd2.png",
+  "sourcePath": "packages/assets/detail/castle/prop_palace_wall_slit.hd2.png"
+}

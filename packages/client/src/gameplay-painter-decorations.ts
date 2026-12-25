@@ -2,8 +2,9 @@ import { spriteCover, type ActorCover } from '@orchard/engine/player-cover';
 import {enqueueHearthArchitectureFeatures} from '@orchard/engine/hearth-architecture-scene';
 import {parseHearthArchitectureState} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '@orchard/engine/hearth-interior-scene';
-import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace } from '@orchard/sim';
-import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from '@orchard/engine/hearth-lobby-scene';
+import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace, turnedWheels } from '@orchard/sim';
+import { roomPlanSightGround } from '@orchard/sim/sight-field';
+import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights, delveLobbyLights} from '@orchard/engine/hearth-lobby-scene';
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
@@ -13,9 +14,11 @@ import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
+import { enqueueRoomWater } from '@orchard/engine/room-water';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
 import { litHouseLights, litLandmarkLights, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
+import { pieceOnDeck } from '@orchard/engine/deck-view';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
 import { drawFarmMiniature, drawFarmPlotTile, farmGroundTiles } from './farm-miniature.js';
@@ -187,7 +190,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
-  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt'
+  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt' | 'decks' | 'upper'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -213,20 +216,24 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
-    const registry = snapshot.content.registry, plan = roomsShown?.plan ?? roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
+    const registry = snapshot.content.registry, found = roomPlanForSpace(registry, activeSpaceDefinition.spaceId), plan = roomsShown?.plan ?? found?.plan;
     if (plan !== undefined) {
       enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(),
         ...(roomsShown === undefined ? {} : { appeared: roomsShown.appeared }), enqueue: enqueueWorldDepth });
-      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit));
+      if (plan.waters !== undefined || plan.sluices !== undefined) enqueueRoomWater(plan, turnedWheels(registry, snapshot.placeables), { context, cameraX, cameraY, scale, visible, now: performance.now(), enqueue: enqueueWorldDepth });
+      // Where one does not look through walls, no lamp shines through them.
+      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit, found?.sight === 'full' ? roomPlanSightGround(registry, found.plan, found.sizeTiles) : undefined));
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const tick=snapshot.clock?.authorityTick ?? 0n;
-    enqueueHearthLobbyFurniture(context, art, snapshot.content.registry, cameraX, cameraY, scale, enqueueWorldDepth,Number(tick*8n/BigInt(AUTHORITY_HZ)%8n));
+    enqueueHearthLobbyFurniture(context, art, snapshot.content.registry, cameraX, cameraY, scale, enqueueWorldDepth,Number(tick*8n/BigInt(AUTHORITY_HZ)%8n),Number(tick));
     if(collectLights) for(const light of hearthLobbyPointLights(tick,snapshot.content.registry)) {
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))
         pointLights.push(projectedLight({...light,color:{r:255,g:142,b:62}}));
     }
+    if(collectLights)for(const light of delveLobbyLights(tick,snapshot.content.registry))
+      if(worldPointVisible(light.worldX,light.worldY,lightVisible))pointLights.push(projectedLight(light));
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
     const { facade, threshold } = HEARTH_DELVE_APPROACH;
@@ -247,8 +254,12 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   }
   if(collectLights&&!debugEntitiesHidden&&hasPublishedGround(activeSpaceDefinition)){
     for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTickForSnapshot(snapshot))){
-      if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16}))
-        pointLights.push(projectedLight(light,light.receiverDirectionWorldY,light.terrainContactX));
+      if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16})){
+        // A lamp on a deck shines from there: its own foot says so, the wall it hangs on stands before the deck or behind it.
+        const{stands,terrainContactX}=light,up=stands!==undefined&&input.decks!==undefined&&pieceOnDeck(input.decks,stands.elevation,terrainContactX,stands.footY)?input.upper:undefined;
+        pointLights.push(up!==undefined?up.projectedLight(light,stands!.footY,terrainContactX)
+          :projectedLight(light,light.receiverDirectionWorldY,terrainContactX));
+      }
     }
   }
   // Only emitting furniture needs the support graph. Keep it local to this

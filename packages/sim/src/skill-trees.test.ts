@@ -131,7 +131,7 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
     expect(links(fresh, 'trailblazer')).toBeUndefined();
     expect(links(fresh, 'surefooted')).toEqual(['steeplechase', 'cliff_climber', 'explorer_root']);
     expect(links(fresh, 'cartographer')).toEqual(['explorer_root']);
-    expect(links(fresh, 'steeplechase')).toEqual(['surefooted', 'cliff_climber']);
+    expect(links(fresh, 'steeplechase')).toEqual(['surefooted', 'cliff_climber', 'horsemanship']);
     for (const node of fresh) for (const id of node.connects) expect(links(fresh, id), `${node.id} - ${id}`).toContain(node.id);
     expect(playableSkillNodes(fresh, {})).toBe(fresh);
 

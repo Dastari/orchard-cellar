@@ -11,19 +11,19 @@ export interface SkillRoadPlaces {
 }
 export const SKILL_ROAD_PLACES = {
   combat: { track: 'combat', lanes: ['bow', 'blade', 'guard'], small: false, width: 1180, height: 410,
-    columns: [[1, 124, 232], [3, 232, 339], [4, 339, 447], [5, 447, 582], [6, 582, 690], [9, 690, 825], [10, 825, 1003], [15, 1003, 1180]],
+    columns: [[1, 124, 232], [3, 232, 384], [4, 384, 489], [5, 489, 617], [6, 617, 723], [9, 723, 850], [10, 850, 1015], [15, 1015, 1180]],
     at: {
-      combat_root: [62, 205, 'b'], archery_basics: [142, 308, 'b'], blade_training: [134, 101, 't'], battle_conditioning: [200, 220, 't'],
-      steady_draw: [273, 350, 'b'], critical_eye: [371, 299, 't'], quick_recovery: [326, 147, 't'], power_swing: [474, 88, 't'],
-      shield_discipline: [479, 245, 't'], battle_hardened: [655, 162, 'b'], piercing_shot: [806, 353, 't'], multishot: [981, 214, 'b'],
-      blade_dancer: [838, 108, 'b'], perfect_volley: [1111, 325, 'b'],
+      combat_root: [61, 206, 't'], archery_basics: [140, 325, 'b'], blade_training: [134, 101, 't'], battle_conditioning: [200, 220, 'b'],
+      steady_draw: [290, 350, 'b'], critical_eye: [412, 317, 'b'], quick_recovery: [366, 147, 't'], power_swing: [515, 88, 't'], weapon_arts: [321, 275, 't'],
+      shield_discipline: [521, 242, 't'], battle_hardened: [689, 162, 'b'], piercing_shot: [832, 353, 't'], multishot: [995, 214, 'b'],
+      blade_dancer: [862, 108, 'b'], perfect_volley: [1116, 325, 'b'], hunters_stride: [602, 278, 'b'], soft_step: [263, 172, 't'],
     },
     bend: {
-      'archery_basics|combat_root': 4, 'blade_training|combat_root': 1, 'battle_conditioning|combat_root': 4,
-      'archery_basics|steady_draw': 4, 'archery_basics|critical_eye': 3, 'blade_training|quick_recovery': 1,
-      'blade_training|power_swing': 1, 'battle_conditioning|shield_discipline': 3, 'battle_conditioning|battle_hardened': 1,
-      'piercing_shot|steady_draw': 3, 'critical_eye|multishot': 2, 'blade_dancer|power_swing': 1, 'battle_hardened|blade_dancer': 3,
-      'multishot|perfect_volley': 2,
+      'archery_basics|combat_root': 2, 'blade_training|combat_root': 2, 'battle_conditioning|combat_root': 3,
+      'archery_basics|steady_draw': 2, 'archery_basics|critical_eye': 1, 'blade_training|quick_recovery': 2,
+      'blade_training|power_swing': 1, 'battle_conditioning|shield_discipline': 4, 'battle_conditioning|battle_hardened': 1, 'battle_conditioning|weapon_arts': 0,
+      'piercing_shot|steady_draw': 2, 'critical_eye|multishot': 2, 'blade_dancer|power_swing': 3, 'battle_hardened|blade_dancer': 0,
+      'multishot|perfect_volley': 2, 'critical_eye|hunters_stride': 2, 'battle_conditioning|soft_step': 2,
     } },
   elements: { track: 'magic', lanes: ['fire', 'storm', 'rain'], land: 'magic', spans: true, small: true, width: 1180, height: 410,
     columns: [[1, 100, 204], [3, 204, 420], [7, 420, 622], [12, 622, 806], [16, 806, 906], [20, 906, 1006], [24, 1006, 1180]],
@@ -96,6 +96,7 @@ export const SKILL_ROAD_PLACES = {
       pathfinder: [335, 187, 'b'], surefooted: [545, 68, 'b'], cliff_climber: [842, 77, 't'], second_wind: [391, 371, 't'],
       night_eyes: [304, 317, 't'], cave_whisperer: [625, 310, 't'], field_notes: [514, 247, 't'], steeplechase: [920, 123, 't'],
       horizon_chaser: [1045, 344, 'b'], cartographer: [1125, 222, 't'], deep_pockets: [994, 173, 'b'],
+      horsemanship: [1038, 72, 't'],
     },
     bend: {
       'explorer_root|measured_stride': 2, 'pathfinder|trailblazer': 4, 'surefooted|trailblazer': 2, 'measured_stride|second_wind': 1,

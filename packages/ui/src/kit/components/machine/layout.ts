@@ -4,7 +4,7 @@ import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
 import { UI_GROUNDS, UI_STATUS_TONES, type UiGroundInks, type UiStatusState } from '../../skin/grounds.js';
 import { paintUiSkin } from '../art.js';
 import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../parts.js';
-import { UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
+import { captionLine, UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
 import { UI_STORE_SEARCH, type UiMachineAction, type UiMachineCard, type UiMachineCardPart, type UiMachineGoods, type UiMachineModel } from './model.js';
 
 /** `full`, `belts` and `small` stand on a desktop; `phone` is one column with 44 pt controls; `wide` is the same phone
@@ -129,7 +129,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
   /** Input, machine, output side by side. */
   const flowFull = (left: number, y: number, wide: number) => {
     const outs = m.outputs.length > 0, inWide = m.grid ? gridWide : 70, outWide = outs ? 70 : 0, gap = m.grid ? 15 : 18, wellX = left + inWide + gap, wellW = wide - inWide - outWide - gap * (outs ? 2 : 1), outX = left + wide - outWide, item = 13;
-    add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: 102 }, model.hero); if (model.caption) text(p, wellX + wellW / 2, y + 106, model.caption, { ink: p.ground.muted, align: 'center' }); });
+    add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: 102 }, model.hero); captionLine(p, model.caption, wellX + wellW / 2, y + 106, left, wide); });
     if (m.grid) gridHeading(left, y, inWide); else heading(left, y, inWide, inputTitle); if (outs) heading(outX, y, outWide, outputTitle);
     let v = y + item;
     if (m.grid) { places(left, v); add((p, model) => paintLevelLink(p, 'arrow', model.inputs[0]?.linkState ?? 'empty', left + inWide, wellX, y + 56)); }
@@ -183,7 +183,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
   const flowBelts = (left: number, y: number, wide: number) => {
     const inWide = Math.max(78, Math.min(110, Math.round(wide * .3))), gap = 21, wellX = left + inWide + gap, wellW = wide - inWide * 2 - gap * 2, outX = left + wide - inWide;
     const inH = 13 + m.inputs.length * 30 + (m.freeIn ? 12 : 0), outH = 13 + m.outputs.length * 37 + (m.goesTo?.length ?? 0) * 18 + (m.freeOut ? 12 : 0), tall = Math.max(M.goods, inH, outH), wellH = tall - 12, foot = y + 1 + wellH - 23;
-    add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: wellH }, model.hero); if (model.caption) text(p, wellX + wellW / 2, y + wellH + 4, model.caption, { ink: p.ground.muted, align: 'center' }); });
+    add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: wellH }, model.hero); captionLine(p, model.caption, wellX + wellW / 2, y + wellH + 4, left, wide); });
     heading(left, y, inWide, inputTitle); heading(outX, y, inWide, outputTitle);
     m.inputs.forEach((goods, at) => { const row = y + 13 + at * 30; add((p, model) => {
       const g = model.inputs[at] ?? goods, end = left + inWide - 4; card(p, left, row, inWide, 27, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, left + 4, row + 5, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, left + 7, row + 8, thingInk(g.icon, p.ground));

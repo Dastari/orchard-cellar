@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, objectBounds } from '@orchard/sim';
+import { bootstrapContentRegistry, objectBounds, roomWaterBoxes } from '@orchard/sim';
 import { SpritePixels } from './pixels.js';
 import { PLACE, roomCheck, standingPlaces, type RoomCheck } from './room.js';
 
@@ -31,10 +31,12 @@ describe.each(spaces)('walking in $id', space => {
     expect(lost).toEqual([]);
   });
   it('lets a visitor stand at every piece, and in front of all that is used from there', () => {
-    const places = standingPlaces(check);
+    const places = standingPlaces(check), water = roomWaterBoxes(space.roomPlan!);
     for (const { object, feet, x, foot } of pieces) {
       // Water in a floor stops people, but it is ground to walk along and not a piece to come to.
       if (feet.length === 0 || registry.objects.get(object)!.components.identity?.tags?.includes('scenery.water') === true) continue;
+      // A pillar that stands in the water is looked at from the bank.
+      if (water.some(([left, top, right, bottom]) => x > left && x < right && foot > top && foot < bottom)) continue;
       const own = places.filter(stand => stand.object === object && Math.abs(stand.x - x) < 64 && Math.abs(stand.y - foot) < 64);
       expect(own.length, `${object} at ${x}, ${foot}`).toBeGreaterThan(0);
       if (objectBounds(registry.objects.get(object)!.components.sprite!.asset)?.use?.some(([side]) => side === 'south') === true)
@@ -55,7 +57,9 @@ describe('doors and stairs of planned rooms', () => {
   });
   it('lead back to where they came from, so that every floor can be left', () => {
     const between = (from: string, to: string) => portals.filter(portal => portal.fromSpace === from && portal.toSpace === to).length;
-    for (const { portalKind, fromSpace, toSpace } of portals) if (checks.has(fromSpace) || checks.has(toSpace)) expect(between(toSpace, fromSpace), `${portalKind} from ${fromSpace}`).toBe(between(fromSpace, toSpace));
+    // A room nobody can enter any more keeps its ways out, for whoever is still in it.
+    const entered = (space: string) => portals.some(portal => portal.toSpace === space);
+    for (const { portalKind, fromSpace, toSpace } of portals) if (entered(fromSpace) && (checks.has(fromSpace) || checks.has(toSpace))) expect(between(toSpace, fromSpace), `${portalKind} from ${fromSpace}`).toBe(between(fromSpace, toSpace));
   });
 });
 describe('furniture of planned rooms', () => {

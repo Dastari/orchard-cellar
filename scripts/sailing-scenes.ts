@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { tables } from '@orchard/world-bindings';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
-import { TILE_SIZE_FIXED, bootstrapContentRegistry, type CollisionMap, type Vec2Fixed } from '../packages/sim/src/index.js';
+import { TILE_SIZE_FIXED, bootstrapContentRegistry, pacedShip, travelPace, type CollisionMap, type Vec2Fixed } from '../packages/sim/src/index.js';
 import { DEFAULT_FREIGHT_PORTS } from '../packages/sim/src/living/freight.js';
 import { HEADING_TURN, headingBetween, sailingShip, shipClear, type ShipPlace } from '../packages/sim/src/sailing.js';
 import { assembleChunkLiveIslandRuntime, composeChunkIslandCollision } from '../packages/world/src/content/chunk-authority-runtime.js';
@@ -29,7 +29,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  * They need the harbours of the live island. Scenes may run side by side, but sailland and sailquays only alone: they lie where the others launch.
  */
 export const SHIP_KINDS = ['orchard_sloop', 'fishing_smack', 'trading_ketch', 'mail_cutter'];
-const run = promisify(execFile), ship = sailingShip('orchard_sloop')!, tag = Date.now().toString(36).slice(-4), QUAYS = DEFAULT_FREIGHT_PORTS;
+const run = promisify(execFile), ship = pacedShip(sailingShip('orchard_sloop')!, travelPace(bootstrapContentRegistry())), tag = Date.now().toString(36).slice(-4), QUAYS = DEFAULT_FREIGHT_PORTS;
 const round = (value: number): number => Math.round(value * 10) / 10, degrees = (heading: number): number => Math.round(heading * 360 / HEADING_TURN);
 export const say = (text: string, more: unknown = ''): void => console.log(text, more === '' ? '' : JSON.stringify(more));
 let water: CollisionMap | null = null;

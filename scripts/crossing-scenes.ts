@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { AUTHORITY_HZ } from '../packages/sim/src/net-timing.js';
-import { bootstrapContentRegistry } from '../packages/sim/src/index.js';
+import { bootstrapContentRegistry, pacedShip, travelPace } from '../packages/sim/src/index.js';
 import { HEADING_TURN, sailingShip } from '../packages/sim/src/sailing.js';
 import { passageEnd, passageNow, seaPassages } from '../packages/sim/src/sea-passage.js';
 import { TILE_SIZE_FIXED } from '../packages/sim/src/state.js';
@@ -75,7 +75,7 @@ export const CROSSING_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
   async workships(stage) {
     const screen = (process.env['TRAVEL_PHONE'] ?? 'desktop') as Screen; await sea(stage); await wind(stage, 'e');
     for (const kind of SHIP_KINDS.slice(1)) {
-      const one = await captain(stage, kind.slice(0, 3), screen, { ...tileCenterFixed(330, 246), heading: HEADING_TURN / 4 }, true, undefined, kind); await one.who.light(11); const end = Date.now() + 9_000, top = sailingShip(kind)!.topSpeed; let most = 0;
+      const one = await captain(stage, kind.slice(0, 3), screen, { ...tileCenterFixed(330, 246), heading: HEADING_TURN / 4 }, true, undefined, kind); await one.who.light(11); const end = Date.now() + 9_000, top = pacedShip(sailingShip(kind)!, travelPace(bootstrapContentRegistry())).topSpeed; let most = 0;
       await one.who.shot(`ship-${kind}-${screen}-still`); await one.who.key('KeyW'); await stage.sleep(2500); await one.who.shot(`ship-${kind}-${screen}-half`); await one.who.key('KeyW'); while (Date.now() < end + 4_000) { most = Math.max(most, one.row!.speed); await stage.sleep(100); }
       await one.who.shot(`ship-${kind}-${screen}-full`); say(`${kind}: ${Math.round(most / top * 100)} per cent of its speed`, one.tells); await one.who.light(22); await stage.sleep(900); await one.who.shot(`ship-${kind}-${screen}-night`); await one.who.page.context().close();
     }

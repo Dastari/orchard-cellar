@@ -18,9 +18,11 @@ function table(key: string) {
 const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTiles: 4, windUpTicks: 12, activeTicks: 4, recoveryTicks: 10, cooldownTicks: 100 };
 
 /** One enemy at the middle, one player two tiles to the right of it. */
-function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}) {
+function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}, walk = 1_000) {
   const rows = Object.entries(abilities).map(([slug, fields]) => parseContentDefinition('combat_ability', { ...base, id: `combat_ability:${slug}`, ...fields }));
-  const played = new Map(rows.map(row => [row.id, row])), registry = { ...bootstrapContentRegistry(), combatAbilities: played } as unknown as ContentRegistry;
+  const played = new Map(rows.map(row => [row.id, row])), content = bootstrapContentRegistry();
+  const balances = new Map<string, unknown>([...content.balances, ['balance:travel_walk_permille', { value: walk }]]);
+  const registry = { ...content, balances, combatAbilities: played } as unknown as ContentRegistry;
   const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id'), spell_state: table('id') };
   const who = (letter: string) => Identity.fromString(letter.repeat(64)), player = { identity: who('a'), x: 2 * T, y: 0, spaceId: 0 };
   db.player_position.insert(player as Row);
@@ -67,6 +69,14 @@ describe('an enemy plays its abilities', () => {
     f.run(112, 125); expect(f.struck).toEqual([{ damage: 1500, blockable: true, tick: 112n }]); expect(f.shoved).toEqual([1]);
     f.run(126, 199); expect(f.attack()).toBeNull();
     f.step(200n); expect(f.attack()?.ability).toBe('sweep');
+  });
+  it('warns for longer when everybody walks more slowly, and strikes, hides and rests by that longer warning', () => {
+    const f = fight({ sweep: { form: 'arc', degrees: 120, hidden: true, hit: { damagePermille: 1500 } } }, {}, 875);
+    f.step(100n);
+    expect(f.attack()).toMatchObject({ tellTicks: 14, activeTicks: 4, recoveryTicks: 10 }); expect(f.state().hiddenUntil).toBe(118n);
+    expect(f.db.outdoor_enemy_profile.npcId.find(5n)).toMatchObject({ nextAttackTick: 128n });
+    f.run(101, 113); expect(f.struck).toEqual([]);
+    f.run(114, 127); expect(f.struck.map(({ tick }) => tick)).toEqual([114n]);
   });
   it('misses whoever has stepped out, and does not push whoever dodged', () => {
     const away = fight({ sweep: { form: 'arc', degrees: 90, hit: { damagePermille: 1000 } } });
@@ -136,6 +146,16 @@ describe('an enemy plays its abilities', () => {
       expect(side({ x: 1.5, y: 1.5 })).toBe(0);
       // This one lies between them and the enemy, but the wave runs past it.
       expect(side({ x: 1.5, y: 0.75 })).toBe(1);
+    });
+    it('is what the great foes throw or raise themselves: the stone of the giant keeps his own wave off', () => {
+      const content = bootstrapContentRegistry(), wave = content.combatAbilities.get('combat_ability:giant_wave')!, stone = content.combatAbilities.get('combat_ability:giant_throw')!;
+      const struck = (lies: boolean) => {
+        const { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } = wave, f = fight({ blow: { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } });
+        f.abilities.set(stone.id, stone); f.db.player_position.identity.update({ ...f.player, x: 6 * T, y: 0 } as Row);
+        if (lies) f.db.enemy_patch.insert({ id: 'stone', encounterId: 'camp', ability: 'giant_throw', x: 3 * T, y: 0, radius: stone.widthTiles! * T, damageCenti: 0, since: 90n, until: 90n + BigInt(stone.patch!.ticks) });
+        f.run(100, 170); return f.struck.length;
+      };
+      expect(struck(false)).toBe(1); expect(struck(true)).toBe(0);
     });
     it('is no roof: what falls from above strikes behind it', () => {
       const f = behind({ form: 'lob', widthTiles: 1, hit: { damagePermille: 1000 } }, { x: 1, y: 0 }); f.run(100, 125);

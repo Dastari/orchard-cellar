@@ -1,4 +1,5 @@
 import { CAVE_RAISED_CLIFF_TILE_SET } from './cave-autotile.js';
+import { delveCliffTileSet } from './delve-cliffs.js';
 import type {
   RaisedTerrainFaceProfile,
   RaisedTerrainLedgeBank,
@@ -472,7 +473,7 @@ export const TERRAIN_CLIFF_FAMILIES = {
 
 export function terrainCliffTileSet(familyId: string): RaisedTerrainTileSet | null {
   const family = (TERRAIN_CLIFF_FAMILIES as Readonly<Record<string, TerrainCliffFamily>>)[familyId];
-  return family?.available === true ? family.tileSet : null;
+  return family?.available === true ? family.tileSet : family === undefined ? delveCliffTileSet(familyId) : null;
 }
 
 export function cliffFamilyIndex(familyId: CliffFamilyId): number {

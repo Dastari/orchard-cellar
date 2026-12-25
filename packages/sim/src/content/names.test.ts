@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadBootstrapPackDefinitions } from './bootstrap-pack-loader.js';
 import type { SupportedContentDefinition } from './definitions.js';
 import blocked from './blocked-names.json' with { type: 'json' };
-import { heOrShe, mixedUp, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, wornOut } from './names.js';
+import { heOrShe, mixedUp, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherFamilyName, withOtherName, wornOut } from './names.js';
 
 const definitions: ReadonlyMap<string, SupportedContentDefinition> = new Map(loadBootstrapPackDefinitions().map((entry) => [entry.id, entry]));
 const regions = [{ id: 'long-meadow', name: 'Long Meadow', kind: 'region' as const }, { id: 'sea', name: '', kind: 'island' as const }], things = namedThings(definitions, regions), thing = (id: string) => things.find((entry) => entry.id === id)!;
@@ -55,6 +55,12 @@ describe('another name', () => {
     const uses = nameUses(definitions).get('npc:farmer_bob')!, as = (name: string) => textChanges(uses, definitions, new Map(definitions).set('npc:farmer_bob', withOtherName(definitions.get('npc:farmer_bob')!, name)));
     expect(as('Farmer Zeb')).toHaveLength(uses.length); expect(as('Farmer Zeb')).toContainEqual(expect.objectContaining({ before: "Farmer Bob's farm", after: "Farmer Zeb's farm" }));
     const old = as('Old Bob'); expect(old.length).toBeGreaterThan(0); expect(old.length).toBeLessThan(uses.length); expect(as('Farmer Bob')).toEqual([]);
+  });
+  it('gives a whole family another name, and nobody else', () => {
+    expect([thing('npc:willow_cook').family, thing('npc:marlow').family]).toEqual(['Swigg', undefined]);
+    expect(withOtherFamilyName(definitions, 'npc:willow_furnisher', 'Quist').map(({ id }) => id).sort()).toEqual(['npc:child_salome', 'npc:willow_furnisher', 'npc:willow_storekeeper']); expect(withOtherFamilyName(definitions, 'npc:marlow', 'Quist')).toEqual([]);
+    const typed = { id: 'quest:y', kind: 'quest', title: 'Bread for the Swigg table' } as unknown as SupportedContentDefinition; expect(nameSpelledByHand(new Map([...definitions, [typed.id, typed]])).get('npc:willow_cook')).toBe(1);
+    expect(things.flatMap((entry) => entry.family === undefined ? [] : nameWarnings(things, entry, entry.name).filter(({ words }) => words.startsWith(entry.family!)))).toEqual([]);
   });
   it('refuses what cannot be a name', () => {
     expect(['', ' Zeb', 'x'.repeat(49), '{name:npc:marlow}', 'a\nb'].map((name) => nameFault(name) !== null)).toEqual([true, true, true, true, true]); expect(nameFault("O'Hara-Smith")).toBeNull(); expect(nameFault('x'.repeat(41), 40)).toContain('40');

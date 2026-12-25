@@ -1,0 +1,62 @@
+{
+  "name": "icon_lock_steel",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......4444......",
+        ".....455664.....",
+        "....45556666....",
+        "...455....664...",
+        "...454....466...",
+        "..17a711117a01..",
+        "..172233330000..",
+        "..172239930000..",
+        "..172238890000..",
+        "..172238890000..",
+        "..172238830000..",
+        "..172238890000..",
+        "..175239930550..",
+        "..100000000000..",
+        "...1111111111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3c4366",
+    "1": "#100f20",
+    "2": "#8493b0",
+    "3": "#5b6789",
+    "4": "#15152b",
+    "5": "#ffffff",
+    "6": "#7f98c0",
+    "7": "#b9c7d8",
+    "8": "#190e1c",
+    "9": "#15162b",
+    "a": "#1d2140"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_lock_steel.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_lock_steel.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

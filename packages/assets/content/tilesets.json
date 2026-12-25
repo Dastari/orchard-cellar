@@ -5965,6 +5965,6014 @@
             "assetId": "prop_camp_pen",
             "runs": []
           }
+        },
+        {
+          "id": "fortress_high_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_high_wall"
+            ],
+            "assetIds": [
+              "prop_fortress_high_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_high_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_high_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_high_wall_pier"
+            ],
+            "assetIds": [
+              "prop_fortress_high_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_high_wall",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_high_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_high_wall_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_high_wall_broken"
+            ],
+            "assetIds": [
+              "prop_fortress_high_wall_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_high_wall_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_high_wall_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_high_wall_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_high_wall_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_high_wall_snow",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_wall"
+            ],
+            "assetIds": [
+              "prop_fortress_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp",
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_wall_pier"
+            ],
+            "assetIds": [
+              "prop_fortress_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_wall",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp",
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_wall_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_wall_broken"
+            ],
+            "assetIds": [
+              "prop_fortress_wall_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp",
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_wall_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_wall_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_wall_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_wall_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_pier_lamp",
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_wall_snow",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_fortress_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_high_wall",
+            "fortress_high_wall_pier",
+            "fortress_high_wall_broken",
+            "fortress_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_wall_pier_lamp",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_low_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_low_wall"
+            ],
+            "assetIds": [
+              "prop_fortress_low_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_low_wall_pier",
+            "fortress_low_wall_broken",
+            "fortress_low_wall_snow",
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_low_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_low_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_low_wall_pier"
+            ],
+            "assetIds": [
+              "prop_fortress_low_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_low_wall",
+            "fortress_low_wall_broken",
+            "fortress_low_wall_snow",
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_low_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_low_wall_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_low_wall_broken"
+            ],
+            "assetIds": [
+              "prop_fortress_low_wall_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_low_wall",
+            "fortress_low_wall_pier",
+            "fortress_low_wall_snow",
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_low_wall_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_low_wall_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_low_wall_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_low_wall_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_low_wall",
+            "fortress_low_wall_pier",
+            "fortress_low_wall_broken",
+            "fortress_wall",
+            "fortress_wall_pier",
+            "fortress_wall_broken",
+            "fortress_wall_snow",
+            "fortress_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_low_wall_snow",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_high_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_high_wall"
+            ],
+            "assetIds": [
+              "prop_palace_high_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_high_wall_pier",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_high_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_high_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_high_wall_pier"
+            ],
+            "assetIds": [
+              "prop_palace_high_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_high_wall",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_high_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_high_wall_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_high_wall_broken"
+            ],
+            "assetIds": [
+              "prop_palace_high_wall_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_high_wall_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_high_wall_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_high_wall_snow"
+            ],
+            "assetIds": [
+              "prop_palace_high_wall_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_broken"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_high_wall_snow",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_wall"
+            ],
+            "assetIds": [
+              "prop_palace_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp",
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_wall_pier"
+            ],
+            "assetIds": [
+              "prop_palace_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_wall",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp",
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_wall_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_wall_broken"
+            ],
+            "assetIds": [
+              "prop_palace_wall_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp",
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_wall_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_wall_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_wall_snow"
+            ],
+            "assetIds": [
+              "prop_palace_wall_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_pier_lamp",
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_wall_snow",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_palace_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_high_wall",
+            "palace_high_wall_pier",
+            "palace_high_wall_broken",
+            "palace_high_wall_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_wall_pier_lamp",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_low_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_low_wall"
+            ],
+            "assetIds": [
+              "prop_palace_low_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_low_wall_pier",
+            "palace_low_wall_broken",
+            "palace_low_wall_snow",
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_low_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_low_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_low_wall_pier"
+            ],
+            "assetIds": [
+              "prop_palace_low_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_low_wall",
+            "palace_low_wall_broken",
+            "palace_low_wall_snow",
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_low_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_low_wall_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_low_wall_broken"
+            ],
+            "assetIds": [
+              "prop_palace_low_wall_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_low_wall",
+            "palace_low_wall_pier",
+            "palace_low_wall_snow",
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_low_wall_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "palace_low_wall_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_low_wall_snow"
+            ],
+            "assetIds": [
+              "prop_palace_low_wall_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_low_wall",
+            "palace_low_wall_pier",
+            "palace_low_wall_broken",
+            "palace_wall",
+            "palace_wall_pier",
+            "palace_wall_broken",
+            "palace_wall_snow",
+            "palace_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_low_wall_snow",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  3,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  4,
+                  1
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  4,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fortress_walk",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk"
+            ],
+            "assetIds": [
+              "prop_fortress_walk"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk_open",
+            "fortress_walk_span"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_open",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_open"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_open"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk",
+            "fortress_walk_span"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_open",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_span",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_span"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_span"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk",
+            "fortress_walk_open"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_span",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk_open_snow",
+            "fortress_walk_span_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_open_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_open_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_open_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk_snow",
+            "fortress_walk_span_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_open_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_span_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_span_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_span_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk_snow",
+            "fortress_walk_open_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_span_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk"
+            ],
+            "assetIds": [
+              "prop_palace_walk"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk_open",
+            "palace_walk_span"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_open",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_open"
+            ],
+            "assetIds": [
+              "prop_palace_walk_open"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk",
+            "palace_walk_span"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_open",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_span",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_span"
+            ],
+            "assetIds": [
+              "prop_palace_walk_span"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk",
+            "palace_walk_open"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_span",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_snow"
+            ],
+            "assetIds": [
+              "prop_palace_walk_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk_open_snow",
+            "palace_walk_span_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_open_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_open_snow"
+            ],
+            "assetIds": [
+              "prop_palace_walk_open_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk_snow",
+            "palace_walk_span_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_open_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_span_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_span_snow"
+            ],
+            "assetIds": [
+              "prop_palace_walk_span_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk_snow",
+            "palace_walk_open_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_span_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_terrace_face",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_terrace_face"
+            ],
+            "assetIds": [
+              "prop_fortress_terrace_face"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_terrace_face",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_terrace_face_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_terrace_face_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_terrace_face_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_snow",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_snow",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_snow",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_snow",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_terrace_face_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face_snow",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_terrace_face_high",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_terrace_face_high"
+            ],
+            "assetIds": [
+              "prop_fortress_terrace_face_high"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_terrace_face_high",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face_high",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face_high",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_terrace_face_high_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_terrace_face_high_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_terrace_face_high_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high_snow",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high_snow",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high_snow",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_terrace_face_high_snow",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_terrace_face_high_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face_high_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_terrace_face_high_snow",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_foot_rock",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_foot_rock"
+            ],
+            "assetIds": [
+              "prop_fortress_foot_rock"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_foot_rock",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_foot_rock",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_rock",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_rock",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_foot_rock_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_foot_rock_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_foot_rock_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock_snow",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock_snow",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock_snow",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_foot_rock_snow",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_foot_rock_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_foot_rock_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_rock_snow",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_rock_snow",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_foot_water",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_foot_water"
+            ],
+            "assetIds": [
+              "prop_fortress_foot_water"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_foot_water",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_foot_water",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_water",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_water",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_foot_water_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_foot_water_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_foot_water_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water_snow",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water_snow",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water_snow",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_foot_water_snow",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_foot_water_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_foot_water_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_water_snow",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_water_snow",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_foot_lawn",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_foot_lawn"
+            ],
+            "assetIds": [
+              "prop_fortress_foot_lawn"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_foot_lawn",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_foot_lawn",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_lawn",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_lawn",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "fortress_foot_lawn_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_foot_lawn_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_foot_lawn_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn_snow",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn_snow",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn_snow",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_fortress_foot_lawn_snow",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_fortress_foot_lawn_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_fortress_foot_lawn_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_lawn_snow",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_fortress_foot_lawn_snow",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_terrace_face",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_terrace_face"
+            ],
+            "assetIds": [
+              "prop_palace_terrace_face"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_terrace_face",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_terrace_face",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_terrace_face",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_terrace_face_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_terrace_face_snow"
+            ],
+            "assetIds": [
+              "prop_palace_terrace_face_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_snow",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_snow",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_snow",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_snow",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_terrace_face_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_terrace_face_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_terrace_face_snow",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_terrace_face_high",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_terrace_face_high"
+            ],
+            "assetIds": [
+              "prop_palace_terrace_face_high"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_terrace_face_high",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_terrace_face_high",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_terrace_face_high",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_terrace_face_high_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_terrace_face_high_snow"
+            ],
+            "assetIds": [
+              "prop_palace_terrace_face_high_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high_snow",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high_snow",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high_snow",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_terrace_face_high_snow",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_terrace_face_high_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_terrace_face_high_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_terrace_face_high_snow",
+                  "frame": 5,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_foot_rock",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_foot_rock"
+            ],
+            "assetIds": [
+              "prop_palace_foot_rock"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_foot_rock",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_foot_rock",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_rock",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_rock",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_foot_rock_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_foot_rock_snow"
+            ],
+            "assetIds": [
+              "prop_palace_foot_rock_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock_snow",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock_snow",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock_snow",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_foot_rock_snow",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_foot_rock_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_foot_rock_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_rock_snow",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_rock_snow",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_foot_water",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_foot_water"
+            ],
+            "assetIds": [
+              "prop_palace_foot_water"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_foot_water",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_foot_water",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_foot_water",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_foot_water",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_foot_water",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_foot_water",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_water",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_water",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_foot_water_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_foot_water_snow"
+            ],
+            "assetIds": [
+              "prop_palace_foot_water_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_foot_water_snow",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_foot_water_snow",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_foot_water_snow",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_foot_water_snow",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_foot_water_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_foot_water_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_water_snow",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_water_snow",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_foot_lawn",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_foot_lawn"
+            ],
+            "assetIds": [
+              "prop_palace_foot_lawn"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_foot_lawn",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_foot_lawn",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_lawn",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_lawn",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
+        },
+        {
+          "id": "palace_foot_lawn_snow",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_foot_lawn_snow"
+            ],
+            "assetIds": [
+              "prop_palace_foot_lawn_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "alone"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "left"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "right"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "middle"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "middle"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "alone": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn_snow",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "left": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn_snow",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "right": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn_snow",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "middle": {
+              "frame": {
+                "assetId": "prop_palace_foot_lawn_snow",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_palace_foot_lawn_snow",
+                  "frame": 3,
+                  "weight": 3
+                },
+                {
+                  "assetId": "prop_palace_foot_lawn_snow",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_lawn_snow",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_palace_foot_lawn_snow",
+                  "frame": 6,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line"
+            ]
+          },
+          "compatibleFamilies": []
         }
       ]
     },
@@ -6320,6 +12328,1278 @@
     "assetIds": [
       "tile_cf_cave_floor_ladder",
       "tile_cf_cave_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_caps",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_caps",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_caps_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_caps_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_caps_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_caps_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_cave",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_cave",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_cave_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_cave_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_cave_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_cave_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_drowned",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_drowned",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_drowned_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_drowned_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_drowned_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_drowned_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_dungeon",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_dungeon",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_dungeon_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_dungeon_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_dungeon_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_dungeon_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_ice",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_ice",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_ice_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_ice_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_ice_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_ice_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_roots",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_roots",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_roots_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_roots_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_roots_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_roots_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_sands",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_sands",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_sands_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_sands_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_sands_wall"
+    ]
+  },
+  {
+    "id": "tileset:delve_volcanic",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_volcanic",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_volcanic_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_volcanic_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_volcanic_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_volcanic_wall"
     ]
   },
   {

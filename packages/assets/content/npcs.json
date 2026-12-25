@@ -1,5 +1,252 @@
 [
   {
+    "id": "npc:bakery_baker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966862",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Hanniball",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 15,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_baker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_baker",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 20,
+        "cupboard": {
+          "tileX": 29,
+          "tileY": 20
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_old_baker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966861",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Leonarde",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 23,
+      "tileY": 16
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_old_baker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_old_baker",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 15
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 8,
+        "tileY": 20,
+        "cupboard": {
+          "tileX": 5,
+          "tileY": 20
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_chefs_hat"
+        },
+        "body": {
+          "piece": "body_chef_jacket"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_old_cook",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966860",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Ury",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 0,
+      "tileX": 151,
+      "tileY": 388
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_old_cook",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_old_cook",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 7,
+        "tileY": 20
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "light",
+        "eyes": "grey",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_seller",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966863",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Joice",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 15,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_seller",
+    "shop": "shop:bakery_seller",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_seller",
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 32,
+        "tileY": 20
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "green",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf"
+        },
+        "body": {
+          "piece": "body_linen_tunic"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:boat",
     "kind": "npc",
     "schemaVersion": 1,
@@ -36,6 +283,2063 @@
     "questGiver": [],
     "health": 3,
     "runtimeKind": "boat"
+  },
+  {
+    "id": "npc:camp_cook",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966811",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Camp Cook",
+    "home": {
+      "spaceId": 0,
+      "tileX": 442,
+      "tileY": 327
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:camp_cook",
+    "shop": "shop:camp_cook",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "camp_cook",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "potatoes_for_the_pot",
+          "title": "Potatoes for the pot",
+          "item": "item:potato",
+          "quantity": 16,
+          "bonusBronze": 80,
+          "sortOrder": 31
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf",
+          "way": "cloth.red/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.brown/cloth.purple/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      },
+      "holds": {
+        "piece": "ladle"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 441,
+        "tileY": 327
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 442,
+        "tileY": 325
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 441,
+        "tileY": 330
+      },
+      {
+        "object": "object:ashguard_yard_bench",
+        "tileX": 445,
+        "tileY": 328
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 449,
+        "tileY": 329
+      }
+    ],
+    "rounds": [
+      {
+        "from": 5,
+        "to": 9,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 442,
+            "tileY": 327,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 9,
+        "to": 11,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 444,
+            "tileY": 328,
+            "facing": "right"
+          },
+          {
+            "tileX": 442,
+            "tileY": 327,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 11,
+        "to": 14,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 442,
+            "tileY": 327,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 14,
+        "to": 16,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 443,
+            "tileY": 330,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 16,
+        "to": 20,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 442,
+            "tileY": 327,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 20,
+        "to": 22,
+        "act": "talk",
+        "stops": [
+          {
+            "tileX": 443,
+            "tileY": 330,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 5,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 446,
+            "tileY": 330
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "stir",
+      "tool": {
+        "piece": "camp_ladle"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Wash your hands. I do not care what you came for, wash your hands."
+      },
+      {
+        "say": "Twelve miners, one pot. Do the sum yourself."
+      },
+      {
+        "say": "It is stew. Yesterday it was also stew. The day before, it was soup that wanted to be stew."
+      },
+      {
+        "say": "Rain in the pot again. Now it is soup.",
+        "weather": "rain"
+      },
+      {
+        "say": "The smoke always blows to whoever complains. Watch.",
+        "weather": "windy"
+      },
+      {
+        "say": "Porridge until it is gone. Then nothing until noon.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "The pot is clean. Do not even look at the pot.",
+        "hours": {
+          "from": 20,
+          "to": 5
+        }
+      },
+      {
+        "say": "Stir from the edge. The middle looks after itself.",
+        "act": "work"
+      },
+      {
+        "say": "My feet and I are having a moment. Come back at four.",
+        "act": "sit"
+      },
+      {
+        "say": "You cook too! What do you do about onions? I cry on purpose.",
+        "statistic": {
+          "kind": "food_cooked",
+          "atLeast": 10
+        }
+      },
+      {
+        "say": "You brought down a boar and did not think of me?",
+        "statistic": {
+          "kind": "animals_hunted",
+          "atLeast": 3
+        }
+      },
+      {
+        "say": "Cold outside, thick inside. That is the whole secret of winter food.",
+        "season": "winter"
+      }
+    ]
+  },
+  {
+    "id": "npc:camp_guard",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966812",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Camp Guard",
+    "home": {
+      "spaceId": 0,
+      "tileX": 446,
+      "tileY": 326
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:camp_guard",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "camp_guard",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_sallet"
+        },
+        "body": {
+          "piece": "body_guard_tabard",
+          "way": "cloth.red/cloth.charcoal/metal.brass/metal.iron"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "hunting_spear"
+      }
+    },
+    "rounds": [
+      {
+        "from": 6,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 447,
+            "tileY": 325,
+            "facing": "right"
+          },
+          {
+            "tileX": 444,
+            "tileY": 331,
+            "facing": "down"
+          },
+          {
+            "tileX": 436,
+            "tileY": 331,
+            "facing": "down"
+          },
+          {
+            "tileX": 434,
+            "tileY": 325,
+            "facing": "left"
+          },
+          {
+            "tileX": 437,
+            "tileY": 320,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 500
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 443,
+            "tileY": 332,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 20,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 434,
+            "tileY": 325,
+            "facing": "left"
+          },
+          {
+            "tileX": 436,
+            "tileY": 331,
+            "facing": "down"
+          },
+          {
+            "tileX": 444,
+            "tileY": 331,
+            "facing": "down"
+          },
+          {
+            "tileX": 447,
+            "tileY": 325,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 500
+      },
+      {
+        "from": 20,
+        "to": 21,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 443,
+            "tileY": 332,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 21,
+        "to": 2,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 447,
+            "tileY": 325,
+            "facing": "right"
+          },
+          {
+            "tileX": 434,
+            "tileY": 325,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 700
+      },
+      {
+        "from": 2,
+        "to": 6,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 447,
+            "tileY": 330
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "guard"
+    },
+    "remarks": [
+      {
+        "say": "State your business. No, never mind, you look tired. Go in."
+      },
+      {
+        "say": "I know every stone on this round. That one is new."
+      },
+      {
+        "say": "The spear is for pointing. If I have to do more than point, it has been a bad day."
+      },
+      {
+        "say": "Water runs down the shaft and into the sleeve. They do not tell you that when you sign on.",
+        "weather": "rain"
+      },
+      {
+        "say": "In the wind everything sounds like footsteps. So I check everything.",
+        "weather": "windy"
+      },
+      {
+        "say": "Long night. Say something, it does not matter what.",
+        "hours": {
+          "from": 21,
+          "to": 4
+        }
+      },
+      {
+        "say": "Road robbers have a camp at the edge of the woods, south of the big lake. Do not go alone.",
+        "hours": {
+          "from": 6,
+          "to": 20
+        }
+      },
+      {
+        "say": "The robbers ran, I hear. I should have liked to see their backs.",
+        "statistic": {
+          "kind": "quest_actions",
+          "subject": "road_camp_cleared",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "You have fought. You look at hands, not at faces. Keep doing that.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:camp_smith",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966803",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Camp Smith",
+    "home": {
+      "spaceId": 0,
+      "tileX": 437,
+      "tileY": 324
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:camp_smith",
+    "shop": "shop:camp_smith",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "camp_smith",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "iron_for_the_anvil",
+          "title": "Iron ore for the anvil",
+          "item": "item:iron_ore",
+          "quantity": 10,
+          "bonusBronze": 140,
+          "sortOrder": 23
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "mohawk",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "goatee"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_bandana",
+          "way": "cloth.charcoal/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_smith_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "hammer_forge"
+      }
+    },
+    "things": [
+      {
+        "object": "object:cinder_anvil",
+        "tileX": 438,
+        "tileY": 324
+      },
+      {
+        "object": "object:ashguard_arms_rack",
+        "tileX": 439,
+        "tileY": 322
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 434,
+        "tileY": 322
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 432,
+        "tileY": 330
+      }
+    ],
+    "rounds": [
+      {
+        "from": 6,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 437,
+            "tileY": 324,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 440,
+            "tileY": 328,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 437,
+            "tileY": 324,
+            "facing": "right"
+          },
+          {
+            "tileX": 436,
+            "tileY": 327,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 1500
+      },
+      {
+        "from": 18,
+        "to": 22,
+        "act": "talk",
+        "stops": [
+          {
+            "tileX": 440,
+            "tileY": 328,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 6,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 435,
+            "tileY": 329
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "hammer",
+      "tool": {
+        "piece": "hammer_forge"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Say it louder. I have stood next to this all my life."
+      },
+      {
+        "say": "A pick is only as good as the handle, and nobody ever thanks the handle."
+      },
+      {
+        "say": "Four blows and a breath. Hurry, and the iron remembers it."
+      },
+      {
+        "say": "Rain hisses on the forge. It thinks it is winning.",
+        "weather": "rain"
+      },
+      {
+        "say": "With this wind I need no bellows.",
+        "weather": "windy"
+      },
+      {
+        "say": "It is hot already, and I have not even lit it.",
+        "season": "summer"
+      },
+      {
+        "say": "Morning. Do not touch that. Or that.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "I am off the anvil. If it is bent now, it stays bent until tomorrow.",
+        "act": "talk"
+      },
+      {
+        "say": "You have opened a vein or two. Bring me the iron before it goes to the shops.",
+        "statistic": {
+          "kind": "ore_nodes_depleted",
+          "atLeast": 15
+        }
+      },
+      {
+        "say": "Those knuckles have met armour. Yours or theirs?",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 15
+        }
+      },
+      {
+        "say": "Somebody chased the robbers off the south road. My coal came in on time today.",
+        "statistic": {
+          "kind": "quest_actions",
+          "subject": "road_camp_cleared",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Forty enemies and the same blade? Come here, let me look at the edge.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 40
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:cartographer",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966808",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Travelling Cartographer",
+    "home": {
+      "spaceId": 0,
+      "tileX": 545,
+      "tileY": 396
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cartographer",
+    "shop": "shop:cartographer",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cartographer",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "paper_for_the_map",
+          "title": "Parchment for the new sheet",
+          "item": "item:parchment",
+          "quantity": 8,
+          "bonusBronze": 130,
+          "sortOrder": 28
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "bun",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_tricorn",
+          "way": "leather.dark/metal.brass/cloth.teal/-"
+        },
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.purple/cloth.mustard/metal.brass/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.linen/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        }
+      },
+      "holds": {
+        "piece": "book_quill"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 546,
+        "tileY": 400
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 543,
+        "tileY": 399
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 547,
+        "tileY": 394
+      }
+    ],
+    "rounds": [
+      {
+        "from": 7,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 545,
+            "tileY": 396,
+            "facing": "right"
+          },
+          {
+            "tileX": 547,
+            "tileY": 390,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 1600
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 543,
+            "tileY": 398,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 548,
+            "tileY": 402,
+            "facing": "right"
+          },
+          {
+            "tileX": 545,
+            "tileY": 396,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1600
+      },
+      {
+        "from": 18,
+        "to": 22,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 543,
+            "tileY": 398,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 7,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 542,
+            "tileY": 399
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "write",
+      "tool": {
+        "piece": "field_book"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Do you know where you are? Good. Then please tell me, slowly."
+      },
+      {
+        "say": "The coast moved. Or I measured it wrong. I prefer to say that the coast moved."
+      },
+      {
+        "say": "Three steps to the right, please. You are standing on my river."
+      },
+      {
+        "say": "A blank place on a map is not empty. It is only honest."
+      },
+      {
+        "say": "Ink and rain. That is not a map, that is a puddle with opinions.",
+        "weather": "rain"
+      },
+      {
+        "say": "Hold that corner. No, that one. Too late.",
+        "weather": "windy"
+      },
+      {
+        "say": "I can see so far today that I shall need more paper.",
+        "weather": "clear"
+      },
+      {
+        "say": "Long shadows are the best rulers.",
+        "hours": {
+          "from": 6,
+          "to": 9
+        }
+      },
+      {
+        "say": "At night I draw the stars. They hold still, unlike everybody else.",
+        "hours": {
+          "from": 20,
+          "to": 5
+        }
+      },
+      {
+        "say": "You have walked more of this than I have drawn. Sit down and talk.",
+        "statistic": {
+          "kind": "distance_travelled",
+          "atLeast": 1280000
+        }
+      },
+      {
+        "say": "You went under the ground and came out again? Which way does it bend?",
+        "statistic": {
+          "kind": "delves_completed",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "So the harbour is real. I had it as a rumour, with a small fish beside it.",
+        "quest": "quest:hearth_willowharbour_arrival"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_amye",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966700",
+    "actorAsset": "npc_child_amye",
+    "displayName": "Amye",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 29,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_amye",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_amye",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 28,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 160,
+            "tileY": 394,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 169,
+            "tileY": 394,
+            "facing": "up",
+            "act": "sit"
+          },
+          {
+            "tileX": 173,
+            "tileY": 405,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 178,
+            "tileY": 404,
+            "facing": "left",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I know the underside of every table in this town. Somebody has drawn a fish under one of them."
+      },
+      {
+        "say": "Do not sit on that bench. It is still wet. I painted a cat on it."
+      },
+      {
+        "say": "My little brother eats like a gull. He says a gull eats like him."
+      },
+      {
+        "say": "Rain is good. Then the mud is worth something.",
+        "weather": "rain"
+      },
+      {
+        "say": "Lessons are over. I am a horse now.",
+        "hours": {
+          "from": 15,
+          "to": 16
+        }
+      },
+      {
+        "say": "They will call us in soon. I always hear it last.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "Watch this. No hands!",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_dewens",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966707",
+    "actorAsset": "npc_child_dewens",
+    "displayName": "Dewens",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 20,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_dewens",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_dewens",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 20,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 186,
+            "tileY": 429,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 175,
+            "tileY": 390,
+            "facing": "left",
+            "act": "play"
+          },
+          {
+            "tileX": 209,
+            "tileY": 400,
+            "facing": "right",
+            "act": "play"
+          },
+          {
+            "tileX": 163,
+            "tileY": 405,
+            "facing": "down",
+            "act": "play"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I never step on the lines. It is all right if you do."
+      },
+      {
+        "say": "One can go round half the town without touching the ground. I will not say which half."
+      },
+      {
+        "say": "My brothers are over there somewhere. One is counting and one is shouting."
+      },
+      {
+        "say": "Wet walls are for people who want to fall into the water.",
+        "weather": "rain"
+      },
+      {
+        "say": "In winter the walls grow. That is snow, but it still counts.",
+        "season": "winter"
+      },
+      {
+        "say": "They call us in at eight. From up here I hear it first.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "Ha! Did you see that?",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_fransois",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966708",
+    "actorAsset": "npc_child_fransois",
+    "displayName": "Fransois",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 18,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_fransois",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_fransois",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 18,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 402,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 214,
+            "tileY": 402,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 212,
+            "tileY": 407,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 212,
+            "tileY": 400,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Shh. Nineteen. Twenty."
+      },
+      {
+        "say": "Guess how many ropes hold that boat. Wrong. Guess again."
+      },
+      {
+        "say": "I have counted all the posts here. Somebody took one last year."
+      },
+      {
+        "say": "I do not count raindrops. I tried it once.",
+        "weather": "rain"
+      },
+      {
+        "say": "In the wind the boats knock on the wood. Eleven times, then a pause.",
+        "weather": "windy"
+      },
+      {
+        "say": "One more boat before supper.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This post is mine. You can have the next one.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_gerhardus",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966701",
+    "actorAsset": "npc_child_gerhardus",
+    "displayName": "Gerhardus",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 31,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_gerhardus",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_gerhardus",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 207,
+            "tileY": 409,
+            "facing": "left",
+            "act": "play"
+          },
+          {
+            "tileX": 211,
+            "tileY": 395,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 213,
+            "tileY": 408,
+            "facing": "down",
+            "act": "stand"
+          },
+          {
+            "tileX": 203,
+            "tileY": 400,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "That gull is my friend. The other one is not."
+      },
+      {
+        "say": "I had two rolls. Now I have one and a gull."
+      },
+      {
+        "say": "I am seven. Next year I am eight."
+      },
+      {
+        "say": "Gulls do not mind the rain. I asked them.",
+        "weather": "rain"
+      },
+      {
+        "say": "The wind takes the crumbs. That is cheating.",
+        "weather": "windy"
+      },
+      {
+        "say": "Is it eight yet? I am not tired.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "I can jump higher than a gull. If it sits.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_hilbrand",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966704",
+    "actorAsset": "npc_child_hilbrand",
+    "displayName": "Hilbrand",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 5,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_hilbrand",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_hilbrand",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 103,
+            "tileY": 425,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 108,
+            "tileY": 422,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 113,
+            "tileY": 423,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 109,
+            "tileY": 426,
+            "facing": "right",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I am not following you. We only walk the same way."
+      },
+      {
+        "say": "The trees at the end are lazy. You have to talk to them."
+      },
+      {
+        "say": "Somebody has to stay ten steps behind. Otherwise nobody sees what is behind."
+      },
+      {
+        "say": "When it rains I pick the drops off the low branches.",
+        "weather": "rain"
+      },
+      {
+        "say": "In spring you must not shake them. They are busy.",
+        "season": "spring"
+      },
+      {
+        "say": "I have to go in at eight. The trees may stay out. That is not fair.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This one is good for climbing. I tried all of them.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_pauwel",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966705",
+    "actorAsset": "npc_child_pauwel",
+    "displayName": "Pauwel",
+    "familyName": "Leman",
+    "home": {
+      "spaceId": 65524,
+      "tileX": 33,
+      "tileY": 24
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_pauwel",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_pauwel",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65524,
+        "tileX": 32,
+        "tileY": 22
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 207,
+            "tileY": 411,
+            "facing": "down",
+            "act": "stand"
+          },
+          {
+            "tileX": 185,
+            "tileY": 414,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 202,
+            "tileY": 420,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 411,
+            "facing": "right",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Mind the stones there. They are slippery, and I have seen you walk."
+      },
+      {
+        "say": "I am thirteen. The others are children."
+      },
+      {
+        "say": "A horseshoe takes me an hour. At the forge they need ten minutes, but they have bigger arms."
+      },
+      {
+        "say": "When it rains the water comes up to the top stone. Then nobody plays here.",
+        "weather": "rain"
+      },
+      {
+        "say": "I bring the little ones home at eight. All of them. I count.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "Sit down. It is a good place, and it costs nothing.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_salome",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966706",
+    "actorAsset": "npc_child_salome",
+    "displayName": "Salome",
+    "familyName": "Morgen",
+    "home": {
+      "spaceId": 65521,
+      "tileX": 20,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_salome",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_salome",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65521,
+        "tileX": 24,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 184,
+            "tileY": 400,
+            "facing": "up",
+            "act": "talk"
+          },
+          {
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 404,
+            "facing": "down",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Good day. What do you want to sell? It does not have to be yours yet."
+      },
+      {
+        "say": "I write down everything. People owe me four apples and a pencil."
+      },
+      {
+        "say": "One marble is worth two shells. Three if it is blue."
+      },
+      {
+        "say": "Umbrellas are dearer today.",
+        "weather": "rain"
+      },
+      {
+        "say": "I close at eight. After that I only take orders.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This is my office. You may stand.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_shadrack",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966703",
+    "actorAsset": "npc_child_shadrack",
+    "displayName": "Shadrack",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 29,
+      "tileY": 16
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_shadrack",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_shadrack",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 30,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 176,
+            "tileY": 387,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 145,
+            "tileY": 405,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 198,
+            "tileY": 410,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 211,
+            "tileY": 382,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 172,
+            "tileY": 404,
+            "facing": "up",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "You are taller than the pump and shorter than the door. Do not move, I am writing."
+      },
+      {
+        "say": "This town is nine hundred and four of my steps long. I have to do it again when I grow."
+      },
+      {
+        "say": "Everybody says 'about'. About is not a number."
+      },
+      {
+        "say": "Rain makes wood longer. Not much. I can prove it.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind from the side makes everything measure wrong.",
+        "weather": "windy"
+      },
+      {
+        "say": "One more wall before supper. Hold this end, please.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:child_thieleman",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966709",
+    "actorAsset": "npc_child_thieleman",
+    "displayName": "Thieleman",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 22,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_thieleman",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_thieleman",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 22,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "talk"
+          },
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 130,
+            "tileY": 396,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "There is a frog in there. I have heard it twice."
+      },
+      {
+        "say": "I have a hat for the rain. I also wear it when there is no rain. In case."
+      },
+      {
+        "say": "I am six. That is one hand and one more."
+      },
+      {
+        "say": "Rain! I told you. I told everybody.",
+        "weather": "rain"
+      },
+      {
+        "say": "It is not dark. It is only a bit less light.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "Hop! Hop! You have to do it too.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_tiberia",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966702",
+    "actorAsset": "npc_child_tiberia",
+    "displayName": "Tiberia",
+    "familyName": "Helmers",
+    "home": {
+      "spaceId": 65525,
+      "tileX": 25,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_tiberia",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_tiberia",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65525,
+        "tileX": 26,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 157,
+            "tileY": 390,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 153,
+            "tileY": 399,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 178,
+            "tileY": 437,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 183,
+            "tileY": 404,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "If you look up long enough, the tree starts to move and you stand still."
+      },
+      {
+        "say": "This one was here before the town. It does not say so, but it stands like it."
+      },
+      {
+        "say": "Pine for a cough, willow for a sore head. Never the red berries."
+      },
+      {
+        "say": "Under a big tree the rain comes ten minutes late. I have counted.",
+        "weather": "rain"
+      },
+      {
+        "say": "In autumn I collect one leaf from each. They are all different, you know.",
+        "season": "autumn"
+      },
+      {
+        "say": "It is still light. I have time for one more tree.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:cottage_gardener",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966865",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Mychaell",
+    "familyName": "Dieren",
+    "home": {
+      "spaceId": 0,
+      "tileX": 116,
+      "tileY": 418
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_gardener",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_gardener",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_straw_hat"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:cottage_seamstress",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966866",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Sapience",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 27,
+      "tileY": 22
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_seamstress",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_seamstress",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:cottage_weigher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966867",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Ezekiel",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 27,
+      "tileY": 24
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_weigher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_weigher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 25,
+        "tileY": 12
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_linen_tunic"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      }
+    }
   },
   {
     "id": "npc:delve_quartermaster",
@@ -104,8 +2408,250 @@
           "tileX": 6,
           "tileY": 6
         }
+      },
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
       }
     }
+  },
+  {
+    "id": "npc:ferryman",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966800",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "River Ferryman",
+    "home": {
+      "spaceId": 0,
+      "tileX": 500,
+      "tileY": 443
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ferryman",
+    "shop": "shop:ferryman",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "ferryman",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "lake_supper",
+          "title": "Fish for the long table by the lake",
+          "item": "item:raw_fish",
+          "quantity": 8,
+          "bonusBronze": 90,
+          "sortOrder": 20
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_felt_cap",
+          "way": "cloth.blue/cloth.linen/cloth.red/-"
+        },
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.teal/cloth.linen/metal.brass/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.charcoal/cloth.linen/-/-"
+        }
+      },
+      "holds": {
+        "piece": "rod_cane"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 496,
+        "tileY": 442
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 499,
+        "tileY": 445
+      },
+      {
+        "object": "object:willow_fish_rack",
+        "tileX": 496,
+        "tileY": 438
+      },
+      {
+        "object": "object:furniture_shore_pots",
+        "tileX": 501,
+        "tileY": 440
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 496,
+        "tileY": 449
+      }
+    ],
+    "rounds": [
+      {
+        "from": 6,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 500,
+            "tileY": 443,
+            "facing": "right"
+          },
+          {
+            "tileX": 499,
+            "tileY": 438,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1600
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 497,
+            "tileY": 450,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 19,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 499,
+            "tileY": 438,
+            "facing": "right"
+          },
+          {
+            "tileX": 500,
+            "tileY": 443,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1600
+      },
+      {
+        "from": 19,
+        "to": 22,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 497,
+            "tileY": 450,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 6,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 497,
+            "tileY": 450
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "cast",
+      "tool": {
+        "piece": "rod_cane"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Mind the wet stones. Everybody slips here once."
+      },
+      {
+        "say": "Still water carries sound. I heard you from the far bank."
+      },
+      {
+        "say": "A boat is only a floor that has not made up its mind."
+      },
+      {
+        "say": "Rain suits me. The fish come up to see what is knocking.",
+        "weather": "rain"
+      },
+      {
+        "say": "Too much wind for passengers. Just enough for complaining.",
+        "weather": "windy"
+      },
+      {
+        "say": "Look at that. You can see the bottom, and the bottom can see you.",
+        "weather": "clear"
+      },
+      {
+        "say": "First light. The lake smokes like a kettle, and then it stops.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "I do not row after dark. The lake is the same, but I am not.",
+        "hours": {
+          "from": 20,
+          "to": 5
+        }
+      },
+      {
+        "say": "Quiet, please. One of us two is asleep.",
+        "act": "sleep"
+      },
+      {
+        "say": "Ten fish, I hear. You will be after my spot next.",
+        "statistic": {
+          "kind": "fish_caught",
+          "atLeast": 10
+        }
+      },
+      {
+        "say": "You smell of salt water. You have been across, then.",
+        "quest": "quest:hearth_willowharbour_arrival"
+      },
+      {
+        "say": "They say you were pulled out half drowned. Learn to float on your back.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 1
+        }
+      }
+    ]
   },
   {
     "id": "npc:fisherman_fin",
@@ -118,6 +2664,7 @@
     "actorAsset": "npc_cf_fisherman_fin",
     "displayName": "Fisherman Fin",
     "shortName": "Fin",
+    "familyName": "Profett",
     "home": {
       "spaceId": 0,
       "tileX": 409,
@@ -172,6 +2719,10 @@
           "tileX": 12,
           "tileY": 8
         }
+      },
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
       }
     }
   },
@@ -212,6 +2763,255 @@
     "questGiver": [],
     "health": 6,
     "runtimeKind": "fishing_smack"
+  },
+  {
+    "id": "npc:guard_captain",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966814",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Captain of the Guard",
+    "home": {
+      "spaceId": 0,
+      "tileX": 439,
+      "tileY": 331
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:guard_captain",
+    "shop": "shop:guard_captain",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "guard_captain",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "pelts_for_the_watch",
+          "title": "Wolf pelts for the night watch",
+          "item": "item:wolf_pelt",
+          "quantity": 3,
+          "bonusBronze": 160,
+          "sortOrder": 32
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long_wavy",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_plumed_helm"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.red/cloth.mustard/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_greaves"
+        },
+        "feet": {
+          "piece": "feet_sabatons"
+        },
+        "hands": {
+          "piece": "hands_gauntlets"
+        }
+      },
+      "holds": {
+        "piece": "broadsword"
+      }
+    },
+    "rounds": [
+      {
+        "from": 6,
+        "to": 8,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 439,
+            "tileY": 331,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 8,
+        "to": 12,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 440,
+            "tileY": 324,
+            "facing": "down"
+          },
+          {
+            "tileX": 446,
+            "tileY": 328,
+            "facing": "left"
+          },
+          {
+            "tileX": 436,
+            "tileY": 328,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1200
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 441,
+            "tileY": 331,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 17,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 446,
+            "tileY": 328,
+            "facing": "left"
+          },
+          {
+            "tileX": 440,
+            "tileY": 324,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 1200
+      },
+      {
+        "from": 17,
+        "to": 19,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 439,
+            "tileY": 331,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 19,
+        "to": 23,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 441,
+            "tileY": 331,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 23,
+        "to": 6,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 437,
+            "tileY": 332
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "practise"
+    },
+    "remarks": [
+      {
+        "say": "Stand straight. Better. What can I do for you?"
+      },
+      {
+        "say": "A blow you can see coming is a gift. Step aside and give one back."
+      },
+      {
+        "say": "I have never lost anybody who listened. I have lost two who had a better idea."
+      },
+      {
+        "say": "Rain is no reason. It rains on them too.",
+        "weather": "rain"
+      },
+      {
+        "say": "Drill at six. You may watch. You may also join, but then you may not stop.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "At night I count helmets. It is not the helmets I am counting.",
+        "hours": {
+          "from": 20,
+          "to": 5
+        }
+      },
+      {
+        "say": "The robbers wear their scarves high and stand in the smoke. Get out of the smoke before you swing.",
+        "hours": {
+          "from": 8,
+          "to": 20
+        }
+      },
+      {
+        "say": "You broke up the robbers. I have written it down, and I do not write much.",
+        "statistic": {
+          "kind": "quest_actions",
+          "subject": "road_camp_cleared",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "No false lights on the east beach this week. That was you. Good.",
+        "statistic": {
+          "kind": "quest_actions",
+          "subject": "wreck_camp_cleared",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Thirty fights. If you ever want a cloak and bad food, ask me.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 30
+        }
+      },
+      {
+        "say": "They carried you home once. Next time hold the shield before the blow, not after.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 1
+        }
+      }
+    ]
   },
   {
     "id": "npc:horse",
@@ -270,6 +3070,128 @@
     "questGiver": [],
     "health": 140,
     "runtimeKind": "horse"
+  },
+  {
+    "id": "npc:hut_net_mender",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966868",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Rebecka",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 21,
+      "tileY": 24
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:hut_net_mender",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "hut_net_mender",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 13,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 9,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_overalls"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_gumboots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:hut_son",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966869",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Lubertus",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 0,
+      "tileX": 153,
+      "tileY": 379
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:hut_son",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "hut_son",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 19
+      },
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 3,
+        "tileY": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_villager_blue"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
   },
   {
     "id": "npc:mail_cutter",
@@ -345,8 +3267,524 @@
           "tileX": 13,
           "tileY": 5
         }
+      },
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
       }
     }
+  },
+  {
+    "id": "npc:marsh_herbalist",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966805",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Marsh Herbalist",
+    "home": {
+      "spaceId": 0,
+      "tileX": 420,
+      "tileY": 532
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:marsh_herbalist",
+    "shop": "shop:marsh_herbalist",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "marsh_herbalist",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "moonwort_for_drying",
+          "title": "Moonwort for drying",
+          "item": "item:moonwort",
+          "quantity": 10,
+          "bonusBronze": 90,
+          "sortOrder": 25
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "twin_braids",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "black",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_flower_garland"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.green/cloth.mustard/metal.brass/cloth.charcoal"
+        },
+        "cloak": {
+          "piece": "cloak_ragged_mantle",
+          "way": "cloth.brown/cloth.mustard/metal.iron/cloth.charcoal"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.green/cloth.linen/-/-"
+        }
+      },
+      "holds": {
+        "piece": "basket_fruit"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 417,
+        "tileY": 532
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 417,
+        "tileY": 535
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 423,
+        "tileY": 534
+      }
+    ],
+    "rounds": [
+      {
+        "from": 5,
+        "to": 9,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 420,
+            "tileY": 532,
+            "facing": "up"
+          },
+          {
+            "tileX": 424,
+            "tileY": 532,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 9,
+        "to": 10,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 417,
+            "tileY": 533,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 10,
+        "to": 16,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 424,
+            "tileY": 532,
+            "facing": "up"
+          },
+          {
+            "tileX": 414,
+            "tileY": 533,
+            "facing": "down"
+          },
+          {
+            "tileX": 420,
+            "tileY": 532,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 16,
+        "to": 19,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 417,
+            "tileY": 533,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 19,
+        "to": 22,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 420,
+            "tileY": 532,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 22,
+        "to": 5,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 416,
+            "tileY": 534
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "dig",
+      "tool": {
+        "piece": "spade_tulip"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Do not step there. Or do, and then come and ask me what to put on it."
+      },
+      {
+        "say": "Half of this cures you and half of it kills you, and it is the same half."
+      },
+      {
+        "say": "Mud is only a garden that nobody has asked nicely."
+      },
+      {
+        "say": "Finally. Everything I know grows a finger taller today.",
+        "weather": "rain"
+      },
+      {
+        "say": "Dry again. The roots go down and sulk.",
+        "weather": "clear"
+      },
+      {
+        "say": "Moonwort wants the evening. So do I.",
+        "hours": {
+          "from": 18,
+          "to": 23
+        }
+      },
+      {
+        "say": "Pick leaves in the morning and roots at night. Do not ask why, ask the leaves.",
+        "hours": {
+          "from": 4,
+          "to": 9
+        }
+      },
+      {
+        "say": "Shh. The frogs are discussing something.",
+        "act": "sit"
+      },
+      {
+        "say": "You grow things. Good. Then you know that most of it is waiting.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 30
+        }
+      },
+      {
+        "say": "Knocked about again? Chew this. No, do not swallow.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Somebody who cooks! Come back when you have more than salt.",
+        "statistic": {
+          "kind": "food_cooked",
+          "atLeast": 5
+        }
+      },
+      {
+        "say": "In winter I read the labels on the jars, and I miss them.",
+        "season": "winter"
+      }
+    ]
+  },
+  {
+    "id": "npc:mountain_guide",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966801",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Mountain Guide",
+    "home": {
+      "spaceId": 0,
+      "tileX": 390,
+      "tileY": 343
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:mountain_guide",
+    "shop": "shop:mountain_guide",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "mountain_guide",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "rope_for_the_path",
+          "title": "Rope for the steep places",
+          "item": "item:rope",
+          "quantity": 4,
+          "bonusBronze": 110,
+          "sortOrder": 21
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wool_hat",
+          "way": "cloth.red/cloth.linen/cloth.linen/-"
+        },
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.teal/cloth.brown/metal.brass/leather.pale"
+        },
+        "cloak": {
+          "piece": "cloak_fur_collar",
+          "way": "leather.brown/cloth.linen/metal.iron/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings"
+        },
+        "feet": {
+          "piece": "feet_trail_boots"
+        },
+        "hands": {
+          "piece": "hands_trail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "staff_crook"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 389,
+        "tileY": 342
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 390,
+        "tileY": 345
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 392,
+        "tileY": 345
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 394,
+        "tileY": 343
+      }
+    ],
+    "rounds": [
+      {
+        "from": 6,
+        "to": 8,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 390,
+            "tileY": 343,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 8,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 392,
+            "tileY": 342,
+            "facing": "up"
+          },
+          {
+            "tileX": 396,
+            "tileY": 338,
+            "facing": "left"
+          },
+          {
+            "tileX": 396,
+            "tileY": 348,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 390,
+            "tileY": 343,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 396,
+            "tileY": 338,
+            "facing": "left"
+          },
+          {
+            "tileX": 392,
+            "tileY": 342,
+            "facing": "up"
+          },
+          {
+            "tileX": 388,
+            "tileY": 350,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 18,
+        "to": 21,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 390,
+            "tileY": 343,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 21,
+        "to": 6,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 389,
+            "tileY": 350
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "carry",
+      "tool": {
+        "piece": "staff_crook"
+      }
+    },
+    "remarks": [
+      {
+        "say": "You are looking at the top. Look at your feet, that is where the mountain is."
+      },
+      {
+        "say": "Nobody is slow up there. There are only people who arrive and people who sit down."
+      },
+      {
+        "say": "Eat before you are hungry and put the coat on before you are cold."
+      },
+      {
+        "say": "Wet rock today. Three points on the wall and no singing.",
+        "weather": "rain"
+      },
+      {
+        "say": "Hear that? The wind goes over the ridge like a cart. Stay below the edge.",
+        "weather": "windy"
+      },
+      {
+        "say": "With this sky you can see the sea on both sides from the top.",
+        "weather": "clear"
+      },
+      {
+        "say": "The cloud is sitting on the pass. It will let go by evening, or not.",
+        "weather": "cloudy"
+      },
+      {
+        "say": "Good hour to start. Come down before the shadows do.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "Nobody goes up now. Sit, there is room by the fire.",
+        "hours": {
+          "from": 19,
+          "to": 5
+        }
+      },
+      {
+        "say": "Your boots have seen some road. They are not laced for the mountain, though.",
+        "statistic": {
+          "kind": "distance_travelled",
+          "atLeast": 1280000
+        }
+      },
+      {
+        "say": "You have been swinging a pick. I heard the wall answer.",
+        "statistic": {
+          "kind": "ore_nodes_depleted",
+          "atLeast": 10
+        }
+      },
+      {
+        "say": "You took a fall lately. Good. Now you know what careful is for.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 2
+        }
+      }
+    ]
   },
   {
     "id": "npc:orchard_sloop",
@@ -387,6 +3825,1535 @@
     "runtimeKind": "orchard_sloop"
   },
   {
+    "id": "npc:pass_keeper",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966806",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Keeper of the Pass",
+    "home": {
+      "spaceId": 0,
+      "tileX": 378,
+      "tileY": 333
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:pass_keeper",
+    "shop": "shop:pass_keeper",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "pass_keeper",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "wood_for_the_shelter",
+          "title": "Bark to light the fire of the shelter",
+          "item": "item:bark",
+          "quantity": 16,
+          "bonusBronze": 80,
+          "sortOrder": 26
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "brown",
+        "hairColour": "white",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "long_braided"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_keepers_habit"
+        },
+        "feet": {
+          "piece": "feet_fur_boots"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 378,
+        "tileY": 335
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 382,
+        "tileY": 337
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 383,
+        "tileY": 331
+      }
+    ],
+    "rounds": [
+      {
+        "from": 4,
+        "to": 7,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 382,
+            "tileY": 336,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 7,
+        "to": 11,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 378,
+            "tileY": 333,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 11,
+        "to": 12,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 377,
+            "tileY": 334,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 12,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 378,
+            "tileY": 333,
+            "facing": "down"
+          },
+          {
+            "tileX": 382,
+            "tileY": 332,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1800
+      },
+      {
+        "from": 18,
+        "to": 21,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 377,
+            "tileY": 334,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 21,
+        "to": 4,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 377,
+            "tileY": 335
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "write",
+      "tool": {
+        "piece": "field_book"
+      }
+    },
+    "remarks": [
+      {
+        "say": "You are out of breath. Sit. The view stays where it is."
+      },
+      {
+        "say": "I write down who passes. I have written you as: in a hurry."
+      },
+      {
+        "say": "People ask what I do here all day. This."
+      },
+      {
+        "say": "The rain is below us today. Look, you can see its back.",
+        "weather": "rain"
+      },
+      {
+        "say": "The wind reads my book faster than I do.",
+        "weather": "windy"
+      },
+      {
+        "say": "On such a day I count the islands. It is always one more than yesterday.",
+        "weather": "clear"
+      },
+      {
+        "say": "I stand here before the sun does. It is a small kind of winning.",
+        "act": "stand"
+      },
+      {
+        "say": "Take a blanket. The mountain takes back at night what it gave by day.",
+        "hours": {
+          "from": 20,
+          "to": 5
+        }
+      },
+      {
+        "say": "The page can wait. It is very good at that.",
+        "act": "sit"
+      },
+      {
+        "say": "Twice in the book, the same line: carried down. Let us not have three.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 2
+        }
+      },
+      {
+        "say": "You came a long way on foot. I can tell by how little you say about it.",
+        "statistic": {
+          "kind": "distance_travelled",
+          "atLeast": 2560000
+        }
+      },
+      {
+        "say": "Wine, all the way up here? You have friends you do not know yet.",
+        "statistic": {
+          "kind": "wine_drunk",
+          "atLeast": 3
+        }
+      },
+      {
+        "say": "Snow. Now the book is quiet, and I write about the birds.",
+        "season": "winter"
+      }
+    ]
+  },
+  {
+    "id": "npc:pedlar",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966804",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Road Pedlar",
+    "home": {
+      "spaceId": 0,
+      "tileX": 395,
+      "tileY": 399
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:pedlar",
+    "shop": "shop:pedlar",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "pedlar",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "candles_for_the_road",
+          "title": "Candles for the road",
+          "item": "item:candle",
+          "quantity": 6,
+          "bonusBronze": 120,
+          "sortOrder": 24
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "bob",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "auburn",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wide_hat",
+          "way": "cloth.green/leather.dark/cloth.mustard/cloth.linen"
+        },
+        "body": {
+          "piece": "body_linen_tunic",
+          "way": "cloth.red/cloth.mustard/metal.brass/leather.brown"
+        },
+        "cloak": {
+          "piece": "cloak_pedlar_pack"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.brown/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        }
+      },
+      "holds": {
+        "piece": "staff_root"
+      }
+    },
+    "beast": {
+      "kind": "horse",
+      "coat": 2,
+      "pack": true
+    },
+    "rounds": [
+      {
+        "from": 7,
+        "to": 10,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 395,
+            "tileY": 399,
+            "facing": "down"
+          },
+          {
+            "tileX": 396,
+            "tileY": 395,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 1500
+      },
+      {
+        "from": 10,
+        "to": 13,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 400,
+            "tileY": 371,
+            "facing": "left"
+          },
+          {
+            "tileX": 403,
+            "tileY": 363,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 1500
+      },
+      {
+        "from": 13,
+        "to": 14,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 404,
+            "tileY": 345,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 14,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 404,
+            "tileY": 345,
+            "facing": "down"
+          },
+          {
+            "tileX": 400,
+            "tileY": 320,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 1500
+      },
+      {
+        "from": 18,
+        "to": 20,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 403,
+            "tileY": 363,
+            "facing": "down"
+          },
+          {
+            "tileX": 396,
+            "tileY": 395,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 1500
+      },
+      {
+        "from": 20,
+        "to": 22,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 395,
+            "tileY": 399,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 7,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 394,
+            "tileY": 401
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "carry"
+    },
+    "remarks": [
+      {
+        "say": "Everything on my back is for sale except the back."
+      },
+      {
+        "say": "I was in five places today, and four of them asked about the other one."
+      },
+      {
+        "say": "Buy something heavy, would you? You would be doing my knees a kindness."
+      },
+      {
+        "say": "The horse carries the heavy half, and I carry the half with the opinions."
+      },
+      {
+        "say": "In the rain people buy tea, and in the sun they buy lanterns. Explain that.",
+        "weather": "rain"
+      },
+      {
+        "say": "If my hat goes past you, it costs nothing to stop it.",
+        "weather": "windy"
+      },
+      {
+        "say": "First customer of the day gets the first price of the day. It is the same price.",
+        "hours": {
+          "from": 6,
+          "to": 9
+        }
+      },
+      {
+        "say": "I stop when I cannot see my feet. The road has robbers, further down.",
+        "hours": {
+          "from": 19,
+          "to": 6
+        }
+      },
+      {
+        "say": "Fifty things sold! And there I was, feeling sorry for you.",
+        "statistic": {
+          "kind": "items_sold",
+          "atLeast": 50
+        }
+      },
+      {
+        "say": "You were at the harbour. Is the storekeeper still pretending not to know me?",
+        "quest": "quest:hearth_willowharbour_arrival"
+      },
+      {
+        "say": "Somebody cleared the south road. I shall say it was me.",
+        "statistic": {
+          "kind": "quest_actions",
+          "subject": "road_camp_cleared",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "A walker! My feet would like to meet your feet.",
+        "statistic": {
+          "kind": "distance_travelled",
+          "atLeast": 2560000
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:post_archer",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966813",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Archer on the Post",
+    "home": {
+      "spaceId": 0,
+      "tileX": 445,
+      "tileY": 321
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:post_archer",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "post_archer",
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "blonde",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cloth_hood",
+          "way": "cloth.green/cloth.brown/metal.brass/cloth.brown"
+        },
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.brown/leather.dark/metal.brass/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "bow_long"
+      }
+    },
+    "rounds": [
+      {
+        "from": 5,
+        "to": 9,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 445,
+            "tileY": 320,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 9,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 445,
+            "tileY": 321,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 442,
+            "tileY": 331,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 17,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 445,
+            "tileY": 320,
+            "facing": "up"
+          },
+          {
+            "tileX": 445,
+            "tileY": 321,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 2000
+      },
+      {
+        "from": 17,
+        "to": 19,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 445,
+            "tileY": 321,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 19,
+        "to": 22,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 445,
+            "tileY": 320,
+            "facing": "up"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 5,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 448,
+            "tileY": 330
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "practise"
+    },
+    "remarks": [
+      {
+        "say": "Do not walk between me and the straw."
+      },
+      {
+        "say": "From here I see everybody who comes. You limp a little, on the left."
+      },
+      {
+        "say": "Breathe out, then let go. It helps with most things."
+      },
+      {
+        "say": "Wet string, short arrow. I aim a hand higher.",
+        "weather": "rain"
+      },
+      {
+        "say": "In a side wind I shoot at what is next to it.",
+        "weather": "windy"
+      },
+      {
+        "say": "Clear as glass. A rabbit could not sneeze out there.",
+        "weather": "clear"
+      },
+      {
+        "say": "One ear on the camp and one on the trees. The rest of me is asleep.",
+        "hours": {
+          "from": 20,
+          "to": 5
+        }
+      },
+      {
+        "say": "A hunter! Then you know: the first arrow is luck, and the second is you.",
+        "statistic": {
+          "kind": "animals_hunted",
+          "atLeast": 10
+        }
+      },
+      {
+        "say": "Their archer shoots from behind the others. Go for that one first.",
+        "act": "stand"
+      }
+    ]
+  },
+  {
+    "id": "npc:quay_night_buyer",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966903",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Night Buyer",
+    "home": {
+      "spaceId": 0,
+      "tileX": 214,
+      "tileY": 400
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "quay_night_buyer",
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "grey",
+        "beard": "goatee"
+      },
+      "wears": {
+        "cloak": {
+          "piece": "cloak_hooded_cloak",
+          "way": "cloth.charcoal/cloth.brown/metal.iron/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    },
+    "rounds": [
+      {
+        "from": 22,
+        "to": 5,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 5,
+        "to": 22,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 218,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ]
+  },
+  {
+    "id": "npc:school_teacher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966864",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Milson",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 17,
+      "tileY": 12
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:school_teacher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "school_teacher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 16
+      },
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 7,
+        "tileY": 13
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "flicked_bob",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_long_robe"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:shepherd",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966807",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Hill Shepherd",
+    "home": {
+      "spaceId": 0,
+      "tileX": 424,
+      "tileY": 393
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:shepherd",
+    "shop": "shop:shepherd",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "shepherd",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "wheat_for_the_flock",
+          "title": "Wheat for the flock",
+          "item": "item:wheat",
+          "quantity": 20,
+          "bonusBronze": 70,
+          "sortOrder": 27
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "blonde",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_straw_hat"
+        },
+        "body": {
+          "piece": "body_linen_tunic",
+          "way": "cloth.linen/cloth.brown/metal.brass/leather.brown"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.green/cloth.mustard/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_kilt",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      },
+      "holds": {
+        "piece": "staff_crook"
+      }
+    },
+    "beast": {
+      "kind": "dog",
+      "coat": 0,
+      "pack": false
+    },
+    "things": [
+      {
+        "object": "object:willow_farm_hay_stack",
+        "tileX": 426,
+        "tileY": 388
+      },
+      {
+        "object": "object:willow_farm_hay_bale",
+        "tileX": 421,
+        "tileY": 393
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 424,
+        "tileY": 396
+      }
+    ],
+    "rounds": [
+      {
+        "from": 5,
+        "to": 8,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 424,
+            "tileY": 393,
+            "facing": "down"
+          },
+          {
+            "tileX": 418,
+            "tileY": 391,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 8,
+        "to": 12,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 425,
+            "tileY": 390,
+            "facing": "left"
+          },
+          {
+            "tileX": 416,
+            "tileY": 395,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1200
+      },
+      {
+        "from": 12,
+        "to": 14,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 422,
+            "tileY": 390,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 14,
+        "to": 18,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 416,
+            "tileY": 395,
+            "facing": "right"
+          },
+          {
+            "tileX": 425,
+            "tileY": 390,
+            "facing": "left"
+          },
+          {
+            "tileX": 420,
+            "tileY": 388,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 1200
+      },
+      {
+        "from": 18,
+        "to": 20,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 424,
+            "tileY": 393,
+            "facing": "down"
+          },
+          {
+            "tileX": 418,
+            "tileY": 391,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 20,
+        "to": 5,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 423,
+            "tileY": 391
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "feed"
+    },
+    "remarks": [
+      {
+        "say": "Walk around them, not through them. They take it personally."
+      },
+      {
+        "say": "A flock is one animal with forty opinions."
+      },
+      {
+        "say": "I am not asleep. I am listening with my eyes shut."
+      },
+      {
+        "say": "Wet wool weighs double. So do I.",
+        "weather": "rain"
+      },
+      {
+        "say": "They always stand with their backs to the wind. It is the cleverest thing they do.",
+        "weather": "windy"
+      },
+      {
+        "say": "Look at that one. Fat as a cloud. Which one? Exactly.",
+        "weather": "cloudy"
+      },
+      {
+        "say": "They wake before the sun, and then they tell me about it.",
+        "hours": {
+          "from": 4,
+          "to": 8
+        }
+      },
+      {
+        "say": "Count them with me. One, two... no, now you have made me tired.",
+        "hours": {
+          "from": 19,
+          "to": 4
+        }
+      },
+      {
+        "say": "Lambs. Do not smile at them, you will never leave.",
+        "season": "spring"
+      },
+      {
+        "say": "He is older than the flock. He counts by lying down."
+      },
+      {
+        "say": "You keep a field, I hear. Then you know what weather is.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 20
+        }
+      },
+      {
+        "say": "You hunt. Not here, please. They have names.",
+        "statistic": {
+          "kind": "animals_hunted",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "The farmer says you are quick with strawberries. My flock would like to meet you.",
+        "quest": "quest:farmer_bob_fast_strawberries"
+      }
+    ]
+  },
+  {
+    "id": "npc:stable_keeper",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966809",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Stable Keeper",
+    "home": {
+      "spaceId": 0,
+      "tileX": 354,
+      "tileY": 376
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:stable_keeper",
+    "shop": "shop:stable_keeper",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "stable_keeper",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "carrots_for_the_stalls",
+          "title": "Carrots for the stalls",
+          "item": "item:carrot",
+          "quantity": 12,
+          "bonusBronze": 80,
+          "sortOrder": 29
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "afro",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "umber",
+        "skin": "ebony",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.red/cloth.brown/metal.brass/leather.pale"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.tan/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      },
+      "holds": {
+        "piece": "pitchfork"
+      }
+    },
+    "things": [
+      {
+        "object": "object:willow_farm_hay_stack",
+        "tileX": 353,
+        "tileY": 378
+      },
+      {
+        "object": "object:willow_farm_hay_bale",
+        "tileX": 356,
+        "tileY": 379
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 358,
+        "tileY": 376
+      }
+    ],
+    "rounds": [
+      {
+        "from": 5,
+        "to": 9,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 354,
+            "tileY": 376,
+            "facing": "down"
+          },
+          {
+            "tileX": 350,
+            "tileY": 375,
+            "facing": "left"
+          }
+        ],
+        "stayTicks": 1000
+      },
+      {
+        "from": 9,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 352,
+            "tileY": 379,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1000
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 355,
+            "tileY": 378,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 19,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 350,
+            "tileY": 375,
+            "facing": "left"
+          },
+          {
+            "tileX": 354,
+            "tileY": 376,
+            "facing": "down"
+          },
+          {
+            "tileX": 352,
+            "tileY": 379,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1000
+      },
+      {
+        "from": 19,
+        "to": 21,
+        "act": "talk",
+        "stops": [
+          {
+            "tileX": 355,
+            "tileY": 378,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 21,
+        "to": 5,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 349,
+            "tileY": 378
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "fork",
+      "tool": {
+        "piece": "pitchfork"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Come from the front, speak first, and keep your hat on your head."
+      },
+      {
+        "say": "A horse forgives everything except being surprised."
+      },
+      {
+        "say": "That is not mud. Do not worry, it washes out. Mostly."
+      },
+      {
+        "say": "They hate the first drop and love the last one.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind makes them five years old again. Hold the gate.",
+        "weather": "windy"
+      },
+      {
+        "say": "Up before the rooster. Somebody has to wake him.",
+        "hours": {
+          "from": 4,
+          "to": 8
+        }
+      },
+      {
+        "say": "They sleep standing up. I have tried it. It is not as clever as it looks.",
+        "hours": {
+          "from": 20,
+          "to": 4
+        }
+      },
+      {
+        "say": "Yes, I talk to them. They are better at listening than the farmers.",
+        "act": "talk"
+      },
+      {
+        "say": "You ride. Loose hands, long back, and never look at the ground, or you will go there.",
+        "statistic": {
+          "kind": "horse_mounts",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Twenty times in the saddle! Now the horse is beginning to trust you.",
+        "statistic": {
+          "kind": "horse_mounts",
+          "atLeast": 20
+        }
+      },
+      {
+        "say": "Hay in, hay out. In autumn I dream in yellow.",
+        "season": "autumn"
+      },
+      {
+        "say": "You grew all that? Then you know what a fork is for.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 40
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:town_guard_east",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966815",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Lantern Guard",
+    "home": {
+      "spaceId": 65520,
+      "tileX": 16,
+      "tileY": 25
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:town_guard_east",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "town_guard_east",
+    "outfit": {
+      "looks": {
+        "hairKind": "crest",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "moustache"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "legs": {
+          "piece": "legs_mail_chausses"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_mail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    },
+    "remarks": [
+      {
+        "say": "All quiet. I say that every hour, and so far it has been true."
+      },
+      {
+        "say": "Mostly we help people find their keys."
+      },
+      {
+        "say": "My lantern goes out in the rain, and then I am only somebody standing in the rain.",
+        "weather": "rain"
+      },
+      {
+        "say": "Late to be out. No harm in it. I only say it because I am paid to.",
+        "hours": {
+          "from": 21,
+          "to": 5
+        }
+      },
+      {
+        "say": "The bakers are up. That means my shift is nearly over.",
+        "hours": {
+          "from": 4,
+          "to": 7
+        }
+      },
+      {
+        "say": "You came over with the ferry. Your knees still think they are at sea.",
+        "quest": "quest:hearth_willowharbour_arrival"
+      },
+      {
+        "say": "You know how to fight. In here, please, do not.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 10
+        }
+      },
+      {
+        "say": "That wind has moved three signs tonight. I put back four.",
+        "weather": "windy"
+      }
+    ]
+  },
+  {
+    "id": "npc:town_guard_west",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966816",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Night Guard",
+    "home": {
+      "spaceId": 65525,
+      "tileX": 17,
+      "tileY": 25
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:town_guard_west",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "town_guard_west",
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "legs": {
+          "piece": "legs_mail_chausses"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_mail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Good to see somebody. Which way did you come? Ah, the wet one."
+      },
+      {
+        "say": "I take the west side. It has more cats and fewer questions."
+      },
+      {
+        "say": "Ten thousand steps a night. My boots have asked for better work."
+      },
+      {
+        "say": "Rain on a helmet. After an hour you hear tunes in it.",
+        "weather": "rain"
+      },
+      {
+        "say": "Anything you hear at this hour is a cat. I checked. It was a cat.",
+        "hours": {
+          "from": 21,
+          "to": 5
+        }
+      },
+      {
+        "say": "By day I am much friendlier. Everybody says so.",
+        "hours": {
+          "from": 8,
+          "to": 18
+        }
+      },
+      {
+        "say": "Fishy. No, you. You have been at the water again.",
+        "statistic": {
+          "kind": "fish_caught",
+          "atLeast": 5
+        }
+      },
+      {
+        "say": "Clear night, good for the lantern, bad for sleeping.",
+        "weather": "clear"
+      }
+    ]
+  },
+  {
     "id": "npc:trading_ketch",
     "kind": "npc",
     "schemaVersion": 1,
@@ -425,6 +5392,244 @@
     "runtimeKind": "trading_ketch"
   },
   {
+    "id": "npc:trapper",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966802",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Wood Trapper",
+    "home": {
+      "spaceId": 0,
+      "tileX": 482,
+      "tileY": 419
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:trapper",
+    "shop": "shop:trapper",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "trapper",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "hides_for_winter",
+          "title": "Hides for the winter coats",
+          "item": "item:raw_hide",
+          "quantity": 8,
+          "bonusBronze": 100,
+          "sortOrder": 22
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "umber",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "long_braided"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_fur_hat"
+        },
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_trail_boots",
+          "way": "leather.brown/cloth.linen/metal.iron/leather.dark"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "knife"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 481,
+        "tileY": 422
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 484,
+        "tileY": 421
+      },
+      {
+        "object": "object:ashguard_arms_rack",
+        "tileX": 485,
+        "tileY": 416
+      }
+    ],
+    "rounds": [
+      {
+        "from": 5,
+        "to": 9,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 485,
+            "tileY": 421,
+            "facing": "right"
+          },
+          {
+            "tileX": 482,
+            "tileY": 419,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 700
+      },
+      {
+        "from": 9,
+        "to": 10,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 481,
+            "tileY": 420,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 10,
+        "to": 17,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 482,
+            "tileY": 419,
+            "facing": "down"
+          },
+          {
+            "tileX": 476,
+            "tileY": 423,
+            "facing": "left"
+          },
+          {
+            "tileX": 485,
+            "tileY": 421,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 900
+      },
+      {
+        "from": 17,
+        "to": 21,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 481,
+            "tileY": 420,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 21,
+        "to": 5,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 481,
+            "tileY": 421
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "chop",
+      "tool": {
+        "piece": "hatchet"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Stand still a moment. There, now the birds have started again."
+      },
+      {
+        "say": "The hat? It walked past here once. It was slower than me."
+      },
+      {
+        "say": "Everything in a wood leaves a letter. You walked over four of them."
+      },
+      {
+        "say": "Rain washes the tracks away. Today everybody starts new.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind from behind you. Every deer for a mile knows what you had for breakfast.",
+        "weather": "windy"
+      },
+      {
+        "say": "Early is when you see who really lives here.",
+        "hours": {
+          "from": 4,
+          "to": 8
+        }
+      },
+      {
+        "say": "Stay near the light. The wolves are not wicked, but they can count to one.",
+        "hours": {
+          "from": 20,
+          "to": 4
+        }
+      },
+      {
+        "say": "Snow is the best paper there is.",
+        "season": "winter"
+      },
+      {
+        "say": "Leave the young ones be in spring. I mean it.",
+        "season": "spring"
+      },
+      {
+        "say": "You hunt. Use the hide and the bone too, or do not do it.",
+        "statistic": {
+          "kind": "animals_hunted",
+          "atLeast": 5
+        }
+      },
+      {
+        "say": "That is a lot of trees you have had down. Put some back.",
+        "statistic": {
+          "kind": "trees_cut_down",
+          "atLeast": 30
+        }
+      },
+      {
+        "say": "So you have met something that hits back. Which of you is sorry?",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 10
+        }
+      }
+    ]
+  },
+  {
     "id": "npc:willow_archivist",
     "kind": "npc",
     "schemaVersion": 1,
@@ -434,6 +5639,7 @@
     "runtimeId": "4294966936",
     "actorAsset": "npc_cf_witch",
     "displayName": "Iona",
+    "familyName": "Helmers",
     "home": {
       "spaceId": 65525,
       "tileX": 16,
@@ -481,6 +5687,7 @@
     "runtimeId": "4294966933",
     "actorAsset": "npc_cf_lumberjack_jack",
     "displayName": "Rowan",
+    "familyName": "Fry",
     "home": {
       "spaceId": 65522,
       "tileX": 16,
@@ -518,6 +5725,12 @@
           "sortOrder": 16
         }
       ]
+    },
+    "day": {
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
+      }
     }
   },
   {
@@ -530,6 +5743,7 @@
     "runtimeId": "4294966931",
     "actorAsset": "npc_cf_chef_chloe",
     "displayName": "Nell",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 65520,
       "tileX": 17,
@@ -574,6 +5788,76 @@
     }
   },
   {
+    "id": "npc:willow_councillor",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966870",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Lucia",
+    "familyName": "Roulier",
+    "home": {
+      "spaceId": 65494,
+      "tileX": 11,
+      "tileY": 26
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_councillor",
+    "shop": "shop:willow_councillor",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_councillor",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65494,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "fair",
+        "eyes": "grey",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.red/cloth.linen/metal.gold/leather.dark"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.charcoal/cloth.red/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.charcoal/cloth.red/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_furnisher",
     "kind": "npc",
     "schemaVersion": 1,
@@ -583,6 +5867,7 @@
     "runtimeId": "4294966934",
     "actorAsset": "npc_cf_desert_person_03",
     "displayName": "Ada",
+    "familyName": "Morgen",
     "home": {
       "spaceId": 65523,
       "tileX": 17,
@@ -637,6 +5922,7 @@
     "runtimeId": "4294966937",
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Pip",
+    "familyName": "Eriksen",
     "home": {
       "spaceId": 0,
       "tileX": 207,
@@ -652,7 +5938,13 @@
       "quest:hearth_meet_carpenter"
     ],
     "health": 100,
-    "runtimeKind": "willow_harbour_guide"
+    "runtimeKind": "willow_harbour_guide",
+    "day": {
+      "waitsForNew": {
+        "until": 1,
+        "playedMinutes": 120
+      }
+    }
   },
   {
     "id": "npc:willow_innkeeper",
@@ -664,6 +5956,7 @@
     "runtimeId": "4294966930",
     "actorAsset": "npc_cf_bartender_katy",
     "displayName": "Mara",
+    "familyName": "Versluijs",
     "home": {
       "spaceId": 65520,
       "tileX": 13,
@@ -717,6 +6010,75 @@
     }
   },
   {
+    "id": "npc:willow_midwife",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966871",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Tabitha",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65493,
+      "tileX": 17,
+      "tileY": 21
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_midwife",
+    "shop": "shop:willow_midwife",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_midwife",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65493,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.teal/cloth.linen/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_resident_farmer",
     "kind": "npc",
     "schemaVersion": 1,
@@ -726,6 +6088,7 @@
     "runtimeId": "4294966941",
     "actorAsset": "npc_cf_desert_trader_02",
     "displayName": "Otto",
+    "familyName": "Bruijning",
     "home": {
       "spaceId": 0,
       "tileX": 128,
@@ -750,6 +6113,7 @@
     "runtimeId": "4294966938",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Fern",
+    "familyName": "Calloway",
     "home": {
       "spaceId": 0,
       "tileX": 125,
@@ -813,6 +6177,74 @@
     "runtimeKind": "willow_resident_reader"
   },
   {
+    "id": "npc:willow_rope_maker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966872",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Letitia",
+    "familyName": "Cassel",
+    "home": {
+      "spaceId": 65492,
+      "tileX": 31,
+      "tileY": 24
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_rope_maker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_rope_maker",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65492,
+        "tileX": 15,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 10,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.blue/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_smith",
     "kind": "npc",
     "schemaVersion": 1,
@@ -822,6 +6254,7 @@
     "runtimeId": "4294966935",
     "actorAsset": "npc_cf_miner_mike",
     "displayName": "Bram",
+    "familyName": "Leman",
     "home": {
       "spaceId": 65524,
       "tileX": 16,
@@ -870,6 +6303,7 @@
     "runtimeId": "4294966932",
     "actorAsset": "npc_cf_desert_trader_01",
     "displayName": "Tavi",
+    "familyName": "Morgen",
     "home": {
       "spaceId": 65521,
       "tileX": 15,
@@ -933,5 +6367,246 @@
         }
       ]
     }
+  },
+  {
+    "id": "npc:wreck_salvager",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966810",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Wreck Salvager",
+    "home": {
+      "spaceId": 0,
+      "tileX": 438,
+      "tileY": 292
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:wreck_salvager",
+    "shop": "shop:wreck_salvager",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "wreck_salvager",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "rope_for_the_hoist",
+          "title": "Rope for the hoist",
+          "item": "item:rope",
+          "quantity": 6,
+          "bonusBronze": 150,
+          "sortOrder": 30
+        }
+      ]
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "dreadlocks",
+        "shirtKind": "farmer_green",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_storm_hat"
+        },
+        "body": {
+          "piece": "body_storm_coat"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.charcoal/cloth.red/-/-"
+        }
+      },
+      "holds": {
+        "piece": "pick_mattock"
+      }
+    },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 432,
+        "tileY": 293
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 436,
+        "tileY": 296
+      },
+      {
+        "object": "object:cinder_beach_boat",
+        "tileX": 442,
+        "tileY": 293
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 438,
+        "tileY": 289
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 434,
+        "tileY": 298
+      }
+    ],
+    "rounds": [
+      {
+        "from": 6,
+        "to": 12,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 438,
+            "tileY": 292,
+            "facing": "right"
+          },
+          {
+            "tileX": 440,
+            "tileY": 294,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1100
+      },
+      {
+        "from": 12,
+        "to": 13,
+        "act": "eat",
+        "stops": [
+          {
+            "tileX": 436,
+            "tileY": 294,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 13,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 440,
+            "tileY": 294,
+            "facing": "right"
+          },
+          {
+            "tileX": 435,
+            "tileY": 291,
+            "facing": "left"
+          },
+          {
+            "tileX": 438,
+            "tileY": 292,
+            "facing": "right"
+          }
+        ],
+        "stayTicks": 1100
+      },
+      {
+        "from": 18,
+        "to": 22,
+        "act": "sit",
+        "stops": [
+          {
+            "tileX": 436,
+            "tileY": 294,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 22,
+        "to": 6,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 434,
+            "tileY": 294
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "dig",
+      "tool": {
+        "piece": "pick_mattock"
+      }
+    },
+    "remarks": [
+      {
+        "say": "If it floats it was lost, and if it is lost it is mine by evening."
+      },
+      {
+        "say": "I found a boot last week. Today I found the other. Nobody ever believes that."
+      },
+      {
+        "say": "The sea gives everything back. It is only careless about where."
+      },
+      {
+        "say": "I wait for wrecks. The ones down the east coast make them. That is not the same trade."
+      },
+      {
+        "say": "Good rain, bad sea, fine morning after.",
+        "weather": "rain"
+      },
+      {
+        "say": "Blow, blow! That is the sound of my dinner coming in.",
+        "weather": "windy"
+      },
+      {
+        "say": "Flat as a plate. Nothing comes in today but crabs.",
+        "weather": "clear"
+      },
+      {
+        "say": "Low water is early today. Come and see what the floor looks like.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "No light on the beach after dark, please. Ships believe a light.",
+        "hours": {
+          "from": 19,
+          "to": 5
+        }
+      },
+      {
+        "say": "They say the wreckers have lost their nerve. I say somebody took it from them.",
+        "statistic": {
+          "kind": "quest_actions",
+          "subject": "wreck_camp_cleared",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "You fish? Then half of what you catch has slept in my wrecks.",
+        "statistic": {
+          "kind": "fish_caught",
+          "atLeast": 20
+        }
+      },
+      {
+        "say": "A rowing arm! You will be out there one day. Tie everything down.",
+        "quest": "quest:hearth_willowharbour_arrival"
+      }
+    ]
   }
 ]

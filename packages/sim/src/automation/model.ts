@@ -389,7 +389,7 @@ function inputRoom(m: Machine, spec: MachineSpec, kind: string, catalogue: Machi
   if (catalogue.liquid(kind)) {
     // A tank holds one liquid at a time.
     if (spec.engine.type === 'store') return spec.tank.input === 0 ? null : m.input.some((s) => s.kind !== kind) ? 0 : Math.max(0, spec.tank.input - total(m.input));
-    return spec.tank.input > 0 && spec.processes.some(({ inputs }) => inputs.some((s) => s.kind === kind)) ? Math.max(0, spec.tank.input - countOf(m.input, kind)) : null;
+    return spec.tank.input > 0 && (spec.boils === kind || spec.processes.some(({ inputs }) => inputs.some((s) => s.kind === kind))) ? Math.max(0, spec.tank.input - countOf(m.input, kind)) : null;
   }
   if (spec.engine.type === 'store' || spec.engine.type === 'belt') {
     if (spec.room.input === 0) return null;

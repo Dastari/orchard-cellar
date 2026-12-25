@@ -2,6 +2,7 @@ import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
+import { askedPrice, paidPrice } from '@orchard/sim/town-law';
 import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
 import { plainestFirst, STARS_MAXIMUM, starredSale } from '@orchard/sim/stars';
 import { villageOrderDefinition } from '@orchard/sim/village-orders';
@@ -10,6 +11,7 @@ import { dialogueDefinition, runtimeDialogueDefinition, dialogueNode, dialogueWo
 import { hearthRecipeExchangeNpcForRuntimeId } from '@orchard/sim/hearth-seal-exchange';
 import { accessibleBackpackCapacity } from '@orchard/sim/inventory-layout';
 import { BASE_BACKPACK_CAPACITY, itemDefinition, maxStackFor } from '@orchard/sim/item-containers';
+import { wantsQuiet } from '@orchard/sim/living/quiet-greetings';
 import { runtimeQuestDefinition, questDefinition } from '@orchard/sim/quests';
 import { furnitureShopDetails } from './furniture-shop-details.js';
 import type { OverworldUiInventorySlot, OverworldUiItemArt } from './overworld-ui.js';
@@ -46,6 +48,8 @@ export interface NpcInteractionModel {
     /** Effective player capacity already projected from equipment and unlocks. */
     readonly backpackSlotCapacity?: number;
     readonly sellPriceOverrides?: Readonly<Record<string, number>>;
+    /** What this shop asks more and pays less now, in thousandths, because it remembers the player. The overrides hold it already. */
+    readonly dearerPermille?: number;
     /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
     readonly shopSale?: ShopSaleState;
     /** The guilds the player has to do with, and the real time their dues are counted by. */
@@ -62,6 +66,8 @@ export interface NpcInteractionModel {
     readonly questTalk?: NpcQuestTalk | null;
     /** This person has jobs to give away. */
     readonly hasWork?: boolean;
+    /** What this person says of the day in place of the first words of their dialogue; a quest goes before it. */
+    readonly greeting?: string;
     readonly touchControls?: boolean;
     readonly contentRegistry?: ContentRegistry;
 }
@@ -216,8 +222,8 @@ export class NpcInteractionUi {
     get active(): boolean { return this.model !== null; }
     private get node() { const model = this.model; if (!model)
         return null; const said = this.questPage; if (said)
-        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); const node = definition === null ? null : dialogueNode(definition, model.nodeId), talk = model.questTalk;
-        return node === null || definition === null || (talk?.greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk!.standIn ?? node.speaker, body: talk!.greeting !== undefined && node.id === definition.initialNodeId ? talk!.greeting : node.body }; }
+        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); const node = definition === null ? null : dialogueNode(definition, model.nodeId), talk = model.questTalk, greeting = talk?.greeting ?? (talk?.standIn === undefined ? model.greeting : undefined);
+        return node === null || definition === null || (greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk?.standIn ?? node.speaker, body: greeting !== undefined && node.id === definition.initialNodeId ? greeting : node.body }; }
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
     get shopOpen(): boolean { return this.node?.mode === 'shop'; }
@@ -335,7 +341,12 @@ export class NpcInteractionUi {
             this.root.focus.set(target ?? this.host, 'keyboard');
         }
     }
-    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: [this.model?.questTalk?.greeting === undefined ? this.model?.socialGreeting : undefined, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
+    /** The first words and what follows them. Whoever asks to be left alone says only that; the answers stay. */
+    private words(): string {
+        const first = this.model?.questTalk?.greeting === undefined ? this.model?.socialGreeting : undefined;
+        return wantsQuiet(first) ? first! : [first, this.node?.body].filter(Boolean).join(' ');
+    }
+    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: this.words(), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
     private saleState(): ShopSaleState | undefined { return this.model?.shopSale && { ...this.model.shopSale, buyer: this.model.npcId }; }
@@ -632,7 +643,7 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, definition.economy.buy),
+                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, askedPrice(definition.economy.buy, this.model?.dearerPermille ?? 0)),
                             maximumQuantity: definition.maxStack,
                         }];
                 });
@@ -672,7 +683,7 @@ export class NpcInteractionUi {
                 return [{
                         itemKind,
                         name: definition.displayName,
-                        unitPrice: this.model?.sellPriceOverrides?.[itemKind] ?? definition.economy.sell,
+                        unitPrice: this.model?.sellPriceOverrides?.[itemKind] ?? paidPrice(definition.economy.sell, this.model?.dearerPermille ?? 0),
                         maximumQuantity: quantity,
                         ownedQuantity: quantity,
                     }];
@@ -704,7 +715,7 @@ export class NpcInteractionUi {
     /** The Sell tab's rows and pane model, rebuilt only when the inventory, capacity, content or prices change. */
     private sellWork(): { readonly rows: ShopRow[]; readonly inventory: UiMerchantSellInventory } {
         const model = this.model, revision = model?.inventoryRevision;
-        const key = revision ? `${revision}:${model!.backpackSlotCapacity ?? ''}:${model!.contentRegistry?.contentHash ?? ''}:${JSON.stringify(model!.sellPriceOverrides ?? {})}:${model!.selectedSlot ?? -1}` : '';
+        const key = revision ? `${revision}:${model!.backpackSlotCapacity ?? ''}:${model!.contentRegistry?.contentHash ?? ''}:${JSON.stringify(model!.sellPriceOverrides ?? {})}:${model!.dearerPermille ?? 0}:${model!.selectedSlot ?? -1}` : '';
         if (key && this.sellCache?.key === key) return this.sellCache;
         const rows = this.computeSellRows(), inventory = this.buildSellInventory(rows);
         this.sellCache = key ? { key, rows, inventory } : null;

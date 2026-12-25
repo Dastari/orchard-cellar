@@ -258,6 +258,15 @@ export function planGuildLeave(
   });
 }
 
+/** The rank that a quest is the trial for. */
+export function rankOfTrial(guilds: Iterable<GuildContentDefinition>, questId: string): { readonly guild: GuildContentDefinition; readonly rank: GuildContentDefinition['ranks'][number] } | null {
+  for (const guild of guilds) {
+    const rank = guild.retired === true ? undefined : guild.ranks.find(({ trialQuest }) => trialQuest === questId);
+    if (rank !== undefined) return { guild, rank };
+  }
+  return null;
+}
+
 export interface GuildRankCheckInput {
   readonly skillLevel: number;
   readonly trialQuestDone: (questId: string) => boolean;

@@ -88,7 +88,7 @@ describe('the Bread Oven', () => {
     const dishes = tradeBenchPieces(facts(larder, { station: 'oven', title: 'Bread Oven' }));
     const stew = dishes.find(({ id }) => id === 'hearty_stew')!;
     expect(dishes.map(({ name, group, pieces }) => [name, group, pieces])).toEqual([
-      ['Cranberry Rice', 'Dishes', 0], ['Date Cake', 'Dishes', 0], ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Omelette', 'Dishes', 0], ['Saffron Rice', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
+      ['Bread', 'Dishes', 3], ['Cranberry Rice', 'Dishes', 0], ['Date Cake', 'Dishes', 0], ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Omelette', 'Dishes', 0], ['Saffron Rice', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
     expect(stew.line).toBe('+8% max health');
     expect(dishes.find(({ id }) => id === 'fish_pie')!.line).toBe('+2 luck with the fishing rod');
     expect(stew.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
@@ -143,7 +143,7 @@ describe('the bench window', () => {
   it('names the plan book and seller on locked bench recipes, and unlocks them once known', () => {
     const locked = tradeBenchPieces(facts(GOODS, { station: 'workbench', title: 'Workbench', known: new Set() }))
       .find(({ id }) => id === 'weather_glass');
-    expect(locked?.locked).toBe('Read Weather Glass Plan (sold by Ada)');
+    expect(locked?.locked).toBe('Read Weather Glass Plan (sold by Ada, Road Pedlar, Travelling Cartographer)');
     const unlocked = tradeBenchPieces(facts(GOODS, { station: 'workbench', title: 'Workbench', known: new Set(['weather_glass']) }))
       .find(({ id }) => id === 'weather_glass');
     expect(unlocked?.locked).toBeUndefined();

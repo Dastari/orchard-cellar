@@ -12,8 +12,8 @@ import { objectPropertyValues, type ObjectPresentation, type ObjectPropertyState
 
 const WALLS: ReadonlyMap<string, HouseLook> = new Map(HOUSE_LOOKS.map(look => [houseSheet(look, 'wall'), look]));
 const PARTS: ReadonlyMap<string, { readonly name: HousePartName; readonly look: HouseLook }> = new Map(HOUSE_PART_NAMES.flatMap(name =>
-  // The later stone shares most sheets with the old one, which wins the name.
-  (['later', 'old', 'pale'] as const).flatMap(look => HOUSE_PITCHES.map(pitch => [housePartSheet(name, look, pitch), { name, look }] as const))));
+  // The later stone shares most sheets with the old one, and a house under snow with the same one without; the first in the list wins the name.
+  [...HOUSE_LOOKS].reverse().flatMap(look => HOUSE_PITCHES.map(pitch => [housePartSheet(name, look, pitch), { name, look }] as const))));
 
 /** How a window shines at night, in the words an author chooses from. */
 export const HOUSE_LIGHTS = ['dark', 'lit', 'faint', 'bright'] as const;

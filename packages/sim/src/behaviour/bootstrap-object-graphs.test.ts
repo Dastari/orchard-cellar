@@ -81,16 +81,18 @@ describe('bootstrap authored object behaviour parity', () => {
       // The mail: four for a home, and the one of a village, used where it stands.
       'object:mailbox', 'object:mailbox_red', 'object:mailbox_blue', 'object:mailbox_green', 'object:village_post_box', 'object:willow_farm_hay_bale',
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
+      // The wheels of the old drains, turned by anybody.
+      'object:drain_wheel_blue', 'object:drain_wheel_red', 'object:drain_wheel_yellow',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places,
-    // the 4 painted rowing boats that lie on the slant, and the slate that hangs on a market stall.
+    // the 4 painted rowing boats that lie on the slant, the slate that hangs on a market stall, the 6 things that can give cover on the ground of the great foes, and the 3 of the children's dares (a table with a cloth, a loose leaf and a falling one).
     // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 41 of Marlow's camp, Bob's farm and Fin's dock, the 37 of Cinderwake and the 33 of its harbour,
     // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, the 2 wall lamps of
-    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall, the 186 of the high lands, the 15 of the old drains, the 13 of the sunken court, the 10 of the wood lodge and the 50 of the camps have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|north|old_drains|sunken_court|wood_lodge|camp)_/u.test(id));
-    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 186 + 15 + 13 + 10 + 50);
-    expect(scenery).toHaveLength(77 + 4 + 1 + heroes.length);
+    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall, the 186 of the high lands, the 15 of the old drains and the 18 of their quarters, the 13 of the sunken court, the 10 of the wood lodge, the 51 of the camps, the 8 ways down into the Delve, the 154 of the two castle sets, the 13 round the bakery and the school and the 10 round the house on the square, the house by the river and the rope walk have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|north|old_drains|drain|sunken_court|wood_lodge|camp|delve_mouth|fortress|palace|bakery|school|square|river|rope)_/u.test(id));
+    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 186 + 15 + 18 + 13 + 10 + 51 + 8 + 154 + 13 + 10);
+    expect(scenery).toHaveLength(77 + 4 + 1 + 6 + 3 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
     const compiledIds = new Set<string>(PLACEABLE_HANDLER_REGISTRATIONS.map(({ id }) => id));

@@ -156,7 +156,7 @@ it('runs both kitchens once, keeping payroll, staffing hooks and shared role loo
     );
   }
   expect(dispatch()).toEqual(new Set([...residentRoster(registry).map((p) => p.id), extra]));
-  expect(residentRoster(registry)).toHaveLength(16);
+  expect(residentRoster(registry)).toHaveLength(24);
   expect(townServiceWorker(ctx, registry, 'cook', time, compiled)).toBe(cook.id);
   expect(townServiceWorker(ctx, registry, 'cook', time, compiled, target)).toBe(extra);
   expect(staffing.mock.calls.map(([e]) => e.npcId)).toEqual([cook.id]);

@@ -7,6 +7,7 @@ import {
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   PRE_FISH_REJOIN_EXCLUSIONS,
+  PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_CROSSING_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
@@ -292,7 +293,8 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmVisits',
       'fishBest',
       'ownFarmhands',
-      'ownRest',
+      'ownRest', 'ownDelveState',
+      'ownTownLock',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -389,7 +391,7 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.filter(({ accessor }) => accessor !== 'fishBest') }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 
@@ -417,6 +419,19 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(having([line]), having([{ ...line, heaviestGrams: 4_000 }])).map(({ table }) => table)).toEqual(['owner:ownFishRecords']);
     const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownFishRecords'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FISH_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('keeps what lies under the coat and what a town remembers, but not what hands and guards do just then', () => {
+    const before = snapshot(), row = { takenGoods: ['smith_goblet'], takenDays: [20_810], carriedGoods: ['smith_goblet'], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
+      warnedUntil: 9n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 20_810, clearedToday: 0, soldTo: ['fence:anybody'], soldDays: [20_810], soldBronze: [400], trust: 0 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTownLaw: rows }, 'identity-a') }] });
+    for (const lost of [{ carriedGoods: [] }, { takenGoods: [], takenDays: [] }, { soldBronze: [0] }, { warnedUntil: 0n }, { dearerUntil: 5n }]) expect(compareWorldRejoinSnapshots(having([row]), having([{ ...row, ...lost }])).map(({ table }) => table)).toEqual(['owner:ownTownLaw']);
+    // Leaving in the middle of a chase ends the chase, and the guard keeps the face in mind.
+    expect(compareWorldRejoinSnapshots(having([{ ...row, soughtStage: 'held', soughtDueTick: 7n, guard: 3n, handStage: 'warned', handGood: 'smith_goblet' }]), having([{ ...row, soughtUntil: 99n }]))).toEqual([]);
+    const reaching = { ...row, takenGoods: [], takenDays: [], carriedGoods: [], warnedUntil: 0n, day: 0, soldTo: [], soldDays: [], soldBronze: [], handGood: 'smith_goblet', handStage: 'asked' };
+    expect(compareWorldRejoinSnapshots(having([reaching]), having([]))).toEqual([]);
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownTownLaw'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_TOWN_LAW_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
   it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {

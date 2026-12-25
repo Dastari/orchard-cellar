@@ -127,6 +127,10 @@ For declared unchanged content, check the resulting head equals the live head an
 there are no unintended definition upserts/deletions. Bundled content can differ
 from live despite a code-only PR; equality must be verified, not assumed.
 
+A release deletes only the definitions that `scripts/content-gone-on-purpose.ts` names, each with its
+reason, and only while the live row is still the approved one. `verify` prints them. Any other
+definition that this checkout no longer has stays in the world, and stops the start of a rehearsal.
+
 This repository is public, so `quests.json` holds quests with talks of their own only
 sealed: marks stand where the words were. The whole quests are in the folder `quests/`
 of the private wiki repository. When the candidate has such a quest among its upserts,

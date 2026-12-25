@@ -6,7 +6,7 @@ import { WardrobeArt } from '@orchard/ui/wardrobe';
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import { LiveContentRegistry } from './content/live-content.js';
 import { LiveObjectPresentationCache } from './content/object-presentation.js';
-import { drawOwnGlints, enqueueOwnShown, GLINT_TILES, glintSize, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { drawOwnGlints, drawOwnThing, enqueueOwnShown, GLINT_TILES, glintSize, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
 
 const looks = { hairKind: 'short', shirtKind: 'farmer_green', pantsKind: 'farmer_blue', shoesKind: 'red', hairColour: 'brown', skin: 'light', eyes: 'brown', beard: 'none' };
@@ -30,6 +30,16 @@ describe('what only one player sees', () => {
     enqueueOwnShown({ ...input, debugEntitiesHidden: true }); enqueueOwnShown({ ...input, visible: { left: 900, top: 900, right: 999, bottom: 999 }, lightVisible: { left: 900, top: 900, right: 999, bottom: 999 } } as typeof input); expect(queued).toHaveLength(3);
     // Over a stand-in stands the sign of the one whose work they do.
     questMarkerAnchors.length = 0; enqueueOwnShown({ ...input, rows: [{ ...helper, npcId: 9n, standsFor: 2n }] } as typeof input); expect(questMarkerAnchors).toHaveLength(1);
+  });
+
+  it('gives a thing that speaks its own picture in the talk window, in whole pixels and in the middle', () => {
+    const picture = { assetId: 991, image: { width: 16, height: 16 }, metadata: { animations: { base: [{ x: 0, y: 0, width: 16, height: 16 }], idle: [{ x: 0, y: 0, width: 16, height: 16 }] } } };
+    const drawImage = vi.fn(), context = { drawImage, imageSmoothingEnabled: true } as unknown as CanvasRenderingContext2D, resolve = vi.fn(() => ({ sprite: { asset: picture, animation: 'idle', scale: 1 }, light: null }));
+    const draw = (look: string, art: object = {}) => drawOwnThing(context, row({ look }), content as never, { oreItems: {}, groundItems: {}, itemIcons: {}, ...art } as never, { resolve } as never, { x: 100, y: 50, width: 40, height: 60 });
+    draw('{"object":"object:lamp"}'); expect(resolve).toHaveBeenCalledTimes(1); expect(drawImage.mock.lastCall!.slice(-4)).toEqual([104, 64, 32, 32]);
+    draw('{"item":"item:stone"}', { itemIcons: { stone: picture } }); expect(resolve).toHaveBeenCalledTimes(1); expect(drawImage).toHaveBeenCalledTimes(2);
+    // Nothing is drawn as long as the picture is still on its way.
+    draw('{"item":"item:late"}', { itemIcons: { late: loadingArtAsset() } }); expect(drawImage).toHaveBeenCalledTimes(2);
   });
 
   it('shows a thing as the quest says, whatever it is like in the world', () => {

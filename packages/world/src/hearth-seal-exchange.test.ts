@@ -40,7 +40,7 @@ function fixture() {
     world_clock: { id: { find: () => ({ authorityTick: 42n }) } },
     player_known_recipe: { id: { find: (id: string) => known.get(id) ?? null }, insert: (row: { id: string; recipeId: string; sourceKind: string }) => { known.set(row.id, row); writes.push('knowledge'); } },
   } };
-  const dependencies = { ...sim, SenderError: Error, contentRegistry: () => registry,
+  const dependencies = { ...sim, deckBetween: () => false, SenderError: Error, contentRegistry: () => registry,
     requireAuthorizedSender: () => {}, requirePersistentInventoryAvailable: () => { if (locked) throw new Error('descent_inventory_locked'); },
     questPersonSeen: () => ({ gone: false }), questServices: {}, npcWithinInteractionReach: () => reachable, advancePlayerStats: () => ({ healthCenti: alive ? 100 : 0 }),
     mountedNpcFor: () => mounted ? {} : null, handsOccupiedFor: () => hands,

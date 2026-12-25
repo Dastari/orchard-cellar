@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_ember_whip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....000000...1.",
+        "....02344220..51",
+        "...0226662230.51",
+        "...0467007777000",
+        "..03630..0366880",
+        "..04670...06680.",
+        "..033700.03220..",
+        "..046663033220..",
+        "..00967636770...",
+        "...ab6772220....",
+        "..acde00010.....",
+        ".afaa...........",
+        "eda.............",
+        "eee.............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#26071f",
+    "1": "#3a1610",
+    "2": "#5c2410",
+    "3": "#ffb39a",
+    "4": "#6d1236",
+    "5": "#fff2a0",
+    "6": "#3a0b2e",
+    "7": "#db3540",
+    "8": "#ff6a58",
+    "9": "#5a1a1c",
+    "a": "#0b0913",
+    "b": "#fff0a0",
+    "c": "#262230",
+    "d": "#f99c1c",
+    "e": "#3a1018",
+    "f": "#877d8a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ember_whip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ember_whip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

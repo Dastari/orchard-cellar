@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { biomeWalked, deckLayer } from '../deck.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '../state.js';
-import { CART_CHAIN, CART_GROUND, cartHasRoom, cartLevel, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, couple, drive, harness, horseGround, lineUp, type CartTeam, type Drive } from './horse-cart.js';
+import { CART_CHAIN, CART_GROUND, cartHasRoom, cartLevel, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, couple, drive, harness, horseGround, isCartRoad, lineUp, type CartTeam, type Drive } from './horse-cart.js';
+import { USUAL_TRAVEL_PACE } from '../travel-pace.js';
 
 const T = TILE_SIZE_FIXED, SIZE = 60;
 function field(blocked: (x: number, y: number) => boolean = () => false): CollisionMap {
@@ -143,13 +145,39 @@ describe('horse carts', () => {
     expect(drive(player, team, 'up', field(), 1600).player.moving).toBe(true);
   });
 
+  it('keeps its ratio to the horse without a cart, and to somebody who walks with free hands', () => {
+    const empty = { level: 0, worn: false }, before = { horse: 2_000, walk: 1_000 };
+    expect(cartPace('horse', [empty], true, before)).toBe(1_610);
+    for (const by of ['horse', 'person'] as const) for (const carts of [[empty], [{ level: 3, worn: false }, empty], [{ level: 2, worn: true }]]) for (const road of [true, false]) {
+      const alone = by === 'horse' ? USUAL_TRAVEL_PACE.horse / 2_000 : USUAL_TRAVEL_PACE.walk / 1_000;
+      expect(Math.abs(cartPace(by, carts, road, USUAL_TRAVEL_PACE) - cartPace(by, carts, road, before) * alone)).toBeLessThanOrEqual(1);
+    }
+    expect(cartPace('horse', [empty], true, USUAL_TRAVEL_PACE)).toBeLessThan(USUAL_TRAVEL_PACE.horse);
+    expect(cartPace('person', [empty], true, USUAL_TRAVEL_PACE)).toBeLessThan(USUAL_TRAVEL_PACE.walk);
+  });
+
+  it('keeps the pace of the road on a bridge over a river, at the pace people travel at today', () => {
+    const empty = { level: 0, worn: false }, wet = (x: number) => x >= 34 && x < 46, rows = [28, 29, 30, 31, 32];
+    const decks = deckLayer([{ id: 'bridge', tileX: 34, tileY: 28, height: 0, rows: rows.map(() => '.'.repeat(12)), ends: rows.flatMap(tileY => [{ tileX: 34, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 45, tileY, side: 'e' as const, way: 'level' as const }]) }])!;
+    const goes = (map: CollisionMap, below: (x: number) => string): { x: number; up: number } => {
+      let now = start(0, 28, 30), up = 0;
+      for (let step = 0; step < 200; step += 1) {
+        const biome = biomeWalked(below(Math.floor(now.player.position.x / T)), now.player, map); if (now.player.deck === true) up += 1;
+        now = drive(now.player, now.team, 'right', map, cartPace('horse', [empty], isCartRoad(biome), USUAL_TRAVEL_PACE));
+      }
+      return { x: now.player.position.x, up };
+    };
+    const over = goes({ ...field(wet), decks }, x => (wet(x) ? 'freshwater' : 'dirt_terrace')), road = goes(field(), () => 'dirt_terrace');
+    expect(over.up).toBeGreaterThan(60); expect(over.x).toBe(road.x); expect(goes(field(), () => 'plains').x).toBeLessThan(road.x - T);
+  });
+
   it('gets slower with every cart and every load, and faster on the road', () => {
     const empty = { level: 0, worn: false }, heaped = { level: 3, worn: false };
-    expect(cartPace('horse', [empty], true)).toBeGreaterThan(cartPace('horse', [heaped], true));
-    expect(cartPace('horse', [heaped], true)).toBeGreaterThan(cartPace('horse', [heaped, heaped], true));
-    expect(cartPace('horse', [empty], false)).toBeLessThan(cartPace('horse', [empty], true));
-    expect(cartPace('person', [empty], true)).toBeLessThan(1000);
-    expect(cartPace('horse', [{ level: 0, worn: true }], true)).toBeLessThan(cartPace('horse', [empty], true));
+    expect(cartPace('horse', [empty], true, USUAL_TRAVEL_PACE)).toBeGreaterThan(cartPace('horse', [heaped], true, USUAL_TRAVEL_PACE));
+    expect(cartPace('horse', [heaped], true, USUAL_TRAVEL_PACE)).toBeGreaterThan(cartPace('horse', [heaped, heaped], true, USUAL_TRAVEL_PACE));
+    expect(cartPace('horse', [empty], false, USUAL_TRAVEL_PACE)).toBeLessThan(cartPace('horse', [empty], true, USUAL_TRAVEL_PACE));
+    expect(cartPace('person', [empty], true, USUAL_TRAVEL_PACE)).toBeLessThan(1000);
+    expect(cartPace('horse', [{ level: 0, worn: true }], true, USUAL_TRAVEL_PACE)).toBeLessThan(cartPace('horse', [empty], true, USUAL_TRAVEL_PACE));
     expect([cartWorn(100), cartWorn(1e9)]).toEqual([false, true]);
     expect([cartLevel(0, 12), cartLevel(1, 12), cartLevel(6, 12), cartLevel(12, 12)]).toEqual([0, 1, 2, 3]);
   });

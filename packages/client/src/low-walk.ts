@@ -25,5 +25,7 @@ export class LowWalkInput {
   }
   /** One tap on the thumb pad, which has no key to hold. */
   toggle(): void { this.pressedAt = null; this.switched = !this.switched; }
+  /** A window opens and takes the keys: whoever is low stays low, also when the key was held. */
+  keep(): void { this.pressedAt = null; }
   standUp(): void { this.pressedAt = null; this.switched = false; }
 }

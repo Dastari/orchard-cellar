@@ -46,9 +46,14 @@ export const machines: Readonly<Record<string, Recording>> = {
   steam_engine: 'steam', waterwheel: 'river', furnace: 'coals', crane: 'keys', train: 'steam',
   windmill: 'sailcloth', horse_walk: 'hooves', hand_crank: 'keys', power_joint: 'metal_hit', clutch: 'click', power_gauge: 'click', millstone: 'stone', packing_table: 'hammer',
   sorter: 'click', crane_arm: 'rope_pull', water_pump: 'splash', pipe: 'drip', liquid_tank: 'drip', juice_press: 'splash', essence_still: 'steam', barrel_filler: 'splash',
+  spinning_frame: 'rope_pull', power_loom: 'wood_hit', paper_mill: 'splash', power_lathe: 'rope_pull', power_mixer: 'splash', fed_furnace: 'coals', drum_tannery: 'splash', foundry: 'coals', tunnel_kiln: 'coals', trip_hammer: 'metal_hit',
 };
 
 export const toolVoices: readonly (readonly [RegExp, Recording])[] = [
+  // Staves to fight with: wood in the air, no spell.
+  [/quarterstaff|shod_staff|serpent_staff|moon_silver_staff|storm_pole/u, 'sweep'],
+  // A whip hisses, whatever it is plaited from.
+  [/_whip$/u, 'sweep'], [/_sledge$/u, 'metal_hit'], [/_maul$/u, 'wood_hit'], [/_bill$/u, 'blade'],
   [/torch/u, 'coals'], [/book|scroll|paper/u, 'page'], [/wand|staff|orb/u, 'chime'], [/shear|scissor/u, 'click'],
   [/water|fishing|bucket|rod_reel|can_copper/u, 'splash'], [/pick|hammer|mace|morning_star|ladle|frying_pan/u, 'metal_hit'],
   [/sword|blade|sabre|dagger|scythe|sickle|dirk|rapier|kris|knife|stiletto|flamberge|halberd/u, 'blade'],

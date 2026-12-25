@@ -1,7 +1,9 @@
 import data from './horse-carts.json' with { type: 'json' };
+import { collisionAt, stepped, type Standing } from '../deck.js';
 import { collisionTileIsBlockedAtPlane, movePlayerAtSpeedPermille, terrainPlaneAtPosition, PLAYER_HITBOX_FOOT_OFFSET, PLAYER_HITBOX_TOP } from '../movement.js';
 import { AUTHORITY_HZ } from '../net-timing.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Direction, type PlayerState, type Vec2Fixed } from '../state.js';
+import type { TravelPace } from '../travel-pace.js';
 
 /**
  * Carts behind a horse or a person (wiki: Decisions/Craft-D5, Art/Art Bible/Horse Carts).
@@ -68,6 +70,8 @@ export interface CartLink {
   readonly behind: number;
   /** Way rolled so far; the wheels turn with it. It goes back when the cart does. */
   readonly rolled: number;
+  /** It is up on a deck, not on the ground below it. */
+  readonly deck?: boolean;
 }
 export type CartPuller = 'horse' | 'person';
 export interface CartTeam {
@@ -128,7 +132,8 @@ function box(x: number, y: number, half: number) {
   return { left: x - half, right: x + half - 1, top: bottom - PLAYER_HITBOX_TOP, bottom: bottom - 1 };
 }
 /** Whether there is room for a cart on this ground, on the level it stands on. */
-export function cartHasRoom(x: number, y: number, map: CollisionMap, half = CART_HALF): boolean {
+export function cartHasRoom(x: number, y: number, ground: CollisionMap, half = CART_HALF, deck?: boolean): boolean {
+  const map = collisionAt({ x, y: y + CART_GROUND, ...(deck === undefined ? {} : { deck }) }, ground);
   const { left, right, top, bottom } = box(x, y, half), plane = terrainPlaneAtPosition({ x, y: y + CART_GROUND }, map);
   for (let tileY = Math.floor(top / TILE_SIZE_FIXED); tileY <= Math.floor(bottom / TILE_SIZE_FIXED); tileY += 1) {
     for (let tileX = Math.floor(left / TILE_SIZE_FIXED); tileX <= Math.floor(right / TILE_SIZE_FIXED); tileX += 1) {
@@ -138,9 +143,14 @@ export function cartHasRoom(x: number, y: number, map: CollisionMap, half = CART
   return !(map.obstacles ?? []).some(o => left <= o.right && right >= o.left && top <= o.bottom && bottom >= o.top);
 }
 /** Whether a cart may stand there: room under its axle and under both ends. */
-export function cartMayStand(cart: Pick<CartLink, 'kind' | 'x' | 'y' | 'heading'>, map: CollisionMap): boolean {
-  return [{ x: cart.x, y: cart.y }, cartRing(cart, 'front'), cartRing(cart, 'back')].every(({ x, y }) => cartHasRoom(Math.round(x), Math.round(y), map));
+export function cartMayStand(cart: Pick<CartLink, 'kind' | 'x' | 'y' | 'heading' | 'deck'>, map: CollisionMap): boolean {
+  return [{ x: cart.x, y: cart.y }, cartRing(cart, 'front'), cartRing(cart, 'back')].every(({ x, y }) => cartHasRoom(Math.round(x), Math.round(y), map, CART_HALF, cart.deck));
 }
+/** The carts on the levels they came to: each goes up and down where its own wheels do. */
+const onLevels = (before: readonly CartLink[], after: readonly CartLink[], map: CollisionMap): CartLink[] => map.decks === undefined ? [...after] : after.map((link, i) => {
+  const from = before[i]!, spot: Standing = stepped<Standing>({ x: from.x, y: from.y + CART_GROUND, deck: from.deck === true }, { x: link.x, y: link.y + CART_GROUND }, map);
+  return spot.deck === true ? { ...link, deck: true } : link;
+});
 /** The first way round, the wanted one before all others, in which the whole team has room behind this place. */
 export function lineUpWithRoom(horse: Vec2Fixed, facing: number, links: readonly Pick<CartLink, 'kind' | 'rolled'>[], map: CollisionMap, by: CartPuller = 'horse'): CartTeam | null {
   for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
@@ -160,6 +170,12 @@ export const cartGivesWay = (shared: boolean, lastRolled: bigint, tick: bigint):
 export function cartObstacle({ x, y, heading }: Pick<CartLink, 'x' | 'y' | 'heading'>): CollisionObstacle {
   const [halfX, halfY] = FEET[heading % 180 === 0 ? 0 : heading % 90 === 0 ? 2 : 1]!, centre = y + CART_GROUND - PLAYER_HITBOX_FOOT_OFFSET;
   return { left: x - halfX * PX, right: x + halfX * PX - 1, top: centre - (halfY + 2) * PX, bottom: centre + (halfY - 2) * PX - 1, low: true };
+}
+
+/** The ground a cart covers, as it is drawn. */
+export function cartFeet({ x, y, heading }: Pick<CartLink, 'x' | 'y' | 'heading'>): { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number } {
+  const [halfX, halfY] = FEET[heading % 180 === 0 ? 0 : heading % 90 === 0 ? 2 : 1]!, centre = y + CART_GROUND;
+  return { left: x - halfX * PX, right: x + halfX * PX, top: centre - halfY * PX, bottom: centre + halfY * PX };
 }
 
 const placed = (trail: readonly number[], kind: CartKind, behind: number, rolled: number): CartLink => {
@@ -258,11 +274,16 @@ export function couple(team: CartTeam, cart: Pick<CartLink, 'kind' | 'x' | 'y' |
 /** Loads by how full the places are: 0 empty, 1 a little, 2 half, 3 heaped. */
 export const cartLevel = (used: number, places: number): number => (used <= 0 ? 0 : used * 3 <= places ? 1 : used * 3 < places * 2 ? 2 : 3);
 export interface Hauled { readonly level: number; readonly worn: boolean }
-/** Speed in thousandths of a walk. Every cart and every load makes it slower, the road makes it faster. */
-export function cartPace(by: 'horse' | 'person', carts: readonly Hauled[], onRoad: boolean): number {
+/** What a horse and a person made when the numbers of the carts were tried out. */
+const TRIED_AT = { horse: 2_000, person: 1_000 } as const;
+/**
+ * Thousandths for a step. Every cart and every load makes it slower, the road makes it faster. A cart keeps its ratio to the horse without one, or to somebody
+ * who walks with free hands, whatever the pace is.
+ */
+export function cartPace(by: 'horse' | 'person', carts: readonly Hauled[], onRoad: boolean, travel: Pick<TravelPace, 'horse' | 'walk'>): number {
   const { pace } = data, drag = carts.reduce((sum, { level }) => sum + pace.eachCart + level * pace.eachLevel, 0) * (by === 'person' ? 0.6 : 1);
   const base = Math.max(pace.least, pace[by] - drag);
-  return Math.round(base * (onRoad ? 1 : pace.offRoad / 1000) * (carts.some(({ worn }) => worn) ? pace.worn / 1000 : 1));
+  return Math.round(base * (onRoad ? 1 : pace.offRoad / 1000) * (carts.some(({ worn }) => worn) ? pace.worn / 1000 : 1) * (by === 'horse' ? travel.horse : travel.walk) / TRIED_AT[by]);
 }
 /** The grounds a cart rolls well on. */
 export const isCartRoad = (biome: string | null | undefined): boolean => biome === 'dirt_terrace' || biome === 'paving';
@@ -274,18 +295,18 @@ const stand = (player: PlayerState, team: CartTeam, stuck?: number): Drive => ({
   player: { ...player, facing: cartDirection(team.facing), moving: false }, team, ...(stuck === undefined ? {} : { stuck }) });
 
 function go(player: PlayerState, team: CartTeam, facing: number, map: CollisionMap, permille: number): Drive | null {
-  const wide: CollisionMap = { ...map, clearance: (to, from) => {
+  const wide: CollisionMap = { ...map, ...(map.decks === undefined ? {} : { weight: 'cart' as const }), clearance: (to, from) => {
     if (map.clearance !== undefined && !map.clearance(to, from)) return false;
     const spot = horseGround(to);
-    if (cartHasRoom(spot.x, spot.y, map, HORSE_HALF)) return true;
+    if (cartHasRoom(spot.x, spot.y, map, HORSE_HALF, to.deck)) return true;
     const old = from === undefined ? null : horseGround(from);
-    return old !== null && !cartHasRoom(old.x, old.y, map, HORSE_HALF);
+    return old !== null && !cartHasRoom(old.x, old.y, map, HORSE_HALF, from?.deck);
   } };
   const next = movePlayerAtSpeedPermille(player, cartDirection(facing), wide, permille);
   if (next.position.x === player.position.x && next.position.y === player.position.y) return null;
   const ground = horseGround(next.position), moved = wayOf(next.position.x - player.position.x, next.position.y - player.position.y);
-  const trail = extendTrail(team.trail, ground.x, ground.y), links = follow(trail, team.links, moved, team.by);
-  const stuck = links.findIndex((link, i) => !cartHasRoom(link.x, link.y, map) && cartHasRoom(team.links[i]!.x, team.links[i]!.y, map));
+  const trail = extendTrail(team.trail, ground.x, ground.y), links = onLevels(team.links, follow(trail, team.links, moved, team.by), map);
+  const stuck = links.findIndex((link, i) => !cartHasRoom(link.x, link.y, map, CART_HALF, link.deck) && cartHasRoom(team.links[i]!.x, team.links[i]!.y, map, CART_HALF, team.links[i]!.deck));
   if (stuck >= 0) return stand(player, team, stuck);
   return { player: { ...next, moving: true }, team: { by: team.by, trail: cutTrail(trail, keepOf(links)), facing, links, since: Math.min(CART_TURN_WAY, (facing === team.facing ? team.since : 0) + moved) } };
 }
@@ -301,12 +322,15 @@ function back(player: PlayerState, team: CartTeam, map: CollisionMap, permille: 
     trail.length = n - 2; left -= length;
   }
   trail[trail.length - 2] = Math.round(spot.x); trail[trail.length - 1] = Math.round(spot.y);
-  const links = follow(trail, team.links, -way, team.by).map((link, i) => ({ ...link, behind: team.links[i]!.behind }))
-    .map(link => placed(trail, link.kind, link.behind, link.rolled));
-  if (links.some(link => !cartHasRoom(link.x, link.y, map))) return null;
+  const links = onLevels(team.links, follow(trail, team.links, -way, team.by).map((link, i) => ({ ...link, behind: team.links[i]!.behind }))
+    .map(link => placed(trail, link.kind, link.behind, link.rolled)), map);
+  if (links.some(link => !cartHasRoom(link.x, link.y, map, CART_HALF, link.deck))) return null;
   const n = trail.length, heading = Math.atan2(-(trail[n - 1]! - trail[n - 3]!) / DEPTH, trail[n - 2]! - trail[n - 4]!);
   const facing = ((Math.round(heading * 4 / Math.PI) % 8) + 8) % 8;
-  return { player: { ...player, position: { x: Math.round(spot.x), y: Math.round(spot.y + CART_GROUND) }, facing: cartDirection(facing), moving: true }, team: { by: team.by, trail, facing, links, since: CART_TURN_WAY } };
+  // The horse backs over the ends of a deck as well.
+  const place = { x: Math.round(spot.x), y: Math.round(spot.y + CART_GROUND) }, up = stepped<Standing>({ ...player.position, deck: player.deck === true }, place, map), walker = { ...player };
+  delete (walker as { deck?: true }).deck;
+  return { player: { ...walker, position: place, ...(up.deck === true ? { deck: true as const } : {}), facing: cartDirection(facing), moving: true }, team: { by: team.by, trail, facing, links, since: CART_TURN_WAY } };
 }
 /** Whether the horse has room for the whole bow. Else it would start to turn, back out, and start again. */
 function roomToTurn(player: PlayerState, team: CartTeam, side: number, turns: number, map: CollisionMap, permille: number): boolean {

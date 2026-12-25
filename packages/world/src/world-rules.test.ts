@@ -49,6 +49,7 @@ import {
   itemDropPosition,
   itemWithinPickupReach,
   inputIsStale,
+  staysLow,
   movementCreditAvailable,
   queueMovementAcknowledgement,
   drainMovementAcknowledgement,
@@ -226,6 +227,12 @@ describe('overworld authority rules', () => {
     expect(inputIsStale(1_000_000n, 3_000_000n)).toBe(false);
     expect(inputIsStale(1_000_000n, 3_000_001n)).toBe(true);
     expect(presenceLeaseExpired(1_000_000n, 3_000_001n)).toBe(false);
+  });
+  it('keeps somebody low who stands still for longer than a walk may go unconfirmed', () => {
+    for (const stale of [false, true]) expect(staysLow({ low: true, direction: 'idle' }, stale)).toBe(true);
+    expect(staysLow({ low: true, direction: 'left' }, false)).toBe(true);
+    expect(staysLow({ low: true, direction: 'left' }, true)).toBe(false);
+    for (const stale of [false, true]) expect(staysLow({ low: false, direction: 'idle' }, stale)).toBe(false);
   });
 
   it('settles taps between authority ticks and caps conflicting backlog', () => {

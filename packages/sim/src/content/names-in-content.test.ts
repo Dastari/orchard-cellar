@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions } from './bootstrap-registry.js';
 import { parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from './definitions.js';
-import { fillNames, readNameReferences, spelledNames, textsIn } from './name-references.js';
+import { fillNames, fullName, readNameReferences, spelledNames, textsIn } from './name-references.js';
 import townRows from '../../../assets/content/second-town.json' with { type: 'json' };
 import before from './fixtures/texts-before-references.json' with { type: 'json' };
 
 const town = townRows.map((entry) => parseContentDefinition(entry.kind as SupportedContentKind, entry));
 const content = [...bootstrapContentDefinitions(), ...town];
+const typedForm = (id: string, spelled: string): string => content.some((entry) => entry.id === id && entry.kind === 'npc' && entry.familyName === spelled) ? 'family' : 'first';
 /** Fern is a plant as well as a person. */
 const PLANTS = /\b(?:Potted|Table) Fern\b/u;
 
 describe('names of people in the content', () => {
   it('are never typed into a text: point at the person with {name:npc:…} or {first:npc:…}', () => {
-    expect(spelledNames(content).filter(({ text }) => !PLANTS.test(text)).map(({ definition, path, spelled, person }) => `${definition} ${path}: ${spelled}, write {first:${person}}`)).toEqual([]);
+    expect(spelledNames(content).filter(({ text }) => !PLANTS.test(text)).map(({ definition, path, spelled, person }) => `${definition} ${path}: ${spelled}, write {${typedForm(person, spelled)}:${person}}`)).toEqual([]);
+  });
+
+  it('are first names only where nobody has written a family name', () => {
+    const people = content.flatMap((entry) => entry.kind === 'npc' && entry.mount === undefined ? [entry] : []), called = (id: string) => fullName(people.find((entry) => entry.id === id)!);
+    expect([called('npc:willow_cook'), called('npc:fisherman_fin'), called('npc:willow_furnisher'), called('npc:willow_storekeeper')]).toEqual(['Nell Swigg', 'Fin Profett', 'Ada Morgen', 'Tavi Morgen']);
+    expect(['npc:marlow', 'npc:farmer_bob', 'npc:willow_resident_reader', 'npc:willow_resident_orchard', 'npc:delve_quartermaster'].map(called)).toEqual(['Marlow', 'Farmer Bob', 'Ellis', 'Wren', 'Orrin']);
   });
 
   it('are found when somebody types one again', () => {

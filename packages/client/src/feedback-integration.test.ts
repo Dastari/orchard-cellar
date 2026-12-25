@@ -28,7 +28,8 @@ describe('actual feedback authority projections',()=>{
   const deps={snapshot,renderedPlayerAnchors:new Map([['near',{x:80,y:100}],['far',{x:900,y:100}],['expired',{x:50,y:50}]]),
    FIXED_UNITS_PER_PIXEL:256,cameraX:0,cameraY:0,anchorOffsetX:(x:number)=>x,anchorOffsetY:(y:number)=>y,worldZoom:1,uiScale:1,canvasUiWidth:320,canvasUiHeight:180,
    edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,
-   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false,hushes:()=>false},seenAt,network:{isGoneForMe:()=>false}};
+   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false,hushes:()=>false},seenAt,network:{isGoneForMe:()=>false},
+   watchers:[],personEnemy:()=>null,fightVoices:{observe:()=>[]}};
   const body='const feedbackSpeech=[];'+between('    const mountedRiderIds = new Set<string>();','    gameFeedback.setBounds(')+'return feedbackSpeech;';
   try{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
@@ -48,6 +49,10 @@ describe('actual feedback authority projections',()=>{
    // Somebody who is gone for this player says nothing to them.
    const heard=(gone:boolean)=>(execute(body,{...deps,network:{isGoneForMe:(id:bigint)=>gone&&id===7n},snapshot:{...snapshot,npcs:Object.assign([],{get:()=>gone?undefined:bob}),worldSpeech:[talking]}}) as {text:string}[]).some(x=>x.text==='Morning!');
    expect([heard(false),heard(true)]).toEqual([true,false]);
+   // Who sits is drawn on the chair, and what they say hangs over it.
+   const chair={seenAt:(_registry:unknown,_npcs:unknown,npc:{id:bigint})=>npc.id===7n?{x:131*256,y:84*256}:npc};
+   expect(resident(chair)).toEqual([expect.objectContaining({x:131})]);
+   expect((execute(body,{...deps,...chair,snapshot:{...snapshot,npcs:Object.assign([],{get:()=>bob}),worldSpeech:[talking]}}) as {text:string;x:number}[]).find(x=>x.text==='Morning!')?.x).toBe(131);
    snapshot.clock.authorityTick=13n;expect((execute(body,deps) as {text:string}[]).map(x=>x.text)).not.toContain('private thought');
   }finally{vi.restoreAllMocks();}
  });
@@ -55,12 +60,14 @@ describe('actual feedback authority projections',()=>{
   const body='const feedbackEntries=[];'+between('    for (const [combatIndex, combatText] of floatingCombatTexts.entries()) {','  if (!interfaceHidden) {\n    const mountedRiderIds').replace(/\n {2}}\n$/,'')+'return feedbackEntries;';
   const deps={floatingCombatTexts:[{targetKind:'npc',targetId:2n,amountCenti:1250,critical:true,x:0,y:0,startedAtMs:450}],feedbackNow:1000,
    snapshot:{npcs:new Map([[2n,{x:100*256,y:80*256}]]),combatTargets:new Map()},FIXED_UNITS_PER_PIXEL:256,
-   projectionAt:()=>8,cameraX:20,cameraY:10,worldZoom:2,uiScale:2};
+   projectionOn:(_x:number,_y:number,deck?:boolean)=>deck?40:8,cameraX:20,cameraY:10,worldZoom:2,uiScale:2};
   const inSight=vi.fn(()=>true);
   const result=execute(body,{...deps,inSight}) as Record<string,unknown>[];
   expect(inSight).toHaveBeenCalledWith(100,80);
   expect(execute(body,{...deps,inSight:()=>false})).toEqual([]);
   expect(result).toHaveLength(1);expect(result[0]).toMatchObject({amount:12.5,critical:true,progress:.5,presentation:'combat',x:80,y:20.5});
+  // Over somebody on a deck at the height of the deck.
+  expect(execute(body,{...deps,inSight,snapshot:{...deps.snapshot,npcs:new Map([[2n,{x:100*256,y:80*256,deck:true}]])}})).toMatchObject([{x:80,y:-11.5}]);
  });
  it('rechecks current notice identity, connection/space scope, points and masks before exactly one command',()=>{
   const ast=ts.createSourceFile('main.ts',source,ts.ScriptTarget.Latest,true);

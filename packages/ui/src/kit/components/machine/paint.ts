@@ -23,6 +23,13 @@ export function text(p: UiMachinePaint, x: number, y: number, value: string, opt
   const left = options.align === 'right' ? x - width : options.align === 'center' ? Math.round(x - width / 2) : x;
   drawPixelText(p.context, p.art.pixel, line, left, y, { font, color: options.ink ?? p.ground.text }); return width;
 }
+/** Where the line under the picture of a machine begins: below its middle while there is room, and never over the edge of the window. */
+export const captionLeft = (value: string, middle: number, left: number, wide: number): number => {
+  const width = Math.min(wide, measurePixelText(value, 1, 'body')); return Math.max(left, Math.min(left + wide - width, Math.round(middle - width / 2)));
+};
+export function captionLine(p: UiMachinePaint, value: string | undefined, middle: number, y: number, left: number, wide: number): void {
+  if (value) text(p, captionLeft(value, middle, left, wide), y, value, { ink: p.ground.muted, width: wide });
+}
 /** At most `most` lines; the last one ends in dots when words are left over. */
 export function wrap(value: string, width: number, bold = false, most = 3): readonly string[] {
   if (!value) return []; const font = bold ? 'bold' : 'body', lines = wrapPixelText(value, Math.max(8, width), 1, font);

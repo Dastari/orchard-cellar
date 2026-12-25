@@ -88,6 +88,8 @@ export class CombatRegionPolicy {
     this.#regions = Object.freeze(regions.map((region) => Object.freeze({ ...region })));
   }
 
+  get regions(): readonly CombatRegion[] { return this.#regions; }
+
   regionAt(point: CombatPosition): CombatRegion | null {
     let hostile: CombatRegion | null = null;
     for (const region of this.#regions) {

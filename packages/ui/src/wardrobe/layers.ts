@@ -1,6 +1,6 @@
 import { wayWithDyes } from './dyes.js';
 import { UNLIT } from './colours.js';
-import type { CarryClass, HairMode, Wardrobe, WornPiece, WornSlot } from './catalogue.js';
+import { BLOW_GROUP, type CarryClass, type HairMode, type Wardrobe, type WornPiece, type WornSlot } from './catalogue.js';
 import type { WardrobeLook } from './look.js';
 
 export type FigurePart = 'quiver' | 'quiver front' | 'cloak' | 'cloak front' | 'base' | 'pants' | 'legs' | 'shoes' | 'feet' | 'shirt'
@@ -14,7 +14,7 @@ export function figureFace(group: string, index: number): FigureFace {
   return group.endsWith('_up') ? 'up' : group.endsWith('_down') ? 'down' : 'right';
 }
 /** The shield is on the arm in these poses. Where both hands are at work or full it is on the back. */
-const SHIELD_ON_ARM = /^(idle|low|walk|jump|sneak|crouch|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)/;
+const SHIELD_ON_ARM = /^((idle|low|walk|jump|sneak|crouch|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)|blow_(slash|slashback|chop|stab|guard|bash)_)/;
 /** In these poses nobody uses what they have: it is on the back or at the belt. `idle_reach` is the hand on its way there. */
 const AT_REST = /^((idle|walk|jump|sneak|crouch|climb|sitting|idle_reach|low_reach)_(down|right|up)|mount)$/;
 /** The movements of the people of the village: they work, eat and wash. The bare body has a sheet of its own for them. */
@@ -56,20 +56,26 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const cut = (mode: HairMode): string => `hair_${style}${mode === 'show' ? '' : `_${mode}`}`;
   // A hat waits for the hair that belongs under it, or the hair would stick through it or vanish.
   const head = hat && style && hat.hair !== undefined && hat.hair !== 'hide' && !has(cut(hat.hair)) ? null : hat;
-  const layers: FigureLayer[] = [];
+  const layers: FigureLayer[] = [], blow = BLOW_GROUP.test(group);
+  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
+  /** Until the picture of the weapon in its blow is here the whole figure stands still, with the weapon where it rests: nobody strikes with an empty hand.
+   * The same while the last weapon is still shown, which has no picture of this blow. */
+  const drawn = (sheet: string): boolean => wardrobe.sheets.get(sheet)?.groups.has(group) === true && has(sheet);
+  const waits = blow && design !== undefined && !drawn(`${design.sheet}_blow`) && !drawn(design.sheet);
+  /** Until the pictures of the blow are here the sleeve hangs still. */
+  const posed = (sheet: string): string => { const own = `${sheet}_blow`; return blow && !waits && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
   const add = (part: FigurePart, sheet: string, tint = '', needed = false): void => {
-    if (has(sheet)) layers.push({ part, sheet, tint }); else if (needed) whole = false;
+    if (has(sheet)) layers.push({ part, sheet: posed(sheet), tint }); else if (needed) whole = false;
   };
   const put = (part: FigurePart, item: ReturnType<typeof piece> | undefined): void => { if (item) add(part, item.sheet, item.tint); };
   const skin = `skin:${look.skin}${look.eyes ? `/${look.eyes}` : ''}`;
   const quiver = look.quiver && wardrobe.quivers[look.quiver.piece], quiverTint = quiver ? `way:${look.quiver!.way ?? quiver.way ?? ''}` : '';
-  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
-  const heldWay = design && (look.held!.way ?? design.way), rest = carry && AT_REST.test(group) ? carry.rest : 'hand';
+  const heldWay = design && (look.held!.way ?? design.way), rest = carry && (waits || AT_REST.test(group)) ? carry.rest : 'hand';
   // A climber needs both hands, so the lantern hangs at the belt.
   const place = rest === 'hand' && group.startsWith('climb_') ? 'belt' : rest;
   const held = (): void => {
     if (task) { const tool = look.task === undefined ? undefined : wardrobe.tasks[look.task]; if (tool) add('held', tool.sheet, '', true); return; }
-    if (design && !lying && wardrobe.sheets.get(design.sheet)?.groups.has(group)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
+    if (design && !lying && (wardrobe.sheets.get(design.sheet)?.groups.has(group) || waits || posed(design.sheet) !== design.sheet)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
     const thing = look.held?.thing, size = thing === undefined ? undefined : wardrobe.things[thing];
     if (size !== undefined && (size === 'big' ? /^(idle|low)_carry_/ : /^(idle|low)_small_/).test(group) && has(`thing_${size}`)) layers.push({ part: 'held', sheet: `thing_${size}`, tint: '', thing: thing! });
   };
@@ -107,6 +113,11 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   if (face !== 'down') quiverBack();
   if (!heldFirst && !beltFirst) held();
   return whole ? layers : null;
+}
+/** The sheets with the blows of what somebody wears and holds. None for whoever holds no weapon. */
+export function blowSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
+  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design]; if (design === undefined || !wardrobe.sheets.has(`${design.sheet}_blow`)) return [];
+  return lookSheets(look, wardrobe).map(sheet => `${sheet}_blow`).filter(sheet => wardrobe.sheets.has(sheet));
 }
 /** Every sheet a look can ask for, whatever the pose. */
 export function lookSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {

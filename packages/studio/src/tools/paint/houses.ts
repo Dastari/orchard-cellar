@@ -20,7 +20,7 @@ export type HouseLight = typeof HOUSE_LIGHTS[number];
 export interface HousePictures { readonly revision: string; readonly assetsById: Readonly<Record<string, string>> }
 export interface HouseMarks { readonly good: readonly MapPoint[]; readonly bad: readonly MapPoint[]; readonly why: string | null }
 
-const LOOK_NAMES: Readonly<Record<HouseLook, string>> = { pale: 'Pale', old: 'Old dark', later: 'Cooler' };
+const LOOK_NAMES: Readonly<Record<HouseLook, string>> = { pale: 'Pale', old: 'Old dark', later: 'Cooler', fortress: 'Fortress', palace: 'Palace', fortress_snow: 'Fortress, snow', palace_snow: 'Palace, snow' };
 const PITCH_NAMES: Readonly<Record<HousePitch, string>> = { low: 'Low', normal: 'Normal', steep: 'Steep' };
 const EDGE_NAMES: Readonly<Record<HouseEdge, string>> = { eaves: 'Eaves', gable: 'Gable', wing: 'Wing', tower: 'Tower' };
 const LIGHT_NAMES: Readonly<Record<HouseLight, string>> = { dark: 'Dark', lit: 'Lit', faint: 'Faint', bright: 'Bright' };
