@@ -6,7 +6,7 @@ import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
 
 export const LANES = [
   // The steps of 0.111 (sunken court, wood lodge, old drains) are live since map 29. A step on the main island brings its own lane, with MAIN_PLACE.
-  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['village-homes'] },
+  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['village-homes', 'drains-hatches'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);

@@ -3,6 +3,7 @@ import { EDITOR_CAMP } from '../../../sim/src/developer-mode.js';
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
 import { parseChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { roomPlanForSpace } from '@orchard/sim/room-plan-space';
 import { FARM_SPACE_SIZE_TILES } from '@orchard/sim/spaces';
 import { ChunkRuntimeController, type ChunkAuthorityGate, type ChunkRuntimeSource, type ChunkView } from '../chunk-runtime-controller.js';
 import { spaceAdminFlagChunkAuthority } from '../chunk-authority-seam.js';
@@ -2362,8 +2363,9 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
-    const placeables = tables.worldPlaceable
-      .where((row) => row.spaceId.eq(spaceId))
+    // A wheel moves water far from where it stands, so a place that has one tells of all its things. They are few.
+    const placed = tables.worldPlaceable.where((row) => row.spaceId.eq(spaceId));
+    const placeables = roomPlanForSpace(this.content.state.registry, spaceId)?.plan.sluices !== undefined ? placed : placed
       .where((row) => row.chunkX.gte(bounds.minX))
       .where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY))

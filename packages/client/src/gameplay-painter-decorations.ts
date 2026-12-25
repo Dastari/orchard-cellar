@@ -2,7 +2,8 @@ import { spriteCover, type ActorCover } from '@orchard/engine/player-cover';
 import {enqueueHearthArchitectureFeatures} from '@orchard/engine/hearth-architecture-scene';
 import {parseHearthArchitectureState} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '@orchard/engine/hearth-interior-scene';
-import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace } from '@orchard/sim';
+import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace, turnedWheels } from '@orchard/sim';
+import { roomPlanSightGround } from '@orchard/sim/sight-field';
 import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights, delveLobbyLights} from '@orchard/engine/hearth-lobby-scene';
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -13,6 +14,7 @@ import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
+import { enqueueRoomWater } from '@orchard/engine/room-water';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
 import { litHouseLights, litLandmarkLights, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
@@ -213,11 +215,13 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
-    const registry = snapshot.content.registry, plan = roomsShown?.plan ?? roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
+    const registry = snapshot.content.registry, found = roomPlanForSpace(registry, activeSpaceDefinition.spaceId), plan = roomsShown?.plan ?? found?.plan;
     if (plan !== undefined) {
       enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(),
         ...(roomsShown === undefined ? {} : { appeared: roomsShown.appeared }), enqueue: enqueueWorldDepth });
-      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit));
+      if (plan.waters !== undefined || plan.sluices !== undefined) enqueueRoomWater(plan, turnedWheels(registry, snapshot.placeables), { context, cameraX, cameraY, scale, visible, now: performance.now(), enqueue: enqueueWorldDepth });
+      // Where one does not look through walls, no lamp shines through them.
+      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit, found?.sight === 'full' ? roomPlanSightGround(registry, found.plan, found.sizeTiles) : undefined));
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {

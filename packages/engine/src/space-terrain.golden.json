@@ -888,6 +888,48 @@
    "width": 32
   }
  },
+ "static:65489:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:717196ee0e279d7cc84fae75f235c0fef95d53dab484f8f97dbbf5f90e93e986",
+   "blocked": "sha256:c772ec756ce02a44282be6e4b8af6af15e302cccdbdaaf733ffef3a3c036c229",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:1ae65588ddeead3eca335bb6fd2a3516c3b2a2b0e88a821f619f1454704684b4",
+   "dirtTerraces": "sha256:1ae65588ddeead3eca335bb6fd2a3516c3b2a2b0e88a821f619f1454704684b4",
+   "elevations": "sha256:c552414526075c162998baf265ce59bd589ab4b39af8119326bb506a38d66c45",
+   "generator": "room_plan",
+   "height": 112,
+   "horseJumpableTerrain": "sha256:edf8585862d3a8d4e92fc235fab052fbd1f1a0e729f17de8427c7746b57723b3",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:c083a1018e5c23e68f6e1fb9b68b084c1d1ae8910a23ddc0d194bd92b687dc7b",
+   "seed": 1234,
+   "spaceId": 65489,
+   "version": 7,
+   "width": 112
+  }
+ },
+ "static:65489:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:717196ee0e279d7cc84fae75f235c0fef95d53dab484f8f97dbbf5f90e93e986",
+   "blocked": "sha256:c772ec756ce02a44282be6e4b8af6af15e302cccdbdaaf733ffef3a3c036c229",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:1ae65588ddeead3eca335bb6fd2a3516c3b2a2b0e88a821f619f1454704684b4",
+   "dirtTerraces": "sha256:1ae65588ddeead3eca335bb6fd2a3516c3b2a2b0e88a821f619f1454704684b4",
+   "elevations": "sha256:c552414526075c162998baf265ce59bd589ab4b39af8119326bb506a38d66c45",
+   "generator": "room_plan",
+   "height": 112,
+   "horseJumpableTerrain": "sha256:edf8585862d3a8d4e92fc235fab052fbd1f1a0e729f17de8427c7746b57723b3",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:c083a1018e5c23e68f6e1fb9b68b084c1d1ae8910a23ddc0d194bd92b687dc7b",
+   "seed": 1234,
+   "spaceId": 65489,
+   "version": 7,
+   "width": 112
+  }
+ },
  "static:65497:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {

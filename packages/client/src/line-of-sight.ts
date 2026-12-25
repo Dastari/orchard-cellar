@@ -39,7 +39,8 @@ export interface LineOfSightFrame {
   /** No fading. */
   readonly calm: boolean;
 }
-const DOOR_MS = 260, STEP = .75, WIDE_THING = 12;
+/** `STEP`: how many pixels somebody walks before the look is worked out again. The edges of the dark are softer than that. */
+const DOOR_MS = 260, STEP = 1.5, WIDE_THING = 12;
 /** What a thing that stands still calls itself in the queue of the painter. All others live, move or fly. */
 const STILL = /^(room-thing|room-fitting|placeable|chest|resource|crop|surface|surface-item|object|instance-decoration|hive|rail|portal|homestead|ground|farm)/u;
 
