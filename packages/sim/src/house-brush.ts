@@ -209,7 +209,7 @@ export function houseSpot(document: MapDocumentV3, name: HousePartName, x: numbe
   }
   if (best === null) return null;
   const slates = houseSlates(best.tile.look);
-  if (on === 'gable') return { tile: best.tile, storey: 1, raise: GABLE_RAISE[name]?.[slates] ?? 0, shift };
+  if (on === 'gable') return { tile: best.tile, storey: 1, raise: GABLE_RAISE[name]?.[slates === 'pale' ? 'pale' : 'old'] ?? 0, shift };
   if (on === 'wall' || on === 'front') return { tile: best.tile, storey: half === undefined ? 1 : Math.floor(best.up / HOUSE_STOREY) + 1, raise: 0, shift };
   const rows = [...columns.values()].filter(tile => sameHouse(tile, best!.tile)).sort((a, b) => a.tileY - b.tileY), ridge = HOUSE_RISE[slates][best.tile.pitch] * depthOf(columns, best.tile.tileY) / 2;
   // A dormer sits in the slope over the eaves, a chimney behind the ridge, a spike on the point of a tower.

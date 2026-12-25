@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HouseBrush, houseSpot, withHouseChange, type HouseBrushWorld, type HousePointer, type HouseStroke, type HouseTool } from './house-brush.js';
 import { HOUSE_PLANS } from './house-plans.js';
 import { housePrefabs } from './house-prefabs.js';
-import { HOUSE_PART_NAMES } from './house-set.js';
+import { HOUSE_LOOKS, HOUSE_PART_NAMES } from './house-set.js';
 import { mapHouses } from './map-houses.js';
 import { createEmptyMapDocument } from './terrain-lab.js';
 import { migrateMapDocumentV2, normalizeMapDocumentV3, parseMapDocumentV3, serializeMapDocumentV3, type MapDocumentV3, type MapObjectInstance } from './map-document-v3.js';
@@ -100,6 +100,6 @@ describe('the brush for houses', () => {
     }
   });
   it('knows one kind of object for each stone and each part', () => {
-    const prefabs = housePrefabs(pictures); expect(new Set(prefabs.map(({ id }) => id)).size).toBe(prefabs.length); expect(prefabs).toHaveLength(3 + HOUSE_PART_NAMES.length);
+    const prefabs = housePrefabs(pictures); expect(new Set(prefabs.map(({ id }) => id)).size).toBe(prefabs.length); expect(prefabs).toHaveLength(HOUSE_LOOKS.length + HOUSE_PART_NAMES.length);
   });
 });
