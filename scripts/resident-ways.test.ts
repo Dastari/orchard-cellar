@@ -10,7 +10,7 @@ const registry = bootstrapContentRegistry(), { map, water, sources } = sampleGro
 
 it('lets every resident reach work, meals and rest from bed, and bed again', () => {
   const { people, faults } = residentFaults(registry, residentGround(registry, map, () => water), sources);
-  expect(people).toBe(26);
+  expect(people).toBe(29);
   expect(faults).toEqual([]);
 }, 60_000);
 

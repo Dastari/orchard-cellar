@@ -4831,6 +4831,76 @@
     }
   },
   {
+    "id": "npc:willow_councillor",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966870",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Lucia",
+    "familyName": "Roulier",
+    "home": {
+      "spaceId": 65494,
+      "tileX": 11,
+      "tileY": 26
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_councillor",
+    "shop": "shop:willow_councillor",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_councillor",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65494,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "fair",
+        "eyes": "grey",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.red/cloth.linen/metal.gold/leather.dark"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.charcoal/cloth.red/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.charcoal/cloth.red/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_furnisher",
     "kind": "npc",
     "schemaVersion": 1,
@@ -4983,6 +5053,75 @@
     }
   },
   {
+    "id": "npc:willow_midwife",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966871",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Tabitha",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65493,
+      "tileX": 17,
+      "tileY": 21
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_midwife",
+    "shop": "shop:willow_midwife",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_midwife",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65493,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.teal/cloth.linen/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_resident_farmer",
     "kind": "npc",
     "schemaVersion": 1,
@@ -5079,6 +5218,74 @@
     "questGiver": [],
     "health": 100,
     "runtimeKind": "willow_resident_reader"
+  },
+  {
+    "id": "npc:willow_rope_maker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966872",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Letitia",
+    "familyName": "Cassel",
+    "home": {
+      "spaceId": 65492,
+      "tileX": 24,
+      "tileY": 24
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_rope_maker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_rope_maker",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65492,
+        "tileX": 15,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 10,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.blue/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
   },
   {
     "id": "npc:willow_smith",

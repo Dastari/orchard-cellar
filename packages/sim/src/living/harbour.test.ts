@@ -17,8 +17,8 @@ const mage = (next: NpcDayContentDefinition) => day('npc:willow_archivist', next
 describe('the homes of people', () => {
   it('gives the sixteen villagers the beds they always had, and finds no fault', () => {
     expect(homes.assignments.map(({ actor }) => actor.id)).toEqual(villageHomes.map(([id]) => id));
-    // Whoever lives in the bakery, the school or a cottage by the river has a bed there, and no part in the purse of the village.
-    expect(homes.others.map(({ actor }) => actor.id).sort()).toEqual(['npc:bakery_baker', 'npc:bakery_old_baker', 'npc:bakery_old_cook', 'npc:bakery_seller', 'npc:cottage_gardener', 'npc:cottage_seamstress', 'npc:cottage_weigher', 'npc:hut_net_mender', 'npc:hut_son', 'npc:school_teacher']);
+    // Whoever lives in the bakery, the school or a cottage by the river, the house on the square, the house by the river or above the rope walk has a bed there, and no part in the purse of the village.
+    expect(homes.others.map(({ actor }) => actor.id).sort()).toEqual(['npc:bakery_baker', 'npc:bakery_old_baker', 'npc:bakery_old_cook', 'npc:bakery_seller', 'npc:cottage_gardener', 'npc:cottage_seamstress', 'npc:cottage_weigher', 'npc:hut_net_mender', 'npc:hut_son', 'npc:school_teacher', 'npc:willow_councillor', 'npc:willow_midwife', 'npc:willow_rope_maker']);
     expect(homeFaults(registry)).toEqual([]);
   });
 

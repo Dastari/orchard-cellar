@@ -20,8 +20,8 @@ const refused = (...entries: readonly SupportedContentDefinition[]) => built(ent
 let wardrobe: Wardrobe; beforeAll(async () => { wardrobe = (await localWardrobe()).wardrobe!; });
 
 describe('who lives here', () => {
-  // Twenty-six in the villages, seventeen of the roads and camps.
-  it('knows everybody, but no boat and no horse', () => { const all = everybody(table()); expect(all).toHaveLength(44); expect(all.some(({ id }) => /horse|boat|sloop/u.test(id))).toBe(false); });
+  // Twenty-nine in the villages, seventeen of the roads and camps.
+  it('knows everybody, but no boat and no horse', () => { const all = everybody(table()); expect(all).toHaveLength(47); expect(all.some(({ id }) => /horse|boat|sloop/u.test(id))).toBe(false); });
   it('offers the island first and every room by its name', () => { const places = placesToStand(registry); expect(places[0]).toEqual({ spaceId: 0, name: 'Main island' }); expect(places.length).toBeGreaterThan(12); expect(new Set(places.map(({ spaceId }) => spaceId)).size).toBe(places.length); for (const { home } of everybody(table())) expect(places.some(({ spaceId }) => spaceId === home.spaceId)).toBe(true); });
   it('finds nothing wrong with the people who are live', () => { expect(everybody(table()).flatMap(person => personFaults(registry, person, wardrobe).map(({ words }) => `${person.displayName}: ${words}`))).toEqual([]); });
 });
@@ -32,7 +32,7 @@ describe('the day', () => {
     expect(withHours(smith, { from: 7, to: 15, rest: 9 }).day).toEqual({ hours: { from: 7, to: 15, rest: 9 } }); expect(withHours(smith, { from: 3, to: 30, rest: 40 }).day!.hours).toEqual({ from: 6, to: 22, rest: 21 }); expect(withHours(early, null)).toEqual(smith);
   });
   it('shows every bed, who sleeps in it, and the cupboard that goes with it', () => {
-    const beds = bedsOf(registry, 'npc:willow_smith'); expect(beds.filter(({ sleeper }) => sleeper !== null)).toHaveLength(26); const mine = bedOf(registry, 'npc:willow_smith')!; expect(mine.sleeper!.id).toBe('npc:willow_smith'); expect(mine.cupboard).not.toBeNull();
+    const beds = bedsOf(registry, 'npc:willow_smith'); expect(beds.filter(({ sleeper }) => sleeper !== null)).toHaveLength(29); const mine = bedOf(registry, 'npc:willow_smith')!; expect(mine.sleeper!.id).toBe('npc:willow_smith'); expect(mine.cupboard).not.toBeNull();
     const free = beds.find(({ sleeper, cupboard }) => sleeper === null && cupboard !== null)!, moved = withBed(who('willow_smith'), free), next = world(moved); expect(refused(moved)).toEqual([]); expect(bedOf(next, moved.id)).toMatchObject({ spaceId: free.spaceId, tileX: free.tileX, tileY: free.tileY }); expect(personFaults(next, moved, wardrobe)).toEqual([]);
     expect(bedsOf(next, 'npc:marlow').find(({ spaceId, tileX, tileY }) => spaceId === mine.spaceId && tileX === mine.tileX && tileY === mine.tileY)!.sleeper).toBeNull(); expect(withBed(moved, null)).toEqual(who('willow_smith'));
   });
@@ -98,7 +98,7 @@ describe('coming and going', () => {
   it('makes somebody new whom the world takes, with a number nobody has', () => {
     const session = table(), smith = who('willow_smith'), made = newPerson(session, registry, 'Isaura Venn', smith, besides(registry, everybody(session), smith, () => false)); expect(made.person.id).toBe('npc:isaura_venn'); expect(refused(made.person, made.talk)).toEqual([]);
     expect(session.change('Isaura Venn', [made.person, made.talk])).toBe(true); const next = withPeople(registry, session), second = newPerson(session, next, 'Isaura Venn', smith, smith.home); expect(second.person.id).toBe('npc:isaura_venn_2'); expect(second.person.runtimeId).not.toBe(made.person.runtimeId);
-    expect(personFaults(next, made.person, wardrobe)).toEqual([]); expect(everybody(session)).toHaveLength(45);
+    expect(personFaults(next, made.person, wardrobe)).toEqual([]); expect(everybody(session)).toHaveLength(48);
   });
   it('says in a line what is different about a person', () => {
     const session = table(), smith = who('willow_smith'); session.change('all', [{ ...withHours(smith, { from: 7, to: 15 }), displayName: 'Ada Stone', facing: 'left', outfit: plainOutfit(wardrobe) }]); expect(changeWords(session.changes[0]!)).toBe(`Name Ada Stone, was ${smith.displayName}. Other looks. Turned round. Works 7:00 to 15:00`);
