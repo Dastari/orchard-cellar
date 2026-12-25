@@ -1,6 +1,7 @@
 import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
 import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress } from '../packages/sim/src/index.js';
+import { MILL_BRIDGE } from './main-island/mill-bridge.js';
 import { TRIAL } from './deck-trial-map.js';
 import type { Screen, Stage, Traveller } from './travel-connected.js';
 
@@ -15,6 +16,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     deckrope     down from the edge by the climbing rope and up again
  *     deckfoe      foes run after a player over the low bridge, and through below the high one, where they leave whoever stands above alone
  *                  (play it last: its camp stays)
+ *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -163,5 +165,20 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       check(right.length > 0 && right.every(one => !one.up), 'foes run through below the high bridge', { steps: right.length }); check(below.aims.has(una.identity), 'they strike at the one below'); check(!below.aims.has(vic.identity) && place(stage, vic).up, 'nobody strikes at the one above', place(stage, vic));
     } finally { clearInterval(heal); }
     await leaves(stage, vic, una);
+  },
+  async millbridge(stage) {
+    const { from, to } = MILL_BRIDGE, line = from.tileY + 1, out = (who: Traveller) => goes(stage, who, 'KeyD', () => x(stage, who) >= to.tileX + 2), mid = (from.tileX + to.tileX + 1) / 2;
+    for (const [when, at] of [['day', 12], ['night', 23]] as const) {
+      await watch(stage); await hour(stage, at); const [ivy, joe] = await pair(stage, `Ivy${when[0]}`, `Joe${when[0]}`), pia = await stage.join(`Pia${when[0]}${tag}`); for (const who of [ivy, joe, pia]) await who.light(at);
+      await comes(ivy, from.tileX - 4, line); await comes(joe, from.tileX + 1, line + 7); await lever(joe, 'afloat', '', from.tileX + 2, line + 7); await stage.sleep(900);
+      await lines(stage, ivy, ALONG, () => y(stage, ivy), line + .3); await goes(stage, ivy, 'KeyD', () => x(stage, ivy) >= mid); await stage.sleep(400); await ivy.shot(`mill-${when}-over`); check(place(stage, ivy).up, `${when}: on the bridge one is up`, place(stage, ivy));
+      await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line + 3.4); await stage.sleep(400); await joe.shot(`mill-${when}-boat-before`);
+      await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line + .4); await stage.sleep(500); await joe.shot(`mill-${when}-boat-under`); check(!place(stage, joe).up && place(stage, ivy).up, `${when}: a boat below and somebody above`, { boat: place(stage, joe), over: place(stage, ivy) });
+      await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line - 4); await stage.sleep(400); await joe.shot(`mill-${when}-boat-through`);
+      await out(ivy); check(!place(stage, ivy).up, `${when}: in the east one is on the ground again`, place(stage, ivy)); await ivy.shot(`mill-${when}-east`);
+      if (when === 'day') { await comes(pia, from.tileX - 5, line); await pia.key('KeyD', 120); await lever(pia, 'ride', 'horse', 1); await stage.sleep(1200); await goes(stage, pia, 'KeyD', () => x(stage, pia) >= mid + 1.5); await stage.sleep(400); await pia.shot(`mill-${when}-cart`);
+      await goes(stage, pia, 'KeyD', () => x(stage, pia) >= to.tileX + 5); check(!place(stage, pia).up, `${when}: horse and cart go over it`, place(stage, pia)); }
+      for (const [index, who] of [ivy, joe, pia].entries()) await comes(who, from.tileX - 10 + index, line + 4);
+    }
   },
 };
