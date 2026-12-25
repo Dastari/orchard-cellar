@@ -71,11 +71,11 @@ export function ferryPieces({ tileX, tileY, span, at }: NorthPlace & { readonly 
 /** The arch of the long bridge that fell. People cross it in every state; mended it is only wider and quicker. */
 export const BROKEN_ARCH = ['broken', 'mending', 'whole'] as const;
 export type BrokenArch = typeof BROKEN_ARCH[number];
-/** It stands where an arch of three stands in a stone bridge of the place `fell` from west to east. `tileX` is its first tile, `tileY` the north row of a way of two. */
-export function brokenArchPieces({ tileX, tileY, state }: NorthPlace & { readonly state: BrokenArch }): readonly NorthPiece[] {
+/** It stands where an arch of three stands in a stone bridge of the place `fell` from west to east. `tileX` is its first tile, `tileY` the north row of a way of two or three. */
+export function brokenArchPieces({ tileX, tileY, state, width = 2 }: NorthPlace & { readonly state: BrokenArch; readonly width?: 2 | 3 }): readonly NorthPiece[] {
   const frame = BROKEN_ARCH.indexOf(state), middle = tileX + 1;
-  return [still('prop_north_broken_deck', frame, middle, tileY, 'ground'), still('prop_north_broken_back', frame, middle, tileY - 1, 'objects', true), still('prop_north_broken_front', frame, middle, tileY + 2, 'objects', true),
-    ...(state === 'broken' ? [moving('prop_north_rubble', 'base', middle, tileY + 3)] : [])];
+  return [still(`prop_north_broken_deck${width === 3 ? '_wide' : ''}`, frame, middle, tileY, 'ground'), still('prop_north_broken_back', frame, middle, tileY - 1, 'objects', true), still('prop_north_broken_front', frame, middle, tileY + width, 'objects', true),
+    ...(state === 'broken' ? [moving('prop_north_rubble', 'base', middle, tileY + width + 1)] : [])];
 }
 /** A wall of cut snow, one tile deep (west to east) or one tile wide (north to south), from its first tile. `cut` is the side of the road beside a wall that runs north. */
 export function snowWallPieces({ along, tileX, tileY, long, cut = 'east' }: NorthPlace & { readonly along: boolean; readonly long: number; readonly cut?: 'east' | 'west' }): readonly NorthPiece[] {
@@ -263,4 +263,10 @@ export function lightBridgePieces({ tileX, tileY, span }: NorthPlace & { readonl
   length(span, 1, 'a bridge of light');
   return [...(['far', 'mid', 'near'] as const).flatMap((row, side) => Array.from({ length: span }, (_, at) => moving('prop_north_light_deck', `${row}${at % 4}`, tileX + at, tileY + side, 'ground'))),
     moving('prop_north_fork', 'on', tileX - 2, tileY - 1, 'objects', true), moving('prop_north_fork', 'on', tileX + span + 1, tileY - 1, 'objects', true)];
+}
+/** The same from north to south. `tileX`, `tileY` is the first tile over the gorge in its west column; one fork stands west of the north end, one east of the south end. */
+export function lightBridgeDownPieces({ tileX, tileY, span }: NorthPlace & { readonly span: number }): readonly NorthPiece[] {
+  length(span, 1, 'a bridge of light');
+  return [...(['far', 'mid', 'near'] as const).flatMap((row, side) => Array.from({ length: span }, (_, at) => moving('prop_north_light_deck_down', `${row}${at % 4}`, tileX + side, tileY + at, 'ground'))),
+    moving('prop_north_fork', 'on', tileX - 2, tileY - 1, 'objects', true), moving('prop_north_fork', 'on', tileX + 4, tileY + span, 'objects', true)];
 }

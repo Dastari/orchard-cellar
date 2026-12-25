@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JOINED_ROW_LOOKS, ROW_LOOKS, basketLineDownPieces, rowPieceAt, CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
+import { JOINED_ROW_LOOKS, ROW_LOOKS, basketLineDownPieces, rowPieceAt, CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgeDownPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
 import { parseMapPrefabDocument } from './map-prefab.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
 
@@ -39,6 +39,7 @@ describe('crossings', () => {
       expect(logBridgePieces({ tileX: 10, tileY: 20, span }).some(piece => piece.solid)).toBe(false);
     }
     for (const state of BROKEN_ARCH) expect(brokenArchPieces({ tileX: 3, tileY: 5, state }).filter(piece => piece.solid).map(({ tileY }) => tileY)).toEqual([4, 7]);
+    for (const state of BROKEN_ARCH) expect(brokenArchPieces({ tileX: 3, tileY: 5, state, width: 3 }).filter(piece => piece.solid).map(({ tileY }) => tileY)).toEqual([4, 8]);
   });
   it('carries a log of any length, with a rope to hold on to', () => {
     for (let span = 1; span <= 9; span += 1) { const pieces = logBridgePieces({ tileX: 4, tileY: 8, span }); complete(pieces); expect(pieces.filter(({ layer }) => layer === 'ground')).toHaveLength(span + 2); expect(pieces.at(-1)!.visual.name).toMatch(/^end/u); }
@@ -59,7 +60,7 @@ describe('crossings', () => {
   });
   it('has every arch, every line of flags and the broken bridge in all states', () => {
     for (const snow of [false, true]) { complete(aqueductPieces({ tileX: 0, tileY: 0, arches: AQUEDUCT_ARCHES, snow })); for (const long of FLAG_LINES) complete(flagLinePieces({ tileX: 0, tileY: 0, long, snow })); }
-    for (const state of BROKEN_ARCH) complete(brokenArchPieces({ tileX: 0, tileY: 0, state }));
+    for (const state of BROKEN_ARCH) for (const width of [2, 3] as const) complete(brokenArchPieces({ tileX: 0, tileY: 0, state, width }));
   });
 });
 
@@ -175,6 +176,12 @@ describe('further crossings', () => {
       complete(pieces); const under = new Set(pieces.filter(({ layer }) => layer === 'ground').map(at)), shut = new Set(pieces.filter(({ solid }) => solid).map(at));
       const rows = pieces.some(({ asset }) => asset === 'prop_north_fork') ? LIGHT_BRIDGE_WIDTH : 1;
       for (let row = 0; row < rows; row += 1) for (let step = 0; step < span; step += 1) { expect(under.has(`${5 + step},${5 + row}`)).toBe(true); expect(shut.has(`${5 + step},${5 + row}`)).toBe(false); }
+    }
+    for (const span of [1, 4, 11]) {
+      const pieces = lightBridgeDownPieces({ tileX: 5, tileY: 5, span }), under = new Set(pieces.filter(({ layer }) => layer === 'ground').map(at)), forks = pieces.filter(({ solid }) => solid); complete(pieces);
+      for (let step = 0; step < span; step += 1) for (let side = 0; side < LIGHT_BRIDGE_WIDTH; side += 1) expect(under.has(`${5 + side},${5 + step}`)).toBe(true);
+      // A fork is wider than a tile: it stands one tile off the way, at both ends.
+      expect(forks.map(at)).toEqual(['3,4', `9,${5 + span}`]);
     }
   });
 });
