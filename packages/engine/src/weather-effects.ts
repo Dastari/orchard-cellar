@@ -1,15 +1,17 @@
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { AUTHORITY_HZ, type WeatherVisualState } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
-import { atlasFrames, selectAtlasFrame } from '@orchard/ui';
+import { selectAtlasFrame } from '@orchard/ui';
 import { weatherCellNoise } from './cell-noise.js';
 import { isLoadingArt } from './lazy-art.js';
+import { CLOUD_HEIGHT, CLOUD_KINDS, CLOUD_WIDTH, weatherHash } from './weather-paint.js';
 
 export { weatherCellNoise };
 
-const CLOUD_SPACING_X = 192;
-const CLOUD_SPACING_Y = 160;
-export const CLOUD_VISUAL_SCALES = [1, 1.5, 2, 2.5] as const;
+/** Native pixels from one cloud to the next. */
+const CLOUD_SPACING_X = 470, CLOUD_SPACING_Y = 300;
+/** Seconds in which the shadows go when the rain begins, and come back after it. */
+const CLOUD_FADE = 5;
 const GUST_SPACING_X = 176;
 const GUST_SPACING_Y = 112;
 
@@ -25,18 +27,6 @@ export interface WindTreeSource {
 export function weatherLoopPhase(seconds: number, period: number, offset: number): number {
   const elapsed = seconds + offset * period;
   return ((elapsed % period) + period) % period / period;
-}
-
-export function cloudVisualScale(noise: number): number {
-  const clamped = Math.max(0, Math.min(0.999_999, noise));
-  if (clamped < 0.24) return CLOUD_VISUAL_SCALES[0];
-  if (clamped < 0.54) return CLOUD_VISUAL_SCALES[1];
-  if (clamped < 0.82) return CLOUD_VISUAL_SCALES[2];
-  return CLOUD_VISUAL_SCALES[3];
-}
-
-export function cloudVariantIndex(cellX: number, cellY: number, variantCount: number): number {
-  return Math.floor(weatherCellNoise(cellX, cellY, 0x53484144) * Math.max(1, variantCount));
 }
 
 /** Integrates cloud motion from monotonic authority deltas. Multiplying total
@@ -140,14 +130,11 @@ function drawFrame(
   y: number,
   scale: number,
   flipX = false,
-  asPainted = false,
 ): boolean {
   if (isLoadingArt(asset)) return false;
   const frame = selectAtlasFrame(asset.metadata, animation, frameIndex);
   if (frame === null) return false;
-  const source = asPainted
-    ? { image: asset.image, x: frame.x, y: frame.y, width: frame.width, height: frame.height }
-    : worldAssetFrameSource(context, asset, frame);
+  const source = worldAssetFrameSource(context, asset, frame);
   if (source === null) return false;
   const drawX = Math.round(x);
   const drawY = Math.round(y);
@@ -165,29 +152,33 @@ function drawFrame(
   return true;
 }
 
-/** The pictures of clouds, wind and leaves. Asked for at each draw and never kept (see `RainArt`). */
+/** The pictures of wind and leaves. Asked for at each draw and never kept (see `RainArt`). */
 export interface WeatherArt {
-  readonly cloudShadow: LoadedAsset;
   readonly windGust: LoadedAsset;
   readonly oakLeaf: LoadedAsset;
   readonly birchLeaf: LoadedAsset;
   readonly spruceLeaf: LoadedAsset;
 }
 
-/** Authored cloud shadows and wind debris derived entirely from shared weather + clock state. */
+/** Cloud shadows and wind debris derived entirely from shared weather + clock state. */
 export class WeatherEffects {
   private readonly cloudDrift = new CloudDriftIntegrator();
 
-  constructor(private readonly art: WeatherArt) {}
+  /** How much of the cloud shadows is there: none under a sky of rain. */
+  private sky = Number.NaN;
+  private skyTick = 0;
+
+  /** `cloud`: the picture of the shadow of one kind of cloud (`paintCloud`), or null while there is none. */
+  constructor(private readonly art: WeatherArt, private readonly cloud: (kind: number) => CanvasImageSource | null = () => null) {}
 
   resetTimeline(): void {
     this.cloudDrift.reset();
   }
 
   /**
-   * The shadows of the clouds over the land, drawn over everything that stands on it. `sunlight` (0 to 1) is how
-   * strongly the sun shines: a cloud can only take away light that is there, so the night stays as it is. The
-   * picture is all shadow colour, so it is drawn as painted; the world's own way leaves painted shadows out.
+   * The shadows of the clouds over the land, drawn over everything that stands on it: large, and darker to the middle in three steps (the owner's
+   * choice of 26 December 2026). `sunlight` (0 to 1) is how strongly the sun shines: a cloud can only take away light that is there, so the night
+   * stays as it is. Under a sky of rain no single cloud throws a shadow.
    */
   drawCloudShadows(
     context: CanvasRenderingContext2D,
@@ -200,53 +191,30 @@ export class WeatherEffects {
     viewportWorldHeight: number,
     sunlight = 1,
   ): number {
-    if (weather.cloudShadow <= 0.01 || sunlight <= 0.01 || isLoadingArt(this.art.cloudShadow)) return 0;
-    const cloudSpeed = 3 + weather.wind * 12;
-    const [driftX, driftY] = this.cloudDrift.advance(
-      renderAuthorityTick,
-      cloudSpeed,
-      weather.windDirectionX,
-      weather.windDirectionY,
-    );
-    const { cloudShadow } = this.art, frames = atlasFrames(cloudShadow.metadata, 'base');
-    const maximumFrameSize = frames.reduce((largest, frame) => (
-      Math.max(largest, frame.width, frame.height)
-    ), 64);
-    const margin = Math.ceil(maximumFrameSize * CLOUD_VISUAL_SCALES.at(-1)!);
-    const firstCellX = Math.floor((cameraX - margin - driftX) / CLOUD_SPACING_X);
-    const lastCellX = Math.ceil((cameraX + viewportWorldWidth + margin - driftX) / CLOUD_SPACING_X);
-    const firstCellY = Math.floor((cameraY - margin - driftY) / CLOUD_SPACING_Y);
-    const lastCellY = Math.ceil((cameraY + viewportWorldHeight + margin - driftY) / CLOUD_SPACING_Y);
-    const density = 0.08 + weather.cloudShadow * 0.68;
-    const previousAlpha = context.globalAlpha;
-    const weatherAlpha = Math.min(1, 0.22 + weather.cloudShadow * 0.9) * Math.min(1, sunlight);
+    const passed = (renderAuthorityTick - this.skyTick) / AUTHORITY_HZ / CLOUD_FADE, clear = weather.raining ? 0 : 1;
+    this.skyTick = renderAuthorityTick;
+    this.sky = !(passed >= 0 && passed < 1) || Number.isNaN(this.sky) ? clear : clear > this.sky ? Math.min(1, this.sky + passed) : Math.max(0, this.sky - passed);
+    if (this.sky <= 0 || weather.cloudShadow <= 0.01 || sunlight <= 0.01) return 0;
+    const [driftX, driftY] = this.cloudDrift.advance(renderAuthorityTick, 3 + weather.wind * 6, weather.windDirectionX, weather.windDirectionY);
+    const wide = CLOUD_WIDTH / 2, high = CLOUD_HEIGHT / 2, left = cameraX - driftX, top = cameraY - driftY;
+    const chance = 0.25 + weather.cloudShadow * 0.6, before = context.globalAlpha;
+    const strength = Math.min(0.44, 0.2 + weather.cloudShadow * 0.32) * Math.min(1, sunlight * 1.25) * this.sky;
     let draws = 0;
-    for (let cellY = firstCellY; cellY <= lastCellY; cellY += 1) {
-      for (let cellX = firstCellX; cellX <= lastCellX; cellX += 1) {
-        if (weatherCellNoise(cellX, cellY, 0x434c4f55) > density) continue;
-        const variant = cloudVariantIndex(cellX, cellY, frames.length);
-        const visualScale = cloudVisualScale(weatherCellNoise(cellX, cellY, 0x53495a45));
-        const opacityNoise = weatherCellNoise(cellX, cellY, 0x4f504143);
-        const sizeFade = 1 - (visualScale - 1) * 0.06;
-        context.globalAlpha = previousAlpha * weatherAlpha * sizeFade * (0.76 + opacityNoise * 0.24);
-        const offsetX = weatherCellNoise(cellX, cellY, 0x584f4646) * 72;
-        const offsetY = weatherCellNoise(cellX, cellY, 0x594f4646) * 56;
-        const worldX = cellX * CLOUD_SPACING_X + driftX + offsetX;
-        const worldY = cellY * CLOUD_SPACING_Y + driftY + offsetY;
-        if (drawFrame(
-          context,
-          cloudShadow,
-          'base',
-          variant,
-          (worldX - cameraX) * scale,
-          (worldY - cameraY) * scale,
-          scale * visualScale,
-          false,
-          true,
-        )) draws += 1;
+    for (let cellY = Math.floor((top - high - 90) / CLOUD_SPACING_Y); cellY * CLOUD_SPACING_Y < top + viewportWorldHeight; cellY += 1) {
+      for (let cellX = Math.floor((left - wide - 140) / CLOUD_SPACING_X); cellX * CLOUD_SPACING_X < left + viewportWorldWidth; cellX += 1) {
+        // Where the sky closes a cloud grows darker, it is never there all at once.
+        const there = Math.min(1, (chance - weatherHash(cellX, cellY, 71)) / 0.08);
+        if (there <= 0) continue;
+        const x = cellX * CLOUD_SPACING_X + weatherHash(cellX, cellY, 72) * 140 - left, y = cellY * CLOUD_SPACING_Y + weatherHash(cellX, cellY, 73) * 90 - top;
+        if (x >= viewportWorldWidth || y >= viewportWorldHeight || x <= -wide || y <= -high) continue;
+        const picture = this.cloud(Math.floor(weatherHash(cellX, cellY, 74) * CLOUD_KINDS));
+        if (picture === null) continue;
+        context.globalAlpha = before * strength * there;
+        context.drawImage(picture, 0, 0, CLOUD_WIDTH, CLOUD_HEIGHT, Math.round(x * scale), Math.round(y * scale), wide * scale, high * scale);
+        draws += 1;
       }
     }
-    context.globalAlpha = previousAlpha;
+    context.globalAlpha = before;
     return draws;
   }
 

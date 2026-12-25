@@ -1,0 +1,56 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import type { AtlasFrame, LoadedAsset } from '@orchard/ui';
+import { HOUSE_ROOFS } from './house-roofs.js';
+import { RainFall } from './rain-fall.js';
+import type { WeatherPainter } from './wet-land.js';
+import { WetSkins, setWetSkins, wetKindOf, wetSkinsOf } from './wet-skins.js';
+
+const RAIN = { force: 1, amount: 1, wet: 1, pools: 1 }, FRAME = { x: 0, y: 0, width: 16, height: 16 } as AtlasFrame;
+const paper = () => ({ width: 0, height: 0, getContext: () => ({ drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: '', imageSmoothingEnabled: true, globalCompositeOperation: '' }) }) as unknown as HTMLCanvasElement;
+const picture = (name: string): LoadedAsset => ({ name, image: { width: 16, height: 16 } }) as unknown as LoadedAsset;
+const screen = () => { const alphas: number[] = []; return { alphas, context: { globalAlpha: 1, drawImage() { alphas.push(this.globalAlpha); } } as unknown as CanvasRenderingContext2D }; };
+function skins(roof: WeatherPainter['roof'] = async () => null) {
+  const painter: WeatherPainter = { roof, ground: async () => null, puddles: async () => null, cloud: async () => null };
+  return new WetSkins(painter, new RainFall(null, paper), paper);
+}
+
+it('names only houses that there are', () => {
+  for (const name of Object.keys(HOUSE_ROOFS)) expect(['buildings', 'props'].some(folder => existsSync(new URL(`../../assets/${folder}/${name}.sprite.json`, import.meta.url))), name).toBe(true);
+});
+it('knows a house, the tiles of a roof and planks by their names, and nothing else', () => {
+  expect(wetKindOf('building_cf_barn')).toBe('house'); expect(wetKindOf('prop_bridge_deck_oak')).toBe('floor');
+  for (const name of ['prop_oak_tree', 'tile_cf_grass', 'building_not_there', 'prop_star_tower_door']) expect(wetKindOf(name), name).toBe(null);
+});
+
+describe('the wet of things', () => {
+  it('lies right over the picture, comes slowly and is made once', () => {
+    const wet = skins(), { context, alphas } = screen(), deck = picture('prop_bridge_deck_oak');
+    wet.begin(RAIN, 1, 0); wet.draw(context, deck, FRAME, 0, 0, 2, 1);
+    wet.begin(RAIN, 1, 250); wet.draw(context, deck, FRAME, 0, 0, 2, 2); expect(alphas.at(-1)).toBeCloseTo(.5);
+    wet.begin(RAIN, 1, 900); wet.draw(context, deck, FRAME, 0, 0, 2, 3); expect(alphas.at(-1)).toBe(1); expect(context.globalAlpha).toBe(1);
+    expect(wet.count).toBe(1);
+  });
+  it('is nothing for trees, at night, or in dry weather', () => {
+    const wet = skins(), { context, alphas } = screen();
+    wet.begin(RAIN, 1, 0); wet.draw(context, picture('prop_oak_tree'), FRAME, 0, 0, 2, 1); expect(wet.count).toBe(0);
+    wet.begin({ ...RAIN, amount: 0 }, 0, 0); expect(wet.active).toBe(false); wet.draw(context, picture('prop_bridge_deck_oak'), FRAME, 0, 0, 2, 1); expect(alphas).toEqual([]);
+  });
+  it('makes only a few new ones in a frame, and gives all back when it is dry', () => {
+    const wet = skins(), { context } = screen();
+    wet.begin(RAIN, 1, 0); for (let x = 0; x < 9; x += 1) wet.draw(context, picture('prop_bridge_deck_oak'), { ...FRAME, x: x * 16 }, 0, 0, 2, x);
+    expect(wet.count).toBe(3); wet.begin(null, 1, 16); expect(wet.count).toBe(0);
+  });
+  it('waits for the roof of a house and closes what comes too late', async () => {
+    const close = vi.fn(), wet = skins(async () => ({ image: {} as ImageBitmap, close, landing: [8, 8] })), { context, alphas } = screen(), barn = picture('building_cf_barn');
+    wet.begin({ ...RAIN, amount: 0 }, 1, 0); wet.draw(context, barn, FRAME, 0, 0, 2, 1); expect(alphas).toEqual([]);
+    await Promise.resolve(); await Promise.resolve();
+    wet.begin({ ...RAIN, amount: 0 }, 1, 900); wet.draw(context, barn, FRAME, 0, 0, 2, 1); expect(alphas).toEqual([1]);
+    wet.begin(null, 1, 901); expect(close).toHaveBeenCalledTimes(1);
+    wet.begin(RAIN, 1, 1_000); wet.draw(context, barn, FRAME, 0, 0, 2, 1); wet.begin(null, 1, 1_001); await Promise.resolve(); await Promise.resolve();
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+  it('belongs to one canvas: other pictures of the same things stay dry', () => {
+    const game = screen().context, book = screen().context, wet = skins(); setWetSkins(game, wet); expect(wetSkinsOf(game)).toBe(wet); expect(wetSkinsOf(book)).toBe(null);
+  });
+});
