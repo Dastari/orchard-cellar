@@ -278,7 +278,7 @@ describe('the one who buys at night', () => {
     expect(Math.hypot(noon.person.x - post.x, noon.person.y - post.y)).toBeGreaterThan(3 * TILE_SIZE_FIXED);
     expect(day(23, noon.person).person).toMatchObject({ x: post.x, y: post.y, moving: false, wanderDirection: 'stand' });
     // On the quay in every hour in which they buy, and asleep in all others, also when nobody has looked.
-    for (let hour = 0; hour < 24; hour += 1) { const here = { id: BUYER, ...post, facing: 'down', moving: false, wanderDirection: '' }, there = { ...here, ...unwatchedPlace(who, here, { tick: 0n, hour, map: open, watched: () => false }) };
+    for (let hour = 0; hour < 24; hour += 1) { const here = { id: BUYER, ...post, facing: 'down', moving: false, wanderDirection: '' }, there = { ...here, ...unwatchedPlace(who, here, { tick: 0n, hour, watched: () => false }) };
       expect([present(there, post), there.wanderDirection], String(hour)).toEqual(onWatch(hour, law.buyer) ? [true, 'stand'] : [false, 'sleep']); }
     // The law has to leave them alone, or nobody would move them.
     const it = town(); it.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); expect(it.owns()).toEqual([EAST, WEST]);
