@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "02c468c0",
-  "definitionCount": 3124,
+  "contentHash": "77f2561d",
+  "definitionCount": 3159,
   "kindCounts": {
-    "item": 1047,
-    "recipe": 700,
+    "item": 1048,
+    "recipe": 701,
     "process": 74,
     "shop": 10,
     "tileset": 14,
@@ -15,7 +15,7 @@
     "npc": 19,
     "dialogue": 16,
     "quest": 10,
-    "balance": 25,
+    "balance": 54,
     "progression": 1,
     "crop": 26,
     "creature": 18,
@@ -34,6 +34,7 @@
     "machine": 22,
     "spell": 25,
     "place": 10,
-    "land_rules": 2
+    "land_rules": 2,
+    "combat_ability": 4
   }
 }
