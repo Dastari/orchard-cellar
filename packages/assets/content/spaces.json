@@ -9426,7 +9426,7 @@
     "id": "space:old_drains_ways",
     "kind": "space",
     "schemaVersion": 1,
-    "spaceId": 65496,
+    "spaceId": 65489,
     "name": "Old Drains",
     "sizeTiles": 112,
     "generator": "room_plan",
