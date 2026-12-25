@@ -47,7 +47,7 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
       if (switches.inventoryLocked) throw new Error('descent_inventory_locked');
     },
     collisionForSpace: () => ({ width: 32, height: 32, blocked: walls, obstacles: [] }),
-    openGround: () => true, homesteadForSpace: () => planted ? {} : null, mutableFarmTileAuthorized: () => switches.modify, isAuthoredHearthResourceSiteId: () => false,
+    homesteadForSpace: () => planted ? {} : null, mutableFarmTileAuthorized: () => switches.modify, isAuthoredHearthResourceSiteId: () => false,
     advancePlayerStats: () => ({ healthCenti: switches.alive ? 10000 : 0 }),
     requireHearthResourceHarvestAccess: () => { if (!switches.access) throw new Error('target_not_ready'); },
     liveMapGeneratedResourceSuppressed: () => switches.suppressed,
