@@ -652,7 +652,7 @@
     "prop_north_wayside_sound_jar": { "line": 0, "height": 11, "feet": [[-10, -9, 10, 0]] },
     "prop_north_wayside_jar_cart": { "line": 0, "height": 21, "feet": [[-26, -10, 27, 0]], "differs": "One steps over the shafts." },
     "prop_north_wayside_moss_bed": { "line": 0, "height": 5, "feet": [[-25, -14, 25, 0]] },
-    "prop_north_wayside_tied_shoe": { "line": 0, "height": 12, "feet": [[-9, -7, 15, 0]], "differs": "The pegs are stepped over." },
+    "prop_north_wayside_tied_shoe": { "line": 0, "height": 5, "feet": [[-6, -7, 9, 0]], "differs": "The pegs are stepped over." },
     "prop_north_wayside_cocoon": { "line": 0, "height": 35, "feet": [[-10, -9, 10, 0]] },
     "prop_north_wayside_parasol": { "line": 0, "height": 35, "feet": [[-3, -7, 11, 0]] },
     "prop_north_wayside_silk_line": { "line": 0, "height": 34, "feet": [[-31, -7, 31, 0]] },
