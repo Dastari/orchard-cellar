@@ -83,9 +83,9 @@ describe('bootstrap authored object behaviour parity', () => {
     // and the 4 painted rowing boats that lie on the slant.
     // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 41 of Marlow's camp, Bob's farm and Fin's dock, the 37 of Cinderwake and the 33 of its harbour,
     // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, the 2 wall lamps of
-    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall and the 50 of the camps have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|camp)_/u.test(id));
-    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 50);
+    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall, the 50 of the camps and the 175 of the high lands have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|camp|north)_/u.test(id));
+    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 50 + 175);
     expect(scenery).toHaveLength(77 + 4 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
