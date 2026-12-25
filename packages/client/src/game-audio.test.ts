@@ -241,3 +241,11 @@ it('hears the item being held instead of a tool named in a plan or crop', () => 
   }
   expect(sounds.map(e => e.recording)).toEqual(['page', 'flower', 'blade', 'stone', 'keys', 'wood_hit']);
 });
+
+it('rustles when somebody goes into leaves or comes out, softer in the low walk', () => {
+  const sounds: WorldSound[] = [], events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
+  const low = { ...scene, low: true };
+  [scene, { ...scene, plant: 'bush' as const }, { ...scene, plant: 'bush' as const }, scene, low, { ...low, plant: 'tall_grass' as const }, { ...low, space: scene.space + 1 }]
+    .forEach((state, i) => events.observe(i * 10, origin, state));
+  expect(sounds.filter(({ recording }) => recording === 'leaves').map(({ gain }) => gain)).toEqual([0.6, 0.6, 0.34]);
+});

@@ -12,6 +12,8 @@ interface Scene {
   readonly biome: string;
   readonly ground?: string;
   readonly low?: boolean;
+  /** The plant one stands in. */
+  readonly plant?: 'bush' | 'tall_grass' | null;
   readonly climbing?: boolean;
   readonly airborne?: boolean;
   readonly sitting?: boolean;
@@ -231,6 +233,9 @@ export class GameAudioEvents {
         const recording = heldVoice(scene.equipped, scene.itemTags?.(scene.equipped) ?? []);
         this.emit({ action: 'swing', recording, gain: recording === 'wood_hit' ? 0.17 : 0.29 });
       }
+      // In and out both rustle, and the world hears it too. Whoever goes slowly rustles less.
+      if ((old.plant ?? null) !== (scene.plant ?? null) && old.space === scene.space && !scene.mount)
+        this.emit({ action: 'step', recording: 'leaves', gain: scene.low ? 0.34 : 0.6, pitch: (scene.plant ?? old.plant) === 'bush' ? 0.92 : 1.12 });
       if (old.mount !== scene.mount) this.emit({ action: 'step',
         recording: (scene.mount ?? old.mount) === 'horse' ? 'keys' : old.mount === 'boat' ? 'mooring' : 'splash', gain: 0.47 });
     }

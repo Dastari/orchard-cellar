@@ -44,6 +44,17 @@ type Stride = NonNullable<FigureOptions['stride']>;
 const SNEAK_BOB = [2, 3, 3, 2, 3, 3] as const, CROUCH_BOB = [3, 3, 4, 4, 4, 3] as const;
 function lowStride(face: string, moving: boolean, frame: number): Stride { const index = frame % 6; return moving ? { group: `sneak_${face}`, index, bob: SNEAK_BOB[index]! } : { group: `crouch_${face}`, index, bob: CROUCH_BOB[index]! }; }
 function jumpStride(face: string, frame: number): Stride { const index = Math.min(5, Math.max(0, frame)); return { group: `jump_${face}`, index, bob: JUMP_BOB[index]! }; }
+/** A blow out of the low walk is a short thrust: drawn back on bent knees, one step into it, held, and down again. The arms keep the thing as it is held
+ * ready, so it fits everything that is carried so, and there is no white arc of an open swing. The legs are those of the low walk, so it fits all clothes. */
+const THRUST = {
+  right: [['crouch', 2, 4, -3], ['sneak', 1, 2, 4], ['sneak', 1, 3, 5], ['crouch', 0, 3, 1]],
+  up: [['crouch', 2, 5, 0], ['sneak', 1, 0, 0], ['sneak', 1, -1, 0], ['crouch', 0, 3, 0]],
+  down: [['crouch', 2, 1, 0], ['sneak', 1, 5, 0], ['sneak', 1, 6, 0], ['crouch', 0, 3, 0]],
+} as const;
+function thrustStride(face: 'down' | 'right' | 'up', frame: number): Stride {
+  const steps = THRUST[face], [legs, index, bob, shift] = steps[Math.min(steps.length - 1, Math.max(0, frame))]!;
+  return { group: `${legs}_${face}`, index, bob, shift };
+}
 /** The frames of a bow: 0 ready, 1 to 3 drawing, 4 loosed, 5 lowering. A shot has been drawn before, so it is only loosed. */
 const DRAWN = [1, 2, 3] as const, LOOSED = 4, LOWERED = 5;
 const BLOW = /^swing_(axe|pickaxe|hoe)$/;
@@ -80,6 +91,7 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
       return carry?.ready === 'bow' || !hand ? arms(hand ?? 'bow', step) : step === LOWERED ? arms(hand) : arms('cast', step === LOOSED ? 1 : 0);
     }
     if (hand && carry?.rest !== 'hand' && BLOW.test(action.kind) && action.frame >= BLOW_FRAMES) return arms(hand);
+    if (low && action.kind === 'swing_sword' && (hand === 'one' || hand === 'two')) return { group: `low_${hand}_${face}`, index: 0, stride: thrustStride(face, action.frame) };
     return { group: `${action.kind}_${face}`, index: action.frame };
   }
   const flame = Math.max(0, Math.floor(motion.flame ?? frame)) % 6;
