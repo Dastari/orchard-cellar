@@ -777,6 +777,12 @@ export function inputIsStale(updatedAtMicros: bigint, nowMicros: bigint): boolea
   return nowMicros - updatedAtMicros > STALE_INPUT_MICROS;
 }
 
+/** Whoever stands still says nothing new, so their last word grows old without having become wrong: they stay low for as
+ * long as they stand there. Only a walk needs to be confirmed. */
+export function staysLow(input: { readonly low: boolean; readonly direction: string }, stale: boolean): boolean {
+  return input.low && (!stale || input.direction === 'idle');
+}
+
 export interface SettledMovementRun {
   readonly pendingDirection: string;
   readonly pendingSteps: number;

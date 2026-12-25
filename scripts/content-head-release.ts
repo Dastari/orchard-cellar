@@ -14,6 +14,7 @@ import { DbConnection, tables } from '@orchard/world-bindings';
 import { CONTENT_ENGINE_VERSION } from '../packages/world/src/content/version.js';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
+import { goneOnPurpose } from './content-gone-on-purpose.js';
 import { assertQuestsKept, questWordsFrom, withQuestWords } from './quest-letters.js';
 
 export const CONTENT_HEAD_CAPTURE_FORMAT = 'orchard.content-head-capture.v1';
@@ -77,7 +78,8 @@ export interface ContentHeadCandidate {
   readonly clientMutationId: string;
   readonly note: string;
   readonly upserts: readonly { readonly id: string; readonly kind: string; readonly json: string }[];
-  readonly deletes: readonly [];
+  /** Only what `content-gone-on-purpose.ts` names and nobody has changed in the world. */
+  readonly deletes: readonly string[];
   readonly preservedCustomIds: readonly string[];
   readonly retainedRemovedBootstrapIds: readonly string[];
   /** The complete approved target is the three-way base for the next release. */
@@ -215,6 +217,16 @@ function sameDefinition(left: ReleaseDefinition | undefined, right: ReleaseDefin
     && left.id === right.id && left.kind === right.kind && left.hash === right.hash && left.json === right.json;
 }
 
+type ById = ReadonlyMap<string, ReleaseDefinition>;
+/** What a release takes away: it was in the last approved content, is not in the next, is on the list, and the world still has it. */
+const goingFrom = (live: ById, base: ById, target: ById): readonly string[] =>
+  [...base.keys()].filter((id) => goneOnPurpose(id) && !target.has(id) && live.has(id)).sort();
+/** One of them that somebody has changed since the last release stops this one, like every other change of an author. */
+function requireUnchanged(going: readonly string[], live: ById, base: ById): void {
+  const changed = going.filter((id) => !sameDefinition(live.get(id), base.get(id)));
+  if (changed.length > 0) fail(`content_release_custom_conflict:${changed.join(',')}`);
+}
+
 function targetWithRevision(definition: ReleaseDefinition, revision: string): ReleaseDefinition {
   return { ...definition, revision };
 }
@@ -284,18 +296,21 @@ export function prepareContentHeadCandidate(args: {
   if (conflicts.length > 0) fail(`content_release_custom_conflict:${conflicts.sort().join(',')}`);
 
   const preservedCustomIds = [...live.keys()].filter((id) => !baseById.has(id) && !targetById.has(id)).sort();
-  const retainedRemovedBootstrapIds = [...baseById.keys()].filter((id) => !targetById.has(id) && live.has(id)).sort();
+  const deletes = goingFrom(live, baseById, targetById);
+  requireUnchanged(deletes, live, baseById);
+  const retainedRemovedBootstrapIds = [...baseById.keys()].filter((id) => !targetById.has(id) && live.has(id) && !deletes.includes(id)).sort();
   if (args.capture.head.engineVersion > CONTENT_ENGINE_VERSION) fail('content_release_engine_downgrade_forbidden');
-  if (upserts.length === 0 && args.capture.head.engineVersion !== CONTENT_ENGINE_VERSION) {
+  if (upserts.length === 0 && deletes.length === 0 && args.capture.head.engineVersion !== CONTENT_ENGINE_VERSION) {
     const forced = target.find((definition) => sameDefinition(live.get(definition.id), definition));
     if (forced === undefined) fail('content_release_engine_advance_requires_safe_upsert');
     upserts.push({ id: forced.id, kind: forced.kind, json: forced.json });
   }
-  const nextRevision = (BigInt(args.capture.head.revision) + (upserts.length === 0 ? 0n : 1n)).toString();
+  const nextRevision = (BigInt(args.capture.head.revision) + (upserts.length === 0 && deletes.length === 0 ? 0n : 1n)).toString();
   const result = new Map(args.capture.definitions.map((definition) => [definition.id, definition]));
   for (const desired of target) {
     if (upserts.some(({ id }) => id === desired.id)) result.set(desired.id, targetWithRevision(desired, nextRevision));
   }
+  for (const id of deletes) result.delete(id);
   const resultDefinitions = [...result.values()].sort((left, right) => left.id.localeCompare(right.id));
   const resultingRegistry = buildContentRegistry(resultDefinitions);
   if (!resultingRegistry.report.valid) fail('content_release_registry_invalid');
@@ -327,7 +342,7 @@ export function prepareContentHeadCandidate(args: {
     clientMutationId: `release.content.${mutationSuffix}`,
     note: `Reviewed bootstrap compatibility adoption: ${args.changeRequest.trim()}`,
     upserts: upserts.sort((left, right) => left.id.localeCompare(right.id)),
-    deletes: [],
+    deletes,
     preservedCustomIds,
     retainedRemovedBootstrapIds,
     targetDefinitions: target,
@@ -361,7 +376,9 @@ function parseCandidate(value: unknown, historical: boolean): ContentHeadCandida
   const targetSource = record(source['targetBootstrap'], 'content_release_candidate_invalid');
   const resultingSource = record(source['resultingHead'], 'content_release_candidate_invalid');
   const upsertsSource = source['upserts'];
-  if (!Array.isArray(upsertsSource) || !Array.isArray(source['deletes']) || source['deletes'].length !== 0) {
+  const deletesSource = source['deletes'];
+  if (!Array.isArray(upsertsSource) || !Array.isArray(deletesSource)
+    || deletesSource.some((id) => typeof id !== 'string' || !goneOnPurpose(id))) {
     fail('content_release_deletes_forbidden');
   }
   const upserts = upsertsSource.map((value) => {
@@ -409,7 +426,7 @@ function parseCandidate(value: unknown, historical: boolean): ContentHeadCandida
     clientMutationId: textValue(source['clientMutationId'], 'content_release_candidate_invalid'),
     note: textValue(source['note'], 'content_release_candidate_invalid'),
     upserts,
-    deletes: [],
+    deletes: strings(deletesSource),
     preservedCustomIds: strings(source['preservedCustomIds']),
     retainedRemovedBootstrapIds: strings(source['retainedRemovedBootstrapIds']),
     targetDefinitions,
@@ -444,7 +461,12 @@ function verifyCandidateStructure(candidate: ContentHeadCandidate, historical = 
     }
     fail(`content_release_custom_conflict:${desired.id}`);
   }
-  if (expectedUpsertIds.length === 0
+  const going = goingFrom(currentById, baseById, new Map(target.map((definition) => [definition.id, definition])));
+  // An older candidate may have kept one that was put on the list only later. The next release never may.
+  const agreed = historical ? candidate.deletes.every((id) => going.includes(id)) : JSON.stringify(candidate.deletes) === JSON.stringify(going);
+  if (!agreed || new Set(candidate.deletes).size !== candidate.deletes.length) fail('content_release_delete_set_mismatch');
+  requireUnchanged(candidate.deletes, currentById, baseById);
+  if (expectedUpsertIds.length === 0 && candidate.deletes.length === 0
     && candidate.expectedHead.engineVersion !== candidate.targetBootstrap.engineVersion) {
     const forced = target.find((definition) => sameDefinition(currentById.get(definition.id), definition));
     if (forced === undefined) fail('content_release_engine_advance_requires_safe_upsert');
@@ -461,6 +483,7 @@ function verifyCandidateStructure(candidate: ContentHeadCandidate, historical = 
     }
     result.set(upsert.id, targetWithRevision(desired, candidate.resultingHead.revision));
   }
+  for (const id of candidate.deletes) result.delete(id);
   const definitions = [...result.values()].sort((left, right) => left.id.localeCompare(right.id));
   if (candidate.resultingHead.definitionCount !== definitions.length
     || candidate.resultingHead.contentHash !== contentDefinitionRowsHash(definitions)) {
@@ -477,7 +500,7 @@ function verifyCandidateStructure(candidate: ContentHeadCandidate, historical = 
   if (JSON.stringify(actualCustom) !== JSON.stringify(candidate.preservedCustomIds)) {
     fail('content_release_preservation_manifest_mismatch');
   }
-  const actualRetained = candidate.expectedDefinitions.filter(({ id }) => baselineIds.has(id) && !targetIds.has(id))
+  const actualRetained = candidate.expectedDefinitions.filter(({ id }) => baselineIds.has(id) && !targetIds.has(id) && !candidate.deletes.includes(id))
     .map(({ id }) => id).sort();
   if (JSON.stringify(actualRetained) !== JSON.stringify(candidate.retainedRemovedBootstrapIds)) {
     fail('content_release_retained_manifest_mismatch');
@@ -498,6 +521,7 @@ export function verifyCandidateAgainstBootstrap(candidate: ContentHeadCandidate)
     ...row, revision: candidate.resultingHead.revision,
     hash: contentDefinitionRowsHash([row]),
   });
+  for (const id of candidate.deletes) merged.delete(id);
   const resultingRegistry = buildContentRegistry([...merged.values()]);
   if (!resultingRegistry.report.valid) fail('content_release_registry_invalid');
   assertCookingRegistryCompatibility(resultingRegistry.registry);
@@ -697,7 +721,7 @@ async function main(): Promise<void> {
       if (candidate.reviewer === third) fail('content_release_independent_reviewer_required');
       process.stdout.write(`${JSON.stringify({ ok: true, mode, digest: second,
         expectedRevision: candidate.expectedHead.revision, targetHash: candidate.targetBootstrap.contentHash,
-        resultHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length,
+        resultHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length, deletes: candidate.deletes,
         preserved: candidate.preservedCustomIds.length + candidate.retainedRemovedBootstrapIds.length })}\n`);
       return;
     }
@@ -707,7 +731,7 @@ async function main(): Promise<void> {
     try {
       assertCapturedState(state.capture, candidate);
       await assertQuestsKept([...state.capture.definitions, ...candidate.upserts], process.env['QUEST_LETTERS_DIR']);
-      if (mode === 'apply' && candidate.upserts.length > 0) {
+      if (mode === 'apply' && candidate.upserts.length + candidate.deletes.length > 0) {
         const expectedConfirmation = `publish:${second}:${candidate.database}`;
         if (process.env['CONTENT_HEAD_RELEASE_CONFIRM'] !== expectedConfirmation) {
           fail(`content_release_confirmation_required:${expectedConfirmation}`);
@@ -717,7 +741,7 @@ async function main(): Promise<void> {
           expectedRevision: BigInt(candidate.expectedHead.revision),
           clientMutationId: candidate.clientMutationId,
           upserts: JSON.stringify(upserts),
-          deletes: '[]',
+          deletes: JSON.stringify(candidate.deletes),
           note: candidate.note,
         }));
         await waitForResultHead(state.connection, candidate);
@@ -730,7 +754,7 @@ async function main(): Promise<void> {
         }
       }
       process.stdout.write(`${JSON.stringify({ ok: true, mode, revision: candidate.resultingHead.revision,
-        contentHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length })}\n`);
+        contentHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length, deletes: candidate.deletes })}\n`);
     } finally { state.connection.disconnect(); }
     return;
   }

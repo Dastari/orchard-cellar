@@ -3,7 +3,8 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { positionCollides } from './movement.js';
 import { curveBoxes, roomPlanCollision, roomPlanProblems, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, roomWallHeight, type RoomPlan, type RoomPlanRoom } from './room-plan.js';
-import { roomGapBoxes, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile } from './room-plan-space.js';
+import { roomGapBoxes, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile, roomSightCollision } from './room-plan-space.js';
+import { sightLines } from './sight-lines.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
 
 const TOWER = 65_518;
@@ -307,4 +308,20 @@ describe('solid parts and posts', () => {
     const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [{ bounds: [80, 128, 112, 144], floor: 'slate', posts: 'front' }] });
     expect(inside(boxes, 96, 136)).toBe(false); expect(inside(boxes, 82, 136)).toBe(true); expect(inside(boxes, 110, 136)).toBe(true);
   });
+});
+
+describe('looking over the things in a room', () => {
+  const registry = bootstrapContentRegistry(), SMITHY = registry.spaces.get('space:willow_smith')!.spaceId, at = (x: number, y: number) => ({ x: x * 16 * FIXED_UNITS_PER_PIXEL, y: y * 16 * FIXED_UNITS_PER_PIXEL });
+  it('goes over a counter, which still stops feet and arrows', () => {
+    const behind = at(16.5, 22.875), before = at(16.5, 24.6);
+    expect(sightLines(roomPlanCollisionForSpace(registry, SMITHY)!).blocked(behind, before)).toBe(true);
+    expect(sightLines(roomSightCollision(registry, SMITHY)!).blocked(behind, before)).toBe(false);
+  });
+  it('ends at a tall shelf and at every wall', () => {
+    const { plan } = roomPlanForSpace(registry, registry.spaces.get('space:willow_general_store')!.spaceId)!, shelf = plan.things!.find(({ object }) => object === 'object:furniture_store_shelf')!;
+    const [x, y] = [shelf.at[0] / 16, shelf.at[1] / 16], map = roomSightCollision(registry, registry.spaces.get('space:willow_general_store')!.spaceId)!;
+    expect(sightLines(map).blocked(at(x, y - 2), at(x, y + 1))).toBe(true);
+    expect(roomSightCollision(registry, SMITHY)!.obstacles).toEqual(expect.arrayContaining([...roomPlanCollision(roomPlanForSpace(registry, SMITHY)!.plan, roomPlanForSpace(registry, SMITHY)!.sizeTiles).obstacles!]));
+  });
+  it('knows no height for a place without a plan', () => { expect(roomSightCollision(registry, 0)).toBeNull(); });
 });

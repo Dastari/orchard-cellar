@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, noiseReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
+  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, noiseReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
   sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
   type NoiseKind, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
@@ -37,6 +37,8 @@ type Placeable = NonNullable<ReturnType<Context['db']['world_placeable']['id']['
 /** What a place looks like this tick. Each part is worked out only when somebody asks for it. */
 export interface WatchedPlace {
   readonly collision: CollisionMap;
+  /** Only what is too tall to look over, where that is known. */
+  readonly tall?: () => CollisionMap | null;
   /** The sky, or the fixed light of a room. */
   readonly radiance: number;
   readonly raining: boolean;
@@ -74,23 +76,25 @@ export type NoticeOf = (player: Player) => number;
 export interface Watch {
   /** Works out the cover of the players whose turn it is, a fifth of them each tick. */
   readonly settleCovers: () => void;
-  /** One look and one listen of a shy animal. `sure` names whom it is sure of. */
-  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Player } | { readonly mood: 'sure'; readonly towards: Player };
+  /** One look and one listen of a shy animal. With `behindLow` it goes over counters and tables too, which then hide somebody by that much and no more. `sure` names whom it is sure of. */
+  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Player } | { readonly mood: 'sure'; readonly towards: Player };
   /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
-  readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf) => { readonly seen?: Player; readonly heard?: Player };
+  readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Player };
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
 /** The watching of one tick. `players` are the ones online, after everybody has moved. */
 export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null): Watch {
-  const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines } | null>();
+  const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null } | null>();
   const placed = new Map<string, readonly TileLamp[]>();
   const known = new Map<string, Seen>();
   const at = (spaceId: number) => {
     let found = places.get(spaceId);
     if (found === undefined) {
       const place = placeOf(spaceId);
-      places.set(spaceId, found = place === null ? null : { place, lines: sightLines(place.collision) });
+      let over: SightLines | null | undefined;
+      places.set(spaceId, found = place === null ? null : { place, lines: sightLines(place.collision),
+        over: () => { if (over === undefined) { const tall = place.tall?.() ?? null; over = tall === null ? null : sightLines(tall); } return over; } });
     }
     return found;
   };
@@ -140,17 +144,21 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
   const misted = new Map<Player, boolean>();
   const inTheMist = (player: Player): boolean => { let hidden = misted.get(player); if (hidden === undefined) misted.set(player, hidden = inMist(ctx.db, player, tick)); return hidden; };
   /** The clearest sight and the first noise, of everybody who is about. */
-  const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf) => {
+  const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => {
     const watcher = { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing };
     let share: number | null = null, seen: Player | undefined, heard: Player | undefined;
     for (const player of among) {
       if (player.spaceId !== npc.spaceId) continue;
       const notice = noticeOf?.(player) ?? 1000, target = seenAs(player);
       const senses = notice === 1000 ? common : { ...common, sightTiles: common.sightTiles * notice / 1000, hearingPermille: common.hearingPermille * notice / 1000 };
-      const here = inTheMist(player) ? null : sightShare(watcher, senses, player, target.cover, target.lit);
-      if (here !== null && (share === null || here < share) && at(npc.spaceId)?.lines.blocked(watcher, player) !== true) {
-        share = here; seen = player;
+      const sightOf = (cover: number): number | null => inTheMist(player) ? null : sightShare(watcher, senses, player, cover, target.lit);
+      let here = sightOf(target.cover);
+      if (here !== null && (share === null || here < share) && at(npc.spaceId)?.lines.blocked(watcher, player) === true) {
+        // Something low only makes it harder, something tall stops the look.
+        const over = behindLow === undefined ? null : at(npc.spaceId)?.over() ?? null;
+        here = behindLow === undefined || over === null || over.blocked(watcher, player) ? null : sightOf(Math.min(MOST_COVER, target.cover + behindLow));
       }
+      if (here !== null && (share === null || here < share)) { share = here; seen = player; }
       heard ??= hearsNoise(watcher, senses, { x: player.x, y: player.y, reach: target.noise },
         () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
     }
@@ -178,11 +186,11 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
         if (player.shroud !== shroud) ctx.db.player_position.identity.update({ ...player, shroud });
       }
     },
-    look: (npc, senses, asleep, among = players, noticeOf) => {
+    look: (npc, senses, asleep, among = players, noticeOf, behindLow) => {
       const before = ctx.db.npc_doubt.npcId.find(npc.id);
       if (!looksAtTick(npc.id, tick)) return { mood: before === null ? 'calm' : 'doubt' };
       const awake = asleep ? { ...senses, sightTiles: 0, hearingPermille: senses.hearingPermille / 2 } : senses;
-      const { share, seen, heard } = perceive(npc, awake, among, noticeOf);
+      const { share, seen, heard } = perceive(npc, awake, among, noticeOf, behindLow);
       const outcome = lookAgain(before, share, heard !== undefined, tick), towards = seen ?? heard;
       if (outcome.mood !== 'doubt') {
         if (before !== null) ctx.db.npc_doubt.npcId.delete(npc.id);
@@ -193,8 +201,8 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       else if (outcome.doubt !== before) ctx.db.npc_doubt.npcId.update({ npcId: npc.id, ...outcome.doubt, x: place.x, y: place.y });
       return towards === undefined ? { mood: 'doubt' } : { mood: 'doubt', towards };
     },
-    notices: (npc, senses, among, noticeOf) => {
-      const { seen, heard } = perceive(npc, senses, among, noticeOf);
+    notices: (npc, senses, among, noticeOf, behindLow) => {
+      const { seen, heard } = perceive(npc, senses, among, noticeOf, behindLow);
       return seen !== undefined ? { seen } : heard !== undefined ? { heard } : {};
     },
   };

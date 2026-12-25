@@ -346,8 +346,9 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
     const rehearsalContentApply = rehearsal.indexOf('run world:content-head -- apply');
     expect(rehearsalPublish).toBeLessThan(rehearsalContentApply);
     expect(rehearsalContentApply).toBeLessThan(rehearsalMigrate);
-    expect(contentHeadRelease).toContain("deletes: readonly []");
-    expect(contentHeadRelease).toContain("deletes: '[]'");
+    // It deletes nothing but what the list in `content-gone-on-purpose.ts` names.
+    expect(contentHeadRelease).toContain("deletesSource.some((id) => typeof id !== 'string' || !goneOnPurpose(id))");
+    expect(contentHeadRelease).toContain('deletes: JSON.stringify(candidate.deletes)');
     expect(contentHeadRelease).toContain('content_release_custom_conflict');
     expect(contentHeadRelease).toContain('content_release_independent_reviewer_required');
     expect(contentHeadRelease).toContain('content_release_live_head_changed');

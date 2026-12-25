@@ -81,6 +81,6 @@ describe('the house on the square, the house by the river and the rope walk', ()
     for (const { id, home } of people) expect(positionCollides({ x: centre(home.tileX), y: centre(home.tileY) }, roomPlanCollisionForSpace(registry, home.spaceId)!), id).toBe(false);
     const rope = [...registry.recipes.values()].filter(({ stationRequirement }) => stationRequirement?.objectTag === 'station.rope_walk');
     expect(rope.map(({ id }) => id)).toEqual(['recipe:rope_walk_rope']);
-    expect(registry.spaces.get('space:willow_rope_walk')!.roomPlan!.things.some(({ object }) => registry.objects.get(object)!.components.identity?.tags.includes('station.rope_walk'))).toBe(true);
+    expect(registry.spaces.get('space:willow_rope_walk')!.landmarks!.some(({ decorations }) => decorations.some(({ placeable }) => placeable !== undefined && registry.objects.get(placeable.object as never)!.components.identity?.tags.includes('station.rope_walk') === true))).toBe(true);
   });
 });

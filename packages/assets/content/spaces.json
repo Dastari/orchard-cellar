@@ -21767,12 +21767,12 @@
       "house": {
         "kind": "river-house",
         "service": [
-          13,
-          22
+          17,
+          21
         ],
         "approach": [
-          15,
-          24
+          17,
+          23
         ]
       },
       "arrival": [
@@ -22975,11 +22975,11 @@
       "house": {
         "kind": "rope-walk",
         "service": [
-          15,
-          22
+          31,
+          24
         ],
         "approach": [
-          15,
+          29,
           24
         ]
       },
@@ -24934,11 +24934,11 @@
       "house": {
         "kind": "square-house",
         "service": [
-          12,
-          24
+          11,
+          26
         ],
         "approach": [
-          14,
+          13,
           25
         ]
       },

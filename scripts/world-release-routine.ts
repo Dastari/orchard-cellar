@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { pathToFileURL } from 'node:url';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
+import { goneOnPurpose } from './content-gone-on-purpose.js';
 import { parseContentHeadCandidate, type ContentHeadCandidate } from './content-head-release.js';
 import { parseWorldRejoinSnapshot, type WorldRejoinSnapshot } from './world-rejoin-snapshot.js';
 import { CHUNK_RUNTIME_ACTIVATION_RELEASE, CHUNK_RUNTIME_BUILD_MODES, validChunkRuntimeBuildAudit,
@@ -154,7 +155,7 @@ export async function verifyStatic(directory: string, origin?: string): Promise<
 export function expectedContentSnapshot(
   snapshot: WorldRejoinSnapshot, candidate: ContentHeadCandidate, ownerLabel: string,
 ): WorldRejoinSnapshot {
-  if (snapshot.database !== candidate.database || candidate.deletes.length !== 0) {
+  if (snapshot.database !== candidate.database || candidate.deletes.some((id) => !goneOnPurpose(id))) {
     throw new Error('routine_snapshot_candidate_mismatch');
   }
   const owner = snapshot.identities.find((entry) => entry.label === ownerLabel);
@@ -172,7 +173,7 @@ export function expectedContentSnapshot(
       if (JSON.stringify(head['revision']) !== JSON.stringify({ $bigint: expected.revision })) {
         throw new Error('routine_snapshot_head_changed:revision');
       }
-      if (candidate.upserts.length === 0) return entry;
+      if (candidate.upserts.length === 0 && candidate.deletes.length === 0) return entry;
       // Quotes project the current registry hash; their prices, quantities and
       // receipt revisions still have to match exactly across publication.
       const orders = entry.tables['ownVillageOrders']?.map((row) => {

@@ -6,8 +6,6 @@ import { activitySites } from './resident-autonomy.js';
 import { residentRoster } from './residents.js';
 
 const registry = bootstrapContentRegistry(), before = residentRoster(listedHouses().registry);
-/** The families of the two cottages, the square and the river, and whoever keeps the rope walk: they never lived in an old house. */
-const newcomers = ['cottage_gardener', 'cottage_seamstress', 'cottage_weigher', 'councillor', 'hut_net_mender', 'hut_son', 'midwife', 'rope_maker'];
 /** Places on the middle of a tile that somebody can walk to who gets up from their bed, from tile to tile. */
 function reached(spaceId: number, from: { readonly x: number; readonly y: number }): ReadonlySet<string> {
   const map = hearthInteriorCollision(registry, spaceId) ?? roomPlanCollisionForSpace(registry, spaceId)!, seen = new Set<string>(), queue = [from];
@@ -22,10 +20,8 @@ function reached(spaceId: number, from: { readonly x: number; readonly y: number
 
 it('leaves everybody of the village at least what they could do in their old house, at a place they can walk to', () => {
   for (const plan of residentRoster(registry)) {
-    // Who came with a new house never lived in an old one.
-    const resident = before.find(({ id }) => id === plan.id);
-    if (resident === undefined) { expect(newcomers, plan.role ?? plan.id).toContain(plan.role); continue; }
-    const old = resident.sites!, bed = plan.sites!.sleep![0]!, free = reached(bed.spaceId, bed);
+    // Whoever is new in the village had no old house: everything their own house offers has to be within reach.
+    const old = before.find(({ id }) => id === plan.id)?.sites ?? plan.sites!, bed = plan.sites!.sleep![0]!, free = reached(bed.spaceId, bed);
     for (const [activity, places] of Object.entries(old)) {
       // Sleeping, care and shelter are at the bed, which is there for everybody.
       if (places.length <= 1) continue;
