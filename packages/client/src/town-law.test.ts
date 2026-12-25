@@ -80,14 +80,12 @@ describe('the one who buys at night', () => {
     it.client.update(night, [buyer], there.position); expect(it.window.isOpen).toBe(true); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.window.isOpen).toBe(false);
   });
   it('knows about one kind only for whoever is trusted, and only in their hours', () => {
-    const at = law.fences.findIndex(({ trade }) => trade === 'jewellery'), fences = law.fences as unknown as { npc?: string }[], before = fences[at]!; fences[at] = { ...before, npc: 'npc:willow_smith' };
-    try {
-      const smith = { id: BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), spaceId: 0, x: 0, y: 0, displayName: 'Bram' }, mine = { carriedGoods: ['smith_goblet', 'furnisher_clock'], trust: 1 };
-      expect(screen(record({ ...mine, trust: 0 })).offers(there, night, [smith])).toEqual([]); expect(screen(record(mine)).offers(there, view({ spaceId: 0 }), [smith])).toEqual([]);
-      const it = screen(record(mine)); it.offers(there, night, [smith])[0]!.activate(); expect(it.window.isOpen).toBe(true); it.client.update(night, [smith], there.position); expect(it.window.isOpen).toBe(true);
-      const { words, rows } = buyerModel(law, record(mine), night, 'Bram', { id: 'fence:jewellery', trade: 'jewellery' }), worthOf = (good: string) => honestWorth(registry, townGood(law, good)!.item);
-      expect(words).toContain('jewellery'); expect(rows.map(({ note }) => Number(/for (\d+)/u.exec(note)![1]))).toEqual([Math.floor(worthOf('smith_goblet') * .7), Math.floor(worthOf('furnisher_clock') * .35)]);
-    } finally { fences[at] = before; }
+    const fences = law.fences.map(fence => fence.trade === 'jewellery' ? { ...fence, npc: 'npc:willow_smith' as const } : fence), met = { ...registry, townLaws: new Map([[law.id, { ...law, fences }]]) }, late = { ...night, registry: met };
+    const smith = { id: BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), spaceId: 0, x: 0, y: 0, displayName: 'Bram' }, mine = { carriedGoods: ['smith_goblet', 'furnisher_clock'], trust: 1 };
+    expect(screen(record({ ...mine, trust: 0 })).offers(there, late, [smith])).toEqual([]); expect(screen(record(mine)).offers(there, { ...late, hour: 12 }, [smith])).toEqual([]);
+    const it = screen(record(mine)); it.offers(there, late, [smith])[0]!.activate(); expect(it.window.isOpen).toBe(true); it.client.update(late, [smith], there.position); expect(it.window.isOpen).toBe(true);
+    const { words, rows } = buyerModel(law, record(mine), night, 'Bram', { id: 'fence:jewellery', trade: 'jewellery' }), worthOf = (good: string) => honestWorth(registry, townGood(law, good)!.item);
+    expect(words).toContain('jewellery'); expect(rows.map(({ note }) => Number(/for (\d+)/u.exec(note)![1]))).toEqual([Math.floor(worthOf('smith_goblet') * .7), Math.floor(worthOf('furnisher_clock') * .35)]);
   });
   it('lets nobody keep a second thing on one day, or one they cannot pay', () => {
     const shut = (more: Partial<TownRecord>, at = night) => buyerModel(law, record({ carriedGoods: ['smith_goblet'], ...more }), at, 'Night Buyer').rows[0]!.actions[1]!.shut;
