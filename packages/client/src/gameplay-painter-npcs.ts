@@ -101,7 +101,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const hitShake = hitAge < NPC_HIT_SHAKE_MS && !reducedMotionPreference.matches ? (Math.floor(hitAge / 35) % 2 === 0 ? 1 : -1) * (hitAge < 70 ? 1.5 : .5) : 0;
     if (!worldPointVisible(x, y, visible)) continue;
     const facing = (display?.facing ?? npc.facing) as Direction;
-    const questMarker = questMarkerForNpc(snapshot, npc.id);
+    // Whoever sleeps wants nothing now. The sign is back when they get up.
+    const questMarker = sleeping ? null : questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
       const over = seating.get(npc.id) ?? { x, foot: y };
       questMarkerAnchors.push({ x: over.x, y: projectedWorldY(x, over.foot), kind: questMarker });
