@@ -6,7 +6,7 @@ import {
 import { CART_LOAD_TICKS, serviceCart } from '@orchard/sim/cart-loading';
 import { table, t } from 'spacetimedb/server';
 import { ownHold, recoverShipCargo } from './ship-cargo.js';
-import { openHold, writeHold } from './filled-containers.js';
+import { openHold, writeHold, type HoldCell } from './filled-containers.js';
 import { caughtUp, workshopRow, workshopSite, type WorkshopStore } from './workshop.js';
 import type { WorldReducerContext } from './index.js';
 
@@ -378,7 +378,7 @@ export function serviceCarts(
       const hold = db.ship_hold.boatId.find(cartHoldNumber(cart.id));
       if (hold === null || !theirs(spaceId, hold.owner)) continue;
       const open = openHold(db, hold); state ??= caughtUp(store);
-      const next = serviceCart(state.works, workshopSite(store), {
+      const next: ReturnType<typeof serviceCart<HoldCell>> = serviceCart<HoldCell>(state.works, workshopSite(store), {
         at: cart, spaceId, places: hold.capacity, cells: open.cells,
         plain: ({ durability, lit, gear, contents, label }) => durability === 0 && !lit && gear === undefined && contents === undefined && label === undefined,
         cell: (index, itemKind, quantity) => ({ index, itemKind, quantity, durability: 0, lit: false }),
