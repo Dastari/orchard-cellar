@@ -101,6 +101,10 @@ describe('routine same-schema release', () => {
     expect(snapshot.identities[0]!.tables['ownVillageOrders']![0]).toMatchObject({ contentHash: 'old' });
     const unchanged = expectedContentSnapshot(snapshot, { ...candidate, upserts: [] }, 'owner');
     expect(unchanged.identities[0]).toBe(snapshot.identities[0]);
+    // A definition that was meant to go changes the head like a new one does; any other is refused.
+    const less = expectedContentSnapshot(snapshot, { ...candidate, upserts: [], deletes: ['combat_ability:elite_bound'] }, 'owner');
+    expect(less.identities[0]!.tables['contentHead']).toEqual(after.identities[0]!.tables['contentHead']);
+    expect(() => expectedContentSnapshot(snapshot, { ...candidate, deletes: ['item:wood'] }, 'owner')).toThrow('routine_snapshot_candidate_mismatch');
     snapshot.identities[0]!.tables['ownVillageOrders'] = [{ contentHash: 'unexpected' }];
     expect(() => expectedContentSnapshot(snapshot, candidate, 'owner')).toThrow('routine_snapshot_order_hash_changed');
 
