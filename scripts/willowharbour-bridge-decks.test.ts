@@ -6,6 +6,7 @@ import {
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { rowsUnderMapChange } from '../packages/engine/src/map-change-rows.js';
+import { deckWalks } from './deck-walks.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
 import { buildBridgeDeck, RIVER_BRIDGES } from './willowharbour-village/bridge-decks.js';
@@ -36,6 +37,10 @@ describe.each([['brick', 0], ['setts', 1], ['greenhouse', 3]] as const)('the %s 
     expect([stops(base), stops(target)]).toEqual([[way - 1, way - 1, way - 1], [way + 6, way + 6, way + 6]]);
     expect([base, target].map(map => walkOver(map, left - 3, right + 3, way + 1))).toEqual([right + 3, right + 3]);
     const { walk } = createIslandWalker(target); expect([walk(middle, way, 0, -1), walk(middle, way + 1, 0, 1)]).toEqual([false, false]);
+  });
+
+  it('is gone over at each of its ends, in and out, on foot, on a horse and with a cart', () => {
+    const walks = deckWalks(build()); expect(walks.filter(({ ok }) => !ok)).toEqual([]); expect(['foot', 'horse', 'cart'].map(who => walks.filter(({ by }) => by === who).length)).toEqual([8, 8, 4]);
   });
 
   it('looks as before: no piece of it comes, goes or moves', () => {

@@ -141,6 +141,15 @@ describe('a stair up to a deck', () => {
     const start = at(10, 14), on = walk(start, 'up', 2, map); expect((start.position.y - on.position.y) / TILE).toBeCloseTo(1, 1);
   });
   it('is not stepped on from the side', () => { expect(tileOf(walk(at(8, 13), 'right', 4, map))[0]).toBe(9); });
+  it('is not stepped on from the floor beside it either, nor left that way: only its head and its foot lead on', () => {
+    // The same wall with a floor as low as the stair on both sides of it.
+    const beside = ground([{ ...WALL, rows: ['######', '......', '..//..', '..//..', '..//..', '..  ..'], ends: WALL.ends }], () => 0, (x, y) => x >= 8 && x <= 13 && y >= 10 && y <= 14 || y === 15 && (x < 10 || x > 11)), up = (x: number, y: number) => ({ ...at(x, y), deck: true });
+    for (const y of [12, 13]) { expect(tileOf(walk(up(9, y), 'right', 4, beside))[0]).toBe(9); expect(tileOf(walk(up(12, y), 'left', 4, beside))[0]).toBe(12); expect(tileOf(walk(up(10, y), 'left', 4, beside))[0]).toBe(10); expect(tileOf(walk(up(10, y), 'right', 4, beside))[0]).toBe(11); }
+    expect(tileOf(walk(up(10, 11), 'left', 4, beside))).toEqual([8, 11]); expect(tileOf(walk(up(8, 11), 'right', 8, beside))).toEqual([13, 11]); expect(tileOf(walk(up(10, 14), 'up', 12, beside))).toEqual([10, 11]);
+    // Along the edge from below the stair to its head nobody catches on the rail, on either side of it.
+    for (const [x, y, way] of [[8, 15, 'right'], [13, 15, 'left'], [9, 11, 'right']] as const) { const edge = walk(up(x, y), way, x === 9 ? 1 : 4, beside); expect(tileOf(walk(edge, y === 15 ? 'up' : 'left', 12, beside))).toEqual(y === 15 ? [x === 8 ? 9 : 12, 11] : [8, 11]); }
+    for (const [x, way] of [[10, 'left'], [11, 'right']] as const) expect(tileOf(walk(walk(at(x, 16), way, 0.2, beside), 'up', 12, beside))).toEqual([x, 11]);
+  });
   it('begins at the end, whichever way it leads', () => {
     expect(deckStairs(WALL).map(({ tiles, from }) => [tiles.map(({ tileY }) => tileY), from])).toEqual([[[14, 13, 12], 0], [[14, 13, 12], 0]]);
     expect(deckStairs({ ...WALL, tileX: 0, tileY: 0, rows: ['.//'], ends: [{ tileX: 2, tileY: 0, side: 'e', way: 'stairs' }] })).toMatchObject([{ from: 1 }]); expect(deckStairs(BRIDGE)).toEqual([]);

@@ -42,13 +42,19 @@ function makeLayer(decks: readonly MapDeck[]): DeckLayer {
     for (const end of deck.ends) if (end.way === 'door') doors.add(deckTileKey(end.tileX, end.tileY)); else { const out = deckEndOutside(end); ends.add(endKey(end.tileX, end.tileY, DECK_SIDES.indexOf(end.side))); outer.add(deckTileKey(out.tileX, out.tileY)); }
     for (const { end, tiles: steps } of deckStairs(deck)) { const flight = evenStairFlight(end, INWARD[end.side], steps.length, deck.height); for (const { tileX, tileY } of steps) flights.set(stairKey(tileX, tileY), flight); }
   }
-  // A thin rail just outside every open edge. Beside a wall the wall stops people.
-  for (const deck of decks) for (const { tileX, tileY, floor } of deckTiles(deck)) if (floor) for (const [side, name] of DECK_SIDES.entries()) {
-    const [dx, dy] = DECK_STEP[name];
-    if (deckCharAt(deck, tileX + dx, tileY + dy) !== ' ' || ends.has(endKey(tileX, tileY, side))) continue;
-    const left = tileX * TILE_SIZE_FIXED, top = tileY * TILE_SIZE_FIXED, right = left + TILE_SIZE_FIXED - 1, bottom = top + TILE_SIZE_FIXED - 1, thin = FIXED_UNITS_PER_PIXEL;
-    rails.push(name === 'n' ? { left, right, top: top - thin, bottom: top - 1, low: true } : name === 's' ? { left, right, top: bottom + 1, bottom: bottom + thin, low: true }
-      : name === 'w' ? { left: left - thin, right: left - 1, top, bottom, low: true } : { left: right + 1, right: right + thin, top, bottom, low: true });
+  // A thin rail just outside every open edge. Beside a wall the wall stops people. A stair is entered at its head and at its foot, so between it and the
+  // floor beside it a rail stands on the floor; the open edge in line with that one has its rail on the floor too, or people would catch on its end.
+  for (const deck of decks) {
+    const char = (x: number, y: number) => deckCharAt(deck, x, y), across = (x: number, y: number, dx: number) => { const way = flights.get(stairKey(x, y))?.direction; return way !== undefined && (way === 'up' || way === 'down') === (dx !== 0); };
+    const besideStair = (x: number, y: number, dx: number, dy: number) => char(x, y) === '.' && char(x + dx, y + dy) === '/' && across(x + dx, y + dy, dx);
+    const inLine = (x: number, y: number, dx: number, dy: number) => [1, -1].some(way => { let i = way; while (char(x + dy * i, y + dx * i) === '.' && char(x + dy * i + dx, y + dx * i + dy) === ' ') i += way; return besideStair(x + dy * i, y + dx * i, dx, dy); });
+    for (const { tileX, tileY, floor } of deckTiles(deck)) if (floor) for (const [side, name] of DECK_SIDES.entries()) {
+      const [dx, dy] = DECK_STEP[name], beside = besideStair(tileX, tileY, dx, dy);
+      if (!beside && char(tileX + dx, tileY + dy) !== ' ' || ends.has(endKey(tileX, tileY, side))) continue;
+      const thin = FIXED_UNITS_PER_PIXEL, back = beside || inLine(tileX, tileY, dx, dy) ? thin : 0, left = tileX * TILE_SIZE_FIXED, top = tileY * TILE_SIZE_FIXED, right = left + TILE_SIZE_FIXED - 1, bottom = top + TILE_SIZE_FIXED - 1;
+      rails.push(name === 'n' ? { left, right, top: top - thin + back, bottom: top - 1 + back, low: true } : name === 's' ? { left, right, top: bottom + 1 - back, bottom: bottom + thin - back, low: true }
+        : name === 'w' ? { left: left - thin + back, right: left - 1 + back, top, bottom, low: true } : { left: right + 1 - back, right: right + thin - back, top, bottom, low: true });
+    }
   }
   return { decks, tiles, ends, outer, doors, rails, flights };
 }
