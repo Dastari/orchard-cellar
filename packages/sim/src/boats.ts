@@ -1,8 +1,7 @@
 import { collisionTileIsBlocked, positionCollides } from './movement.js';
-import { SHIP_DATA, facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
+import { facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
 import {
   FIXED_UNITS_PER_PIXEL,
-  SIM_TICKS_PER_SECOND,
   TILE_SIZE_FIXED,
   type CollisionMap,
   type Direction,
