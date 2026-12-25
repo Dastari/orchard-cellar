@@ -1,4 +1,4 @@
-import { abilityAreas, abilityAreasAt, FIXED_UNITS_PER_PIXEL, WARNING_LEAD_TICKS, warningFill, type AbilityCast, type AbilityShape, type CombatAbilityFields, type PatchGround } from '@orchard/sim';
+import { abilityAreas, abilityAreasAt, brightnessOf, FIXED_UNITS_PER_PIXEL, radiance, WARNING_LEAD_TICKS, warningFill, type AbilityCast, type AbilityShape, type CombatAbilityFields, type PatchGround, type RgbColor } from '@orchard/sim';
 
 /**
  * The warning of an ability on the ground. The shapes come from the same place as those the server hits with, so what is
@@ -80,6 +80,10 @@ function chevrons(context: CanvasRenderingContext2D, band: Extract<AbilityShape,
     context.lineTo(x, y); context.lineTo(x - Math.cos(angle + 0.7) * long, y - Math.sin(angle + 0.7) * long); context.stroke();
   }
 }
+
+/** How strongly the warnings are drawn once more over the darkness: not at all by day, a little under a full moon, by half
+ * where it is darkest. Everything else stays as dark as it is. */
+export const warningOverDark = (ambient: RgbColor): number => Math.max(0, 0.55 * (1 - brightnessOf(radiance(ambient)) / 0.5));
 
 /** Ground that stays dangerous: always there to be seen, and fading in its last second. What only lies there and shelters
  * has a whole edge. */

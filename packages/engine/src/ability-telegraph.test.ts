@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { commitAbility, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED as T, WARNING_LEAD_TICKS, type CombatAbilityFields } from '@orchard/sim';
-import { drawAbilityWarning, drawEnemyPatch } from './ability-telegraph.js';
+import { drawAbilityWarning, drawEnemyPatch, warningOverDark } from './ability-telegraph.js';
 
 type Arc = { x: number; y: number; radius: number; from: number; to: number };
 /** Writes down every filled shape: its arcs and the colour it was filled with. */
@@ -49,6 +49,10 @@ describe('the warning of an ability', () => {
     expect(drawn(stones, 100n)).toHaveLength(6); expect(drawn(stones, 125n)).toHaveLength(4);
     expect(drawn({ form: 'self' }, 100n)).toEqual([]);
   });
+});
+it('a warning shines through the night, the more the darker it is, and never by day', () => {
+  const [day, moon, dark] = [{ r: 255, g: 250, b: 240 }, { r: 90, g: 100, b: 130 }, { r: 20, g: 20, b: 32 }].map(warningOverDark) as [number, number, number];
+  expect(day).toBe(0); expect(moon).toBeGreaterThan(0); expect(dark).toBeGreaterThan(moon); expect(dark).toBeLessThan(0.6);
 });
 it('what shelters has a whole edge, what harms a broken one', () => {
   const dashes = (shelter: boolean) => { let seen = 0; const page = paper(); (page.context as { setLineDash: unknown }).setLineDash = () => { seen++; };
