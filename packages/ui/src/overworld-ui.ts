@@ -109,7 +109,7 @@ import {
   type UiSkin,
 } from './skin.js';
 import { widget, type WidgetNode } from './widget.js';
-import { LooksFigures } from './kit/looks/figure.js';
+import { LooksFigures } from './kit/components/looks/figure.js';
 import { CharacterScreen, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
 import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';

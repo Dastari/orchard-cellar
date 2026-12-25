@@ -1,7 +1,7 @@
 import type { Direction, ItemStack } from '@orchard/sim';
 import { CHARACTER_NAME_MIN_LENGTH, normalizeCharacterName } from '@orchard/sim/character-name';
 import type { UiSlotPlaceholder } from '../components/inventory.js';
-import { LOOKS_TABS, looksChoices, type LooksChoices, type LooksPart, type LooksTabId } from '../looks/choices.js';
+import { LOOKS_TABS, looksChoices, type LooksChoices, type LooksPart, type LooksTabId } from '../components/looks/choices.js';
 import type { CanvasTextEditor } from '../runtime/text-editor.js';
 import type { CampLooks } from './figure.js';
 import type { CampNote } from './parts.js';

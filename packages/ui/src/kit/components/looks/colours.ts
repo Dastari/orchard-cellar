@@ -1,5 +1,5 @@
-import { wardrobeArt } from '../../wardrobe/index.js';
-import { mix } from '../camp/shapes.js';
+import { wardrobeArt } from '../../../wardrobe/index.js';
+import { mix } from '../../camp/shapes.js';
 import type { LooksColourPart } from './choices.js';
 
 const UNKNOWN_COLOUR = ['#3c3a46', '#6f6c7c', '#a09cac'] as const;

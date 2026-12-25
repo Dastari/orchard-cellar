@@ -6,7 +6,7 @@ import { uiCharacter, type UiCharacterElement } from './kit/components/character
 import type { UiBookMark } from './kit/components/book-window.js';
 import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter } from './kit/components/character-book.js';
 import { uiLooks, type UiLooksElement } from './kit/components/looks.js';
-import { LooksDraft } from './kit/looks/draft.js';
+import { LooksDraft } from './kit/components/looks/draft.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
 

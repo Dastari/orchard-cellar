@@ -18,7 +18,7 @@ import { uiSkills, type UiSkillsOptions } from './skills/window.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
 import { uiGameBookPage } from './character-book.js';
 import { uiLooks, type UiLooksElement } from './looks.js';
-import { LooksDraft } from '../looks/draft.js';
+import { LooksDraft } from './looks/draft.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';
 import { uiCraftingFrame, type UiCraftingSnapshot } from './crafting-frame.js';

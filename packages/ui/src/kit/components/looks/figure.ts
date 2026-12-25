@@ -1,9 +1,9 @@
 import type { Direction } from '@orchard/sim';
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
-import type { UiRect } from '../../geometry.js';
-import { bustLook, drawFigurePortrait, drawFigurePreview, LookHold, lookReady, personLook, prefetchLook, wardrobeArt, wardrobeFigures, type WardrobeLook } from '../../wardrobe/index.js';
-import type { UiKitArt } from '../components/art.js';
-import { paintUiSkin } from '../components/art.js';
+import type { UiRect } from '../../../geometry.js';
+import { bustLook, drawFigurePortrait, drawFigurePreview, LookHold, lookReady, personLook, prefetchLook, wardrobeArt, wardrobeFigures, type WardrobeLook } from '../../../wardrobe/index.js';
+import type { UiKitArt } from '../art.js';
+import { paintUiSkin } from '../art.js';
 import type { LooksChoices, LooksColourPart } from './choices.js';
 import { lookColours } from './colours.js';
 import type { LooksFigurePart } from './picker.js';
