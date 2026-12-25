@@ -476,7 +476,9 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
           return point;
         }),
       );
-  const table = near(/_(dining_table|writing_table|cupboard)$/);
+  // Who has a table eats at it; the cupboard is for a room without one.
+  const tables = near(/_(dining_table|writing_table)$/);
+  const table = tables.length ? tables : near(/_cupboard$/);
   const seat = near(HOME_SEAT);
   const wash = near(WASH);
   return {

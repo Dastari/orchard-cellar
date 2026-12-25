@@ -38,3 +38,10 @@ it('knows by its name what a piece of furniture is good for', () => {
   // One works at these and does not sit down on them.
   for (const kind of ['furniture_joiner_bench', 'furniture_yard_potting_bench']) expect(uses(kind), kind).toEqual([false, false, false]);
 });
+
+it('eats at a table where there is one, and before the cupboard only in a room without', () => {
+  const bed = { spaceId: 1, x: 0, y: 0 }, cupboard = { kind: 'furniture_farm_cupboard', tileX: 4, tileY: 4 }, table = { kind: 'furniture_farm_dining_table', tileX: 12, tileY: 12 };
+  const at = (...furniture: Parameters<typeof activitySites>[0]) => activitySites(furniture, bed).meal.map(({ x }) => Math.round(x / TILE_SIZE_FIXED));
+  expect(Math.max(...at(cupboard))).toBeLessThan(8);
+  expect(Math.min(...at(cupboard, table))).toBeGreaterThan(8);
+});
