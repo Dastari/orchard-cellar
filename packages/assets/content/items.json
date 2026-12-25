@@ -34448,7 +34448,7 @@
     "quality": "rare",
     "maxStack": 16,
     "tags": [
-      "item.valuable"
+      "item.found"
     ],
     "economy": {
       "buy": null,

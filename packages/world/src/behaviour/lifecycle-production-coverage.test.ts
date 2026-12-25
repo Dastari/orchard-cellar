@@ -95,14 +95,14 @@ describe('lifecycle registration versus production raise coverage', () => {
       use: { registrations: 120, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // Seventy-six plan graphs, three dusts that tint, fifteen wines to drink, five dishes to eat, cooking-range light/put_out.
-      secondary: { registrations: 324, production: 'raised' },
+      // A hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, eight dishes to eat or drink, cooking-range light/put_out.
+      secondary: { registrations: 333, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
-      useWith: { registrations: 111, production: 'raised' },
+      useWith: { registrations: 112, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 118, production: 'raised' },
+      place: { registrations: 120, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.
@@ -172,5 +172,5 @@ it('identifies every additional furniture, plan and gathering registration',()=>
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape)\.data_graph\.eat)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape|milk|cheese|omelette)\.data_graph\.eat)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });

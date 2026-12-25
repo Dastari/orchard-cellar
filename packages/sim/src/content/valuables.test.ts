@@ -6,11 +6,11 @@ const registry = bootstrapContentRegistry();
 const valuables = [...registry.items.values()].filter((item) => item.tags.includes('item.valuable'));
 
 /** Fine things without a recipe: nobody can make a pearl, and the others are works of one hand. */
-const FOUND_ONLY = ['item:harbour_seal', 'item:jade_owl', 'item:marble_bust', 'item:pearl_string', 'item:treasure_map'];
+const FOUND_ONLY = ['item:harbour_seal', 'item:jade_owl', 'item:marble_bust', 'item:pearl_string'];
 
 describe('valuables', () => {
   it('are things of worth that no shop sells and that wear a picture of their own', () => {
-    expect(valuables).toHaveLength(25);
+    expect(valuables).toHaveLength(24);
     for (const item of valuables) {
       expect(item.economy.buy, item.id).toBeNull();
       expect(item.economy.sell, item.id).toBeGreaterThan(0);
@@ -18,7 +18,7 @@ describe('valuables', () => {
     }
   });
 
-  it('can be made by hand, but for the five that are only found', () => {
+  it('can be made by hand, but for the four that are only found', () => {
     const made = new Set([...registry.recipes.values()].map((recipe) => recipe.output.item));
     expect(valuables.map((item) => item.id).filter((id) => !made.has(id)).sort()).toEqual(FOUND_ONLY);
     for (const item of valuables) {
