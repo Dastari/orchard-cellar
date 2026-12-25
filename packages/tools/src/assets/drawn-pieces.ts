@@ -38,6 +38,8 @@ export interface PieceSpec {
   readonly hangs?: boolean;
   /** How many drawings one round of the flames has at night, and how many of them pass in a second. Only for a `lit` piece. */
   readonly flames?: { readonly count: number; readonly fps: number };
+  /** A piece that never stands still, by day and by night: how many drawings one round has, and how many pass in a second. A `lit` piece also needs `flames` for the night. */
+  readonly moves?: { readonly count: number; readonly fps: number };
   /** `turn` is how far the round of the flames has come, 0 to 1. */
   readonly draw: (lit: number, turn: number) => Piece;
 }
@@ -75,13 +77,14 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
   for (const asset of only.length > 0 ? only : Object.keys(pieces)) {
     const spec = pieces[asset];
     if (spec === undefined) throw new Error(`unknown piece: ${asset}`);
+    const round = (name: string, lit: number, count = 1) => Array.from({ length: count }, (_, frame) => [name, spec.draw(lit, frame / count)] as const);
     const states: readonly (readonly [string, Piece])[] = spec.lit === true
-      ? [['base', spec.draw(0, 0)], ...Array.from({ length: spec.flames?.count ?? 1 }, (_, frame) => ['on', spec.draw(1, frame / (spec.flames?.count ?? 1))] as const)]
+      ? [...round('base', 0, spec.moves?.count), ...round('on', 1, spec.flames?.count)]
       : spec.nightOff === true
-        ? [['base', spec.draw(1, 0)], ['night', spec.draw(0, 0)]]
+        ? [...round('base', 1, spec.moves?.count), ...round('night', 0)]
         : spec.nightOn === true
-          ? [['base', spec.draw(0, 0)], ['night', spec.draw(1, 0)]]
-          : [['base', spec.draw(1, 0)]];
+          ? [...round('base', 0, spec.moves?.count), ...round('night', 1, spec.moves?.count)]
+          : round('base', 1, spec.moves?.count);
     const basePiece = states[0]![1];
     const pictures = states.map(([name, piece]) => [name, whole(piece)] as const);
     const all = pictures.map(([, pic]) => pic);
@@ -138,26 +141,28 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
       }
       return out;
     };
-    const shining = spec.lit === true && row[1] !== undefined
-      ? [...hexOf(row[1])].filter(colour => spec.embers === true ? FIRE_ONLY.has(colour) : GLOW.has(colour) && !hexOf(row[0]!).has(colour))
-      : spec.nightOff === true && row[1] !== undefined
-        ? [...hexOf(row[0]!)].filter(colour => FIRE_ONLY.has(colour) && !hexOf(row[1]!).has(colour))
-        : spec.nightOn === true && row[1] !== undefined
-          ? [...hexOf(row[1])].filter(colour => FIRE_ONLY.has(colour) && !hexOf(row[0]!).has(colour))
+    /** The first drawing of the second state. */
+    const other = row[frames.findIndex(([name]) => name !== 'base')];
+    const shining = spec.lit === true && other !== undefined
+      ? [...hexOf(other)].filter(colour => spec.embers === true ? FIRE_ONLY.has(colour) : GLOW.has(colour) && !hexOf(row[0]!).has(colour))
+      : spec.nightOff === true && other !== undefined
+        ? [...hexOf(row[0]!)].filter(colour => FIRE_ONLY.has(colour) && !hexOf(other).has(colour))
         : spec.alwaysLit === true
           ? [...hexOf(row[0]!)].filter(colour => FIRE_ONLY.has(colour))
+        : spec.nightOn === true && other !== undefined
+          ? [...hexOf(other)].filter(colour => FIRE_ONLY.has(colour) && !hexOf(row[0]!).has(colour))
           : [];
     const file = `${asset}.hd2.png`;
-    const flat = spec.flat === true;
+    const flat = spec.flat === true, moving = spec.flames ?? spec.moves;
     await writeFile(join(detail, file), encodePng(size[0] * 2 * row.length, size[1] * 2, strip));
     await writeFile(fileURLToPath(new URL(`${spec.category}/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify({
       name: asset,
       category: spec.category,
       size,
       anchor,
-      frameKinds: Object.fromEntries(cells.map(([name]) => [name, spec.flames === undefined ? 'state' : 'animation'])),
+      frameKinds: Object.fromEntries(cells.map(([name]) => [name, moving === undefined ? 'state' : 'animation'])),
       ...(shining.length === 0 ? {} : { emissiveColors: shining }),
-      ...(spec.flames === undefined ? {} : { fps: spec.flames.fps }),
+      ...(moving === undefined ? {} : { fps: moving.fps }),
       approved: true,
       lintAllow: ['sparkle'],
       tags: [tag, 'review.approved'],

@@ -1,0 +1,2 @@
+- **A sunken court in the desert.** West of the southern hills a court of pale stone lies cut into the sand, with a stair down to its floor, two basins that ripple, lamps in the walls and trees full of ribbons at its rim. Its door is open: a hall of white columns and grey hangings, a fountain in the wall and candles that never go out.
+- **Plans: Pale Stone Furniture.** The furnisher sells a book that teaches all eighteen pieces of its furniture, from the high-backed chair to the wall fountain.

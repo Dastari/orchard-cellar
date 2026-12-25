@@ -117,12 +117,12 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(41);
-    expect(items).toHaveLength(1124);
+    expect(items).toHaveLength(1143);
     expect(callbackIds).toHaveLength(271);
     expect(inertIds).toHaveLength(312);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1124,
-      dataGraphItemCount: 189,
+      bootstrapItemCount: 1143,
+      dataGraphItemCount: 190,
       transactionItemCount: 249,
       lifecycleRevision: 41,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
@@ -199,11 +199,11 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(189);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(324);
-  // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house and the three island homes teach a whole room at once.
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(190);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(342);
+  // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes and the sunken court teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
-  const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];
+  const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut|sunken_court)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];
   for(const id of actionOwners.dataGraph.itemIds) {
     const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish'), food=!dish&&item.tags.includes('item.food');
     expect(item.retired,id).not.toBe(true);
@@ -221,11 +221,11 @@ it('proves the additional action owners against the actual registry and resolved
     if(dish){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
     // Fruit and what an animal gives: eaten as it is, and some of it does good for a while.
     if(food){ const kind=id.slice(5), good=item.onUse.flatMap(({effects})=>effects.filter((effect)=>'applyEffect' in effect)); expect(result,id).toEqual({effects:[{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}},...good]}); continue; }
-    const plans=/^item:(?:(?:tower|old_house)_\w+|garden|tent|farm_kitchen|shore_hut)_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
+    const plans=/^item:(?:(?:tower|old_house)_\w+|garden|tent|farm_kitchen|shore_hut|sunken_court)_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
-  // Every piece of the sets, of the garden and of the island homes can be learned, from one book only.
-  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34);
+  // Every piece of the sets, of the garden, of the island homes and of the sunken court can be learned, from one book only.
+  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34 + 18);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);

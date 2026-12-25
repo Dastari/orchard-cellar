@@ -11712,6 +11712,366 @@
     }
   },
   {
+    "id": "item:furniture_sunken_court_books",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Narrow Bookcase",
+    "icon": {
+      "asset": "prop_sunken_court_books"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_candle_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Candle Stone",
+    "icon": {
+      "asset": "prop_sunken_court_candle_stone"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_candlestick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Candlestick",
+    "icon": {
+      "asset": "prop_sunken_court_candlestick"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_column",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sandstone Column",
+    "icon": {
+      "asset": "prop_sunken_court_column"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_deep_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Deep Chair",
+    "icon": {
+      "asset": "prop_sunken_court_deep_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_floor_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bone Standing Lamp",
+    "icon": {
+      "asset": "prop_sunken_court_floor_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_fountain",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall Fountain",
+    "icon": {
+      "asset": "prop_sunken_court_fountain"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 93
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_high_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "High Chair",
+    "icon": {
+      "asset": "prop_sunken_court_high_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 130
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_jars",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Clay Jars",
+    "icon": {
+      "asset": "prop_sunken_court_jars"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 37
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_jars_grey",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Grey Jars",
+    "icon": {
+      "asset": "prop_sunken_court_jars_grey"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_lectern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Reading Stand",
+    "icon": {
+      "asset": "prop_sunken_court_lectern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_linen_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Linen Bench",
+    "icon": {
+      "asset": "prop_sunken_court_linen_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grey Wool Rug",
+    "icon": {
+      "asset": "prop_sunken_court_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_side_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Little Tea Table",
+    "icon": {
+      "asset": "prop_sunken_court_side_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plain Stool",
+    "icon": {
+      "asset": "prop_sunken_court_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pale Stone Table",
+    "icon": {
+      "asset": "prop_sunken_court_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_urn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Gilded Jar",
+    "icon": {
+      "asset": "prop_sunken_court_urn"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 391
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_urn_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Jar",
+    "icon": {
+      "asset": "prop_sunken_court_urn_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:furniture_tower_arch_desk",
     "kind": "item",
     "schemaVersion": 1,
@@ -30583,6 +30943,59 @@
       "buy": 24,
       "sell": 6
     }
+  },
+  {
+    "id": "item:sunken_court_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Pale Stone Furniture",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_sunken_court_books",
+              "recipe:furniture_sunken_court_candle_stone",
+              "recipe:furniture_sunken_court_candlestick",
+              "recipe:furniture_sunken_court_column",
+              "recipe:furniture_sunken_court_deep_chair",
+              "recipe:furniture_sunken_court_floor_lamp",
+              "recipe:furniture_sunken_court_fountain",
+              "recipe:furniture_sunken_court_high_chair",
+              "recipe:furniture_sunken_court_jars",
+              "recipe:furniture_sunken_court_jars_grey",
+              "recipe:furniture_sunken_court_lectern",
+              "recipe:furniture_sunken_court_linen_bench",
+              "recipe:furniture_sunken_court_rug",
+              "recipe:furniture_sunken_court_side_table",
+              "recipe:furniture_sunken_court_stool",
+              "recipe:furniture_sunken_court_table",
+              "recipe:furniture_sunken_court_urn",
+              "recipe:furniture_sunken_court_urn_red"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:sword",

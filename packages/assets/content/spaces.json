@@ -8933,6 +8933,373 @@
     ]
   },
   {
+    "id": "space:sunken_court",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65511,
+    "name": "Sunken Court",
+    "sizeTiles": 32,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 140,
+      "g": 134,
+      "b": 140
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        72,
+        78,
+        118
+      ],
+      "arrival": [
+        16,
+        17
+      ],
+      "exit": [
+        16,
+        18
+      ],
+      "rooms": [
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              157,
+              115,
+              355,
+              281
+            ]
+          ],
+          "height": 68,
+          "wall": "court_painted",
+          "floor": "court_flags",
+          "inlays": [
+            {
+              "look": "court_mat",
+              "shape": [
+                249,
+                262,
+                279,
+                279
+              ]
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            251,
+            281,
+            277,
+            308
+          ],
+          "floor": "court_treads"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_sunken_court_jars",
+          "at": [
+            190,
+            116
+          ],
+          "up": 5
+        },
+        {
+          "object": "object:furniture_sunken_court_jars_grey",
+          "at": [
+            331,
+            116
+          ],
+          "up": 5
+        },
+        {
+          "object": "object:furniture_sunken_court_fountain",
+          "at": [
+            256,
+            133
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_candle_stone",
+          "at": [
+            217,
+            139
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_books",
+          "at": [
+            301,
+            121
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_column",
+          "at": [
+            169,
+            189
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_column",
+          "at": [
+            344,
+            189
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_rug",
+          "at": [
+            256,
+            177
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_high_chair",
+          "at": [
+            256,
+            182
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_table",
+          "at": [
+            256,
+            214
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_candlestick",
+          "at": [
+            239,
+            216
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:furniture_sunken_court_stool",
+          "at": [
+            235,
+            228
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_stool",
+          "at": [
+            256,
+            229
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_stool",
+          "at": [
+            277,
+            228
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_stool",
+          "at": [
+            218,
+            206
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_stool",
+          "at": [
+            295,
+            206
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_linen_bench",
+          "at": [
+            192,
+            268
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_floor_lamp",
+          "at": [
+            168,
+            233
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_deep_chair",
+          "at": [
+            338,
+            241
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_side_table",
+          "at": [
+            315,
+            248
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_lectern",
+          "at": [
+            341,
+            273
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_stool",
+          "at": [
+            304,
+            272
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_urn_red",
+          "at": [
+            165,
+            272
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_urn",
+          "at": [
+            220,
+            273
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_candle_stone",
+          "at": [
+            344,
+            209
+          ]
+        },
+        {
+          "object": "object:furniture_sunken_court_floor_lamp",
+          "at": [
+            295,
+            143
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            239,
+            193
+          ],
+          "radius": 62,
+          "light": "warm",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            239,
+            193
+          ],
+          "radius": 56,
+          "light": "warm",
+          "strength": 420,
+          "when": "night"
+        },
+        {
+          "at": [
+            168,
+            211
+          ],
+          "radius": 62,
+          "light": "warm",
+          "strength": 900
+        },
+        {
+          "at": [
+            295,
+            121
+          ],
+          "radius": 56,
+          "light": "warm",
+          "strength": 820
+        },
+        {
+          "at": [
+            215,
+            125
+          ],
+          "radius": 46,
+          "light": "rune",
+          "strength": 800
+        },
+        {
+          "at": [
+            343,
+            195
+          ],
+          "radius": 42,
+          "light": "rune",
+          "strength": 760
+        },
+        {
+          "at": [
+            256,
+            121
+          ],
+          "radius": 44,
+          "light": "rune",
+          "strength": 380,
+          "when": "day"
+        },
+        {
+          "at": [
+            256,
+            121
+          ],
+          "radius": 56,
+          "light": "rune",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            256,
+            280
+          ],
+          "radius": 64,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966610",
+        "portalKind": "sunken_court_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 303,
+        "fromTileY": 445,
+        "toSpace": "space:sunken_court",
+        "toTileX": 16,
+        "toTileY": 17
+      },
+      {
+        "runtimeId": "4294966611",
+        "portalKind": "sunken_court_exit",
+        "fromSpace": "space:sunken_court",
+        "fromTileX": 16,
+        "fromTileY": 18,
+        "toSpace": "space:island",
+        "toTileX": 303,
+        "toTileY": 446
+      }
+    ]
+  },
+  {
     "id": "space:willow_barn",
     "kind": "space",
     "schemaVersion": 1,
