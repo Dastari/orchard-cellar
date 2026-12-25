@@ -77,7 +77,7 @@ describe('NPC/dialogue/quest content definitions', () => {
   });
 
   it('materializes Marlow, Bob, and Fin plus all legacy dialogue and quest ids', () => {
-    expect(bootstrapNpcDefinitions().filter((npc) => npc.spawnPolicy !== 'dynamic' && !npc.id.startsWith('npc:willow_') && npc.outfit === undefined)
+    expect(bootstrapNpcDefinitions().filter((npc) => npc.spawnPolicy !== 'dynamic' && !npc.id.startsWith('npc:willow_') && npc.outfit === undefined && npc.child !== true)
       .map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
       ['npc:horse', '1'], ['npc:marlow', '2'], ['npc:farmer_bob', '3'], ['npc:fisherman_fin', '7'],
       ['npc:delve_quartermaster', '4294966920'],
@@ -89,6 +89,13 @@ describe('NPC/dialogue/quest content definitions', () => {
       'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'shepherd 4294966807',
       'stable_keeper 4294966809', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'wreck_salvager 4294966810',
+    ]);
+    // The children: the same holds for them.
+    expect(bootstrapNpcDefinitions().filter((npc) => npc.child === true).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
+      'child_amye 4294966700', 'child_dewens 4294966707', 'child_fransois 4294966708',
+      'child_gerhardus 4294966701', 'child_hilbrand 4294966704', 'child_pauwel 4294966705',
+      'child_salome 4294966706', 'child_shadrack 4294966703', 'child_thieleman 4294966709',
+      'child_tiberia 4294966702',
     ]);
     expect(bootstrapDialogueDefinitions().map(({ id }) => id).sort()).toEqual(
       Object.keys(DIALOGUE_DEFINITIONS).map((id) => `dialogue:${id}`).sort(),
