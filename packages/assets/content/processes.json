@@ -308,6 +308,169 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:beat_chain_links",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:chain_links",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 280
+  },
+  {
+    "id": "process:beat_copper_plate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:copper_bar",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:beat_iron_plate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:iron_plate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:beat_iron_rods",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:iron_rod",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:beat_nails",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_piece",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:nails",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:burn_bricks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:clay",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:brick",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
+    "id": "process:burn_glass_panes",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:sand",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:glass_pane",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
+    "id": "process:burn_glass_tubes",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:glass_pane",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:glass_tube",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
     "id": "process:cook_beef",
     "kind": "process",
     "schemaVersion": 1,
@@ -1100,6 +1263,23 @@
     "ticksPerUnit": 120
   },
   {
+    "id": "process:grind_tannin",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.mill",
+    "input": {
+      "item": "item:bark",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:tannin",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 180
+  },
+  {
     "id": "process:juice_apple",
     "kind": "process",
     "schemaVersion": 1,
@@ -1185,6 +1365,23 @@
     "ticksPerUnit": 60
   },
   {
+    "id": "process:mill_beams",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.plank_mill",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:beam",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
     "id": "process:mill_planks",
     "kind": "process",
     "schemaVersion": 1,
@@ -1201,6 +1398,92 @@
     ],
     "ticksPerUnit": 16,
     "machineExperience": 1
+  },
+  {
+    "id": "process:mix_blue_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:copper_piece",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:blue_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_red_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:beetroot",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:red_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_tan_liquor",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:tannin",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:tan_liquor",
+        "count": 8
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_yellow_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:sunflower",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:yellow_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
   },
   {
     "id": "process:pack_apple_crate",
@@ -1896,6 +2179,23 @@
     }
   },
   {
+    "id": "process:press_paper",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.paper_mill",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:paper",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
     "id": "process:press_peach",
     "kind": "process",
     "schemaVersion": 1,
@@ -2372,6 +2672,57 @@
     "adapter": "smelting"
   },
   {
+    "id": "process:spin_linen_thread",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:linen_thread",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:spin_string",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:string",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:spin_yarn",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:wool",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:yarn",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 80
+  },
+  {
     "id": "process:still_fireleaf",
     "kind": "process",
     "schemaVersion": 1,
@@ -2441,6 +2792,29 @@
     "ticksPerUnit": 120
   },
   {
+    "id": "process:tan_four_hides",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.drum_tannery",
+    "input": {
+      "item": "item:raw_hide",
+      "count": 4
+    },
+    "moreInputs": [
+      {
+        "item": "item:tan_liquor",
+        "count": 8
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:leather",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 36000
+  },
+  {
     "id": "process:tan_hide",
     "kind": "process",
     "schemaVersion": 1,
@@ -2457,5 +2831,107 @@
     ],
     "ticksPerUnit": 36000,
     "adapter": "barrel"
+  },
+  {
+    "id": "process:turn_bowls",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:turned_bowl",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 280
+  },
+  {
+    "id": "process:turn_handles",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:turned_handle",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 140
+  },
+  {
+    "id": "process:turn_poles",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:pole_shaft",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:weave_canvas",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:linen_thread",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:canvas",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:weave_linen",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:string",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:linen_cloth",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:weave_wool",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:yarn",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:wool_cloth",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
   }
 ]

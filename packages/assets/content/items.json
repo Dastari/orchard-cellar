@@ -5429,8 +5429,7 @@
     "maxStack": 16,
     "tags": [
       "item.crafted",
-      "item.machine",
-      "material.pending_source"
+      "item.machine"
     ],
     "economy": {
       "buy": null,
@@ -36240,8 +36239,7 @@
     "maxStack": 16,
     "tags": [
       "item.crafted",
-      "item.machine",
-      "material.pending_source"
+      "item.machine"
     ],
     "economy": {
       "buy": null,

@@ -1,0 +1,84 @@
+{
+  "name": "item_trip_hammer",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00000..",
+        "........0ee540..",
+        ".........07540..",
+        ".........075540.",
+        ".....ll00675540.",
+        ".00bbrn94675540.",
+        "b66o6hj65677s00.",
+        "b696b2218ffkkf8.",
+        ".0e70pc1taaaaaa8",
+        "0e9952c18iiddd8.",
+        "07nj42c1.8idd8..",
+        ".199422111ggg11.",
+        "02223333333c2220",
+        "0mm23333333c2hh0",
+        "0q41111111111440",
+        ".00..........00."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#160916",
+    "2": "#1e0d1c",
+    "3": "#763f38",
+    "4": "#44475f",
+    "5": "#62677f",
+    "6": "#331522",
+    "7": "#bfc4cb",
+    "8": "#100f20",
+    "9": "#17162a",
+    "a": "#1d2140",
+    "b": "#260f1c",
+    "c": "#552a30",
+    "d": "#3c4366",
+    "e": "#eef0ee",
+    "f": "#ffa214",
+    "g": "#15162b",
+    "h": "#ffcb3a",
+    "i": "#5b6789",
+    "j": "#d9690c",
+    "k": "#7c0916",
+    "l": "#3a1018",
+    "m": "#190e1c",
+    "n": "#ffec86",
+    "o": "#b06436",
+    "p": "#bd7d58",
+    "q": "#8b91a1",
+    "r": "#fffbe0",
+    "s": "#dfecf5",
+    "t": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_trip_hammer.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_trip_hammer.hd2.png"
+}

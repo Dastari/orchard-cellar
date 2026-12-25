@@ -36,6 +36,8 @@ export interface MachineSpec {
   readonly room: Readonly<Record<MachineStore['role'], number>>;
   /** The same for what comes and goes through pipes. */
   readonly tank: Readonly<Record<MachineStore['role'], number>>;
+  /** What a boiler takes from a pipe. */
+  readonly boils?: string;
   /** The default process first, then by id. Empty unless the engine runs processes. */
   readonly processes: readonly SpecProcess[];
   readonly power: number;
@@ -115,6 +117,7 @@ function specFor(definition: MachineContentDefinition, registry: ContentRegistry
     cost: definition.item === undefined ? stacks(definition.cost ?? []) : [{ kind: slug(definition.item), count: 1 }],
     room: { input: room('input'), output: room('output'), fuel: room('fuel') },
     tank: { input: room('input', 'liquid'), output: room('output', 'liquid'), fuel: 0 },
+    ...(engine.type === 'boiler' && engine.boils !== undefined ? { boils: slug(engine.boils) } : {}),
     processes, power: definition.power?.need ?? 0,
     burns: definition.fuel?.accepts.map(slug) ?? [], burnPermille: definition.fuel?.burnPermille ?? 0,
     throughShaft: definition.shaft?.through === true,

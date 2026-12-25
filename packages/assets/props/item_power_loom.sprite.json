@@ -1,0 +1,77 @@
+{
+  "name": "item_power_loom",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        ".00005522550000.",
+        "0111112gk2111110",
+        "0666666222666660",
+        "022444444444l220",
+        "0517aaaaaaaa5170",
+        "0517eeddddee5170",
+        "051743ffff445170",
+        "0513cc3993bb3170",
+        "051icc9999bbi170",
+        "0513cc9999bb3170",
+        "022j33333333j220",
+        "8222111111172228",
+        "8442111111172gg8",
+        "8mh0000000000hh8",
+        ".88..........88."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#763f38",
+    "2": "#1e0d1c",
+    "3": "#3a0b2e",
+    "4": "#190e1c",
+    "5": "#bd7d58",
+    "6": "#381a28",
+    "7": "#552a30",
+    "8": "#120f1f",
+    "9": "#ff6a58",
+    "a": "#fff6e2",
+    "b": "#db3540",
+    "c": "#ffb39a",
+    "d": "#3d1426",
+    "e": "#75292c",
+    "f": "#cb8430",
+    "g": "#ffcb3a",
+    "h": "#44475f",
+    "i": "#5a1a1c",
+    "j": "#7c5a68",
+    "k": "#d9690c",
+    "l": "#5a4550",
+    "m": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_power_loom.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_power_loom.hd2.png"
+}
