@@ -295,6 +295,20 @@
       "sightDegrees": 120,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "The leaves moved.",
+        "Hush. Listen."
+      ],
+      "sure": [
+        "I have them!",
+        "There, by the trees!"
+      ],
+      "calms": [
+        "Only a jay.",
+        "Eyes open, stomach empty."
+      ]
+    },
     "speedPermille": 700,
     "behavior": {
       "engine": "kite",
@@ -372,6 +386,20 @@
       "sightTiles": 8,
       "sightDegrees": 120,
       "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Quiet. Somebody walks.",
+        "Coins or boots?"
+      ],
+      "sure": [
+        "To me, all of you!",
+        "A guest who did not pay!"
+      ],
+      "calms": [
+        "Count the purse again.",
+        "Nobody walks for free."
+      ]
     },
     "speedPermille": 640,
     "behavior": {
@@ -456,6 +484,20 @@
       "sightDegrees": 120,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "Did you cough? I did not cough.",
+        "Who is it?"
+      ],
+      "sure": [
+        "Company! Company!",
+        "Oh, there you are."
+      ],
+      "calms": [
+        "My own smoke again.",
+        "Must be the wind."
+      ]
+    },
     "speedPermille": 700,
     "behavior": {
       "engine": "kite",
@@ -539,6 +581,20 @@
       "sightDegrees": 120,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "Hm? Who goes?",
+        "I heard that."
+      ],
+      "sure": [
+        "Over here! Over here!",
+        "Stop right there!"
+      ],
+      "calms": [
+        "Nothing. Cold feet, that is all.",
+        "Back to standing, then."
+      ]
+    },
     "speedPermille": 660,
     "behavior": {
       "engine": "pursue",
@@ -613,6 +669,21 @@
       "sightTiles": 7,
       "sightDegrees": 120,
       "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Somebody there?",
+        "That was a boot.",
+        "Come out of the bushes."
+      ],
+      "sure": [
+        "There! After them!",
+        "Got you!"
+      ],
+      "calms": [
+        "Badger. Always a badger.",
+        "Nobody. Pity."
+      ]
     },
     "speedPermille": 720,
     "behavior": {
@@ -717,6 +788,20 @@
       "sightDegrees": 120,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "Something in the grass.",
+        "Hold the lamp up."
+      ],
+      "sure": [
+        "There! By the dunes!",
+        "I see you!"
+      ],
+      "calms": [
+        "Crab. Just a crab.",
+        "Dark as a barrel tonight."
+      ]
+    },
     "speedPermille": 680,
     "behavior": {
       "engine": "kite",
@@ -795,6 +880,20 @@
       "sightDegrees": 120,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "What was that splash?",
+        "Who is there?"
+      ],
+      "sure": [
+        "On the sand! There!",
+        "Mine!"
+      ],
+      "calms": [
+        "A gull. Fat one.",
+        "Tide playing tricks."
+      ]
+    },
     "speedPermille": 740,
     "behavior": {
       "engine": "pursue",
@@ -871,6 +970,20 @@
       "sightDegrees": 120,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "Eh? Who is that?",
+        "I smell soap."
+      ],
+      "sure": [
+        "Grab them!",
+        "Oi! You!"
+      ],
+      "calms": [
+        "Bah. Seaweed.",
+        "Back to the chest."
+      ]
+    },
     "speedPermille": 620,
     "behavior": {
       "engine": "pursue",
@@ -946,6 +1059,20 @@
       "sightTiles": 7,
       "sightDegrees": 120,
       "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Please be a gull.",
+        "Hello? Anybody hurt?"
+      ],
+      "sure": [
+        "Somebody, please hit that one!",
+        "They are here!"
+      ],
+      "calms": [
+        "A gull. Thank the sea.",
+        "Where was I? Bandages."
+      ]
     },
     "speedPermille": 640,
     "behavior": {
@@ -1026,6 +1153,20 @@
       "sightTiles": 8,
       "sightDegrees": 120,
       "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "The sand has a new voice.",
+        "Hush, all of you."
+      ],
+      "sure": [
+        "The sea has sent one more!",
+        "Up! Up! A guest!"
+      ],
+      "calms": [
+        "Only foam.",
+        "Let the tide mutter."
+      ]
     },
     "speedPermille": 600,
     "behavior": {

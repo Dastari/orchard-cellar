@@ -43,6 +43,7 @@ describe('the robbers and the wreckers', () => {
   it('each of them gives up before the end, says so, and only does what is written down', () => {
     for (const enemy of [...band('road_camp'), ...band('wreck_camp')]) {
       expect(enemy.givesUpBelowPermille, enemy.id).toBeGreaterThan(0); expect(enemy.voice?.givesUp, enemy.id).toBeTruthy(); expect(enemy.outfit, enemy.id).toBeDefined();
+      expect(enemy.calls, enemy.id).toBeDefined();
       for (const ability of enemy.abilities ?? []) expect(registry.combatAbilities.has(ability), ability).toBe(true);
     }
   });
