@@ -29,11 +29,11 @@ export const residentGround = (registry: ContentRegistry, ground: CollisionMap, 
 
 // Use identical substeps when planning and walking. Revalidate the next step
 // against this tick's dynamic geometry even when following a saved itinerary.
-export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_STEPS_PER_AUTHORITY_TICK) {
+// `reach` in fixed units: whole pixels, and what is left over in a last shorter one.
+export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_STEPS_PER_AUTHORITY_TICK, reach = steps * pixel) {
   // A walk follows monotone axes. Cull once for the entire tick, including
   // the starting overlap, before checking each pixel against live geometry.
   if (map.obstacles && map.obstacles.length > 16) {
-    const reach = steps * pixel;
     const { left, top } = playerHitboxBounds({
       x: Math.max(from.x - reach, Math.min(from.x, to.x)),
       y: Math.max(from.y - reach, Math.min(from.y, to.y)),
@@ -50,8 +50,9 @@ export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_S
     };
   }
   let p = from;
-  const clamp = (d: number) => Math.max(-pixel, Math.min(pixel, d));
-  for (let i = 0; i < steps && !same(p, to); i++) {
+  for (let left = reach; left > 0 && !same(p, to); left -= pixel) {
+    const most = Math.min(pixel, left);
+    const clamp = (d: number) => Math.max(-most, Math.min(most, d));
     const next = { x: p.x + clamp(to.x - p.x), y: p.y + (p.x === to.x ? clamp(to.y - p.y) : 0) };
     if (!movementPositionAllowed(p, next, map)) return null;
     p = next;
@@ -87,13 +88,13 @@ function edgeMaps(map: CollisionMap) {
 }
 
 /** One tick of a walk, in the same whole pixels as the plan. On a stair it takes fewer of them, so people keep their pace there as players do. */
-export function walk(map: CollisionMap, from: Point, to: Point) {
-  const full = SIM_STEPS_PER_AUTHORITY_TICK * pixel;
+export function walk(map: CollisionMap, from: Point, to: Point, full = SIM_STEPS_PER_AUTHORITY_TICK * pixel) {
+  const go = (reach: number) => advance(map, from, to, undefined, reach);
   const ahead = { x: from.x, y: from.y + Math.max(-full, Math.min(full, to.y - from.y)) };
-  if (from.x !== to.x || ahead.y === from.y) return advance(map, from, to);
+  if (from.x !== to.x || ahead.y === from.y) return go(full);
   const paced = Math.abs(stairPacedPosition(from, ahead, map).y - from.y);
-  if (paced === Math.abs(ahead.y - from.y)) return advance(map, from, to);
-  return advance(map, from, to, Math.max(1, Math.round(paced / pixel)));
+  if (paced === Math.abs(ahead.y - from.y)) return go(full);
+  return go(Math.max(1, Math.round(paced)));
 }
 
 // Bounded best-first search. Only the remaining turns survive the reducer.

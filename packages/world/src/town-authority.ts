@@ -13,6 +13,7 @@ import {
   residentCue,
   newRoutine,
   residentStep,
+  residentStride,
   type ResidentHooks,
   type tickResidents,
 } from './residents.js';
@@ -723,6 +724,7 @@ export function tickTownResidents(
       // A restart or interruption cannot accrue an unattended activity.
       if (elapsed > 1 && !stable) state.person.current = null;
       const stepHooks: ResidentHooks = {
+        stride: residentStride(registry),
         ...socialHooks(plan, state),
         ...(enterprise ? { enterprise } : {}),
         ...(enterpriseFerry !== undefined ? { ferry: enterpriseFerry } : {}),

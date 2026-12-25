@@ -11,6 +11,7 @@ import { terrainPlaneCollisionBytesForElevationGrid } from './terrain-plane-coll
 import { createEmptyMapDocument } from './terrain-lab.js';
 import { terrainPlacementRefusal } from './terrain-placement.js';
 import { surveyTerrain } from './terrain-survey.js';
+import { USUAL_TRAVEL_PACE } from './travel-pace.js';
 import { stepFollowingWildlife, type AmbientWildlifeState } from './wildlife.js';
 import { planRamp, planTrail, windingLine, type WayMap, type WayPlan, type WayRefusal, type WayTile } from './way-up.js';
 
@@ -72,7 +73,7 @@ describe('a ramp', () => {
       const npc = { id: 1n, position: enemy, home: enemy, facing: 'up', moving: true, wanderDirection: null, nextDecisionTick: 0 } as unknown as WanderingNpcState;
       enemy = stepNpcTowardPoint(npc, goal, tick, map, 0).position;
       const friend = { x: goal.x, y: Math.max(goal.y, animal.y - 3 * TILE) };
-      animal = stepFollowingWildlife({ id: 1n, position: animal, home: animal, facing: 'up', moving: true, activity: 'up', nextDecisionTick: 10_000 } as unknown as AmbientWildlifeState, { authorityTick: tick, collision: map, friend }).position;
+      animal = stepFollowingWildlife({ id: 1n, position: animal, home: animal, facing: 'up', moving: true, activity: 'up', nextDecisionTick: 10_000 } as unknown as AmbientWildlifeState, { authorityTick: tick, collision: map, friend, pace: USUAL_TRAVEL_PACE }).position;
     }
     expect(Math.floor((enemy.y - FOOT) / TILE)).toBeLessThanOrEqual(top + 1);
     expect(Math.floor((animal.y - FOOT) / TILE)).toBeLessThanOrEqual(top + 3);

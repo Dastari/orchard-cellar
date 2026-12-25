@@ -22,6 +22,8 @@ export interface CombatSkillEffects {
   readonly multishot: boolean;
   readonly perfectVolley: boolean;
   readonly bladeRhythm: boolean;
+  readonly huntersStride: number;
+  readonly softStep: number;
 }
 
 /** Skill effects follow authored capabilities, so a renamed node keeps its rule. */
@@ -35,6 +37,7 @@ export function combatSkillEffects(
     guardRecovery: rank('combat_guard_recovery'), piercingShot: rank('combat_piercing_shot') > 0,
     multishot: rank('combat_multishot') > 0, perfectVolley: rank('combat_perfect_volley') > 0,
     bladeRhythm: rank('combat_blade_rhythm') > 0,
+    huntersStride: rank('combat_hunters_stride'), softStep: rank('combat_soft_step'),
   };
 }
 

@@ -1,4 +1,4 @@
-import { HEADING_TURN, anchorRefusal, headingBetween, headingPicture, sailingShip, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
+import { HEADING_TURN, anchorRefusal, headingBetween, headingPicture, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import type { CollisionMap, Direction, Vec2Fixed } from '@orchard/sim';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
@@ -26,7 +26,7 @@ export const glideSeconds = ({ from, to }: Correction): number => Math.max(.1, M
 /** The row `ship_helm` of the world, as far as the helm needs it. */
 export interface ShipHelmRow extends Sailing { readonly sequence: number; readonly orderTick: bigint; readonly authorityTick: bigint }
 export interface HelmView {
-  readonly boatId: bigint; readonly kind: string;
+  readonly boatId: bigint; /** Null for whatever has no helm. */ readonly ship: Ship | null;
   /** The world's row for this boat, and whether this player is the one at its helm. */ readonly row: ShipHelmRow | null; readonly mine: boolean;
   readonly direction: Direction | 'idle';
   readonly water: CollisionMap; readonly keepOpen: readonly NoAnchor[]; readonly weather: SailingWeather;
@@ -85,7 +85,7 @@ export class ShipHelm {
 
   /** One sixtieth of a second. `null` when nobody sails here: on foot, on a horse, in a rowing boat. */
   update(view: HelmView | null): { readonly state: Sailing | null; readonly corrected: Correction | null } | null {
-    const ship = view === null ? null : sailingShip(view.kind);
+    const ship = view === null ? null : view.ship;
     if (view === null || ship === null) { if (this.boatId !== null) this.leave(); return null; }
     if (view.boatId !== this.boatId) { this.leave(); this.boatId = view.boatId; }
     const sea = this.sea = { ship, water: view.water, keepOpen: view.keepOpen, weather: view.weather };

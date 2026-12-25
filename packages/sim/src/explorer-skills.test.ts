@@ -4,7 +4,7 @@ import { parseProgressionDefinition } from './content/progression-definition.js'
 import { compileEquipmentLoadout } from './equipment-loadout.js';
 import {
   caveWhispererTarget, discoverRegion, discoveryExperience, discoveryRegionAt, explorerSkillEffects, keenSensesEntrances,
-  nightEyesLight, pathfinderSpeedPermille, pocketedBagCapacity, spaceEntrances, type ExplorerEntrance,
+  nightEyesLight, pathfinderPermille, pocketedBagCapacity, spaceEntrances, type ExplorerEntrance,
 } from './explorer-skills.js';
 import { resolveModifierTarget, type StatTarget } from './modifiers.js';
 import { BOOTSTRAP_PROGRESSION, activityExperience } from './progression.js';
@@ -25,10 +25,10 @@ describe('explorer skills', () => {
     expect([0, 1].map(rank => stat({ horizon_chaser: rank }, 'sprintVigourCost', 1000))).toEqual([1000, 800]);
   });
   it('Pathfinder walks and runs 5% faster per rank on dirt and paving only', () => {
-    const at = (rank: number, biome: string | undefined, speed = 1000) => pathfinderSpeedPermille(speed, effects('pathfinder', rank).pathfinder, biome);
-    expect([0, 1, 3].map(rank => at(rank, 'dirt_terrace'))).toEqual([1000, 1050, 1150]);
-    expect([0, 1, 3].map(rank => at(rank, 'paving', 1250))).toEqual([1250, 1312, 1437]);
-    expect([at(3, 'plains'), at(3, undefined)]).toEqual([1000, 1000]);
+    const at = (rank: number, biome: string | undefined) => pathfinderPermille(effects('pathfinder', rank).pathfinder, biome);
+    expect([0, 1, 3].map(rank => at(rank, 'dirt_terrace'))).toEqual([0, 50, 150]);
+    expect([0, 1, 3].map(rank => at(rank, 'paving'))).toEqual([0, 50, 150]);
+    expect([at(3, 'plains'), at(3, undefined)]).toEqual([0, 0]);
   });
   it('Deep Pockets adds 2 slots per rank to any bag and none untrained', () => {
     const at = (rank: number, bag: number) => pocketedBagCapacity(bag, effects('deep_pockets', rank).deepPockets);

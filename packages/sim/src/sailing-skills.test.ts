@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { mountedSpeed } from './boats.js';
-import { movePlayer, movePlayerAtSpeedPermille } from './movement.js';
+import { movePlayerAtSpeedPermille } from './movement.js';
 import {
   LANTERN_WATCH_TILES, boatSpeedPermille, movePlayerMounted, regionHasCoast, sailingSkillEffects, stowedCapacity,
 } from './sailing-skills.js';
 import { shipCargoCapacity } from './ship-cargo.js';
 import type { CollisionMap, PlayerState } from './state.js';
+import { USUAL_TRAVEL_PACE as pace, mountedPermille } from './travel-pace.js';
 
 const registry = bootstrapContentRegistry();
 const east = [1, 0] as const, calm = { legs: 0, trim: 0 };
 const sea: CollisionMap = { width: 400, height: 400, blocked: new Uint8Array(160_000) };
 const sail = (kind: string, permille: number, steps = 400) => {
   let player: PlayerState = { position: { x: 10_000, y: 10_000 }, facing: 'right', moving: false, location: 'estate' };
-  for (let step = 0; step < steps; step += 1) player = movePlayerMounted(player, 'right', sea, kind, permille);
+  for (let step = 0; step < steps; step += 1) player = movePlayerMounted(player, 'right', sea, kind, permille, pace);
   return player.position.x - 10_000;
 };
 
@@ -26,20 +26,20 @@ describe('sailing skills', () => {
     expect(boatSpeedPermille({ ...calm, legs }, 'boat', east, null)).toBe(1000);
   });
 
-  it('rows at 1.4x walking speed, matches client prediction replay, and keeps horses and sloops unchanged', () => {
+  it('rows faster than anybody walks and slower than any ship sails, and matches the replay of the client', () => {
     let walker: PlayerState = { position: { x: 10_000, y: 10_000 }, facing: 'right', moving: false, location: 'estate' };
-    for (let step = 0; step < 400; step += 1) walker = movePlayer(walker, 'right', sea);
+    for (let step = 0; step < 400; step += 1) walker = movePlayerAtSpeedPermille(walker, 'right', sea, pace.walk);
     const walked = walker.position.x - 10_000;
-    expect(sail('boat', 1000) / walked).toBeCloseTo(1.4, 2);
-    expect(sail('horse', 1000) / walked).toBe(2);
-    expect(sail('orchard_sloop', 1000) / walked).toBe(3);
+    expect(sail('boat', 1000) / walked).toBeCloseTo(1.6, 2);
+    expect(sail('horse', 1000) / walked).toBeCloseTo(1.943, 2);
+    expect(sail('orchard_sloop', 1000) / walked).toBeCloseTo(2.571, 2);
 
     for (const permille of [1000, 1050, 1100, 1150]) {
       let world: PlayerState = { position: { x: 10_000, y: 10_000 }, facing: 'right', moving: false, location: 'estate' };
       let replay = world;
-      const recordedPermille = Math.round(mountedSpeed('boat') * permille);
+      const recordedPermille = mountedPermille(pace, 'boat', permille);
       for (let step = 0; step < 120; step += 1) {
-        world = movePlayerMounted(world, 'right', sea, 'boat', permille);
+        world = movePlayerMounted(world, 'right', sea, 'boat', permille, pace);
         replay = movePlayerAtSpeedPermille(replay, 'right', sea, recordedPermille);
       }
       expect(replay.position).toEqual(world.position);

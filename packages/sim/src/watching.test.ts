@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED } from './state.js';
 import {
-  calmLook, COVER, DOUBT_TICKS, LOOK_EVERY_TICKS, MOST_COVER, TURN_WARNING_TICKS, coverOf, hearsNoise, lookAgain, looksAtTick, lowWalkSpeedPermille,
+  calmLook, COVER, DOUBT_TICKS, LOOK_EVERY_TICKS, MOST_COVER, TURN_WARNING_TICKS, coverOf, hearsNoise, lookAgain, looksAtTick,
   noiseReach, shroudStep, sightShare, ticksToBeSure, type Doubt,
 } from './watching.js';
 
@@ -118,10 +118,6 @@ it('looks four times a second, neighbours in turn', () => {
   expect(looks(1n)).toBe(4);
   expect(looksAtTick(1n, 4n)).toBe(true);
   expect(looksAtTick(2n, 4n)).toBe(false);
-});
-it('halves whatever speed the way allows', () => {
-  expect(lowWalkSpeedPermille(1_000)).toBe(500);
-  expect(lowWalkSpeedPermille(1_060)).toBe(530);
 });
 
 describe('a calm watcher', () => {

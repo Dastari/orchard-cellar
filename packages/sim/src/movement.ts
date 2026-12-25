@@ -387,9 +387,9 @@ function movePlayerStep(player: PlayerState, direction: Direction | null, map: C
 
 /** One axis of a scaled step in whole fixed units. The left over fraction is paid out on some steps and not on others,
  * chosen by the position itself, so a 2% bonus is 2% over a walk while the world and a prediction from the same position
- * always agree. Whole results never vary. */
-function scaledStep(base: number, scale: number, position: number): number {
-  return Math.sign(base) * roundedStep(Math.abs(base) * scale, position);
+ * always agree. Whole results never vary. Both axes take the same choice, so a slanting way stays straight. */
+function scaledStep(base: number, scale: number, position: Vec2Fixed): number {
+  return Math.sign(base) * roundedStep(Math.abs(base) * scale, position.x ^ Math.imul(position.y, 0x9e37_79b1));
 }
 function roundedStep(thousandths: number, position: number): number {
   let mixed = Math.imul(position ^ (position >>> 7), 0x9e37_79b1);
@@ -411,8 +411,8 @@ export function movePlayerAtSpeedPermille(
   const scale = Math.max(250, Math.min(4_000, Math.floor(speedPermille)));
   const base = DIRECTION_VECTORS[direction];
   const vector = {
-    x: scaledStep(base.x, scale, player.position.x),
-    y: scaledStep(base.y, scale, player.position.y),
+    x: scaledStep(base.x, scale, player.position),
+    y: scaledStep(base.y, scale, player.position),
   };
   let position = player.position;
   let remainingX = vector.x;

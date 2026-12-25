@@ -107,7 +107,8 @@
         "connects": [
           "combat_root",
           "shield_discipline",
-          "battle_hardened"
+          "battle_hardened",
+          "soft_step"
         ],
         "maxRank": 4,
         "pointCost": 1,
@@ -158,12 +159,34 @@
         ],
         "connects": [
           "archery_basics",
-          "multishot"
+          "multishot",
+          "hunters_stride"
         ],
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 4,
         "implemented": true
+      },
+      {
+        "id": "hunters_stride",
+        "iconAsset": "icon_skill_hunters_stride",
+        "track": "combat",
+        "name": "Hunter's Stride",
+        "description": "Walk and run 3% faster per rank, on any ground.",
+        "position": [
+          -240,
+          26
+        ],
+        "connects": [
+          "critical_eye"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "combat_hunters_stride"
+        ]
       },
       {
         "effectsPerRank": [
@@ -263,6 +286,27 @@
         "implemented": true,
         "capabilities": [
           "combat_guard_recovery"
+        ]
+      },
+      {
+        "id": "soft_step",
+        "iconAsset": "icon_skill_soft_step",
+        "track": "combat",
+        "name": "Soft Step",
+        "description": "Walk low 10% faster per rank, as quietly as before.",
+        "position": [
+          0,
+          196
+        ],
+        "connects": [
+          "battle_conditioning"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "combat_soft_step"
         ]
       },
       {
@@ -637,13 +681,36 @@
         "connects": [
           "surefooted",
           "cliff_climber",
-          "deep_pockets"
+          "deep_pockets",
+          "horsemanship"
         ],
         "maxRank": 1,
         "pointCost": 2,
         "requiresLevel": 8,
         "specialization": "exploration",
         "implemented": true
+      },
+      {
+        "id": "horsemanship",
+        "iconAsset": "icon_skill_horsemanship",
+        "track": "explorer",
+        "name": "Horsemanship",
+        "description": "Horses go 6% faster under you per rank.",
+        "position": [
+          -262,
+          136
+        ],
+        "connects": [
+          "steeplechase"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "specialization": "exploration",
+        "implemented": true,
+        "capabilities": [
+          "explorer_horsemanship"
+        ]
       },
       {
         "effectsPerRank": [

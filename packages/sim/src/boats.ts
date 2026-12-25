@@ -145,9 +145,3 @@ export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kin
 export function vesselCollision(map: CollisionMap, kind: string | undefined): CollisionMap {
   return kind === 'orchard_sloop' ? { ...map, clearance: (to, from) => sloopStep(to, from, map) } : map;
 }
-
-export function mountedSpeed(kind: string | undefined): number {
-  if (kind === 'orchard_sloop') return 3;
-  if (kind === 'boat') return 1.4;
-  return 2;
-}
