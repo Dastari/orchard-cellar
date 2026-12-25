@@ -76,8 +76,10 @@ export function luckyRecipe(recipe: RecipeDefinition, { extra, spared }: ReturnT
   if (extra === 0 && spared.length === 0) return recipe;
   const inputs = Object.fromEntries(recipeIngredientStacks(recipe)
     .map(({ itemKind, quantity }) => [itemKind, quantity - (spared.includes(itemKind) ? 1 : 0)] as const).filter(([, quantity]) => quantity > 0));
-  const { pattern: _pattern, ...rest } = recipe as RecipeDefinition & { readonly pattern?: unknown };
-  return { ...rest, kind: 'shapeless', inputs, output: { ...recipe.output, quantity: recipe.output.quantity + extra } } as RecipeDefinition;
+  // Goods for a bench have no places in a grid, so the pattern goes.
+  const loose = { ...recipe, kind: 'shapeless', inputs, output: { ...recipe.output, quantity: recipe.output.quantity + extra } };
+  if ('pattern' in loose) delete (loose as { pattern?: unknown }).pattern;
+  return loose as RecipeDefinition;
 }
 
 // ---- things that lie by themselves: the tanning vat ----
