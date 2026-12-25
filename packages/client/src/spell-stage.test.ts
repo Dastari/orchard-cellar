@@ -36,6 +36,14 @@ it('gathers at the tip of the named caster and detaches at the release', () => {
   show([cast], 19, { anchors: new Map([['caster', { x: 90, y: 70, tip: { x: 99, y: 44 } }]]) }, stage); expect(flying.places.origin).toEqual(from); expect(flying.places.head).toEqual(head);
   show([cast], 19, { anchors: new Map() }, stage); expect(flying.places.head).toEqual(head);
 });
+it('leaves the staff where its tip is in the throw, not where it was raised', () => {
+  const stage = new SpellStage(), thrust: MagicAnchor = { x: 24, y: 48, hand: { x: 33, y: 40 }, tip: { x: 44, y: 30 }, holding: true }, thrown = { anchors: new Map([['caster', thrust]]) };
+  show([charge], 15, {}, stage); picture(stage);
+  const [view] = show([cast], 16, {}, stage); stage.update(input([cast], 16, thrown)); picture(stage);
+  expect(view!.places.origin).toEqual({ x: 44, y: 30 });
+  // Once is enough: afterwards the staff goes back and the flight keeps its beginning.
+  show([cast], 17, {}, stage); picture(stage); expect(view!.places.origin).toEqual({ x: 44, y: 30 });
+});
 it('knows where a flight began for someone who comes in the middle of it', () => {
   const [view] = show([cast], 19); expect(view!.places.origin).toEqual({ x: 36, y: 22 }); expect(view!.places.head.x).toBeGreaterThan(36);
   const [alone] = show([cast], 19, { anchors: new Map() }); expect(alone!.places.origin.x).toBeGreaterThan(24); expect(alone!.places.origin.x).toBeLessThan(40);

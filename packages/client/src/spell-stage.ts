@@ -54,7 +54,7 @@ interface Slot {
   /** Of something that goes about: where it is drawn, unprojected. */
   readonly roam: SpellPoint;
   /** Foot of the caster at the cast, its last anchor, and the tip relative to that anchor, projected. */
-  readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; actor: MagicAnchor | undefined;
+  readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; /** The staff has come down in the throw, and the spell starts from there. */ thrown: boolean; actor: MagicAnchor | undefined;
   readonly view: SpellView;
   /** Unprojected ground rows of caster and target, for the painter's order; and the lift of each. */
   casterX: number; casterY: number; targetY: number; targetX: number; casterLevel: number; targetLevel: number; side: number;
@@ -140,7 +140,7 @@ export class SpellStage {
       else { let oldest: Slot | undefined; for (const slot of this.slots) if (slot.seen !== this.frame && (oldest === undefined || slot.view.start < oldest.view.start)) oldest = slot; if (oldest === undefined) return undefined; free = oldest; }
     }
     const { view } = free;
-    free.used = true; free.key = key; free.subject = null; free.sounds = undefined; free.amount = 0; free.tipKnown = false; free.actor = undefined; free.roam.x = Number.NaN;
+    free.used = true; free.key = key; free.subject = null; free.sounds = undefined; free.amount = 0; free.tipKnown = free.thrown = false; free.actor = undefined; free.roam.x = Number.NaN;
     view.effect = effect; view.start = view.release = view.impact = view.cancelled = view.ended = view.hit = -1; view.charge = SPELL_CHARGE_TICKS; view.stay = view.reach = 0; view.wide = view.walking = false; view.heading = 1; view.cellCount = 0;
     view.places.follower.x = view.places.origin.x = Number.NaN;
     return free;
@@ -284,7 +284,7 @@ export class SpellStage {
       const item: Mutable<WorldDepthItem> = { footY: 0, tie: TIES[index * 3 + i]!, elevationLayer: 0, depthPhase: depth === 'ground' ? 'surface' : 'entity', draw: () => this.draw(slot, depth) };
       indices.set(item, index * 3 + i); return item;
     });
-    const slot: Slot = { key: 0n, used: false, subject: null, seen: 0, amount: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined, roam: { x: Number.NaN, y: 0 },
+    const slot: Slot = { key: 0n, used: false, subject: null, seen: 0, amount: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, thrown: false, actor: undefined, roam: { x: Number.NaN, y: 0 },
       view: createSpellView(SPELL_EFFECTS.values().next().value!), casterX: 0, casterY: 0, targetY: 0, targetX: 0, casterLevel: 0, targetLevel: 0, side: 1, items };
     return slot;
   }
@@ -296,6 +296,13 @@ export class SpellStage {
       // The figure has been drawn by now, so its hand is known to the pixel.
       const { tip, origin } = view.places; if (view.cancelled < 0) { slot.actor = this.anchors.get(slot.owner) ?? slot.actor; this.tip(slot, slot.actor); if (view.effect.start !== 'caster') { origin.x = tip.x; origin.y = tip.y; } }
       this.focus(context, slot);
+    } else if (depth === 'front' && slot.subject === null && !slot.thrown && view.release >= 0 && view.tick < view.release + 3) {
+      // The staff swings as the spell leaves it: flash and flight begin at the tip as it is now, not where it was raised.
+      const anchor = this.anchors.get(slot.owner);
+      if (anchor?.tip !== undefined || anchor?.hand !== undefined) {
+        slot.thrown = true; this.tip(slot, anchor);
+        if (view.effect.start !== 'caster') { const { tip, origin } = view.places; origin.x = tip.x; origin.y = tip.y; placeSpellHead(view); }
+      }
     }
     if (painter.has(view, depth, true, options)) {
       const hit = spellPhaseTime(view, 'impact') >= 0 && view.effect.path !== 'none';
