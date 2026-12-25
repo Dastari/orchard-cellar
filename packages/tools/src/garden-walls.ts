@@ -18,6 +18,7 @@ export const RUNS = [JOIN_EAST | JOIN_WEST, JOIN_NORTH | JOIN_SOUTH, JOIN_NORTH_
 /** How often each picture of a run is taken; one with a joint in the coping half as often. The weights of a run must have
  * an odd sum: the number that chooses is a multiple of 8 on every tile, so with a sum of 16 only two would ever be seen. */
 const PLAIN = [[5, 4, 2, 2, 2, 2], [5, 4, 2, 2], [5, 4, 2, 2], [5, 4, 2, 2]], IVY = [[5, 4], [5, 4], [5, 4], [5, 4]];
+const LOGS = [[5, 4, 2], [5, 4], [5, 4], [5, 4]];
 interface Wall {
   readonly families: Readonly<Record<string, readonly (readonly number[])[]>>;
   /** A wall of the same stone that this one runs up to; the other one does not join back, a pier hides the end. */
@@ -28,6 +29,9 @@ export const WALLS: Readonly<Record<string, Wall>> = {
   garden_low_wall: { families: { garden_low_wall: PLAIN, garden_low_wall_pier: [] }, runsUpTo: 'garden_wall' },
   old_stone_wall: { families: { old_stone_wall: PLAIN, old_stone_wall_ivy: IVY, old_stone_wall_buttress: [], old_stone_wall_pier: [], old_stone_wall_pier_lamp: [] } },
   old_stone_low_wall: { families: { old_stone_low_wall: PLAIN, old_stone_low_wall_pier: [] }, runsUpTo: 'old_stone_wall' },
+  /** The log wall of a camp, whole and broken, and the rails of a pen. */
+  camp_palisade: { families: { camp_palisade: LOGS, camp_palisade_broken: LOGS } },
+  camp_pen: { families: { camp_pen: [] } },
 };
 export const WALL_FAMILIES: readonly string[] = Object.values(WALLS).flatMap(({ families }) => Object.keys(families));
 

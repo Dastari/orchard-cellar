@@ -2649,6 +2649,504 @@
     }
   },
   {
+    "id": "object:camp_banner",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_banner",
+        "animationByState": {
+          "default": "plain"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_banner_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_banner",
+        "animationByState": {
+          "default": "blue"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_banner_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_banner",
+        "animationByState": {
+          "default": "red"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_banner_yellow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner, Yellow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_banner",
+        "animationByState": {
+          "default": "yellow"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_beacon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Signal Fire",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_beacon",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          176,
+          84
+        ],
+        "radiusTiles": 7,
+        "profile": "flicker",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_bedroll",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bedroll",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_bedroll",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_bunk_tent",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bunk Tent",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_bunk_tent",
+        "animationByState": {
+          "default": "plain"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_bunk_tent_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bunk Tent, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_bunk_tent",
+        "animationByState": {
+          "default": "blue"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_bunk_tent_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bunk Tent, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_bunk_tent",
+        "animationByState": {
+          "default": "red"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_bunk_tent_yellow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bunk Tent, Yellow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_bunk_tent",
+        "animationByState": {
+          "default": "yellow"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_command_tent",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Command Tent",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_command_tent",
+        "animationByState": {
+          "default": "plain"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_command_tent_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Command Tent, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_command_tent",
+        "animationByState": {
+          "default": "blue"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_command_tent_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Command Tent, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_command_tent",
+        "animationByState": {
+          "default": "red"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_command_tent_yellow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Command Tent, Yellow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_command_tent",
+        "animationByState": {
+          "default": "yellow"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:camp_cooking_fire",
     "kind": "object",
     "schemaVersion": 1,
@@ -2814,6 +3312,1255 @@
         "maximumHits": 3,
         "toolSpecialization": "woodcutting",
         "salvageRecipe": "recipe:camp_cooking_fire"
+      }
+    }
+  },
+  {
+    "id": "object:camp_earth_baskets",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Baskets of Earth",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_earth_baskets",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_gate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_gate_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Gate, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_gate_open",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_kitchen",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Field Kitchen",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_kitchen",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          176,
+          84
+        ],
+        "radiusTiles": 4,
+        "profile": "flicker",
+        "offsetY": -8
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_kitchen_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_kitchen_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_mantlet",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Shield Wall on Wheels",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_mantlet",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_mantlet_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Shield Wall on Wheels, Broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_mantlet",
+        "animationByState": {
+          "default": "broken"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_map_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Map Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_map_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_palisade",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Log Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_palisade",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_palisade_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Log Wall, Broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_palisade_broken",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_pen",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rails of a Pen",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_pen",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_pen_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pen Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_pen_gate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_pen_gate_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pen Gate, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_pen_gate_open",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_picket_line",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Picket Line",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_picket_line",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_picket_line_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Picket Line, Hay Eaten",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_picket_line",
+        "animationByState": {
+          "default": "empty"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spear Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_rack",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_rack_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spear Rack, Nearly Empty",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_rack",
+        "animationByState": {
+          "default": "empty"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_ram",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ram Under a Roof",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_ram",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stakes",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crossed Stakes",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stakes",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stakes_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crossed Stakes, Broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stakes",
+        "animationByState": {
+          "default": "broken"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stones",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Round Stones",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stones",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stones_few",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Round Stones, Nearly Gone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stones",
+        "animationByState": {
+          "default": "few"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stores",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Stores",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stores",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stores_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Stores, Empty",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stores",
+        "animationByState": {
+          "default": "empty"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_stores_half",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Stores, Half Full",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_stores",
+        "animationByState": {
+          "default": "half"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_thrower",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Thrower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_thrower",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_thrower_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Thrower, Broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_thrower",
+        "animationByState": {
+          "default": "broken"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_thrower_mending",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Thrower, Being Mended",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_thrower",
+        "animationByState": {
+          "default": "mending"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_tower",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Watch Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_tower",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_tower_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Watch Tower, Broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_tower",
+        "animationByState": {
+          "default": "broken"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_tower_mending",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Watch Tower, Being Mended",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_tower",
+        "animationByState": {
+          "default": "mending"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_trough",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Trough",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_trough",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_trough_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Trough, Empty",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_trough",
+        "animationByState": {
+          "default": "empty"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Section of Log Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_wall",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_wall_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Section of Log Wall, Broken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_wall",
+        "animationByState": {
+          "default": "broken"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_wall_mending",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Section of Log Wall, Being Mended",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_camp_wall",
+        "animationByState": {
+          "default": "mending"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
       }
     }
   },
