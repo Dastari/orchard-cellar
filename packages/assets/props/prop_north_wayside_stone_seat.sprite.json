@@ -1,0 +1,87 @@
+{
+  "name": "prop_north_wayside_stone_seat",
+  "category": "props",
+  "size": [
+    50,
+    24
+  ],
+  "anchor": [
+    24,
+    21
+  ],
+  "frames": {
+    "base": [
+      [
+        "..333333333333333333333333333333333333333333333...",
+        ".32000022222222000000000000000000222000000000i3...",
+        ".32000022222222000000000000000000000000000222i3...",
+        ".340000000222220022222222000000ee000000002222i3...",
+        ".3222000000022200000002220000000000222222222223...",
+        ".3222000000002200000000000002000022222222222223...",
+        "322222000000222000ee0000000eeee00222222222222223..",
+        "30222200401144444440040000eeeeee0222000000222223..",
+        "344444444414414444411144444111114444111111111413..",
+        "344111444411111144411144444114444111111444444413..",
+        "341111111111111144411144444444444111114411144113..",
+        "341111111111111111111111411111111111114411111113..",
+        ".333336dddd11111i333333333333333336dddhhh633333...",
+        ".....655d99ddd633SSSSSSSSSSSSSSSSS6j99kjjj6SSSSSS.",
+        ".....6959999d96SSSSSSSSSSSSSSSSSShk955555c6SSSSSSS",
+        ".....6999f555596SSSSSSSSSSSSSSSSS69595d9556SSSSSSS",
+        ".....69fffb995c6SSSSSSSSSSSSSSSSS6flf9c99f6SSSSSSS",
+        "....6fb59b5cccc68SSSSSSSSSSbSbSS6555f5555c6SSSSSSS",
+        "...8658595c8ccc6aSSSSSSSbSbSSb8S6f5955555cdbSSSSbS",
+        "...8.68588ccbc6SaSSSSSSSbS8S888S6b5555555c68SbS8S.",
+        "....aaaa9aca68b7SbSSSSbS8S8S..aS8868665556..S8.a..",
+        ".b.87.7767677a878.....8.aaaab.a.a7aa7.666...a7....",
+        ".8.a7........7777......77g7g.87a7g777a.7..........",
+        "..77g........................77g....7............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#bfc6c0",
+    "1": "#4d5866",
+    "2": "#99a4a8",
+    "3": "#131722",
+    "4": "#727f8a",
+    "5": "#62687a",
+    "6": "#191a2a",
+    "7": "#1e4430",
+    "8": "#4c8240",
+    "9": "#868c96",
+    "a": "#2e6238",
+    "b": "#7aa44c",
+    "c": "#40445a",
+    "d": "#26263a",
+    "e": "#e4e5d8",
+    "f": "#aaaea8",
+    "g": "#142a22",
+    "h": "#6a5a20",
+    "i": "#2f3848",
+    "j": "#c8b04c",
+    "k": "#9a8430",
+    "l": "#ccccba",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_stone_seat.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_stone_seat.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

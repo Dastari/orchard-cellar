@@ -179,6 +179,9 @@ describe('further crossings', () => {
     }
     // A wall knows its neighbours: alone, in a line from west to east, and in the middle of a bank.
     expect([(): boolean => false, (_: number, y: number): boolean => y === 0, (): boolean => true].map(more => frame(rowPieceAt('wall', (x, y) => (x === 0 && y === 0) || more(x, y), 0, 0)!) >> 1)).toEqual([0, 10, 15]);
+    // Arms of a wall of one tile that meet have no turf between them; the edge of a broad one has.
+    const arms = (...list: readonly string[]) => frame(rowPieceAt('wall', (x, y) => list.includes(`${x},${y}`), 0, 0)!) >> 1;
+    expect([arms('0,0', '1,0', '-1,0', '0,1'), arms('0,0', '1,0', '-1,0', '0,1', '0,-1'), arms('0,0', '1,0', '-1,0', '0,1', '1,1')]).toEqual([19, 20, 14]);
   });
   it('has a tile of causeway for every shape, whole towards the land and with an edge towards the fire', () => {
     for (const look of CAUSEWAY_LOOKS) for (let mask = 0; mask < 16; mask += 1) {
