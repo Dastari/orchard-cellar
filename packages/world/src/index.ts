@@ -60,7 +60,7 @@ import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { isAwaited, residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
-import { seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
+import { houseDoors, seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
 import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
@@ -674,6 +674,9 @@ import {
   calendarAtAuthorityTick,
   authorityDayProgress,
   clockMinutesAtDayProgress,
+  isBreadDay,
+  isChild,
+  keptWhole,
   createHandlerRegistry,
   registerPlaceableHandlers,
   registerProcessorHandlers,
@@ -6328,7 +6331,9 @@ function horseAllowedInSpace(ctx: WorldReducerContext, spaceId: number): boolean
   return definition?.generator === 'island' || definition?.generator === 'land' || definition?.generator === 'homestead';
 }
 
-function updateWorldNpc(ctx: WorldReducerContext, row: WorldNpcRow): void {
+function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
+  // Nothing ever happens to a child, whoever asks for it.
+  const row = keptWhole(contentRegistry(ctx), asked);
   ctx.db.world_npc.id.update(row);
   const profile = ctx.db.world_wildlife_profile.npcId.find(row.id);
   if (profile !== null && (profile.chunkX !== row.chunkX || profile.chunkY !== row.chunkY
@@ -28210,6 +28215,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
   for (const snapshot of npcs) {
     const npc = ctx.db.world_npc.id.find(snapshot.id);
     const key = `npc:${snapshot.id}`;
+    if (isChild(registry, snapshot)) continue;
     if (npc === null || npc.health === 0) { clearTraversalHazards(ctx, key); continue; }
     const wildlife = ctx.db.world_wildlife_profile.npcId.find(npc.id);
     const rogue = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
@@ -28742,7 +28748,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
         }
         continue;
       }
-      if (npc.rider === undefined && greatFoeBody(ctx, npc) === undefined) include('npc', npc.id, npc);
+      if (npc.rider === undefined && greatFoeBody(ctx, npc) === undefined && !isChild(registry, npc)) include('npc', npc.id, npc);
     }
     for (const resource of ctx.db.world_resource.by_chunk.filter(chunk)) {
       if (!resource.depleted && !liveMapRuntimeResourceSuppressed(liveMapRuntime, resource.spaceId, resource.id)
@@ -32076,12 +32082,13 @@ export const stepWorld = spacetimedb.reducer(
       return rack;
     };
     const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
+    const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry);
     if (authorityTick % SWEEP_TICKS === 0n) {
       settleStandingCamps(ctx);
       const near = new Set(occupiedNpcs.map(({ id }) => id));
       for (const definition of authoredNpcsByRuntimeId.values()) {
         if (definition.rounds === undefined || near.has(BigInt(definition.runtimeId))) continue;
-        const person = ctx.db.world_npc.id.find(BigInt(definition.runtimeId)), place = person && person.health > 0 ? unwatchedPlace(definition, person, authorityTick, roundsHour) : null;
+        const person = ctx.db.world_npc.id.find(BigInt(definition.runtimeId)), place = person && person.health > 0 ? unwatchedPlace(definition, person, { tick: authorityTick, hour: roundsHour, breadDay, watched: roundsWatched, doors: roundsDoors }) : null;
         if (person && place) updateWorldNpc(ctx, { ...person, ...place, chunkX: chunkAt(place.x), chunkY: chunkAt(place.y), authorityTick });
       }
     }
@@ -32210,7 +32217,7 @@ export const stepWorld = spacetimedb.reducer(
 
       const walker = authoredNpcsByRuntimeId.get(npc.id.toString());
       if (walker?.rounds !== undefined) {
-        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: seenBy(outdoorPlayers, npc.spaceId) });
+        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: roundsWatched, breadDay, doors: roundsDoors });
         if (step !== null) {
           updateWorldNpc(ctx, { ...npc, ...step, chunkX: chunkAt(step.x), chunkY: chunkAt(step.y), authorityTick });
           recordTickRowTouch(updateCounters, 'npcUpdates');

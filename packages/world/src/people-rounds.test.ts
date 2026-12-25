@@ -7,7 +7,7 @@ const field = (width = 24, height = 12) => ({ width, height, blocked: new Uint8A
 const shepherd = { id: 'npc:test', runtimeId: '5', home: { spaceId: 0, tileX: 2, tileY: 2 }, rounds: [
   { from: 6, to: 20, act: 'work', stayTicks: 400, stops: [{ tileX: 3, tileY: 3, facing: 'left' }, { tileX: 9, tileY: 6, act: 'talk' }] },
   { from: 20, to: 6, act: 'sleep', stayTicks: 400, stops: [{ tileX: 2, tileY: 2 }] }] } as unknown as NpcContentDefinition;
-const at = (tileX: number, tileY: number, id = 0n): WalkingPerson => { const { x, y } = site(0, tileX, tileY); return { id, x, y, facing: 'down', moving: false, wanderDirection: 'stand' }; };
+const at = (tileX: number, tileY: number, id = 0n): WalkingPerson => { const { spaceId, x, y } = site(0, tileX, tileY); return { id, spaceId, x, y, facing: 'down', moving: false, wanderDirection: 'stand' }; };
 const moment = (tick: bigint, more: Partial<RoundsMoment> = {}): RoundsMoment => ({ tick, hour: 12, map: field(), watched: () => true, ...more });
 
 describe('the rounds of people who live outdoors', () => {
@@ -21,7 +21,7 @@ describe('the rounds of people who live outdoors', () => {
   it('changes nothing while they stay, so that nothing is sent', () => {
     const there = { ...at(3, 3), facing: 'left', wanderDirection: 'work' };
     expect(stepRounds(shepherd, there, moment(10n))).toBeNull();
-    expect(unwatchedPlace(shepherd, there, 10n, 12)).toBeNull();
+    expect(unwatchedPlace(shepherd, there, moment(10n, { watched: () => false }))).toBeNull();
   });
   it('turns the way the stop says', () => { expect(stepRounds(shepherd, at(3, 3), moment(10n))).toMatchObject({ facing: 'left', wanderDirection: 'work' }); });
   it('waits before a wall while a player looks, and is there when nobody does', () => {
@@ -32,9 +32,9 @@ describe('the rounds of people who live outdoors', () => {
     expect(stepRounds(shepherd, person, moment(other, { map }))).toBeNull();
     expect(stepRounds(shepherd, person, moment(other, { map, watched: () => false }))).toMatchObject({ x: at(9, 6).x, wanderDirection: 'talk' });
   });
-  it('is asleep at home at night', () => { expect(unwatchedPlace(shepherd, at(9, 6), 5n, 23)).toMatchObject({ x: at(2, 2).x, wanderDirection: 'sleep' }); });
+  it('is asleep at home at night', () => { expect(unwatchedPlace(shepherd, at(9, 6), moment(5n, { hour: 23, watched: () => false }))).toMatchObject({ x: at(2, 2).x, wanderDirection: 'sleep' }); });
   it('counts only players of the same place who are near', () => {
-    const { x, y } = at(3, 3), sees = seenBy([{ x, y, spaceId: 0 }], 0);
-    expect(sees(at(9, 6))).toBe(true); expect(sees(at(23, 3))).toBe(false); expect(seenBy([{ x, y, spaceId: 2 }], 0)(at(3, 3))).toBe(false);
+    const { x, y } = at(3, 3), sees = seenBy([{ x, y, spaceId: 0 }]);
+    expect(sees(at(9, 6))).toBe(true); expect(sees(at(23, 3))).toBe(false); expect(seenBy([{ x, y, spaceId: 2 }])(at(3, 3))).toBe(false);
   });
 });

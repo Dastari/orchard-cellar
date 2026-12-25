@@ -8,36 +8,36 @@ import { homeFaults } from '../packages/sim/src/living/harbour.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import { buildSmallPlace, type ArtEntry } from './small-place.js';
-import { BAKERY_DOOR, buildHomes, HOMES, HOMES_GOALS, HOMES_PIECES, HOMES_THINGS, inHomesSite, isWorn, LOG, SCHOOL_DOOR } from './willowharbour-village/homes-two.js';
+import { BAKERY_DOOR, buildHomes, HOMES, HOMES_GOALS, HOMES_PIECES, HOMES_THINGS, inHomesSite, isWorn, LAMP, LOG, SCHOOL_DOOR } from './willowharbour-village/homes-two.js';
 
 const registry = bootstrapContentRegistry(), landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
 const parse = (json: string) => parseMapDocumentV3(json, landmarks);
 const art = JSON.parse(readFileSync(new URL('../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: ArtEntry[] };
 const artOf = (name: string) => art.assets.find(entry => entry.name === name)!;
-/** Level grass from the river to the archive with the big log in the yard, as the village has it. */
-const near = (x: number, y: number) => x >= 138 && x <= 176 && y >= 364 && y <= 400;
+/** Level grass from the river to the archive with the big log and a lamp in the yard, and round the end of the landing stage, as the village has it. */
+const village = (x: number, y: number) => x >= 138 && x <= 176 && y >= 364 && y <= 400, near = (x: number, y: number) => village(x, y) || (x >= 210 && x <= 222 && y >= 396 && y <= 404);
 const base = (() => {
   const map = parse(JSON.stringify(createLiveIslandMapDocument())), cells = { ...map.cells };
-  for (let y = 364; y <= 400; y += 1) for (let x = 138; x <= 176; x += 1) cells[`${x},${y}`] = { elevation: 0, surface: 'grass', biome: 'meadow' };
+  for (let y = 364; y <= 404; y += 1) for (let x = 138; x <= 222; x += 1) if (near(x, y)) cells[`${x},${y}`] = { elevation: 0, surface: 'grass', biome: 'meadow' };
   const bare = parse(JSON.stringify({ ...map, cells, objects: map.objects.filter(({ tileX, tileY }) => !near(tileX, tileY)) }));
-  const { document } = buildSmallPlace(bare, bare.cells, {}, registry, artOf, art.revision, { ...HOMES, mark: 'log-', things: [{ art: 'prop_garden_bench', at: [147, 389] }], site: () => true });
-  return parse(JSON.stringify({ ...document, objects: document.objects.map(thing => thing.id.startsWith('log-') ? { ...thing, id: LOG.id } : thing) }));
+  const { document } = buildSmallPlace(bare, bare.cells, {}, registry, artOf, art.revision, { ...HOMES, mark: 'log-', things: [{ art: 'prop_garden_bench', at: [147, 389] }, { art: 'prop_garden_bench', at: [149, 396] }], site: () => true });
+  return parse(JSON.stringify({ ...document, objects: document.objects.map(thing => !thing.id.startsWith('log-') ? thing : { ...thing, id: thing.tileX === 147 ? LOG.id : LAMP.id }) }));
 })();
 const build = (tables = {}, map = base) => buildHomes(map, tables, registry, artOf, art.revision);
 
 describe('the new homes of Willowharbour', () => {
-  it('puts both houses and their things down, moves the log and can be undone', () => {
+  it('puts both houses and their things down, moves the log and a lamp and can be undone', () => {
     const target = parse(JSON.stringify(build().document));
     expect([terrainPlacementRefusal(base, target), terrainPlacementRefusal(target, base)]).toEqual([null, null]);
     expect(target.objects.filter(({ id }) => id.startsWith('village-homes-'))).toHaveLength(HOMES_THINGS.length);
-    expect(target.objects.find(({ id }) => id === LOG.id)).toMatchObject({ tileX: LOG.to[0], tileY: LOG.to[1] });
+    for (const { id, to } of [LOG, LAMP]) expect(target.objects.find(thing => thing.id === id)).toMatchObject({ tileX: to[0], tileY: to[1] });
     expect(Object.keys(target.cells).filter(at => JSON.stringify(target.cells[at]) !== JSON.stringify(base.cells[at])).every(at => { const [x, y] = at.split(',').map(Number) as [number, number]; return isWorn(x, y) && near(x, y); })).toBe(true);
     const undo = createMapDocumentDelta(target, base);
     expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(target, undo)))).toBe(mapDocumentSemanticHash(base));
   });
 
   it('leaves a way to both doors and to everything that stands round them', () => {
-    const { walk } = createIslandWalker(parse(JSON.stringify(build().document))), start = [154, 380] as const, seen = new Set([start.join(',')]), queue: (readonly [number, number])[] = [start];
+    const { walk } = createIslandWalker(parse(JSON.stringify(build().document))), starts = [[154, 380], [212, 400]] as const, seen = new Set(starts.map(start => start.join(','))), queue: (readonly [number, number])[] = [...starts];
     for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
       const id = `${x + a},${y + b}`; if (seen.has(id) || !near(x + a, y + b) || !walk(x, y, a, b)) continue;
       seen.add(id); queue.push([x + a, y + b]);

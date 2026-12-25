@@ -8,7 +8,7 @@ import { placedObjectObstacles } from '../object-bounds.js';
 import { TILE_SIZE_FIXED as tile } from '../state.js';
 
 const { registry } = buildContentRegistry(bootstrapContentRows());
-const settled = [...registry.npcs.values()].filter(npc => npc.remarks !== undefined);
+const settled = [...registry.npcs.values()].filter(npc => npc.remarks !== undefined && npc.child !== true);
 const band = (id: string) => registry.encounters.get(`encounter:${id}`)!.members.map(member => registry.enemies.get(member.enemy)!);
 
 describe('people who live outdoors', () => {

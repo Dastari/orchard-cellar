@@ -1,4 +1,4 @@
-import { parsePersonLifeFields, type PersonLifeFields } from './people-life-definition.js';
+import { parsePersonLifeFields, requireChildsDay, type PersonLifeFields } from './people-life-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { QuestDefinitionId } from './quest-definition.js';
 export * from './quest-definition.js';
@@ -181,6 +181,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
     readonly recipeExchange?: NpcRecipeExchangeContentDefinition;
   };
   readonly day?: NpcDayContentDefinition;
+  /** One of the children of the town: nobody can hurt, rob or fight them, and no enemy ever sees them (`children.ts`). */
+  readonly child?: true;
   readonly outfit?: NpcOutfitContentDefinition;
 }
 
@@ -460,6 +462,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
   if (parsedMount?.adapter === 'horse' && parsedWildlifeProfile === undefined) {
     throw new Error('$.wildlifeProfile: horse mount requires an authored wildlife profile');
   }
+  const life = parsePersonLifeFields(source);
   return {
     ...common(source, 'npc'),
     ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }),
@@ -501,10 +504,20 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       ...(villageOrders === undefined ? {} : { villageOrders }),
       ...(recipeExchange === undefined ? {} : { recipeExchange }),
     } }),
+    ...(source.child === undefined ? {} : { child: childOnly(source, life) }),
     ...(source.day === undefined ? {} : { day: personDay(source.day) }),
     ...(source.outfit === undefined ? {} : { outfit: parseNpcOutfit(source.outfit) }),
-    ...parsePersonLifeFields(source),
+    ...life,
   };
+}
+
+/** What could be fought, ridden, hunted or robbed is never a child. */
+function childOnly(source: Record<string, unknown>, { rounds }: PersonLifeFields): true {
+  if (source.child !== true) throw new Error('$.child: expected true');
+  const never = ['mount', 'wildlifeProfile', 'protectedPack', 'spawnPolicy', 'shop', 'commerce', 'work'].find((key) => source[key] !== undefined);
+  if (never !== undefined) throw new Error(`$.${never}: a child has no such thing`);
+  requireChildsDay(rounds);
+  return true;
 }
 
 export function parseDialogueDefinition(value: string | unknown): DialogueContentDefinition {

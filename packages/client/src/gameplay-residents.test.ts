@@ -73,7 +73,7 @@ it('knows everybody of the village, in their clothes for work, the way and the n
 // BUG-195: fifteen of them were put together from the old coarse parts although redrawn sheets existed.
 it('draws nobody from the old coarse parts who has a redrawn sheet', () => {
   const redrawn = new Set(readdirSync(new URL('../../assets/detail/creatures/', import.meta.url)).map((file) => file.replace('.hd2.png', '')));
-  const people = [...registry.npcs.values()].filter(({ ai, actorAsset }) => (ai.kind === 'stationary' || ai.kind === 'fishing_cycle') && actorAsset !== undefined && redrawn.has(actorAsset)).filter(({ outfit }) => outfit === undefined); // gameplay-people-cast.test.ts looks at the others
+  const people = [...registry.npcs.values()].filter(({ ai, actorAsset }) => (ai.kind === 'stationary' || ai.kind === 'fishing_cycle') && actorAsset !== undefined && redrawn.has(actorAsset)).filter(({ outfit, child }) => outfit === undefined && child !== true); // gameplay-people-cast.test.ts looks at the others, and a child is a drawing of its own
   expect(people.length).toBeGreaterThanOrEqual(ids.length);
   const { wardrobe } = wardrobeArt;
   for (const person of people) for (const activity of activities) {

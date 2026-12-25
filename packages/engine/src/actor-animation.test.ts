@@ -123,7 +123,13 @@ describe('strips of today play as before', () => {
     }
   });
 
-  const people = [...registry.npcs.values()].filter((person) => person.retired !== true && person.mount === undefined);
+  it('every child has its own pictures for all that a child does', () => {
+    const children = [...registry.npcs.values()].filter(({ child }) => child === true); expect(children.length).toBeGreaterThan(0);
+    const wanted = ['idle', 'walk', 'run', 'talk', 'sit', 'play'].flatMap((kind) => ['down', 'right', 'up'].map((side) => `${kind}_${side}`)).concat('sleep_down', 'lie_down');
+    for (const { actorAsset } of children) expect(Object.keys(today(actorAsset).metadata.animations).sort(), actorAsset).toEqual([...wanted].sort());
+  });
+  // Children are new, and each of their movements has a speed of its own.
+  const people = [...registry.npcs.values()].filter((person) => person.retired !== true && person.mount === undefined && person.child !== true);
   it.each(people.map((person) => [person.id, person] as const))('%s', async (_id, person) => {
     const asset = today(person.actorAsset), kind = person.runtimeKind ?? person.id.slice('npc:'.length), art = { missingItem: asset } as unknown as OverworldArt;
     await loadAuthoredNpcArt(art, [person], async () => asset);
@@ -302,6 +308,14 @@ describe('somebody with a trade', () => {
     const child = strip('child', { frames: { ...standing, talk_down: 6, talk_right: 6, talk_up: 6 }, fps: { talk_down: 8, talk_right: 8, talk_up: 8 } });
     expect((await show(child, 'talk', 'down')).group).toBe('talk_down'); expect((await show(child, 'talk', 'left')).group).toBe('talk_right');
     expect((await show(child, 'talk', 'down', 0, true)).group).toBe('walk_down'); expect((await show(smith, 'talk', 'down')).group).toBe('idle_down');
+  });
+  it('sits, plays, runs and lies on a bedroll, if there are pictures of that', async () => {
+    const three = (kind: string) => ({ [`${kind}_down`]: 6, [`${kind}_right`]: 6, [`${kind}_up`]: 6 }), child = strip('child', { frames: { ...standing, ...three('run'), ...three('sit'), ...three('play'), lie_down: 4 } });
+    const group = async (activity: string, facing: Direction, moving = false) => (await show(child, activity, facing, 0, moving)).group;
+    expect([await group('sit', 'down'), await group('eat', 'left'), await group('play', 'up'), await group('sleep', 'left')]).toEqual(['sit_down', 'sit_right', 'play_up', 'lie_down']);
+    expect([await group('running', 'left', true), await group('walking', 'left', true), await group('running', 'left')]).toEqual(['run_right', 'walk_right', 'idle_right']);
+    for (const activity of ['sit', 'play', 'sleep']) expect((await show(smith, activity, 'down')).group).toBe('idle_down');
+    expect((await show(smith, 'running', 'down', 0, true)).group).toBe('walk_down');
   });
   it('stands at their place without pictures of the work', async () => {
     expect(await show(strip('clerk', { frames: standing }), 'working', 'down', 5)).toEqual({ group: 'idle_down', picture: 1 });
