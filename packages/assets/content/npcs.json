@@ -1047,8 +1047,8 @@
     "displayName": "River Ferryman",
     "home": {
       "spaceId": 0,
-      "tileX": 499,
-      "tileY": 445
+      "tileX": 500,
+      "tileY": 443
     },
     "facing": "right",
     "ai": {
@@ -1111,8 +1111,8 @@
         "act": "work",
         "stops": [
           {
-            "tileX": 499,
-            "tileY": 445,
+            "tileX": 500,
+            "tileY": 443,
             "facing": "right"
           },
           {
@@ -1129,8 +1129,8 @@
         "act": "eat",
         "stops": [
           {
-            "tileX": 499,
-            "tileY": 446,
+            "tileX": 497,
+            "tileY": 450,
             "facing": "down"
           }
         ]
@@ -1146,8 +1146,8 @@
             "facing": "right"
           },
           {
-            "tileX": 499,
-            "tileY": 445,
+            "tileX": 500,
+            "tileY": 443,
             "facing": "right"
           }
         ],
@@ -1159,8 +1159,8 @@
         "act": "sit",
         "stops": [
           {
-            "tileX": 499,
-            "tileY": 446,
+            "tileX": 497,
+            "tileY": 450,
             "facing": "down"
           }
         ]
@@ -1171,8 +1171,8 @@
         "act": "sleep",
         "stops": [
           {
-            "tileX": 496,
-            "tileY": 449
+            "tileX": 497,
+            "tileY": 450
           }
         ]
       }
@@ -1250,22 +1250,22 @@
       },
       {
         "object": "object:camp_cooking_fire",
-        "tileX": 497,
-        "tileY": 449
+        "tileX": 499,
+        "tileY": 446
       },
       {
         "object": "object:willow_fish_rack",
-        "tileX": 495,
+        "tileX": 496,
         "tileY": 438
       },
       {
         "object": "object:furniture_shore_pots",
-        "tileX": 500,
-        "tileY": 442
+        "tileX": 501,
+        "tileY": 440
       },
       {
         "object": "object:furniture_rustic_firewood",
-        "tileX": 495,
+        "tileX": 496,
         "tileY": 449
       }
     ]
@@ -1937,7 +1937,7 @@
     "home": {
       "spaceId": 0,
       "tileX": 390,
-      "tileY": 346
+      "tileY": 343
     },
     "facing": "up",
     "ai": {
@@ -2006,7 +2006,7 @@
         "stops": [
           {
             "tileX": 390,
-            "tileY": 346,
+            "tileY": 343,
             "facing": "down"
           }
         ]
@@ -2027,8 +2027,8 @@
             "facing": "left"
           },
           {
-            "tileX": 395,
-            "tileY": 345,
+            "tileX": 396,
+            "tileY": 348,
             "facing": "up"
           }
         ],
@@ -2041,7 +2041,7 @@
         "stops": [
           {
             "tileX": 390,
-            "tileY": 346,
+            "tileY": 343,
             "facing": "down"
           }
         ]
@@ -2076,7 +2076,7 @@
         "stops": [
           {
             "tileX": 390,
-            "tileY": 346,
+            "tileY": 343,
             "facing": "down"
           }
         ]
@@ -2088,7 +2088,7 @@
         "stops": [
           {
             "tileX": 389,
-            "tileY": 346
+            "tileY": 350
           }
         ]
       }
@@ -2164,23 +2164,23 @@
     "things": [
       {
         "object": "object:camp_tent",
-        "tileX": 388,
-        "tileY": 345
+        "tileX": 389,
+        "tileY": 342
       },
       {
         "object": "object:camp_cooking_fire",
-        "tileX": 391,
-        "tileY": 349
+        "tileX": 390,
+        "tileY": 345
       },
       {
         "object": "object:furniture_rustic_firewood",
-        "tileX": 393,
-        "tileY": 349
+        "tileX": 392,
+        "tileY": 345
       },
       {
         "object": "object:farmers_union_sacks_3",
-        "tileX": 393,
-        "tileY": 345
+        "tileX": 394,
+        "tileY": 343
       }
     ]
   },
@@ -2904,7 +2904,7 @@
     "displayName": "Hill Shepherd",
     "home": {
       "spaceId": 0,
-      "tileX": 422,
+      "tileX": 424,
       "tileY": 393
     },
     "facing": "down",
@@ -2970,7 +2970,7 @@
         "act": "work",
         "stops": [
           {
-            "tileX": 422,
+            "tileX": 424,
             "tileY": 393,
             "facing": "down"
           },
@@ -3007,7 +3007,7 @@
         "stops": [
           {
             "tileX": 422,
-            "tileY": 391,
+            "tileY": 390,
             "facing": "down"
           }
         ]
@@ -3041,7 +3041,7 @@
         "act": "work",
         "stops": [
           {
-            "tileX": 422,
+            "tileX": 424,
             "tileY": 393,
             "facing": "down"
           },
@@ -3141,13 +3141,13 @@
       },
       {
         "object": "object:willow_farm_hay_bale",
-        "tileX": 419,
-        "tileY": 394
+        "tileX": 421,
+        "tileY": 393
       },
       {
         "object": "object:camp_cooking_fire",
-        "tileX": 422,
-        "tileY": 397
+        "tileX": 424,
+        "tileY": 396
       }
     ]
   },
@@ -3703,8 +3703,8 @@
             "facing": "down"
           },
           {
-            "tileX": 477,
-            "tileY": 421,
+            "tileX": 476,
+            "tileY": 423,
             "facing": "left"
           },
           {
@@ -3733,7 +3733,7 @@
         "act": "sleep",
         "stops": [
           {
-            "tileX": 480,
+            "tileX": 481,
             "tileY": 421
           }
         ]

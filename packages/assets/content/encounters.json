@@ -300,7 +300,7 @@
     "ground": {
       "marginTiles": 4,
       "recovery": {
-        "tileX": 500,
+        "tileX": 499,
         "tileY": 446
       }
     },
