@@ -13,6 +13,8 @@ import { decodePng, encodePng } from './assets/png.js';
 
 /** What the arches hold today: three darks of the water under them, and two light rings round the piers. */
 const WATER: ReadonlySet<string> = new Set(['22,46,64', '28,59,77', '35,72,91', '112,166,172', '176,214,208']);
+/** Where the drawings of a place lie, when it is not with the other bridges. */
+const FOLDERS: Readonly<Record<string, string>> = { fell: 'north', fortress: 'structures', palace: 'structures' };
 /** Two drawn pixels to one of the game. A pier is 22 of them wide and stands on the border of two tiles. */
 const TILE = 32, PIER = 11, FRAMES = 12;
 const out = resolve(process.argv[2] ?? ''); if (process.argv[2] === undefined) throw new Error('Usage: open-bridge-arches <folder>');
@@ -22,7 +24,7 @@ const save = async (name: string, width: number, height: number, rgba: Uint8Arra
   await writeFile(join(out, `${name}.json`), JSON.stringify({ ...drawing, variants: true, tags: ['bridge'] }));
 };
 for (const kind of BRIDGE_KINDS) for (const place of BRIDGE_PLACES) {
-  const file = fileURLToPath(new URL(`detail/${place === 'fell' ? 'north' : 'bridges'}/prop_bridge_${kind}_${place}_front.hd2.png`, assetsRoot)), { width, height, rgba } = decodePng(await readFile(file));
+  const file = fileURLToPath(new URL(`detail/${FOLDERS[place] ?? 'bridges'}/prop_bridge_${kind}_${place}_front.hd2.png`, assetsRoot)), { width, height, rgba } = decodePng(await readFile(file));
   if (width !== FRAMES * TILE) throw new Error(`${file} is ${width} wide`);
   const open = new Uint8Array(rgba), at = (x: number, y: number): number => (y * width + x) * 4, solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < width && y < height && open[at(x, y) + 3] === 255;
   for (let index = 0; index < open.length; index += 4) if (open[index + 3] === 100 || WATER.has(`${open[index]},${open[index + 1]},${open[index + 2]}`)) open.fill(0, index, index + 4);

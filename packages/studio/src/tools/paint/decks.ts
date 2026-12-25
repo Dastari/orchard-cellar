@@ -5,7 +5,7 @@ import type { BridgePictures } from './bridges.js';
 import type { MapScreen } from './map-screen.js';
 import { paintBox, type MapPaintSession } from './session.js';
 
-const LOOK_NAMES: Readonly<Record<BridgeDeck, string>> = { brick: 'Brick', setts: 'Setts', yard: 'Yard', worn: 'Worn', tower: 'Ash stone', old: 'Old stone', desert: 'Mud brick', cinder: 'Basalt', oak: 'Oak', palm: 'Palm', burnt: 'Burnt oak', fell: 'Granite' };
+const LOOK_NAMES: Readonly<Record<BridgeDeck, string>> = { brick: 'Brick', setts: 'Setts', yard: 'Yard', worn: 'Worn', tower: 'Ash stone', old: 'Old stone', desert: 'Mud brick', cinder: 'Basalt', oak: 'Oak', palm: 'Palm', burnt: 'Burnt oak', fell: 'Granite', fortress: 'Fortress', palace: 'Palace' };
 /** What a stroke does: a field of floor or of wall, a way over an edge, a field that goes, or a whole bridge that becomes a deck. */
 export const DECK_HANDS = [{ id: 'floor', name: 'Floor' }, { id: 'wall', name: 'Wall' }, { id: 'way', name: 'Way up' }, { id: 'bridge', name: 'Old bridge' }, { id: 'gone', name: 'Take away' }] as const;
 export type DeckHandMode = typeof DECK_HANDS[number]['id'];

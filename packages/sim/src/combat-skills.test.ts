@@ -94,7 +94,7 @@ describe('combat skills', () => {
   it('grants nothing at rank zero and every rule once learned', () => {
     expect(Object.values(combatSkillEffects(registry, {})).every((value) => !value)).toBe(true);
     expect(combatSkillEffects(registry, { power_swing: 1, shield_discipline: 1, battle_hardened: 3, piercing_shot: 1,
-      multishot: 1, perfect_volley: 1, blade_dancer: 1 })).toEqual({ powerSwing: true, shieldDiscipline: true, guardRecovery: 3,
+      multishot: 1, perfect_volley: 1, blade_dancer: 1, weapon_arts: 1 })).toEqual({ weaponArts: true, powerSwing: true, shieldDiscipline: true, guardRecovery: 3,
       piercingShot: true, multishot: true, perfectVolley: true, bladeRhythm: true });
   });
 });

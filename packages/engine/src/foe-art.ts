@@ -13,6 +13,12 @@ export const FOE_ACTORS = [
   ['moor_wolf', 'foe_moor_wolf'], ['moor_tusker', 'foe_moor_tusker'], ['crag_hurler', 'foe_crag_hurler'],
   ['web_spider', 'foe_web_spider'], ['bark_walker', 'foe_bark_walker'], ['wild_stag', 'foe_wild_stag'],
   ['shore_crab', 'foe_shore_crab'], ['angry_bees', 'foe_angry_bees'], ['old_boar', 'foe_old_boar'],
+  ['bog_crawler', 'foe_bog_crawler'], ['leech_swarm', 'foe_leech_swarm'], ['marsh_light', 'foe_marsh_light'],
+  ['sand_scorpion', 'foe_sand_scorpion'], ['bandaged_dead', 'foe_bandaged_dead'],
+  ['coil_snake', 'foe_coil_snake'], ['clay_blower', 'foe_clay_blower'], ['snap_plant', 'foe_snap_plant'],
+  ['spore_folk', 'foe_spore_folk'], ['puffball', 'foe_puffball'],
+  ['ice_wolf', 'foe_ice_wolf'], ['frost_shambler', 'foe_frost_shambler'], ['frost_owl', 'foe_frost_owl'],
+  ['shard_crawler', 'foe_shard_crawler'], ['shade', 'foe_shade'],
 ] as const;
 
 /** What the client knows of an attack: a row of `enemy_attack` and the picture its ability names. */

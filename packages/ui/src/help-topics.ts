@@ -415,12 +415,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Records shows the medals you have won, bronze, silver and gold, and those you are close to. Progress comes from doing things rather than waiting.',
   ] },
   { title: 'Combat and expeditions', touchEntries: [
-    'Tap F to swing a melee weapon. With a bow and arrows, hold on your target and release to shoot.',
+    'Tap F to strike, and again at once for the second blow. Hold F and let go for a heavy blow. With a bow and arrows, hold on your target and release to shoot.',
     'Tap R to dodge. Hold the shield button to block.',
+    'With the skill Weapon Arts: hold F and tap R for the art of your weapon, tap F while you draw a bow for its special shot, or tap F while you block to push with the shield.',
     'Clearing a camp earns Combat experience. Make room in your pack for rewards.',
   ], entries: [
     'Hostile creatures live in danger regions and expeditions. There is no player-versus-player combat; prepare tools, weapons and provisions before entering danger.',
-    'Select a melee weapon and use F to swing where you face. Hold the left mouse button with a bow to draw, then release toward your target.',
+    'Select a melee weapon and use F to strike where you face; press it again at once for the second blow. Hold F and let go for a heavy blow, which pushes and makes most enemies reel. Hold the left mouse button with a bow to draw, then release toward your target.',
+    'R dodges and X blocks with a shield. With the skill Weapon Arts, Y does the art of your weapon, Y while you draw a bow makes the next full draw its special shot, and F while you block pushes with the shield.',
     'Bows need arrows in carried storage. Keep enough ammunition and check weapon durability before setting out.',
     'Clearing an outdoor camp grants Combat experience and saves its material rewards until collected. Press O to collect them; make pack space and retry if needed.',
     'Read enemy movement and attack warnings, avoid getting surrounded and recover between fights.',

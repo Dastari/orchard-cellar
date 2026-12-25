@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_moon_silver_staff",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........000..",
+        ".........001120.",
+        ".........012332.",
+        "........01033450",
+        "........0113542.",
+        ".........062442.",
+        "........7686200.",
+        ".......797000...",
+        "......77a7......",
+        ".....bc77.......",
+        "....bcdb........",
+        "...beeb.........",
+        "..0fbb..........",
+        ".2360...........",
+        ".742............",
+        ".47............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#1c1b36",
+    "3": "#ffffff",
+    "4": "#abbcd6",
+    "5": "#d8e5f0",
+    "6": "#5a1a1c",
+    "7": "#1e1828",
+    "8": "#f99c1c",
+    "9": "#eee8d8",
+    "a": "#cbc4bd",
+    "b": "#1c0b38",
+    "c": "#cf96ff",
+    "d": "#a35bec",
+    "e": "#4a1f8c",
+    "f": "#2a1150"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_moon_silver_staff.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_moon_silver_staff.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

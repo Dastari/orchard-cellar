@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_moon_silver_dagger",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...........0000.",
+        "..........01110.",
+        ".........023450.",
+        "........0233350.",
+        ".......0136340..",
+        "....777033340...",
+        "...877889350....",
+        "..7..a98b00.....",
+        ".....ac9b7......",
+        "....adaa77......",
+        ".787da..b7......",
+        "77787...b.......",
+        "7..b7..7........",
+        "...b7...........",
+        "..77............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#d8e5f0",
+    "3": "#2a1150",
+    "4": "#7c8bb4",
+    "5": "#4d5482",
+    "6": "#a35bec",
+    "7": "#3a1018",
+    "8": "#fff0a0",
+    "9": "#5a1a1c",
+    "a": "#0b0913",
+    "b": "#f99c1c",
+    "c": "#2a2a4c",
+    "d": "#262230"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_moon_silver_dagger.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_moon_silver_dagger.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

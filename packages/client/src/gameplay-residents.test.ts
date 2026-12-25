@@ -58,7 +58,9 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllGlobals());
 
 it('knows everybody of the village, in their clothes for work, the way and the night', () => {
-  const people = [...registry.npcs.values()].filter((n) => n.actorAsset?.startsWith('npc_cf_')).map((n) => n.id);
+  const people = [...registry.npcs.values()].filter((n) => n.actorAsset?.startsWith('npc_cf_') && !n.outfit).map((n) => n.id);
+  // The law of the town has people of its own. They wear an outfit from the wardrobe, day and night the same one, as the people of the roads do.
+  for (const id of ['quay_night_buyer', 'town_guard_east', 'town_guard_west']) expect(registry.npcs.get(`npc:${id}`)?.outfit, id).toBeDefined();
   expect(ids.map((id) => 'npc:' + id).sort()).toEqual(people.sort());
   expect([...villagers.keys()].sort()).toEqual(people);
   const clothes = (activity: string) => npc('willow_innkeeper', activity).figure.worn!.body!.piece;
@@ -71,7 +73,7 @@ it('knows everybody of the village, in their clothes for work, the way and the n
 // BUG-195: fifteen of them were put together from the old coarse parts although redrawn sheets existed.
 it('draws nobody from the old coarse parts who has a redrawn sheet', () => {
   const redrawn = new Set(readdirSync(new URL('../../assets/detail/creatures/', import.meta.url)).map((file) => file.replace('.hd2.png', '')));
-  const people = [...registry.npcs.values()].filter(({ ai, actorAsset }) => (ai.kind === 'stationary' || ai.kind === 'fishing_cycle') && actorAsset !== undefined && redrawn.has(actorAsset));
+  const people = [...registry.npcs.values()].filter(({ ai, actorAsset }) => (ai.kind === 'stationary' || ai.kind === 'fishing_cycle') && actorAsset !== undefined && redrawn.has(actorAsset)).filter(({ outfit }) => outfit === undefined); // gameplay-people-cast.test.ts looks at the others
   expect(people.length).toBeGreaterThanOrEqual(ids.length);
   const { wardrobe } = wardrobeArt;
   for (const person of people) for (const activity of activities) {

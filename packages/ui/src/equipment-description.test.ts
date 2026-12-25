@@ -17,9 +17,16 @@ describe('equipment inspection',()=>{
     expect(lines).toContain('Bonuses apply when equipped and selected');
     expect(JSON.stringify({inventory,ranks})).toBe(before);
   });
+  it('says how each kind of weapon fights, and with which keys', () => {
+    expect(equipmentDescriptionLines(registry,'halberd',[],0,{})).toEqual(expect.arrayContaining(['Halberd / two hands', expect.stringMatching(/^Reaches [2-4](\.\d)? tiles, a blow every \d\.\d s$/), expect.stringMatching(/^Y: .+, with Weapon Arts$/)]));
+    expect(equipmentDescriptionLines(registry,'halberd',[],0,{})).not.toContain('F: swing in facing direction');
+    expect(equipmentDescriptionLines(registry,'long_ash_bow',[],0,{})).toEqual(expect.arrayContaining(['Long Bow / two hands', expect.stringMatching(/^Shoots \d+ tiles, full draw/)]));
+    expect(equipmentDescriptionLines(registry,'oak_buckler',[],0,{})).toEqual(expect.arrayContaining(['Buckler', expect.stringMatching(/^Covers \d+°$/), expect.stringMatching(/^F while blocking: /)]));
+  });
   it('says what a bow and a sling shoot',()=>{
     expect(equipmentDescriptionLines(registry,'bow',[],0,{})).toContain('Shoots arrows from your bags');
     expect(equipmentDescriptionLines(registry,'sling',[],0,{})).toContain('Shoots pebbles from your bags');
+    expect(equipmentDescriptionLines(registry,'knife_belt',[],0,{})).toContain('Throws knives from your bags');
   });
   it('explains untrained skills and uses honest shared appearance wording',()=>{
     const lines=equipmentDescriptionLines(registry,'hearth_legendary_body',[],0,{})!;

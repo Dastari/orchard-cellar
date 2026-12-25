@@ -1,0 +1,1164 @@
+[
+  {
+    "id": "weapon_kind:axe",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Axe",
+    "note": "Bites deeper than a sword and is slower to come back.",
+    "hands": 1,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "chop",
+        "shape": {
+          "form": "arc",
+          "reach": 368,
+          "degrees": 90
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 100,
+        "cost": 100,
+        "push": 2
+      },
+      "second": {
+        "pose": "slash",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 368,
+          "degrees": 110
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 100,
+        "cost": 95
+      },
+      "heavy": {
+        "pose": "chop",
+        "shape": {
+          "form": "arc",
+          "reach": 384,
+          "degrees": 80
+        },
+        "windup": 13,
+        "strike": 3,
+        "recovery": 8,
+        "damage": 195,
+        "cost": 150,
+        "push": 5,
+        "stagger": 8
+      },
+      "special": {
+        "name": "Hook",
+        "description": "Catch an enemy with the beard of the axe and pull it to you.",
+        "pose": "chop",
+        "shape": {
+          "form": "line",
+          "reach": 560,
+          "width": 144
+        },
+        "windup": 4,
+        "strike": 3,
+        "recovery": 7,
+        "damage": 80,
+        "cost": 90,
+        "push": -14,
+        "stagger": 14,
+        "targets": 1
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:bow",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Bow",
+    "note": "Good at everything a bow does.",
+    "hands": 2,
+    "draw": {
+      "drawMs": 1000,
+      "rangePixels": 240,
+      "special": {
+        "shot": "triple",
+        "name": "Triple Shot",
+        "description": "Three arrows at once in a fan. The outer ones hit more softly, and each one is used up.",
+        "cost": 150,
+        "volley": {
+          "count": 3,
+          "degrees": 8,
+          "outerDamage": 50
+        }
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:buckler",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Buckler",
+    "note": "Light to hold and quick to strike with. Covers little.",
+    "hands": 1,
+    "guard": {
+      "drain": 70,
+      "through": 140,
+      "degrees": 90,
+      "push": {
+        "name": "Shield Push",
+        "description": "Strike with the shield out of your guard. Quick, and leaves the enemy reeling.",
+        "pose": "bash",
+        "shape": {
+          "form": "arc",
+          "reach": 320,
+          "degrees": 100
+        },
+        "windup": 2,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 100,
+        "cost": 55,
+        "push": 8,
+        "stagger": 16,
+        "targets": 1,
+        "baseDamageCenti": 700
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:crossbow",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Crossbow",
+    "note": "Slow to load, hard to stop.",
+    "hands": 2,
+    "draw": {
+      "drawMs": 1700,
+      "rangePixels": 270,
+      "special": {
+        "shot": "push",
+        "name": "Heavy Bolt",
+        "description": "The bolt throws the enemy far back.",
+        "cost": 150,
+        "push": 22
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:dagger",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Dagger",
+    "note": "Very quick and very short.",
+    "hands": 1,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 320,
+          "width": 150
+        },
+        "windup": 1,
+        "strike": 2,
+        "recovery": 2,
+        "damage": 100,
+        "cost": 100,
+        "targets": 1
+      },
+      "second": {
+        "pose": "slash",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 304,
+          "degrees": 100
+        },
+        "windup": 1,
+        "strike": 2,
+        "recovery": 2,
+        "damage": 96,
+        "cost": 90
+      },
+      "heavy": {
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 336,
+          "width": 150
+        },
+        "windup": 8,
+        "strike": 2,
+        "recovery": 5,
+        "damage": 230,
+        "cost": 150,
+        "targets": 1
+      },
+      "special": {
+        "name": "Quick Step",
+        "description": "Step in past the guard and stab.",
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 336,
+          "width": 160
+        },
+        "windup": 1,
+        "strike": 3,
+        "recovery": 5,
+        "damage": 140,
+        "cost": 130,
+        "leap": 14,
+        "targets": 1
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:dagger_pair",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Pair of Daggers",
+    "note": "The most blows in the shortest time. You must stand close, and have no shield.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "twin",
+        "shape": {
+          "form": "arc",
+          "reach": 304,
+          "degrees": 110
+        },
+        "windup": 1,
+        "strike": 2,
+        "recovery": 2,
+        "damage": 100,
+        "cost": 88
+      },
+      "second": {
+        "pose": "twin",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 304,
+          "degrees": 110
+        },
+        "windup": 1,
+        "strike": 2,
+        "recovery": 2,
+        "damage": 100,
+        "cost": 84
+      },
+      "heavy": {
+        "pose": "twin",
+        "shape": {
+          "form": "arc",
+          "reach": 320,
+          "degrees": 100
+        },
+        "windup": 8,
+        "strike": 3,
+        "recovery": 5,
+        "damage": 220,
+        "cost": 150
+      },
+      "special": {
+        "name": "Flurry",
+        "description": "A row of quick cuts before anybody can answer.",
+        "pose": "twin",
+        "shape": {
+          "form": "arc",
+          "reach": 320,
+          "degrees": 110
+        },
+        "windup": 2,
+        "strike": 3,
+        "recovery": 7,
+        "damage": 55,
+        "cost": 170,
+        "strikes": 4,
+        "targets": 2
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:great_axe",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Great Axe",
+    "note": "The hardest blows of all, and the longest wait between them.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "sweep",
+        "shape": {
+          "form": "arc",
+          "reach": 448,
+          "degrees": 130
+        },
+        "windup": 6,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 114,
+        "cost": 90,
+        "push": 4
+      },
+      "second": {
+        "pose": "sweep",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 448,
+          "degrees": 130
+        },
+        "windup": 5,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 110,
+        "cost": 86,
+        "push": 4
+      },
+      "heavy": {
+        "pose": "smash",
+        "shape": {
+          "form": "arc",
+          "reach": 464,
+          "degrees": 80
+        },
+        "windup": 18,
+        "strike": 3,
+        "recovery": 11,
+        "damage": 235,
+        "cost": 145,
+        "push": 8,
+        "stagger": 12
+      },
+      "special": {
+        "name": "Leap",
+        "description": "Leap forward and bring the axe down on everything around the landing.",
+        "pose": "smash",
+        "shape": {
+          "form": "circle",
+          "reach": 352
+        },
+        "windup": 7,
+        "strike": 3,
+        "recovery": 11,
+        "damage": 155,
+        "cost": 165,
+        "push": 8,
+        "stagger": 12,
+        "leap": 16
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:great_hammer",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Great Hammer",
+    "note": "Throws enemies back. Slow, and hard to stop once it moves.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "smash",
+        "shape": {
+          "form": "arc",
+          "reach": 432,
+          "degrees": 90
+        },
+        "windup": 7,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 112,
+        "cost": 92,
+        "push": 9,
+        "stagger": 4
+      },
+      "second": {
+        "pose": "sweep",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 432,
+          "degrees": 130
+        },
+        "windup": 6,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 104,
+        "cost": 88,
+        "push": 9,
+        "stagger": 4
+      },
+      "heavy": {
+        "pose": "smash",
+        "shape": {
+          "form": "arc",
+          "reach": 448,
+          "degrees": 90
+        },
+        "windup": 20,
+        "strike": 3,
+        "recovery": 12,
+        "damage": 230,
+        "cost": 145,
+        "push": 18,
+        "stagger": 16
+      },
+      "special": {
+        "name": "Shake the Ground",
+        "description": "Strike the ground: everything around you is hurt and walks slower for a while.",
+        "pose": "smash",
+        "shape": {
+          "form": "circle",
+          "reach": 480
+        },
+        "windup": 9,
+        "strike": 3,
+        "recovery": 12,
+        "damage": 100,
+        "cost": 160,
+        "push": 4,
+        "slow": {
+          "percent": 50,
+          "ticks": 70
+        }
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:great_sword",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Great Sword",
+    "note": "Wide and heavy. Every blow shows itself early.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "sweep",
+        "shape": {
+          "form": "arc",
+          "reach": 480,
+          "degrees": 150
+        },
+        "windup": 4,
+        "strike": 2,
+        "recovery": 5,
+        "damage": 100,
+        "cost": 88,
+        "push": 4
+      },
+      "second": {
+        "pose": "sweep",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 480,
+          "degrees": 150
+        },
+        "windup": 4,
+        "strike": 2,
+        "recovery": 5,
+        "damage": 95,
+        "cost": 80,
+        "push": 4
+      },
+      "heavy": {
+        "pose": "smash",
+        "shape": {
+          "form": "arc",
+          "reach": 496,
+          "degrees": 70
+        },
+        "windup": 16,
+        "strike": 3,
+        "recovery": 10,
+        "damage": 205,
+        "cost": 135,
+        "push": 10,
+        "stagger": 10
+      },
+      "special": {
+        "name": "Full Circle",
+        "description": "Turn once around yourself and hit everything near you.",
+        "pose": "sweep",
+        "shape": {
+          "form": "circle",
+          "reach": 448
+        },
+        "windup": 6,
+        "strike": 8,
+        "recovery": 9,
+        "damage": 130,
+        "cost": 160,
+        "push": 8,
+        "stagger": 4
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:halberd",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Halberd",
+    "note": "Long and wide, and slow for both.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "sweep",
+        "shape": {
+          "form": "arc",
+          "reach": 560,
+          "degrees": 110
+        },
+        "windup": 7,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 100,
+        "cost": 88,
+        "push": 3
+      },
+      "second": {
+        "pose": "lance",
+        "shape": {
+          "form": "line",
+          "reach": 640,
+          "width": 136
+        },
+        "windup": 5,
+        "strike": 2,
+        "recovery": 6,
+        "damage": 100,
+        "cost": 80,
+        "targets": 2
+      },
+      "heavy": {
+        "pose": "smash",
+        "shape": {
+          "form": "arc",
+          "reach": 576,
+          "degrees": 70
+        },
+        "windup": 17,
+        "strike": 3,
+        "recovery": 11,
+        "damage": 190,
+        "cost": 135,
+        "push": 6,
+        "stagger": 10
+      },
+      "special": {
+        "name": "Wide Sweep",
+        "description": "A sweep all round the front that throws enemies back.",
+        "pose": "sweep",
+        "shape": {
+          "form": "arc",
+          "reach": 576,
+          "degrees": 250
+        },
+        "windup": 7,
+        "strike": 4,
+        "recovery": 10,
+        "damage": 105,
+        "cost": 150,
+        "push": 16,
+        "stagger": 6
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:long_bow",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Long Bow",
+    "note": "Carries farthest. Takes its time.",
+    "hands": 2,
+    "draw": {
+      "drawMs": 1400,
+      "rangePixels": 320,
+      "special": {
+        "shot": "through",
+        "name": "Shot Through",
+        "description": "The arrow flies on through the first enemy and hits the next one.",
+        "cost": 140
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:mace",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Mace",
+    "note": "Short, blunt and stubborn. Makes enemies reel.",
+    "hands": 1,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "chop",
+        "shape": {
+          "form": "arc",
+          "reach": 352,
+          "degrees": 90
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 96,
+        "cost": 100,
+        "push": 3,
+        "stagger": 3
+      },
+      "second": {
+        "pose": "slash",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 352,
+          "degrees": 100
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 96,
+        "cost": 95,
+        "push": 3,
+        "stagger": 3
+      },
+      "heavy": {
+        "pose": "chop",
+        "shape": {
+          "form": "arc",
+          "reach": 368,
+          "degrees": 80
+        },
+        "windup": 13,
+        "strike": 3,
+        "recovery": 8,
+        "damage": 170,
+        "cost": 150,
+        "push": 6,
+        "stagger": 20
+      },
+      "special": {
+        "name": "Ringing Blow",
+        "description": "One enemy stands dazed and does nothing for a while.",
+        "pose": "chop",
+        "shape": {
+          "form": "arc",
+          "reach": 368,
+          "degrees": 80
+        },
+        "windup": 7,
+        "strike": 3,
+        "recovery": 9,
+        "damage": 90,
+        "cost": 130,
+        "stagger": 40,
+        "targets": 1
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:round_shield",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Round Shield",
+    "note": "Covers the front.",
+    "hands": 1,
+    "guard": {
+      "drain": 100,
+      "through": 100,
+      "degrees": 120,
+      "push": {
+        "name": "Shield Push",
+        "description": "Strike with the shield out of your guard and push enemies back.",
+        "pose": "bash",
+        "shape": {
+          "form": "arc",
+          "reach": 336,
+          "degrees": 110
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 6,
+        "damage": 100,
+        "cost": 75,
+        "push": 13,
+        "stagger": 12,
+        "baseDamageCenti": 800
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:short_bow",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Short Bow",
+    "note": "Drawn quickly, for fights on the move. Does not carry far.",
+    "hands": 2,
+    "draw": {
+      "drawMs": 700,
+      "rangePixels": 190,
+      "special": {
+        "shot": "triple",
+        "name": "Triple Shot",
+        "description": "Three arrows at once in a fan. The outer ones hit more softly, and each one is used up.",
+        "cost": 150,
+        "volley": {
+          "count": 3,
+          "degrees": 8,
+          "outerDamage": 50
+        }
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:sling",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Sling",
+    "note": "Costs little and hits softly.",
+    "hands": 1,
+    "draw": {
+      "drawMs": 600,
+      "rangePixels": 180,
+      "thrown": true,
+      "special": {
+        "shot": "push",
+        "name": "Heavy Stone",
+        "description": "A stone that pushes the enemy back.",
+        "cost": 150,
+        "push": 22
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:spear",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Spear",
+    "note": "Keeps enemies away. Only what stands straight ahead is hit.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "lance",
+        "shape": {
+          "form": "line",
+          "reach": 608,
+          "width": 128
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 100,
+        "cost": 92,
+        "push": 2,
+        "targets": 1
+      },
+      "second": {
+        "pose": "lance",
+        "shape": {
+          "form": "line",
+          "reach": 608,
+          "width": 128
+        },
+        "windup": 2,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 92,
+        "cost": 80,
+        "push": 2,
+        "targets": 1
+      },
+      "heavy": {
+        "pose": "lance",
+        "shape": {
+          "form": "line",
+          "reach": 672,
+          "width": 136
+        },
+        "windup": 12,
+        "strike": 3,
+        "recovery": 8,
+        "damage": 185,
+        "cost": 150,
+        "push": 8,
+        "stagger": 6,
+        "targets": 2
+      },
+      "special": {
+        "name": "Thrust Through",
+        "description": "A long thrust that goes through everything in its line.",
+        "pose": "lance",
+        "shape": {
+          "form": "line",
+          "reach": 800,
+          "width": 144
+        },
+        "windup": 5,
+        "strike": 3,
+        "recovery": 9,
+        "damage": 140,
+        "cost": 140,
+        "push": 2
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:staff",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Fighting Staff",
+    "note": "Light blows from far away. Keeps a crowd at bay.",
+    "hands": 2,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "sweep",
+        "shape": {
+          "form": "arc",
+          "reach": 512,
+          "degrees": 140
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 3,
+        "damage": 100,
+        "cost": 88,
+        "push": 5
+      },
+      "second": {
+        "pose": "sweep",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 512,
+          "degrees": 140
+        },
+        "windup": 3,
+        "strike": 2,
+        "recovery": 4,
+        "damage": 96,
+        "cost": 78,
+        "push": 5
+      },
+      "heavy": {
+        "pose": "lance",
+        "shape": {
+          "form": "line",
+          "reach": 608,
+          "width": 136
+        },
+        "windup": 9,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 165,
+        "cost": 140,
+        "push": 16,
+        "stagger": 8
+      },
+      "special": {
+        "name": "Low Sweep",
+        "description": "Sweep the legs from under everybody around you.",
+        "pose": "sweep",
+        "shape": {
+          "form": "circle",
+          "reach": 480
+        },
+        "windup": 4,
+        "strike": 6,
+        "recovery": 8,
+        "damage": 70,
+        "cost": 140,
+        "stagger": 22
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:sword",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Sword",
+    "note": "Quick and even. Leaves an arm for a shield, and can turn a blow aside.",
+    "hands": 1,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "slash",
+        "shape": {
+          "form": "arc",
+          "reach": 384,
+          "degrees": 100
+        },
+        "windup": 2,
+        "strike": 2,
+        "recovery": 3,
+        "damage": 100,
+        "cost": 100,
+        "push": 1
+      },
+      "second": {
+        "pose": "slash",
+        "back": true,
+        "shape": {
+          "form": "arc",
+          "reach": 384,
+          "degrees": 100
+        },
+        "windup": 2,
+        "strike": 2,
+        "recovery": 3,
+        "damage": 95,
+        "cost": 80,
+        "push": 1
+      },
+      "heavy": {
+        "pose": "chop",
+        "shape": {
+          "form": "arc",
+          "reach": 400,
+          "degrees": 80
+        },
+        "windup": 12,
+        "strike": 3,
+        "recovery": 7,
+        "damage": 190,
+        "cost": 150,
+        "push": 6,
+        "stagger": 6
+      },
+      "special": {
+        "name": "Turn Aside",
+        "description": "Hold the blade across for a moment. A hit from the front does nothing, the enemy reels, and your next blow lands much harder.",
+        "pose": "guard",
+        "shape": {
+          "form": "arc",
+          "reach": 384,
+          "degrees": 120
+        },
+        "windup": 1,
+        "strike": 10,
+        "recovery": 6,
+        "damage": 0,
+        "cost": 45,
+        "stagger": 24,
+        "parry": 10,
+        "riposte": {
+          "damage": 175,
+          "ticks": 30
+        }
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:tall_shield",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Tall Shield",
+    "note": "A wall on the arm: covers front and sides, and is heavy to hold.",
+    "hands": 1,
+    "guard": {
+      "drain": 135,
+      "through": 60,
+      "degrees": 180,
+      "push": {
+        "name": "Shield Push",
+        "description": "Lean into the shield and throw back everything before it.",
+        "pose": "bash",
+        "shape": {
+          "form": "arc",
+          "reach": 352,
+          "degrees": 140
+        },
+        "windup": 5,
+        "strike": 3,
+        "recovery": 9,
+        "damage": 100,
+        "cost": 100,
+        "push": 20,
+        "stagger": 10,
+        "baseDamageCenti": 900
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:thin_sword",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Thin Sword",
+    "note": "Long reach on one enemy, little width.",
+    "hands": 1,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 480,
+          "width": 120
+        },
+        "windup": 2,
+        "strike": 2,
+        "recovery": 3,
+        "damage": 100,
+        "cost": 100,
+        "targets": 1
+      },
+      "second": {
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 480,
+          "width": 120
+        },
+        "windup": 2,
+        "strike": 2,
+        "recovery": 3,
+        "damage": 90,
+        "cost": 80,
+        "targets": 1
+      },
+      "heavy": {
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 560,
+          "width": 120
+        },
+        "windup": 10,
+        "strike": 2,
+        "recovery": 8,
+        "damage": 185,
+        "cost": 150,
+        "push": 4,
+        "leap": 6,
+        "targets": 1
+      },
+      "special": {
+        "name": "Quick Lunge",
+        "description": "Leap forward with the point ahead.",
+        "pose": "stab",
+        "shape": {
+          "form": "line",
+          "reach": 480,
+          "width": 140
+        },
+        "windup": 2,
+        "strike": 3,
+        "recovery": 7,
+        "damage": 150,
+        "cost": 130,
+        "leap": 12,
+        "targets": 2
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:throwing_knives",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Throwing Knives",
+    "note": "Out of the hand in a moment. Short of range and light of weight.",
+    "hands": 1,
+    "draw": {
+      "drawMs": 320,
+      "rangePixels": 150,
+      "thrown": true,
+      "special": {
+        "shot": "fan",
+        "name": "Fan of Knives",
+        "description": "Three knives at once, side by side.",
+        "cost": 170,
+        "volley": {
+          "count": 3,
+          "degrees": 11,
+          "outerDamage": 75
+        }
+      }
+    }
+  },
+  {
+    "id": "weapon_kind:whip",
+    "kind": "weapon_kind",
+    "schemaVersion": 1,
+    "name": "Whip",
+    "note": "The longest reach in one hand. Weak up close and against armour.",
+    "hands": 1,
+    "blows": {
+      "follow": 10,
+      "light": {
+        "pose": "slash",
+        "shape": {
+          "form": "line",
+          "reach": 896,
+          "width": 120
+        },
+        "windup": 4,
+        "strike": 2,
+        "recovery": 5,
+        "damage": 100,
+        "cost": 100,
+        "targets": 2
+      },
+      "second": {
+        "pose": "slash",
+        "back": true,
+        "shape": {
+          "form": "line",
+          "reach": 896,
+          "width": 120
+        },
+        "windup": 4,
+        "strike": 2,
+        "recovery": 5,
+        "damage": 96,
+        "cost": 90,
+        "targets": 2
+      },
+      "heavy": {
+        "pose": "chop",
+        "shape": {
+          "form": "line",
+          "reach": 960,
+          "width": 128
+        },
+        "windup": 13,
+        "strike": 2,
+        "recovery": 7,
+        "damage": 160,
+        "cost": 140,
+        "slow": {
+          "percent": 40,
+          "ticks": 50
+        },
+        "targets": 2
+      },
+      "special": {
+        "name": "Pull Close",
+        "description": "Wrap the lash round an enemy and pull it up to you.",
+        "pose": "slash",
+        "shape": {
+          "form": "line",
+          "reach": 960,
+          "width": 136
+        },
+        "windup": 5,
+        "strike": 3,
+        "recovery": 8,
+        "damage": 60,
+        "cost": 110,
+        "push": -32,
+        "stagger": 16,
+        "targets": 1
+      }
+    }
+  }
+]

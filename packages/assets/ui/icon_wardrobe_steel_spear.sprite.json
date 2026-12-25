@@ -1,0 +1,61 @@
+{
+  "name": "icon_wardrobe_steel_spear",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............00",
+        ".............000",
+        "...........0010.",
+        "..........0110..",
+        ".........01120..",
+        "........03120...",
+        "........4530....",
+        ".......4640.....",
+        "......764.......",
+        ".....787........",
+        "....787.........",
+        "...787..........",
+        "..787...........",
+        ".787............",
+        "787.............",
+        ".7.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#3a4a78",
+    "3": "#16204e",
+    "4": "#10163a",
+    "5": "#214488",
+    "6": "#8fd2fa",
+    "7": "#34191f",
+    "8": "#d9ac6d"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_steel_spear.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_steel_spear.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

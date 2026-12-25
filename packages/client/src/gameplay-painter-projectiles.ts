@@ -2,6 +2,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawOverworldArrow, drawOverworldStone } from '@orchard/engine/overworld-art';
+import { drawThrownKnife } from '@orchard/engine/thrown-knife';
 import { runtimeItemHasTag } from '@orchard/sim/content/runtime';
 import { worldPointVisible } from '@orchard/engine/camera';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
@@ -25,6 +26,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
   const registry = snapshot.content?.registry;
   const isArrow = (kind: string): boolean =>
     registry === undefined ? kind === 'arrow' : runtimeItemHasTag(registry, kind, 'ammo.arrow');
+  const isKnife = (kind: string): boolean => registry !== undefined && runtimeItemHasTag(registry, kind, 'ammo.knife');
   const isEmissiveArrow = (kind: string): boolean =>
     registry?.items.get(`item:${kind}`)?.light !== undefined;
   const enqueueProjectileVisual = (
@@ -57,7 +59,9 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     levelOf(input, high).enqueueWorldDepth(physicalX, physicalY, {
       footY: foregroundDepthY ?? physicalY,
       tie,
-      draw: () => !isArrow(ammunition) ? drawOverworldStone(context, renderX, renderY, cameraX, cameraY, scale) : drawOverworldArrow(
+      draw: () => isKnife(ammunition)
+        ? drawThrownKnife(context, { x: renderX, y: renderY, velocityX: arc.velocity.x, velocityY: arc.velocity.y, progress, stuck: hit }, cameraX, cameraY, scale)
+        : !isArrow(ammunition) ? drawOverworldStone(context, renderX, renderY, cameraX, cameraY, scale) : drawOverworldArrow(
         context,
         art,
         renderX,

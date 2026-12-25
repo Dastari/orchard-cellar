@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_cinder_great_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............000",
+        "...........00120",
+        "..........03450.",
+        ".........044620.",
+        "........044520..",
+        ".......044320...",
+        "...7..044650....",
+        "...77044650.....",
+        ".788894520......",
+        "...7aaa20.......",
+        "...bbaa0........",
+        "..bcb7dd7.......",
+        ".bcb..777.......",
+        "78b...77........",
+        "7e7.............",
+        "77.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#c2cfde",
+    "2": "#262a47",
+    "3": "#fff2a0",
+    "4": "#5b6789",
+    "5": "#3c4366",
+    "6": "#ffd84f",
+    "7": "#241016",
+    "8": "#fbe08c",
+    "9": "#33171c",
+    "a": "#5c2410",
+    "b": "#0b0913",
+    "c": "#877d8a",
+    "d": "#c57a2b",
+    "e": "#965022"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cinder_great_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cinder_great_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

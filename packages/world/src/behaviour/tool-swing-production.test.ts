@@ -44,7 +44,7 @@ function fixture(kind = 'axe') {
     selectedInventorySlot: production('selectedInventorySlot', { ...sim, ...playerCellDependencies }),
     TOOL_SWING_RESISTANCE: new Set(['target_not_ready']),
     requireAuthorizedSender: vi.fn(), requireUsableTool: vi.fn(), handsOccupiedFor: () => false,
-    mountedNpcFor: () => null, contentRegistry: () => registry,
+    mountedNpcFor: () => null, greatFoeBody: () => undefined, contentRegistry: () => registry,
     collisionForSpace: () => ({ obstacles: [] }), liveIslandCollisionRuntime: () => null, publishedRuntime: () => null, combatElevationAt: () => 0,
     combatSegmentObstructed: (_a: unknown, point: { y: number }) => point.y < position.y,
     validateToolVigourSpend: vi.fn(), spendToolVigour: spend, wearInventoryTool: wear,
@@ -54,6 +54,7 @@ function fixture(kind = 'axe') {
       if (write) { expect(slot.durability).toBe(1); hits.push(target.id); }
     },
   };
+  Object.assign(dependencies, { nearestTargets: production('nearestTargets', dependencies), ENEMY_BODY_FIXED: 56, afterBlow: vi.fn() });
   return { ctx, slot, hits, spend, wear, dependencies, position: () => position };
 }
 
@@ -66,6 +67,11 @@ describe('production server swing discovery', () => {
     expect(f.wear).toHaveBeenCalledExactlyOnceWith(f.ctx, f.slot, 2);
     expect(f.slot.durability).toBe(0);
     expect(f.position()).toMatchObject({ facing: 'right', actionKind: 'swing_axe', actionStartedTick: 20n });
+  });
+  it('touches a great foe at the edge of its feet, once, though its middle is out of reach', () => {
+    const f = fixture();
+    production('applyToolSwingLifecycle', { ...f.dependencies, greatFoeBody: (_ctx: unknown, npc: { id: bigint }) => npc.id === 4n ? { wideTiles: 2, highTiles: 6 } : undefined })(f.ctx);
+    expect(new Set(f.hits)).toEqual(new Set([1n, 2n, 4n])); expect(f.hits).toHaveLength(3);
   });
   it('continues across mixed contacts when a resource resists, wearing once per landed contact', () => {
     const f = fixture();
@@ -133,6 +139,21 @@ describe('production server swing discovery', () => {
     })(ctx);
     expect(mined).toEqual([7n]);
     expect(f.wear).toHaveBeenCalledExactlyOnceWith(ctx, f.slot, 1);
+  });
+  it('strikes the shape of a blow of the weapon kind, the nearest first, and pays for a flurry once', () => {
+    const f = fixture('hunting_spear'), blows = sim.weaponBlows(registry, 'hunting_spear')!, contacts: unknown[] = [], after = vi.fn();
+    const dependencies = { ...f.dependencies, combatSegmentObstructed: () => false, afterBlow: after, playerSkillRanks: () => ({}),
+      applySwordMeleeLifecycle: (_ctx: unknown, target: { id: bigint }, write: boolean, contact: unknown) => { if (write) { f.hits.push(target.id); contacts.push(contact); } } };
+    // The fixture finds its enemies by id too, for the distance.
+    const npcs = f.ctx.db.world_npc.by_chunk.filter() as { id: bigint; x: number; y: number }[];
+    const ctx = { ...f.ctx, db: { ...f.ctx.db, world_npc: { by_chunk: { filter: () => npcs }, id: { find: (id: bigint) => npcs.find(npc => npc.id === id) ?? null } }, world_combat_target: { by_chunk: { filter: () => [] }, id: { find: () => null } } } };
+    const swing = production('applyToolSwingLifecycle', dependencies), from = { x: 2048, y: 2048 };
+    // A straight lane: 1 and 6 stand in it, 4 behind them, 2 and 5 beside it, 3 at the back.
+    swing(ctx, true, { blow: { ...blows.light, targets: undefined }, move: 'light', percent: blows.light.damage, paid: false, from });
+    expect(f.hits).toEqual([1n, 4n, 6n]); expect(contacts[0]).toEqual({ prepaid: true, percent: blows.light.damage }); expect(after).toHaveBeenCalledTimes(3);
+    expect(f.position()).toMatchObject({ actionKind: 'blow_light' }); expect(f.spend).toHaveBeenCalledTimes(1);
+    f.hits.length = 0; f.slot.durability = 1; swing(ctx, true, { blow: { ...blows.light, targets: 1 }, move: 'light', percent: 100, paid: true, from });
+    expect(f.hits).toEqual([1n]); expect(f.spend).toHaveBeenCalledTimes(1);
   });
   it('uses the smaller pick arc and keeps preflight free of mutations', () => {
     const f = fixture('pickaxe');
@@ -319,7 +340,7 @@ describe('axe breaks an empty rowing boat', () => {
       },
     };
     const homestead = options.homesteadOwner === undefined ? null : { spaceId, owner: identity(options.homesteadOwner) };
-    const shared = {
+    const shared = { ENEMY_BODY_FIXED: 56,
       ...sim,
       sailingShip,
       accountOf: (who: ReturnType<typeof identity>) => who,
@@ -331,7 +352,7 @@ describe('axe breaks an empty rowing boat', () => {
       requireAuthorizedSender: vi.fn(),
       requireUsableTool: vi.fn(),
       handsOccupiedFor: () => false,
-      mountedNpcFor: () => null,
+      mountedNpcFor: () => null, greatFoeBody: () => undefined,
       contentRegistry: () => registry,
       collisionForSpace: () => ground,
       waterCollisionForSpace: () => water,

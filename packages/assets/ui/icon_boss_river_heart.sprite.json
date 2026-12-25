@@ -1,0 +1,68 @@
+{
+  "name": "icon_boss_river_heart",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....888880.....",
+        "...00accc1300...",
+        "..0aaa1131130...",
+        "..01111111d330..",
+        ".07g7942222150..",
+        ".077124bb422150.",
+        ".077124ee421550.",
+        ".033124bb491660.",
+        "..031944422160..",
+        "..03311922d160..",
+        "...0555111160...",
+        "...006556f60....",
+        ".....000000.....",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#05090d",
+    "1": "#0a1016",
+    "2": "#49aec4",
+    "3": "#82998a",
+    "4": "#98dede",
+    "5": "#5c746f",
+    "6": "#3e5355",
+    "7": "#adbda4",
+    "8": "#050c08",
+    "9": "#14466a",
+    "a": "#b4d070",
+    "b": "#ffffff",
+    "c": "#467a3a",
+    "d": "#1f78a0",
+    "e": "#e8fbf6",
+    "f": "#28383f",
+    "g": "#dbe2c8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_boss_river_heart.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_boss_river_heart.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -60,6 +60,8 @@ import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { isAwaited, residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
+import { seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
+import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
@@ -92,8 +94,12 @@ import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUES
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
+import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, delveFall, delveOwnState, delveRoomWon, delveSpaceMarks, delveState, forgetDelveRun, leaveDelve, ownDelveStateRow, requireDelveTurn, shareDelveHealing, spawnDelveWave, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
+import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
@@ -101,6 +107,7 @@ import { stepWildPlants } from './wild-herbs.js';
 import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
+import { beginBlow, dropBlow, markEnemy, noteStrike, player_blow, readyBlow, ripostePercent, turnAside } from './blow-state.js';
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
@@ -189,7 +196,7 @@ import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { benchWorkTerms, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
-import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
+import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
@@ -202,6 +209,7 @@ import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal
 import { orchardHarvestResult, hangingFruit, fruitTaken, fruitYield, fallenFruitPlace } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
+import { FOE_BODY_LIMITS, foeTargetBox, nearestOfFoe, type FoeBody } from '@orchard/sim';
 import { npcBehaviourDefinitionId } from './behaviour/npc-target.js';
 import { planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore, waitsAtCamp, type AccountCharacter } from '@orchard/sim';
 import { fruitSeedDrop, fruitTreeForSeed, plantedFruitTreeId, isPlantedFruitTreeId, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_SMALL_PROGRESS } from '@orchard/sim';
@@ -226,11 +234,13 @@ import {
   runtimeRogueEnemyKind,
   hearthAttackImpactsSeparated, hearthWardenDesiredPhase, hearthWardenAttack, WARDEN_PHASE_CUE_TICKS, type HearthWardenPhase,
   hearthEnemyAttack, hearthEnemyMovement, hearthEnemyStepDistance, type HearthEncounterDefinition,
+  FULL_DRAW_MS, bowChargeFraction, specialVolley, weaponDraw, shieldGuard, strikesWithBothHands, blowAction, blowContains, blowTicks, type WeaponBlow, type SeenMove,
+  directionUnitVector,
   combatSkillEffects, bowDrawTimeMs, bowDrawProgressMs, resolveBowVolley, rotatedShot, MULTISHOT_VIGOUR_PERCENT,
   explorerSkillEffects, pathfinderSpeedPermille, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
   piercingVelocity, piercingTarget, PIERCING_FLIGHT_TICKS, guardRaise, guardBreakRecoveryTicks, enemyAttackInterruptible,
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
-  REEL_TICKS, quietApplied, quietDamage, CombatRegionPolicy, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
+  REEL_TICKS, quietApplied, quietDamage, CombatRegionPolicy, policyWithCamps, campRecoveryAt, finishingBlow, GIVES_UP, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
   isHelper, commitEnemyAttack, enemyAttackPhaseAt, enemyAttackSegmentAt, combatPointWithinSegment,
   MAX_COMMITTED_ATTACKERS, closestCombatPointOnSegment, combatSegmentObstructed, type EnemyAttackPattern,
   AUTHORITY_TICK_MICROS,
@@ -462,6 +472,7 @@ import {
   climbTicks,
   climbHungerCenti,
   climbingBalance,
+  townPrices,
   climbOutcome,
   climbOutcomeTicks,
   climbStepCostCenti,
@@ -630,6 +641,7 @@ import {
   generateRogueRoomLayout,
   generateRogueUpgradeOffers,
   generateRogueWave,
+  type RogueEnemySpec,
   rogueRoomKindFor,
   rogueThemeForRoom,
   rogueUpgradeDefinition,
@@ -659,6 +671,8 @@ import {
   type SkillTrack,
   type VitalState,
   calendarAtAuthorityTick,
+  authorityDayProgress,
+  clockMinutesAtDayProgress,
   createHandlerRegistry,
   registerPlaceableHandlers,
   registerProcessorHandlers,
@@ -3165,6 +3179,8 @@ const projectile_charge = table(
     piercing: t.bool().default(false),
     /** The creature already hit, on the second flight of a piercing arrow. */
     piercedNpcId: t.u64().default(0n),
+    /** Tenths of a tile it throws back what it hits. */
+    pushTenths: t.u8().default(0),
   },
 );
 
@@ -3955,6 +3971,7 @@ const spacetimedb = schema({
   player_input,
   player_jump_state,
   bow_charge,
+  player_blow,
   player_combat_state,
   player_defense_input,
   fishing_cast,
@@ -3981,6 +3998,9 @@ const spacetimedb = schema({
   rogue_run_tally,
   delve_record,
   delve_wins,
+  delve_run_state,
+  delve_member,
+  delve_find,
   player_effect,
   shop_hunger,
   shop_spared,
@@ -4109,6 +4129,7 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -5404,7 +5425,7 @@ function swimAshore(ctx: WorldReducerContext, spaceId: number, tiles: readonly I
 
 function instanceForSpace(ctx: WorldReducerContext, spaceId: number) {
   const run = rogueRunForSpace(ctx, spaceId);
-  if (run !== null) return run;
+  if (run !== null) return { ...run, ...delveSpaceMarks(ctx, run.id) };
   const home = homesteadForSpace(ctx, spaceId);
   return home !== null && home.spaceId === spaceId && isFarmLand(home) ? { ...home, farmLand: farmGround(ctx, spaceId) } : home;
 }
@@ -5510,6 +5531,7 @@ function clearRogueRoomRows(ctx: WorldReducerContext, run: RogueRunRow): void {
   for (const profile of [...ctx.db.rogue_enemy_profile.by_run.filter(run.id)]) {
     ctx.db.world_npc.id.delete(profile.npcId);
     ctx.db.enemy_attack.npcId.delete(profile.npcId);
+    endDelveFight(ctx, run.id, profile.npcId);
     ctx.db.rogue_enemy_profile.npcId.delete(profile.npcId);
   }
   for (const projectile of [...ctx.db.world_projectile.by_chunk.filter(run.spaceId)]) {
@@ -5519,7 +5541,7 @@ function clearRogueRoomRows(ctx: WorldReducerContext, run: RogueRunRow): void {
 }
 
 function insertRogueExits(ctx: WorldReducerContext, run: RogueRunRow): void {
-  for (const exit of generateRogueRoomExits(run.seed, run.roomNumber)) {
+  for (const exit of delveExitRows(ctx, run) ?? generateRogueRoomExits(run.seed, run.roomNumber)) {
     ctx.db.rogue_room_exit.insert({
       id: `${run.id}:${run.roomNumber}:${exit.slot}`,
       runId: run.id,
@@ -5550,7 +5572,7 @@ function insertRogueOffers(ctx: WorldReducerContext, run: RogueRunRow): void {
 
 function rogueNpcId(run: RogueRunRow, wave: number, slot: number): bigint {
   return ROGUE_NPC_ID_BASE + run.id * 10_000n
-    + BigInt(run.roomNumber) * 500n + BigInt(wave) * 20n + BigInt(slot);
+    + BigInt(run.roomNumber % 20) * 500n + BigInt(wave) * 20n + BigInt(slot);
 }
 
 function spawnRogueWave(
@@ -5562,8 +5584,15 @@ function spawnRogueWave(
   const kind = isRogueRoomKind(run.roomKind) ? run.roomKind : 'combat';
   const layout = generateRogueRoomLayout(run.seed, run.roomNumber, kind);
   const enemies = generateRogueWave(run.seed, run.roomNumber, kind, wave, contentRegistry(ctx));
+  placeRogueEnemies(ctx, run, enemies, layout.enemySpawns, wave, kind === 'boss' ? 12 : kind === 'elite' ? 6 : 2, authorityTick);
+}
+
+function placeRogueEnemies(
+  ctx: WorldReducerContext, run: RogueRunRow, enemies: readonly RogueEnemySpec[], spawns: readonly { readonly tileX: number; readonly tileY: number }[],
+  wave: number, rewardCurrency: number, authorityTick: bigint,
+): void {
   enemies.forEach((enemy, index) => {
-    const spawn = layout.enemySpawns[index % layout.enemySpawns.length] ?? { tileX: 16, tileY: 10 };
+    const spawn = spawns[index % spawns.length] ?? { tileX: 16, tileY: 10 };
     const x = spawn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
     const y = spawn.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
     const npcId = rogueNpcId(run, wave, index);
@@ -5581,7 +5610,7 @@ function spawnRogueWave(
     ctx.db.rogue_enemy_profile.insert({
       npcId, runId: run.id, archetype: enemy.archetype, maxHealth: enemy.health,
       damage: enemy.damage, speedPermille: enemy.speedPermille, wave,
-      rewardCurrency: kind === 'boss' ? 12 : kind === 'elite' ? 6 : 2,
+      rewardCurrency,
       nextAttackTick: authorityTick + ROGUE_ENEMY_ATTACK_INTERVAL_TICKS,
       chunkX: chunkAt(x), chunkY: chunkAt(y), spaceId: run.spaceId,
     });
@@ -5696,66 +5725,86 @@ function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: Wo
     durability: 0, droppedAtTick: tick, reservedFor: member.identity,
   });
 }
+/** Weapons nobody can make (wiki: Systems/Weapon Kinds) lie in the last room of a Delve now and then. Everybody who won rolls alone. */
+function dropDelveWeapon(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
+  const registry = contentRegistry(ctx), lootId = 'loot:delve_weapon'; if (!registry.loots.has(lootId) || registry.loots.get(lootId)!.retired) return;
+  for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+    spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
+    durability: runtimeDurabilityDefinition(registry, itemKind)?.maximum ?? 0, droppedAtTick: tick, reservedFor: member.identity,
+  });
+}
 /** What a player did not decide themselves: `by` names the enemy, or `lava`. */
 type RogueRunFall = { readonly left?: boolean; readonly by?: string };
+
+/** One player leaves a run: the place and the vigour they came with, their record, and what they found. */
+function bringRogueMemberHome(
+  ctx: WorldReducerContext, run: RogueRunRow, member: NonNullable<ReturnType<WorldReducerContext['db']['rogue_run_member']['identity']['find']>>, fall: RogueRunFall, outcome: DelveOutcome,
+  { boons, foes }: { readonly boons: readonly { readonly upgradeId: string; readonly magnitudePermille: number; readonly stacks: number }[]; readonly foes: number }
+    = { boons: [...ctx.db.rogue_run_upgrade.by_run.filter(run.id)], foes: ctx.db.rogue_run_tally.runId.find(run.id)?.foes ?? 0 },
+): void {
+  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? run.updatedTick, victorious = outcome === 'won';
+  // The newer runs count the win when the third guardian falls (delve-run.ts), the older ones here.
+  const newer = delveState(ctx, run.id), won = newer?.won ?? victorious;
+  pauseScenesFor(ctx, magicServices, questServices, member.identity, authorityTick);
+  const before = ctx.db.delve_record.identity.find(member.identity);
+  const wonBefore = newer !== null ? ctx.db.delve_member.identity.find(member.identity)?.taught !== true : victorious && delveCompletionTotal(
+    ctx.db.player_quest_flag.id.find(`${member.identity.toHexString()}:${DELVE_COMPLETION_FLAG}`)?.flag) > 0n;
+  if (victorious && newer === null) recordDelveCompletion(ctx, member.identity, authorityTick);
+  const record = { identity: member.identity, ...nextDelveRecord(before, {
+    runId: run.id, outcome, roomNumber: run.roomNumber, roomQuiet: run.phase !== 'combat', theme: run.theme,
+    wave: run.wave, foes, embers: run.currency, startedTick: run.createdTick, endedTick: authorityTick,
+    felledBy: fall.by ?? '', boons, taught: won && !wonBefore,
+  }) };
+  if (before === null) ctx.db.delve_record.insert(record);
+  else ctx.db.delve_record.identity.update(record);
+  const position = ctx.db.player_position.identity.find(member.identity);
+  if (position !== null) teleportPlayer(
+    ctx, position, member.returnSpaceId, member.returnX, member.returnY,
+  );
+  if (won) { dropDelveBook(ctx, member, authorityTick); dropDelveWeapon(ctx, member, authorityTick); }
+  const restoredPosition = ctx.db.player_position.identity.find(member.identity);
+  if (restoredPosition !== null && restoredPosition.facing !== member.returnFacing) {
+    ctx.db.player_position.identity.update({ ...restoredPosition, facing: member.returnFacing });
+  }
+  const stats = ctx.db.player_stats.identity.find(member.identity);
+  if (stats !== null) ctx.db.player_stats.identity.update({
+    ...stats,
+    healthCenti: member.savedHealthCenti,
+    manaCenti: member.savedManaCenti,
+    vigourCenti: member.savedVigourCenti,
+    healthRemainder: member.savedHealthRemainder,
+    manaRemainder: member.savedManaRemainder,
+    vigourRemainder: member.savedVigourRemainder,
+    regenTick: authorityTick,
+  });
+  const survival = ctx.db.player_survival.identity.find(member.identity);
+  if (survival !== null) ctx.db.player_survival.identity.update({
+    ...survival, hungerCenti: member.savedHungerCenti, hungerUpdatedTick: authorityTick,
+  });
+  ctx.db.bow_charge.identity.delete(member.identity);
+  ctx.db.rogue_run_member.identity.delete(member.identity);
+  const essence = takeDelveEssence(ctx, member.identity);
+  // Into the bag within a second, or kept for them until there is room or they are back.
+  if (essence > 0) stashOverflow(ctx, member.identity, { itemKind: 'arcane_essence', quantity: essence });
+  for (const find of takeDelveFinds(ctx, member.identity)) if (runtimeItemDefinition(contentRegistry(ctx), find.itemKind) !== null) stashOverflow(ctx, member.identity, find);
+}
 
 function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueRunFall = {}): void {
   // The stored run, not a stale caller snapshot, controls reward and cleanup.
   const stored = ctx.db.rogue_run.id.find(run.id);
   if (stored === null) return;
   run = stored;
-  const victorious = run.phase === 'complete' && run.roomNumber === ROGUE_RUN_ROOM_COUNT - 1
-    && run.roomKind === 'boss';
-  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? run.updatedTick;
+  const newer = delveState(ctx, run.id);
+  const victorious = newer !== null ? newer.won && fall.left === true
+    : run.phase === 'complete' && run.roomNumber === ROGUE_RUN_ROOM_COUNT - 1 && run.roomKind === 'boss';
   const outcome: DelveOutcome = victorious ? 'won' : fall.left === true ? 'left' : 'fell';
   const boons = [...ctx.db.rogue_run_upgrade.by_run.filter(run.id)];
   const foes = ctx.db.rogue_run_tally.runId.find(run.id)?.foes ?? 0;
   clearRogueRoomRows(ctx, run);
   for (const upgrade of boons) ctx.db.rogue_run_upgrade.id.delete(upgrade.id);
   ctx.db.rogue_run_tally.runId.delete(run.id);
-  for (const member of [...ctx.db.rogue_run_member.by_run.filter(run.id)]) {
-    pauseScenesFor(ctx, magicServices, questServices, member.identity, authorityTick);
-    const before = ctx.db.delve_record.identity.find(member.identity);
-    const wonBefore = victorious && delveCompletionTotal(
-      ctx.db.player_quest_flag.id.find(`${member.identity.toHexString()}:${DELVE_COMPLETION_FLAG}`)?.flag) > 0n;
-    if (victorious) recordDelveCompletion(ctx, member.identity, authorityTick);
-    const record = { identity: member.identity, ...nextDelveRecord(before, {
-      runId: run.id, outcome, roomNumber: run.roomNumber, roomQuiet: run.phase !== 'combat', theme: run.theme,
-      wave: run.wave, foes, embers: run.currency, startedTick: run.createdTick, endedTick: authorityTick,
-      felledBy: fall.by ?? '', boons, taught: victorious && !wonBefore,
-    }) };
-    if (before === null) ctx.db.delve_record.insert(record);
-    else ctx.db.delve_record.identity.update(record);
-    const position = ctx.db.player_position.identity.find(member.identity);
-    if (position !== null) teleportPlayer(
-      ctx, position, member.returnSpaceId, member.returnX, member.returnY,
-    );
-    if (victorious) dropDelveBook(ctx, member, authorityTick);
-    const restoredPosition = ctx.db.player_position.identity.find(member.identity);
-    if (restoredPosition !== null && restoredPosition.facing !== member.returnFacing) {
-      ctx.db.player_position.identity.update({ ...restoredPosition, facing: member.returnFacing });
-    }
-    const stats = ctx.db.player_stats.identity.find(member.identity);
-    if (stats !== null) ctx.db.player_stats.identity.update({
-      ...stats,
-      healthCenti: member.savedHealthCenti,
-      manaCenti: member.savedManaCenti,
-      vigourCenti: member.savedVigourCenti,
-      healthRemainder: member.savedHealthRemainder,
-      manaRemainder: member.savedManaRemainder,
-      vigourRemainder: member.savedVigourRemainder,
-      regenTick: authorityTick,
-    });
-    const survival = ctx.db.player_survival.identity.find(member.identity);
-    if (survival !== null) ctx.db.player_survival.identity.update({
-      ...survival, hungerCenti: member.savedHungerCenti, hungerUpdatedTick: authorityTick,
-    });
-    ctx.db.bow_charge.identity.delete(member.identity);
-    ctx.db.rogue_run_member.identity.delete(member.identity);
-    const essence = takeDelveEssence(ctx, member.identity);
-    // Into the bag within a second, or kept for them until there is room or they are back.
-    if (essence > 0) stashOverflow(ctx, member.identity, { itemKind: 'arcane_essence', quantity: essence });
-  }
+  for (const member of [...ctx.db.rogue_run_member.by_run.filter(run.id)]) bringRogueMemberHome(ctx, run, member, fall, outcome, { boons, foes });
+  forgetDelveRun(ctx, run.id);
   ctx.db.rogue_run.id.delete(run.id);
 }
 
@@ -5771,13 +5820,15 @@ function completeRogueEnemyDefeat(
   if (beaten === null) ctx.db.rogue_run_tally.insert({ runId: run.id, foes: 1 });
   else ctx.db.rogue_run_tally.runId.update({ runId: run.id, foes: Math.min(65_535, beaten.foes + 1) });
   if (liveEnemies) return;
+  const newer = delveState(ctx, run.id) !== null;
   const nextWave = run.wave + 1;
   if (nextWave < run.maximumWaves) {
     const next = { ...run, wave: nextWave, updatedTick: authorityTick };
     ctx.db.rogue_run.id.update(next);
-    spawnRogueWave(ctx, next, nextWave, authorityTick);
+    if (newer) spawnDelveWave(ctx, delveServices, next, nextWave, authorityTick); else spawnRogueWave(ctx, next, nextWave, authorityTick);
     return;
   }
+  if (newer) { delveRoomWon(ctx, delveServices, run, authorityTick); return; }
   if (run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1) {
     // Nothing is left to choose a boon for. The run ends a moment later, in the tick: here an attack is still being
     // settled, and it would write its own health and vigour over the ones the player gets back.
@@ -7239,6 +7290,8 @@ function validateToolVigourSpend(
   whiff: boolean,
   baseCostOverride?: number,
   suppressVigourRegen = false,
+  /** A blow of a weapon kind keeps its own time (`beginBlow`). */
+  ownTime = false,
 ): void {
   requireCombatActionReady(ctx, identity, authorityTick);
   const row = previewPlayerStats(ctx, identity, authorityTick, suppressVigourRegen);
@@ -7253,7 +7306,7 @@ function validateToolVigourSpend(
     throw new SenderError('tool_vigour_not_authored');
   }
   const profile = activeCharacterCombatBalance(ctx);
-  const interval = Math.max(1, resolveModifierTarget(
+  const interval = ownTime ? 1 : Math.max(1, resolveModifierTarget(
     'swingSpeed', balance.minimumSwingTicks, modifiers, profile,
   ));
   const fullCost = resolveModifierTarget(
@@ -7273,6 +7326,8 @@ function spendToolVigour(
   whiff: boolean,
   baseCostOverride?: number,
   suppressVigourRegen = false,
+  /** A blow of a weapon kind keeps its own time (`beginBlow`). */
+  ownTime = false,
 ): void {
   requireCombatActionReady(ctx, identity, authorityTick);
   const row = advancePlayerStats(ctx, identity, authorityTick, suppressVigourRegen);
@@ -7287,7 +7342,7 @@ function spendToolVigour(
     throw new SenderError('tool_vigour_not_authored');
   }
   const profile = activeCharacterCombatBalance(ctx);
-  const interval = Math.max(1, resolveModifierTarget(
+  const interval = ownTime ? 1 : Math.max(1, resolveModifierTarget(
     'swingSpeed', balance.minimumSwingTicks, modifiers, profile,
   ));
   const fullCost = resolveModifierTarget(
@@ -9556,6 +9611,8 @@ export const ownRogueRunUpgrades = spacetimedb.view(
   },
 );
 
+export const ownDelveState = spacetimedb.view({ name: 'own_delve_state', public: true }, t.option(ownDelveStateRow), (ctx) => delveOwnState(ctx));
+
 export const ownDelveRecord = spacetimedb.view(
   { name: 'own_delve_record', public: true },
   t.option(delve_record.rowType),
@@ -9809,6 +9866,18 @@ export const ownRoomsSeen = spacetimedb.view(
 export const ownSeaKnown = spacetimedb.view(
   { name: 'own_sea_known', public: true }, t.array(ownSeaKnownRow),
   (view) => ownSeaKnownRows(view as unknown as WorldReducerContext),
+);
+
+/** What the caller carries under the coat, and what the town thinks of them. */
+export const ownTownLaw = spacetimedb.view(
+  { name: 'own_town_law', public: true }, t.array(ownTownLawRow),
+  (view) => ownTownLawRows(view as unknown as WorldReducerContext),
+);
+
+/** The lock the caller works at. */
+export const ownTownLock = spacetimedb.view(
+  { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
+  (view) => ownTownLockRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -10839,6 +10908,20 @@ export const visibleWorldSpeech = spacetimedb.view(
  * a later opt-in co-op reducer can add members without changing run ownership. */
 export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const { run, position, tick } = beginDescent(ctx, null, 'combat');
+  const initialized = initializeRogueRoom(ctx, run, 'combat', tick);
+  const spawn = generateRogueRoomLayout(run.seed, 0, 'combat').playerSpawn;
+  teleportPlayer(
+    ctx,
+    position,
+    initialized.spaceId,
+    spawn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+    spawn.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+  );
+});
+
+/** Somebody at the entrance is ready to go down: what they come back to is written down, and the run made, unless they join one. */
+function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roomKind: string): { readonly run: RogueRunRow; readonly position: PlayerPositionRow; readonly tick: bigint; readonly ground: string } {
   if (rogueRunForIdentity(ctx, ctx.sender) !== null) throw new SenderError('descent_already_active');
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -10846,7 +10929,7 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
   if (position === null || survival === null || clock === null) throw new SenderError('player_not_ready');
   const entrances = activeSpaceDefinition(ctx, position.spaceId)?.runEntrances ?? [];
   const collision = collisionForSpace(ctx, position.spaceId);
-  if (!entrances.some((entrance) => {
+  const entrance = entrances.find((entrance) => {
     if (entrance.kind !== 'roguelike' || !tileTargetWithinFixedReach(
       position.x, position.y, entrance, entrance.reachTiles * TILE_SIZE_FIXED,
     )) return false;
@@ -10857,7 +10940,8 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
     return !positionCollides(position, collision) && !positionCollides(threshold, collision)
       && combatElevationAt(collision, position.x, position.y, position.deck) === combatElevationAt(collision, threshold.x, threshold.y)
       && !combatSegmentObstructed(playerInteractionOrigin(position), playerInteractionOrigin(threshold), collision);
-  })) throw new SenderError('descent_entrance_unavailable');
+  });
+  if (entrance === undefined) throw new SenderError('descent_entrance_unavailable');
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
 
@@ -10873,13 +10957,11 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
   const seed = statelessRoll([
     worldSeed, ctx.sender.toHexString(), clock.authorityTick, 'rogue.run',
   ], 0xffff_ffff);
-  const spaceId = nextRogueSpaceId(ctx);
-  const roomKind: RogueRoomKind = 'combat';
-  const run = ctx.db.rogue_run.insert({
+  const run = joining ?? ctx.db.rogue_run.insert({
     id: 0n,
     owner: ctx.sender,
     partyId: playerPartyId(ctx, ctx.sender),
-    spaceId,
+    spaceId: nextRogueSpaceId(ctx),
     instanceKind: 'roguelike',
     seed,
     roomNumber: 0,
@@ -10887,7 +10969,7 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
     theme: rogueThemeForRoom(0),
     phase: 'combat',
     wave: 0,
-    maximumWaves: rogueWaveCount(0, roomKind),
+    maximumWaves: rogueWaveCount(0, 'combat'),
     currency: 0,
     createdTick: clock.authorityTick,
     updatedTick: clock.authorityTick,
@@ -10912,16 +10994,8 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
   ctx.db.player_survival.identity.update({
     ...settledSurvival, hungerCenti: HUNGER_MAX_CENTI, hungerUpdatedTick: clock.authorityTick,
   });
-  const initialized = initializeRogueRoom(ctx, run, roomKind, clock.authorityTick);
-  const spawn = generateRogueRoomLayout(seed, 0, roomKind).playerSpawn;
-  teleportPlayer(
-    ctx,
-    position,
-    initialized.spaceId,
-    spawn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-    spawn.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-  );
-});
+  return { run, position, tick: clock.authorityTick, ground: entrance.theme ?? '' };
+}
 
 export const chooseRogueReward = spacetimedb.reducer(
   { slot: t.u8() },
@@ -10930,6 +11004,7 @@ export const chooseRogueReward = spacetimedb.reducer(
     const run = rogueRunForIdentity(ctx, ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
     if (run === null || clock === null || run.phase !== 'reward') throw new SenderError('reward_not_ready');
+    requireDelveTurn(ctx, delveServices, run, clock.authorityTick);
     const offer = ctx.db.rogue_reward_offer.id.find(`${run.id}:${run.roomNumber}:${slot}`);
     if (offer === null) throw new SenderError('reward_not_ready');
     if (offer.cost > run.currency) throw new SenderError('not_enough_run_currency');
@@ -10964,6 +11039,7 @@ export const chooseRogueReward = spacetimedb.reducer(
         regenTick: clock.authorityTick,
       });
     }
+    if (definition.modifierKind === 'healing') shareDelveHealing(ctx, delveServices, run, offer.magnitudePermille, clock.authorityTick);
     // A Trader keeps selling until the player leaves or nothing is left. Everywhere else one boon ends the choice.
     ctx.db.rogue_reward_offer.id.delete(offer.id);
     const others = [...ctx.db.rogue_reward_offer.by_run.filter(run.id)];
@@ -10972,7 +11048,7 @@ export const chooseRogueReward = spacetimedb.reducer(
     const nextRun = {
       ...run,
       currency: run.currency - offer.cost,
-      phase: selling ? 'reward' : run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1 ? 'complete' : 'doors',
+      phase: selling ? 'reward' : run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1 && delveState(ctx, run.id) === null ? 'complete' : 'doors',
       updatedTick: clock.authorityTick,
     };
     ctx.db.rogue_run.id.update(nextRun);
@@ -11007,6 +11083,7 @@ export const chooseRogueDoor = spacetimedb.reducer(
   { slot: t.u8() },
   (ctx, { slot }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    if (throughDelveDoor(ctx, delveServices, slot)) return;
     const run = rogueRunForIdentity(ctx, ctx.sender);
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -11045,7 +11122,19 @@ export const abandonRogueRun = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const run = rogueRunForIdentity(ctx, ctx.sender);
   if (run === null) throw new SenderError('descent_not_active');
-  finishRogueRun(ctx, run, { left: true });
+  leaveDelve(ctx, delveServices, run, ctx.sender);
+});
+
+/** Goes down on the new way (delve-run.ts), alone or to a friend who waits at the fire. `chart` names the ground of a chart from the bag, or ''. */
+export const startDelveRun = spacetimedb.reducer({ chart: t.string() }, (ctx, { chart }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if (chart !== '') requireInventoryProtocol(ctx);
+  startDelve(ctx, delveServices, chart);
+});
+/** A lever, a stone, a mirror, a valve, an ore vein, a chest or a gate that is forced. */
+export const useDelveFixture = spacetimedb.reducer({ fixture: t.u8() }, (ctx, { fixture }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  workDelveFixture(ctx, delveServices, fixture);
 });
 
 function parseDirection(value: string): Direction | null {
@@ -15189,7 +15278,13 @@ function liveIslandCollisionRuntime(ctx: WorldReducerContext, tickHead?: TickMap
  * Built once per runtime and cached with it; never read from the document or generator.
  * stepWorld passes the runtime its collision stage already resolved instead. */
 function liveIslandCombatPolicy(ctx: WorldReducerContext, spaceId: number = TOPSIDE_SPACE_ID): CombatRegionPolicy | undefined {
-  return publishedRuntime(ctx, spaceId)?.combatPolicy;
+  const policy = publishedRuntime(ctx, spaceId)?.combatPolicy;
+  return spaceId === TOPSIDE_SPACE_ID ? withCampGrounds(ctx, policy) : policy;
+}
+/** The regions of the map, and the fighting ground that a camp on peaceful land brings with it. */
+function withCampGrounds(ctx: WorldReducerContext, policy: CombatRegionPolicy | undefined): CombatRegionPolicy | undefined {
+  const registry = contentRegistry(ctx);
+  return policy && policyWithCamps(policy, registry, () => activeHearthEncounterDefinitions(registry));
 }
 
 /** Everything the dispatcher (and the S2c audit) reads, as lazy accessors. The
@@ -15485,7 +15580,23 @@ function commitLiveMapSnapshot(
   });
 }
 
+/** What stands with people and camps outdoors belongs to the world, like a landmark. */
+function settleStandingCamps(ctx: WorldReducerContext): void {
+  settleCampThings<WorldPlaceableRow>(contentRegistry(ctx), {
+    find: id => ctx.db.world_placeable.id.find(id), own: () => ctx.db.world_placeable.by_placer.filter(ctx.databaseIdentity),
+    taken: plan => campThingTiles(plan).some(({ tileX, tileY }) => {
+      for (const row of ctx.db.world_placeable.by_chunk.filter([plan.spaceId, Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(tileY / SURVIVAL_CHUNK_TILES)])) if (row.tileX === tileX && row.tileY === tileY && row.id !== plan.id) return true;
+      for (const player of ctx.db.player_position.iter()) if (player.spaceId === plan.spaceId && Math.abs(player.x / TILE_SIZE_FIXED - tileX - 0.5) < 1.5 && Math.abs(player.y / TILE_SIZE_FIXED - tileY - 0.5) < 1.5) return true;
+      return false;
+    }),
+    put: plan => { ctx.db.world_placeable.insert(campThingRow(plan, ctx.databaseIdentity)); },
+    light: (row, lit) => { ctx.db.world_placeable.id.update({ ...row, lit }); },
+    remove: row => { ctx.db.object_lifecycle_state.placeableId.delete(row.id); ctx.db.world_placeable.id.delete(row.id); },
+  });
+}
+
 function isAuthoredLandmarkPlaceable(ctx: Pick<WorldReducerContext, 'db'>, id: bigint): boolean {
+  if (isCampThingId(id)) return true;
   const row = ctx.db.world_placeable.id.find(id);
   return row !== null && runtimeLandmarkPlaceablePlans(contentRegistry(ctx)).some((plan) => (
     plan.runtimeId === id && row.definitionId === plan.objectDefinitionId
@@ -19871,6 +19982,9 @@ export const useSelected = spacetimedb.reducer(
     equipmentIndex: t.u8(),
   },
   (ctx, request) => {
+    // A blow is gathered and let go; without a phase the thing in the hand is used the plain way.
+    if (request.verb === 'secondary' && request.phase !== '') { applyWeaponBlow(ctx, request.phase, request.actionId); return; }
+    if (request.verb === 'aimed_use' && request.phase === 'fire' && request.actionId === 'special') SPECIAL_SHOTS.add(ctx);
     useSelectedBehaviour(ctx, request, useSelectedAuthority);
   },
 );
@@ -21535,11 +21649,30 @@ function combatRecovery(ctx: WorldReducerContext, identity: WorldReducerContext[
 
 function hasActiveShield(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): boolean {
   if (ctx.db.bow_charge.identity.find(identity) !== null || handsOccupiedFor(ctx, identity)) return false;
-  const shield = equipmentInventorySlot(ctx, identity, 5);
+  const shield = equipmentInventorySlot(ctx, identity, 5), survival = ctx.db.player_survival.identity.find(identity);
+  if (survival !== null && strikesWithBothHands(contentRegistry(ctx), selectedInventorySlot(ctx, identity, survival.selectedSlot)?.itemKind ?? '')) return false;
   return shield.quantity === 1
     && runtimeItemHasTag(contentRegistry(ctx), shield.itemKind, 'item.shield')
     && activeEquipmentSlotAccepts(5, shield.itemKind, activeItemContainerContent(ctx));
 }
+
+function shieldInHand(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): string { return equipmentInventorySlot(ctx, identity, 5).itemKind; }
+/** How near the point of a hit an enemy stands that is taken for the striker. */
+const STRIKER_REACH = 3 * TILE_SIZE_FIXED;
+/** A blade held across turns a hit from the front aside, and whoever struck it reels. */
+function parries(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], position: PlayerPositionRow, source: { x: number; y: number }, tick: bigint): boolean {
+  const facing = parseDirection(position.facing); if (facing === null || facing === undefined) return false;
+  const [x, y] = directionUnitVector(facing), reels = turnAside(ctx.db, contentRegistry(ctx), identity, { x, y }, position, source, tick);
+  if (reels === null) return false;
+  let striker: WorldNpcRow | null = null, near = STRIKER_REACH;
+  for (const [chunkX, chunkY] of reels > 0 ? toolSwingChunks(source, STRIKER_REACH) : []) for (const npc of ctx.db.world_npc.by_chunk.filter([position.spaceId, chunkX, chunkY])) {
+    const away = Math.hypot(npc.x - source.x, npc.y - source.y);
+    if (npc.health > 0 && away < near && isEnemy(ctx, npc.id)) { striker = npc; near = away; }
+  }
+  if (striker !== null && haltEnemy(ctx, striker.id, tick)) markEnemy(ctx.db, striker, identity, { stagger: reels }, tick, resistOf(ctx, striker.id));
+  return true;
+}
+const isEnemy = (ctx: WorldReducerContext, npcId: bigint): boolean => ctx.db.outdoor_enemy_profile.npcId.find(npcId) !== null || ctx.db.rogue_enemy_profile.npcId.find(npcId) !== null;
 
 function brokenGuardTicks(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): bigint {
   return BigInt(guardBreakRecoveryTicks(combatSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, identity)).guardRecovery));
@@ -21602,14 +21735,19 @@ export const combatDefense = spacetimedb.reducer(
       targetX: Math.round(position.x + aimX / length * distance), targetY: Math.round(position.y + aimY / length * distance),
       facingX: aimX, facingY: aimY, elevation: combatElevationAt(collision, position.x, position.y, position.deck),
       guardRaisedTick: action === 'block' ? startedTick : previous?.guardRaisedTick ?? 0n, perfectUntilTick: guard.perfectUntilTick,
-      perfectGuardTick: previous?.perfectGuardTick ?? 0n, guardDrainCenti: guard.drainCentiPerTick };
+      perfectGuardTick: previous?.perfectGuardTick ?? 0n,
+      guardDrainCenti: Math.max(1, Math.round(guard.drainCentiPerTick * (action === 'block' ? shieldGuard(contentRegistry(ctx), shieldInHand(ctx, ctx.sender))?.drain ?? 100 : 100) / 100)) };
     if (previous === null) ctx.db.player_combat_state.insert(row);
     else ctx.db.player_combat_state.identity.update(row);
+    // A dodge or a guard in the middle of a wind-up is a feint.
+    dropBlow(ctx.db, ctx.sender);
     if (action === 'dodge') ctx.db.player_stats.identity.update({ ...stats, vigourCenti: stats.vigourCenti - DODGE.costCenti, vigourRemainder: 0 });
     cancelFishingCastFor(ctx, ctx.sender, tick);
   },
 );
 
+/** A leap of a blow is over this soon. */
+const LEAP_TICKS = 4;
 /** Exclusive committed movement, never a second addition to queued walk/sprint.
  * Missed authority ticks cancel motion instead of fast-forwarding through walls. */
 function stepPlayerDefense(ctx: WorldReducerContext, position: PlayerPositionRow, tick: bigint, collision: CollisionMap): PlayerPositionRow | null {
@@ -21639,14 +21777,16 @@ function stepPlayerDefense(ctx: WorldReducerContext, position: PlayerPositionRow
     if (exhausted) combatRecovery(ctx, position.identity, tick, tick + brokenGuardTicks(ctx, position.identity));
     else ctx.db.player_combat_state.identity.update({ ...state, lastProcessedTick: tick });
     return { ...position, facing: directionFromAim(state.facingX, state.facingY) ?? position.facing,
-      moving: false, actionKind: exhausted ? 'none' : 'block', actionStartedTick:state.startedTick, authorityTick: tick };
+      // A push goes out from behind the shield and comes back to it.
+      moving: false, ...(!exhausted && pushingShield(ctx, position, tick) ? {} : { actionKind: exhausted ? 'none' : 'block', actionStartedTick:state.startedTick }), authorityTick: tick };
   }
-  if (tick >= state.startedTick + BigInt(DODGE.moveTicks)) {
+  const leaps = state.kind === 'leap', moveTicks = leaps ? LEAP_TICKS : DODGE.moveTicks;
+  if (tick >= state.startedTick + BigInt(moveTicks)) {
     combatRecovery(ctx, position.identity, tick, state.readyTick);
     return null;
   }
   if (tick < state.startedTick) return { ...position, moving: false };
-  const fraction = Number(tick - state.startedTick + 1n) / DODGE.moveTicks;
+  const fraction = Number(tick - state.startedTick + 1n) / moveTicks;
   const next = arrived(position, { x: Math.round(state.originX + (state.targetX - state.originX) * fraction),
     y: Math.round(state.originY + (state.targetY - state.originY) * fraction) }, collision);
   const blocked = positionCollides(next, collision) || combatSegmentObstructed(position, next, collision)
@@ -21655,7 +21795,8 @@ function stepPlayerDefense(ctx: WorldReducerContext, position: PlayerPositionRow
   else ctx.db.player_combat_state.identity.update({ ...state, lastProcessedTick: tick });
   return { ...position, x: blocked ? position.x : next.x, y: blocked ? position.y : next.y, deck: blocked ? position.deck : next.deck,
     facing: directionFromAim(state.facingX, state.facingY) ?? position.facing,
-    moving: !blocked, actionKind: blocked ? 'none' : 'dodge', actionStartedTick: state.startedTick, authorityTick: tick };
+    // A leap is part of a blow, whose picture goes on.
+    ...(leaps ? { moving: false } : { moving: !blocked, actionKind: blocked ? 'none' : 'dodge', actionStartedTick: state.startedTick }), authorityTick: tick };
 }
 
 /** A shield, armour and dodging come first; a ward takes what is left. */
@@ -21674,13 +21815,15 @@ function resolveUnwardedPlayerHit(ctx: WorldReducerContext, identity: WorldReduc
     activePlayerModifiers(ctx, identity, tick),
   );
   const position = ctx.db.player_position.identity.find(identity);
+  if (blockable && position !== null && parries(ctx, identity, position, source, tick)) return { damageCenti: 0, vigourCenti: stats.vigourCenti };
+  const guard = state?.kind === 'block' ? shieldGuard(contentRegistry(ctx), shieldInHand(ctx, identity)) : null;
   if (!blockable || state?.kind !== 'block' || position === null || tick < state.startedTick || !hasActiveShield(ctx, identity)
-    || !frontalBlockApplies(position, {x: state.facingX, y: state.facingY}, source)) return { damageCenti: incoming.damageCenti, vigourCenti: stats.vigourCenti };
+    || !frontalBlockApplies(position, {x: state.facingX, y: state.facingY}, source, guard?.degrees)) return { damageCenti: incoming.damageCenti, vigourCenti: stats.vigourCenti };
   if (tick < state.perfectUntilTick) {
     ctx.db.player_combat_state.identity.update({ ...state, perfectGuardTick: tick });
     return { damageCenti: 0, vigourCenti: stats.vigourCenti };
   }
-  const blocked = resolveHeldBlock(stats.vigourCenti, rawDamageCenti, incoming.damageCenti);
+  const blocked = resolveHeldBlock(stats.vigourCenti, rawDamageCenti, incoming.damageCenti, guard?.through);
   if (blocked.guardBroken) combatRecovery(ctx, identity, tick, tick + brokenGuardTicks(ctx, identity));
   return blocked;
 }
@@ -21699,7 +21842,7 @@ function acceptMovementIntent(ctx: WorldReducerContext, { direction: asked, sequ
     if (clock !== null) advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
   }
   const defense = ctx.db.player_combat_state.identity.find(ctx.sender);
-  const exclusiveDefense = defense?.kind === 'dodge' || defense?.kind === 'block';
+  const exclusiveDefense = defense?.kind === 'dodge' || defense?.kind === 'block' || defense?.kind === 'leap';
   if (ctx.db.rail_rider?.identity.find(ctx.sender) || ctx.db.passage_rider?.identity.find(ctx.sender)) return;
   const wasSeated=ctx.db.player_seat.identity.find(ctx.sender)!==null;
   const seatReleased=wasSeated&&direction!=='idle'&&standHearthSeat(ctx,ctx.sender);
@@ -24801,10 +24944,10 @@ function merchantCartLines(itemKinds: readonly string[], quantities: readonly nu
   return itemKinds.map((itemKind, index) => ({ itemKind, quantity: quantities[index] ?? 0 }));
 }
 
-function merchantContent(ctx: WorldReducerContext): MerchantContentResolver {
+function merchantContent(ctx: WorldReducerContext, dearer = 0): MerchantContentResolver {
   const registry = contentRegistry(ctx);
   return {
-    economyFor: (itemKind) => runtimeItemEconomy(registry, itemKind),
+    economyFor: (itemKind) => townPrices(runtimeItemEconomy(registry, itemKind), dearer),
     maxStackFor: (itemKind) => runtimeMaxStack(registry, itemKind),
     initialDurabilityFor: (itemKind) => runtimeDurabilityDefinition(registry, itemKind)?.maximum ?? null,
     hasTag: (itemKind, tag) => runtimeItemHasTag(registry, itemKind, tag),
@@ -24884,7 +25027,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     }
   }
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx), active.npcId, buyer.rank));
+  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank));
   if (!planned.ok) throw new SenderError(planned.code);
   const homesteadGrantLines = lines.filter((line) => (
     runtimeItemPurchaseGrant(registry, line.itemKind) === 'homestead_claim'
@@ -24936,13 +25079,13 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
   if (wallet === null) throw new SenderError('wallet_not_ready');
   const home = homesteadForOwner(ctx, ctx.sender);
-  const registry = contentRegistry(ctx);
+  const registry = contentRegistry(ctx), dearer = townDearer(ctx, registry, active.npcId);
   const estateVintageRank = home === null ? 0 : homesteadUpgradeRank(ctx, home.spaceId, 'vintage');
   // The cart checked that every line can be sold. What it pays depends on the player's cellar and on how full the shops are.
   const account = accountOf(ctx.sender);
   countSparedGoods(ctx, registry, account);
   const plainPrice = (itemKind: string): number => {
-    const basePrice = runtimeItemEconomy(registry, itemKind)?.sellPriceBronze;
+    const basePrice = townPrices(runtimeItemEconomy(registry, itemKind), dearer)?.sellPriceBronze;
     if (basePrice === undefined) throw new SenderError('item_not_sellable');
     if (runtimeItemSalePremium(registry, itemKind) !== 'estate_vintage') return basePrice;
     const fermentationTicks = [...registry.processes.values()].find((process) => (
@@ -27280,6 +27423,7 @@ function outdoorCollisionMap(ctx:WorldReducerContext, excludedResourceId?: bigin
   camps:readonly HearthEncounterDefinition[]=activeHearthEncounterDefinitions(contentRegistry(ctx)).filter(camp=>camp.spaceId===spaceId)):CollisionMap {
   const chunks=new Map<string,readonly [number,number]>();
   const regions=[...camps.map(camp=>({x:camp.tileX,y:camp.tileY,radius:camp.radiusTiles+4})),
+    ...camps.flatMap(camp=>camp.ground?[{x:camp.ground.recovery.tileX,y:camp.ground.recovery.tileY,radius:6}]:[]),
     ...knockoutPlaces(contentRegistry(ctx),spaceId).map(({tileX,tileY})=>({x:tileX,y:tileY,radius:6}))];
   for(const region of regions) {
     const minimumX=Math.floor((region.x-region.radius)/SURVIVAL_CHUNK_TILES)-1;
@@ -27296,19 +27440,22 @@ function outdoorCollisionMap(ctx:WorldReducerContext, excludedResourceId?: bigin
   }
   return collisionForSpace(ctx,spaceId,undefined,{resources: resources.filter(resource => resource.id !== excludedResourceId),chests,combatTargets,chunkScope:new Set(chunks.keys())},liveMapRuntime);
 }
+/** `camp` = the place of a camp with a ground of its own: who is knocked out there wakes there and nowhere else. */
 function outdoorRecoveryPosition(ctx:WorldReducerContext,policy:CombatRegionPolicy,prefetchedCollision?:CollisionMap,
-  near?:{readonly tileX:number;readonly tileY:number}):{x:number;y:number}|null {
+  near?:{readonly tileX:number;readonly tileY:number},camp?:{readonly tileX:number;readonly tileY:number}):{x:number;y:number}|null {
   const collision=prefetchedCollision??outdoorCollisionMap(ctx);
-  for(const arrival of knockoutPlaces(contentRegistry(ctx),policy.spaceId,near))for(let radius=0;radius<=4;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++) {
+  for(const arrival of camp===undefined?knockoutPlaces(contentRegistry(ctx),policy.spaceId,near):[camp])for(let radius=0;radius<=4;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++) {
     if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
     const point={x:(arrival.tileX+dx+.5)*TILE_SIZE_FIXED,y:(arrival.tileY+dy+.5)*TILE_SIZE_FIXED+PLAYER_HITBOX_FOOT_OFFSET};
-    if(policy.regionAt({spaceId:policy.spaceId,tileX:arrival.tileX+dx+.5,tileY:arrival.tileY+dy+.5})?.policy==='sanctuary'
+    const region=policy.regionAt({spaceId:policy.spaceId,tileX:arrival.tileX+dx+.5,tileY:arrival.tileY+dy+.5});
+    if((camp===undefined?region?.policy==='sanctuary':region?.policy!=='hostile')
       &&!positionCollides(point,collision))return point;
   }
   return null;
 }
 function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow,tick:bigint,policy:CombatRegionPolicy,collision:CollisionMap):void {
-  const landing=outdoorRecoveryPosition(ctx,policy,collision,{tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED});
+  const landing=outdoorRecoveryPosition(ctx,policy,collision,{tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED},campRecoveryAt(activeHearthEncounterDefinitions(contentRegistry(ctx)),
+    {spaceId:player.spaceId,tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED}));
   if(landing===null)return; // Damage preflight refuses impacts while recovery is blocked.
   pauseScenesFor(ctx,magicServices,questServices,player.identity,tick);
   clearBowCharge(ctx,player.identity);
@@ -27340,7 +27487,7 @@ function disableOutdoorEncounter(ctx:WorldReducerContext,id:string,reason:string
 function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounterDefinition,tick:bigint,
   policy:CombatRegionPolicy,collision:CollisionMap):boolean {
   const old=ctx.db.outdoor_encounter.id.find(definition.id),registry=contentRegistry(ctx);
-  if(outdoorRecoveryPosition(ctx,policy,collision,definition)===null)return false;
+  if(outdoorRecoveryPosition(ctx,policy,collision,definition,definition.ground?.recovery)===null)return false;
   if(definition.reward.drops.some(drop=>runtimeItemDefinition(registry,drop.itemKind)===null))return false;
   const generation=old===null?1n:old.phase==='completed'?old.generation+1n:old.generation,worldSeed=old?.worldSeed??ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED;
   const members=definition.members.map((member,slot)=>{
@@ -27499,7 +27646,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(camp.conflict) {
       if(tick%20n!==0n)continue;
       const collision=getCollision();
-      if(outdoorRecoveryPosition(ctx,policy,collision,definition)===null||definition.members.some(member=>{
+      if(outdoorRecoveryPosition(ctx,policy,collision,definition,definition.ground?.recovery)===null||definition.members.some(member=>{
         const home={x:(member.tileX+.5)*TILE_SIZE_FIXED,y:(member.tileY+.5)*TILE_SIZE_FIXED};
         return !outdoorMovementAllowed(policy,definition,home,home,collision);
       }))continue;
@@ -27550,7 +27697,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(members.some(({npc})=>!outdoorMovementAllowed(policy,definition,{x:npc!.homeX,y:npc!.homeY},{x:npc!.homeX,y:npc!.homeY},collision))) {
       disableOutdoorEncounter(ctx,definition.id,'home_blocked',tick);continue;
     }
-    if(outdoorRecoveryPosition(ctx,policy,collision,definition)===null){disableOutdoorEncounter(ctx,definition.id,'recovery_blocked',tick);continue;}
+    if(outdoorRecoveryPosition(ctx,policy,collision,definition,definition.ground?.recovery)===null){disableOutdoorEncounter(ctx,definition.id,'recovery_blocked',tick);continue;}
     if(camp.phase==='dormant'){
       for(const {npc} of members)if(npc!.wanderDirection!=='dormant')updateWorldNpc(ctx,{...npc!,moving:false,wanderDirection:'dormant',authorityTick:tick});
       continue;
@@ -27681,14 +27828,25 @@ function growArena(ctx:WorldReducerContext,definition:HearthEncounterDefinition,
   }
   ctx.db.outdoor_encounter.id.update({...camp,players,healthCenti:health,maximumHealthCenti:maximum});
 }
+/** The trees, rocks and walls of the map itself near a camp. The ground enemies walk on does not know them (BUG-234), and as long
+ * as they only walk straight on it is better so: they would stand still at every tree, and forget whoever is behind one. */
+function mapThingsNear(ctx:WorldReducerContext,definition:HearthEncounterDefinition):readonly CollisionObstacle[] {
+  const island=liveIslandCollisionRuntime(ctx),scope=new Set<string>(),reach=definition.radiusTiles+4;
+  if(island===null)return [];
+  for(let y=Math.floor((definition.tileY-reach)/SURVIVAL_CHUNK_TILES);y<=Math.floor((definition.tileY+reach)/SURVIVAL_CHUNK_TILES);y++)
+    for(let x=Math.floor((definition.tileX-reach)/SURVIVAL_CHUNK_TILES);x<=Math.floor((definition.tileX+reach)/SURVIVAL_CHUNK_TILES);x++)scope.add(`${x}:${y}`);
+  return composeLiveIslandCollision({...island.ground,obstacles:[]},island,'ground',scope).obstacles??[];
+}
 /** What the island lends to a fight with abilities (`enemy-abilities.ts`). */
 function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,collision:CollisionMap,
   players:readonly PlayerPositionRow[],tick:bigint,enemyLevel:number):FightGround {
   const registry=contentRegistry(ctx),level=(at:Standing)=>combatElevationAt(collision,at.x,at.y,at.deck)===definition.elevation;
+  let known:CollisionMap|undefined;
+  const forBlows=()=>known??={...collision,obstacles:[...collision.obstacles??[],...mapThingsNear(ctx,definition)]};
   return {ctx,registry,tick,encounterId:definition.id,elevation:definition.elevation,players,
     mayWalk:(from,to)=>outdoorMovementAllowed(policy,definition,from,to,collision),
     mayStand:at=>outdoorMovementAllowed(policy,definition,at,at,collision),
-    reaches:(from,to)=>level(to)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,to,collision),
+    reaches:(from,to)=>level(to)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,to,forBlows()),
     moveNpc:npc=>updateWorldNpc(ctx,npc),
     strike:(victim,{from,damageCenti,blockable})=>{
       if(triesScene(ctx,victim.identity)||protectedInScene(ctx,questServices,victim.identity,tick)||outdoorRecoveryPosition(ctx,policy,collision)===null)return false;
@@ -27710,9 +27868,9 @@ function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinitio
       // A pull ends before the enemy, never behind it.
       const reach=tiles<0?-Math.min(-tiles*TILE_SIZE_FIXED,Math.max(0,away-TILE_SIZE_FIXED)):tiles*TILE_SIZE_FIXED;
       for(let part=4;part>0;part--) {
-        const to={x:Math.round(victim.x+dx/away*reach*part/4),y:Math.round(victim.y+dy/away*reach*part/4)};
+        const to=arrived(victim,{x:Math.round(victim.x+dx/away*reach*part/4),y:Math.round(victim.y+dy/away*reach*part/4)},collision);
         if(positionCollides(to,collision)||!level(to)||combatSegmentObstructed(victim,to,collision)||!outdoorHostileSegment(policy,victim,to))continue;
-        teleportPlayer(ctx,victim,victim.spaceId,to.x,to.y);return;
+        teleportPlayer(ctx,victim,victim.spaceId,to.x,to.y,to.deck);return;
       }
     },
     afflict:(victim,status,from,blowCenti)=>{givePlayerStatus(ctx,registry,victim,status,{from,owner:victim.identity,tick,
@@ -27788,7 +27946,7 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
   const policy=liveIslandCombatPolicy(ctx,npc.spaceId);
   if(policy===undefined)return false;
   const collision=npc.spaceId===TOPSIDE_SPACE_ID?outdoorCollisionMap(ctx,undefined,undefined,TOPSIDE_SPACE_ID,[definition]):outdoorCollisionMap(ctx,undefined,landRuntime(ctx,npc.spaceId),npc.spaceId,[definition]);
-  if(outdoorRecoveryPosition(ctx,policy,collision,definition)===null||!policy.allowsHostileSegment(
+  if(outdoorRecoveryPosition(ctx,policy,collision,definition,definition.ground?.recovery)===null||!policy.allowsHostileSegment(
     {spaceId:npc.spaceId,tileX:origin.x/TILE_SIZE_FIXED,tileY:origin.y/TILE_SIZE_FIXED},
     {spaceId:npc.spaceId,tileX:npc.x/TILE_SIZE_FIXED,tileY:npc.y/TILE_SIZE_FIXED}))return false;
   return combatElevationAt(collision,npc.x,npc.y,npc.deck)===definition.elevation
@@ -27816,15 +27974,17 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   const permille=xpTrack==='magic'?1000:firstBlow(ctx,npc,attacker,{by:attackOrigin===undefined?'melee':'bow',target,
     alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=permille>1000;
   const blow=fightTakes(ctx,npc.id,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)*dealt/100_000)),tick,attackOrigin!==undefined,phaseOf(ctx,npc.id,authored)?.takenPermille);
-  if(blow===0)return 0;
+  if(blow<=0)return 0;
   showThemself(ctx.db,attacker);
-  const hit=Math.min(npc.health,blow),applied=quiet?quietApplied(target,npc.health,hit):hit;
+  const hit=Math.min(npc.health,blow),taken=quiet?quietApplied(target,npc.health,hit):hit;
+  const {applied,gaveUp}=finishingBlow(npc.health,profile.maximumHealth,taken,authored.givesUpBelowPermille,
+    quiet&&(target==='strong'||target==='boss'));
   if(!isHelper(profile)){
     const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
     if(credited!==applied*100)throw new SenderError('encounter_health_conflict');
   }
   const health=npc.health-applied;
-  updateWorldNpc(ctx,{...npc,health,moving:false,wanderDirection:health===0?'defeated':npc.wanderDirection,
+  updateWorldNpc(ctx,{...npc,health,moving:false,wanderDirection:gaveUp?GIVES_UP:health===0?'defeated':npc.wanderDirection,
     authorityTick:tick,lastHitCritical:critical||quiet});
   // An open blow gives somebody away as well as being seen does. One that is over at once and unheard does not.
   if(watchful&&!(quiet&&health===0)&&ctx.db.enemy_alarm.npcId.find(npc.id)===null)recordWhenKnown(ctx,attacker,'times_noticed',tick,'');
@@ -27953,7 +28113,8 @@ function damageRogueEnemy(
   if (run === null || member?.runId !== run.id || run.phase !== 'combat'
     || npc.spaceId !== run.spaceId || npc.health === 0) return 0;
   struckBy(ctx.db, npc.id, ctx.db.player_position.identity.find(attacker), authorityTick, spellWorldNumbers(contentRegistry(ctx)).revealTicks);
-  const damage = Math.max(1, Math.ceil(damageCenti / 100));
+  const damage = delveTakes(ctx, delveServices, run, profile, Math.max(1, Math.ceil(damageCenti / 100)), authorityTick);
+  if (damage <= 0) return 0;
   const nextHealth = Math.max(0, npc.health - damage);
   const applied = npc.health - nextHealth;
   const attackerPosition = ctx.db.player_position.identity.find(attacker);
@@ -27970,7 +28131,7 @@ function damageRogueEnemy(
   const actorCollision = runtimeActorCollision(contentRegistry(ctx), ground, npcTraversalActor(ctx, npc), authorityTick,
     traversalSolidGeometry(ground, waterCollisionForSpace(ctx, npc.spaceId)));
   const thrown = arrived(npc, candidate, actorCollision);
-  const knocked = positionCollides(thrown, actorCollision)
+  const knocked = delveStands(ctx, npc.id) || positionCollides(thrown, actorCollision)
     ? { x: npc.x, y: npc.y }
     : thrown;
   updateWorldNpc(ctx, {
@@ -27989,6 +28150,7 @@ function damageRogueEnemy(
   });
   if (nextHealth === 0) {
     ctx.db.enemy_attack.npcId.delete(npc.id);
+    endDelveFight(ctx, run.id, npc.id);
     const rewarded = { ...run, currency: Math.min(65_535, run.currency + profile.rewardCurrency), updatedTick: authorityTick };
     ctx.db.rogue_run.id.update(rewarded);
     findDelveEssence(ctx, attacker, npc.id, authorityTick);
@@ -28068,13 +28230,14 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     const recoveryCollision = collisionForSpace(ctx, fellIn);
     // Same recovery preflight as combat: never strand a zero-health character
     // when authored arrival content has no safe recovery point.
-    if (nextHealth === 0 && run === null && (combat === undefined || outdoorRecoveryPosition(ctx, combat, recoveryCollision) === null)) continue;
+    if (nextHealth === 0 && run === null && (combat === undefined || outdoorRecoveryPosition(ctx, combat, recoveryCollision, undefined,
+      campRecoveryAt(activeHearthEncounterDefinitions(registry), { spaceId: player.spaceId, tileX: player.x / TILE_SIZE_FIXED, tileY: player.y / TILE_SIZE_FIXED })) === null)) continue;
     cancelFishingCastFor(ctx, player.identity, tick);
     noteFight(ctx, player.identity, tick);
     ctx.db.player_stats.identity.update({ ...stats, healthCenti: nextHealth, healthRemainder: 0, regenTick: tick });
     if (nextHealth === 0) {
       clearTraversalHazards(ctx, key);
-      if (run !== null) finishRogueRun(ctx, run, { by: 'lava' });
+      if (run !== null) { if (!delveFall(ctx, delveServices, run, player.identity, 'lava')) finishRogueRun(ctx, run, { by: 'lava' }); }
       else recoverOutdoorKnockout(ctx, player, tick, combat!, recoveryCollision);
     }
   }
@@ -28113,6 +28276,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
       }
       if (rogue !== null) {
         const run = ctx.db.rogue_run.id.find(rogue.runId);
+        endDelveFight(ctx, rogue.runId, npc.id);
         if (run !== null && run.phase === 'combat') {
           const rewarded = { ...run, currency: Math.min(65_535, run.currency + rogue.rewardCurrency), updatedTick: tick };
           ctx.db.rogue_run.id.update(rewarded);
@@ -28194,7 +28358,7 @@ function stepCommittedRogueAttack(
     const clear=!shotObstructed(atHeight({x:attack.originX,y:attack.originY},attack.elevation,collision),aim,collision)
       &&combatElevationAt(collision,aim.x,aim.y,aim.deck)===attack.elevation
       &&(outdoor===undefined||outdoorHostileSegment(outdoor.policy,{x:attack.originX,y:attack.originY},segment.to));
-    const members=outdoor?.players??[...ctx.db.rogue_run_member.by_run.filter(run!.id)];
+    const members=outdoor?.players??[...ctx.db.rogue_run_member.by_run.filter(run!.id)].filter(member=>!delveAway(ctx,member.identity));
     if(clear)for(const member of members) {
       if(updated.hitIdentities.some(identity=>identity.isEqual(member.identity)))continue;
       const victim=ctx.db.player_position.identity.find(member.identity);
@@ -28205,7 +28369,7 @@ function stepCommittedRogueAttack(
       const contact=atHeight(closestCombatPointOnSegment(victim,segment.from,segment.to),attack.elevation,collision);
       if(shotObstructed(contact,victim,collision)
         ||(outdoor!==undefined&&(!outdoorHostileSegment(outdoor.policy,contact,victim)
-          ||outdoorRecoveryPosition(ctx,outdoor.policy,collision)===null)))continue;
+          ||outdoorRecoveryPosition(ctx,outdoor.policy,collision,undefined,outdoor.definition.ground?.recovery)===null)))continue;
       if(shotStopped(ctx.db,{npc,flies:attack.pattern==='bolt'||attack.pattern==='burst',from:{x:attack.originX,y:attack.originY},damageCenti:attack.damageCenti},victim,authorityTick)){
         updated={...updated,hitIdentities:[...updated.hitIdentities,member.identity]};continue;
       }
@@ -28219,7 +28383,7 @@ function stepCommittedRogueAttack(
       ctx.db.player_stats.identity.update({...stats,healthCenti:nextHealth,vigourCenti:incoming.vigourCenti,healthRemainder:0,regenTick:authorityTick});
       if(nextHealth===0){
         if(outdoor!==undefined)recoverOutdoorKnockout(ctx,victim,authorityTick,outdoor.policy,collision);
-        else {ctx.db.enemy_attack.npcId.delete(npc.id);finishRogueRun(ctx,run!,{by:npc.displayName});return true;}
+        else if(!delveFall(ctx,delveServices,run!,member.identity,npc.displayName)){ctx.db.enemy_attack.npcId.delete(npc.id);finishRogueRun(ctx,run!,{by:npc.displayName});return true;}
       }
     }
   }
@@ -28261,6 +28425,8 @@ function stepRogueEnemy(
     }
     return;
   }
+  const moves=stepDelveMoves(ctx,delveServices,profile,{run,npc,tick:authorityTick,collision});
+  if(moves==='acts')return;
   const committed=ctx.db.enemy_attack.npcId.find(npc.id);
   if(committed!==null && stepCommittedRogueAttack(ctx,npc,committed,authorityTick,collision))return;
   if (enemyHeld(ctx.db, npc.id, authorityTick)) return;
@@ -28270,7 +28436,7 @@ function stepRogueEnemy(
     });
     return;
   }
-  const players = [...ctx.db.rogue_run_member.by_run.filter(run.id)]
+  const players = [...ctx.db.rogue_run_member.by_run.filter(run.id)].filter((member) => !delveAway(ctx, member.identity))
     .map((member) => ctx.db.player_position.identity.find(member.identity))
     .filter((position) => position !== null && position.spaceId === run.spaceId && !inMist(ctx.db, position, authorityTick));
   if (players.length === 0) return;
@@ -28287,7 +28453,7 @@ function stepRogueEnemy(
   const facing = npcFacingTowardPoint(
     { x: npc.x, y: npc.y }, { x: target.x, y: target.y }, parseNpcFacing(npc.facing),
   );
-  if (distanceSquared <= attackRange * attackRange && authorityTick >= profile.nextAttackTick
+  if (moves === null && distanceSquared <= attackRange * attackRange && authorityTick >= profile.nextAttackTick
     && [...ctx.db.enemy_attack.by_target.filter(target.identity)].length < MAX_COMMITTED_ATTACKERS
     && combatElevationAt(collision,npc.x,npc.y,npc.deck)===combatElevationAt(collision,target.x,target.y,target.deck)
     && !combatSegmentObstructed(npc,target,collision)) {
@@ -28304,6 +28470,11 @@ function stepRogueEnemy(
     }
   }
 
+  // Near enough: it waits for its next move and does not walk into whoever it fights.
+  if (moves === 'waits' && distanceSquared <= (1.1 * TILE_SIZE_FIXED) ** 2) {
+    if (npc.moving || npc.facing !== facing || npc.wanderDirection !== 'alert') updateWorldNpc(ctx, { ...npc, facing, moving: false, wanderDirection: 'alert', authorityTick });
+    return;
+  }
   let movementTarget = { x: target.x, y: target.y };
   if (ranged && distanceSquared < retreatRange * retreatRange) {
     movementTarget = { x: npc.x - dx, y: npc.y - dy };
@@ -28325,7 +28496,7 @@ function stepRogueEnemy(
     nextDecisionTick: Number(npc.nextDecisionTick),
   };
   if (!enemySteps(ctx.db, npc.id, authorityTick)) return;
-  const steps = Math.max(1, Math.min(3, Math.round(profile.speedPermille / 650)));
+  const steps = Math.max(1, Math.min(3, Math.round(delvePace(ctx, delveServices, run, profile) / 650)));
   for (let step = 0; step < steps; step += 1) {
     stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0);
   }
@@ -28353,6 +28524,11 @@ function interruptEnemyAttack(ctx: WorldReducerContext, npcId: bigint, tick: big
   ctx.db.enemy_attack.npcId.update({ ...attack, startedTick: tick, lastProcessedTick: tick, tellTicks: 0, activeTicks: 0 });
 }
 
+/** How much an enemy shrugs off, as its row says. */
+function resistOf(ctx: WorldReducerContext, npcId: bigint): { readonly rooted?: number; readonly slowed?: number } {
+  const outdoor = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
+  return (outdoor === null ? null : runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind))?.resist ?? {};
+}
 const isWarden = (ctx: WorldReducerContext, npcId: bigint): boolean => {
   const outdoor = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
   const authored = outdoor === null ? null : runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind);
@@ -28368,7 +28544,10 @@ function haltEnemy(ctx: WorldReducerContext, npcId: bigint, tick: bigint): boole
 }
 /** Pushes an enemy away from a point, as far as walls, water and the edge of its camp allow. */
 function pushEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y: number }, tiles: number, tick: bigint): void {
-  if (!haltEnemy(ctx, npcId, tick)) return;
+  if (haltEnemy(ctx, npcId, tick)) shiftEnemy(ctx, npcId, from, tiles, tick);
+}
+/** Moves an enemy away from a point, or towards it for less than no tiles. It keeps what it was about to do. */
+function shiftEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y: number }, tiles: number, tick: bigint): void {
   const npc = ctx.db.world_npc.id.find(npcId)!, registry = contentRegistry(ctx), profile = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
   const camp = profile === null ? null : runtimeHearthEncounterDefinition(registry, profile.encounterId), policy = liveIslandCombatPolicy(ctx, npc.spaceId);
   if (profile !== null && (camp === null || policy === undefined)) return;
@@ -28490,7 +28669,28 @@ function applyChopBoatLifecycle(
   }
 }
 
-function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void {
+/** How large a great foe is; undefined for everybody of the size of a person. */
+function greatFoeBody(ctx: WorldReducerContext, npc: WorldNpcRow): FoeBody | undefined {
+  const profile = ctx.db.outdoor_enemy_profile.npcId.find(npc.id);
+  return profile === null ? undefined : runtimeHearthEnemyDefinition(contentRegistry(ctx), profile.enemyKind)?.body;
+}
+function greatFoeBox(ctx: WorldReducerContext, npc: WorldNpcRow) {
+  const body = greatFoeBody(ctx, npc);
+  return body === undefined ? {} : foeTargetBox(body, npc);
+}
+/** A blow of a weapon kind on its way through the swing of a tool: the same targets, costs and wear, with a shape and strength of its own. */
+interface BlowStroke {
+  readonly blow: WeaponBlow; readonly move: SeenMove;
+  /** Of the damage of the weapon, after a riposte. */
+  readonly percent: number;
+  /** Only the first hit of a flurry is paid for. */
+  readonly paid: boolean;
+  /** The striker lands here before the blow falls. */
+  readonly from: Standing;
+  /** A push is struck with the shield, not with the weapon. */
+  readonly baseDamageCenti?: number;
+}
+function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke?: BlowStroke): void {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -28502,12 +28702,15 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
   requireUsableTool(ctx, slot);
   const registry = contentRegistry(ctx);
   const tool = runtimeToolDefinition(registry, slot.itemKind);
-  const geometry = tool?.swing;
-  const actionKind = runtimeItemAvatarAction(registry, slot.itemKind);
+  const geometry = stroke === undefined ? tool?.swing : { rangeFixed: stroke.blow.shape.reach + ENEMY_BODY_FIXED, arcDegrees: 360 };
+  const actionKind = stroke === undefined ? runtimeItemAvatarAction(registry, slot.itemKind) : blowAction(stroke.move, true);
   if (geometry === undefined || actionKind === null) throw new SenderError('tool_swing_not_authored');
   const facing = parseDirection(position.facing);
   if (facing === null || facing === undefined) throw new SenderError('invalid_facing');
-  const chunks = toolSwingChunks(position, geometry.rangeFixed);
+  const from = stroke?.from ?? position, [facingX, facingY] = directionUnitVector(facing), ahead = { x: facingX, y: facingY };
+  const chunks = toolSwingChunks(from, geometry.rangeFixed);
+  const reaches = (point: { x: number; y: number }, body = 0): boolean => stroke === undefined
+    ? toolSwingContains(position, facing, point, geometry) : blowContains(from, ahead, point, stroke.blow.shape, body);
   const resources = chunks.flatMap(([x, y]) => [...ctx.db.world_resource.by_chunk.filter([position.spaceId, x, y])]);
   const chests = chunks.flatMap(([x, y]) => [...ctx.db.world_chest.by_chunk.filter([position.spaceId, x, y])]);
   const combatTargets = chunks.flatMap(([x, y]) => [...ctx.db.world_combat_target.by_chunk.filter([position.spaceId, x, y])]);
@@ -28548,9 +28751,9 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
     point: Standing,
     reachPoint: { x: number; y: number } = point,
   ) => {
-    if (!toolSwingContains(position, facing, reachPoint, geometry)
-      || combatElevationAt(collision, position.x, position.y, position.deck) !== combatElevationAt(collision, point.x, point.y, point.deck)
-      || combatSegmentObstructed(position, point, terrainCollision)) return false;
+    if (!reaches(reachPoint, kind === 'npc' ? ENEMY_BODY_FIXED : 0)
+      || combatElevationAt(collision, from.x, from.y, from.deck) !== combatElevationAt(collision, point.x, point.y, point.deck)
+      || combatSegmentObstructed(from, point, terrainCollision)) return false;
     contacts.push({ kind, id });
     return true;
   };
@@ -28567,8 +28770,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
           x: Math.max(bounds.left, Math.min(bounds.right, position.x)),
           y: Math.max(bounds.top, Math.min(bounds.bottom, position.y)),
         };
-        const reach = toolSwingContains(position, facing, nearest, geometry) ? nearest
-          : toolSwingContains(position, facing, npc, geometry) ? npc : null;
+        const reach = reaches(nearest) ? nearest : reaches(npc) ? npc : null;
         if (reach !== null
           && combatElevationAt(collision, position.x, position.y, position.deck) === combatElevationAt(collision, npc.x, npc.y)
           && !combatSegmentObstructed(position, reach, boatLineOfSightCollision())) {
@@ -28577,7 +28779,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
         }
         continue;
       }
-      if (npc.rider === undefined) include('npc', npc.id, npc);
+      if (npc.rider === undefined && greatFoeBody(ctx, npc) === undefined) include('npc', npc.id, npc);
     }
     for (const resource of ctx.db.world_resource.by_chunk.filter(chunk)) {
       if (!resource.depleted && !liveMapRuntimeResourceSuppressed(liveMapRuntime, resource.spaceId, resource.id)
@@ -28586,7 +28788,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
         const origin = playerInteractionOrigin(position);
         if (vector !== null) include('resource', resource.id,
           { x: origin.x + vector.x, y: origin.y + vector.y },
-          { x: position.x + vector.x, y: position.y + vector.y });
+          { x: from.x + vector.x, y: from.y + vector.y });
       }
     }
     for (const target of ctx.db.world_combat_target.by_chunk.filter(chunk)) {
@@ -28606,12 +28808,19 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
       include('chest', chest.id, tilePoint(chest));
     }
   }
+  // A great foe is touched at its feet, which may stand in a chunk that the swing itself does not reach.
+  for (const [x, y] of toolSwingChunks(from, geometry.rangeFixed + FOE_BODY_LIMITS.wideTiles * TILE_SIZE_FIXED / 2)) {
+    for (const npc of ctx.db.world_npc.by_chunk.filter([position.spaceId, x, y])) {
+      const body = npc.health > 0 ? greatFoeBody(ctx, npc) : undefined;
+      if (body !== undefined) include('npc', npc.id, npc, nearestOfFoe(body, npc, from));
+    }
+  }
   const sword = runtimeItemHasTag(registry, slot.itemKind, 'item.melee_weapon');
   const skills = combatSkillEffects(registry, sword ? playerSkillRanks(ctx, ctx.sender) : {});
-  const power = skills.powerSwing && powerSwingReady(
+  const power = skills.powerSwing && stroke?.move !== 'heavy' && powerSwingReady(
     true, ctx.db.player_stats.identity.find(ctx.sender)?.lastSwingTick ?? clock.authorityTick, clock.authorityTick,
   );
-  const swing: ToolSwingContact = { prepaid: true, ...(power ? { power } : {}) };
+  const swing: ToolSwingContact = { prepaid: true, ...(power ? { power } : {}), ...(stroke === undefined ? {} : { percent: stroke.percent }), ...(stroke?.baseDamageCenti === undefined ? {} : { baseDamageCenti: stroke.baseDamageCenti }) };
   let hurtCreature = false;
   let boatRefusal: SenderError | null = null;
   const boatRefusals = new Set([
@@ -28632,6 +28841,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
     }
     if (target.kind === 'npc' || target.kind === 'combat_target') {
       if (applySwordMeleeLifecycle(ctx, { kind: target.kind, id: target.id }, write, swing)) hurtCreature = true;
+      if (write && stroke !== undefined && target.kind === 'npc') afterBlow(ctx, target.id, from, stroke.blow, clock.authorityTick);
     } else if (target.kind === 'resource') {
       applyHarvestResourceLifecycle(ctx, target.id, write, swing);
     } else if (target.kind === 'chest') {
@@ -28646,16 +28856,17 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
       } else applyHarvestPlaceableLifecycle(ctx, target.id, write, swing);
     }
   };
-  executeToolSwing(contacts, {
+  const cost = stroke === undefined ? undefined : Math.ceil((runtimeVigourDefinition(registry, slot.itemKind)?.costCenti ?? 0) * stroke.blow.cost / 100);
+  executeToolSwing(stroke === undefined ? contacts : nearestTargets(ctx, contacts, from, stroke.blow), {
     validate: target => apply(target, false),
     resisted: error => error instanceof SenderError
       && (TOOL_SWING_RESISTANCE.has(error.message) || boatRefusals.has(error.message)),
     // Checked after classification, so a swing that only meets resisting contacts needs only the whiff price.
     preflight: empty => {
       if (empty && boatRefusal !== null) throw boatRefusal;
-      validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty);
+      if (stroke?.paid !== true) validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty, cost, false, stroke !== undefined);
     },
-    spend: empty => spendToolVigour(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty),
+    spend: empty => { if (stroke?.paid !== true) spendToolVigour(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty, cost, false, stroke !== undefined); },
     hit: target => apply(target, true),
     finish: wear => {
       if (wear > 0) wearInventoryTool(ctx, slot, wear);
@@ -28666,6 +28877,98 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
       recordPlayerStatistic(ctx, ctx.sender, wear === 0 ? 'tool_whiffs' : 'tool_uses', 1n, clock.authorityTick, slot.itemKind);
     },
   }, mutate);
+}
+
+/** An enemy is wider than the point it stands on, so an edge that grazes it hits. */
+const ENEMY_BODY_FIXED = Math.round(TILE_SIZE_FIXED * .22);
+/** With a limit the blow takes the nearest; what lives comes before what stands about. */
+function nearestTargets(ctx: WorldReducerContext, contacts: readonly SwingTarget[], from: { x: number; y: number }, blow: WeaponBlow): readonly SwingTarget[] {
+  if (blow.targets === undefined || contacts.length <= blow.targets) return contacts;
+  const far = (target: SwingTarget): number => {
+    const npc = target.kind === 'npc' ? ctx.db.world_npc.id.find(target.id) : null, dummy = target.kind === 'combat_target' ? ctx.db.world_combat_target.id.find(target.id) : null;
+    const near = npc === null ? null : nearestOfFoe(greatFoeBody(ctx, npc), npc, from);
+    return near !== null ? Math.hypot(near.x - from.x, near.y - from.y) : dummy !== null ? Math.hypot(dummy.x - from.x, dummy.y - from.y) : Number.MAX_SAFE_INTEGER;
+  };
+  return contacts.map(target => ({ target, away: far(target) })).sort((a, b) => a.away - b.away).slice(0, blow.targets).map(({ target }) => target);
+}
+/** What a blow does beside the hurt: it throws back or pulls near, makes the enemy reel and slows it. Animals only take the hurt. */
+function afterBlow(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y: number }, blow: WeaponBlow, tick: bigint): void {
+  const npc = ctx.db.world_npc.id.find(npcId); if (npc === null || npc.health === 0 || !isEnemy(ctx, npcId) || isWarden(ctx, npcId)) return;
+  const away = Math.hypot(npc.x - from.x, npc.y - from.y) / TILE_SIZE_FIXED, push = (blow.push ?? 0) / 10;
+  // Whom one pulls near stops an arm's length away.
+  const tiles = push < 0 ? -Math.min(-push, Math.max(0, away - .9)) : push;
+  if (blow.stagger !== undefined) haltEnemy(ctx, npcId, tick);
+  if (tiles !== 0) shiftEnemy(ctx, npcId, from, tiles, tick);
+  markEnemy(ctx.db, npc, ctx.sender, blow, tick, resistOf(ctx, npcId));
+}
+
+/** The blow of a weapon kind, in two steps like the shot of a bow: the hand gathers, and lets go. */
+function applyWeaponBlow(ctx: WorldReducerContext, phase: string, asked: string): void {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), survival = ctx.db.player_survival.identity.find(ctx.sender);
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick;
+  if (position === null || survival === null || tick === undefined) throw new SenderError('player_not_ready');
+  const resting = { ...position, actionKind: 'none', actionStartedTick: nextActionStartedTick(position.actionStartedTick, tick) };
+  if (phase === 'cancel') { if (dropBlow(ctx.db, ctx.sender)) ctx.db.player_position.identity.update(resting); return; }
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot), registry = contentRegistry(ctx);
+  requireUsableTool(ctx, slot);
+  const shield = hasActiveShield(ctx, ctx.sender) ? shieldInHand(ctx, ctx.sender) : '';
+  // Who holds a thing up for all to see keeps showing it, a lantern above all; a weapon comes before a shield.
+  const shown = shield === '' && position.equippedKind !== '' && runtimeItemHasTag(registry, position.equippedKind, 'gear.off_hand') ? {} : { equippedKind: slot.itemKind, equippedLit: true };
+  if (phase === 'begin') {
+    const pushing = asked === 'push', guard = ctx.db.player_combat_state.identity.find(ctx.sender);
+    if (pushing ? guard?.kind !== 'block' : asked !== 'light' && asked !== 'heavy' && asked !== 'special') throw new SenderError('blow_not_known');
+    if ((pushing || asked === 'special') && !combatSkillEffects(registry, playerSkillRanks(ctx, ctx.sender)).weaponArts) throw new SenderError('weapon_arts_required');
+    if (pushing) combatRecovery(ctx, ctx.sender, tick, tick);
+    else requireCombatActionReady(ctx, ctx.sender, tick);
+    const begun = beginBlow(ctx.db, ctx.sender, registry, asked, slot.itemKind, shield, tick);
+    if (typeof begun === 'string') throw new SenderError(begun);
+    ctx.db.player_position.identity.update({ ...position, ...shown, actionKind: blowAction(begun.row.move as SeenMove, false),
+      // The heavy blow grows out of the light one: the arm does not start again.
+      actionStartedTick: begun.row.startedTick < tick ? position.actionStartedTick : nextActionStartedTick(position.actionStartedTick, tick) });
+    return;
+  }
+  if (phase !== 'fire') throw new SenderError('blow_not_known');
+  const ready = readyBlow(ctx.db, ctx.sender, registry, slot.itemKind, shield, tick);
+  if (typeof ready === 'string') throw new SenderError(ready);
+  // Who sat down or climbs since the arm went back strikes no longer.
+  if (ready.first && ready.row.move !== 'push') requireCombatActionReady(ctx, ctx.sender, tick);
+  const { row, blow, first } = ready, modifiers = activePlayerModifiers(ctx, ctx.sender, tick, slot.itemKind);
+  // Roots hold the feet, and nobody leaps off a deck.
+  const stays = isRooted(ctx.db, position, tick) || (ctx.db.passage_rider?.identity.find(ctx.sender) ?? null) !== null;
+  const landing = blow.leap === undefined || !first || stays ? position : leapLanding(ctx, position, blow.leap);
+  if (landing !== position) startLeap(ctx, position, landing, tick);
+  noteStrike(ctx.db, row, blow, Math.max(1, resolveModifierTarget('swingSpeed', blow.recovery, modifiers, activeCharacterCombatBalance(ctx))), tick);
+  const from = { x: landing.x, y: landing.y, deck: landing.deck === true }, base = row.move === 'push' ? shieldGuard(registry, shield)?.push.baseDamageCenti : undefined;
+  applyToolSwingLifecycle(ctx, true, { blow, move: row.move as SeenMove, percent: Math.floor(blow.damage * ripostePercent(row, blow, tick) / 100), paid: !first, from,
+    ...(base === undefined ? {} : { baseDamageCenti: base }) });
+  if ('equippedKind' in shown) { const now = ctx.db.player_position.identity.find(ctx.sender)!; if (now.equippedKind !== slot.itemKind) ctx.db.player_position.identity.update({ ...now, ...shown }); }
+}
+/** The picture of a push of the shield is not over yet. */
+function pushingShield(ctx: WorldReducerContext, position: PlayerPositionRow, tick: bigint): boolean {
+  if (!position.actionKind.startsWith('blow_push')) return false;
+  const blow = shieldGuard(contentRegistry(ctx), shieldInHand(ctx, position.identity))?.push;
+  return blow !== undefined && tick < position.actionStartedTick + BigInt(blowTicks(blow));
+}
+/** Where a leap ends: as far ahead as walls, water and edges let one go. */
+function leapLanding(ctx: WorldReducerContext, position: PlayerPositionRow, tenths: number): Standing {
+  const facing = parseDirection(position.facing); if (facing === null || facing === undefined) return position;
+  const [x, y] = directionUnitVector(facing), length = Math.hypot(x, y) || 1, collision = collisionForSpace(ctx, position.spaceId), level = combatElevationAt(collision, position.x, position.y, position.deck);
+  for (let part = 4; part > 0; part -= 1) {
+    const reach = tenths / 10 * TILE_SIZE_FIXED * part / 4, to = arrived(position, { x: position.x + Math.round(x / length * reach), y: position.y + Math.round(y / length * reach) }, collision);
+    if (!positionCollides(to, collision) && !combatSegmentObstructed(position, to, collision) && combatElevationAt(collision, to.x, to.y, to.deck) === level) return to;
+  }
+  return position;
+}
+function startLeap(ctx: WorldReducerContext, position: PlayerPositionRow, to: { readonly x: number; readonly y: number }, tick: bigint): void {
+  const previous = ctx.db.player_combat_state.identity.find(ctx.sender), collision = collisionForSpace(ctx, position.spaceId), startedTick = tick + 1n;
+  const row = { identity: ctx.sender, ownerConnection: previous?.ownerConnection ?? '', sequence: previous?.sequence ?? 0n, kind: 'leap', startedTick, readyTick: tick,
+    lastProcessedTick: tick, holdUpdatedAtMicros: 0n, spaceId: position.spaceId, originX: position.x, originY: position.y, targetX: to.x, targetY: to.y,
+    facingX: Math.sign(to.x - position.x), facingY: Math.sign(to.y - position.y), elevation: combatElevationAt(collision, position.x, position.y, position.deck),
+    guardRaisedTick: previous?.guardRaisedTick ?? 0n, perfectUntilTick: 0n, perfectGuardTick: previous?.perfectGuardTick ?? 0n, guardDrainCenti: 0 };
+  if (previous === null) ctx.db.player_combat_state.insert(row); else ctx.db.player_combat_state.identity.update(row);
 }
 
 type SwordMeleeTarget = {
@@ -28691,7 +28994,7 @@ function applySwordMeleeLifecycle(
     if (slot === null) throw new SenderError('wrong_tool');
     const registry = contentRegistry(ctx);
     const actionKind = runtimeItemAvatarAction(registry, slot.itemKind);
-    const weaponBaseCenti = runtimeWeaponBaseDamageCenti(registry, slot.itemKind, 'melee')
+    const weaponBaseCenti = swing?.baseDamageCenti ?? runtimeWeaponBaseDamageCenti(registry, slot.itemKind, 'melee')
       ?? (swing === undefined ? null : runtimeToolDefinition(registry, slot.itemKind)?.swing?.baseDamageCenti ?? null);
     if (weaponBaseCenti === null) throw new SenderError('weapon_damage_not_authored');
     const toolDefinition = runtimeToolDefinition(registry, slot.itemKind);
@@ -28774,7 +29077,7 @@ function applySwordMeleeLifecycle(
       seedParts: [seed, ctx.sender.toHexString(), clock.authorityTick, targetId, slot.itemKind],
       attackerModifiers: modifiers,
     });
-    const struckCenti = powerSwingDamageCenti(damage.damageCenti, swing?.power === true);
+    const struckCenti = Math.max(1, Math.floor(powerSwingDamageCenti(damage.damageCenti, swing?.power === true) * (swing?.percent ?? 100) / 100));
     if ((validWildlife || validRogueEnemy || validOutdoorEnemy) && wildlife !== null) {
       const applied = validOutdoorEnemy
         ? damageOutdoorEnemy(ctx,wildlife,ctx.sender,struckCenti,damage.critical,clock.authorityTick)
@@ -29450,7 +29753,7 @@ function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
       'toolVigourCost', vigour.costCenti, modifiers, characterBalance,
     ),
     minimumSwingTicks: minimumInterval,
-    drawTimeMs: bowDrawTimeMs(modifiers, characterBalance),
+    drawTimeMs: Math.round(bowDrawTimeMs(modifiers, characterBalance) * (weaponDraw(registry, selected.itemKind)?.drawMs ?? BOW_MAX_CHARGE_MS) / BOW_MAX_CHARGE_MS),
   });
   advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
   ctx.db.player_position.identity.update({
@@ -29493,6 +29796,9 @@ function applyBowCancelLifecycle(
     updateEquippedForIdentity(ctx, ctx.sender);
 }
 
+/** The special shot was asked for in this call. The effect of the item does not carry it. */
+const SPECIAL_SHOTS = new WeakSet<WorldReducerContext>();
+
 function applyBowFireLifecycle(
   ctx: WorldReducerContext,
   aimX: number,
@@ -29530,21 +29836,24 @@ function applyBowFireLifecycle(
     const vigour = runtimeVigourDefinition(registry, selected.itemKind);
     if (vigour === null) throw new SenderError('tool_vigour_not_authored');
     const authoritativeChargeMs = authorityBowChargeMs(charge.startedTick, clock.authorityTick, chargeMs, charge.drawTimeMs);
+    const draw = weaponDraw(registry, selected.itemKind);
     const chargedRangePixels = bowChargedRangePixels(
-      authoritativeChargeMs, BOW_MAX_TARGET_RANGE_PIXELS,
+      authoritativeChargeMs, draw?.rangePixels ?? BOW_MAX_TARGET_RANGE_PIXELS,
     );
     const aim = normalizedBowAim(aimX, aimY);
     // The wire vector is relative to the client's requested draw. Only its
     // destination uses this scale. Range, damage and cost use authority time.
-    const encodedRangePixels = bowChargedRangePixels(chargeMs, BOW_MAX_TARGET_RANGE_PIXELS);
+    const encodedRangePixels = bowChargedRangePixels(chargeMs, draw?.rangePixels ?? BOW_MAX_TARGET_RANGE_PIXELS);
     const shot = bowShotForTarget(aimX, aimY, chargedRangePixels, encodedRangePixels);
     const facing = directionFromAim(aimX, aimY);
     if (aim === null || shot === null || facing === null) throw new SenderError('invalid_aim');
     const skills = combatSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
     const drawCostCenti = bowChargeVigourCostCenti(authoritativeChargeMs, vigour.costCenti);
-    const volley = resolveBowVolley({
+    const special = SPECIAL_SHOTS.has(ctx) && skills.weaponArts && draw !== null && bowChargeFraction(authoritativeChargeMs) * BOW_MAX_CHARGE_MS >= FULL_DRAW_MS ? draw.special : null;
+    const carried = rogueRun === null ? [...arrows, ...quivers.map(({ cell }) => cell)].reduce((total, row) => total + row.quantity, 0) : 3;
+    const volley = special !== null ? specialVolley(special, carried) : resolveBowVolley({
       chargeMs: authoritativeChargeMs, skills,
-      ammunition: rogueRun === null ? [...arrows, ...quivers.map(({ cell }) => cell)].reduce((total, row) => total + row.quantity, 0) : 3,
+      ammunition: carried,
       affordsMultishot: skills.multishot
         && previewPlayerStats(ctx, ctx.sender, clock.authorityTick, true).vigourCenti >= resolveModifierTarget(
           'toolVigourCost', Math.ceil(drawCostCenti * MULTISHOT_VIGOUR_PERCENT / 100),
@@ -29614,7 +29923,8 @@ function applyBowFireLifecycle(
       ctx.db.projectile_charge.insert({
         projectileId: projectile.id, chargeMs: authoritativeChargeMs,
         damageCenti:Math.max(1,Math.floor(bowChargeScaledDamageCenti(launchDamage.damageCenti,authoritativeChargeMs)*flight.damagePercent/100)),
-        critical:launchDamage.critical, piercing: skills.piercingShot, piercedNpcId: 0n,
+        critical:launchDamage.critical, piercing: skills.piercingShot || special?.shot === 'through', piercedNpcId: 0n,
+        pushTenths: special?.push ?? 0,
       });
     }
     ctx.db.player_position.identity.update({
@@ -31293,7 +31603,7 @@ export const stepWorld = spacetimedb.reducer(
     stepScenes(ctx,magicServices,questServices,authorityTick);
     stepSpyglasses(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
-    const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
+    const outdoorProjectilePolicy=withCampGrounds(ctx,topsideLiveMapRuntime?.combatPolicy);
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
     for (const projectile of occupiedProjectiles) {
       let collision = projectileCollisionBySpace.get(projectile.spaceId);
@@ -31354,7 +31664,7 @@ export const stepWorld = spacetimedb.reducer(
           seedParts:[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,projectile.owner.toHexString(),projectile.spawnedTick,projectile.id,projectile.weaponItemKind]});
         const next={projectileId:projectile.id,chargeMs:launch?.chargeMs??0,
           damageCenti:bowChargeScaledDamageCenti(damage.damageCenti,launch?.chargeMs??0),critical:damage.critical,
-          piercing:launch?.piercing??false,piercedNpcId:launch?.piercedNpcId??0n};
+          piercing:launch?.piercing??false,piercedNpcId:launch?.piercedNpcId??0n,pushTenths:launch?.pushTenths??0};
         launch=launch===null?ctx.db.projectile_charge.insert(next):ctx.db.projectile_charge.projectileId.update(next);
       }
       const from = { x: projectile.x, y: projectile.y };
@@ -31403,6 +31713,7 @@ export const stepWorld = spacetimedb.reducer(
         right: npc.x + 7 * FIXED_UNITS_PER_PIXEL,
         top: npc.y - 15 * FIXED_UNITS_PER_PIXEL,
         bottom: npc.y,
+        ...greatFoeBox(ctx, npc),
         });
       }
       for (const resource of resourcesBySpace.get(projectile.spaceId) ?? []) {
@@ -31507,6 +31818,7 @@ export const stepWorld = spacetimedb.reducer(
             }
           }
         }
+        if (hit.kind === 'npc' && launch.pushTenths > 0) pushEnemy(ctx, BigInt(hit.id), { x: from.x - projectile.velocityX, y: from.y - projectile.velocityY }, launch.pushTenths / 10, authorityTick);
         if (pierced) {
           // One arrow, two flights: the first row ends here and the new row carries the same frozen damage.
           const velocity = piercingVelocity(projectile.velocityX, projectile.velocityY);
@@ -31569,7 +31881,7 @@ export const stepWorld = spacetimedb.reducer(
       };
     });
     watch.settleCovers();
-    stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy, watch);
+    stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);
     const occupiedNpcs = [...npcsBySpace.values()].flat();
     const activeContentRegistry = contentRegistry(ctx);
@@ -31615,7 +31927,7 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     const climates = new Map<number, ResidentLocation>();
-    const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
+    const groundOfPeople = (space: number, definitionId: string): CollisionMap | null => {
       if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
       let map = residentMaps.get(space);
       if (!map) {
@@ -31646,7 +31958,8 @@ export const stepWorld = spacetimedb.reducer(
         residentMaps.set(space, map);
       }
       return runtimeActorCollision(activeContentRegistry, map, { kind: 'definition', definitionId }, authorityTick);
-    }, row => {
+    };
+    const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, groundOfPeople, row => {
       updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
       recordTickRowTouch(updateCounters, 'npcUpdates');
       updateCounters.nonWildlifeNpcUpdates += 1;
@@ -31684,6 +31997,10 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
+    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, write: npc => {
+      updateWorldNpc(ctx, npc);
+      recordTickRowTouch(updateCounters, 'npcUpdates');
+    } });
     if (tickLiveMapRuntime !== null && rescuedTopsideAnimalsKey !== tickLiveMapRuntime.key) {
       const rescueExcluded = new Set<bigint>(residents);
       for (const id of additional.owned) rescueExcluded.add(id);
@@ -31800,8 +32117,18 @@ export const stepWorld = spacetimedb.reducer(
       }
       return rack;
     };
+    const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
+    if (authorityTick % SWEEP_TICKS === 0n) {
+      settleStandingCamps(ctx);
+      const near = new Set(occupiedNpcs.map(({ id }) => id));
+      for (const definition of authoredNpcsByRuntimeId.values()) {
+        if (definition.rounds === undefined || near.has(BigInt(definition.runtimeId))) continue;
+        const person = ctx.db.world_npc.id.find(BigInt(definition.runtimeId)), place = person && person.health > 0 ? unwatchedPlace(definition, person, authorityTick, roundsHour) : null;
+        if (person && place) updateWorldNpc(ctx, { ...person, ...place, chunkX: chunkAt(place.x), chunkY: chunkAt(place.y), authorityTick });
+      }
+    }
     for (const snapshotNpc of occupiedNpcs) {
-      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
+      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || townPeople.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (currentNpc === null) continue;
       const npc = currentNpc.residentAction || currentNpc.residentMood
@@ -31924,6 +32251,16 @@ export const stepWorld = spacetimedb.reducer(
         continue;
       }
 
+      const walker = authoredNpcsByRuntimeId.get(npc.id.toString());
+      if (walker?.rounds !== undefined) {
+        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: seenBy(outdoorPlayers, npc.spaceId) });
+        if (step !== null) {
+          updateWorldNpc(ctx, { ...npc, ...step, chunkX: chunkAt(step.x), chunkY: chunkAt(step.y), authorityTick });
+          recordTickRowTouch(updateCounters, 'npcUpdates');
+          updateCounters.nonWildlifeNpcUpdates += 1;
+        }
+        continue;
+      }
       if (wildlifeNpc) {
         if (npc.health === 0) {
           if (authorityTick < npc.nextDecisionTick) continue;
@@ -32166,6 +32503,7 @@ export const stepWorld = spacetimedb.reducer(
     }
     stepTraversalHazards(ctx, authorityTick, onlinePlayers.filter(player => !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick)), occupiedNpcs, collisionBySpace);
     finishWonRogueRuns(ctx, authorityTick);
+    stepDelves(ctx, delveServices, authorityTick);
     tickStageTiming(telemetryTimingSample, 'npc', true);
     finishTickTelemetry(authorityTick, updateCounters, obstacleCount);
   },
@@ -32575,6 +32913,21 @@ const magicServices = {
 export type MagicServices = typeof magicServices;
 export type TravelServices = MagicServices;
 
+const delveServices = {
+  contentRegistry, rogueRunForIdentity, playerPartyId, beginDescent, removePlayerCarriedItem, carriedCellsInSlotOrder, teleportPlayer, clearRogueRoomRows, placeRogueEnemies, insertRogueOffers, insertRogueExits,
+  beginRogueReward, finishRogueRun, bringRogueMemberHome, advancePlayerStats, resolvedStatsForRow, updateWorldNpc, resolveDefendedPlayerHit, rogueNpcId,
+  noteFight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void => noteFight(ctx, identity, tick),
+  /** Somebody who watches a scene is not hit. */
+  protectedInScene: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): boolean => triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick),
+  /** Counts a win, and says whether it was the first one. */
+  recordFirstDelveWin: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): boolean => {
+    const before = ctx.db.player_quest_flag.id.find(`${identity.toHexString()}:${DELVE_COMPLETION_FLAG}`);
+    recordDelveCompletion(ctx, identity, tick);
+    return delveCompletionTotal(before?.flag) === 0n;
+  },
+};
+export type DelveServices = typeof delveServices;
+
 /** A hand on a lodestone: `to` is '' to wake it, else the stone to travel to. Everyone may, without any magic. */
 export const touchLodestone = spacetimedb.reducer({ stone: t.string(), to: t.string() }, (ctx, args) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
@@ -32672,6 +33025,46 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
   ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
     facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
 });
+const townServices: TownServices = {
+  registry: contentRegistry,
+  calendarTick: ctx => cropCalendarTick(ctx),
+  requireReady: (ctx, position) => {
+    requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+    if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+    if (protectedInScene(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)) throw new SenderError('player_unavailable');
+  },
+  busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
+  teleport: teleportPlayer,
+  give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
+  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0),
+  spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
+  find: (ctx, identity, lootId) => {
+    const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (position === null) return;
+    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: [lootId, identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+      spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
+    });
+  },
+  earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
+  // Nobody is trusted yet. What raises it comes later, and is asked here.
+  trust: () => 0,
+};
+/** Everything a player does with the things of a town goes through these. */
+const inTown = (ctx: WorldReducerContext): void => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+};
+export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
+export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
+export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });
+export const putTownGoodBack = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); putGoodBack(ctx, townServices, good); });
+export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => { inTown(ctx); settleWithGuard(ctx, townServices, way); });
+export const sellTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); sellGood(ctx, townServices, good); });
+export const beginTownLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); beginLock(ctx, townServices, lock); });
+/** `heldMs` says how long the pin was held. The world works out from it whether the pin stays. */
+export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => { inTown(ctx); setPin(ctx, townServices, heldMs); });
+export const easeTownLock = spacetimedb.reducer({}, ctx => { inTown(ctx); easeLock(ctx, townServices); });
+export const clearTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); clearGood(ctx, townServices, good); });
 /** Reads the treasure map in the hand: the first time it gets its cross, beside the cross it is dug up. */
 export const useTreasureMap = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));

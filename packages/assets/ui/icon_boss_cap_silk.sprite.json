@@ -1,0 +1,61 @@
+{
+  "name": "icon_boss_cap_silk",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "......000000....",
+        "....005221830...",
+        "...09665161320..",
+        "..0951182122230.",
+        "..0552883321130.",
+        "..011111112240..",
+        "..0233222123410.",
+        ".02222333131710.",
+        ".01111111146610.",
+        ".02333344173410.",
+        ".02233337174410.",
+        "..000000000400..",
+        "...........0...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0c0312",
+    "1": "#16061c",
+    "2": "#b8485e",
+    "3": "#8a2a5c",
+    "4": "#5a1a50",
+    "5": "#f0ab86",
+    "6": "#f4ffd8",
+    "7": "#34103a",
+    "8": "#d9776a",
+    "9": "#fbd9b0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_boss_cap_silk.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_boss_cap_silk.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

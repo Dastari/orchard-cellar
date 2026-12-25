@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_cinder_hammer",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......0..1.....",
+        "......020031....",
+        ".......043506...",
+        "......0275886...",
+        "......0759a8800.",
+        "......109b9ac500",
+        ".......109ba5550",
+        ".......676955540",
+        "......6d6015540.",
+        "....66d6..1090..",
+        "...6e66.....0...",
+        "..6ff6..........",
+        ".6fd6...........",
+        "1356............",
+        ".71.............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#241016",
+    "2": "#c2cfde",
+    "3": "#fbe08c",
+    "4": "#5b6789",
+    "5": "#33171c",
+    "6": "#0b0913",
+    "7": "#c57a2b",
+    "8": "#8493b0",
+    "9": "#3c4366",
+    "a": "#ffd84f",
+    "b": "#fff2a0",
+    "c": "#fbb01e",
+    "d": "#5b5464",
+    "e": "#877d8a",
+    "f": "#262230"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cinder_hammer.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cinder_hammer.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
