@@ -11,6 +11,13 @@ describe('what can be changed inside the game', () => {
       if (page) expect(ruleDraftOf(kind), `${kind} is in no draft`).not.toBeNull();
     }
   });
+  it('keeps what an enemy can do beside the enemies, and the parts of a land beside the places', () => {
+    expect([ruleGroupOf('combat_ability')?.id, ruleGroupOf('zone')?.id]).toEqual(['enemies', 'places']);
+    const ability = first('combat_ability'), warning = RULE_FACTS.combat_ability!.find(({ path }) => path === 'windUpTicks')!, short = withFact(ability, warning, 0);
+    expect(shownFact(short, warning), 'half a second is the least a player needs').toBe(.5); expect(() => parseContentDefinition('combat_ability', short)).not.toThrow();
+    const zone = { id: 'zone:test', kind: 'zone', schemaVersion: 1, name: 'Test', space: 'space:topside', levels: [3, 8], biome: 'moor', areas: [[[0, 0], [4, 0], [4, 4]]] } as never;
+    expect(withFact(zone, RULE_FACTS.zone![0]!, 5)).toMatchObject({ levels: [5, 8] }); expect(() => parseContentDefinition('zone', withFact(zone, RULE_FACTS.zone![1]!, 9))).not.toThrow();
+  });
   it('writes every number so that the world can read it, and shows again what was written', () => {
     for (const entry of ALL) for (const fact of RULE_FACTS[entry.kind] ?? []) { const now = shownFact(entry, fact); if (now === null) continue; const next = withFact(entry, fact, now + fact.step); expect(shownFact(next, fact), `${entry.id} ${fact.path}`).toBeCloseTo(now + fact.step, 3); expect(typeof (next as never as object), entry.id).toBe('object'); }
     const crop = first('crop'), enemy = first('enemy'); for (const [entry, path] of [[crop, 'growthTicks'], [enemy, 'health']] as const) { const fact = RULE_FACTS[entry.kind]!.find(one => one.path === path)!; expect(() => parseContentDefinition(entry.kind, withFact(entry, fact, shownFact(entry, fact)! + 1))).not.toThrow(); }
