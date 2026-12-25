@@ -536,8 +536,8 @@ function returnToCamp(arrival: CampArrival): void {
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
 const developerGame: DeveloperGame = {
-    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, view: () => network.view(),
-    ready: () => worldClientReady() && network.contentRowsHere && !characterNamePrompt.isActive && !chatOverlay.isOpen
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, contentArrival: network.contentRowsArrival, view: () => network.view(),
+    ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
       && !overworldUi.openWindow && (!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true) && !tradeUi.active && !delve.blocking,
     dialogueAt: event => {
       const [x, y] = pointerCanvasPosition(event);

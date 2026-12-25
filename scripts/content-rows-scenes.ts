@@ -1,0 +1,105 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- definitions are read by path, playwright is loaded at runtime */
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
+import { bootstrapContentDefinitions } from '../packages/sim/src/index.js';
+import { Editor } from './developer-mode-scenes.js';
+import type { Stage, Traveller } from './travel-connected.js';
+
+/** The rows of the content are only asked for by need (`subscribeContentRows` in the client). These scenes look at the two moments
+ * in which somebody could be without them: F4 straight after an arrival, and an arrival while content is being published. */
+const look = 'window.__orchardOverworld.developer()';
+/** The own player stands in a world that can be seen; the camp before it does not count. */
+const seen = `(() => { const o = window.__orchardOverworld; if (!o || document.querySelector('#loading-screen')?.hidden !== true || o.connectionStatus().presentation !== 'playing') return false;
+  const now = o.snapshot(); return now.connected && !!now.identityHex && now.players.some(one => one.identity.toHexString() === now.identityHex) && o.diagnostics().chunks.readiness?.ready === true; })()`;
+/** The game knows that this player may edit, whether or not there is anything to see yet. */
+const mayEdit = `(() => { const now = window.__orchardOverworld?.snapshot(); return !!now?.connected && now.membership?.role === 'admin'; })()`;
+/** Whether these words of the world are the rows of the content: many hundreds of items in one. The first byte says how it is packed. */
+function areRows(words: unknown): boolean {
+  if (!Buffer.isBuffer(words) || words.length < 50_000) return false;
+  const inner = words.subarray(1), open = words[0] === 1 ? brotliDecompressSync(inner) : words[0] === 2 ? gunzipSync(inner) : inner;
+  return open.toString('latin1').split('"kind":"item"').length > 500;
+}
+
+interface Line { readonly rows: { came: number; given: number; bytes: number }[]; reload(): Promise<void>; release(): void }
+/** From the next load of the page on, its line keeps the rows (and all that follows them) until `release` if `hold` is set, and is `askMs` slower towards the world. */
+async function slowLine(page: any, slow: { readonly hold?: boolean; readonly askMs?: number }): Promise<Line> {
+  const rows: { came: number; given: number; bytes: number }[] = [], open = new Set<any>(); let kept: (() => void)[] | null = null, hold = slow.hold === true;
+  const release = (): void => { const all = kept ?? []; kept = null; hold = false; for (const act of all) act(); };
+  await page.routeWebSocket(/./u, (line: any) => {
+    const world = line.connectToServer(); open.add(world);
+    const safe = (act: () => void) => (): void => { if (open.has(world)) try { act(); } catch { /* the page has gone */ } };
+    line.onMessage((words: any) => { if (slow.askMs) setTimeout(safe(() => world.send(words)), slow.askMs); else safe(() => world.send(words))(); });
+    world.onMessage((words: any) => {
+      const give = safe(() => line.send(words));
+      if (areRows(words)) { const row = { came: Date.now(), given: hold ? 0 : Date.now(), bytes: words.length }; rows.push(row); if (hold) (kept ??= []).push(() => { row.given = Date.now(); }); }
+      if (kept) kept.push(give); else give();
+    });
+  });
+  // A page that goes away closes its line; a line through a test does not notice that by itself.
+  const reload = async (): Promise<void> => { rows.length = 0; kept = null; hold = slow.hold === true; for (const world of [...open]) { open.delete(world); await world.close(); } await page.reload({ waitUntil: 'domcontentloaded' }); };
+  return { rows, release, reload };
+}
+
+export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  /** F4 in the first moment of an arrival: with the rows held back on the way (once, and three times in a row), and after a common reload. */
+  async early(stage) {
+    await stage.owner.world.connection.reducers.setDeveloperMode({ enabled: true });
+    const tag = Date.now().toString(36).slice(-4), opened = `(${look})?.parts.some(part => part.id === 'studio.game')`;
+    const once = async (name: string, presses: number): Promise<Record<string, unknown>> => {
+      let line!: Line; const who = await stage.join(`${name}${tag}`, 'desktop', undefined, async page => { line = await slowLine(page, { hold: true }); }), ed = new Editor(who);
+      await who.lever('admin'); await who.until('may edit', mayEdit); await who.page.waitForFunction(seen, undefined, { timeout: 60_000, polling: 'raf' });
+      const pressed = Date.now(); for (let press = 0; press < presses; press += 1) { await who.key('F4'); await who.settle(200); }
+      await who.shot(`early-${name}-pressed`); const tooEarly = await who.page.evaluate(`${look} !== null`); await who.settle(2000 - (Date.now() - pressed));
+      const asked = line.rows.length, given = Date.now(); line.release(); await who.until('opens by itself', opened, 20_000); const itself = Date.now() - given; await who.shot(`early-${name}-opened`);
+      const back = await ed.back(); await stage.sleep(300); const again = await ed.open(false); await ed.back();
+      return { name, presses, 'desk before the rows': tooEarly, 'rows held at the release': asked, 'opens by itself, ms after the release': itself, back, 'ms with the rows here': again.page };
+    };
+    const reloaded = async (): Promise<Record<string, unknown>> => {
+      const who = await stage.join(`Again${tag}`), ed = new Editor(who); await who.lever('admin'); await who.until('may edit', mayEdit); await who.settle(3000);
+      await who.page.reload({ waitUntil: 'domcontentloaded' }); await who.page.waitForFunction(`${seen} && ${mayEdit}`, undefined, { timeout: 60_000, polling: 'raf' });
+      const from = Date.now(); await who.key('F4'); await who.settle(500); await who.shot('early-Again-pressed'); let presses = 1;
+      while (!await who.page.evaluate(opened)) { if (Date.now() - from > 40_000) throw new Error('F4 after a reload'); await who.settle(1500); if (await who.page.evaluate(`${look} === null`)) { await who.key('F4'); presses += 1; } }
+      const ms = Date.now() - from; await ed.back(); return { name: 'after a reload', presses, 'desk, ms after the first press': ms };
+    };
+    const told = await Promise.all([once('Once', 1), once('Thrice', 3), reloaded()]);
+    for (const row of told) console.log(JSON.stringify(row)); await writeFile(join(stage.out, 'content-early.json'), JSON.stringify(told, null, 1));
+  },
+  /** A price changes again and again while one plays, two arrive for the first time, and one comes back on a slow line who holds an older content. */
+  async publishing(stage) {
+    const { connection } = stage.owner.world, vera = await stage.join('PubVera'), old = await stage.join('PubOld');
+    await new Promise<void>((done, fail) => { connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(new Error('content_head'))).subscribe(['SELECT * FROM content_head']); });
+    const head = (): any => [...(connection.db as any).contentHead.iter()].find((row: any) => row.packId === 'live');
+    const item = bootstrapContentDefinitions().find(entry => entry.kind === 'item' && (entry as any).economy?.buy > 0 && (entry as any).retired !== true) as any;
+    const start = Number(head().revision); let price = item.economy.buy as number, going = true, worst = 0;
+    const publish = async (): Promise<void> => {
+      price += 1; const sent = Date.now(), next = { ...item, economy: { ...item.economy, buy: price } };
+      await connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: head().revision, clientMutationId: `content-rows-${start}-${price}`, upserts: JSON.stringify([{ id: item.id, kind: 'item', json: JSON.stringify(next) }]), deletes: '[]', note: 'A price, for a look' });
+      worst = Math.max(worst, Date.now() - sent);
+    };
+    await publish(); console.log(`one publish: ${worst} ms`);
+    const publishing = (async () => { while (going) { await publish(); await stage.sleep(120); } })();
+    const known = `(() => { const o = window.__orchardOverworld, { content } = o.snapshot(); return { revision: Number(content.head?.revision), status: content.status, source: content.source, issues: content.issues.slice(0, 3), price: content.registry.definitions.get(${JSON.stringify(item.id)}).economy.buy, playing: ${seen} }; })()`;
+    const came: Record<string, unknown>[] = [], tell = (row: Record<string, unknown>): void => { came.push(row); console.log(JSON.stringify(row)); };
+    const arrived: Traveller[] = [vera, old];
+    try {
+      const line = await slowLine(old.page, { askMs: 300 });
+      const arrival = async (who: string, come: () => Promise<Traveller>): Promise<void> => {
+        const begun = Date.now(), from = Number(head().revision), one = await come();
+        tell({ who, ms: Date.now() - begun, 'published meanwhile': Number(head().revision) - from, ...await one.page.evaluate(known) });
+      };
+      await Promise.all([
+        // The same person again, whose browser holds what was live a moment ago.
+        arrival('back, on a line of 300 ms', async () => { await line.reload(); await old.until('back in the world', seen, 40_000); return old; }),
+        ...['PubNewA', 'PubNewB'].map(name => arrival('new', async () => { const one = await stage.join(name); arrived.push(one); return one; })),
+      ]);
+    } finally { going = false; await publishing; }
+    const last = Number(head().revision), all: Record<string, unknown>[] = [];
+    for (const one of arrived) {
+      await one.until('the last price', `(() => { const now = ${known}; return now.revision === ${last} && now.price === ${price} && now.status === 'ready' && now.playing; })()`, 20_000);
+      all.push({ name: one.name, ...await one.page.evaluate(known) });
+    }
+    const told = { published: last - start, 'slowest publish': worst, came, 'at the end': all };
+    console.log(JSON.stringify({ published: told.published, 'slowest publish': worst, 'at the end': all })); await writeFile(join(stage.out, 'content-publishing.json'), JSON.stringify(told, null, 1));
+  },
+};

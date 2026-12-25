@@ -651,9 +651,16 @@ describe('container cells (Uncapped Storage step 4c)', () => {
 
     const editor = await start(rows, 'admin');
     editor.connection.subscriptions[2]!.applied(); await flush();
-    expect(editor.network.contentRowsHere).toBe(false);
+    const arrived = vi.fn(); void editor.network.contentRowsArrival()?.then(arrived); await flush();
+    expect(arrived).not.toHaveBeenCalled();
     editor.connection.subscriptions.find(({ queries }) => (queries as unknown[])[0] === tables.runtimeContentDefinitions)!.applied(); await flush();
-    expect(editor.network.contentRowsHere).toBe(true);
+    expect(arrived).toHaveBeenCalledOnce();
+    expect(editor.network.contentRowsArrival()).toBeNull();
+    // Whoever waits for a connection that is gone is told, and asks the next one anew.
+    const late = await start(rows, 'admin'), told = vi.fn();
+    late.connection.subscriptions[2]!.applied(); await flush();
+    void late.network.contentRowsArrival()?.then(told); late.network.dispose(); await flush();
+    expect(told).toHaveBeenCalledOnce();
   });
 
   it('maps own_player_container_cells rows into the container model: all five containers, u32 indices, no legacy rows', async () => {

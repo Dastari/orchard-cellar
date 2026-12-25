@@ -20,7 +20,6 @@ import {
   type ContentRegistry,
   type CollisionMap, type ItemStack, type MerchantCartLine, type MoveItemRequest, type PlayerState,
   contentsOf,
-  canAdministerWorld,
 } from '@orchard/sim';
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
@@ -597,6 +596,7 @@ export class OverworldConnection {
   private handoverCount = 0;
   private contentRowSubscription: SubscriptionHandle | null = null;
   private contentRows: 'none' | 'asked' | 'here' = 'none';
+  private readonly contentRowWaiters: (() => void)[] = [];
   private globalSubscriptionQueryCount = 0;
   private selfSubscriptionQueryCount = 0;
   private activeRegionQueryCount = 0;
@@ -1004,7 +1004,7 @@ export class OverworldConnection {
     this.tradeSession = null; this.tradeOffers.clear();
     this.timeSubscription = null; this.timeRecoverySubscriptions.length = 0;
     this.globalSubscription = null; this.selfSubscription = null; this.regionSubscription = null;
-    this.contentRowSubscription = null; this.contentRows = 'none';
+    this.contentRowSubscription = null; this.contentRows = 'none'; this.contentRowsSettled();
     this.regionAuxiliarySubscription = null;
     this.cellarExcavationSubscription = null;
     this.subscribedCellarSpaceId = null; this.pendingCellarSpaceId = null;
@@ -2105,7 +2105,8 @@ export class OverworldConnection {
     }).subscribe(queries);
   }
   /** The content as rows, over two megabytes. The head says which content is live, and nearly every browser holds that one
-   * already: in the game's own files or in its store. The rows are asked for when it does not, and for whoever may edit them. */
+   * already: in the game's own files or in its store. The rows are asked for when it does not, and when somebody goes to edit
+   * them: all that the world says after them has to wait for them, the land of an arrival too. */
   private subscribeContentRows(connection: DbConnection, next?: () => void): void {
     if (this.contentRows !== 'none') return;
     this.contentRows = 'asked';
@@ -2116,14 +2117,21 @@ export class OverworldConnection {
         if (!this.currentConnection(connection)) return;
         this.refreshContent(connection);
         this.maybeGameplayReady(connection); this.onChanged();
+        this.contentRowsSettled();
       });
       next?.();
     }).onError(() => { if (!this.currentConnection(connection)) return;
       this.recovery.fail(this.connectionGeneration, 'content_subscription_failed');
     }).subscribe([tables.runtimeContentDefinitions]);
   }
-  /** The tools that write content read its rows from the connection. */
-  get contentRowsHere(): boolean { return this.contentRows === 'here'; }
+  /** The tools that write content read its rows from the connection. Null: they are here. Else they are on their way,
+   * and it resolves when they are here or the connection is gone. */
+  readonly contentRowsArrival = (): Promise<void> | null => {
+    if (this.contentRows === 'here' || this.connection === null) return null;
+    this.subscribeContentRows(this.connection);
+    return new Promise(resolve => { this.contentRowWaiters.push(resolve); });
+  };
+  private contentRowsSettled(): void { for (const resolve of this.contentRowWaiters.splice(0)) resolve(); }
   private subscribeSelf(connection: DbConnection, identity: Identity): void {
     const queries = [
       tables.playerPosition.where((row) => row.identity.eq(identity)),
@@ -3447,7 +3455,6 @@ export class OverworldConnection {
     this.delveWins.clear(); for (const row of connection.db.delveWins.iter()) this.delveWins.set(identityHex(row.identity), row.wins);
     this.characterProfile = [...connection.db.ownCharacterProfile.iter()][0] ?? null;
     this.membership = [...connection.db.ownMembership.iter()][0] ?? null;
-    if (canAdministerWorld(this.membership?.role)) this.subscribeContentRows(connection);
     if (this.identity !== null) { const row = connection.db.playerPosition.identity.find(this.identity); if (row !== null) this.setPosition(row); }
   }
 }
