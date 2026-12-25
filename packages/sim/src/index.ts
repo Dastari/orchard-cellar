@@ -173,6 +173,9 @@ export * from './equipment-budget.js';
 export * from './equipment-loadout.js';
 
 export * from './combat-actions.js';
+export * from './combat-ability.js';
+export type * from './content/combat-ability-definition.js';
+export type * from './content/enemy-fight-definition.js';
 export * from './combat-skills.js';
 export * from './explorer-skills.js';
 export * from './sailing-skills.js';
