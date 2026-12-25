@@ -1748,7 +1748,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1742": {"type":"literal","value":"slowed"},
     "s1743": {"type":"literal","value":"rooted"},
     "s1744": {"type":"literal","value":"afraid"},
-    "s1745": {"type":"object","fields":{"ground":{"schema":"s1746"},"ticks":{"schema":"s9"},"everyTicks":{"schema":"s9","unit":"ticks"},"damagePermille":{"schema":"s9","optional":true},"status":{"schema":"s1737","optional":true}}},
+    "s1745": {"type":"object","fields":{"ground":{"schema":"s1746"},"ticks":{"schema":"s9"},"everyTicks":{"schema":"s9","unit":"ticks"},"damagePermille":{"schema":"s9","optional":true},"status":{"schema":"s1737","optional":true},"shelter":{"schema":"s68","optional":true,"help":"A thing that lies there and does no harm: whoever stands behind it is safe from all that does not fall from above,\nand a charge ends at it."}}},
     "s1746": {"type":"union","options":["s249","s1588","s1101","s1747","s1748"]},
     "s1747": {"type":"literal","value":"spores"},
     "s1748": {"type":"literal","value":"rubble"},
