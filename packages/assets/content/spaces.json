@@ -13906,6 +13906,13 @@
           ]
         },
         {
+          "object": "object:furniture_inn_stool",
+          "at": [
+            207,
+            429
+          ]
+        },
+        {
           "object": "object:furniture_old_house_barrel",
           "at": [
             152,
