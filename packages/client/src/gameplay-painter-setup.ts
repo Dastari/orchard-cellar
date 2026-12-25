@@ -24,6 +24,8 @@ import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
+import type { PainterLevel } from './painter-level.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'cameraX' | 'cameraY' | 'frame' | 'scale' |
@@ -31,7 +33,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
-> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
+> & { decks?: DeckView | undefined; localOnDeck?: boolean; sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -40,7 +42,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView,
     snapshot, topsideMapRecords, celestialPass, activeSpaceDefinition, weatherVisualTick, lightingPreview,
-    renderWeatherTick, renderWeather, alpha,
+    renderWeatherTick, renderWeather, alpha, decks,
   } = input;
   let {
     renderItems,
@@ -81,14 +83,17 @@ function buildPrepareGameplayPainter(input: Inputs) {
     ...entity,
     y: entity.y - projectionAt(worldX, worldFootY),
   });
-  const { worldDepthItems, movingCelestialCasters, enqueueWorldDepth } = createGameplayPainter({
-    terrain, context, scale, seasonalDynamic, projectionAt,
+  let drawDeckReceiver = drawWorldReceiver;
+  const { worldDepthItems, movingCelestialCasters, enqueueWorldDepth, enqueueOnDeck } = createGameplayPainter({
+    terrain, decks, drawDeckReceiver: (x, y, draw, face) => drawDeckReceiver(x, y, draw, face), context, scale, seasonalDynamic, projectionAt,
     projectionFromElevation: (elevation) => terrainProjectedDepthForElevation(terrain, elevation),
     // Preserve the original late-bound receiver closure, assigned below.
     drawWorldReceiver: (x, y, draw, face) => drawWorldReceiver(x, y, draw, face),
   });
+  // The ground under the player's own feet.
+  const ownGround = decks !== undefined && input.localOnDeck === true ? decks.terrain : terrain;
   const localCutawayElevation = terrainProjectedElevationAtFoot(
-    terrain,
+    ownGround,
     localX,
     localTerrainContactY,
   );
@@ -114,7 +119,8 @@ function buildPrepareGameplayPainter(input: Inputs) {
       layers: terrainLevelsOver(terrain, localX, projectedLocalY, Math.ceil(Math.max(0, localCutawayElevation - 0.001))),
       depth: {
         footY: projectedLocalY,
-        mapY: terrainStandingMapY(terrain, localX, projectedLocalY + projectionAt(localX, localTerrainContactY), localTerrainContactY),
+        mapY: (decks === undefined || ownGround !== terrain ? undefined : belowDeckMapY(decks, terrain, localX, projectedLocalY + projectionAt(localX, localTerrainContactY), false))
+          ?? terrainStandingMapY(ownGround, localX, projectedLocalY + terrainProjectedDepthAtFoot(ownGround, localX, localTerrainContactY), localTerrainContactY),
         depthOffset: terrainProjectedSortOffset(localCutawayElevation),
         elevationLayer: Math.ceil(Math.max(0, localCutawayElevation - 0.001)),
         depthPhase: 'entity',
@@ -135,6 +141,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       draw:()=>drawWorldReceiver((lobby.points.exit.tileX+.5)*16,
         (lobby.points.exit.tileY+.5)*16,door.draw)});
   }
+  if (decks !== undefined) for (const { x, footY, item } of deckShadeItems(decks, terrain, visible, { context, cameraX, cameraY, scale })) enqueueWorldDepth(x, footY, item);
   if (!debugEntitiesHidden && hasPublishedGround(activeSpaceDefinition)) {
     renderItems += enqueueMapObjects(topsideMapRecords, {
       context,
@@ -142,7 +149,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       visibleBounds: visible,
       ...(visibleCircle && { visibleCircle }),
       projectionAt,
-      projectionRange: { min: minProjection, max: maxProjection },
+      projectionRange: { min: minProjection, max: Math.max(maxProjection, decks?.lift ?? 0) },
       cameraX,
       cameraY,
       scale,
@@ -153,7 +160,16 @@ function buildPrepareGameplayPainter(input: Inputs) {
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
       seaPainted: (tileX, tileY) => seaPaintedAt(terrain, tileX, tileY),
-      enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
+      ...(decks === undefined ? { enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item) } : {
+        deckLift: (elevation, worldX, worldFootY) => pieceOnDeck(decks, elevation, worldX, worldFootY) ? terrainProjectedDepthForElevation(terrain, elevation) : undefined,
+        enqueue: (worldX, worldFootY, item, piece) => {
+          if (piece === undefined || !pieceOnDeck(decks, piece.elevation, worldX, worldFootY)) enqueueWorldDepth(worldX, worldFootY, item);
+          else {
+            const flat = item.depthPhase === 'surface', opens = input.localOnDeck !== true || pieceHidesWhoIsUp(piece, flat, worldFootY, localCutawayElevation);
+            for (const { cover, ...part } of flat ? deckFloorItems(decks, terrain, item, piece, worldX, worldFootY, { context, cameraX, cameraY, scale }) : [item]) enqueueOnDeck(worldX, worldFootY, opens && cover !== undefined ? { ...part, cover } : part);
+          }
+        },
+      }),
     });
   }
   const nameplates: Array<{ id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; level?: import('./enemy-levels.js').PlateLevel | undefined }> = [];
@@ -175,19 +191,28 @@ function buildPrepareGameplayPainter(input: Inputs) {
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },
       moon: { ...outdoorSky.moon, intensity: 0, illumination: { r: 0, g: 0, b: 0 } } };
   let receiverLightingDepth = 0;
-  const drawSouthFacingReceiver = (
+  const receiverOn = (ground: typeof terrain) => (
     footX: number, footY: number, draw: () => void, face: UnifiedLightReceiver = 'south',
   ): void => {
     if (!seasonalDynamic || receiverLightingDepth > 0) { draw(); return; }
     receiverLightingDepth++;
     try {
       celestialPass.renderer!.drawReceiver(context, footX, footY,
-        terrainElevationAtWorldFoot(terrain, footX, footY), face, draw);
+        terrainElevationAtWorldFoot(ground, footX, footY), face, draw);
     } finally { receiverLightingDepth--; }
   };
+  const drawSouthFacingReceiver = receiverOn(terrain);
   drawWorldReceiver = drawSouthFacingReceiver;
+  drawDeckReceiver = decks === undefined ? drawWorldReceiver : receiverOn(decks.terrain);
   const windTrees: WindTreeSource[] = [];
-  return { terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
+  // For whoever is on a deck: the same tools over the ground with the decks laid on it.
+  const deckDepth = (x: number, y: number): number => terrainProjectedDepthAtFoot(decks!.terrain, x, y);
+  const upper: PainterLevel | undefined = decks === undefined ? undefined : {
+    projectionAt: deckDepth, projectedWorldY: (x, y) => y - deckDepth(x, y), enqueueWorldDepth: enqueueOnDeck, drawSouthFacingReceiver: drawDeckReceiver,
+    projectTargetable: (entity, x, y) => ({ ...entity, y: entity.y - deckDepth(x, y) }),
+    projectedLight: (light, sampleY, sampleX) => projectPointLightToTerrain(light, decks.terrain, deckDepth, sampleY, sampleX),
+  };
+  return { upper, terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
 }
 
 export const prepareGameplayPainter = profilePainterProducer('setup', buildPrepareGameplayPainter);

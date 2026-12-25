@@ -1,3 +1,4 @@
+import { mapBetween, type Standing } from './deck.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Direction } from './state.js';
 import { collisionCellIndex, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { AUTHORITY_HZ } from './net-timing.js';
@@ -479,5 +480,7 @@ export function firstProjectileBlock(from: ProjectilePoint, to: ProjectilePoint,
   return terrain === null || obstacle !== null && obstacle.fraction <= terrain.fraction ? obstacle : terrain;
 }
 /** Whether a wall, a trunk or a cliff stands between two actors, both given by their anchor. */
-export const shotObstructed = (from: ProjectilePoint, to: ProjectilePoint, collision: CollisionMap): boolean =>
-  firstProjectileBlock(groundContact(from), groundContact(to), collision) !== null;
+export function shotObstructed(from: Standing, to: Standing, collision: CollisionMap): boolean {
+  const map = mapBetween(from, to, collision);
+  return map === null || firstProjectileBlock(groundContact(from), groundContact(to), map) !== null;
+}

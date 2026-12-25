@@ -56,12 +56,14 @@ describe('actual feedback authority projections',()=>{
   const body='const feedbackEntries=[];'+between('    for (const [combatIndex, combatText] of floatingCombatTexts.entries()) {','  if (!interfaceHidden) {\n    const mountedRiderIds').replace(/\n {2}}\n$/,'')+'return feedbackEntries;';
   const deps={floatingCombatTexts:[{targetKind:'npc',targetId:2n,amountCenti:1250,critical:true,x:0,y:0,startedAtMs:450}],feedbackNow:1000,
    snapshot:{npcs:new Map([[2n,{x:100*256,y:80*256}]]),combatTargets:new Map()},FIXED_UNITS_PER_PIXEL:256,
-   projectionAt:()=>8,cameraX:20,cameraY:10,worldZoom:2,uiScale:2};
+   projectionOn:(_x:number,_y:number,deck?:boolean)=>deck?40:8,cameraX:20,cameraY:10,worldZoom:2,uiScale:2};
   const inSight=vi.fn(()=>true);
   const result=execute(body,{...deps,inSight}) as Record<string,unknown>[];
   expect(inSight).toHaveBeenCalledWith(100,80);
   expect(execute(body,{...deps,inSight:()=>false})).toEqual([]);
   expect(result).toHaveLength(1);expect(result[0]).toMatchObject({amount:12.5,critical:true,progress:.5,presentation:'combat',x:80,y:20.5});
+  // Over somebody on a deck at the height of the deck.
+  expect(execute(body,{...deps,inSight,snapshot:{...deps.snapshot,npcs:new Map([[2n,{x:100*256,y:80*256,deck:true}]])}})).toMatchObject([{x:80,y:-11.5}]);
  });
  it('rechecks current notice identity, connection/space scope, points and masks before exactly one command',()=>{
   const ast=ts.createSourceFile('main.ts',source,ts.ScriptTarget.Latest,true);

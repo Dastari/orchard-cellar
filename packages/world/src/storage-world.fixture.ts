@@ -111,7 +111,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     refreshPlayerQuests: nothing, resetTradeAcceptance: nothing, recordPlayerStatistic: nothing, mountedNpcFor: mounted,
     handsOccupiedFor: (_ctx: unknown, who: Who) => db.world_placeable.all().some(({ carriedBy }) => carriedBy !== undefined && text(carriedBy) === who.toHexString()),
     dropWorldItemStack: (_ctx: unknown, drop: Row) => db.world_item.insert({ id: 0n, ...drop }), nextActionStartedTick: () => 1n,
-    parseDirection: () => 'down', itemDropPosition: () => ({ x: 0, y: 0 }), horseAllowedInSpace: () => true, isMountWithinReach: () => true,
+    parseDirection: () => 'down', itemDropPosition: () => ({ x: 0, y: 0 }), horseAllowedInSpace: () => true, isMountWithinReach: () => true, deckBetween: () => false,
     applyMountLifecycle: (_ctx: unknown, id: bigint) => db.world_npc.id.update({ ...db.world_npc.id.find(id)!, rider: undefined }),
     requireActiveTrade: () => ({ id: 'trade' }), PLAYER_TRADE_OFFER_SLOTS: 8, firstIndexRow: first, processorAdapterForPlaceableBehaviour: none, processorRuntimeForPlaceableBehaviour: none,
     placeableFrameRestrictions: () => ({}), chestWithinReach: () => true, requireWorldModificationAuthorized: nothing, cellarInterfaceForPlaceable: none,

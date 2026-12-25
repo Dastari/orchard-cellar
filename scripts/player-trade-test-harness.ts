@@ -148,7 +148,7 @@ export function tradeHarness() {
   };
   const registry = sim.bootstrapContentRegistry();
   const noop = () => {};
-  const dependencies = { ...sim, ...auth, ...cells, SenderError: Error, contentRegistry: () => registry,
+  const dependencies = { ...sim, ...auth, ...cells, deckBetween: () => false, SenderError: Error, contentRegistry: () => registry,
     updateEquippedForIdentity: noop, refreshPlayerQuests: noop, recordPlayerStatistic: noop,
     deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, interruptTravel: noop, refuseInScene: noop, pauseScenes: noop, magicServices: {}, questServices: {}, lowerGlass: noop, leaveRailSeat: noop, stopBenchWork: noop, benchWork: {},
     clearBowCharge: noop, cancelFishingCastFor: noop, deepPocketsRank: () => 0, updateCounters: {}, recordTickRowScan: noop,

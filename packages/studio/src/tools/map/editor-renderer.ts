@@ -11,7 +11,8 @@ import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
 import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
-import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex } from '@orchard/sim';
+import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex, deckLayer,
+} from '@orchard/sim';
 import { drawConnectedObject } from '@orchard/engine/connected-objects';
 import {
   FIXED_UNITS_PER_PIXEL,
@@ -77,6 +78,7 @@ import {
   type TerrainArray,
   type WorldDepthItem,
 } from '@orchard/engine';
+import { deckFloorItems, deckLyingMapY, deckShadeItems, deckView, pieceOnDeck } from '@orchard/engine/deck-view';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
 import { watchWorldArt, withRedrawnArt } from '@orchard/engine/world-detail';
 import {
@@ -1326,13 +1328,15 @@ export class MapEditorRenderer {
       if (model.isLayerVisible('canopy')) enqueueWoodPictures(queue, detailedTerrain.terrain, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom,
         visible: { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight } });
     }
-    const enqueueProjected = (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
-      const projection = terrainProjectedDepthAtFoot(terrain, worldX, worldFootY);
-      const elevation = terrainProjectedElevationAtFoot(terrain, worldX, worldFootY);
+    // Whatever stands on a deck is lifted and sorted by the ground with the decks laid on it, as in the game.
+    const decks = deckView(terrain, deckLayer(mapDocument.decks));
+    const enqueueOn = (ground: TerrainArray) => (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
+      const projection = terrainProjectedDepthAtFoot(ground, worldX, worldFootY);
+      const elevation = terrainProjectedElevationAtFoot(ground, worldX, worldFootY);
       queue.push({
         ...item,
         footY: item.footY - projection,
-        mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
+        mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? (decks !== undefined && ground === decks.terrain ? deckLyingMapY(decks, terrain, worldX, worldFootY) : undefined) ?? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
         depthOffset: item.depthOffset ?? terrainProjectedSortOffset(elevation),
         elevationLayer: item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
         draw: () => {
@@ -1343,6 +1347,9 @@ export class MapEditorRenderer {
         },
       });
     };
+
+    const enqueueProjected = enqueueOn(terrain), enqueueOnDeck = decks === undefined ? enqueueProjected : enqueueOn(decks.terrain);
+    if (decks !== undefined && drawPrefabs) for (const { x, footY, item } of deckShadeItems(decks, terrain, { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight }, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom })) enqueueProjected(x, footY, item);
 
     const lamps = resolveMapLampPresentation(mapDocument, model.publishedDocument(), interaction.liveMarkers());
     const replacements = new Map([...lamps.replacements].filter(([, marker]) => (
@@ -1362,7 +1369,14 @@ export class MapEditorRenderer {
         scale: camera.zoom,
         timeMs: performance.now(),
         visible: (worldX, worldY) => pointInsideCull(cull, worldX, worldY),
-        enqueue: enqueueProjected,
+        ...(decks === undefined ? { enqueue: enqueueProjected } : {
+          deckLift: (elevation, worldX, worldFootY) => pieceOnDeck(decks, elevation, worldX, worldFootY) ? terrainProjectedDepthForElevation(terrain, elevation) : undefined,
+          enqueue: (worldX, worldFootY, item, piece) => {
+            if (piece === undefined || !pieceOnDeck(decks, piece.elevation, worldX, worldFootY)) enqueueProjected(worldX, worldFootY, item);
+            else if (item.depthPhase !== 'surface') enqueueOnDeck(worldX, worldFootY, item);
+            else for (const row of deckFloorItems(decks, terrain, item, piece, worldX, worldFootY, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom })) enqueueOnDeck(worldX, worldFootY, row);
+          },
+        }),
       });
     }
 
