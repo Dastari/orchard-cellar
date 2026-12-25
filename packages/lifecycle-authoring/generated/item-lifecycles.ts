@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "123b0f49d42e2687303e15522e303c0e5f696491b4c4c23b552bf4cbb4b9d7e6" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "eb6dea8cee0c0c680e941d689ac5fdafb1c02ff28ed8fc31453b1715f888276c" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1504,6 +1504,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:farmhand_hut",
+    id: "item:farmhand_hut.place",
+    prompt: "PLACE FARMHAND'S HUT",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:farmhand_hut', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -5724,6 +5741,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:cucumber_seeds","event":"onUse","id":"item.cucumber-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:dirk","event":"onUse","id":"item:dirk.on_use","prompt":"USE BRONZE DIRK","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:double_axe","event":"onUse","id":"item:double_axe.on_use","prompt":"USE DOUBLE AXE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:farmhand_hut","event":"onUse","id":"item:farmhand_hut.place","prompt":"PLACE FARMHAND'S HUT","triggers":["place"]}),
   Object.freeze({"itemId":"item:fence","event":"onUse","id":"item:fence.place","prompt":"PLACE FENCE","triggers":["place"]}),
   Object.freeze({"itemId":"item:fence_gate","event":"onUse","id":"item:fence_gate.place","prompt":"PLACE FENCE GATE","triggers":["place"]}),
   Object.freeze({"itemId":"item:fermentation_cask","event":"onUse","id":"item:fermentation_cask.place","prompt":"PLACE FERMENTATION CASK","triggers":["place"]}),

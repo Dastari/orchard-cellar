@@ -20,6 +20,8 @@ import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js'
 import {
   animalHomes, eggsInNest, feeders, hayIn, hensOfNest, houseAnimal, livestockOf, movedOut, nextFarmAnimalId, rackPoint, settledFarm, walkFarmAnimal, withHay, type FarmAnimalRow,
 } from './farm-animals.js';
+import { farmhand, keepFarmhands, workFarmhand, type FarmhandRow, type FarmhandServices } from './farmhands.js';
+import { farmhandDayWage, farmhandRules, isFarmhandJob, pursePaid } from '@orchard/sim/farmhands';
 import { animalGoods, beePace, calendarDay, farmAnimalHand, farmFlowers, farmLivestock, givenAnimal, livestockOfYoung, strokedAnimal } from '@orchard/sim/livestock';
 import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { ripeSince } from '@orchard/sim/crops';
@@ -3892,6 +3894,7 @@ const spacetimedb = schema({
   world_crop,
   plant_care,
   farm_animal,
+  farmhand,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
@@ -22938,6 +22941,7 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
       ctx.db.farm_animal.npcId.update({ ...animal });
       if (npc !== null) updateWorldNpc(ctx, { ...npc, homeX: door.x, homeY: door.y });
     }
+    dismissFarmhand(ctx, placeable.id, position);
     const record = ctx.db.world_placeable_build.placeableId.find(placeable.id);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     const builtItem = runtimeHomesteadBuildDefinition(contentRegistry(ctx), placeable)!.itemKind;
@@ -25192,17 +25196,22 @@ function landLevels(ctx: WorldReducerContext, spaceId: number): (tileX: number, 
   };
 }
 
-/** What stands on the fruit of a tree that somebody picks or shakes down now. */
-function fruitLabel(ctx: WorldReducerContext, tree: WorldResourceRow, fruitKind: string, picker: WorldReducerContext['sender'], tick: bigint): string | undefined {
-  const registry = contentRegistry(ctx), rules = farmStars(registry), care = ctx.db.plant_care.resourceId.find(tree.id);
-  if (rules === null || !takesStars(registry, fruitKind)) return undefined;
+/** The stars of a fruit that somebody with this level picks now. */
+function fruitStars(ctx: WorldReducerContext, tree: WorldResourceRow, fruitKind: string, farmingLevel: number, tick: bigint) {
+  const registry = contentRegistry(ctx), rules = farmStars(registry)!, care = ctx.db.plant_care.resourceId.find(tree.id);
   const calendarTick = tick + cropCalendarOffset(ctx);
-  return writeLabel(treeStars(registry, {
+  return treeStars(registry, {
     fruitKind, land: landKindAt(ctx, tree.spaceId, tree.tileX, tree.tileY), calendarTick,
     ...(runtimeResourceDefinition(registry, tree)?.vine === undefined ? {} : { slope: vineOnSlope(landLevels(ctx, tree.spaceId), tree.tileX, tree.tileY) }),
     fed: care !== null && care.fedAtTick > 0n && tick < care.fedAtTick + BigInt(rules.treeFoodTicks), pruned: care !== null && prunedNow(registry, care.prunedYear, calendarTick),
-    farmingLevel: magicServices.skillLevel(ctx, picker, 'farming'),
-  }));
+    farmingLevel,
+  });
+}
+/** What stands on the fruit of a tree that somebody picks or shakes down now. */
+function fruitLabel(ctx: WorldReducerContext, tree: WorldResourceRow, fruitKind: string, picker: WorldReducerContext['sender'], tick: bigint): string | undefined {
+  const registry = contentRegistry(ctx);
+  return farmStars(registry) === null || !takesStars(registry, fruitKind) ? undefined
+    : writeLabel(fruitStars(ctx, tree, fruitKind, magicServices.skillLevel(ctx, picker, 'farming'), tick));
 }
 
 /** Common gather authentication/space/hands/mount checks run before this path. */
@@ -25422,6 +25431,66 @@ function keepFarmAnimals(ctx: WorldReducerContext, spaceId: number): void {
     const door = homes.find(({ id }) => id === animal.homeId)?.door;
     if (door !== undefined) placeFarmAnimal(ctx, animal, door);
   }
+}
+
+const farmhandServices: FarmhandServices = {
+  registry: contentRegistry, calendarOffset: cropCalendarOffset, greenhouse: cropGreenhouseProtected, landKind: landKindAt, wateredByItself: cropAutomaticallyWatered,
+  cropDefinition: (ctx, spaceId, crop) => cropDefinitionForHomestead(ctx, spaceId, crop.cropKind, crop.owner),
+  fruitStars: (ctx, tree, fruitKind, tick) => farmStars(contentRegistry(ctx)) === null ? 0 : fruitStars(ctx, tree, fruitKind, 0, tick).stars,
+  expired: (ctx, item, tick) => worldItemExpiredForRow(contentRegistry(ctx), item, tick),
+  chest: (ctx, placeable) => genericChest(ctx, placeable) ? farmChest(ctx, placeable).container : null,
+  putChest: (ctx, placeable, after) => {
+    applyPlaceableContainerWrites(ctx.db, placeable.id, withSenderErrors(() => diffDenseContainer(farmChest(ctx, placeable), after, runtimeStoredStackCodec(contentRegistry(ctx)))));
+    syncGenericChestLegacyMirror(ctx, placeable);
+  },
+  stacks: activeItemContainerContent, updateNpc: updateWorldNpc, chunkAt,
+};
+const farmChest = (ctx: WorldReducerContext, placeable: WorldPlaceableRow) =>
+  loadPlaceableBuild(ctx, placeable, 'chest', genericPlaceableCapacity(ctx, placeable), placeableFrameRestrictions(contentRegistry(ctx), placeable));
+/** Somebody stands before a hut and speaks with its hand. */
+function requireFarmhand(ctx: WorldReducerContext, hutId: bigint) {
+  const { position, authorityTick, registry } = requireFarmYard(ctx), row = ctx.db.farmhand.hutId.find(hutId), hut = ctx.db.world_placeable.id.find(hutId);
+  const rules = farmhandRules(registry);
+  if (row === null || hut === null || rules === null || row.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
+  const npc = ctx.db.world_npc.id.find(row.npcId);
+  if (npc === null) throw new SenderError('target_not_ready');
+  reachFarmTarget(ctx, position, npc.homeX, npc.homeY);
+  return { row, rules, authorityTick };
+}
+/** The work a hand does from now on. What it carries it brings away first. */
+export const giveFarmhandWork = spacetimedb.reducer(
+  { hutId: t.u64(), job: t.string() },
+  (ctx, { hutId, job }) => {
+    if (!isFarmhandJob(job)) throw new SenderError('unknown_farm_work');
+    const { row } = requireFarmhand(ctx, hutId);
+    ctx.db.farmhand.hutId.update({ ...row, job, errand: '', busyUntil: 0 });
+  },
+);
+/** A day's wage from the purse of whoever stands there into the box of the hand. */
+export const payFarmhand = spacetimedb.reducer(
+  { hutId: t.u64() },
+  (ctx, { hutId }) => {
+    const { row, rules, authorityTick } = requireFarmhand(ctx, hutId), purse = pursePaid(rules, row.purse), wage = BigInt(farmhandDayWage(rules));
+    const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+    if (purse === null) throw new SenderError('farmhand_paid_ahead');
+    if (wallet === null || wallet.balanceBronze < wage) throw new SenderError('insufficient_bronze');
+    ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze - wage });
+    ctx.db.farmhand.hutId.update({ ...row, purse });
+    recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', wage, authorityTick);
+  },
+);
+/** A hut is taken down: the wage that was not earned comes back, and the goods lie before the door. */
+function dismissFarmhand(ctx: WorldReducerContext, hutId: bigint, position: PlayerPositionRow): void {
+  const row: FarmhandRow | null = ctx.db.farmhand.hutId.find(hutId), wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  if (row === null) return;
+  if (row.purse > 0) {
+    if (wallet === null) throw new SenderError('wallet_not_ready');
+    ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze + BigInt(row.purse) });
+  }
+  if (row.carryCount > 0) dropWorldItemStack(ctx, { itemKind: row.carryKind, quantity: row.carryCount, x: position.x, y: position.y, durability: 0, spaceId: row.spaceId,
+    droppedAtTick: ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, ...(row.carryLabel === '' ? {} : { label: row.carryLabel }) });
+  ctx.db.world_npc.id.delete(row.npcId);
+  ctx.db.farmhand.hutId.delete(hutId);
 }
 
 /** A young animal from the shop comes to its barn or coop. */
@@ -30425,11 +30494,12 @@ export const stepWorld = spacetimedb.reducer(
     }
     const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
     const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
-    const farmAnimalIds = new Set<bigint>(), winterRacks = new Map<number, { readonly x: number; readonly y: number } | null>();
+    const farmAnimalIds = new Set<bigint>(), farmhands = new Map<bigint, FarmhandRow>(), winterRacks = new Map<number, { readonly x: number; readonly y: number } | null>();
     for (const spaceId of npcsBySpace.keys()) {
       if (spaceId < FIRST_HOMESTEAD_SPACE_ID) continue;
-      if (authorityTick % BigInt(AUTHORITY_HZ) === 0n) keepFarmAnimals(ctx, spaceId);
+      if (authorityTick % BigInt(AUTHORITY_HZ) === 0n) { keepFarmAnimals(ctx, spaceId); keepFarmhands(farmhandServices, ctx, spaceId, authorityTick); }
       for (const { npcId } of farmAnimalsIn(ctx, spaceId)) farmAnimalIds.add(npcId);
+      for (const row of ctx.db.farmhand.by_space.filter(spaceId)) farmhands.set(row.npcId, row);
     }
     const winterRack = (spaceId: number) => {
       if (seasonAtCalendarTick(calendarTick) !== 'winter') return null;
@@ -30452,6 +30522,12 @@ export const stepWorld = spacetimedb.reducer(
       const movement = movementBySpace.get(npc.spaceId);
       if (movement === undefined) continue;
       const actor = () => npcTraversalActor(ctx, npc);
+      const hired = farmhands.get(npc.id);
+      if (hired !== undefined) {
+        // One hand may have changed the field of another in this very tick, never its row.
+        if (workFarmhand(farmhandServices, ctx, hired, npc, { authorityTick, calendarTick, collision: () => movement('ground', actor) })) recordTickRowTouch(updateCounters, 'npcUpdates');
+        continue;
+      }
       if (farmAnimalIds.has(npc.id)) {
         const definitionId = `creature:${npc.kind}`;
         const walked = walkFarmAnimal(activeContentRegistry, npc, { authorityTick, calendarTick,

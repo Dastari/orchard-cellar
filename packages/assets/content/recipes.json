@@ -2775,6 +2775,39 @@
     ]
   },
   {
+    "id": "recipe:farmhand_hut",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:farmhand_hut",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:timber_frame",
+        "item:nails",
+        "item:timber_frame"
+      ],
+      [
+        "item:stone_foundation",
+        null,
+        "item:stone_foundation"
+      ]
+    ]
+  },
+  {
     "id": "recipe:fat_purse",
     "kind": "recipe",
     "schemaVersion": 1,

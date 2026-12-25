@@ -153,6 +153,7 @@ import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherEggsReducer from "./gather_eggs_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
+import GiveFarmhandWorkReducer from "./give_farmhand_work_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
@@ -186,6 +187,7 @@ import MovePlaceableItemReducer from "./move_placeable_item_reducer";
 import NameLiveMapReducer from "./name_live_map_reducer";
 import OpenHearthStashReducer from "./open_hearth_stash_reducer";
 import OpenHearthSupplyCacheReducer from "./open_hearth_supply_cache_reducer";
+import PayFarmhandReducer from "./pay_farmhand_reducer";
 import PickupEmbeddedArrowReducer from "./pickup_embedded_arrow_reducer";
 import PickupHearthFurnitureReducer from "./pickup_hearth_furniture_reducer";
 import PickupQuestWorldItemReducer from "./pickup_quest_world_item_reducer";
@@ -342,6 +344,7 @@ import EnemyAttackRow from "./enemy_attack_table";
 import FarmAnimalRow from "./farm_animal_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
+import FarmhandRow from "./farmhand_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -620,6 +623,20 @@ const tablesSchema = __schema({
       { name: 'farm_stair_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, FarmStairRow),
+  farmhand: __table({
+    name: 'farmhand',
+    indexes: [
+      { accessor: 'hutId', name: 'farmhand_hut_id_idx_btree', algorithm: 'btree', columns: [
+        'hutId',
+      ] },
+      { accessor: 'by_space', name: 'farmhand_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farmhand_hut_id_key', constraint: 'unique', columns: ['hutId'] },
+    ],
+  }, FarmhandRow),
   homestead: __table({
     name: 'homestead',
     indexes: [
@@ -2147,6 +2164,7 @@ const reducersSchema = __reducers(
   __reducerSchema("gather_eggs", GatherEggsReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
+  __reducerSchema("give_farmhand_work", GiveFarmhandWorkReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
   __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
@@ -2180,6 +2198,7 @@ const reducersSchema = __reducers(
   __reducerSchema("name_live_map", NameLiveMapReducer),
   __reducerSchema("open_hearth_stash", OpenHearthStashReducer),
   __reducerSchema("open_hearth_supply_cache", OpenHearthSupplyCacheReducer),
+  __reducerSchema("pay_farmhand", PayFarmhandReducer),
   __reducerSchema("pickup_embedded_arrow", PickupEmbeddedArrowReducer),
   __reducerSchema("pickup_hearth_furniture", PickupHearthFurnitureReducer),
   __reducerSchema("pickup_quest_world_item", PickupQuestWorldItemReducer),

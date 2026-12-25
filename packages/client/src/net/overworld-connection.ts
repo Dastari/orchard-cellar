@@ -1649,11 +1649,14 @@ export class OverworldConnection {
   tendFruitTree(resourceId: bigint): Promise<void> { return this.reducer((c) => c.reducers.tendFruitTree({ resourceId })); }
   /** What was done for a fruit tree on a farm, or undefined. */
   farmAnimal(npcId: bigint) { return this.gameplayReady ? this.connection?.db.farmAnimal.npcId.find(npcId) ?? undefined : undefined; }
+  farmhands(spaceId: number) { return this.gameplayReady ? [...this.connection?.db.farmhand.iter() ?? []].filter((row) => row.spaceId === spaceId) : []; }
   farmAnimals(spaceId: number) { return this.gameplayReady ? [...this.connection?.db.farmAnimal.iter() ?? []].filter((row) => row.spaceId === spaceId) : []; }
   houseFarmAnimal(placeableId: bigint): Promise<void> { return this.reducer((c) => c.reducers.houseFarmAnimal({ placeableId })); }
   careForFarmAnimal(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.careForFarmAnimal({ npcId })); }
   gatherEggs(nestId: bigint): Promise<void> { return this.reducer((c) => c.reducers.gatherEggs({ nestId })); }
   fillFeeder(placeableId: bigint): Promise<void> { return this.reducer((c) => c.reducers.fillFeeder({ placeableId })); }
+  giveFarmhandWork(hutId: bigint, job: string): Promise<void> { return this.reducer((c) => c.reducers.giveFarmhandWork({ hutId, job })); }
+  payFarmhand(hutId: bigint): Promise<void> { return this.reducer((c) => c.reducers.payFarmhand({ hutId })); }
   plantCare(resourceId: bigint) { return this.gameplayReady ? this.connection?.db.plantCare.resourceId.find(resourceId) : undefined; }
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
@@ -2076,6 +2079,7 @@ export class OverworldConnection {
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     // The animals of the farm one is on: a few rows, all of them, because hens and nests belong together.
     const farmAnimals = tables.farmAnimal.where((row) => row.spaceId.eq(spaceId));
+    const farmhands = tables.farmhand.where((row) => row.spaceId.eq(spaceId));
     // What was done for the fruit trees of a farm. The wild ones have none.
     const plantCare = tables.plantCare
       .where((row) => row.spaceId.eq(spaceId))
@@ -2162,7 +2166,7 @@ export class OverworldConnection {
     const coreQueries = rogueInstance
       ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, plantCare, farmAnimals, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
+          positions, playerJumps, resources, soil, crops, plantCare, farmAnimals, farmhands, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
           ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId)), tables.farmStair.where((row) => row.spaceId.eq(spaceId))] : []),
         ];

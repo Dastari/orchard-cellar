@@ -984,6 +984,29 @@
     }
   },
   {
+    "id": "balance:farmhands",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Hired hands of a farm: their wage and hours, how far and how fast they work, and the best stars their goods can have.",
+    "profile": "farmhands",
+    "fields": {
+      "wagePerHour": 15,
+      "mostDays": 7,
+      "fromHour": 7,
+      "untilHour": 18,
+      "mostHands": 4,
+      "workTiles": 14,
+      "chestTiles": 8,
+      "speedFixed": 14,
+      "workTicks": 50,
+      "lookTicks": 40,
+      "lostTicks": 240,
+      "basket": 24,
+      "mostStars": 3
+    }
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,

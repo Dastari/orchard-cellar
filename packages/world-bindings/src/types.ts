@@ -592,6 +592,26 @@ export const FarmStair = __t.object("FarmStair", {
 });
 export type FarmStair = __Infer<typeof FarmStair>;
 
+export const Farmhand = __t.object("Farmhand", {
+  hutId: __t.u64(),
+  npcId: __t.u64(),
+  spaceId: __t.u16(),
+  variant: __t.u8(),
+  job: __t.string(),
+  purse: __t.u32(),
+  paidHour: __t.i32(),
+  why: __t.string(),
+  carryKind: __t.string(),
+  carryCount: __t.u16(),
+  carryLabel: __t.string(),
+  errand: __t.string(),
+  errandX: __t.i32(),
+  errandY: __t.i32(),
+  sinceTick: __t.f64(),
+  busyUntil: __t.f64(),
+});
+export type Farmhand = __Infer<typeof Farmhand>;
+
 export const FishingCast = __t.object("FishingCast", {
   identity: __t.identity(),
   poolId: __t.u64(),

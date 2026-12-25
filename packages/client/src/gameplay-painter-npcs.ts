@@ -1,4 +1,5 @@
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { drawFarmhand, INSIDE_HUT } from './farmhands.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -18,7 +19,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedWorldY' | 'targetableEntities' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
-  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
+  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase' | 'farmhands'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -29,7 +30,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
-    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase,
+    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase, farmhands,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -138,6 +139,15 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           ? drawSouthFacingReceiver(x, baseY, drawMerchant)
           : drawMerchant(),
       }, baseY, 'south', humanoidShadowContactY(baseY));
+      continue;
+    }
+    if (npc.kind === 'farmhand') {
+      const hand = farmhands.find(({ npcId }) => npcId === npc.id);
+      if (hand === undefined || npc.wanderDirection === INSIDE_HUT) continue;
+      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      const drawHand = () => drawFarmhand(context, hand, npc.wanderDirection, x, y, facing, npc.moving, horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale);
+      enqueueWorldDepth(x, y, { footY: y, tie: `farmhand:${npc.id}`, draw: () => frameLightingModel === 'unified' ? drawSouthFacingReceiver(x, baseY, drawHand) : drawHand() },
+        baseY, 'south', humanoidShadowContactY(baseY));
       continue;
     }
     if (rogueEnemyProfile !== undefined) {

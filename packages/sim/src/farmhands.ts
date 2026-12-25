@@ -1,5 +1,6 @@
 import type { FarmhandsFields } from './content/balance-definition.js';
 import type { ContentRegistry } from './content/registry.js';
+import { movementPositionAllowed } from './movement.js';
 import { stepNpcTowardPoint, type NpcFacing } from './npc.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from './state.js';
 import { AUTHORITY_TICKS_PER_DAY } from './time.js';
@@ -159,8 +160,13 @@ export function stepFarmhand(rules: FarmhandsFields, before: FarmhandState, walk
     walker: { ...walker, moving: false, activity: `work_${errand.kind === 'crop' ? hand.job : errand.kind}`, nextDecisionTick: tick,
       facing: Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down' },
   };
-  // Something stands in the way: leave it for now and look again a little later.
-  if (tick - hand.sinceTick >= rules.lostTicks) return { hand: { ...hand, ...noErrand }, done: null, walker: { ...walker, position: door, facing: 'down', moving: false, activity: 'stand', nextDecisionTick: tick + rules.lookTicks * 4 } };
+  // A house or a pond lies in between: after a while the hand has found a way round and stands beside the place.
+  if (tick - hand.sinceTick >= rules.lostTicks) {
+    const beside = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([x, y]) => ({ x: errand.x + x! * TILE_SIZE_FIXED, y: errand.y + y! * TILE_SIZE_FIXED }))
+      .find((place) => movementPositionAllowed(place, place, input.collision));
+    return { hand: beside === undefined ? { ...hand, ...noErrand } : hand, done: null,
+      walker: { ...walker, position: beside ?? door, facing: 'down', moving: false, activity: 'stand', nextDecisionTick: tick + rules.lookTicks * 4 } };
+  }
   return { hand, walker: walk(errand, AT_WORK_FIXED), done: null };
 }
 

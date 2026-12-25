@@ -7951,6 +7951,66 @@
     }
   },
   {
+    "id": "object:farmhand_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farmhand's Hut",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "build.prefab"
+        ]
+      },
+      "sprite": {
+        "asset": "building_cf_farmhand_hut",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:farmhand_hut",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ]
+      },
+      "farming": {
+        "hut": true
+      }
+    }
+  },
+  {
     "id": "object:fence",
     "kind": "object",
     "schemaVersion": 1,

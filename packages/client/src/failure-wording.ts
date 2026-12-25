@@ -150,6 +150,8 @@ export const KNOWN_FAILURES = [
   ['select_hay', 'Take hay in your hand'],
   ['hay_rack_full', 'The rack is full'],
   ['hay_rack_not_empty', 'There is still hay in it'],
+  ['farmhand_paid_ahead', 'The wage is paid for the whole week'],
+  ['unknown_farm_work', 'Nobody knows this work'],
   ['step_into_the_tub', 'Step into the tub first'],
   ['tread_too_fast', 'Slowly, or you slip'],
   ['select_fruit_to_tread', 'Take grapes or other fruit for the press in your hand'],

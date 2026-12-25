@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 36,
-  "bundleSha256": "123b0f49d42e2687303e15522e303c0e5f696491b4c4c23b552bf4cbb4b9d7e6",
+  "revision": 37,
+  "bundleSha256": "eb6dea8cee0c0c680e941d689ac5fdafb1c02ff28ed8fc31453b1715f888276c",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -625,6 +625,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:farmhand_hut",
+      "event": "onUse",
+      "id": "item:farmhand_hut.place",
+      "prompt": "PLACE FARMHAND'S HUT",
+      "triggers": [
+        "place"
       ]
     },
     {

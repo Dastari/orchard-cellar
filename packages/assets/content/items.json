@@ -4451,6 +4451,26 @@
     ]
   },
   {
+    "id": "item:farmhand_hut",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farmhand's Hut",
+    "icon": {
+      "asset": "building_cf_farmhand_hut"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.prefab"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
+  },
+  {
     "id": "item:fat_purse",
     "kind": "item",
     "schemaVersion": 1,
