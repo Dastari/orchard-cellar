@@ -24,7 +24,7 @@ interface Scene {
   readonly indoor: boolean;
   readonly raining: boolean;
   readonly day: number;
-  readonly registry?: Parameters<TownBell['hear']>[4];
+  readonly registry?: Parameters<TownBell['hear']>[5];
   readonly season?: string;
   readonly mount: 'horse' | 'boat' | null;
   /** Who pulls the cart this player drives. A horse in front of it is heard as one that is ridden. */
@@ -325,7 +325,7 @@ export class GameAudioEvents {
     }
     const hour = Math.floor(clockMinutesAtDayProgress(scene.day) / 60);
     const nearTown = Math.max(0, 1 - this.villageDistance / 18);
-    const stroke = this.bell.hear(scene.day, scene.space, player.x / TILE_SIZE_FIXED, player.y / TILE_SIZE_FIXED, scene.registry);
+    const stroke = this.bell.hear(now, scene.day, scene.space, player.x / TILE_SIZE_FIXED, player.y / TILE_SIZE_FIXED, scene.registry);
     if (stroke) this.emit(stroke);
     if (!scene.cave && scene.raining && now >= this.nextWeather) {
       this.nextWeather = now + (scene.indoor ? 5950 : 5800 + 1400 * this.random());

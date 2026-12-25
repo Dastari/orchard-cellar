@@ -24,6 +24,7 @@ import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import { readReducedMotion } from '@orchard/ui';
+import { townBellPicture } from './town-bell.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
@@ -156,7 +157,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       scale,
       timeMs: weatherVisualTick * AUTHORITY_TICK_MS,
       calendarTick: calendarTickForSnapshot(snapshot),
-      still: readReducedMotion() || reducedMotionPreference.matches,
+      bellPicture: readReducedMotion() || reducedMotionPreference.matches ? null : townBellPicture(performance.now(), calendarTickForSnapshot(snapshot)),
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
