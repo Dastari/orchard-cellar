@@ -844,6 +844,90 @@
    "width": 16
   }
  },
+ "static:65499:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:8509c2fc23afb07fa4bb5207baefd196deb9444e91dec9ccb2879bbc4bc7cf82",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "room_plan",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:7a7cf747960ce0c992966dff8859c63e746eb1367169d0459e38160648e5eee6",
+   "seed": 1234,
+   "spaceId": 65499,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65499:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:8509c2fc23afb07fa4bb5207baefd196deb9444e91dec9ccb2879bbc4bc7cf82",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "room_plan",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:7a7cf747960ce0c992966dff8859c63e746eb1367169d0459e38160648e5eee6",
+   "seed": 1234,
+   "spaceId": 65499,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65511:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:00fa85840793e0e8e743375d892a6f4ecf80335bf4d427112d9294024074c8d2",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "room_plan",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:b5c4a8718c1a5f7a5c49ecb2292762c04855a326698427fab6192fc0b1a93076",
+   "seed": 1234,
+   "spaceId": 65511,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65511:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:00fa85840793e0e8e743375d892a6f4ecf80335bf4d427112d9294024074c8d2",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "room_plan",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:b5c4a8718c1a5f7a5c49ecb2292762c04855a326698427fab6192fc0b1a93076",
+   "seed": 1234,
+   "spaceId": 65511,
+   "version": 7,
+   "width": 32
+  }
+ },
  "static:65528:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
@@ -1388,6 +1472,48 @@
    "spaceId": 65524,
    "version": 7,
    "width": 34
+  }
+ },
+ "static:65510:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:e397d2d5d623b106e1ca307c067b4aba63b447d34788b71c9e24f3473666c691",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "room_plan",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:b6f301ea9401f7aadc0206780f4780a919eecaab924ea21d3597042f2d4a14b2",
+   "seed": 1234,
+   "spaceId": 65510,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65510:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:e397d2d5d623b106e1ca307c067b4aba63b447d34788b71c9e24f3473666c691",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "room_plan",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:b6f301ea9401f7aadc0206780f4780a919eecaab924ea21d3597042f2d4a14b2",
+   "seed": 1234,
+   "spaceId": 65510,
+   "version": 7,
+   "width": 32
   }
  },
  "homestead:tier0/bootstrap": {

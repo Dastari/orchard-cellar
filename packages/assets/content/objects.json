@@ -45479,7 +45479,8 @@
       "identity": {
         "tags": [
           "decoration.island",
-          "scenery.only"
+          "scenery.only",
+          "scenery.water"
         ]
       },
       "sprite": {
@@ -45513,7 +45514,8 @@
       "identity": {
         "tags": [
           "decoration.island",
-          "scenery.only"
+          "scenery.only",
+          "scenery.water"
         ]
       },
       "sprite": {
@@ -45547,7 +45549,8 @@
       "identity": {
         "tags": [
           "decoration.island",
-          "scenery.only"
+          "scenery.only",
+          "scenery.water"
         ]
       },
       "sprite": {
@@ -45581,7 +45584,8 @@
       "identity": {
         "tags": [
           "decoration.island",
-          "scenery.only"
+          "scenery.only",
+          "scenery.water"
         ]
       },
       "sprite": {
