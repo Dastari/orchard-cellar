@@ -1,9 +1,8 @@
 import type { ContentRegistry } from '@orchard/sim';
 import type { LoadedAsset } from '../assets.js';
 import type { UiKitArt } from '../kit/components/art.js';
-import { uiScrollArea } from '../kit/components/containers.js';
 import { uiSlot } from '../kit/components/inventory.js';
-import { uiFlex } from '../kit/components/layout.js';
+import { uiFlex, uiScrollArea } from '../kit/components/layout.js';
 import { uiText } from '../kit/components/text.js';
 import { uiWindow } from '../kit/components/window.js';
 import { uiFixed } from '../kit/layout/box.js';
