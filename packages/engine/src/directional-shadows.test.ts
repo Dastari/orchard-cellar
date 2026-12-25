@@ -51,6 +51,18 @@ describe('directional shadow geometry and receiver resolve', () => {
     expect(() => { scene.prepare(skyAt(12), crowd(400)); scene.rasterize(0, 0, 40, 40, 0, 4); }).toThrow('directional_receiver_plane_budget_exceeded');
   });
 
+  it('draws every level of a view whose levels together need more than the shapes may take', () => {
+    const cache = new DirectionalShadowCache(64 * 1024), scene = new CelestialReceiverScene(4, cache), sky = skyAt(12);
+    const crowd = Array.from({ length: 12 }, (_, i): DirectionalCaster => ({ ...column, owner: `${i}`, worldX: i * 16, heightSubunits: 60 + i / 16 }));
+    const draw = (on: CelestialReceiverScene, level: number) => on.rasterize(0, 0, 160, 60, level * 4, 4).pixels;
+    scene.prepare(sky, crowd);
+    for (let sweep = 0; sweep < 2; sweep++) for (let level = 0; level < 12; level++) {
+      const alone = new CelestialReceiverScene(4); alone.prepare(sky, crowd);
+      expect(draw(scene, level)).toEqual(draw(alone, level));
+      expect(scene.retainedMaskBytes - cache.bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
+    }
+  });
+
   it('grounds contact and directional geometry on the body rather than transparent anchor padding', () => {
     const opaque = new Uint8Array(16); opaque.fill(1, 0, 8);
     const caster = groundedSpriteCaster({ owner: 'padded-tree', worldX: 20, worldY: 100, baseHeightSubunits: 4,

@@ -395,6 +395,15 @@ export class CelestialReceiverScene {
     }
     target.length = casters.length; return masksChanged;
   }
+  private activeMaskBytes(): number {
+    const unique = this.activeMasks; unique.clear();
+    for (const current of this.prepared.values()) for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) {
+      for (const item of cohortIndex === 0 ? current.fixed : current.moving) { unique.add(item.sun); unique.add(item.moon); }
+    }
+    let bytes = 0;
+    for (const mask of unique) bytes += directionalMaskBytes(mask);
+    return bytes;
+  }
   private atHeight(height: number): PreparedPlane {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     let plane = this.prepared.get(height);
@@ -411,12 +420,12 @@ export class CelestialReceiverScene {
     if (masksChanged) {
       // Count each mask once across active planes. The cache and plane budgets
       // remain independent, because active references survive cache eviction.
-      const unique = this.activeMasks; unique.clear();
-      for (const current of this.prepared.values()) for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) {
-        for (const item of cohortIndex === 0 ? current.fixed : current.moving) { unique.add(item.sun); unique.add(item.moon); }
+      let bytes = this.activeMaskBytes();
+      // A low sun over many levels: the level prepared first gives way and is prepared again when it is needed.
+      for (const other of this.prepared.keys()) {
+        if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) break;
+        if (other !== height) { this.prepared.delete(other); bytes = this.activeMaskBytes(); }
       }
-      let bytes = 0;
-      for (const mask of unique) bytes += directionalMaskBytes(mask);
       if (bytes > this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
       this.preparedBytes = bytes;
     }
