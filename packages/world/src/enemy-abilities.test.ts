@@ -11,6 +11,7 @@ function table(key: string) {
   const rows = new Map<string, Row>();
   const by = { find: (id: unknown) => rows.get(String(id)) ?? null, delete: (id: unknown) => rows.delete(String(id)), update: (row: Row) => { rows.set(String(row[key]), row); return row; } };
   return { rows, id: by, npcId: by, identity: by, insert: by.update,
+    by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
     by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_target: { filter: (id: Identity) => [...rows.values()].filter(row => (row.targetIdentity as Identity).isEqual(id)) } };
@@ -75,6 +76,15 @@ describe('an enemy plays its abilities', () => {
     const quick = fight({ sweep: { form: 'arc', degrees: 90, hit: { damagePermille: 1000, pushTiles: 2 } } });
     quick.dodges.now = true; quick.run(100, 130);
     expect(quick.shoved).toEqual([]);
+  });
+  it('a dome stops what flies, not the blow of a body', () => {
+    const under = (ability: object) => {
+      const f = fight({ blow: ability });
+      f.db.spell_state.insert({ id: 'dome', subject: 'dome:0:512:0', kind: 'shelled', spaceId: 0, amount: T, until: 999n });
+      f.run(100, 125); return f.struck.length;
+    };
+    expect(under({ form: 'shot', widthTiles: 1, hit: { damagePermille: 1000 } })).toBe(0);
+    expect(under({ form: 'arc', degrees: 90, hit: { damagePermille: 1000 } })).toBe(1);
   });
   it('strikes everybody who stands in it, not only whom it was aimed at', () => {
     const f = fight({ ring: { form: 'ring', hit: { damagePermille: 1000, blockable: false } } });

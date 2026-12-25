@@ -387,7 +387,7 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
-  // Ropes hang on the open island only.
+  // Ropes hang in the open only.
   const climbingRopes = tables.climbingRope
     .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
