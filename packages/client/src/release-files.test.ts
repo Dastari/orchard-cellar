@@ -69,10 +69,10 @@ describe('page and files are of one release', () => {
  * that did, or with a hash in the name. What cannot be seen from the line itself is named here. */
 const KNOWN = new Map([
   ['engine/src/audio/sample-bank.ts', /base = '\/generated\/music\/'/u], // through `releaseFile` with the name; see sample-bank.test.ts
-  ['ui/src/assets.ts', /`\/generated\/\$\{filename\}`\)/u], // pack-<hash>.json; the name is checked right above
+  ['ui/src/assets.ts', /loadArtFile\(`\/generated\/\$\{filename\}`,/u], // pack-<hash>.json; the name is checked right above
   ['ui/src/atlas-page-loader.ts', /\? `\/generated\/\$\{filename\}`/u], // atlas-<hash>.png
   ['ui/src/atlas-detail.ts', /loadArtImage\(`\/generated\/\$\{file\}`/u], // FILE: a hashed name
-  ['ui/src/wardrobe/index.ts', /answer\(`\/generated\/\$\{file\}`\)/u], // a hashed picture named by wardrobe.json
+  ['ui/src/wardrobe/index.ts', /wardrobeFile\(`\/generated\/\$\{file\}`,/u], // a hashed picture named by wardrobe.json
 ]);
 
 describe('addresses of built files in the sources', () => {
