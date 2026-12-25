@@ -820,7 +820,6 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "bakedShadowColor": "#00000064",
   "sourcePalette": {
     "0": "#55657e",
     "1": "#334057",
@@ -875,5 +874,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_bridge_stone_fell_front.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_bridge_stone_fell_front.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_bridge_stone_fell_front.hd2.png",
+  "bakedShadowColor": "#00000064"
 }

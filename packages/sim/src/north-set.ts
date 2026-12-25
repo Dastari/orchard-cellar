@@ -184,7 +184,9 @@ export const NORTH_LOOKS = ['moor', 'snow', 'dark', 'jungle'] as const;
 export type NorthLook = typeof NORTH_LOOKS[number];
 /** One of the four drawings: always the same one for the same tile, and never twice the same side by side. */
 const drawing = (tileX: number, tileY: number): number => part(tileX * 3 + tileY * 2 + (tileX >> 2) * 2);
+/** The same for the closed rows along a cliff, which have eight. */
+const rowDrawing = (tileX: number, tileY: number): number => (((tileX * 3 + tileY * 5 + (tileX >> 3) * 2) % 8) + 8) % 8;
 /** Stones and thorns that close the edge above a cliff: a whole row of them lets nobody climb or jump. */
-export const brinkPieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_brink_${look}`, drawing(tileX, tileY), tileX, tileY, 'objects', true);
+export const brinkPieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_brink_${look}`, rowDrawing(tileX, tileY), tileX, tileY, 'objects', true);
 /** Scree and fallen blocks that close the foot below it. */
-export const screePieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_scree_${look}`, drawing(tileX, tileY), tileX, tileY, 'objects', true);
+export const screePieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_scree_${look}`, rowDrawing(tileX, tileY), tileX, tileY, 'objects', true);

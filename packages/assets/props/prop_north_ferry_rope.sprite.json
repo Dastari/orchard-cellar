@@ -52,7 +52,6 @@
   "frameKinds": {
     "base": "animation"
   },
-  "fps": 2,
   "tags": [
     "north"
   ],
@@ -76,5 +75,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_ferry_rope.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_ferry_rope.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_ferry_rope.hd2.png",
+  "fps": 2
 }

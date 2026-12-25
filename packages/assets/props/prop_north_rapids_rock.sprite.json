@@ -934,7 +934,6 @@
     "k1": "animation",
     "k2": "animation"
   },
-  "fps": 5,
   "tags": [
     "north"
   ],
@@ -970,5 +969,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_rapids_rock.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_rapids_rock.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_rapids_rock.hd2.png",
+  "fps": 5
 }

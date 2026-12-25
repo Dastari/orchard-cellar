@@ -2579,7 +2579,6 @@
     "base": "animation",
     "on": "animation"
   },
-  "fps": 2.6,
   "emissiveColors": [
     "#ffa214",
     "#ffc825",
@@ -2646,5 +2645,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_great_gate_open.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_great_gate_open.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_great_gate_open.hd2.png",
+  "fps": 2.6
 }

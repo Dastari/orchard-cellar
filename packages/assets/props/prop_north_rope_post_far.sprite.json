@@ -439,7 +439,6 @@
     "w": "animation",
     "e": "animation"
   },
-  "fps": 2,
   "tags": [
     "north"
   ],
@@ -477,5 +476,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_rope_post_far.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_rope_post_far.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_rope_post_far.hd2.png",
+  "fps": 2
 }

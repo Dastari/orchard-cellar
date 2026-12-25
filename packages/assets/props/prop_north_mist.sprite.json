@@ -1066,7 +1066,6 @@
     "m1": "animation",
     "m2": "animation"
   },
-  "fps": 1.5,
   "tags": [
     "north"
   ],
@@ -1086,5 +1085,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_mist.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_mist.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_mist.hd2.png",
+  "fps": 1.5
 }
