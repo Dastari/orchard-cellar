@@ -12,7 +12,7 @@ import { distanceTo, noiseField } from './plan.js';
 interface Planting { readonly trees: readonly [grove: number, open: number]; readonly plants: readonly [patch: number, open: number]; readonly rocks: readonly [field: number, open: number]; /** One large piece in so many tiles each way. */ readonly large: number; /** Tiles between two trees. */ readonly apart: number }
 const PLANTING: Readonly<Record<WildLand, Planting>> = {
   shore: { trees: [.03, .003], plants: [.07, .008], rocks: [.03, .003], large: 46, apart: 3 },
-  wood: { trees: [.17, .02], plants: [.55, .07], rocks: [.06, .01], large: 38, apart: 2.3 },
+  wood: { trees: [.42, .07], plants: [.55, .07], rocks: [.06, .01], large: 38, apart: 2.1 },
   moor: { trees: [.03, .004], plants: [.62, .08], rocks: [.07, .012], large: 34, apart: 4 },
   swamp: { trees: [.08, .012], plants: [.4, .05], rocks: [.04, .005], large: 44, apart: 3 },
   desert: { trees: [.016, .002], plants: [.14, .016], rocks: [.06, .006], large: 40, apart: 4 },
