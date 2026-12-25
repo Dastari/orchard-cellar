@@ -20,7 +20,7 @@ import { workshopWorldItems } from './workshop-render.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
-import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
+import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type PlayerAnchor, type ResidentRemark } from './gameplay-residents.js';
 import { dressedAppearance, type WardrobeRole } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
@@ -132,6 +132,8 @@ import { SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
 import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
+import { FootPuffs, type Walker } from './foot-puffs.js';
+import { shroudStepOf } from '@orchard/engine/shroud';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -3239,10 +3241,7 @@ function update(): void {
     const ride = localMount(snapshot);
     const terrain = renderTerrainFor(snapshot);
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
-    const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
-    const tile = terrainIndexAt(terrain, tileX, tileY);
-    const ground = activeSpaceDefinition.environment === 'indoor' ? indoorSurface(terrain.hearthInteriorFloorStyles?.[tile])
-      : bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? footSurface(biome, terrain.cellParts?.get(tile));
+    const { biome, ground } = groundUnderFoot(snapshot, terrain, tileX, tileY);
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
       biome, ground, season: calendar.season,
@@ -4611,6 +4610,28 @@ function nearbyCraftingStations(snapshot: OverworldView): readonly CraftingStati
   return [...stations];
 }
 
+/** The ground as the footstep sounds and the dust under the feet know it. */
+function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: number, tileY: number): { readonly biome: string; readonly ground: string } {
+  const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
+  const tile = terrainIndexAt(terrain, tileX, tileY);
+  return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? indoorSurface(terrain.hearthInteriorFloorStyles?.[tile])
+    : bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? footSurface(biome, terrain.cellParts?.get(tile)) };
+}
+
+/** Everybody whose feet or hooves touch the ground now: not in the air, not on a wall, not in a boat. Whoever hides under a shroud leaves no trail. */
+function* walkersInSight(snapshot: OverworldView, anchors: ReadonlyMap<string, PlayerAnchor>): Generator<Walker> {
+  const mounts = new Map<string, WorldNpc>();
+  for (const npc of snapshot.npcs) if (npc.rider !== undefined) mounts.set(npc.rider.toHexString(), npc);
+  const tick = snapshot.clock?.authorityTick ?? 0n;
+  for (const [id, anchor] of anchors) {
+    const jump = snapshot.playerJumps.get(id), mount = mounts.get(id);
+    if (jump !== undefined && tick <= jump.untilTick) continue;
+    if (shroudStepOf(snapshot.players.get(id)?.shroud ?? 0) !== 0) continue;
+    if (mount !== undefined && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') continue;
+    yield { id, x: anchor.x, y: anchor.y + (anchor.lift ?? 0), mounted: mount !== undefined };
+  }
+}
+
 function localMount(snapshot: OverworldView): WorldNpc | null {
   if (snapshot.identityHex === null) return null;
   return snapshot.npcs.find((npc) => npc.rider?.toHexString() === snapshot.identityHex) ?? null;
@@ -5151,6 +5172,8 @@ worldInteractions.register('lodestone', snapshot => predicted === null || localM
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
 const worldSpellPages = new WorldSpellPages();
+const footPuffs = new FootPuffs();
+let footPuffSpace: number | null = null;
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
@@ -6338,6 +6361,15 @@ function renderFrame(alpha = 1): void {
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
+  const stillFeet = reducedMotionPreference.matches || readReducedMotion();
+  if (stillFeet || footPuffSpace !== activeSpaceDefinition.spaceId) footPuffs.clear();
+  footPuffSpace = activeSpaceDefinition.spaceId;
+  if (!stillFeet) {
+    const puffNow = performance.now();
+    footPuffs.step(walkersInSight(snapshot, renderedPlayerAnchors), puffNow,
+      (x, y) => groundUnderFoot(snapshot, terrain, Math.floor(x / 16), Math.floor(y / 16)).ground, calendarAtTick(Number(calendarTickForSnapshot(snapshot)) * SIM_STEPS_PER_AUTHORITY_TICK).season);
+    footPuffs.enqueue(painterContext, puffNow);
+  }
   const supper = supperProjection();
   if (supper && supper.spaceId === activeSpaceDefinition.spaceId) {
     if (!supperArtLoading) {
