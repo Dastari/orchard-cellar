@@ -144,9 +144,11 @@ export function runtimeRogueEnemyKind(registry: ContentRegistry, npcKind: string
   return named.length === 1 ? named[0]!.runtimeKind : null;
 }
 
-function runtimeReward(definition:EncounterContentDefinition):EncounterRewardProfile {
+/** What a camp gives: its own reward and what each of its members leaves. One roll for each member that has it. */
+function runtimeReward(registry:ContentRegistry,definition:EncounterContentDefinition):EncounterRewardProfile {
+  const drops=[...definition.reward.drops,...definition.members.flatMap(member=>registry.enemies.get(member.enemy)?.drops??[])];
   return Object.freeze({revision:definition.reward.revision,combatExperience:definition.reward.combatExperience,
-    drops:Object.freeze(definition.reward.drops.map(drop=>Object.freeze({itemKind:drop.item.slice('item:'.length),
+    drops:Object.freeze(drops.map(drop=>Object.freeze({itemKind:drop.item.slice('item:'.length),
       minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints})))});
 }
 
@@ -167,7 +169,7 @@ function projectEncounter(registry:ContentRegistry,definition:EncounterContentDe
     tileX:definition.tileX,tileY:definition.tileY,radiusTiles:definition.radiusTiles,elevation:definition.elevation,
     activation:definition.activation,respawnDelayTicks:BigInt(definition.respawnDelayTicks),roles:definition.roles,
     completionStatistics:Object.freeze((definition.completionStatistics ?? []).map(statistic=>Object.freeze({...statistic}))),
-    members:Object.freeze(members),...(definition.arena===undefined?{}:{arena:definition.arena}),...(definition.levels===undefined?{}:{levels:definition.levels}),reward:runtimeReward(definition),...(summons===undefined?{}:{summons})});
+    members:Object.freeze(members),...(definition.arena===undefined?{}:{arena:definition.arena}),...(definition.levels===undefined?{}:{levels:definition.levels}),reward:runtimeReward(registry,definition),...(summons===undefined?{}:{summons})});
 }
 
 export function runtimeHearthEncounterDefinition(registry:ContentRegistry,reference:string):HearthEncounterDefinition|null {

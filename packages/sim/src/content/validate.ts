@@ -248,6 +248,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'loadout': return definition.entries.map(({ item }) => item);
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
+    case 'enemy': return (definition.drops ?? []).map(({ item }) => item);
     case 'spell': return [
       ...(definition.price.items ?? []).map(({ item }) => item),
       ...(definition.price.ingredient === undefined ? [] : [definition.price.ingredient.item]),
@@ -268,7 +269,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
             ? definition.fields.lists.flatMap(({ choices }) => choices.map(({ item }) => item)) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
+    case 'balance_group': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -355,6 +356,9 @@ function validateOutdoorDefinition(
       ?? definition.behavior.orbitWithinTiles ?? Number.POSITIVE_INFINITY)) {
       invalid('enemy retreat range cannot exceed its hold/orbit range', 'behavior.retreatBelowTiles');
     }
+    definition.drops?.forEach((drop, index) => {
+      if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `drops[${index}].chanceBasisPoints`);
+    });
     enemyAbilityReferences(definition).forEach(([path, id]) => unresolved(id, 'combat_ability', path));
     return errors;
   }

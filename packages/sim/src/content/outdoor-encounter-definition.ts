@@ -36,6 +36,8 @@ export type EnemyDelvePool = readonly [
  * remains stable across authoring-id renames because existing profile rows
  * persist it. */
 export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields {
+  /** What it leaves, wherever it lives: a camp gives this for each of its members, besides its own reward. */
+  readonly drops?: readonly EncounterRewardDrop[];
   readonly traversalAbilities?: readonly string[];
   readonly runtimeKind: string;
   readonly displayName: string;
@@ -73,15 +75,16 @@ export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', E
   readonly delvePools?: readonly EnemyDelvePool[];
 }
 
+export interface EncounterRewardDrop {
+  readonly item: `item:${string}`;
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly chanceBasisPoints: number;
+}
 export interface EncounterRewardContentDefinition {
   readonly revision: string;
   readonly combatExperience: number;
-  readonly drops: readonly {
-    readonly item: `item:${string}`;
-    readonly minimum: number;
-    readonly maximum: number;
-    readonly chanceBasisPoints: number;
-  }[];
+  readonly drops: readonly EncounterRewardDrop[];
 }
 
 /** `runtimeId` is the durable outdoor_encounter primary key. Definition ids
@@ -281,7 +284,21 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
       ...(alternateAttack === undefined ? {} : { alternateAttack }),
     },
     ...(delvePools === undefined ? {} : { delvePools }),
+    ...(source.drops === undefined ? {} : { drops: rewardDrops(source.drops, '$.drops') }),
     ...parseEnemyFightFields(source),
+  });
+}
+
+function rewardDrops(value: unknown, at: string): readonly EncounterRewardDrop[] {
+  return array(value, at).map((entry, index) => {
+    const path = `${at}[${index}]`, drop = object(entry, path);
+    const minimum = integer(drop.minimum, `${path}.minimum`);
+    const maximum = integer(drop.maximum, `${path}.maximum`);
+    if (maximum < minimum) throw new ContentParseError('invalid_type', `${path}.maximum`, 'maximum must be at least minimum');
+    return {
+      item: reference(drop.item, 'item', `${path}.item`), minimum, maximum,
+      chanceBasisPoints: integer(drop.chanceBasisPoints, `${path}.chanceBasisPoints`),
+    };
   });
 }
 
@@ -290,16 +307,7 @@ function reward(value: unknown): EncounterRewardContentDefinition {
   return {
     revision: string(source.revision, '$.reward.revision'),
     combatExperience: integer(source.combatExperience, '$.reward.combatExperience'),
-    drops: array(source.drops, '$.reward.drops').map((value, index) => {
-      const path = `$.reward.drops[${index}]`, drop = object(value, path);
-      const minimum = integer(drop.minimum, `${path}.minimum`);
-      const maximum = integer(drop.maximum, `${path}.maximum`);
-      if (maximum < minimum) throw new ContentParseError('invalid_type', `${path}.maximum`, 'maximum must be at least minimum');
-      return {
-        item: reference(drop.item, 'item', `${path}.item`), minimum, maximum,
-        chanceBasisPoints: integer(drop.chanceBasisPoints, `${path}.chanceBasisPoints`),
-      };
-    }),
+    drops: rewardDrops(source.drops, '$.reward.drops'),
   };
 }
 
