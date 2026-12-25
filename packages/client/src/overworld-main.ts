@@ -336,7 +336,7 @@ import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui'
 import { nextLightMove, type BlowMove } from '@orchard/sim/blows';
 import { blowAction, shieldGuard, weaponBlows, weaponDraw, weaponKindOf, type SeenMove } from '@orchard/sim/weapon-kinds';
 import { BlowInput, type BlowBook, WEAPON_ART_KEY } from './blow-input.js';
-import { ownHitStop } from './blow-trails.js';
+import { blowSounds, ownHitStop } from './blow-trails.js';
 import { QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
 import type { QuestLogEntry } from '@orchard/ui';
@@ -2282,7 +2282,7 @@ const blowInput: BlowInput = new BlowInput({
     const now = performance.now(), blow = blowBook().blow(shown), cost = again > 0 ? 0 : blowCost(shown, blowKind) ?? 0;
     if (latestSnapshot.stats !== null && again === 0) optimisticVigourCenti = Math.max(0, (optimisticVigourCenti ?? latestSnapshot.stats.vigourCenti) - cost);
     if (blow !== null && again === 0) lastBlow = { move: shown, readyTick: blowClock(now) + BigInt(blow.strike * (blow.strikes ?? 1) + blow.recovery) };
-    ownHitStop.strike(shown, now); audio.emit({ action: 'swing', kind: blowKind });
+    ownHitStop.strike(shown, now); if (blow !== null) for (const sound of blowSounds(blow, weaponKindOf(latestSnapshot.content.registry, blowKind)?.id ?? '')) audio.emit(sound);
     tellBlow('fire', shown === 'second' ? 'light' : shown, again > 0 ? null : startPredictedAction(blowAction(shown, true)));
     if (again === 0) glanceSwing(latestSnapshot, blowKind);
   },

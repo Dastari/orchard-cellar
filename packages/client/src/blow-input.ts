@@ -39,11 +39,6 @@ export class BlowInput {
 
   /** A blow is wound up or falls. */
   get busy(): boolean { return this.#swing !== null; }
-  /** How far the heavy blow is gathered, 0 to 1, or null when it is not. */
-  gathered(now: number): number | null {
-    const swing = this.#swing; if (swing === null || !swing.grown || swing.struck !== null) return null;
-    return Math.min(1, (now - swing.since) / (swing.blow.windup * AUTHORITY_TICK_MS));
-  }
   press(move: BlowMove | 'push', book: () => BlowBook, now: number): void {
     if (this.#swing !== null || now < this.#free) {
       const left = this.#swing === null ? this.#free - now : this.#swing.struck === null ? 0 : this.#free - now;

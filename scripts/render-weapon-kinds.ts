@@ -15,7 +15,7 @@ import type { WeaponBlow } from '@orchard/sim/blows';
 import { blowAction, type SeenMove } from '@orchard/sim/weapon-kinds';
 import { actorPose, carriedLook, composeFigure, FIGURE_FOOT, FIGURE_SIZE, facesLeft, figureLayers, wornItemLook, type ActorMotion, type WardrobeLook } from '@orchard/ui/wardrobe';
 import { localWardrobe } from '@orchard/ui/wardrobe/testing';
-import { blowView, drawBlowTrail, drawHitSparks } from '../packages/client/src/blow-trails.js';
+import { blowView, drawBlowTrail, drawHitSparks, drawReadyGlint } from '../packages/client/src/blow-trails.js';
 import { encodeGif } from './gif.js';
 
 Object.assign(globalThis, { ImageData, document: { createElement: () => createCanvas(1, 1) } });
@@ -104,6 +104,7 @@ for (const wish of asked.length > 0 ? asked : Object.keys(SHOWN)) {
         context.save(); const flip = facesLeft(facing); context.translate(Math.round(x * zoom), Math.round(y * zoom)); if (flip) context.scale(-1, 1);
         context.drawImage(shape as unknown as CanvasImageSource, -FIGURE_FOOT[0] * zoom, -FIGURE_FOOT[1] * zoom, FIGURE_SIZE * zoom, FIGURE_SIZE * zoom); context.restore();
         if (view && dy >= 0) drawBlowTrail(context, view, facing, x, y, 0, 0, zoom);
+        if (view) drawReadyGlint(context, view, facing, x, y, 0, 0, zoom);
       };
       // Pushed back, shaken, and upright again for the next blow.
       const hit = now.hits.at(-1), pushed = hit ? Math.sign(hit.push) * Math.min(12, Math.abs(hit.push) * 1.6) * Math.min(1, hit.ageMs / 90) * Math.max(0, 1 - Math.max(0, hit.ageMs - 380) / 300) : 0, shake = hit && hit.ageMs < 220 ? (Math.floor(hit.ageMs / 50) % 2 ? 1 : -1) * (hit.strong ? 1 : .5) : 0;

@@ -1,6 +1,6 @@
 import { wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
-import { blowView, drawBlowTrail, ownHitStop } from './blow-trails.js';
+import { blowView, drawBlowTrail, drawReadyGlint, ownHitStop } from './blow-trails.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,outdoorSeatOfPlayer,hearthSeatedFrame} from './hearth-seating.js';
 import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
@@ -394,6 +394,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             offline ? 'stone' : 'normal', stance, climb === undefined ? held : { ...held, climbing: true },
           );
           if (blow !== null && !facing.startsWith('up')) drawBlowTrail(context, blow, facing, x, y, cameraX, cameraY, scale);
+          if (blow !== null) drawReadyGlint(context, blow, facing, x, y, cameraX, cameraY, scale);
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
             renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, holding: anchors.holding,

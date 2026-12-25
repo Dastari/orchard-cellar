@@ -1,4 +1,5 @@
-import { blowTrail, hitSparks, TRAIL_DETAIL, TRAIL_FRAME_MS, TRAIL_FRAMES, type TrailTint } from '@orchard/engine/blow-trail';
+import type { WorldSound } from '@orchard/engine/audio/recorded';
+import { blowTrail, hitSparks, trailForm, TRAIL_DETAIL, TRAIL_FRAME_MS, TRAIL_FRAMES, type TrailTint } from '@orchard/engine/blow-trail';
 import { WEAPON_TRAILS } from '@orchard/ui/wardrobe/weapon-looks';
 import { blowFrame, LONGEST_WINDUP_TICKS, type WeaponBlow } from '@orchard/sim/blows';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
@@ -14,6 +15,8 @@ export interface BlowView {
   readonly struckMs: number | null;
   /** The colour of the air behind it, or null for plain steel. */
   readonly tint: TrailTint | null;
+  /** A heavy blow that is fully gathered: since when. */
+  readonly readyMs: number | null;
 }
 /** Any shield will do for the look of a push; which one it was only its bearer knows. */
 function pushOf(registry: ContentRegistry): WeaponBlow | null { for (const kind of registry.weaponKinds.values()) if (kind.guard !== undefined) return kind.guard.push; return null; }
@@ -22,9 +25,9 @@ export function blowView(registry: ContentRegistry, actionKind: string, weaponKi
   const blow = seen.move === 'push' ? pushOf(registry) : seenBlow(registry, seen.move, weaponKind, ''); if (blow === null) return null;
   const tint = seen.move === 'push' ? null : WEAPON_TRAILS[weaponKind] ?? null;
   const ticks = elapsedMs / AUTHORITY_TICK_MS, kind = `blow_${blow.pose}${blow.back === true ? 'back' : ''}`;
-  if (!seen.struck) return ticks > LONGEST_WINDUP_TICKS + blow.windup ? null : { blow, action: { kind, frame: blowFrame(blow, ticks) }, struckMs: null, tint };
+  if (!seen.struck) return ticks > LONGEST_WINDUP_TICKS + blow.windup ? null : { blow, action: { kind, frame: blowFrame(blow, ticks) }, struckMs: null, tint, readyMs: seen.move === 'heavy' && ticks >= blow.windup ? elapsedMs - blow.windup * AUTHORITY_TICK_MS : null };
   if (ticks >= blow.strike * (blow.strikes ?? 1) + blow.recovery) return null;
-  return { blow, action: { kind, frame: blowFrame(blow, blow.windup, ticks) }, struckMs: elapsedMs, tint };
+  return { blow, action: { kind, frame: blowFrame(blow, blow.windup, ticks) }, struckMs: elapsedMs, tint, readyMs: null };
 }
 
 const ANGLES: Readonly<Record<string, number>> = { right: 0, downRight: 45, down: 90, downLeft: 135, left: 180, upLeft: 225, up: 270, upRight: 315 };
@@ -50,6 +53,26 @@ export function drawBlowTrail(context: CanvasRenderingContext2D, view: BlowView,
   const shown = picture(hit % 2 === 1 ? { ...view.blow, back: view.blow.back !== true } : view.blow, facing, frame, view.tint); if (shown == null) return;
   const side = scale / TRAIL_DETAIL;
   context.drawImage(shown.image, Math.round((x - shown.x) * scale) - Math.round(cameraX * scale), Math.round((y - shown.y) * scale) - Math.round(cameraY * scale), shown.image.width * side, shown.image.height * side);
+}
+const BLADES = /^weapon_kind:(sword|thin_sword|great_sword|halberd|dagger|dagger_pair)$/;
+/** The sound of a blow, from what is recorded: the longer the arm needs, the deeper it goes; a lash snaps, and what strikes the ground thuds. */
+export function blowSounds(blow: WeaponBlow, kindId: string): readonly WorldSound[] {
+  const form = trailForm(blow), pitch = Math.max(.72, Math.min(1.3, 1.34 - (blow.windup + blow.recovery) * .035)), gain = blow.damage > 150 ? 1.15 : 1;
+  if (form === null) return [{ action: 'swing', recording: 'blade', pitch: 1.12, gain: .5 }];
+  if (form === 'lash') return [{ action: 'swing', recording: 'sweep', pitch: 1.3, gain: .5 }, { action: 'swing', recording: 'sailcloth', pitch: 1.65, gain: .8, delay: .07 }];
+  if (form === 'dust') return [{ action: 'swing', recording: 'sweep', pitch, gain }, { action: 'swing', recording: 'stone', pitch: .7, gain: 1.1, delay: .06 }];
+  return [{ action: 'swing', recording: BLADES.test(kindId) ? 'blade' : 'sweep', pitch, gain }];
+}
+/** The glint on a raised weapon says that the heavy blow can fall: a star of four points that opens and closes once. */
+export const GLINT_MS = 260;
+export function drawReadyGlint(context: CanvasRenderingContext2D, view: BlowView, facing: string, x: number, y: number, cameraX: number, cameraY: number, scale: number): void {
+  if (view.readyMs === null || view.readyMs >= GLINT_MS) return;
+  const angle = (ANGLES[facing] ?? 90) * Math.PI / 180, dot = Math.max(1, Math.round(scale / TRAIL_DETAIL)), long = Math.round(Math.sin(view.readyMs / GLINT_MS * Math.PI) * 6), before = context.fillStyle;
+  // The weapon is lifted behind the shoulder, away from the look.
+  const left = Math.round((x - Math.cos(angle) * 9 - cameraX) * scale), top = Math.round((y - 23 - Math.sin(angle) * 2 - cameraY) * scale);
+  context.fillStyle = 'rgba(255,246,214,.95)'; context.fillRect(left - long * dot, top, (long * 2 + 1) * dot, dot); context.fillRect(left, top - long * dot, dot, (long * 2 + 1) * dot);
+  if (long > 2) { context.fillStyle = 'rgba(255,255,255,1)'; context.fillRect(left - dot, top - dot, dot * 3, dot * 3); }
+  context.fillStyle = before;
 }
 /** Splinters at the breast of whoever was hit. */
 export function drawHitSparks(context: CanvasRenderingContext2D, seed: number, ageMs: number, strong: boolean, x: number, y: number, cameraX: number, cameraY: number, scale: number): void {

@@ -53,7 +53,7 @@ export function weaponKindLines(registry:ContentRegistry, itemKind:string):reado
   if (blows!==undefined) {
     const {light,second,heavy,special}=blows, ticks=(blow:typeof light)=>blow.windup+blow.strike*(blow.strikes??1)+blow.recovery;
     lines.push(`Reaches ${inTiles(light.shape.reach)}, a blow every ${((ticks(light)+ticks(second))/40).toFixed(1)} s`);
-    lines.push(`Hold F: heavy blow, ${(heavy.damage/light.damage).toFixed(1)} times the damage`, `Y: ${special.name}, with Weapon Arts`);
+    lines.push(`Hold F until it glints: heavy blow, ${(heavy.damage/light.damage).toFixed(1)} times the damage`, `Y: ${special.name}, with Weapon Arts`);
   }
   if (draw!==undefined) lines.push(`${draw.thrown===true?'Flies':'Shoots'} ${Math.round(draw.rangePixels/16)} tiles, full draw ${Number((draw.drawMs/1000).toFixed(1))} s`, `Y while drawing: ${draw.special.name}, with Weapon Arts`);
   if (guard!==undefined) lines.push(`Covers ${guard.degrees}°`, `F while blocking: ${guard.push.name}, with Weapon Arts`);

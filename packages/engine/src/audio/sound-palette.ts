@@ -45,6 +45,8 @@ export const machines: Readonly<Record<string, Recording>> = {
 };
 
 export const toolVoices: readonly (readonly [RegExp, Recording])[] = [
+  // Staves to fight with: wood in the air, no spell.
+  [/quarterstaff|shod_staff|serpent_staff|moon_silver_staff/u, 'sweep'],
   [/torch/u, 'coals'], [/book|scroll|paper/u, 'page'], [/wand|staff|orb/u, 'chime'], [/shear|scissor/u, 'click'],
   [/water|fishing|bucket|rod_reel|can_copper/u, 'splash'], [/pick|hammer|mace|morning_star|ladle|frying_pan/u, 'metal_hit'],
   [/sword|blade|sabre|dagger|scythe|sickle|dirk|rapier|kris|knife|stiletto|flamberge|halberd/u, 'blade'],

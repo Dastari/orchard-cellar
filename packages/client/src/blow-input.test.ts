@@ -20,7 +20,7 @@ describe('the hand at a weapon', () => {
     run(150, 200); expect(told).toEqual(['begin light light', 'fire light 0']); expect(input.busy).toBe(false);
   });
   it('grows into the heavy blow while the key is held, and waits for the hand', () => {
-    const { told, book, input, run } = hand(); input.press('light', book, 0); run(0, 900); expect(told).toEqual(['begin light light', 'grow']); expect(input.gathered(900)).toBe(1);
+    const { told, book, input, run } = hand(); input.press('light', book, 0); run(0, 900); expect(told).toEqual(['begin light light', 'grow']);
     input.release(910); expect(told.at(-1)).toBe('fire heavy 0');
   });
   it('makes the light blow of a heavy one that was let go too early', () => {
