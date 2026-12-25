@@ -228,7 +228,7 @@ describe('production quest log retained adapter (Quests chapter of the player bo
     }
     expect(setPinned).not.toHaveBeenCalled(); expect(drop).not.toHaveBeenCalled();
     const wide = { x: 200, y: 100, width: 400, height: 400 };
-    log.setBounds(wide, 800, 600); expect(check(wide, { width: 800, height: 600 }).width).toBe(456);
+    log.setBounds(wide, 800, 600); expect(check(wide, { width: 800, height: 600 }).width).toBe(616);
     log.setBounds(compact, 320, 180); expect(check(compact, { width: 320, height: 180 })).toEqual(before);
     const action = point(node(log, 'quests.pin'));
     log.root.pointer({ type: 'down', point: action, pointerId: 10, button: 0 });
@@ -251,8 +251,8 @@ describe('production quest log retained adapter (Quests chapter of the player bo
   it('orders keyboard focus: chapter tabs, close, quest rows, then the selected quest actions', () => {
     const { log } = fixture(quests.slice(0, 2)); const root = log.root; root.focus.set(null);
     const order: string[] = [];
-    for (let index = 0; index < 8; index++) { root.key({ key: 'Tab' }); const current = root.focus.current!; order.push(current.kind === 'button' && current.label === 'Close book' ? 'close' : current.id); }
-    expect(order).toEqual(['book.tab.character', 'book.tab.quests', 'book.tab.statistics', 'close', row('quest0'), row('quest1'), 'quests.pin', 'quests.drop']);
+    for (let index = 0; index < 9; index++) { root.key({ key: 'Tab' }); const current = root.focus.current!; order.push(current.kind === 'button' && current.label === 'Close book' ? 'close' : current.id); }
+    expect(order).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.quests', 'book.tab.statistics', 'close', row('quest0'), row('quest1'), 'quests.pin', 'quests.drop']);
   });
 
   it.each(['active', 'complete', 'empty'] as const)('draws %s real-art state at compact/wide scales 1/2/3 and fractional DPR in the book fonts', state => {

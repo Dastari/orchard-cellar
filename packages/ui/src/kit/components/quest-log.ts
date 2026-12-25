@@ -10,7 +10,7 @@ import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiWindow } from './window.js';
 import { uiButton } from './button.js';
 import { paintUiCheck, paintUiHeadingRule, uiCard, uiKitIcon } from './parts.js';
-import type { UiBookWindowElement } from './book-window.js';
+import type { UiBookMark, UiBookPage, UiBookWindowElement } from './book-window.js';
 import { uiGameBook, uiGameBookPage, uiPageHeading, uiPageLabel, uiPageRow, type UiGameBookChapter } from './character-book.js';
 
 /** Gutter kept free for the 16px wooden rail (drawn 1px inside the edge) when a page overflows. */
@@ -81,11 +81,13 @@ export interface UiQuestLogOptions extends QuestLogCallbacks {
   /** Other chapter tabs of the player's book ask the host to open that chapter. */
   readonly onNavigate?: (chapter: UiGameBookChapter) => void;
   /** Leaf size; defaults to the approved desktop spread. */
-  readonly page?: { readonly width: number; readonly height: number };
+  readonly page?: UiBookPage;
+  /** The player's own face, on the tab of the Looks page. */
+  readonly face?: UiBookMark;
 }
 export interface UiQuestLogElement extends UiElement {
   select(id: string): boolean; updateQuests(entries: readonly QuestLogEntry[]): void;
-  focusQuests(): void; setBookPage(page: { readonly width: number; readonly height: number }): void;
+  focusQuests(): void; setBookPage(page: UiBookPage): void;
   readonly selectedQuest: string | null;
 }
 
@@ -201,7 +203,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     renderList(); renderDetails();
   };
 
-  const book: UiBookWindowElement = uiGameBook({ id: 'quests.book', active: 'quests', left, right, page: options.page ?? uiGameBookPage(640, 400),
+  const book: UiBookWindowElement = uiGameBook({ id: 'quests.book', active: 'quests', left, right, page: options.page ?? uiGameBookPage(640, 400), first: height => Math.round(height * .36), face: options.face,
     onNavigate: options.onNavigate, onClose: options.onClose });
   let pending: QuestLogEntry | null = null;
   const question = uiText('', { wrap: true, align: 'center', layout: { width: 'grow' } });
@@ -227,7 +229,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     layout: { width: uiFixed(216), gap: 8 }, children: [
       question,
       uiText('You will lose progress and may lose quest items.', { wrap: true, layout: { width: 'grow' } }),
-      uiFlex({ direction: 'row', gap: 12, justify: 'center', alignSelf: 'stretch' }, [confirm, cancel]),
+      uiFlex({ direction: 'row', gap: 24, justify: 'center', alignSelf: 'stretch' }, [confirm, cancel]),
     ] });
   prompt.setStyle({ visible: false });
   function askToAbandon() {
@@ -239,7 +241,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     prompt.setStyle({ visible: true });
     cancel.requestFocus();
   }
-  const setBookPage = (page: { width: number; height: number }) => {
+  const setBookPage = (page: UiBookPage) => {
     book.setBookPage(page);
     height = actionHeight(page.height);
     pin?.setStyle({ height });
