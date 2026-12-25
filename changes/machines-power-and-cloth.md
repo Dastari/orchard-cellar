@@ -1,3 +1,4 @@
 - A boiler no longer has to stand by the river: lead a water pipe to it.
 - The sails of a windmill turn faster the harder the wind blows.
 - A horse that is tied to a hitching rail stands there on its rope.
+- The spinning frame turns fibre and wool into string, thread and yarn, and the power loom weaves them into cloth. The cloth has no stars: for those you still sit at the loom yourself.

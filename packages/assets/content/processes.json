@@ -2109,6 +2109,57 @@
     "adapter": "smelting"
   },
   {
+    "id": "process:spin_linen_thread",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:linen_thread",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:spin_string",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:string",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:spin_yarn",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:wool",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:yarn",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 80
+  },
+  {
     "id": "process:still_fireleaf",
     "kind": "process",
     "schemaVersion": 1,
@@ -2194,5 +2245,39 @@
     ],
     "ticksPerUnit": 36000,
     "adapter": "barrel"
+  },
+  {
+    "id": "process:weave_linen",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:string",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:linen_cloth",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:weave_wool",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:yarn",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:wool_cloth",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
   }
 ]

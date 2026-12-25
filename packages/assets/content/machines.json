@@ -2283,6 +2283,115 @@
     }
   },
   {
+    "id": "machine:power_loom",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Power Loom",
+    "description": "Weaves string and yarn into cloth",
+    "order": 78,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 6
+      },
+      {
+        "item": "item:plank",
+        "count": 12
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      },
+      {
+        "item": "item:rope",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.power_loom",
+      "speedPermille": 1000,
+      "defaultProcess": "process:weave_linen"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_power_loom",
+      "icon": "item_power_loom"
+    }
+  },
+  {
     "id": "machine:press",
     "kind": "machine",
     "schemaVersion": 1,
@@ -2783,6 +2892,111 @@
     "look": {
       "asset": "automation_sorter",
       "icon": "item_sorter"
+    }
+  },
+  {
+    "id": "machine:spinning_frame",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Spinning Frame",
+    "description": "Spins fibre and wool into string, thread and yarn",
+    "order": 76,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:plank",
+        "count": 10
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 3
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.spinning_frame",
+      "speedPermille": 1000,
+      "defaultProcess": "process:spin_string"
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_spinning_frame",
+      "icon": "item_spinning_frame"
     }
   },
   {

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
+import { AUTHORITY_HZ } from '../net-timing.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import {
   GAUGE_OVER, STEP_TICKS, WIND_HOLDS_TICKS, bootstrapMachineCatalogue, command, createWorks, nextWind, roomFor, run, windStrength,
@@ -181,6 +183,35 @@ describe('crane arm', () => {
     s.send({ op: 'stop', id: s.works.machines.find(({ kind }) => kind === 'waterwheel')!.id });
     s.run(100);
     expect(s.at(arm)).toMatchObject({ state: 'no_power', input: [{ kind: 'wood', count: 1 }] });
+  });
+});
+
+describe('spinning and weaving', () => {
+  it('turns fibre into string and string into cloth, on the wheel that also packs', () => {
+    const s = shop('-2/-1', '-2/-2'), wheel = s.put('waterwheel', -1, -1), frame = s.put('spinning_frame', 0, 0); s.put('belt_straight', 2, 0); s.put('shaft', 2, -1);
+    const loom = s.put('power_loom', 3, 0); s.put('belt_straight', 5, 0); s.put('shaft', 5, -1);
+    const table = s.put('packing_table', 6, 0), out = s.put('bin', 8, 0);
+    s.feed(frame, 'fiber', 24); s.feed(table, 'flour', 20);
+    s.run(260);
+    expect(s.at(wheel).power).toBe(12);
+    s.run(3000);
+    expect(held(s.at(out), 'flour_sack')).toBe(2);
+    expect([held(s.at(frame), 'fiber'), held(s.at(loom), 'string'), held(s.at(table), 'linen_cloth')]).toEqual([0, 0, 0]);
+  });
+  it('makes thread for canvas when somebody chooses it, and yarn from wool', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const frame = s.put('spinning_frame', 0, 0);
+    s.send({ op: 'choose', id: frame, recipe: 'process:spin_linen_thread' }); s.feed(frame, 'fiber', 3); s.run(60);
+    expect(held(s.at(frame), 'linen_thread')).toBe(1);
+    s.send({ op: 'choose', id: frame, recipe: null }); s.feed(frame, 'wool', 4); s.run(100);
+    expect(held(s.at(frame), 'yarn')).toBe(2);
+  });
+  it('is no better than a hand at the wheel and the loom: the same goods, no faster', () => {
+    const recipes = [...bootstrapContentRegistry().recipes.values()];
+    for (const [kind, tag] of [['spinning_frame', 'station.spin'], ['power_loom', 'station.loom']] as const) for (const { id, inputs, outputs, ticks } of machines.machines.get(kind)!.processes) {
+      const hand = recipes.find((one) => one.stationRequirement?.objectTag === tag && one.output.item === `item:${outputs[0]!.kind}`)!;
+      expect(hand, id).toMatchObject({ output: { count: outputs[0]!.count }, inputs: inputs.map((s) => ({ item: `item:${s.kind}`, count: s.count })) });
+      expect(ticks, id).toBeGreaterThanOrEqual(hand.workSeconds! * AUTHORITY_HZ);
+    }
   });
 });
 
