@@ -59,8 +59,8 @@ const AREAS: Readonly<Record<string, readonly NorthPiece[]>> = {
   'area:dn_fork': [still(`${S}mast_fork`, 0, 0)],
   'area:dn_coast': sightPieces('ice_town', middle),
 };
-/** Areas whose sight stands in the water, or lies on it. */
-const WET: ReadonlySet<string> = new Set(['area:sh_wet_cove', 'area:lw_leeches', 'area:lw_mill', 'area:lw_road', 'area:lw_eelweir']);
+/** Areas whose sight stands in the water, or lies on it; where the draft has no water near, it stands on the wet ground. */
+const WET: ReadonlySet<string> = new Set(['area:sh_wet_cove', 'area:lw_leeches', 'area:lw_lights', 'area:lw_mill', 'area:lw_road', 'area:lw_eelweir']);
 /** Areas whose sight runs through the rock itself. */
 const VEINS: ReadonlySet<string> = new Set(['area:hm_crags']);
 
@@ -81,7 +81,8 @@ export function sightsAt(document: MapDocumentV3, areas: readonly AreaSpot[], ne
       let last = -99; for (let y = tileY - 14; y <= tileY + 14; y += 1) for (let x = tileX - 18; x <= tileX + 18; x += 1) if (level(x, y) - level(x, y + 1) === 2 && cells[`${x},${y + 1}`]?.surface !== 'water' && !taken.has(`${x},${y}`) && !taken.has(`${x},${y + 1}`) && Math.abs(x - last) > 2 + (x * 7 + y) % 4) { last = x; pieces.push({ piece: { ...moving(`${S}vein`, x, y, `v${(x + y) % 4}`), solid: false }, elevation: level(x, y + 1) }); }
       continue;
     }
-    const wet = WET.has(id), plan = AREAS[id]; if (plan === undefined) continue;
+    const plan = AREAS[id]; if (plan === undefined) continue;
+    let laidOut = false; for (const wet of WET.has(id) ? [true, false] : [false]) {
     const spots: (readonly [number, number])[] = []; for (let dy = -16; dy <= 16; dy += 1) for (let dx = -16; dx <= 16; dx += 1) spots.push([dx, dy]); spots.sort(([ax, ay], [bx, by]) => ax * ax + ay * ay - bx * bx - by * by || ax - bx || ay - by);
     const at = (dx: number, dy: number): readonly NorthPiece[] => plan.map((piece) => ({ ...piece, tileX: tileX + dx + piece.tileX, tileY: tileY + dy + piece.tileY }));
     const way = (x: number, y: number): boolean => cells[`${x},${y}`]?.parts?.some(({ slot }) => slot.startsWith('path:')) === true, behind = ({ tileX: x, tileY: y }: NorthPiece): boolean => { for (let up = 1; up < 7; up += 1) for (const dx of [-3, 0, 3]) if (way(x + dx, y - up)) return true; return false; };
@@ -90,8 +91,10 @@ export function sightsAt(document: MapDocumentV3, areas: readonly AreaSpot[], ne
     const whole = spots.find((spot) => room(spot) && !at(...spot).some(behind)) ?? spots.find(room);
     // Where a way runs through it, a large sight may miss a piece or two.
     const missing = ([dx, dy]: readonly [number, number]): number => { const own = level(tileX + dx, tileY + dy); return at(dx, dy).filter((piece) => !fits(piece, own, wet)).length; }, spot = whole ?? [...spots].slice(0, 260).sort((a, b) => missing(a) - missing(b))[0]!;
-    const own = level(tileX + spot[0], tileY + spot[1]), laid = at(...spot).filter((piece) => fits(piece, own, wet)); if (laid.length < plan.length * .5) { left.push(`${id} has no room for its sight`); continue; }
-    for (const piece of laid) pieces.push({ piece, elevation: own });
+    const own = level(tileX + spot[0], tileY + spot[1]), laid = at(...spot).filter((piece) => fits(piece, own, wet)); if (laid.length < plan.length * .5) continue;
+    for (const piece of laid) pieces.push({ piece, elevation: own }); laidOut = true; break;
+    }
+    if (!laidOut) left.push(`${id} has no room for its sight`);
   }
   return { pieces, left };
 }
