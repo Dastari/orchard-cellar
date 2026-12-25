@@ -135,10 +135,10 @@ export function crackArt(id: string, reach: number, plates: number, tones: Tones
   });
 }
 /** Plates of ground that are thrown up on edge round the middle and sink back. */
-export function heaveArt(id: string, reach: number, half: Half, tones: Tones, frames = 14, squash = .56): SpellArt {
+export function heaveArt(id: string, reach: number, half: Half, tones: Tones, frames = 13, squash = .56): SpellArt {
   const slabs = Array.from({ length: 11 }, (_, k) => { const turn = (k + spellChance(75, k) * .5) / 11 * TAU, far = reach * (.55 + spellChance(76, k) * .4); return { x: Math.cos(turn) * far, y: Math.sin(turn) * far * squash, lean: Math.cos(turn) * .55, wide: 5 + spellChance(77, k) * 5, high: 12 + spellChance(78, k) * 11, at: far / reach * .16, k }; })
     .filter(slab => (half === 'front') === (slab.y >= 0)).sort((a, b) => b.y - a.y), high = Math.ceil(reach * squash + 30);
-  return art(id, Math.ceil(reach + 14) * 2, high + Math.ceil(reach * squash + 4), frames, high, (x, y, p) => {
+  return art(id, Math.ceil(reach + 16) * 2, high + Math.ceil(reach * squash + 4), frames, high, (x, y, p) => {
     for (const slab of slabs) {
       const t = (p - slab.at) / (1 - slab.at); if (t < 0) continue;
       const up = t < .16 ? ease(t / .16) : 1 - ((t - .16) / .84) ** 1.7, tall = slab.high * up, rise = slab.y - y; if (tall < 1.5 || rise < -.6 || rise > tall) continue;

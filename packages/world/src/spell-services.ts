@@ -6,8 +6,8 @@ import { chunkAt } from './world-rules.js';
 /** What spells do to things that lie or grow about. Loose goods change their place, never their owner or their number. */
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 /** Moves loose goods near a point to the feet of a player, the nearest first, and says how many there are. What was
- * found for somebody else a moment ago stays, and so does
- * what `mayTake` keeps back: where the caster has nothing to say, behind a wall or a cliff. Goods fly over water. */
+ * found for somebody else a moment ago stays, and so does what `mayTake` keeps back: where the caster has nothing to
+ * say, behind a wall or a cliff. Goods fly over water. */
 export function drawGoods(ctx: Context, player: Player, at: Point, reach: number, most: number, apply: boolean, tick: bigint, mayTake: (goods: Point) => boolean): number {
   const found: NonNullable<ReturnType<Context['db']['world_item']['id']['find']>>[] = [];
   for (let x = chunkAt(at.x - reach); x <= chunkAt(at.x + reach); x += 1) for (let y = chunkAt(at.y - reach); y <= chunkAt(at.y + reach); y += 1) {
