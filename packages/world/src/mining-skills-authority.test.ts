@@ -64,7 +64,7 @@ function fixture(itemKind = 'pickaxe') {
   } };
   const noop = () => {};
   const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => activeRegistry,
-    requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
+    requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null, openGround: () => false,
     instanceForSpace: () => null, activeSpaceDefinition: () => ({ generator: 'cellar' }),
     requireWorldModificationAuthorized: () => { if (!allowed) throw new Error('not_authorized'); },
     cellarTileIsDug: (_ctx: unknown, _space: number, x: number, y: number) => (x === 500 && y === 500 ? opened : true),
