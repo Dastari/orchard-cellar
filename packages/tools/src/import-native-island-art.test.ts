@@ -18,7 +18,7 @@ describe('Native island art provenance and emission',()=>{
       // Our own picture has taken the place of the sheet: it is there, in whole frames, and stands on the same canvas.
       const own=decodePng(readFileSync(resolve(root,asset.sourcePath!))),scale=asset.sourcePath!.endsWith('.hd4.png')?4:2;
       expect([own.width%(asset.size[0]*scale),own.height%(asset.size[1]*scale)]).toEqual([0,0]);
-      expect(asset.size).toEqual(specification.rect.slice(2));
+      expect(asset.size).toEqual('rect' in specification?specification.rect.slice(2):specification.size);
       for(const grid of framesForAsset(asset).base!){expect(grid.length).toBe(asset.size[1]);expect(grid.every(row=>row.length===asset.size[0])).toBe(true);}
       return;
     }
