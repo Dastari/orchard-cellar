@@ -30441,7 +30441,13 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
   // S7b: map publishers stage the chunks of their own publications (publishLiveMapWithChunks).
   requireLiveMapPublisher(ctx);
   const chunk = withShadowPublicationRefusals(() => validateShadowBlob(Uint8Array.from(bytes)));
-  if (ctx.db.world_chunk_blob.contentHash.find(chunk.contentHash) !== null) return;
+  if (ctx.db.world_chunk_blob.contentHash.find(chunk.contentHash) !== null) {
+    // Handed in again: somebody is about to publish it, so its time starts anew. Otherwise the next new
+    // blob of the same publication could expire this one, left over from a try an hour ago.
+    const waiting = ctx.db.world_chunk_blob_stage.contentHash.find(chunk.contentHash);
+    if (waiting !== null) ctx.db.world_chunk_blob_stage.contentHash.update({ ...waiting, stagedAt: ctx.timestamp });
+    return;
+  }
   // Review of #296: a sender's unreferenced staged bytes are bounded, and blobs no publication took up
   // within the expiry are removed (lazily, when that sender stages again).
   const now = ctx.timestamp.microsSinceUnixEpoch;
