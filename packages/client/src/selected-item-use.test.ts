@@ -10,6 +10,7 @@ import {
   selectedItemLifecycleAction,
   selectedItemLifecyclePrompt,
   selectedItemUseAction,
+  selectedItemSpeaksOfItsTarget,
   selectedItemUsePrompt,
   selectedWoodcuttingUseWithAction,
   swingKeyIntent,
@@ -49,6 +50,12 @@ describe('selected item use lifecycle', () => {
     expect(selectedItemUsePrompt(items.get('item:orchard_tea')!)).toBe('[F] Drink Orchard Tea');
     expect(selectedItemUsePrompt(items.get('item:raw_beef')!)).toBeNull();
     expect(selectedItemUsePrompt(items.get('item:preserved_apple')!)).toBeNull();
+  });
+
+  it('lets a tool speak of the tile or thing in front of it, and food of itself', () => {
+    const { items } = bootstrapContentRegistry();
+    for (const id of ['item:hoe', 'item:watering_can', 'item:pickaxe'] as const) expect(selectedItemSpeaksOfItsTarget(items.get(id)), id).toBe(true);
+    for (const id of ['item:apple', 'item:wood'] as const) expect(selectedItemSpeaksOfItsTarget(items.get(id)), id).toBe(false);
   });
 
   it('uses generated code metadata without shipping callback source to the client', () => {

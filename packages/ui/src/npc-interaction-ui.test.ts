@@ -403,6 +403,13 @@ describe('what a person says for a quest', () => {
     const page = { speaker: 'Bram, quietly', body: 'From Ada?', answers: [
         { id: 'sealed', label: 'Here it is, unread.', final: true }, { id: 'open', label: 'I have read it.', lacks: 'You cannot read', final: false }, { id: 'later', label: 'Later.', tone: 'decline', final: false },
     ] };
+    it('puts what one came back for first, then what is new, before orders and work', () => {
+        const { ui } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu: [menu[1]!, { id: 'quest/oats/wait', label: 'About the oats' }, menu[0]!] } });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange();
+        const lines = ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
+        expect(lines.slice(0, 2)).toEqual(['dialogue:quest/letter/at_bram', 'dialogue:quest/roses/ask']);
+        expect(lines.indexOf('dialogue:quest/oats/wait')).toBeGreaterThan(lines.indexOf('dialogue:quest_offer'));
+    });
     it('stands above the answers of the person, and not in the menu of somebody else', () => {
         const { ui, model } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu } }), choices = () => ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
         ui.root.key({ key: 'Enter' }); ui.root.arrange();
@@ -442,4 +449,14 @@ describe('what a person says for a quest', () => {
         ui.root.key({ key: 'Enter' }); ui.root.arrange(); press(ui, 'dialogue.end');
         expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
     });
+});
+it('says where its window begins, so that a refusal is read above it', () => {
+    const { ui, model } = fixture({ nodeId: 'greeting' });
+    ui.root.arrange();
+    const dialogue = ui.root.entries().find(({ element }) => element.id === 'game.dialogue')?.element ?? null;
+    expect(ui.windowTop).toBeGreaterThan(0);
+    expect(ui.windowTop).toBeLessThan(model.height);
+    if (dialogue) expect(ui.windowTop).toBe(dialogue.rect.y);
+    ui.update(null);
+    expect(ui.windowTop).toBeNull();
 });

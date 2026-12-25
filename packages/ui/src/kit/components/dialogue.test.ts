@@ -105,3 +105,21 @@ it('shows the time to answer as a line that gets shorter, without moving the ans
     // Less than a pixel is not painted again.
     drawn({ left: .5, hurry: false }); const set = vi.spyOn(line, 'setProps'); drawn({ left: .5 + .2 / width, hurry: false }); expect(set).not.toHaveBeenCalled(); root.dispose();
 });
+it('gives a chosen row no hint that only says the same again, because it would lie over the next answer', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(420, 300);
+    const hint = (label: string, tooltip?: string): string | null => {
+        const frame = uiDialogue({ model: { id: label, speaker: 'Marlow', body: '', choices: [{ id: 'yes', label, ...(tooltip === undefined ? {} : { tooltip }) }, { id: 'no', label: 'No' }] }, choose: vi.fn(), onClose: vi.fn() });
+        root.mount(frame); root.arrange();
+        root.focus.set(root.entries().find(entry => entry.element.id === 'dialogue:yes')!.element, 'keyboard'); root.arrange();
+        const popup = root.entries().find(({ element }) => element.kind === 'tooltip-popup' && element.visible)?.element, words: string[] = [];
+        const read = (element: UiElement): void => { if (element.kind === 'text') words.push(element.label ?? ''); element.children.forEach(read); };
+        if (popup) read(popup);
+        frame.dispose();
+        return popup ? words.join(' ') : null;
+    };
+    expect(hint('Where is the book?')).toBeNull();
+    expect(hint('Hand it in', '1 gold')).toBe('1 gold');
+    const long = 'A very long answer that does not have the room it needs in one line of this small window, however hard it tries';
+    expect(hint(long)).toBe(long);
+});

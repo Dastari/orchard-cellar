@@ -176,6 +176,9 @@ function itemPresentationName(itemKind: string, registry?: ContentRegistry): str
         : definition.displayName;
 }
 /** A stable retained root; the game runtime owns blocking priority and native input. */
+/** What one came back for stands first, then what is new; everything else keeps its place. */
+const questsFirst = (choices: readonly NpcChoice[]): readonly NpcChoice[] => (['complete', 'offer', undefined] as const).flatMap(sign => choices.filter(choice => choice.questMarker === sign));
+
 export class NpcInteractionUi {
     readonly root: UiRoot;
     readonly sealFlow = new HearthSealFlow();
@@ -218,6 +221,8 @@ export class NpcInteractionUi {
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
     get shopOpen(): boolean { return this.node?.mode === 'shop'; }
+    /** Where the open window begins: a short message goes above it, not behind it. Null while nothing is open. */
+    get windowTop(): number | null { const open = this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
     get filterValue(): string { return this.filterText; }
     focus(): void { if (this.active)
         this.root.focus.set(this.host, 'keyboard'); }
@@ -763,6 +768,14 @@ export class NpcInteractionUi {
         const name = this.callbacks.payUnionDues && this.callbacks.leaveGuild && this.model?.questTalk?.standIn === undefined ? unionChoice(this.model?.contentRegistry, this.model?.npcId) : null;
         return name === null ? [] : [{ id: '__union', label: name, nextNodeId: null }];
     }
+    /** What a person does besides talking: orders, work and the union. It is asked at the beginning of a talk and never stands
+     * between a question and its answers. The union comes last, before the goodbye. */
+    private withDeskChoices(first: boolean, choices: readonly NpcChoice[]): readonly NpcChoice[] {
+        if (!first) return choices;
+        return [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []),
+            ...(this.model?.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []),
+            ...choices.slice(0, -1), ...this.unionChoices(), ...choices.slice(-1)];
+    }
     private allDialogueChoices(): readonly NpcChoice[] {
         if (this.model === null)
             return [];
@@ -773,7 +786,8 @@ export class NpcInteractionUi {
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         return node?.mode === 'dialogue'
-            ? [...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })), ...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...(this.model.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []), ...this.unionChoices(), ...node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
+            ? questsFirst([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })),
+                ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry)))])
             : [];
     }
 }

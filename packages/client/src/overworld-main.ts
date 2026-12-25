@@ -317,6 +317,7 @@ import {
   selectedChangeAction,
   selectedItemLifecycleAction,
   selectedItemLifecyclePrompt,
+  selectedItemSpeaksOfItsTarget,
   selectedItemUseAction,
   selectedItemUsePrompt,
   swingKeyIntent, swingKeyOpensGate,
@@ -1833,7 +1834,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   openWork: () => { const speaker = speakerId(latestSnapshot); void network.closeNpcDialogue().catch(() => undefined); openWorkBoard(speaker); },
   payUnionDues: (periods) => showReportedResult(network.payUnionDues(periods), 'Your union dues are paid'),
   leaveGuild: (guildId) => showReportedResult(network.leaveGuild(guildId), 'You left the union'),
-  chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'); },
+  chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), null); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
   closeDialogue: () => { if (!closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },
   buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
@@ -5941,7 +5942,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     case 'merchant':
       overworldUi.openWindow = null;
-      showResult(network.interactNpc(target.npc.id), `Talking to ${target.npc.displayName}`);
+      showResult(network.interactNpc(target.npc.id), null);
       return;
     case 'player':
       showResult(network.requestTrade(target.player.identity), 'Trade request sent');
@@ -7590,7 +7591,7 @@ function renderFrame(alpha = 1): void {
     : selectedLight !== null && equippedLightUseAction !== null
       ? `[F] Turn ${selectedLight.lit ? 'off' : 'on'} ${liveItemLabel(snapshot, selectedLight.itemKind)}`
       : null;
-  const selectedWorldTool = selectedContextualWorldToolAction(selectedContentDefinition) !== null;
+  const selectedWorldTool = selectedItemSpeaksOfItsTarget(selectedContentDefinition);
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const ropePrompt = localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null;
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
@@ -8082,6 +8083,7 @@ function renderFrame(alpha = 1): void {
     contentRegistry: snapshot.content.registry,
   });
   if (!npcWasActive && npcInteractionUi.active) npcInteractionUi.focus();
+  overworldUi.coverFrom(npcInteractionUi.windowTop);
   if (workOpen || workBoard.open) updateWorkBoard();
   questTracker.update({
     width: uiWidth,
