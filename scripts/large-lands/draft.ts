@@ -275,7 +275,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
 
   // The cells of the map.
   // A fall is its crest and the two rows of water at its foot, as on the island: from their two heights the client knows it for a high one.
-  const cells: Record<string, MapDocumentV3CellOverride> = {}, crest = new Set(falls.flatMap(({ from, to, y }) => Array.from({ length: to - from + 1 }, (_, n) => [at(from + n, y), at(from + n, y + 1), at(from + n, y + 2)]).flat()));
+  const cells: Record<string, MapDocumentV3CellOverride> = {}, crest = new Set(falls.flatMap(({ from, to, y }) => Array.from({ length: to - from + 1 }, (_, n) => [at(from + n, y - 1), at(from + n, y), at(from + n, y + 1)]).flat()));
   let boards = 0, atSea = 0;
   for (let i = 0; i < size; i += 1) {
     const x = i % width, y = Math.floor(i / width), laid = way[i]! > 0;
