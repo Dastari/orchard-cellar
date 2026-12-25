@@ -35,7 +35,7 @@ const WATER: readonly Place[] = [['water_pump', 0, 0], storm(0, 1), ['pipe', 1, 
 /** Everything that gives turning power, and what uses it. */
 const TURNED = (source: Place, x: number, y: number): readonly Place[] => [source, ['mill', x, y, { input: some('wood', 20) }]];
 const GRIND: readonly Place[] = [storm(0, -1), ['millstone', 1, 0, { input: some('wheat', 20) }], ['belt_straight', 3, 0], ['shaft', 3, -1], ['packing_table', 4, 0, { input: [...some('linen_cloth', 2), ...some('flour', 9)] }]];
-const SORT = (input: Machine['input'], pick: readonly string[]): readonly Place[] => [['belt_straight', 0, 0], ['sorter', 1, 0, { input, pick }], ['bin', 2, 0], ['bin', 1, -1], ['bin', 1, 1]];
+const SORT = (input: Machine['input'], pick: string[]): readonly Place[] => [['belt_straight', 0, 0], ['sorter', 1, 0, { input, pick }], ['bin', 2, 0], ['bin', 1, -1], ['bin', 1, 1]];
 const CRUSHERS: readonly Place[] = [['crusher', 5, 0, { input: some('stone', 20) }], ['crusher', 7, 0, { input: some('stone', 20) }], ['crusher', 9, 0, { input: some('stone', 20) }]];
 /** Every state a powered window can be in, as the simulation reaches it. */
 export const UI_LAB_WORKS = {
