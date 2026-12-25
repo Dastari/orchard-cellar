@@ -4553,11 +4553,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉9accbdb2d66aa6cf.0",
+          "body": "✉da96c2f0fcb35eab.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉9accbdb2d66aa6cf.1",
+              "label": "✉da96c2f0fcb35eab.1",
               "to": "ok",
               "tone": "accept",
               "pulls": {
@@ -4566,12 +4566,12 @@
             },
             {
               "id": "a2",
-              "label": "✉9accbdb2d66aa6cf.2",
+              "label": "✉da96c2f0fcb35eab.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉9accbdb2d66aa6cf.3",
+              "label": "✉da96c2f0fcb35eab.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -4579,11 +4579,11 @@
         },
         {
           "id": "p2",
-          "body": "✉9accbdb2d66aa6cf.4",
+          "body": "✉da96c2f0fcb35eab.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉9accbdb2d66aa6cf.5",
+              "label": "✉da96c2f0fcb35eab.5",
               "to": "ok",
               "tone": "accept",
               "pulls": {
@@ -4592,7 +4592,7 @@
             },
             {
               "id": "a2",
-              "label": "✉9accbdb2d66aa6cf.6",
+              "label": "✉da96c2f0fcb35eab.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -4600,7 +4600,7 @@
         },
         {
           "id": "ok",
-          "body": "✉9accbdb2d66aa6cf.7"
+          "body": "✉da96c2f0fcb35eab.7"
         }
       ]
     },
@@ -4608,7 +4608,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉9accbdb2d66aa6cf.8",
+        "text": "✉da96c2f0fcb35eab.8",
         "goals": [
           {
             "id": "g1",
@@ -4636,6 +4636,15 @@
               "npc:farmer_bob"
             ],
             "count": 1
+          },
+          {
+            "id": "g4",
+            "label": "Find the notes in the music room of {name:place:country_house}",
+            "kind": "talk",
+            "npcs": [
+              "own:o1"
+            ],
+            "count": 1
           }
         ],
         "talks": [
@@ -4646,7 +4655,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.9"
+                "body": "✉da96c2f0fcb35eab.9"
               }
             ]
           },
@@ -4657,7 +4666,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.10"
+                "body": "✉da96c2f0fcb35eab.10"
               }
             ]
           },
@@ -4668,22 +4677,33 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.11"
+                "body": "✉da96c2f0fcb35eab.11"
               }
             ]
           },
           {
             "id": "t4",
+            "npc": "own:o1",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉da96c2f0fcb35eab.12"
+              }
+            ]
+          },
+          {
+            "id": "t5",
             "npc": "npc:willow_carpenter",
             "goals": "open",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.12"
+                "body": "✉da96c2f0fcb35eab.13"
               }
             ]
           }
         ],
+        "shows": "✉da96c2f0fcb35eab.14",
         "lines": [
           {
             "id": "l1",
@@ -4696,20 +4716,20 @@
       },
       {
         "id": "s2",
-        "text": "✉9accbdb2d66aa6cf.13",
+        "text": "✉da96c2f0fcb35eab.15",
         "goals": [],
         "talks": [
           {
-            "id": "t5",
+            "id": "t6",
             "npc": "npc:willow_carpenter",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.14",
+                "body": "✉da96c2f0fcb35eab.16",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉9accbdb2d66aa6cf.15",
+                    "label": "✉da96c2f0fcb35eab.17",
                     "to": "p2",
                     "pulls": {
                       "kind": "choice",
@@ -4718,7 +4738,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉9accbdb2d66aa6cf.16",
+                    "label": "✉da96c2f0fcb35eab.18",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -4727,26 +4747,39 @@
                   },
                   {
                     "id": "a3",
-                    "label": "✉9accbdb2d66aa6cf.17",
+                    "label": "✉da96c2f0fcb35eab.19",
                     "to": "p4",
                     "pulls": {
                       "kind": "choice",
                       "choice": "c"
+                    }
+                  },
+                  {
+                    "id": "a4",
+                    "label": "✉da96c2f0fcb35eab.20",
+                    "to": "p5",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "d"
                     }
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉9accbdb2d66aa6cf.18"
+                "body": "✉da96c2f0fcb35eab.21"
               },
               {
                 "id": "p3",
-                "body": "✉9accbdb2d66aa6cf.19"
+                "body": "✉da96c2f0fcb35eab.22"
               },
               {
                 "id": "p4",
-                "body": "✉9accbdb2d66aa6cf.20"
+                "body": "✉da96c2f0fcb35eab.23"
+              },
+              {
+                "id": "p5",
+                "body": "✉da96c2f0fcb35eab.24"
               }
             ]
           }
@@ -4775,12 +4808,20 @@
               "kind": "choice",
               "choice": "c"
             }
+          },
+          {
+            "id": "l5",
+            "to": "s6",
+            "trigger": {
+              "kind": "choice",
+              "choice": "d"
+            }
           }
         ]
       },
       {
         "id": "s3",
-        "text": "✉9accbdb2d66aa6cf.21",
+        "text": "✉da96c2f0fcb35eab.25",
         "goals": [
           {
             "id": "g1",
@@ -4794,30 +4835,30 @@
         ],
         "talks": [
           {
-            "id": "t6",
+            "id": "t7",
             "npc": "npc:willow_carpenter",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.22"
+                "body": "✉da96c2f0fcb35eab.26"
               }
             ]
           },
           {
-            "id": "t7",
+            "id": "t8",
             "npc": "npc:willow_innkeeper",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.23"
+                "body": "✉da96c2f0fcb35eab.27"
               }
             ]
           }
         ],
-        "scene": "✉9accbdb2d66aa6cf.24",
+        "scene": "✉da96c2f0fcb35eab.28",
         "lines": [
           {
-            "id": "l5",
+            "id": "l6",
             "to": "a",
             "trigger": {
               "kind": "scene",
@@ -4828,7 +4869,7 @@
       },
       {
         "id": "s4",
-        "text": "✉9accbdb2d66aa6cf.25",
+        "text": "✉da96c2f0fcb35eab.29",
         "goals": [
           {
             "id": "g1",
@@ -4842,30 +4883,30 @@
         ],
         "talks": [
           {
-            "id": "t8",
+            "id": "t9",
             "npc": "npc:willow_carpenter",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.26"
+                "body": "✉da96c2f0fcb35eab.30"
               }
             ]
           },
           {
-            "id": "t9",
+            "id": "t10",
             "npc": "npc:willow_innkeeper",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.27"
+                "body": "✉da96c2f0fcb35eab.31"
               }
             ]
           }
         ],
-        "scene": "✉9accbdb2d66aa6cf.28",
+        "scene": "✉da96c2f0fcb35eab.32",
         "lines": [
           {
-            "id": "l6",
+            "id": "l7",
             "to": "b",
             "trigger": {
               "kind": "scene",
@@ -4876,7 +4917,7 @@
       },
       {
         "id": "s5",
-        "text": "✉9accbdb2d66aa6cf.29",
+        "text": "✉da96c2f0fcb35eab.33",
         "goals": [
           {
             "id": "g1",
@@ -4890,34 +4931,82 @@
         ],
         "talks": [
           {
-            "id": "t10",
+            "id": "t11",
             "npc": "npc:willow_carpenter",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.30"
+                "body": "✉da96c2f0fcb35eab.34"
               }
             ]
           },
           {
-            "id": "t11",
+            "id": "t12",
             "npc": "npc:willow_innkeeper",
             "pages": [
               {
                 "id": "p1",
-                "body": "✉9accbdb2d66aa6cf.31"
+                "body": "✉da96c2f0fcb35eab.35"
               }
             ]
           }
         ],
-        "scene": "✉9accbdb2d66aa6cf.32",
+        "scene": "✉da96c2f0fcb35eab.36",
         "lines": [
           {
-            "id": "l7",
+            "id": "l8",
             "to": "c",
             "trigger": {
               "kind": "scene",
               "ends": "c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉da96c2f0fcb35eab.37",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Listen to the fiddler at the inn",
+            "kind": "location",
+            "spaceId": 65520,
+            "x": 4224,
+            "y": 6016,
+            "radiusFixed": 1536
+          }
+        ],
+        "talks": [
+          {
+            "id": "t13",
+            "npc": "npc:willow_carpenter",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉da96c2f0fcb35eab.38"
+              }
+            ]
+          },
+          {
+            "id": "t14",
+            "npc": "npc:willow_innkeeper",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉da96c2f0fcb35eab.39"
+              }
+            ]
+          }
+        ],
+        "scene": "✉da96c2f0fcb35eab.40",
+        "lines": [
+          {
+            "id": "l9",
+            "to": "d",
+            "trigger": {
+              "kind": "scene",
+              "ends": "d"
             }
           }
         ]
@@ -4926,8 +5015,8 @@
     "endings": [
       {
         "id": "a",
-        "title": "✉9accbdb2d66aa6cf.33",
-        "text": "✉9accbdb2d66aa6cf.34",
+        "title": "✉da96c2f0fcb35eab.41",
+        "text": "✉da96c2f0fcb35eab.42",
         "outcome": "success",
         "reward": {
           "bronze": 450,
@@ -4942,8 +5031,8 @@
       },
       {
         "id": "b",
-        "title": "✉9accbdb2d66aa6cf.35",
-        "text": "✉9accbdb2d66aa6cf.36",
+        "title": "✉da96c2f0fcb35eab.43",
+        "text": "✉da96c2f0fcb35eab.44",
         "outcome": "success",
         "reward": {
           "bronze": 450,
@@ -4958,11 +5047,27 @@
       },
       {
         "id": "c",
-        "title": "✉9accbdb2d66aa6cf.37",
-        "text": "✉9accbdb2d66aa6cf.38",
+        "title": "✉da96c2f0fcb35eab.45",
+        "text": "✉da96c2f0fcb35eab.46",
         "outcome": "success",
         "reward": {
           "bronze": 450,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      },
+      {
+        "id": "d",
+        "title": "✉da96c2f0fcb35eab.47",
+        "text": "✉da96c2f0fcb35eab.48",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
           "experience": [
             {
               "skill": "explorer",
