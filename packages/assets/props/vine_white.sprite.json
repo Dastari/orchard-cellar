@@ -866,6 +866,8 @@
     "x": "#8b91a1"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "vine_white.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/vine_white.hd2.png",
   "approved": true,
   "tags": [
     "resource.vine",

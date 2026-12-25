@@ -50,6 +50,8 @@
     "c": "#f99c1c"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_pruning_shears.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_pruning_shears.hd2.png",
   "approved": true,
   "tags": [
     "ui.icon",

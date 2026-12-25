@@ -39,6 +39,8 @@
     "7": "#fff6b4"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "fruit_cf_golden_grape.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/fruit_cf_golden_grape.hd2.png",
   "approved": true,
   "tags": [
     "item.fruit",

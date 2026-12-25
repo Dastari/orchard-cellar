@@ -221,6 +221,8 @@
     "t": "#fff0e4"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "prop_treading_tub.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/prop_treading_tub.hd2.png",
   "approved": true,
   "tags": [
     "station.treading",

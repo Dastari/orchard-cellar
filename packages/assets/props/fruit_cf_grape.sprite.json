@@ -39,6 +39,8 @@
     "7": "#f0c8f8"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "fruit_cf_grape.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/fruit_cf_grape.hd2.png",
   "approved": true,
   "tags": [
     "item.fruit",

@@ -54,6 +54,8 @@
     "g": "#1d5a38"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_white_grape.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_white_grape.hd2.png",
   "approved": true,
   "tags": [
     "ui.icon",

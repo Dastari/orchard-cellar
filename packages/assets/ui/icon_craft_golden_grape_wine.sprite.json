@@ -53,6 +53,8 @@
     "f": "#db3540"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_golden_grape_wine.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_golden_grape_wine.hd2.png",
   "approved": true,
   "tags": [
     "ui.icon",
