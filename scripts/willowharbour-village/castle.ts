@@ -20,7 +20,7 @@ import { makeMapChange } from '../map-change-make.js';
 import type { RowTables } from '../map-change-rows.js';
 import { buildSmallPlace, type ArtEntry, type BuiltPlace, type SmallPlace, type Tile } from '../small-place.js';
 import {
-  CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALLS, castleLevel, castleRims, castleWay, isLake, isNewLand, NECK, OLD_TRAIL,
+  CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALLS, castleLevel, castleRims, castleWay, GATE_LANDING, GATE_RAMP, GATE_STAIR, isLake, isNewLand, NECK, OLD_TRAIL,
 } from './castle-plan.js';
 
 /** Things of one row are drawn in the order of their names, and what hangs on a house comes after "painted-house". */
@@ -44,11 +44,15 @@ export function castleGround(base: MapDocumentV3): MapDocumentV3 {
   const at = (map: MapDocumentV3, x: number, y: number) => map.cells[key(x, y)], sea = (map: MapDocumentV3, x: number, y: number) => { const cell = at(map, x, y); return cell === undefined || cell.biome === 'water'; };
   const trail = ({ look, lowerTileX, lowerTileY }: TerrainTransition) => look === 'trail' && lowerTileX === OLD_TRAIL[0] && (lowerTileY === OLD_TRAIL[1] || lowerTileY === OLD_TRAIL[1] + 1);
   if (base.transitions.filter(trail).length !== 2) throw new Error('the trail up the end of the hill is not where it was drawn');
-  let map: MapDocumentV3 = { ...base, transitions: base.transitions.filter(one => !trail(one)) };
+  const stair = ({ look, lowerTileX, lowerTileY }: TerrainTransition) => look === undefined && lowerTileY === GATE_STAIR.lower && lowerTileX >= GATE_STAIR.from && lowerTileX <= GATE_STAIR.to;
+  if (base.transitions.filter(stair).length !== GATE_STAIR.to - GATE_STAIR.from + 1) throw new Error('the stair before the gate is not where it was drawn');
+  let map: MapDocumentV3 = { ...base, transitions: base.transitions.filter(one => !trail(one) && !stair(one)) };
   const inside = (x: number, y: number): boolean => (castleLevel(x, y) ?? 0) > 0, neck = (x: number, y: number) => x >= NECK[0] && x <= NECK[2] && y >= NECK[1] && y <= NECK[3];
   const meadow: TerrainPaint = { kind: 'ground', biome: 'meadow', surface: 'grass' };
   map = paint(map, meadow, (x, y) => !neck(x, y) && (sea(map, x, y) ? isNewLand(x, y) || inside(x, y) : inside(x, y)));
   for (const level of [0, 1, 2]) map = paint(map, { kind: 'level', elevation: level, cliffFamily: 'stone_1' }, (x, y) => castleLevel(x, y) === level && !neck(x, y) && !sea(map, x, y) && (at(map, x, y)?.elevation ?? 0) !== level);
+  // A level landing before the gate, from tower to tower: a gate on the slope itself would stand crooked.
+  map = paint(map, { kind: 'level', elevation: 1, cliffFamily: 'stone_1' }, (x, y) => x >= GATE_LANDING[0] && x <= GATE_LANDING[2] && y === GATE_LANDING[1] && (at(map, x, y)?.elevation ?? 0) !== 1);
   // On the hill the grass goes to the edge of the rock; the sand lies at its foot.
   const far = (x: number, y: number) => [-2, -1, 0, 1, 2].every(dx => [-2, -1, 0, 1, 2].every(dy => !sea(map, x + dx, y + dy)));
   map = paint(map, meadow, (x, y) => at(map, x, y)?.biome === 'beach' && (inside(x, y) || y < 346 && far(x, y)));
@@ -57,6 +61,7 @@ export function castleGround(base: MapDocumentV3): MapDocumentV3 {
   map = paint(map, meadow, (x, y) => x >= 145 && x <= 151 && y >= 345 && y <= 378 && at(map, x, y)?.parts?.some(one => 'family' in one && one.family === 'village_trail') === true);
   for (const family of ['village_mown', 'village_yard', 'village_worn', 'village_setts'] as const) map = paint(map, { kind: 'path', family }, (x, y) => castleWay(x, y) === family);
   const stairs = CASTLE_STAIRS.flatMap(({ from, to, lower, level }) => Array.from({ length: to - from + 1 }, (_, i): TerrainTransition => ({ contourLevel: level, kind: 'slope', direction: 'up', lowerTileX: from + i, lowerTileY: lower, upperTileX: from + i, upperTileY: lower - 1 })));
+  stairs.push(...[GATE_RAMP.from, GATE_RAMP.to].map((x): TerrainTransition => ({ contourLevel: 1, kind: 'slope', direction: 'up', look: 'ramp', lowerTileX: x, lowerTileY: GATE_RAMP.lower, upperTileX: x, upperTileY: GATE_RAMP.lower - 1 })));
   // The fall below the lake stays the one of today: it stands on the map as a thing, so its water is not painted as a fall again.
   const cells = { ...map.cells }; for (const [x, y] of tiles()) { const before = at(base, x, y); if (before !== undefined && before.biome !== 'waterfall' && at(map, x, y)?.biome === 'waterfall') cells[key(x, y)] = before; }
   return { ...map, cells, transitions: [...map.transitions, ...stairs] };

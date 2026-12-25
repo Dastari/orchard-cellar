@@ -25,7 +25,7 @@ const onLower = (x: number, y: number): boolean => x >= CASTLE_WEST && x <= CAST
 export const castleLevel = (x: number, y: number): number | null => onUpper(x, y) ? 2 : onLower(x, y) ? 1 : x > CASTLE_EAST || y > 368 || x < 84 ? null : 0;
 
 /** The rim of each step, where the rock begins and nobody stands. */
-export const castleRims = (): Tile[] => field([CASTLE_FRAME.minX, CASTLE_FRAME.minY, CASTLE_FRAME.maxX, CASTLE_FRAME.maxY]).filter(([x, y]) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => (castleLevel(x + a!, y + b!) ?? 9) < (castleLevel(x, y) ?? 0)));
+export const castleRims = (): Tile[] => [[145, 360], [146, 360], [149, 360], [150, 360], ...field([CASTLE_FRAME.minX, CASTLE_FRAME.minY, CASTLE_FRAME.maxX, CASTLE_FRAME.maxY]).filter(([x, y]) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => (castleLevel(x + a!, y + b!) ?? 9) < (castleLevel(x, y) ?? 0)))];
 
 const COAST: readonly Tile[] = [[84, 343], [87, 337], [92, 333], [100, 332], [108, 330], [118, 333], [127, 329], [138, 331], [147, 328], [156, 332], [166, 329], [176, 332], [184, 330], [192, 334], [194, 338]];
 const coastAt = (x: number): number => { for (let i = 1; i < COAST.length; i += 1) { const [a, b] = COAST[i - 1]!, [c, d] = COAST[i]!; if (x <= c) return b + (d - b) * Math.max(0, x - a) / (c - a); } return COAST.at(-1)![1]; };
@@ -68,6 +68,8 @@ export function castleWay(x: number, y: number): CastleWay | null {
 export const CASTLE_STAIRS: readonly { readonly from: number; readonly to: number; readonly lower: number; readonly level: number }[] = [
   { from: 136, to: 140, lower: 345, level: 2 }, { from: 104, to: 106, lower: 347, level: 2 },
 ];
+/** The way up to the gate: a ramp for horses and carts, as wide as the arch, in place of the stair of today. */
+export const GATE_STAIR = { from: 146, to: 149, lower: 360 } as const, GATE_RAMP = { from: 147, to: 148, lower: 361 } as const, GATE_LANDING: Box = [145, 360, 150, 360];
 /** The trail of 0.110 up the end of the hill: the shore it came from is now part of the castle ground. */
 export const OLD_TRAIL: Tile = [155, 345];
 

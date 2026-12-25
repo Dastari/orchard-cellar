@@ -5,20 +5,21 @@ import {
   mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type TerrainTransition,
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
+import { wayBackFrom } from './map-change-make.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import { thingPrefab, type ArtEntry } from './small-place.js';
 import { buildCastle, CASTLE_PIECES } from './willowharbour-village/castle.js';
-import { CASTLE_DOOR, CASTLE_DOORSTEP, CASTLE_FRAME, CASTLE_GOALS, CASTLE_TREES, castleLevel, castleRims, GATE_DOOR, GATE_DOORSTEP, isLake, isNewLand, LOFT_DOOR, LOFT_DOORSTEP, NECK, OLD_TRAIL, WALKABLE_LATER, WING_DOOR, WING_DOORSTEP } from './willowharbour-village/castle-plan.js';
+import { CASTLE_DOOR, CASTLE_DOORSTEP, CASTLE_FRAME, CASTLE_GOALS, CASTLE_TREES, castleLevel, castleRims, GATE_DOOR, GATE_DOORSTEP, GATE_LANDING, GATE_RAMP, isLake, isNewLand, LOFT_DOOR, LOFT_DOORSTEP, NECK, OLD_TRAIL, WALKABLE_LATER, WING_DOOR, WING_DOORSTEP } from './willowharbour-village/castle-plan.js';
 
 const registry = bootstrapContentRegistry(), landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
 const parse = (json: string) => parseMapDocumentV3(json, landmarks);
 const art = JSON.parse(readFileSync(new URL('../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: ArtEntry[] };
 const artOf = (name: string) => { const entry = art.assets.find(item => item.name === name); if (entry === undefined) throw new Error(`no ${name}`); return entry; };
-/** The hill of today in short: a meadow with the sea north of it, one step high down to row 359, the neck of the lake, the stair before the gate, the trail at its end. */
+/** The hill of today in short: a meadow with the sea north of it, one step high down to row 359, the neck of the lake, the stair before the gate with a lone step beside it, the trail at its end. */
 const base = (() => {
   const map = parse(JSON.stringify(createLiveIslandMapDocument())), cells: Record<string, object> = {}, { minX, minY, maxX, maxY } = CASTLE_FRAME;
   for (let y = minY - 6; y <= maxY + 6; y += 1) for (let x = minX - 6; x <= maxX + 6; x += 1) {
-    const sea = y < 341 || x < 86, neck = x >= NECK[0] && x <= NECK[2] && y >= NECK[1] && y <= NECK[3], elevation = y >= 360 || y < 348 && x <= OLD_TRAIL[0] || x > 187 || x < 91 ? 0 : 1;
+    const sea = y < 341 || x < 86, neck = x >= NECK[0] && x <= NECK[2] && y >= NECK[1] && y <= NECK[3], elevation = x === 145 && y === 360 ? 1 : y >= 360 || y < 348 && x <= OLD_TRAIL[0] || x > 187 || x < 91 ? 0 : 1;
     if (sea) delete cells[`${x},${y}`]; else cells[`${x},${y}`] = neck ? { elevation: 1, surface: 'water', biome: 'freshwater' } : { elevation, surface: 'grass', biome: 'meadow' };
   }
   const slope = (x: number, y: number, a: number, b: number, more = {}): TerrainTransition => ({ contourLevel: 1, kind: 'slope', direction: a === 0 ? 'up' : 'right', lowerTileX: x, lowerTileY: y, upperTileX: x + a, upperTileY: y + b, ...more });
@@ -52,9 +53,14 @@ describe('the castle in the north of Willowharbour', () => {
   });
 
   it('has nobody standing on the rim of a step, and open stairs to what people walk on later', () => {
-    for (const [x, y] of castleRims()) expect(castleLevel(x, y)).toBeGreaterThan(0);
+    const [west, top, east] = GATE_LANDING; for (const [x, y] of castleRims()) expect(castleLevel(x, y)! > 0 || y === top && x >= west && x <= east, `${x},${y}`).toBe(true);
     const { walk } = createIslandWalker(built.document);
     for (const { boxes, up, what } of WALKABLE_LATER) { expect(boxes.length, what).toBeGreaterThan(0); for (const [left, top, right, bottom] of up) for (let y = top; y <= bottom; y += 1) for (let x = left; x <= right; x += 1) expect([[1, 0], [-1, 0]].some(([a, b]) => walk(x + a!, y + b!, -a!, -b!)), `${what}: its stair at ${x},${y}`).toBe(true); }
+  });
+
+  it('lets horses and carts in: a ramp as wide as the arch, and no stair, before the gate', () => {
+    const ways = built.document.transitions.filter(({ lowerTileX: x, lowerTileY: y }) => x >= 144 && x <= 151 && y >= 356 && y <= 364);
+    expect(ways.map(({ look, lowerTileX, lowerTileY }) => [look, lowerTileX, lowerTileY])).toEqual([GATE_RAMP.from, GATE_RAMP.to].map(x => ['ramp', x, GATE_RAMP.lower]));
   });
 
   it('leads into its rooms and out again', () => {
@@ -67,8 +73,11 @@ describe('the castle in the north of Willowharbour', () => {
   });
 
   it('is a step of the release that the ground rules take, and that can be undone', () => {
-    expect([terrainPlacementRefusal(base, built.document), terrainPlacementRefusal(built.document, base)]).toEqual([null, null]);
-    expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(built.document, createMapDocumentDelta(built.document, base))))).toBe(mapDocumentSemanticHash(base));
+    // The old stair stands beside a lone step that the rules would not take today: on the way back it lies one lower, and nothing else differs.
+    const back = wayBackFrom(built.document, base), other = Object.keys(base.cells).filter(tile => JSON.stringify(back.cells[tile]) !== JSON.stringify(base.cells[tile]));
+    expect(other).toEqual(['145,360']); expect(back.transitions).toEqual(base.transitions); expect(back.objects).toEqual(base.objects);
+    expect([terrainPlacementRefusal(base, built.document), terrainPlacementRefusal(built.document, back)]).toEqual([null, null]);
+    expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(built.document, createMapDocumentDelta(built.document, back))))).toBe(mapDocumentSemanticHash(back));
     const known = new Set([...registry.objects.values()].map(({ components }) => components.sprite?.asset as string)); expect(CASTLE_PIECES.filter(name => !known.has(name))).toEqual([]);
     expect(RELEASE_STEPS).toContain('castle');
   });
