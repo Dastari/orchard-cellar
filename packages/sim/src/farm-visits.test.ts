@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry } from './content/bootstrap.js';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { answered, FARM_WAYS, farmDoorState, farmVisitRules, farmWay, knocked, knockRefusal, mayComeIn, nextFarmWay, visitNow } from './farm-visits.js';
 
 const rules = farmVisitRules(bootstrapContentRegistry())!;
