@@ -47,6 +47,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], entries: [
     'I: inventory. C: crafting. P: Character. K: Skills. L: Quest Log. O: Expedition Rewards.',
     'Hold Tab to show online players; release it to close the list. The player-list button keeps the list open for interaction.',
+    'U: friends and party. Ask others to be friends, or to play in a party of up to five.',
     'Enter or / opens chat. N: toggle nameplates. Z: hide or restore the interface.',
     'Esc: close the current window, go back, or open the menu when no window is open.',
     'Scroll a page with the wheel or its scrollbar. Page Up and Page Down move by a page; Home and End move to its ends.',
@@ -55,10 +56,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Chat and commands', touchEntries: [
     'Tap the speech bubble to read and write, and again to put chat away. Green means unread messages.',
     'Type a message for general chat. Start with /say for nearby speech or /shout to reach farther.',
-    'Use /w followed by a name and message to whisper. Use /r to reply.',
+    'Use /w followed by a name and message to whisper. Use /r to reply, and /p to talk with your party.',
   ], entries: [
     'Plain messages go to general chat. /say makes a nearby speech bubble; /shout or /yell carries a bubble farther.',
-    '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper.',
+    '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper. /party or /p talks with your party.',
     'Tab completes chat predictions; Up and Down choose between them. Tab used inside chat belongs to chat, not the player list.',
     'The speech-bubble button collapses chat and turns green for unread messages.',
     '/baltop shows the leading player balances privately in your chat.',

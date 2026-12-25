@@ -159,6 +159,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_party: { leader: 'character' },
   player_party_member: { identity: 'character' },
   player_party_invite: { inviter: 'character', invitee: 'character' },
+  // Friends are people: whichever character they play.
+  player_friend: { asker: 'account', asked: 'account' },
   rogue_run: { owner: 'character' },
   rogue_run_member: { identity: 'character' },
   delve_record: { identity: 'character' },

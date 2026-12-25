@@ -104,6 +104,7 @@ import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_r
 import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
+import AskFriendReducer from "./ask_friend_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
 import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
 import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
@@ -132,12 +133,14 @@ import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
 import CreatePartyReducer from "./create_party_reducer";
+import DeclinePartyInviteReducer from "./decline_party_invite_reducer";
 import DeclineTradeReducer from "./decline_trade_reducer";
 import DeleteCharacterReducer from "./delete_character_reducer";
 import DeleteSpellTrailSecretReducer from "./delete_spell_trail_secret_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
 import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
+import DropFriendReducer from "./drop_friend_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
@@ -370,6 +373,7 @@ import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
+import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
 import OwnGuildsRow from "./own_guilds_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
@@ -388,6 +392,8 @@ import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_ce
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
 import OwnOpenStationFireRow from "./own_open_station_fire_table";
 import OwnOutdoorRewardsRow from "./own_outdoor_rewards_table";
+import OwnPartyRow from "./own_party_table";
+import OwnPartyInvitesRow from "./own_party_invites_table";
 import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_container_cells_table";
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
 import OwnPlacedPlaceableSlotsRow from "./own_placed_placeable_slots_table";
@@ -1531,6 +1537,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFishingCastRow),
+  ownFriends: __table({
+    name: 'own_friends',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFriendsRow),
   ownGrimoire: __table({
     name: 'own_grimoire',
     indexes: [
@@ -1657,6 +1670,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnOutdoorRewardsRow),
+  ownParty: __table({
+    name: 'own_party',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPartyRow),
+  ownPartyInvites: __table({
+    name: 'own_party_invites',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPartyInvitesRow),
   ownPlacedPlaceableContainerCells: __table({
     name: 'own_placed_placeable_container_cells',
     indexes: [
@@ -2060,6 +2087,7 @@ const reducersSchema = __reducers(
   __reducerSchema("answer_scene", AnswerSceneReducer),
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
+  __reducerSchema("ask_friend", AskFriendReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
   __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),
   __reducerSchema("begin_developer_mode", BeginDeveloperModeReducer),
@@ -2088,12 +2116,14 @@ const reducersSchema = __reducers(
   __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),
   __reducerSchema("create_party", CreatePartyReducer),
+  __reducerSchema("decline_party_invite", DeclinePartyInviteReducer),
   __reducerSchema("decline_trade", DeclineTradeReducer),
   __reducerSchema("delete_character", DeleteCharacterReducer),
   __reducerSchema("delete_spell_trail_secret", DeleteSpellTrailSecretReducer),
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
   __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
+  __reducerSchema("drop_friend", DropFriendReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),

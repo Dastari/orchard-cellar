@@ -32,7 +32,7 @@ import { frozenPaths, spellJumpImpactDelayMs, SpellStage } from './spell-stage.j
 import { createForgingQuenchAction } from './forging-quench.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
+import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, GameCompany, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -297,6 +297,7 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
+import { COMPANY_FAILURES, companyGroups, CompanyNews, type CompanyFacts } from './company.js';
 import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
 import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, farmPaintWorker } from './farm-pictures.js';
@@ -708,6 +709,11 @@ async function submitChatInput(body: string): Promise<void> {
     const recipient = latestIncomingWhisper(latestSnapshot);
     if (recipient === null) throw new Error('No incoming whisper to reply to');
     return await network.sendWhisper(recipient.sender, command.body);
+  }
+  if (command.kind === 'party') {
+    const line = [...latestSnapshot.chatChannels].find(({ kind }) => kind === 'party');
+    if (line === undefined) throw new Error('You are not in a party');
+    return await network.sendChatMessage(line.id, command.body);
   }
   if (command.kind === 'speech') return await network.sendWorldSpeech(command.speechKind, command.body);
   if (command.kind === 'test-scene') return await network.playTestScene();
@@ -1713,11 +1719,55 @@ const questTracker = new QuestTracker(
   (questId) => { overworldUi.openQuest(questId); },
 );
 
+const PARTY_SIZE = 5;
+let companyOpen = false;
+const companyNews = new CompanyNews();
+function companyFacts(): CompanyFacts<Identity> {
+  const { identityHex, clock, party, partyInvites, friends, profiles } = latestSnapshot;
+  return { me: identityHex ?? '', nowTick: clock?.authorityTick ?? 0n, party, invites: partyInvites, friends,
+    players: [...profiles].filter(({ online }) => online), mostInParty: PARTY_SIZE };
+}
+const company = new GameCompany(kitArt, { onClose: () => setCompanyOpen(false), onAction: (group, row, action) => {
+  const act = companyAction(group, row, action);
+  if (act === null) return Promise.resolve();
+  showResult(act.does, act.says, undefined, COMPANY_FAILURES); return act.does;
+} });
+function companyAction(group: string, row: string | null, action: string): { readonly does: Promise<void>; readonly says: string } | null {
+  if (group === 'party' && action === 'leave') return { does: network.leaveParty(), says: 'You left the party' };
+  const friend = group === 'friends' || group === 'asked' ? [...latestSnapshot.friends].find(({ id }) => String(id) === row) : undefined;
+  const invite = group === 'invites' ? [...latestSnapshot.partyInvites].find(({ partyId }) => String(partyId) === row) : undefined;
+  const member = group === 'party' ? latestSnapshot.party.get(row ?? '') : undefined, player = group === 'others' ? latestSnapshot.profiles.get(row ?? '') : undefined;
+  if (invite !== undefined) return action === 'join' ? { does: network.acceptPartyInvite(invite.partyId), says: `You play with ${invite.name}` } : { does: network.declinePartyInvite(invite.partyId), says: 'You said no' };
+  if (member !== undefined && action === 'remove') return { does: network.removePartyMember(member.identity), says: `${member.name} is out of the party` };
+  const someone = friend ?? (player === undefined ? undefined : { identity: player.identity, name: player.displayName });
+  if (someone === undefined) return null;
+  if (action === 'invite') return { does: network.inviteToParty(someone.identity), says: `You asked ${someone.name} to join` };
+  if (action === 'ask' || action === 'yes') return { does: network.askFriend(someone.identity), says: action === 'yes' ? `${someone.name} is your friend now` : `You asked ${someone.name}` };
+  if (action === 'whisper') { setCompanyOpen(false); openRetainedChatWith(`/w ${someone.name} `); return null; }
+  return friend !== undefined && action === 'drop' ? { does: network.dropFriend(friend.id), says: group === 'asked' ? 'You said no' : 'Taken off your list' } : null;
+}
+function companyAvailable(): boolean {
+  return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;
+}
+function setCompanyOpen(open: boolean): void { companyOpen = open; updateCompany(); retainedUi.reconcile(); }
+function updateCompany(): void {
+  // Another window that opens takes its place.
+  if (companyOpen && !companyAvailable()) companyOpen = false;
+  const [width, height] = touchControlViewport();
+  company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height });
+}
+/** Once a frame: a line on the screen when somebody new asks something. */
+function tellCompanyNews(): void {
+  if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && !companyOpen)) return;
+  const news = companyNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, companyFacts());
+  if (news !== null && !companyOpen) setToast(`${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`, 'info', 200);
+}
 const onlineRoster = new GameOnlinePlayers(kitArt, {
   onManage: manageOnlinePlayer,
   onClose: () => setOnlinePlayersVisible(false),
   // The roster's whisper glyph closes it and opens chat with the whisper command for that name.
   onWhisper: name => { setOnlinePlayersVisible(false); openRetainedChatWith(`/w ${name} `); },
+  onCompany: () => { setOnlinePlayersVisible(false); setCompanyOpen(true); },
 });
 overworldUi.enableRetainedFeedback();
 const gameFeedback = new GameFeedback(kitArt, {
@@ -1922,6 +1972,7 @@ retainedUi.register({ id: 'player-trade', priority: 900, root: tradeUi.root,
 retainedUi.register({ id: 'online-players', priority: 750, root: onlineRoster.root,
   active: () => retainedUiAvailable() && onlineRoster.active && !characterNamePrompt.isActive && !tradeUi.active && !npcInteractionUi.active,
   blocking: () => true });
+retainedUi.register({ id: 'company', priority: 745, root: company.root, active: () => companyAvailable() && company.open, blocking: () => true });
 retainedUi.register({ id: 'build-palette', priority: 200, root: homesteadBuildPalette.root,
   active: () => retainedUiAvailable() && homesteadBuildMode && overworldUi.openWindow === null
     && !tradeUi.active && !npcInteractionUi.active && !onlinePlayersVisible, blocking: () => false });
@@ -1974,7 +2025,7 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
 });
 import.meta.hot?.dispose(() => {
   chart?.close(); travel.closeWindow();
-  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
+  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); company.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
   npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
@@ -7361,6 +7412,7 @@ function renderFrame(alpha = 1): void {
     layoutRegion: overworldUi.questTrackerRegion,
     visible: overworldUi.questTrackerVisible,
   });
+  tellCompanyNews(); if (companyOpen || company.open) updateCompany();
   if (FARM_LAND_OPEN) farmDeed.update(farmDeedAim?.deed ?? null, { width: uiWidth, height: uiHeight, scale: uiScale, dpr: renderer.dpr, touch: touchControls.available, ...hudObstacles(uiWidth, uiHeight) }, performance.now());
   const channelNames = new Map([...snapshot.chatChannels].map((channel) => [channel.id, channel.displayName]));
   const chatWasActive = chatOverlay.active;
@@ -7755,6 +7807,7 @@ function renderFrame(alpha = 1): void {
       homesteadBuildPalette.draw(uiContext);
     }
     onlineRoster.draw(uiContext);
+    company.draw(uiContext);
     npcInteractionUi.draw(uiContext);
     sceneSkip.draw(uiContext);
     if (overworldUi.retainedSystemActive) overworldUi.draw(uiContext, false);
@@ -8123,6 +8176,7 @@ function chatInteractionBlocked(): boolean {
   return overworldUi.openWindow !== null
     || overworldUi.blockingUpdatePromptVisible
     || onlinePlayersVisible
+    || company.open
     || characterNamePrompt.isActive
     || tradeUi.active
     || npcInteractionUi.active;
@@ -8243,7 +8297,7 @@ let supperArtLoading = false;
 const supperProjection = installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
   && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
   // A shop needs the whole screen: the board would lie over the bag that goods are sold from.
-  && !delve.blocking && !npcInteractionUi.shopOpen);
+  && !delve.blocking && !npcInteractionUi.shopOpen && !company.open);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain
@@ -8327,6 +8381,8 @@ window.addEventListener('keydown', (event) => {
       return;
     }
     if (retainedUi.key(event, 'online-players')) { syncRetainedText(); event.preventDefault(); return; }
+    if (event.code === 'KeyU' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && (company.open || companyAvailable())) { setCompanyOpen(!company.open); event.preventDefault(); return; }
+    if (retainedUi.key(event, 'company')) { event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'build-palette')) {
       syncRetainedText(); event.preventDefault(); return;
     }
@@ -8968,7 +9024,7 @@ function touchControlsBlocked(): boolean {
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
     || characterNamePrompt.isActive || npcInteractionUi.active || tradeUi.active || chatOverlay.isOpen
-    || delve.blocking || farmDeed.reading;
+    || delve.blocking || farmDeed.reading || company.open;
 }
 function syncTouchControls(): void {
   const [width, height] = touchControlViewport();
@@ -9044,6 +9100,7 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'player-trade')) return;
   if (retainedPointers.dispatch('move', event, 'npc-interaction')) return;
   if (retainedPointers.dispatch('move', event, 'online-players')) return;
+  if (retainedPointers.dispatch('move', event, 'company')) return;
   if (retainedPointers.dispatch('move', event, 'inventory-menus')) return;
   if (retainedPointers.dispatch('move', event, 'character-skills') || retainedPointers.dispatch('move', event, 'character-character') || retainedPointers.dispatch('move', event, 'character-statistics') || retainedPointers.dispatch('move', event, 'system-menus') || retainedPointers.dispatch('move', event, 'trade-bench') || retainedPointers.dispatch('move', event, 'reading-quests') || retainedPointers.dispatch('move', event, 'reading-help')) return;
   if (retainedPointers.dispatch('move', event, 'build-palette')) { chatOverlay.root.input.clearHover(); return; }
@@ -9096,6 +9153,7 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'online-players')) { event.preventDefault(); return; }
+  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'company')) { event.preventDefault(); return; }
   if (event.button === 0 && terrainInspectorPointerDown(x, y)) {
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -9563,6 +9621,7 @@ canvas.addEventListener('wheel', (event) => {
     const retainedWheel = { point: { x, y }, deltaX: event.deltaX * wheelUnit / currentUiScale(),
       deltaY: event.deltaY * wheelUnit / currentUiScale() };
     if (retainedUi.wheel(retainedWheel, 'online-players')) { event.preventDefault(); return; }
+    if (retainedUi.wheel(retainedWheel, 'company')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'build-palette')) {
       event.preventDefault(); return;
     }

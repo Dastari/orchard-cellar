@@ -124,6 +124,33 @@
     "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
   },
   {
+    "id": "balance:friend_asks_open",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 10,
+    "unit": "count",
+    "description": "Most questions to become friends one player can have waiting."
+  },
+  {
+    "id": "balance:friend_refused_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 24,
+    "unit": "count",
+    "description": "Hours before somebody who said no can be asked again."
+  },
+  {
+    "id": "balance:friends_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 60,
+    "unit": "count",
+    "description": "Most friends one player can have."
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,
