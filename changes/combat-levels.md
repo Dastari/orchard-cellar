@@ -3,3 +3,4 @@
 - Entering a land with levels shows its name and levels, with a skull if it is far too much for you.
 - Now and then an ordinary enemy has more Health and a trick of its own. It has a word before its name, and better things on it.
 - When you wake after a knockout, nothing with a level notices you for twenty seconds, unless you strike first.
+- A beaten camp in a land with levels comes back as soon as nobody can see it, also while others are about.

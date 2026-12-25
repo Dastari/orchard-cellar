@@ -524,6 +524,12 @@ describe('levels of a camp',()=>{
     w.run(100,499,w.at(715.5,208.5));expect(w.f.db.enemy_alarm.rows.size).toBe(0);
     w.run(500,700,w.at(715.5,208.5));expect(w.f.db.enemy_alarm.rows.size).toBe(1);
   });
+  it('a beaten camp of a zone comes back when nobody sees it, one without levels only when nobody is far around',()=>{
+    const back=(levels:readonly [number,number]|undefined,away:number)=>{const w=zoned(levels,8),old=w.f.camp(id);
+      w.f.db.outdoor_encounter.id.update({...old,phase:'completed',healthCenti:0,respawnAfterTick:200n,lastNearbyTick:100n});
+      w.run(780,800,w.at(715.5+away,205.5));return w.f.camp(id).generation;};
+    expect([back([8,8],60),back([8,8],50),back(undefined,60)]).toEqual([2n,1n,1n]);
+  });
   it('one far below fights back when it is struck',()=>{
     const w=zoned([8,8],40);w.f.wake(id);w.run(100,300,w.at(715.5,209.5));
     expect(w.f.db.enemy_alarm.rows.size).toBe(1);expect(w.f.camp(id).activated).toBe(true);
