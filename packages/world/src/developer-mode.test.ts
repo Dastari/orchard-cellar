@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { DEVELOPER_MAP_PUBLISHING, developerModeEnabled, EDITOR_CAMP } from '../../sim/src/developer-mode.js';
+import { developerModeEnabled, EDITOR_CAMP } from '../../sim/src/developer-mode.js';
 import { requireContentScopes, resolveStudioScopes } from '../../sim/src/studio-scopes.js';
 import { preserveOwnerOnlySpaceFlags, withoutOwnerOnlySpaceFlags } from './chunk-authority-setting.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
@@ -119,7 +119,7 @@ describe('world switch and protected operations', () => {
       .toContain('requireContentScopes(scopesFor(ctx)');
   });
 
-  it('holds game map publication and restore while permitting inspection and ordinary Studio writes', () => {
+  it.each([false, true])('with map publishing %s, holds or permits game map publication and always permits inspection and ordinary Studio writes', publishing => {
     const notice = { kind: 'camp', body: EDITOR_CAMP + 'a' };
     const ctx = { connectionId: 'visit', senderAuth: {}, sender: { toHexString: () => 'a' }, db: {
       connection_notice: { connectionId: { find: () => notice } }, membership: { identity: { find: () => member } },
@@ -127,9 +127,10 @@ describe('world switch and protected operations', () => {
     } };
     const requireWorldOwner = vi.fn();
     const check = handler('requireCurrentEditor', { EDITOR_CAMP, CAMP_NOTICE: 'camp', requireWorldOwner,
-      editorEnabled: () => true, DEVELOPER_MAP_PUBLISHING });
+      editorEnabled: () => true, DEVELOPER_MAP_PUBLISHING: publishing });
     const map = handler('requireLiveMapPublisher', { requireCurrentEditor: check, requireStudioScope: vi.fn(), requireWorldOwner });
-    expect(() => map(ctx)).toThrow('developer_map_publishing_paused');
+    if (publishing) expect(() => map(ctx)).not.toThrow();
+    else expect(() => map(ctx)).toThrow('developer_map_publishing_paused');
     expect(() => map(ctx, 'read')).not.toThrow();
     expect(() => check(ctx)).not.toThrow();
     notice.kind = 'motd';
