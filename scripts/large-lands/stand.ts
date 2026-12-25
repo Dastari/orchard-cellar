@@ -60,7 +60,7 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   for (const [elevation, own] of [...levels].sort(([a], [b]) => a - b)) { const made = northObjects(own.map(({ piece }) => piece), elevation, known, picture, `l${elevation}`); for (const prefab of made.prefabs) { prefabs.push(prefab); known.set(prefab.id, prefab.revision); } objects.push(...made.objects); }
   work.bridges.forEach((piece, index) => {
     const id = bridgePrefabId(piece); if (!known.has(id)) { const prefab = bridgePrefab(piece, picture); prefabs.push(prefab); known.set(id, prefab.revision); }
-    const tileX = piece.tileX - box.left, tileY = piece.tileY - box.top; objects.push({ id: `bridge-land-${String(index).padStart(3, '0')}`, prefabId: id, prefabRevision: known.get(id)!, tileX, tileY, elevation: Math.min(height_(tileX, tileY), ...work.bridges.map((one) => height_(one.tileX - box.left, one.tileY - box.top))), layer: piece.layer, quarterTurns: 0, flipX: false, enabled: true });
+    const tileX = piece.tileX - box.left, tileY = piece.tileY - box.top; objects.push({ id: `bridge-land-${String(index).padStart(3, '0')}`, prefabId: id, prefabRevision: known.get(id)!, tileX, tileY, elevation: Math.min(height_(tileX, tileY), ...work.bridges.filter((one) => Math.hypot(one.tileX - piece.tileX, one.tileY - piece.tileY) < 40).map((one) => height_(one.tileX - box.left, one.tileY - box.top))), layer: piece.layer, quarterTurns: 0, flipX: false, enabled: true });
   });
   const document: MapDocumentV3 = { ...ground, prefabs, objects }; const text = serializeMapDocumentV3(document); parseMapDocumentV3(text); writeFileSync(join(out, 'map.json'), text); writeFileSync(join(out, 'draft.json'), readFileSync(join(from!, 'draft.json')));
 
