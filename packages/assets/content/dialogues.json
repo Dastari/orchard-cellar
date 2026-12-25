@@ -13,7 +13,7 @@
         "choices": [
           {
             "id": "advice",
-            "label": "Tell me more.",
+            "label": "Why do you count the sacks out loud?",
             "nextNodeId": "advice"
           },
           {
