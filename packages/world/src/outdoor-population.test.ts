@@ -53,7 +53,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     for(let x=camp.tileX-camp.radiusTiles-3;x<=camp.tileX+camp.radiusTiles+3;x++)elevations[y*width+x]=camp.elevation;
   const collision={width,height:width,blocked,elevations,obstacles:[]};
   let policy:sim.CombatRegionPolicy|undefined=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
-  const scopeQueries:unknown[]=[];let collisionBuilds=0;
+  const scopeQueries:unknown[]=[];let collisionBuilds=0,waterBuilds=0;
   const scoped=()=>({by_chunk:{filter:(scope:unknown)=>{scopeQueries.push(scope);return [];}}});
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
@@ -71,7 +71,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const api=production({...sim,...enemyAbilities,...enemyLevel,...enemyWatch,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},
-    waterCollisionForSpace:()=>collision,
+    waterCollisionForSpace:()=>{waterBuilds++;return collision;},
     collisionForSpace:()=>{collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
     chunkAt:(value:number)=>Math.floor(value/(unit*16)),parseNpcFacing:(value:string)=>value,requireAuthorizedSender:()=>{},stepCommittedRogueAttack:()=>true,
     updateWorldNpc:(_ctx:unknown,row:Row)=>db.world_npc.id.update(row),console:{warn:()=>{}},
@@ -85,7 +85,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   /** Noon on open grass. */
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}));
-  return {api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -107,6 +107,14 @@ describe('outdoor population authority',()=>{
       expect((query as number[])[0]).toBe(sim.TOPSIDE_SPACE_ID);
     }
     f.tick(21n,[]);expect(f.collisionBuilds()).toBe(1);
+  });
+  it('gathers only round the camps somebody is near, and never asks for the water under them',()=>{
+    const f=fixture(false,true);f.spawn();f.scopeQueries.length=0;
+    for(let tick=100n;tick<110n;tick++)f.tick(tick,[{...f.player,x:715.5*f.unit,y:209.5*f.unit}]);
+    expect(f.collisionBuilds()).toBe(11);expect(f.waterBuilds()).toBe(0);
+    const chunks=new Set(f.scopeQueries.map(query=>(query as number[]).slice(1).join())),near=(tileX:number,tileY:number)=>chunks.has([Math.floor(tileX/16),Math.floor(tileY/16)].join());
+    const away=sim.HEARTH_ENCOUNTERS.find(camp=>camp.id==='cinder-caldera-warden')!;
+    expect(near(715,209)).toBe(true);expect(near(away.tileX,away.tileY)).toBe(false);
   });
   it('prewarms the beginner pack before a first ferry arrival and keeps it on the shore approach',()=>{
     const f=fixture();f.spawn();
@@ -487,7 +495,7 @@ describe('levels of a camp',()=>{
   /** The camp in a zone of these levels, and a player of a level who wears nothing. */
   const zoned=(levels:readonly [number,number]|undefined,own:number)=>{
     enemyLevel.forgetLevels();const registry=sim.bootstrapContentRegistry();
-    const zone={id:'zone:test',kind:'zone',schemaVersion:1,name:'Test',space:'space:topside',levels,biome:'moor',areas:[[[0,0],[831,0],[831,831],[0,831]]]};
+    const zone={id:'zone:test',kind:'zone',schemaVersion:1,name:'Test',space:'space:island',levels,biome:'moor',areas:[[[0,0],[831,0],[831,831],[0,831]]]};
     const f=fixture(false,false,levels===undefined?registry:{...registry,zones:new Map([['zone:test',zone]])} as never);
     f.db.player_skill_track.insert({identity:f.player.identity,track:'combat',experience:sim.skillExperienceForLevel(own,sim.runtimeProgression(registry))});
     f.spawn();
@@ -525,7 +533,7 @@ describe('elites of a camp',()=>{
   const id='cinder-south-basalt',base=sim.bootstrapContentRegistry(),encounter=[...base.encounters.values()].find(row=>row.runtimeId===id)!;
   const world=(elite?:string)=>{
     enemyLevel.forgetLevels();
-    const f=fixture(false,false,elite===undefined?base:{...base,encounters:new Map<string,unknown>([...base.encounters,[encounter.id,{...encounter,members:encounter.members.map((member,slot)=>slot===0?{...member,elite}:member)}]])} as never);f.spawn();
+    const f=fixture(true,false,elite===undefined?base:{...base,encounters:new Map<string,unknown>([...base.encounters,[encounter.id,{...encounter,members:encounter.members.map((member,slot)=>slot===0?{...member,elite}:member)}]])} as never);f.spawn();
     const profiles=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)];return {f,profile:profiles[0]!,npc:f.db.world_npc.id.find(profiles[0]!.npcId)!,members:profiles.length};};
   it('one named by its camp has more Health, hits harder, wears its word and pays more',()=>{
     const plain=world(),{f,profile,npc,members}=world('combat_ability:elite_stomp');

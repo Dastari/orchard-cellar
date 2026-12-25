@@ -112,7 +112,7 @@ import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
-import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
+import { RULE_MEDIA, advanceHazardDamage, groundActors, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
 import {
   legacyObjectEnvironmentIntervals,
@@ -25818,14 +25818,15 @@ function outdoorMovementAllowed(policy:CombatRegionPolicy,definition:HearthEncou
     {x:from.x+dx*TILE_SIZE_FIXED,y:from.y+dy*TILE_SIZE_FIXED},
     {x:to.x+dx*TILE_SIZE_FIXED,y:to.y+dy*TILE_SIZE_FIXED})));
 }
-/** One bounded resource/chest/target gather for all authored camps and recovery.
+/** One bounded resource/chest/target gather for the camps somebody asks for (all of them if nobody says) and recovery.
  * The caller reuses this map throughout its reducer; never cache mutable collision
  * across reducers. A chunk of padding includes neighboring resource footprints. */
 function outdoorCollisionMap(ctx:WorldReducerContext, excludedResourceId?: bigint,
-  liveMapRuntime:LiveIslandCollisionRuntime|null=liveIslandCollisionRuntime(ctx)):CollisionMap {
+  liveMapRuntime:LiveIslandCollisionRuntime|null=liveIslandCollisionRuntime(ctx),
+  camps:readonly HearthEncounterDefinition[]=activeHearthEncounterDefinitions(contentRegistry(ctx))):CollisionMap {
   const chunks=new Map<string,readonly [number,number]>();
   const arrival=HEARTH_ISLANDS.cinderwake.arrival;
-  const regions=[...activeHearthEncounterDefinitions(contentRegistry(ctx)).map(camp=>({x:camp.tileX,y:camp.tileY,radius:camp.radiusTiles+4})),
+  const regions=[...camps.map(camp=>({x:camp.tileX,y:camp.tileY,radius:camp.radiusTiles+4})),
     {x:arrival.tileX,y:arrival.tileY,radius:6}];
   for(const region of regions) {
     const minimumX=Math.floor((region.x-region.radius)/SURVIVAL_CHUNK_TILES)-1;
@@ -26006,9 +26007,19 @@ const SLEEPING_CAMPS=new Map<string,bigint>();
 function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers:readonly PlayerPositionRow[],
   policy:CombatRegionPolicy|undefined,watch:Watch):void {
   const registry=contentRegistry(ctx),definitions=activeHearthEncounterDefinitions(registry);
-  let tickCollision:CollisionMap|undefined;
-  const getCollision=()=>tickCollision??=outdoorCollisionMap(ctx);
+  // One ground for the tick, only round the camps with somebody near: what grows somewhere else is not asked. A camp that sleeps and
+  // still needs it (to come back, or to look once a second) adds all the others.
+  let tickCollision:CollisionMap|undefined,covered:readonly HearthEncounterDefinition[]=[];
+  const collisionFor=(definition:HearthEncounterDefinition):CollisionMap=>{
+    if(tickCollision!==undefined&&covered.includes(definition))return tickCollision;
+    covered=tickCollision!==undefined?definitions:definitions.filter(other=>{
+      const camp=ctx.db.outdoor_encounter.id.find(other.id);
+      return other===definition||camp?.phase==='returning'||camp===null&&tick%20n===0n||onlinePlayers.some(player=>player.spaceId===TOPSIDE_SPACE_ID&&outdoorInsideCamp(other,player,6));
+    });
+    return tickCollision=outdoorCollisionMap(ctx,undefined,undefined,covered);
+  };
   for(const definition of definitions) {
+    const getCollision=()=>collisionFor(definition);
     let camp=ctx.db.outdoor_encounter.id.find(definition.id);
     const players=onlinePlayers.filter(player=>player.spaceId===TOPSIDE_SPACE_ID);
     const near=players.some(player=>outdoorInsideCamp(definition,player,OUTDOOR_SIGHT_PADDING_TILES));
@@ -26060,7 +26071,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       if(campWatchers(ctx,definition,camp.generation).every(({npc})=>atRest(ctx,npc))){SLEEPING_CAMPS.set(definition.id,tick+20n);continue;}
     }
     SLEEPING_CAMPS.delete(definition.id);
-    const collision=getCollision();
+    const collision=getCollision(),actorGround=groundActors(registry,collision,()=>waterCollisionForSpace(ctx,TOPSIDE_SPACE_ID,undefined,undefined,collision),tick);
     const profiles=[...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)];
     const bossId=OUTDOOR_NPC_ID_BASE+BigInt(definition.runtimeIndex*16),summon=definition.summons;
     if(profiles.some(profile=>profile.role==='add'&&(summon===undefined
@@ -26111,8 +26122,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       for(const {npc,profile} of members.filter(member=>!isHelper(member.profile))) {
         ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetFight(ctx,profile.npcId);
         if(npc!.health>0) {
-          const actorCollision=runtimeActorCollision(registry,collision,npcTraversalActor(ctx,npc!),tick,
-            traversalSolidGeometry(collision,waterCollisionForSpace(ctx,npc!.spaceId)));
+          const actorCollision=actorGround(()=>npcTraversalActor(ctx,npc!));
           const waypoint=outdoorReturnWaypoint(npc!,definition,policy,actorCollision);
           if(waypoint===null){disableOutdoorEncounter(ctx,definition.id,'return_path_blocked',tick);break;}
           moveOutdoorNpc(ctx,npc!,waypoint,definition,policy,actorCollision,tick,'returning');
@@ -26132,8 +26142,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       const npc=ctx.db.world_npc.id.find(originalProfile.npcId);
       if(profile===null||npc===null||ctx.db.outdoor_encounter.id.find(definition.id)?.phase!=='active')continue;
       if(npc!.health===0||isHelper(profile)&&tick<profile.phaseCueUntilTick)continue;
-      const actorCollision=runtimeActorCollision(registry,collision,npcTraversalActor(ctx,npc),tick,
-        traversalSolidGeometry(collision,waterCollisionForSpace(ctx,npc.spaceId)));
+      const actorCollision=actorGround(()=>npcTraversalActor(ctx,npc));
       const attack=ctx.db.enemy_attack.npcId.find(profile.npcId);
       if(attack!==null) {
         const target=targets.find(player=>player.identity.isEqual(attack.targetIdentity));
@@ -26315,7 +26324,7 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
     ||!outdoorInsideCamp(definition,npc,2)||!outdoorInsideCamp(definition,origin,definition.arena===undefined?2:0))return false;
   const policy=liveIslandCombatPolicy(ctx);
   if(policy===undefined)return false;
-  const collision=outdoorCollisionMap(ctx);
+  const collision=outdoorCollisionMap(ctx,undefined,undefined,[definition]);
   if(outdoorRecoveryPosition(ctx,policy,collision)===null||!policy.allowsHostileSegment(
     {spaceId:npc.spaceId,tileX:origin.x/TILE_SIZE_FIXED,tileY:origin.y/TILE_SIZE_FIXED},
     {spaceId:npc.spaceId,tileX:npc.x/TILE_SIZE_FIXED,tileY:npc.y/TILE_SIZE_FIXED}))return false;
@@ -26881,9 +26890,8 @@ function pushEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y
   const npc = ctx.db.world_npc.id.find(npcId)!, registry = contentRegistry(ctx), profile = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
   const camp = profile === null ? null : runtimeHearthEncounterDefinition(registry, profile.encounterId), policy = liveIslandCombatPolicy(ctx);
   if (profile !== null && (camp === null || policy === undefined)) return;
-  const ground = profile === null ? collisionForSpace(ctx, npc.spaceId) : outdoorCollisionMap(ctx);
-  const collision = runtimeActorCollision(registry, ground, npcTraversalActor(ctx, npc), tick,
-    traversalSolidGeometry(ground, waterCollisionForSpace(ctx, npc.spaceId)));
+  const ground = profile === null ? collisionForSpace(ctx, npc.spaceId) : outdoorCollisionMap(ctx, undefined, undefined, [camp!]);
+  const collision = groundActors(registry, ground, () => waterCollisionForSpace(ctx, npc.spaceId, undefined, undefined, ground), tick)(() => npcTraversalActor(ctx, npc));
   const dx = npc.x - from.x, dy = npc.y - from.y, length = Math.hypot(dx, dy) || 1;
   for (let part = 4; part > 0; part -= 1) {
     const reach = tiles * TILE_SIZE_FIXED * part / 4;
@@ -29554,14 +29562,14 @@ export const stepWorld = spacetimedb.reducer(
             ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
             : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
             : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
-          const { direction: walks, permille: pacePermille } = stepWithStatus(statuses, intent.direction,
-            intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille);
+          const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
+          const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
               sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction))
-            : pacePermille !== 1_000
+            : stepPermille !== 1_000
                 ? movePlayerAtSpeedPermille(
-                  player, walks, walking, pacePermille,
+                  player, walks, walking, stepPermille,
                 )
                 : movePlayer(player, walks, walking);
           if (canSprint && (player.position.x !== beforeX || player.position.y !== beforeY)) {

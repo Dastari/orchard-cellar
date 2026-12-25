@@ -6,7 +6,7 @@ import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, measurePixelText } from '../pixel-ui.js';
-import { UI_ARRIVAL_HEIGHT, uiArrival, type UiArrivalModel, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
+import { UI_ARRIVAL_WHOLE_HEIGHT, uiArrival, type UiArrivalModel, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
 import { uiRoundMap, uiRoundMapSize, type UiRoundMapElement, type UiRoundMapMark, type UiRoundMapModel, type UiRoundMapSize } from '../kit/components/round-map.js';
 import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
 import { forecastLabel } from '../kit/components/forecast-line.js';
@@ -605,7 +605,7 @@ export class GameHud {
     this.map.fit(width - 4, 4, this.mapSize);
     // Below the effects, over the head of the player; on a phone between the pages and the thumbs.
     const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? 4 + UI_STATUS_EFFECTS_HEIGHT + 4 : 0);
-    place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_HEIGHT });
+    place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_WHOLE_HEIGHT });
     this.layoutCompact();
     for (const root of Object.values(this.roots)) root.arrange();
     for (const root of bodyFocusedRoots) if (!root.focus.current) root.focus.set(root.entries().find(({ element }) =>

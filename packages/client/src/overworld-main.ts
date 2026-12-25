@@ -3421,22 +3421,23 @@ function update(): void {
       : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
       : terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)));
     // Roots, frost and fear, just as the authority reckons them.
-    const { direction: stepped, permille: pacePermille } = stepWithStatus(mounted ? [] : ownStatuses(network.spellStates(), snapshot.identityHex, activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n),
-      direction === 'idle' ? null : direction, walksLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille);
+    const pacePermille = walksLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
+    const { direction: stepped, permille: stepPermille } = stepWithStatus(mounted ? [] : ownStatuses(network.spellStates(), snapshot.identityHex, activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n),
+      direction === 'idle' ? null : direction, pacePermille);
     const boatPermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
       windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), direction === 'idle' ? null : direction) : 1_000;
     predicted = sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
       : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
-      : pacePermille !== 1_000
+      : stepPermille !== 1_000
         ? movePlayerAtSpeedPermille(
-          predicted, stepped, walking, pacePermille,
+          predicted, stepped, walking, stepPermille,
         )
         : movePlayer(predicted, stepped, walking);
     network.recordPredictedStep(
       mounted ? direction : stepped ?? 'idle',
       predicted,
-      mounted ? Math.round(mountedSpeed(mount?.kind) * boatPermille) : pacePermille,
+      mounted ? Math.round(mountedSpeed(mount?.kind) * boatPermille) : stepPermille,
     );
   }
   previousPredicted = previous ?? predicted;

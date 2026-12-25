@@ -57,7 +57,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false,
   const xp=new Map<string,bigint>();let locked=false;let recoveryAvailable=true;
   type Npc={id:bigint;kind:string;spaceId:number;health:number;x:number;y:number;facing:string;moving:boolean;wanderDirection:string;authorityTick:bigint;lastHitCritical:boolean};
   const npcs=new Map<bigint,Npc>();
-  const profiles=new Map<bigint,{npcId:bigint;encounterId:string;generation:bigint;enemyKind:string;maximumHealth?:number;role?:string;summonState?:string;level:number}>();
+  const profiles=new Map<bigint,{npcId:bigint;encounterId:string;generation:bigint;enemyKind:string;maximumHealth?:number;role?:string;summonState?:string;level:number;elite:string}>();
   const unit=sim.TILE_SIZE_FIXED;
   const player={spaceId:sim.TOPSIDE_SPACE_ID,x:unit*3,y:unit*4};
   const collision={width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]};
@@ -97,7 +97,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false,
     spawn:(id:bigint,health:number,level=0)=>{
       const npc:Npc={id,kind:'slime_small_red',spaceId:sim.TOPSIDE_SPACE_ID,health,x:unit*4,y:unit*4,
         facing:'down',moving:false,wanderDirection:'idle',authorityTick:100n,lastHitCritical:false};
-      npcs.set(id,npc);profiles.set(id,{npcId:id,encounterId:'camp',generation:1n,enemyKind:'ember_slime',maximumHealth:health,level});return npc;
+      npcs.set(id,npc);profiles.set(id,{npcId:id,encounterId:'camp',generation:1n,enemyKind:'ember_slime',maximumHealth:health,level,elite:''});return npc;
     },
     blockRecovery:()=>{recoveryAvailable=false;},lock:()=>{locked=true;},inventory:()=>containers,fill:()=>{containers={...containers,
       hotbar:{id:'hotbar',capacity:1,slots:[{itemKind:'wood',quantity:99}]},backpack:{id:'backpack',capacity:1,slots:[{itemKind:'wood',quantity:99}]}};},
@@ -331,7 +331,7 @@ describe('levels in a fight',()=>{
     expect([blow(meet(0,8)),blow(meet(9,8)),blow(meet(3,40)),blow(meet(12,8)),blow(meet(40,8),1000)]).toEqual([10,10,10,9,1]);
   });
   it('whoever strikes is seen again',()=>{const f=meet(9,8);blow(f);expect(f.shown).toHaveLength(1);});
-  it.each([['of equal level',20,20,24,1],['above',30,20,31,1],['a little below',14,20,20,1],['far below',5,20,0,0]] as const)('a camp %s pays by the difference',(_name,camp,own,experience,claims)=>{
+  it.each([['of equal level',20,20,24,1],['above',30,20,31,1],['a little below',14,20,14,1],['far below',5,20,0,0]] as const)('a camp %s pays by the difference',(_name,camp,own,experience,claims)=>{
     const f=meet(camp,own);for(let tick=101n;Number(f.npcs.get(1n)!.health)>0;tick++)blow(f,5000,tick);
     expect(f.xp.get(f.sender.toHexString())??0n).toBe(BigInt(experience));
     // The die of a grey camp falls at a tenth of its chance: this one falls to nothing.

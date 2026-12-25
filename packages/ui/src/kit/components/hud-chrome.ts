@@ -199,7 +199,9 @@ export function uiMinimap(options: UiMinimapOptions): UiMinimapElement {
 export interface UiArrivalModel { readonly title: string; /** What it belongs to. */ readonly above?: string; /** What to know of it, such as its levels. */ readonly below?: string; /** Far too much for whoever has come: a small skull beside it. */ readonly danger?: boolean; readonly at?: number }
 const ARRIVAL = { rise: 700, stay: 3000, fall: 1100 } as const;
 export const UI_ARRIVAL_MS = ARRIVAL.rise + ARRIVAL.stay + ARRIVAL.fall;
-export const UI_ARRIVAL_HEIGHT = 46;
+export const UI_ARRIVAL_HEIGHT = 34;
+/** With the line below it. */
+export const UI_ARRIVAL_WHOLE_HEIGHT = 46;
 /** How strongly the name shows, `age` milliseconds after one has arrived. */
 export function uiArrivalStrength(age: number): number {
   if (age < 0 || age >= UI_ARRIVAL_MS) return 0; const part = age < ARRIVAL.rise ? age / ARRIVAL.rise : Math.min(1, (UI_ARRIVAL_MS - age) / ARRIVAL.fall); return part * part * (3 - 2 * part);
