@@ -5930,7 +5930,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "Three Taps",
-    "summary": "The gull that knocks at the window of the inn has not come for three evenings. {first:npc:willow_innkeeper} would like to know that he is well. He crosses the water when the wind is right, and {first:npc:fisherman_fin} feeds anything that sits still.",
+    "summary": "The gull that knocks at the window of the inn has not come for three evenings. {first:npc:willow_innkeeper} would like to know that it is well. It crosses the water when the wind is right, and {first:npc:fisherman_fin} feeds anything that sits still.",
     "giver": "npc:willow_innkeeper",
     "offer": {
       "id": "t0",

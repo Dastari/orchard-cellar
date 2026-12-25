@@ -33,7 +33,7 @@ describe('where a new character begins', () => {
   });
 
   it('is left open by content that names no place, and refuses one that is not there', () => {
-    const all = bootstrapContentDefinitions(), loadout = all.find(({ kind }) => kind === 'loadout')!, changed = (place?: string) => { const { start: _, ...rest } = loadout as unknown as Record<string, unknown>; return parseContentDefinition('loadout', { ...rest, ...(place === undefined ? {} : { start: place }) }); };
+    const all = bootstrapContentDefinitions(), loadout = all.find(({ kind }) => kind === 'loadout')!, changed = (place?: string) => { const rest: Record<string, unknown> = { ...loadout }; delete rest['start']; return parseContentDefinition('loadout', { ...rest, ...(place === undefined ? {} : { start: place }) }); };
     const old = changed(); expect(newPlayerStart({ ...registry, loadouts: new Map([[old.id, old]]) as never })).toBeNull();
     const lost = validateContentDefinitions(all.map((entry) => entry.id === loadout.id ? changed('place:nowhere') : entry), { authoredIds: 'all' });
     expect(lost.errors.map(({ path }) => path)).toContain('start');
