@@ -25835,7 +25835,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "jewels",
-    "experience": 45,
+    "experience": 57,
     "output": {
       "item": "item:orb_ember",
       "count": 1
@@ -25870,7 +25870,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "jewels",
-    "experience": 20,
+    "experience": 31,
     "output": {
       "item": "item:orb_glass",
       "count": 1
@@ -25940,7 +25940,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "jewels",
-    "experience": 75,
+    "experience": 81,
     "output": {
       "item": "item:orb_storm",
       "count": 1
@@ -29936,7 +29936,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 100,
+    "experience": 95,
     "output": {
       "item": "item:staff_brazier",
       "count": 1
@@ -30108,7 +30108,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "jewels",
-    "experience": 125,
+    "experience": 127,
     "output": {
       "item": "item:staff_star",
       "count": 1
@@ -30143,7 +30143,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
-    "experience": 110,
+    "experience": 109,
     "output": {
       "item": "item:staff_storm",
       "count": 1
@@ -32369,7 +32369,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "jewels",
-    "experience": 65,
+    "experience": 67,
     "output": {
       "item": "item:wand_ember",
       "count": 1
@@ -32404,7 +32404,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "jewels",
-    "experience": 105,
+    "experience": 96,
     "output": {
       "item": "item:wand_moon",
       "count": 1

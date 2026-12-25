@@ -164,6 +164,15 @@ describe('RoomsScreen content draft workflow', () => {
     session.undo();
     expect(screen.currentSpace()!.roomPlan?.dark).toBeUndefined();
 
+    // Line of sight has three settings; the plain one leaves no trace in the content.
+    expect(screen.currentSpace()!.sight).toBeUndefined();
+    screen.setSight(screen.currentSpace()!, 'full');
+    expect(screen.currentSpace()!.sight).toBe('full');
+    screen.setSight(screen.currentSpace()!, 'soft');
+    expect(screen.currentSpace()!.sight).toBe('soft');
+    screen.setSight(screen.currentSpace()!, 'off');
+    expect(screen.currentSpace()!).not.toHaveProperty('sight');
+
     // Add a one-way portal, verify live check flags it, then fix it with 1 click.
     screen.commitSpace('one-way door', {
       ...screen.currentSpace()!,

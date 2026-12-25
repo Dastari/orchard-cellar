@@ -292,7 +292,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmVisits',
       'fishBest',
       'ownFarmhands',
-      'ownRest',
+      'ownRest', 'ownDelveState',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -389,7 +389,7 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.filter(({ accessor }) => accessor !== 'fishBest') }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 

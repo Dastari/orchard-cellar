@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { actorPose, outfitLook, WardrobeArt } from '@orchard/ui/wardrobe';
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
-import { attackMoment, fightClip, fightFrame, fightOver, FightVoices, ownLineFirst, SAID_MS, weaponSwing, type FightMoment } from './gameplay-people-fight.js';
+import { bootstrapContentRegistry } from '@orchard/sim';
+import { attackMoment, fightClip, fightFrame, fightOver, FightVoices, ownLineFirst, personEnemyLook, SAID_MS, weaponSwing, type FightMoment } from './gameplay-people-fight.js';
 
 const wardrobe = await new WardrobeArt(await repositoryWardrobe()).load();
 const swing = { kind: 'swing_axe', frames: 6 } as const;
@@ -14,6 +15,11 @@ describe('how fighting people move', () => {
     expect(weaponSwing(holding('sabre'), wardrobe)).toEqual({ kind: 'swing_sword', frames: 4 });
     expect(weaponSwing(holding('hunting_spear'), wardrobe).kind).toBe('swing_axe');
     expect(weaponSwing(holding('signpost'), wardrobe).kind).toBe('swing_pickaxe');
+  });
+  it('gives everybody who wears clothes a face beside their Health, and beasts the picture they have', () => {
+    const content = bootstrapContentRegistry(), dressed = [...content.enemies.values()].filter(({ outfit }) => outfit !== undefined); expect(dressed.length).toBeGreaterThan(9);
+    for (const { runtimeKind, outfit } of dressed) expect(personEnemyLook(content, runtimeKind)?.figure, runtimeKind).toBe(outfitLook(outfit!));
+    expect(personEnemyLook(content, 'river_giant')).toBeUndefined(); expect(personEnemyLook(content, undefined)).toBeUndefined();
   });
   it('gathers in the warning, strikes in the blow and stands low after it', () => {
     const at = (phase: 'tell' | 'act' | 'end', progress: number) => fightFrame({ ...calm, attack: { clip: 'blow', phase, progress } }, swing)!;
