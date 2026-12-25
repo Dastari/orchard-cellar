@@ -25325,7 +25325,13 @@
     "durability": {
       "max": 240,
       "repairMaterial": "item:iron_bar",
-      "repairCost": 1
+      "repairCost": 5
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6
     }
   },
   {
