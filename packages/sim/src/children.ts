@@ -18,6 +18,8 @@ export function childrenOf(registry: ContentRegistry | null | undefined): Readon
   return all;
 }
 export const isChild = (registry: ContentRegistry | null | undefined, npc: Row): boolean => childrenOf(registry).has(String(npc.id));
+/** Nobody wakes a sleeping child, not even to say something nice. */
+export const childAsleep = (registry: ContentRegistry | null | undefined, npc: Row & { readonly wanderDirection: string }): boolean => npc.wanderDirection === 'sleep' && isChild(registry, npc);
 
 /** What the world keeps about anybody that could say that they were hurt, chased, ridden or slain. */
 interface Whole { readonly health: number; readonly lastHitCritical: boolean; readonly rider?: unknown; readonly panicUntilTick?: unknown; readonly panicSource?: unknown }

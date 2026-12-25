@@ -148,18 +148,19 @@ describe('active NPC runtime authority', () => {
       'contentRegistry', 'runtimeNpcDefinition', 'runtimeDialogueDefinition',
       'updateWorldNpc', 'npcFacingTowardPoint', 'parseNpcFacing',
       'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'cropCalendarTick', 'isQuestOwnNpcId',
-      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', code,
+      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', 'childAsleep', code,
     )(
       () => {}, () => null, () => true,
       () => registry, sim.runtimeNpcDefinition, sim.runtimeDialogueDefinition,
       updateNpc, () => 'left', () => 'down',
       clearStash, statistic, Error, remember, () => 9n, (id: bigint) => id === 77n,
-      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED,
+      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED, sim.childAsleep,
     ) as (ctx: unknown, request: { npcId: bigint }) => void;
+    let there: Omit<typeof npc, 'wanderDirection'> & { wanderDirection: string } = npc;
     const ctx = { sender: { toHexString: () => 'player' }, senderAuth: { jwt: null }, db: {
       membership: { identity: { find: () => null } },
       player_position: { identity: { find: () => ({ spaceId: 0, x: 0, y: 0 }) } },
-      world_npc: { id: { find: () => npc } },
+      world_npc: { id: { find: () => there } },
       world_merchant: { npcId: { find: () => ({ dialogueId: 'willow_storekeeper' }) } },
       world_clock: { id: { find: () => ({ authorityTick: 12n }) } },
       active_dialogue: { identity: { find: () => null }, insert: insertDialogue },
@@ -180,6 +181,13 @@ describe('active NPC runtime authority', () => {
     insertDialogue.mockClear(); seen = { gone: true, standIn: { spaceId: 5, tileX: 1, tileY: 1 } }; expect(() => interact(ctx, { npcId: npc.id })).toThrow('npc_not_interactable');
     seen = { gone: true }; expect(() => interact(ctx, { npcId: npc.id })).toThrow('npc_not_interactable'); expect(insertDialogue).not.toHaveBeenCalled();
     seen = { gone: false };
+
+    // Nobody wakes a sleeping child. Awake, they answer like everybody else.
+    const [child] = [...sim.childrenOf(activeRegistry).values()], beds = { ...npc, id: BigInt(child!.runtimeId), kind: child!.runtimeKind!, wanderDirection: 'sleep' };
+    for (const mock of [updateNpc, insertDialogue, statistic]) mock.mockClear();
+    there = beds; expect(() => interact(ctx, { npcId: beds.id })).toThrow('npc_asleep');
+    for (const mock of [updateNpc, insertDialogue, statistic]) expect(mock).not.toHaveBeenCalled();
+    there = { ...beds, wanderDirection: 'stand' }; interact(ctx, { npcId: beds.id }); expect(insertDialogue).toHaveBeenCalledOnce(); there = npc;
 
     for (const unavailable of [registryWithNpc(true), registryWithNpc('missing')]) {
       registry = unavailable;

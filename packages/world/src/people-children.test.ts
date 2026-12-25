@@ -31,6 +31,13 @@ describe.each(children.map(child => [child.displayName, child] as const))('%s', 
     };
     walk(16, site(0, outside.stop.tileX, outside.stop.tileY)); expect(through).toBe(1); walk(20, home); expect(through).toBe(2);
   });
+  it('stays while somebody speaks to them, and goes home when the talk is over', () => {
+    // The one place that moves them leaves whoever is in a talk where they stand.
+    const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), held = index.lastIndexOf('active_dialogue.by_npc.filter(npc.id)', index.indexOf('stepRounds(walker'));
+    expect(held).toBeGreaterThan(0); expect(index.slice(held, index.indexOf('stepRounds(walker'))).toContain('continue;');
+    const { stop } = stopAt(child, BigInt(child.runtimeId), 0n, 16)!, spoken = { ...standing(child.runtimeId, site(0, stop.tileX, stop.tileY)), wanderDirection: 'idle' };
+    expect(stepRounds(child, spoken, moment(0n, 21, spoken))).toMatchObject({ moving: true });
+  });
   it('is simply asleep at home when nobody looks, and comes out of the door when somebody does', () => {
     const { stop } = stopAt(child, BigInt(child.runtimeId), 0n, 16)!, far = standing(child.runtimeId, site(0, stop.tileX, stop.tileY));
     expect(unwatchedPlace(child, far, moment(0n, 23, far, { watched: () => false }))).toMatchObject({ ...home, wanderDirection: 'sleep' });
