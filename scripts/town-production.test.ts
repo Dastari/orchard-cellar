@@ -74,7 +74,7 @@ it('copies every matching legacy routine exactly once and leaves the original in
     expect(store.read()?.state).toBe('updated');
     expect(legacy.rows.get(role)).toEqual(row);
   }
-  expect(routines.rows.size).toBe(26);
+  expect(routines.rows.size).toBe(29);
 });
 
 it('walks from real beds to both towns and pays only observed work under separate job keys', () => {
@@ -216,7 +216,7 @@ it('keeps default Willowharbour ownership and saves every resident by NPC identi
     true,
   );
   expect(owned).toEqual(new Set(plans.map((p) => p.id)));
-  expect(routines.rows.size).toBe(26);
+  expect(routines.rows.size).toBe(29);
   for (const p of plans)
     expect(routines.rows.has(townKey('willowharbour', 'resident', String(p.id)))).toBe(true);
 });

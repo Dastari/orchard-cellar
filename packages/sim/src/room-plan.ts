@@ -104,7 +104,7 @@ export interface RoomPlanDoor {
   readonly style?: ArtStyle;
   readonly inlays?: readonly RoomInlay[];
 }
-export const ROOM_HOUSE_KINDS = ['inn', 'general-store', 'carpenter', 'furnisher', 'smith', 'guild', 'garden-cottage', 'orchard-cottage', 'barn', 'greenhouse', 'river-hut', 'river-cottage', 'farmhouse', 'bakery', 'school'] as const;
+export const ROOM_HOUSE_KINDS = ['inn', 'general-store', 'carpenter', 'furnisher', 'smith', 'guild', 'garden-cottage', 'orchard-cottage', 'barn', 'greenhouse', 'river-hut', 'river-cottage', 'farmhouse', 'bakery', 'school', 'square-house', 'river-house', 'rope-walk'] as const;
 export type RoomHouseKind = typeof ROOM_HOUSE_KINDS[number];
 /** What a house of the village is, and where its keeper and its guests stand: the tile behind the counter, and the one before it. */
 export interface RoomHouse {

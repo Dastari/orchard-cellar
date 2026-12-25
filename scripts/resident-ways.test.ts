@@ -2,7 +2,7 @@ import { bootstrapContentRegistry, runtimeTraversalPolicy, TILE_SIZE_FIXED as ti
 import { expect, it } from 'vitest';
 import { rentalFerry } from '../packages/world/src/resident-housing.js';
 import { residentGround } from '../packages/world/src/resident-route.js';
-import { residentFaults, sampleGround } from './resident-ways.js';
+import { childFaults, residentFaults, sampleGround } from './resident-ways.js';
 
 // The ground is cut out of the island's real map; beds, goals, doors, the ferry and the feet of buildings come from the content of today.
 // Make it anew with `npx tsx scripts/resident-ways.ts <map.json> --save` when the map moved a place residents go to.
@@ -10,8 +10,21 @@ const registry = bootstrapContentRegistry(), { map, water, sources } = sampleGro
 
 it('lets every resident reach work, meals and rest from bed, and bed again', () => {
   const { people, faults } = residentFaults(registry, residentGround(registry, map, () => water), sources);
-  expect(people).toBe(26);
+  expect(people).toBe(29);
   expect(faults).toEqual([]);
+}, 60_000);
+
+it('lets every child reach every stop of its round, be seen there and go home again', () => {
+  const ground = residentGround(registry, map, () => water), { people, ways, faults } = childFaults(registry, ground, sources);
+  expect([people, ways]).toEqual([10, 123]);
+  expect(faults).toEqual([]);
+  // Where two of them stood before: behind the stocks, and behind a post of the quay.
+  const moved = (id: string, stop: number, tileX: number, tileY: number) => {
+    const npc = registry.npcs.get(id)!, rounds = npc.rounds!.map(round => ({ ...round, stops: round.stops.map((at, index) => index === stop ? { ...at, tileX, tileY } : at) }));
+    return childFaults({ ...registry, npcs: new Map([...registry.npcs, [id, { ...npc, rounds }]]) }, ground, sources).faults.map(({ who, because }) => `${who}: ${because}`);
+  };
+  expect(moved('npc:child_tiberia', 1, 156, 400)).toEqual(['npc:child_tiberia: prop_willow_stocks stands before them']);
+  expect(moved('npc:child_gerhardus', 2, 214, 408)).toEqual(['npc:child_gerhardus: prop_willow_dolphin stands before them']);
 }, 60_000);
 
 it('would notice a dock that counts as a wall', () => {

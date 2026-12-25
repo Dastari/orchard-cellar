@@ -1,0 +1,1 @@
+- Letters typed into the game no longer hide every house, tree and person: the two keys for that work only while the F3 panel is open.
