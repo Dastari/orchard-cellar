@@ -12,6 +12,8 @@ if [[ ${1:-} == make ]]; then
   rsync -a --delete --exclude /.git --exclude /output --exclude /packages/assets/generated --exclude '/packages/*/dist' --exclude /node_modules/.vite "$root/" "$copy/"
   art=${LAND_ART:-$root/packages/assets/generated}; [[ -f $art/atlas.packs.json ]] || { echo "no built art: npm run assets:build, or LAND_ART" >&2; exit 69; }
   rsync -a "$art/" "$copy/packages/assets/generated/"
+  # A whole land is handed in at once here; the 64 MiB one sender may hold are for changes.
+  sed -i 's/^export const CHUNK_STAGE_QUOTA_BYTES = 64 /export const CHUNK_STAGE_QUOTA_BYTES = 512 /' "$copy/packages/world/src/content/chunk-shadow-runtime.ts"
   (cd "$copy" && npm run -s ui:assets -w @orchard/tools)
   node -e '
     const fs = require("fs"), [file, from] = process.argv.slice(1), spaces = JSON.parse(fs.readFileSync(file)).filter(({ id }) => id !== "space:northern_lands"), { width, height, knockoutPlaces, seaJoin } = JSON.parse(fs.readFileSync(from));

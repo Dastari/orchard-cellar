@@ -21,7 +21,7 @@ const CLEAR = 5, STRAIGHT = 8;
 /** Bends that stand for a hill with a flat top, not for a line. */
 const HILLS: ReadonlySet<string> = new Set(['low cliff', 'hill']);
 /** Bends with a look of their own: the ground stays flat and closed there, and pieces are laid on it. Every other row is a step of rock. */
-export const PIECES: ReadonlySet<string> = new Set(['log', 'root', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice']);
+export const PIECES: ReadonlySet<string> = new Set(['log', 'root', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice', 'thorn', 'heather']);
 const SEA = 0, LAND = 1, RIVER = 2;
 
 export interface LandDraft {
@@ -60,7 +60,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   const zoneAt = (x: number, y: number): number => { const i = at(Math.round(x), Math.round(y)); return i < 0 ? -1 : zones[i]!; };
 
   // Heights: hills with their gates, long ridges, and rows of whatever stands in the way.
-  const rise = new Int16Array(size), scarp = new Uint8Array(size), hedge = new Uint8Array(size), wall = new Uint8Array(size), piece = new Uint8Array(size);
+  const rise = new Int16Array(size), scarp = new Uint8Array(size), hedge = new Uint8Array(size), wall = new Uint8Array(size), piece = new Uint8Array(size), pieceLook = new Map<number, string>();
   const hills = parts.flatMap(({ n, ground }) => ground.bends.filter(({ kind: bend }) => HILLS.has(bend)).map(({ id, line, gaps }): HillPlan & { readonly zone: number } => ({ id, ring: line, gaps, steps: 2, zone: n })));
   const hillOf = hillsOf(hills, box, (x, y) => [noise(x + 70, y, 9) * 2.4, noise(x, y + 70, 9) * 2.4]); for (let i = 0; i < size; i += 1) if (hillOf[i]! >= 0 && hills[hillOf[i]!]!.zone !== zones[i]) hillOf[i] = -1;
   const hillAt = (x: number, y: number): number => { const i = at(Math.round(x), Math.round(y)); return i < 0 ? -1 : hillOf[i]!; }, gateOf = (hill: number, place: Corner): HillGate => hillGate(hill, place, (x, y) => hillAt(x, y) === hill);
@@ -69,7 +69,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   for (const { n, ground } of parts) for (const { kind: bend, look = '', line, gaps } of ground.bends) {
     if (HILLS.has(bend)) continue;
     const wood = bend === 'hedge' || bend === 'thicket' || bend === 'green', open = (x: number, y: number) => gaps.some(([gx, gy, half]) => Math.hypot(x - gx, y - gy) <= half + 1.5);
-    alongLine(line, 3, box, (i, far, x, y) => { if (zones[i] !== n || far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; (PIECES.has(look) ? piece : wood ? hedge : wall)[i] = 1; });
+    alongLine(line, 3, box, (i, far, x, y) => { if (zones[i] !== n || far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; (PIECES.has(look) ? piece : wood ? hedge : wall)[i] = 1; if (PIECES.has(look)) pieceLook.set(i, look); });
   }
 
   // Rivers. One on a border lies as low as the lower of its two lands; one that leaves high ground falls straight down a cliff that faces us, and steps down where none does.
@@ -290,7 +290,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     if (look.ground !== undefined && !beach) parts.push({ slot: 'ground', family: look.ground });
     if (laid) parts.push({ slot: way[i] === 2 ? 'path:road' : 'path:dirt', family: look.land });
     if (dense[i] === 1) parts.push({ slot: 'forest', family: look.wood! });
-    cells[`${x},${y}`] = { ...(elevation === 0 ? {} : { elevation }), biome: beach ? 'beach' : look.biome, surface: beach ? 'sand' : look.surface, parts, ...(dense[i] === 1 ? { collision: 'force_block', collisionReason: 'forest' } : piece[i] === 1 && !laid ? { collision: 'force_block', collisionReason: 'barrier' } : {}) };
+    cells[`${x},${y}`] = { ...(elevation === 0 ? {} : { elevation }), biome: beach ? 'beach' : look.biome, surface: beach ? 'sand' : look.surface, parts, ...(dense[i] === 1 ? { collision: 'force_block', collisionReason: 'forest' } : piece[i] === 1 && !laid ? { collision: 'force_block', /* so that whoever lays the pieces knows which */ collisionReason: pieceLook.get(i)! } : {}) };
   }
   if (atSea > 0) notes.push(`${atSea} tiles of ways lie at sea and were left out`);
   notes.push(`${boards} tiles of boards`);

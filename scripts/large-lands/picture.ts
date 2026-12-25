@@ -1,13 +1,13 @@
 /**
  * Paints a drafted map with the real painters of the game and puts the pictures together, without a game running.
  *   npx tsx scripts/large-lands/picture.ts <map.json> <out.png> <x0,y0,x1,y1 in tiles of the map> [pixels a tile, 8] [--night] [--jobs 3]
- * Ground, cliffs, sea and forest only: what stands on the map comes later. Everything is drawn from north to south by the map row it stands on, so that high
+ * Ground, cliffs, sea and forest, and with `stand.ts` before it also what stands on the map, each thing in the first drawing of its movement. Everything is drawn from north to south by the map row it stands on, so that high
  * ground covers what is behind it and a tree in front of a cliff covers the cliff.
  */
 import { fork } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createCanvas, type Canvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage as loadPicture, type Canvas, type Image } from '@napi-rs/canvas';
 import { compileMapDocument, parseMapDocumentV3, terrainDocumentForMapV3 } from '@orchard/sim';
 import { TERRAIN_PICTURE_SQUARE as SQUARE } from '@orchard/sim/terrain-pictures';
 import { terrainArrayForMapDocument } from '@orchard/engine/editor-terrain';
@@ -21,9 +21,18 @@ import { woodKinds, woodSets } from '../ground-pictures/forest.js';
 
 const args = process.argv.slice(2).filter((arg) => !arg.startsWith('--')), jobsAt = process.argv.indexOf('--jobs'), jobs = jobsAt < 0 ? 3 : Number(process.argv[jobsAt + 1]), part = process.argv.indexOf('--part');
 const [mapFile, outFile, boxText, sizeText = '8'] = args, [x0, y0, x1, y1] = boxText!.split(',').map(Number) as [number, number, number, number], tile = Number(sizeText);
-type Drawn = { readonly sheet: Canvas; readonly sx: number; readonly sy: number; readonly sw: number; readonly sh: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The map row its south edge stands on, and what lies over what within one row. */ readonly row: number; readonly over: number };
+type Drawn = { readonly sheet: Canvas | Image; readonly sx: number; readonly sy: number; readonly sw: number; readonly sh: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The map row its south edge stands on, and what lies over what within one row. */ readonly row: number; readonly over: number };
 const canvasOf = (width: number, height: number, data: Uint8ClampedArray): Canvas => { const canvas = createCanvas(width, height), context = canvas.getContext('2d'), pixels = context.createImageData(width, height); pixels.data.set(data); context.putImageData(pixels, 0, 0); return canvas; };
 const NONE = (width: number, height: number) => ({ hash: '0'.repeat(64), byteLength: 1, width, height });
+
+interface Sprite { readonly size: readonly [number, number]; readonly anchor: readonly [number, number]; readonly frames: Readonly<Record<string, readonly unknown[]>> }
+const ASSETS = fileURLToPath(new URL('../../packages/assets/', import.meta.url));
+/** The drawing of a thing as the painters left it; no build is needed. */
+async function pictureOf(asset: string): Promise<{ readonly image: Image; readonly sprite: Sprite } | null> {
+  const file = `${ASSETS}props/${asset}.sprite.json`; if (!existsSync(file)) return null;
+  const sprite = JSON.parse(readFileSync(file, 'utf8')) as Sprite & { readonly sourcePath?: string }; const sheet = sprite.sourcePath?.endsWith('.hd2.png') === true ? sprite.sourcePath.replace(/^packages\/assets\//u, '') : null;
+  return sheet === null || !existsSync(`${ASSETS}${sheet}`) ? null : { image: await loadPicture(`${ASSETS}${sheet}`), sprite };
+}
 
 /** Everything between two rows of the screen. */
 async function paint(rowFrom: number, rowTo: number): Promise<Canvas> {
@@ -59,6 +68,15 @@ async function paint(rowFrom: number, rowTo: number): Promise<Canvas> {
         }
       }
     }
+  }
+  const kinds = new Map(document.prefabs.map((prefab) => [prefab.id, prefab.placements[0]!])), sheets = new Map<string, { readonly image: Image; readonly sprite: Sprite } | null>();
+  for (const { prefabId, tileX, tileY, elevation, layer } of document.objects) {
+    if (tileX < x0 - 9 || tileX > x1 + 9 || tileY - elevation < rowFrom - 1 || tileY - elevation > rowTo + 17) continue;
+    const { assetName, visual } = kinds.get(prefabId)!; let own = sheets.get(assetName);
+    if (own === undefined) { own = await pictureOf(assetName); sheets.set(assetName, own); if (own === null) console.log(`no picture for ${assetName}`); } if (own === null) continue;
+    // All drawings of all groups stand in one row, at twice the size.
+    const { size: [w, h], anchor: [ax, ay], frames } = own.sprite; let at = 0; for (const [name, list] of Object.entries(frames)) { if (name === visual.name) break; at += list.length; } if (visual.kind === 'variant') at += visual.frameIndex ?? 0;
+    drawn.push({ sheet: own.image, sx: at * w * 2, sy: 0, sw: w * 2, sh: h * 2, x: tileX + (8 - ax) / 16, y: tileY + 1 - elevation - ay / 16, w: w / 16, h: h / 16, row: tileY + 1, over: layer === 'ground' ? 2.5 : 3.5 });
   }
   if (process.argv.includes('--times')) console.log(Object.entries(spent).map(([what, seconds]) => `${what} ${seconds.toFixed(1)}`).join(' · '));
   drawn.sort((a, b) => a.row - b.row || a.over - b.over);

@@ -23,14 +23,17 @@ const digest = (values: readonly unknown[]): ChunkJson => ({ count: values.lengt
 
 /** Moves a map drawn in a box of its own to its place in the land. Several zones go into one land this way. */
 export function placedInLand(parts: readonly { readonly document: MapDocumentV3; readonly left: number; readonly top: number }[], land: { readonly id: string; readonly title: string; readonly width: number; readonly height: number }): MapDocumentV3 {
-  const [first] = parts, cells: Record<string, MapDocumentV3['cells'][string]> = {}, transitions: MapDocumentV3['transitions'][number][] = [];
+  const [first] = parts, cells: Record<string, MapDocumentV3['cells'][string]> = {}, transitions: MapDocumentV3['transitions'][number][] = [], objects: MapDocumentV3['objects'][number][] = [], prefabs = new Map<string, MapDocumentV3['prefabs'][number]>();
   if (first === undefined) throw new Error('a land needs at least one part');
-  for (const { document, left, top } of parts) {
+  parts.forEach(({ document, left, top }, part) => {
     for (const [key, cell] of Object.entries(document.cells)) { const [x, y] = key.split(',').map(Number) as [number, number]; cells[`${x + left},${y + top}`] = cell; }
     for (const step of document.transitions) transitions.push({ ...step, lowerTileX: step.lowerTileX + left, upperTileX: step.upperTileX + left, lowerTileY: step.lowerTileY + top, upperTileY: step.upperTileY + top });
-    if (document.objects.length + document.landmarks.length + (document.scenery?.length ?? 0) > 0) throw new Error('things on a part are not moved yet');
-  }
-  return { ...first.document, ...land, cells, transitions };
+    // The drafts of two zones know nothing of each other, so their things may have the same names.
+    for (const object of document.objects) objects.push({ ...object, id: parts.length === 1 ? object.id : `p${part}-${object.id}`, tileX: object.tileX + left, tileY: object.tileY + top });
+    for (const prefab of document.prefabs) { const own = prefabs.get(prefab.id); if (own !== undefined && own.revision !== prefab.revision) throw new Error(`two parts mean two things by ${prefab.id}`); prefabs.set(prefab.id, prefab); }
+    if (document.landmarks.length + (document.scenery?.length ?? 0) > 0) throw new Error('landmarks and scenery of a part are not moved');
+  });
+  return { ...first.document, ...land, cells, transitions, objects, prefabs: [...prefabs.values()] };
 }
 
 export function landTerrain(document: MapDocumentV3, spaceId: number, registry: ContentRegistry): { readonly terrain: TerrainArray; readonly compiled: ReturnType<typeof compileMapDocument> } {

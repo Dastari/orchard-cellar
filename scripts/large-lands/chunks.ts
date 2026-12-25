@@ -10,7 +10,7 @@ import { canonicalChunkJson } from '@orchard/sim/world-chunk';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { assembleChunkLiveIslandRuntime } from '../../packages/world/src/content/chunk-authority-runtime.js';
 import { landPublication, landTerrain, placedInLand } from './land-chunks.js';
-import { readPlan, type Box } from './plan.js';
+import { readPlan, wildOfZones, type Box } from './plan.js';
 import { thingsOnLand } from './things.js';
 
 const option = (name: string): string | undefined => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
@@ -27,7 +27,7 @@ const regions: readonly CombatRegion[] = hubs.length === 0 ? [] : [{ id: 'wilds'
   ...keep.map(({ tileX, tileY, radius }, index): CombatRegion => ({ id: `hub-${index + 1}`, spaceId, policy: 'sanctuary', parentId: 'wilds', minX: tileX - radius, minY: tileY - radius, maxX: tileX + radius, maxY: tileY + radius }))];
 const document = { ...placedInLand(zones, { id: `land-${spaceId}`, title: 'Northern Lands', width, height }), combatRegions: regions };
 const { compiled } = landTerrain(document, spaceId, registry), open = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && !compiled.blocked[y * width + x];
-const things = thingsOnLand(document, spaceId, open, keep), picturesFolder = option('pictures');
+const wild = wildOfZones(plan, zones.flatMap(({ own }) => own), { left: 0, top: 0, width, height }), things = thingsOnLand(document, spaceId, open, keep, (x, y) => wild[y * width + x] ?? null), picturesFolder = option('pictures');
 const pictures = picturesFolder === undefined ? [] : JSON.parse(readFileSync(join(picturesFolder, 'pictures.json'), 'utf8')) as TerrainPicture[];
 const { manifest, blobs, fit } = landPublication({ document, spaceId, registry, things, pictures });
 blobs.forEach((bytes, index) => writeFileSync(join(out, `${manifest.chunks[index]!.contentHash}.bin`), bytes));
