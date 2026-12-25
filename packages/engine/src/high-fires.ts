@@ -12,6 +12,8 @@ const HIGH_FIRES: Readonly<Record<string, HighFires>> = {
   building_farmers_union_hall: { lights: [[0, -14, 5], [44, -14, 3], [-52, -14, 3], [0, -54, 2.5]] },
   // The Ashguard hall: door, the two windows beside it, left wing, stall, the high windows of the tower and the fire on its roof.
   building_ashguard_hall: { lights: [[0, -14, 4], [-28, -22, 2.5], [28, -22, 2.5], [-74, -20, 3], [63, -20, 3.5], [63, -86, 2.5], [61, -148, 6]] },
+  // The sunken court: its door, the four in their niches and the two lamps in the wall.
+  building_sunken_court: { lights: [[0, -116, 4], [-28, -114, 2.5], [28, -114, 2.5], [-58, -114, 2.5], [58, -114, 2.5], [-88, -132, 2.5], [88, -132, 2.5]] },
   // The two gate posts of the training ring.
   prop_ashguard_ring_1: { lights: [[-27, -20, 3], [27, -20, 3]] },
   // The round library, the glass house, the two sides of the porch, the stair windows, the lookout and the ring of light.

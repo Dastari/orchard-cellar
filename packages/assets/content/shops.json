@@ -756,6 +756,9 @@
       },
       {
         "item": "item:shore_hut_plans"
+      },
+      {
+        "item": "item:sunken_court_plans"
       }
     ],
     "currency": {
