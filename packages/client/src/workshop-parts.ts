@@ -1,4 +1,4 @@
-import { directions, key, offset, rotate, visual, type Direction, type Machine, type MachineCatalogue, type MachineSpec, type Plan } from '@orchard/sim/automation';
+import { directions, key, offset, rotate, visual, windStrength, type Direction, type Machine, type MachineCatalogue, type MachineSpec, type Plan } from '@orchard/sim/automation';
 
 /** What moves on a machine besides its own picture, each on a sheet of its own: the needle of a gauge, the reach of an
  * arm, what flows in a pipe and how high it stands in a tank. */
@@ -49,6 +49,13 @@ export function partOf(p: Plan, m: Machine | undefined, spec: MachineSpec, catal
     case 'tank': { const held = m?.input[0]; return held ? { asset, animation: held.kind, frame: Math.max(1, Math.round(held.count * 8 / spec.tank.input)) } : null; }
     default: return null;
   }
+}
+/** The frames of the sails in a second: slow in a breeze, three times as fast in a gale. */
+export const SAIL_FRAMES = { least: 5, most: 15 } as const;
+/** The picture of a windmill that turns. Its sails go as fast as the wind of the tick blows. */
+export function sailsFrame(ms: number, tick: number): number {
+  const { least, most } = SAIL_FRAMES;
+  return Math.floor(ms / 1000 * (least + (most - least) * windStrength(tick) / 1000));
 }
 /** The frame that shows where a sorter sends what is on it: straight on, to its right or to its left. */
 export function sorterFrame(m: Machine, spec: MachineSpec, catalogue: MachineCatalogue): number | undefined {

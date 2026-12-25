@@ -60,7 +60,7 @@ import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { isAwaited, residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
-import { seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
+import { houseDoors, seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
 import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
@@ -91,7 +91,7 @@ import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lo
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
-import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
+import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, delveFall, delveOwnState, delveRoomWon, delveSpaceMarks, delveState, forgetDelveRun, leaveDelve, ownDelveStateRow, requireDelveTurn, shareDelveHealing, spawnDelveWave, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
@@ -141,7 +141,7 @@ import {
 } from './filled-containers.js';
 import {
   buildCart, carryTeam, cartHold, cartObstacles, cartOfHold, coupleCart, harnessedForAnother, haulOf, hitchCart, horse_cart, horse_team, letOutAbsent, placeCart, pullsCart, repairCart,
-  setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
+  serviceCarts, setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
 } from './horse-carts.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import {
@@ -198,7 +198,8 @@ import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { benchWorkTerms, sluiceOfWheel, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
-import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
+import { worldTimers } from './world-timers.js';
+import { roomSightCollision, stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland, walkChangedGround } from './map-change-check.js';
@@ -674,6 +675,9 @@ import {
   calendarAtAuthorityTick,
   authorityDayProgress,
   clockMinutesAtDayProgress,
+  isBreadDay,
+  isChild,
+  keptWhole,
   createHandlerRegistry,
   registerPlaceableHandlers,
   registerProcessorHandlers,
@@ -729,6 +733,7 @@ import {
   createAuthoritySpaceCollisionMap,
   decodeDirection,
   inputIsStale,
+  staysLow,
   itemDropPosition,
   itemWithinPickupReach,
   isFarmBedTile,
@@ -6328,7 +6333,9 @@ function horseAllowedInSpace(ctx: WorldReducerContext, spaceId: number): boolean
   return definition?.generator === 'island' || definition?.generator === 'land' || definition?.generator === 'homestead';
 }
 
-function updateWorldNpc(ctx: WorldReducerContext, row: WorldNpcRow): void {
+function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
+  // Nothing ever happens to a child, whoever asks for it.
+  const row = keptWhole(contentRegistry(ctx), asked);
   ctx.db.world_npc.id.update(row);
   const profile = ctx.db.world_wildlife_profile.npcId.find(row.id);
   if (profile !== null && (profile.chunkX !== row.chunkX || profile.chunkY !== row.chunkY
@@ -6505,15 +6512,15 @@ function finishTickTelemetry(
     tickTelemetryObstacleTotal = 0;
   }
   if (authorityTick % TICK_TELEMETRY_LOG_TICKS === 0n) {
-    console.timeEnd('step_world.tick');
+    worldTimers.timeEnd('step_world.tick');
   }
 }
 
 function tickStageTiming(enabled: boolean, stage: string, ending = false): void {
   if (!enabled) return;
   const label = `step_world.${stage}`;
-  if (ending) console.timeEnd(label);
-  else console.time(label);
+  if (ending) worldTimers.timeEnd(label);
+  else worldTimers.time(label);
 }
 
 const STATISTIC_TIME_FLUSH_TICKS = 20n;
@@ -28223,6 +28230,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
   for (const snapshot of npcs) {
     const npc = ctx.db.world_npc.id.find(snapshot.id);
     const key = `npc:${snapshot.id}`;
+    if (isChild(registry, snapshot)) continue;
     if (npc === null || npc.health === 0) { clearTraversalHazards(ctx, key); continue; }
     const wildlife = ctx.db.world_wildlife_profile.npcId.find(npc.id);
     const rogue = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
@@ -28755,7 +28763,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
         }
         continue;
       }
-      if (npc.rider === undefined && greatFoeBody(ctx, npc) === undefined) include('npc', npc.id, npc);
+      if (npc.rider === undefined && greatFoeBody(ctx, npc) === undefined && !isChild(registry, npc)) include('npc', npc.id, npc);
     }
     for (const resource of ctx.db.world_resource.by_chunk.filter(chunk)) {
       if (!resource.depleted && !liveMapRuntimeResourceSuppressed(liveMapRuntime, resource.spaceId, resource.id)
@@ -30695,7 +30703,7 @@ function landIsOpen(ctx: WorldReducerContext, land: string): boolean {
 export const stepWorld = spacetimedb.reducer(
   { onSchedule: movement_timer },
   { scheduledMessage: movement_timer.rowType },
-  (ctx) => {
+  worldTimers.closing((ctx) => {
     if (!ctx.sender.isEqual(ctx.databaseIdentity)) throw new SenderError('scheduled_reducer_only');
     const clock = ctx.db.world_clock.id.find(0);
     if (clock === null) return;
@@ -31093,6 +31101,9 @@ export const stepWorld = spacetimedb.reducer(
         if (player && player.spaceId >= FIRST_HOMESTEAD_SPACE_ID) spaces.add(player.spaceId);
       }
       stepRailways(ctx, spaces);
+      serviceCarts(ctx.db, contentRegistry(ctx), spaces, authorityTick, (spaceId) => ctx.db.workshop.spaceId.find(spaceId)?.automated !== true ? null :
+        serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore(),
+      (spaceId, owner) => { const home = ctx.db.homestead.spaceId.find(spaceId); return home !== null && sameAccount(owner, home.owner); });
       for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
       stepWorkshops([...spaces].flatMap((spaceId) => ctx.db.workshop.spaceId.find(spaceId) ?? []), (spaceId) =>
         serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore());
@@ -31141,6 +31152,7 @@ export const stepWorld = spacetimedb.reducer(
       if (player !== null) onlinePlayerByIdentity.set(presence.identity.toHexString(), player);
     }
     const onlinePlayers = [...onlinePlayerByIdentity.values()];
+    if (authorityTick % 20n === 0n) endTalksOfTheGone(ctx, (identity) => onlinePlayerByIdentity.has(identity));
     const playersBySpace = new Map<number, PlayerPositionRow[]>();
     for (const player of onlinePlayers) {
       const players = playersBySpace.get(player.spaceId) ?? [];
@@ -31462,7 +31474,7 @@ export const stepWorld = spacetimedb.reducer(
         authorityTick,
         actionKind: nextActionKind,
         actionStartedTick: defended?.actionStartedTick ?? (clearAction || climb !== null || (atEdge && row.actionKind !== 'edge') ? authorityTick : row.actionStartedTick),
-        low: mayWalkLow && input.low && !stale && !jumpActive && defended === null,
+        low: mayWalkLow && staysLow(input, stale) && !jumpActive && defended === null,
       };
       if (moved && (Math.floor(row.x / TILE_SIZE_FIXED) !== Math.floor(nextPosition.x / TILE_SIZE_FIXED)
         || Math.floor(row.y / TILE_SIZE_FIXED) !== Math.floor(nextPosition.y / TILE_SIZE_FIXED))) {
@@ -31841,7 +31853,7 @@ export const stepWorld = spacetimedb.reducer(
       if (collision === undefined || space === undefined) return null;
       const open = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))?.staticView;
       return {
-        collision, map: open ?? null,
+        collision, map: open ?? null, tall: () => roomSightCollision(contentRegistry(ctx), spaceId),
         radiance: space.ambient === 'clock' ? skyRadiance(calendarTick) : roomRadiance(space.ambient),
         raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit,
         biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,
@@ -32085,12 +32097,13 @@ export const stepWorld = spacetimedb.reducer(
       return rack;
     };
     const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
+    const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry);
     if (authorityTick % SWEEP_TICKS === 0n) {
       settleStandingCamps(ctx);
       const near = new Set(occupiedNpcs.map(({ id }) => id));
       for (const definition of authoredNpcsByRuntimeId.values()) {
         if (definition.rounds === undefined || near.has(BigInt(definition.runtimeId))) continue;
-        const person = ctx.db.world_npc.id.find(BigInt(definition.runtimeId)), place = person && person.health > 0 ? unwatchedPlace(definition, person, authorityTick, roundsHour) : null;
+        const person = ctx.db.world_npc.id.find(BigInt(definition.runtimeId)), place = person && person.health > 0 ? unwatchedPlace(definition, person, { tick: authorityTick, hour: roundsHour, breadDay, watched: roundsWatched, doors: roundsDoors }) : null;
         if (person && place) updateWorldNpc(ctx, { ...person, ...place, chunkX: chunkAt(place.x), chunkY: chunkAt(place.y), authorityTick });
       }
     }
@@ -32219,7 +32232,7 @@ export const stepWorld = spacetimedb.reducer(
 
       const walker = authoredNpcsByRuntimeId.get(npc.id.toString());
       if (walker?.rounds !== undefined) {
-        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: seenBy(outdoorPlayers, npc.spaceId) });
+        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: roundsWatched, breadDay, doors: roundsDoors });
         if (step !== null) {
           updateWorldNpc(ctx, { ...npc, ...step, chunkX: chunkAt(step.x), chunkY: chunkAt(step.y), authorityTick });
           recordTickRowTouch(updateCounters, 'npcUpdates');
@@ -32467,7 +32480,7 @@ export const stepWorld = spacetimedb.reducer(
     stepDelves(ctx, delveServices, authorityTick);
     tickStageTiming(telemetryTimingSample, 'npc', true);
     finishTickTelemetry(authorityTick, updateCounters, obstacleCount);
-  },
+  }),
 );
 
 /** Known chunk publication refusals reach the client as SenderError codes; anything else is rethrown. */

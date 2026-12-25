@@ -11,7 +11,7 @@ export const LANES = [
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);
 
-/** RELEASE_MAP_LEAVE_OUT=village-homes leaves steps out on the day. */
+/** RELEASE_MAP_LEAVE_OUT=village-homes,drains-hatches leaves steps out on the day. */
 export function leftOutSteps(words: string | undefined): ReadonlySet<ReleaseStep> {
   const out = (words ?? '').split(',').filter(Boolean), wrong = out.filter(word => !(RELEASE_STEPS as readonly string[]).includes(word));
   if (wrong.length > 0) throw new Error(`RELEASE_MAP_LEAVE_OUT names no step of this release: ${wrong.join(', ')}`);

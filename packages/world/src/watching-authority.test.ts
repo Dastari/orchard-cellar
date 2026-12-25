@@ -176,6 +176,8 @@ describe('the world', () => {
   });
   it('asks for free hands and feet before anybody walks low', () => {
     expect(source).toMatch(/const mayWalkLow = input !== null && !mounted[\s\S]{0,120}!handsOccupiedFor\(ctx, row\.identity\)/u);
+    // Taking a thing, a lock and hiding all need somebody who stands still and low, for longer than two seconds.
+    expect(source).toContain('low: mayWalkLow && staysLow(input, stale) && !jumpActive && defended === null,');
     expect(source).toContain("if (low && sprinting) throw new SenderError('invalid_gait');");
   });
 });

@@ -17,8 +17,9 @@ const mage = (next: NpcDayContentDefinition) => day('npc:willow_archivist', next
 describe('the homes of people', () => {
   it('gives the sixteen villagers the beds they always had, and finds no fault', () => {
     expect(homes.assignments.map(({ actor }) => actor.id)).toEqual(villageHomes.map(([id]) => id));
-    // Whoever lives in the bakery, the school or a cottage by the river has a bed there, and no part in the purse of the village.
-    expect(homes.others.map(({ actor }) => actor.id).sort()).toEqual(['npc:bakery_baker', 'npc:bakery_old_baker', 'npc:bakery_old_cook', 'npc:bakery_seller', 'npc:cottage_gardener', 'npc:cottage_seamstress', 'npc:cottage_weigher', 'npc:hut_net_mender', 'npc:hut_son', 'npc:school_teacher']);
+    // Whoever lives in the bakery, the school or a cottage by the river has a bed there, and so has every child; they have no part in the purse of the village.
+    expect(homes.others.filter(({ actor }) => actor.child).map(({ actor }) => actor.id).sort()).toEqual([...registry.npcs.values()].filter(({ child }) => child).map(({ id }) => id).sort());
+    expect(homes.others.filter(({ actor }) => !actor.child).map(({ actor }) => actor.id).sort()).toEqual(['npc:bakery_baker', 'npc:bakery_old_baker', 'npc:bakery_old_cook', 'npc:bakery_seller', 'npc:cottage_gardener', 'npc:cottage_seamstress', 'npc:cottage_weigher', 'npc:hut_net_mender', 'npc:hut_son', 'npc:school_teacher']);
     expect(homeFaults(registry)).toEqual([]);
   });
 
@@ -70,8 +71,8 @@ describe('a person\'s day and outfit', () => {
     expect(parseNpcDefinition(JSON.stringify(written))).toEqual(written);
     expect(parseNpcDefinition(smith)).toEqual(smith);
     // The people of the bakery, the school and the cottages keep hours and a bed of their own; below it is about all others.
-    const everybody = [...registry.npcs.values()], housed = new Set(homes.others.map(({ actor }) => actor.id)), authored = everybody.filter(({ id }) => !housed.has(id));
-    expect(everybody.filter((person) => 'outfit' in person && person.day?.bed).map(({ id }) => id).sort()).toEqual([...housed].sort());
+    const everybody = [...registry.npcs.values()], housed = new Set(homes.others.map(({ actor }) => actor.id)), dressed = homes.others.filter(({ actor }) => !actor.child).map(({ actor }) => actor.id), authored = everybody.filter(({ id }) => !housed.has(id));
+    expect(everybody.filter((person) => 'outfit' in person && person.day?.bed).map(({ id }) => id).sort()).toEqual(dressed.sort());
     // Whoever has clothes written down has them, and nobody else does: the villagers are drawings of their own, the guards, the buyer and the travellers wear clothes.
     expect(everybody.filter((person) => 'outfit' in person).map((person) => person.id as string).sort()).toEqual(npcRows.filter((row) => 'outfit' in row).map((row) => row.id).sort());
     for (const id of ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow', 'npc:willow_smith']) expect(registry.npcs.get(id)).not.toHaveProperty('outfit');

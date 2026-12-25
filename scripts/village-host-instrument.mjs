@@ -25,7 +25,7 @@ patch(
   'const telemetryTimingSample = true;',
 );
 patch("tickStageTiming(telemetryTimingSample, 'tick');", '');
-patch("console.timeEnd('step_world.tick');", '', 'function finishTickTelemetry');
+patch("worldTimers.timeEnd('step_world.tick');", '', 'function finishTickTelemetry');
 span('seed', 'reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime);', 'const nextWorld =');
 span('lamps', 'if(authorityTick%20n', 'recordTickRowTouch(updateCounters);');
 span(

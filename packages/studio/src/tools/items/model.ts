@@ -1,4 +1,5 @@
 import {
+  ContentBuildMemory,
   bootstrapContentDefinitions,
   buildContentRegistry,
   contentDefinitionRowsHash,
@@ -29,6 +30,7 @@ import type {
   PublishContentChangeSetRequest,
   RestoreContentRevisionRequest,
 } from './contracts.js';
+import { onceFor } from '../once-for.js';
 import { ITEMS_TOOL_CONTENT_KINDS } from './contracts.js';
 import { applyDefinitionChangeSet, diffContentDefinitions } from './diff.js';
 
@@ -61,21 +63,28 @@ export interface CreateItemsToolOptions {
   readonly kinds?: readonly SupportedContentKind[];
 }
 
-function rows(definitions: readonly SupportedContentDefinition[]) {
-  return definitions.map((definition) => ({
+const rowOf = onceFor((definition: SupportedContentDefinition) => {
+  const json = contentDefinitionTransportValue(definition);
+  return {
     id: definition.id,
     kind: definition.kind,
     slug: definitionSlug(definition.id) ?? undefined,
-    json: contentDefinitionTransportValue(definition),
-  }));
-}
+    // Only what can no longer change may be remembered by its object.
+    json: Object.isFrozen(definition) ? Object.freeze(json) : json,
+  };
+});
+
+function rows(definitions: readonly SupportedContentDefinition[]) { return definitions.map((definition) => rowOf(definition)); }
+
+/** An edit changes one definition out of thousands. What was read of the others is kept. */
+const MEMORY = new ContentBuildMemory();
 
 function canonicalDefinitions(definitions: readonly SupportedContentDefinition[]): {
   readonly definitions: readonly SupportedContentDefinition[];
   readonly validation: ContentValidationReport;
   readonly contentHash: string;
 } {
-  const built = buildContentRegistry(rows(definitions));
+  const built = buildContentRegistry(rows(definitions), { memory: MEMORY });
   return {
     definitions: Object.freeze([...built.registry.definitions.values()]),
     validation: built.report,
@@ -98,20 +107,26 @@ export function createItemsContentHeadSnapshot(
   });
 }
 
-/** Snapshots this function returned. They are frozen, so checking one again would read every definition for nothing. */
-const verifiedSnapshots = new WeakSet<ItemsContentHeadSnapshot>();
+/** A draft without changes, such as every draft when it opens and after the last step is taken back. */
+const untouched = onceFor((base: readonly SupportedContentDefinition[]) => canonicalDefinitions(applyDefinitionChangeSet(base, { upserts: [], deletes: [] })));
+
+/** Snapshots that were checked, with what the check gave. They are frozen, so checking one again would read every definition for nothing. */
+const verifiedSnapshots = new WeakMap<ItemsContentHeadSnapshot, ItemsContentHeadSnapshot>();
+const isFixed = ({ definitions, sourceRows }: ItemsContentHeadSnapshot): boolean => sourceRows === undefined && Object.isFrozen(definitions) && definitions.every((definition) => Object.isFrozen(definition));
 
 export function verifyItemsContentHeadSnapshot(head: ItemsContentHeadSnapshot): ItemsContentHeadSnapshot {
-  if (verifiedSnapshots.has(head)) return head;
+  const known = verifiedSnapshots.get(head);
+  if (known !== undefined) return known;
   if (head.packId !== 'live') throw new Error('items_content_pack_mismatch');
   const sourceRows = head.sourceRows ?? rows(head.definitions);
-  const built = buildContentRegistry(sourceRows);
+  const built = buildContentRegistry(sourceRows, { memory: MEMORY });
   if (!built.report.valid) {
     throw new Error(`invalid_items_content_head:${built.report.errors[0]?.code ?? 'unknown'}`);
   }
   if (contentDefinitionRowsHash(sourceRows) !== head.contentHash) throw new Error('items_content_head_hash_mismatch');
   const verified = Object.freeze({ ...head, definitions: Object.freeze([...built.registry.definitions.values()]) });
-  verifiedSnapshots.add(verified);
+  verifiedSnapshots.set(verified, verified);
+  if (Object.isFrozen(head) && isFixed(head)) verifiedSnapshots.set(head, verified);
   return verified;
 }
 
@@ -270,7 +285,7 @@ export class ItemsToolModel {
     const same = (left: readonly unknown[], right: readonly unknown[]): boolean => left.length === right.length
       && left.every((entry, index) => entry === right[index]);
     if (last !== null && last.base === this.#baseDefinitions && same(last.upserts, upserts) && same(last.deletes, deletes)) return last;
-    const canonical = canonicalDefinitions(this.#draftDefinitions());
+    const canonical = upserts.length + deletes.length === 0 ? untouched(this.#baseDefinitions) : canonicalDefinitions(this.#draftDefinitions());
     const diffs = diffContentDefinitions(this.#baseDefinitions, canonical.definitions);
     this.#draft = { base: this.#baseDefinitions, upserts, deletes, canonical, diffs };
     return this.#draft;

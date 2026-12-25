@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
+  areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
   type AreaGuest, type ContentRegistry, type PrivateAreaDefinition, type TownLawDefinition, type Trespass, type TrespassStage, type Welcome,
 } from '@orchard/sim';
 import { gameHour, second, type TownServices, type TownTick } from './town-law.js';
@@ -87,8 +87,9 @@ export function comesBackInside(ctx: Context, registry: ContentRegistry, identit
   keep(ctx, { identity, area: row?.area ?? '', stage: 'away', sinceTick: 0n, dueTick: 0n, asked: row?.asked ?? 0, seenBy: 0n });
 }
 /** Whether this person cares. Guards always do. */
-export const minds = (registry: ContentRegistry, area: PrivateAreaDefinition, npcId: bigint, guard: boolean): boolean =>
-  guard || area.minds === 'anybody' || (area.minds === 'own' && belongs(registry, area, npcId));
+/** A child is no witness, not even at home. */
+export const minds = (registry: ContentRegistry, area: PrivateAreaDefinition, npcId: bigint, guard: boolean): boolean => !isChild(registry, { id: npcId }) && (
+  guard || area.minds === 'anybody' || (area.minds === 'own' && belongs(registry, area, npcId)));
 export const belongs = (registry: ContentRegistry, area: PrivateAreaDefinition, npcId: bigint): boolean => area.belongs.some(npc => registry.npcs.get(npc)?.runtimeId === String(npcId));
 /** Somebody who cares is sure of them. It returns what that person says. */
 export function seenInside(ctx: Context, law: TownLawDefinition, tick: bigint, { one, area }: Trespasser, npc: Npc): 'leave' | 'intruder' | null {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
+import { AUTHORITY_HZ } from '../net-timing.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import {
-  GAUGE_OVER, STEP_TICKS, WIND_HOLDS_TICKS, bootstrapMachineCatalogue, command, createWorks, nextWind, run, windStrength,
+  GAUGE_OVER, STEP_TICKS, WIND_HOLDS_TICKS, bootstrapMachineCatalogue, command, createWorks, nextWind, roomFor, run, windStrength,
   type Direction, type Machine, type Site, type Works,
 } from './index.js';
 import { writeWorks as storedWorks } from './stored.js';
@@ -184,6 +186,103 @@ describe('crane arm', () => {
   });
 });
 
+describe('spinning and weaving', () => {
+  it('turns fibre into string and string into cloth, on the wheel that also packs', () => {
+    const s = shop('-2/-1', '-2/-2'), wheel = s.put('waterwheel', -1, -1), frame = s.put('spinning_frame', 0, 0); s.put('belt_straight', 2, 0); s.put('shaft', 2, -1);
+    const loom = s.put('power_loom', 3, 0); s.put('belt_straight', 5, 0); s.put('shaft', 5, -1);
+    const table = s.put('packing_table', 6, 0), out = s.put('bin', 8, 0);
+    s.feed(frame, 'fiber', 24); s.feed(table, 'flour', 20);
+    s.run(260);
+    expect(s.at(wheel).power).toBe(12);
+    s.run(3000);
+    expect(held(s.at(out), 'flour_sack')).toBe(2);
+    expect([held(s.at(frame), 'fiber'), held(s.at(loom), 'string'), held(s.at(table), 'linen_cloth')]).toEqual([0, 0, 0]);
+  });
+  it('makes thread for canvas when somebody chooses it, and yarn from wool', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const frame = s.put('spinning_frame', 0, 0);
+    s.send({ op: 'choose', id: frame, recipe: 'process:spin_linen_thread' }); s.feed(frame, 'fiber', 3); s.run(60);
+    expect(held(s.at(frame), 'linen_thread')).toBe(1);
+    s.send({ op: 'choose', id: frame, recipe: null }); s.feed(frame, 'wool', 4); s.run(100);
+    expect(held(s.at(frame), 'yarn')).toBe(2);
+  });
+  it('is no better than a hand at the wheel and the loom: the same goods, no faster', () => {
+    const recipes = [...bootstrapContentRegistry().recipes.values()];
+    for (const [kind, tag] of [['spinning_frame', 'station.spin'], ['power_loom', 'station.loom'], ['paper_mill', 'station.bookbinding'], ['power_lathe', 'station.lathe'], ['power_mixer', 'station.mixer']] as const) for (const { id, inputs, outputs, ticks } of machines.machines.get(kind)!.processes) {
+      const hand = recipes.find((one) => one.stationRequirement?.objectTag === tag && one.output.item === `item:${outputs[0]!.kind}`)!;
+      expect(hand, id).toMatchObject({ output: { count: outputs[0]!.count }, inputs: inputs.map((s) => ({ item: `item:${s.kind}`, count: s.count })) });
+      expect(ticks, id).toBeGreaterThanOrEqual((hand.workSeconds ?? 0) * AUTHORITY_HZ);
+    }
+  });
+});
+
+describe('a lathe, a mixer and a paper mill', () => {
+  it('saws beams when somebody asks for them, and planks as before when nobody does', () => {
+    const s = shop('-2/-1', '-2/0'); s.put('waterwheel', -1, 0); const mill = s.put('mill', 0, 0);
+    s.feed(mill, 'wood', 1); s.run(60); expect(held(s.at(mill), 'plank')).toBe(4);
+    s.send({ op: 'choose', id: mill, recipe: 'process:mill_beams' }); s.feed(mill, 'wood', 4); s.run(120);
+    expect([held(s.at(mill), 'beam'), held(s.at(mill), 'plank'), held(s.at(mill), 'wood')]).toEqual([2, 4, 0]);
+  });
+  it('grinds bark and stirs it into tanning liquor on one shaft', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const stone = s.put('millstone', 0, 0); s.put('belt_straight', 2, 0); s.put('shaft', 2, -1);
+    const mixer = s.put('power_mixer', 3, 0), out = s.put('bin', 5, 0);
+    s.feed(stone, 'bark', 12); s.run(1200);
+    expect([held(s.at(out), 'tan_liquor'), held(s.at(stone), 'bark'), held(s.at(mixer), 'tannin')]).toEqual([16, 0, 0]);
+  });
+  it('mixes a dye only with its salt, and turns what somebody chose', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const mixer = s.put('power_mixer', 0, 0), lathe = s.put('power_lathe', 2, 0), mill = s.put('paper_mill', 4, 0);
+    s.feed(mixer, 'beetroot', 4); s.feed(mixer, 'salt', 1); s.send({ op: 'choose', id: lathe, recipe: 'process:turn_bowls' }); s.feed(lathe, 'wood', 6); s.feed(mill, 'fiber', 6); s.run(1000);
+    expect([held(s.at(mixer), 'red_dye'), held(s.at(lathe), 'turned_bowl'), held(s.at(mill), 'paper')]).toEqual([4, 2, 4]);
+    expect(held(s.at(mixer), 'beetroot')).toBe(2);
+  });
+});
+
+describe('a belt furnace and a drum tannery', () => {
+  it('smelts what a hand furnace smelts, as fast, and burns as much', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const fire = s.put('fed_furnace', 0, 0); s.put('belt_straight', 2, 0); const out = s.put('bin', 3, 0);
+    s.feed(fire, 'iron_ore', 3); s.feed(fire, 'coal', 1); s.run(6200);
+    expect([held(s.at(out), 'iron_bar'), held(s.at(fire), 'iron_ore'), s.at(fire).state]).toEqual([2, 1, 'no_fuel']);
+    s.feed(fire, 'wood', 1); s.run(3100);
+    expect(held(s.at(out), 'iron_bar')).toBe(3);
+  });
+  it('tans four hides in the time a vat takes for its four', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const drum = s.put('drum_tannery', 0, 0);
+    s.feed(drum, 'raw_hide', 4); s.feed(drum, 'tan_liquor', 8); s.run(17_900);
+    expect(held(s.at(drum), 'leather')).toBe(0);
+    s.run(200); expect(held(s.at(drum), 'leather')).toBe(4);
+    const vat = [...bootstrapContentRegistry().recipes.values()].find(({ id }) => id === 'recipe:leather_vat')!;
+    expect(machines.machines.get('drum_tannery')!.processes[0]!.ticks).toBe(vat.waitSeconds! * AUTHORITY_HZ);
+  });
+});
+
+describe('a foundry, a tunnel kiln and a trip hammer', () => {
+  it('pours the bronze of a crucible, as fast', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const pot = s.put('foundry', 0, 0);
+    s.feed(pot, 'copper_bar', 6); s.feed(pot, 'tin_bar', 1); s.feed(pot, 'coal', 1); s.run(1300);
+    expect([held(s.at(pot), 'bronze_bar'), held(s.at(pot), 'copper_bar'), s.at(pot).state]).toEqual([4, 3, 'needs_input']);
+  });
+  it('burns three bricks in the time and with the coal of three furnaces', () => {
+    const made = (kind: string, many: number) => {
+      const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const fire = s.put(kind, 0, 0);
+      s.feed(fire, 'clay', many * 4); s.feed(fire, 'coal', many); s.run(40_000);
+      return [held(s.at(fire), 'brick') / many, s.at(fire).state];
+    };
+    expect(made('tunnel_kiln', 3)).toEqual(made('fed_furnace', 1));
+    const ticks = (kind: string, id: string) => machines.machines.get(kind)!.processes.find((p) => p.id === `process:${id}`)!.ticks;
+    expect(ticks('tunnel_kiln', 'burn_bricks')).toBe(ticks('fed_furnace', 'smelt_clay'));
+  });
+  it('beats out of a bar exactly what the anvil makes of it, whatever is chosen', () => {
+    const registry = bootstrapContentRegistry(), pieces = (list: readonly { item: string; count: number }[]) => Object.fromEntries(list.map(({ item, count }) => [item, count]));
+    for (const [process, good] of [['beat_iron_plate', 'iron_plate'], ['beat_copper_plate', 'copper_plate'], ['beat_iron_rods', 'iron_rod'], ['beat_chain_links', 'chain_links'], ['beat_nails', 'nails']] as const) {
+      const beat = registry.processes.get(`process:${process}`)!, hand = registry.recipes.get(`recipe:${good}`)!, needs: Record<string, number> = {};
+      for (const cell of hand.recipeKind === 'shaped' ? hand.pattern.flat() : []) if (typeof cell === 'string') needs[cell] = (needs[cell] ?? 0) + 1;
+      expect([pieces([beat.input]), pieces(beat.outputs)], process).toEqual([needs, pieces([hand.output])]);
+    }
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const hammer = s.put('trip_hammer', 0, 0);
+    s.feed(hammer, 'iron_piece', 2); s.feed(hammer, 'iron_bar', 1); s.run(500);
+    expect([held(s.at(hammer), 'nails'), held(s.at(hammer), 'iron_plate')]).toEqual([4, 1]);
+  });
+});
+
 describe('packing and grinding', () => {
   it('turns grain into flour and flour into sacks, and loses nothing', () => {
     const s = shop('-2/-1', '-2/-2'), wheel = s.put('waterwheel', -1, -1), stone = s.put('millstone', 0, 0), belt = s.put('belt_straight', 2, 0), table = s.put('packing_table', 3, 0), out = s.put('bin', 5, 0);
@@ -217,6 +316,33 @@ describe('liquids', () => {
     s.run(4000);
     expect(held(s.at(tank), 'water')).toBe(80);
     expect(s.at(pump).state).toBe('output_full');
+  });
+  it('bring a boiler its water where no water is near, one for every piece of coal', () => {
+    const s = shop('-1/0', '-2/1'), pump = s.put('water_pump', 0, 0);
+    s.put('waterwheel', -1, 1); s.put('power_joint', 0, 1, 'north'); s.put('pipe', 1, 0); s.put('pipe', 2, 0);
+    const boiler = s.put('boiler', 3, 0), engine = s.put('steam_engine', 4, 0), mill = s.put('mill', 5, 0); s.put('bin', 6, 0);
+    s.feed(boiler, 'coal', 3); s.feed(mill, 'wood', 32);
+    s.run(1);
+    expect(s.at(boiler).state).toBe('no_water');
+    s.run(100);
+    expect(s.at(boiler)).toMatchObject({ state: 'working', input: [{ kind: 'water', count: 8 }], fuel: [{ kind: 'coal', count: 2 }] });
+    expect(s.at(engine).state).toBe('working');
+    expect(s.at(mill).progress + s.at(mill).output.length).toBeGreaterThan(0);
+    s.send({ op: 'stop', id: pump });
+    s.edit(boiler, { input: [{ kind: 'water', count: 1 }], burning: { kind: 'coal', left: 9000 } });
+    exact(s.works, 400);
+    s.run(10);
+    expect(s.at(boiler)).toMatchObject({ state: 'working', input: [], fuel: [{ kind: 'coal', count: 1 }] });
+    s.edit(boiler, { burning: null });
+    s.run(1);
+    expect(s.at(boiler)).toMatchObject({ state: 'no_water', fuel: [{ kind: 'coal', count: 1 }] });
+  });
+  it('are left alone by a boiler that stands beside water, and it takes no other liquid', () => {
+    const s = shop('0/1'), boiler = s.put('boiler', 0, 0); s.put('steam_engine', 1, 0); const mill = s.put('mill', 2, 0);
+    s.feed(boiler, 'coal', 1); s.feed(mill, 'wood', 32); s.edit(boiler, { input: [{ kind: 'water', count: 3 }] });
+    s.run(5);
+    expect(s.at(boiler)).toMatchObject({ state: 'working', input: [{ kind: 'water', count: 3 }] });
+    expect([roomFor(s.at(boiler), 'water', machines), roomFor(s.at(boiler), 'fruit_juice', machines)]).toEqual([{ store: 'input', count: 5 }, null]);
   });
   it('are seen in a pipe for as long as the pump works, and rest in a tank without a warning', () => {
     const s = shop('-1/0', '-2/1');
