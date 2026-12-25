@@ -9,6 +9,7 @@ import {
 import { highFires } from '../packages/engine/src/high-fires.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { buildWoodLodge, inGlade, isTrail, PLACE, WOOD_LODGE_DOOR, WOOD_LODGE_DOORSTEP, WOOD_LODGE_FRAME, WOOD_LODGE_GOALS, WOOD_LODGE_PIECES, WOOD_LODGE_THINGS } from './main-island/wood-lodge.js';
+import { islandDoorTiles, wayBackFrom } from './map-change-make.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
 
@@ -41,6 +42,15 @@ describe('the wood lodge map step', () => {
     expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(target, undo)))).toBe(mapDocumentSemanticHash(base));
   });
 
+  it('keeps a way out of the wood when the map goes back: the door is part of the content and stays', () => {
+    const trees = Object.fromEntries(Object.entries(base.cells).map(([tile, cell]) => { const [x, y] = tile.split(',').map(Number) as [number, number]; return [tile, PLACE.site(x, y) && x < 541 ? { ...cell, collision: 'force_block' as const, collisionReason: 'trees' } : cell]; }));
+    const wood = parse(JSON.stringify({ ...base, cells: trees })), target = parse(JSON.stringify(build({}, wood).document)), doors = islandDoorTiles(registry.spaces), back = wayBackFrom(target, wood, doors), { walk } = createIslandWalker(back);
+    expect([createIslandWalker(wood).walk(...WOOD_LODGE_DOOR, 0, 1), walk(...WOOD_LODGE_DOOR, 0, 1), walk(...WOOD_LODGE_DOORSTEP, 0, -1)]).toEqual([false, true, true]);
+    const seen = new Set([WOOD_LODGE_DOORSTEP.join()]); for (const tile of seen) { const [x, y] = tile.split(',').map(Number) as [number, number]; if (seen.size > 400) break; for (const [a, b] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) if (walk(x, y, a, b)) seen.add(`${x + a},${y + b}`); }
+    expect(seen.size).toBeGreaterThan(400);
+    const other = Object.keys({ ...wood.cells, ...back.cells }).filter(tile => JSON.stringify(wood.cells[tile]) !== JSON.stringify(back.cells[tile])); expect(other.length).toBeGreaterThan(1); expect(other.length).toBeLessThan(25);
+    expect(back.objects).toEqual(wood.objects); expect(terrainPlacementRefusal(target, back)).toBeNull();
+  });
   it('lets people walk from the strip along the beach to the door, the table, the target and the ladder', () => {
     const { walk } = createIslandWalker(parse(JSON.stringify(build().document))), start = [540, 500] as const, seen = new Set([start.join(',')]), queue: (readonly [number, number])[] = [start];
     for (const [x, y] of queue) for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
