@@ -19,8 +19,8 @@ const plan = readPlan(planFile!), out = resolve(outArg!), spaceId = Number(space
 /** Whole chunks, and enough open sea past the line where the sea runs on in that of the island. */
 const whole = (tiles: number): number => Math.ceil(tiles / 64) * 64, width = whole(plan.width), height = whole(plan.height + 28);
 interface Hub { readonly id: string; readonly at: readonly [number, number]; readonly radius: number }
-const zones = drafts.map((folder) => { const { zone, box } = JSON.parse(readFileSync(join(folder, 'draft.json'), 'utf8')) as { zone: string; box: Box }; return { zone, left: box.left, top: box.top, document: parseMapDocumentV3(readFileSync(join(folder, 'map.json'), 'utf8')) }; });
-const hubs = option('hubs') === undefined ? [] : (JSON.parse(readFileSync(option('hubs')!, 'utf8')) as { zones: readonly { zone: string; hubs: readonly Hub[] }[] }).zones.filter(({ zone }) => zones.some((part) => part.zone === zone)).flatMap((zone) => zone.hubs);
+const zones = drafts.map((folder) => { const { zones: own, box } = JSON.parse(readFileSync(join(folder, 'draft.json'), 'utf8')) as { zones: string[]; box: Box }; return { own, left: box.left, top: box.top, document: parseMapDocumentV3(readFileSync(join(folder, 'map.json'), 'utf8')) }; });
+const hubs = option('hubs') === undefined ? [] : (JSON.parse(readFileSync(option('hubs')!, 'utf8')) as { zones: readonly { zone: string; hubs: readonly Hub[] }[] }).zones.filter(({ zone }) => zones.some((part) => part.own.includes(zone))).flatMap((zone) => zone.hubs);
 const keep = hubs.map(({ at: [tileX, tileY], radius }) => ({ tileX: Math.round(tileX), tileY: Math.round(tileY), radius: radius + 4 }));
 // Enemies may be anywhere but at a hub.
 const regions: readonly CombatRegion[] = hubs.length === 0 ? [] : [{ id: 'wilds', spaceId, policy: 'hostile', minX: 0, minY: 0, maxX: width - 1, maxY: height - 1 },
