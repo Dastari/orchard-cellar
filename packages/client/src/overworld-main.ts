@@ -24,6 +24,7 @@ import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
+import { seenAt } from './resident-seats.js';
 import { dressedAppearance, type WardrobeRole } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
@@ -7699,9 +7700,8 @@ function renderFrame(alpha = 1): void {
       const speakerId = speech.speaker.toHexString();
       if (speech.speakerNpcId !== undefined && network.isGoneForMe(speech.speakerNpcId)) continue;
       if (sceneStage.playing && speech.speakerNpcId === undefined && speakerId !== snapshot.identityHex) continue;
-      const npcSpeaker = speech.speakerNpcId === undefined
-        ? undefined
-        : snapshot.npcs.get(speech.speakerNpcId);
+      const npcRow = speech.speakerNpcId === undefined ? undefined : snapshot.npcs.get(speech.speakerNpcId);
+      const npcSpeaker = npcRow && seenAt(snapshot.content.registry, snapshot.npcs, npcRow);
       const renderedPosition = renderedPlayerAnchors.get(speakerId);
       const livePosition = renderedPosition === undefined ? snapshot.players.get(speakerId) : undefined;
       const worldX = npcSpeaker !== undefined
@@ -7732,8 +7732,9 @@ function renderFrame(alpha = 1): void {
     spokenRemark = residentRemark(spokenRemark, remarkKey, feedbackNow);
     if (aside && speaker && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
       && ![...snapshot.worldSpeech].some((speech) => speech.speakerNpcId === speaker.id && speech.expiresTick > speechAuthorityTick)) {
-      const screenX = anchorOffsetX(speaker.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
-      const screenY = anchorOffsetY(speaker.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
+      const seen = seenAt(snapshot.content.registry, snapshot.npcs, speaker);
+      const screenX = anchorOffsetX(seen.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(seen.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
       if (screenX >= 0 && screenX <= canvasUiWidth && screenY >= 0 && screenY <= canvasUiHeight) {
         feedbackSpeech.push({ id: `aside:${remarkKey}`, text: aside, kind: 'say',
           x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });

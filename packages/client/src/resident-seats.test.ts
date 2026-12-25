@@ -4,7 +4,7 @@ import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { HOME_SEAT, roomPlanHomes } from '@orchard/sim/living/room-homes';
 import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
 import { villagers } from './gameplay-residents.js';
-import { onTheirFeet, residentSeating, residentSeats, seatResidents } from './resident-seats.js';
+import { onTheirFeet, residentSeating, residentSeats, seatResidents, seenAt } from './resident-seats.js';
 
 const registry = bootstrapContentRegistry(), INN = registry.spaces.get('space:willow_inn')!.spaceId, homes = roomPlanHomes(registry);
 /** Where residents stand on a tile. */
@@ -51,5 +51,8 @@ describe('seats of residents', () => {
     expect(residentSeating(registry, [npc]).has(7n)).toBe(true);
     expect(residentSeating(registry, [{ ...npc, wanderDirection: 'working', residentAction: '' }]).size).toBe(0);
     expect(residentSeating(registry, [{ ...npc, spaceId: 0 }]).size).toBe(0);
+    // What they say hangs over the chair, and over their head when they stand.
+    expect(seenAt(registry, [npc], npc)).toEqual({ x: 296 * U, y: 394 * U });
+    expect(seenAt(registry, [npc], { ...npc, id: 8n })).toMatchObject({ x: npc.x, y: npc.y });
   });
 });

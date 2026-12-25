@@ -67,4 +67,9 @@ export function residentSeating(registry: ContentRegistry, npcs: Iterable<Reside
   if (seats.length === 0) return NOBODY;
   return seatResidents(seats, [...npcs].filter(({ spaceId }) => spaceId === here).map((npc) => ({ id: npc.id, x: npc.x, y: npc.y, moving: npc.moving, activity: residentActivity(npc) })));
 }
+/** Where somebody is seen, in fixed units: on their chair, or where they are. For what hangs over their head. */
+export function seenAt(registry: ContentRegistry, npcs: Iterable<Resident>, npc: Resident): { readonly x: number; readonly y: number } {
+  const seat = residentSeating(registry, npcs).get(npc.id);
+  return seat === undefined ? npc : { x: seat.x * FIXED_UNITS_PER_PIXEL, y: seat.foot * FIXED_UNITS_PER_PIXEL };
+}
 const NOBODY: ReadonlyMap<bigint, ResidentSeat> = new Map();

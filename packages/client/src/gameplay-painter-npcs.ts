@@ -82,7 +82,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const facing = (display?.facing ?? npc.facing) as Direction;
     const questMarker = questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
-      questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: questMarker });
+      const over = seating.get(npc.id) ?? { x, foot: y };
+      questMarkerAnchors.push({ x: over.x, y: projectedWorldY(x, over.foot), kind: questMarker });
     }
     const definition = runtimeNpcDefinition(snapshot.content.registry, npc);
     if (definition?.mount?.adapter === 'boat') {
