@@ -123,8 +123,8 @@ export class SystemMenus {
       // The approved menu and settings windows fit their content, centred and capped by the viewport;
       // the developer tools keep the fixed progression frame.
       if (window === 'developer') this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
-      this.desk?.setStyle({ position: 'absolute', inset: { right: uiFixed(model.width - frame.x - frame.width + 14), bottom: uiFixed(model.height - frame.y - frame.height + 10) } });
       else this.view.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)) });
+      this.desk?.setStyle({ position: 'absolute', inset: { right: uiFixed(model.width - frame.x - frame.width + 14), bottom: uiFixed(model.height - frame.y - frame.height + 10) } });
     }
     this.root.arrange();
     if (changed) this.focus();

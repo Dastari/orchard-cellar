@@ -55,6 +55,7 @@ function jobs(): Job[] {
   const all = bootstrapContentDefinitions(), of = (kind: string, good: (entry: any) => boolean = () => true) => all.find(entry => entry.kind === kind && entry.retired !== true && good(entry)) as any;
   const rule = (kind: string, group: string, path: string, good?: (entry: any) => boolean): Job => { const { id } = of(kind, good); return { kind, id, path, page: 'rules', change: async ed => { await ed.tool('rules'); await ed.press(`rules.job.${group}`); await ed.type('rules.search', id); await ed.press(`rules.row.${id}`); await ed.press(`rules.fact.${path}.more`); } }; };
   const shop = of('shop', entry => entry.offers.length > 3), offer = shop.offers[0].item, loot = of('loot', entry => entry.groups[0].entries.length > 1), group = loot.groups[0], drop = group.entries[0];
+  const items = new Set(all.filter(entry => entry.kind === 'item').map(entry => entry.id as string)), recipe = of('recipe', entry => items.has(entry.output.item) && entry.stationRequirement?.objectTag === 'station.workbench'), quest = of('quest'), room = of('space', entry => entry.roomPlan?.rooms.length > 0 && entry.roomPlan.rooms[0].wall !== undefined);
   const seller = async (ed: Editor) => { await ed.tool('rules'); await ed.press('rules.job.shops'); await ed.type('rules.search', shop.id); await ed.press(`rules.row.${shop.id}`); };
   return [
     { kind: 'item (price)', id: offer, path: 'economy.buy', page: 'rules', change: async ed => { await seller(ed); await ed.press(`rules.price.${offer}.more`); } },
@@ -63,6 +64,9 @@ function jobs(): Job[] {
     { kind: 'npc', id: 'npc:farmer_bob', path: 'facing', page: 'people', change: async ed => { await ed.tool('people'); await ed.press('people.job.place'); const now = JSON.parse(await ed.page.evaluate(known('npc:farmer_bob', 'facing'))) as string | null; await ed.press(`people.facing.${now === 'left' ? 'right' : 'left'}`); } },
     { kind: 'npc (name)', id: 'npc:farmer_bob', path: 'displayName', page: 'names', change: async ed => { await ed.tool('names'); await ed.type('names.search', 'Bob'); await ed.press('names.row.npc:farmer_bob'); await ed.type('names.name', `Bob ${tag}`); } },
     { kind: 'dialogue', id: all.find(entry => entry.id === 'npc:farmer_bob' && entry.kind === 'npc' && entry.dialogue !== undefined) ? (of('npc', entry => entry.id === 'npc:farmer_bob').dialogue as string) : of('dialogue').id, path: 'nodes', page: 'talk', change: async ed => { await ed.tool('talk'); await ed.type('talk.body', `Good day to you ${tag}.`); } },
+    { kind: 'recipe', id: recipe.id, path: 'output.count', page: 'item', change: async ed => { await ed.tool('items'); await ed.press('item.all'); await ed.type('item.pick.search', all.find(entry => entry.id === recipe.output.item)!.displayName); await ed.press(`item.pick.${recipe.output.item}`); await ed.press('item.job.recipe'); await ed.press('item.output.more'); } },
+    { kind: 'quest', id: quest.id, path: 'title', page: 'quest', change: async ed => { await ed.tool('quests'); await ed.press('quest.shelf.all'); await ed.type('quest.pick.search', quest.title); await ed.press(`quest.pick.${quest.id}`); await ed.press('quest.job.facts'); await ed.type(`${quest.id}.title`, `${quest.title.slice(0, 20)} ${tag}`); } },
+    { kind: 'space (room)', id: room.id, path: 'roomPlan.rooms.0.wall', page: 'rooms', change: async ed => { await ed.tool('rooms'); await ed.press(`rooms.space.${room.id}`); await ed.press('rooms.job.outline'); await ed.press('rooms.wall.next'); } },
     rule('enemy', 'enemies', 'health'), rule('encounter', 'enemies', 'radiusTiles'), rule('creature', 'animals', 'wanderRadiusTiles'), rule('spawn', 'animals', 'packCount', entry => entry.packCount !== undefined), rule('crop', 'crops', 'harvestQuantity'), rule('resource', 'crops', 'health.initial'), rule('process', 'making', 'ticksPerUnit'), rule('machine', 'making', 'power.need', entry => entry.power?.need !== undefined), rule('upgrade', 'making', 'maximumRank', entry => entry.maximumRank !== undefined),
     rule('object', 'things', 'components.light.radiusTiles', entry => entry.components.light?.radiusTiles !== undefined), rule('spell', 'magic', 'cooldownTicks'), rule('effect', 'growth', 'durationTicks'), rule('balance', 'numbers', 'value', entry => entry.group !== 'travel' && typeof entry.value === 'number'), rule('place', 'places', 'radius'),
   ];
@@ -90,6 +94,16 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
       } catch (error: unknown) { row['fault'] = error instanceof Error ? error.message : String(error); await ed.who.shot(`developer-fault-${job.kind.replaceAll(/[^a-z]/gu, '')}`); if (await ed.part('studio.game')) { const page = job.page; if (await ed.part('studio.publish')) { await ed.press('studio.publish'); for (let turn = 0; turn < 2; turn += 1) if (await ed.part(`${page}.publish.away`)) await ed.press(`${page}.publish.away`); } } }
       console.log(JSON.stringify(row)); await writeFile(join(stage.out, `developer-kinds.json`), JSON.stringify(rows, null, 1));
     }
+  },
+  /** Two at once: Vera publishes while Ed still works on the same enemy. Ed's change stays, both are shown, and Ed's goes on top. */
+  async conflict(stage) {
+    const { ed, vera } = await desk(stage), enemy = jobs().find(({ kind }) => kind === 'enemy')!, expression = known(enemy.id, enemy.path), told: Record<string, unknown> = { before: await vera.page.evaluate(expression) };
+    await ed.open(); await enemy.change(ed); await enemy.change(ed);
+    await vera.lever('admin'); await vera.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); const other = new Editor(vera);
+    await other.open(); await enemy.change(other); await other.press('studio.publish'); await other.press('rules.publish.return'); await vera.until('back', `(${look}) === null`, 30_000); told['first'] = await vera.page.evaluate(expression);
+    await ed.press('studio.publish'); await ed.who.until('both are shown', `(${look})?.parts.some(part => part.id === 'rules.publish.mine')`, 20_000); await ed.who.shot('developer-conflict'); await ed.press('rules.publish.mine');
+    if (!await ed.part('rules.publish.return')) await ed.press('studio.publish'); await ed.press('rules.publish.return'); await vera.until('sees the second', `${expression} !== ${JSON.stringify(told['first'])}`, 30_000); told['second on top'] = await vera.page.evaluate(expression);
+    console.log(JSON.stringify(told)); await writeFile(join(stage.out, 'developer-conflict.json'), JSON.stringify(told));
   },
   /** Pictures of the way: the menu, Bob pressed on the land, a page of rules, the window to publish, and the land again. */
   async pictures(stage) {
