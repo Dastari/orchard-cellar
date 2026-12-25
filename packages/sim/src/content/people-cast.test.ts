@@ -67,5 +67,11 @@ describe('what stands where they live', () => {
     // Fighters are born in the middle of their tile, and one that cannot be born keeps the whole camp away.
     const fighters = ['road_camp', 'wreck_camp'].flatMap(id => registry.encounters.get(`encounter:${id}`)!.members); expect(fighters.length).toBeGreaterThan(8);
     for (const foot of [0, PLAYER_HITBOX_FOOT_OFFSET]) expect(blocked(fighters, foot)).toEqual([]);
+    // Whoever loses wakes up on free ground, and nobody's fire is lit there.
+    expect(blocked(['road_camp', 'wreck_camp'].map(id => registry.encounters.get(`encounter:${id}`)!.ground!.recovery), PLAYER_HITBOX_FOOT_OFFSET)).toEqual([]);
+  });
+  it('comes back when nobody is in sight, not only when half the island is empty', () => {
+    // A camp without levels waits until everybody is about 180 tiles away.
+    for (const id of ['road_camp', 'wreck_camp']) expect(registry.encounters.get(`encounter:${id}`)!.levels, id).toBeDefined();
   });
 });

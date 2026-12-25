@@ -265,6 +265,10 @@
     "radiusTiles": 6,
     "elevation": 0,
     "activation": "proximity",
+    "levels": [
+      5,
+      7
+    ],
     "respawnDelayTicks": 12000,
     "roles": [
       "road_camp",
@@ -376,6 +380,10 @@
     "radiusTiles": 6,
     "elevation": 0,
     "activation": "proximity",
+    "levels": [
+      7,
+      9
+    ],
     "respawnDelayTicks": 12000,
     "roles": [
       "wreck_camp",
