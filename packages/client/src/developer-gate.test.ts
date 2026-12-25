@@ -78,6 +78,6 @@ describe('game shortcut', () => {
     const overworld = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
     expect(overworld).toContain('(!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true)');
     expect(overworld).toContain('if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain');
-    expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === TOPSIDE_SPACE_ID');
+    expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === activeSpaceDefinition.spaceId && island ?');
   });
 });

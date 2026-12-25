@@ -124,8 +124,8 @@ it('finds what a row alone cannot tell', () => {
 it('protects Willowharbour with every room behind its doors, and nothing else', () => {
   const at = (spaceId: number, tileX = 10, tileY = 10) => isProtectedPlace(registry, spaceId, tileX, tileY);
   expect([at(0, 64, 320), at(0, 223, 479), at(0, 224, 400), at(0, 63, 400), at(0, 100, 319)]).toEqual([true, true, false, false, false]);
-  const rooms = [...registry.spaces.values()].filter(({ generator }) => generator === 'village_interior');
-  expect(rooms.length).toBeGreaterThan(5);
+  const rooms = [...registry.spaces.values()].filter(({ id }) => id.startsWith('space:willow_'));
+  expect(rooms.length).toBeGreaterThanOrEqual(13);
   for (const { spaceId, id } of rooms) expect(at(spaceId), id).toBe(true);
   expect([at(10_000), at(30_001)]).toEqual([false, false]);
 });
