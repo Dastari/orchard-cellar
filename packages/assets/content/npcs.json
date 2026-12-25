@@ -672,11 +672,7 @@
       "bed": {
         "spaceId": 65495,
         "tileX": 7,
-        "tileY": 13,
-        "cupboard": {
-          "tileX": 5,
-          "tileY": 12
-        }
+        "tileY": 13
       }
     },
     "outfit": {

@@ -12987,7 +12987,7 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:shell",
+        "item:stone",
         "item:feather",
         "item:bone"
       ],

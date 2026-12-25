@@ -77,10 +77,14 @@ describe('NPC/dialogue/quest content definitions', () => {
   });
 
   it('materializes Marlow, Bob, and Fin plus all legacy dialogue and quest ids', () => {
-    expect(bootstrapNpcDefinitions().filter((npc) => npc.spawnPolicy !== 'dynamic' && !npc.id.startsWith('npc:willow_'))
+    expect(bootstrapNpcDefinitions().filter((npc) => npc.spawnPolicy !== 'dynamic' && !npc.id.startsWith('npc:willow_') && npc.outfit === undefined)
       .map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
       ['npc:horse', '1'], ['npc:marlow', '2'], ['npc:farmer_bob', '3'], ['npc:fisherman_fin', '7'],
       ['npc:delve_quartermaster', '4294966920'],
+    ]);
+    // The grown-ups of the bakery and the school: their ids are kept in the world, so they never change.
+    expect(bootstrapNpcDefinitions().filter((npc) => /^npc:(?:bakery|school)_/u.test(npc.id)).map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
+      ['npc:bakery_old_cook', '4294966860'], ['npc:bakery_old_baker', '4294966861'], ['npc:bakery_baker', '4294966862'], ['npc:bakery_seller', '4294966863'], ['npc:school_teacher', '4294966864'],
     ]);
     expect(bootstrapDialogueDefinitions().map(({ id }) => id).sort()).toEqual(
       Object.keys(DIALOGUE_DEFINITIONS).map((id) => `dialogue:${id}`).sort(),

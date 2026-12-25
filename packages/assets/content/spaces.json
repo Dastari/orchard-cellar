@@ -10269,10 +10269,10 @@
           "up": 25
         },
         {
-          "object": "object:furniture_old_house_trunk",
+          "object": "object:furniture_old_house_linen_basket",
           "at": [
-            58,
-            396
+            50,
+            398
           ],
           "style": "country"
         },
@@ -10322,7 +10322,7 @@
           "up": 20
         },
         {
-          "object": "object:furniture_old_house_writing_desk",
+          "object": "object:furniture_old_house_letter_table",
           "at": [
             452,
             398
@@ -16799,21 +16799,21 @@
         {
           "object": "object:furniture_school_pupil_writing_table_two",
           "at": [
-            296,
+            286,
             250
           ]
         },
         {
           "object": "object:furniture_school_stool",
           "at": [
-            287,
+            277,
             262
           ]
         },
         {
           "object": "object:furniture_school_stool",
           "at": [
-            305,
+            295,
             262
           ]
         },
@@ -16862,21 +16862,21 @@
         {
           "object": "object:furniture_school_pupil_writing_table",
           "at": [
-            296,
+            286,
             290
           ]
         },
         {
           "object": "object:furniture_school_stool",
           "at": [
-            287,
+            277,
             302
           ]
         },
         {
           "object": "object:furniture_school_stool",
           "at": [
-            305,
+            295,
             302
           ]
         },
@@ -16952,16 +16952,17 @@
           "object": "object:furniture_old_house_range",
           "at": [
             40,
-            206
+            210
           ],
           "style": "country"
         },
         {
-          "object": "object:furniture_farm_cupboard",
+          "object": "object:furniture_old_house_bookcase_narrow",
           "at": [
-            80,
+            84,
             206
-          ]
+          ],
+          "style": "country"
         },
         {
           "object": "object:furniture_inn_bed",
@@ -17000,20 +17001,12 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_bookcase_narrow",
-          "at": [
-            127,
-            308
-          ],
-          "style": "country"
-        },
-        {
           "object": "object:furniture_old_house_window_attic_pale",
           "at": [
-            101,
+            122,
             197
           ],
-          "up": 26
+          "up": 30
         },
         {
           "object": "object:furniture_home_gull_bed",
@@ -17046,10 +17039,10 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_trunk",
+          "object": "object:furniture_old_house_linen_basket",
           "at": [
             546,
-            276
+            280
           ],
           "style": "country"
         },
