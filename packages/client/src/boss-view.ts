@@ -77,9 +77,9 @@ export function enqueueBossBlows(snapshot: Snapshot, scene: BlowScene, items: Pi
     const thrown = abilityOf(patch.ability), ground = thrown?.patch?.ground, x = patch.x / FIXED_UNITS_PER_PIXEL, y = patch.y / FIXED_UNITS_PER_PIXEL;
     if (ground === undefined || patch.spaceId !== scene.spaceId || !scene.visible(x, y)) continue;
     if (thrown!.patch!.shelter === true) {
-      // What was thrown stands where it fell, as soon as the picture of its fall is over; one walks behind it.
-      const rests = `${thrown!.projectile}_rest`, fall = BOSS_EFFECTS.clips[`${thrown!.projectile}_land`];
-      if (BOSS_EFFECTS.clips[rests] === undefined || Number(tick - patch.since) < (fall === undefined ? 0 : fall.frames.length * AUTHORITY_HZ / (fall.fps ?? 12))) continue;
+      // What was thrown or grew there stands from the fourth picture of its fall on; one walks behind it.
+      const rests = `${thrown!.projectile}_rest`, fall = BOSS_EFFECTS.clips[`${thrown!.projectile}_land`] ?? BOSS_EFFECTS.clips[thrown!.projectile ?? ''];
+      if (BOSS_EFFECTS.clips[rests] === undefined || Number(tick - patch.since) < 3 * AUTHORITY_HZ / (fall?.fps ?? 12)) continue;
       const footY = y - scene.projectionAt(x, y);
       items.push({ footY, elevationLayer: patch.elevation, depthPhase: 'entity', tie: `combat-ground:${patch.id}`,
         draw: () => { drawBossCell(context, BOSS_EFFECTS, rests, 0, x, footY, cameraX, cameraY, scale, false); } });
