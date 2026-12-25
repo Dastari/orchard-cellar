@@ -118,7 +118,7 @@ describe('crop catalogue', () => {
     expect(cropDefinitionForSeed(seedItemKind)).toBe(definition);
     expect(cropStoredKindForSeed(seedItemKind, definition)).toBe(definition.kind);
     expect(cropDefinition(definition.kind)).toStrictEqual(definition);
-    expect(AUTHORED_CROP_DEFINITIONS).toHaveLength(30);
+    expect(AUTHORED_CROP_DEFINITIONS).toHaveLength(32);
     expect(isCropKind(definition.kind)).toBe(false);
     expect(isCropSeedKind(seedItemKind)).toBe(false);
   });

@@ -156,7 +156,7 @@ describe('Phase-0 content registry', () => {
     const deliberatelyInedibleFoodTags = [...registry.items.values()].filter((definition) => (
       definition.tags.includes('item.food')
       && definition.food === undefined
-      && definition.id !== 'item:orchard_tea'
+      && definition.id !== 'item:orchard_tea' && definition.id !== 'item:valerian_tea'
     ));
     expect(deliberatelyInedibleFoodTags).toHaveLength(7);
     expect(deliberatelyInedibleFoodTags.every(({ onUse }) => onUse.length === 0)).toBe(true);

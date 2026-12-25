@@ -8531,7 +8531,7 @@
         8
       ],
       "container": {
-        "slotCount": 8,
+        "slotCount": 16,
         "access": "private",
         "sortAllowed": true
       },
