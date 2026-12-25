@@ -484,7 +484,7 @@ function releaseDynamicLighting(): void {
   lightOcclusion = undefined; baseLightOcclusion = undefined; lightOcclusionKey = ''; lightTerrainPrewarmedKey = ''; authoredLightFrameKey = ''; celestialPass.clearStatic();
   worldStaticProjection.releaseLighting(); resetSpriteLightMasks(); clearLiveMapShadowCaches();
 }
-const rain = new RainWeather(art.rainStreak, art.rainSplash);
+const rain = new RainWeather(art);
 let cachedClearStand: {
   readonly terrain: TerrainArray;
   readonly version: number;
@@ -504,7 +504,7 @@ function clearStandTilesFor(
   cachedClearStand = { terrain, version: terrain.version, occupied, cleared };
   return cleared;
 }
-const weatherEffects = new WeatherEffects(art.cloudShadow, art.windGust, art.oakLeaf, art.birchLeaf, art.spruceLeaf);
+const weatherEffects = new WeatherEffects(art);
 const stopLongTaskObserver = import.meta.env.DEV ? renderMetrics.observeLongTasks() : null;
 if (import.meta.hot !== undefined && stopLongTaskObserver !== null) {
   import.meta.hot.dispose(stopLongTaskObserver);
@@ -7435,6 +7435,8 @@ function renderFrame(alpha = 1): void {
   renderMetrics.recordStage('painterSort', performance.now() - painterSortStartedAt);
   const painterDrawStartedAt = performance.now();
   let painterWeatherMs = 0;
+  const rainLight = !seasonalDynamic ? undefined
+    : (draw: () => void): void => { withWorldReceiverLight(context, celestialPass.renderer!.frames, frameAmbient, draw); };
   const seenItems = lineOfSight.part(sortedWorldDepthItems, context);
   for (const item of seenItems.under) item.draw();
   lineOfSight.draw(context, cameraX, cameraY, scale, frame.layout.width, frame.layout.height);
@@ -7444,8 +7446,7 @@ function renderFrame(alpha = 1): void {
     scale,
     (minimumDepth, maximumDepth) => {
       const weatherStartedAt = performance.now();
-      let draws = 0;
-      const drawRain = (): void => { draws = rain.drawDepthRange(
+      const draws = rain.drawDepthRange(
         context,
         cameraX,
         cameraY,
@@ -7453,9 +7454,8 @@ function renderFrame(alpha = 1): void {
         worldZoom,
         minimumDepth,
         maximumDepth,
-      ); };
-      if (seasonalDynamic) withWorldReceiverLight(context, celestialPass.renderer!.frames, frameAmbient, drawRain);
-      else drawRain();
+        rainLight,
+      );
       const elapsed = performance.now() - weatherStartedAt;
       painterWeatherMs += elapsed;
       weatherStageMs += elapsed;
@@ -7503,6 +7503,10 @@ function renderFrame(alpha = 1): void {
   ); };
   if (seasonalDynamic) withWorldReceiverLight(context, celestialPass.renderer!.frames, frameAmbient, drawWind);
   else drawWind();
+  if (dynamicLighting) {
+    renderItems += weatherEffects.drawCloudShadows(context, renderWeather, weatherVisualTick, cameraX, cameraY, scale,
+      viewportWidth, viewportHeight, frameSky.sun.intensity);
+  }
   weatherStageMs += performance.now() - windWeatherStartedAt;
   renderMetrics.recordStage('weather', weatherStageMs);
   if (!dynamicLighting) {

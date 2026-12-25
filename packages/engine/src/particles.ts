@@ -1,3 +1,4 @@
+import { isLoadingArt } from './lazy-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { SIM_TICKS_PER_SECOND } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
@@ -42,8 +43,15 @@ export class ParticlePool {
   private readonly initialLifetime: Float32Array;
   private cursor = 0;
   private activeCountValue = 0;
+  /** The particles of this frame from the back to the front, and the first one that is not drawn yet. */
+  private readonly order: Uint16Array;
+  private readonly depths: Float64Array;
+  private queued = 0;
+  private next = 0;
 
   constructor(readonly capacity: number) {
+    this.order = new Uint16Array(capacity);
+    this.depths = new Float64Array(capacity);
     this.active = new Uint8Array(capacity);
     this.screenSpace = new Uint8Array(capacity);
     this.kind = new Uint8Array(capacity);
@@ -154,6 +162,27 @@ export class ParticlePool {
     }
   }
 
+  /** Puts the particles in their order for one frame, from this depth on. */
+  queue(cameraY: number, scale: number, screenPositionScale: number, minimumDepth: number): void {
+    this.queued = 0; this.next = 0;
+    for (let index = 0; index < this.capacity; index += 1) {
+      if (this.active[index] === 0) continue;
+      const screen = this.screenSpace[index] !== 0;
+      const depth = ((this.depthY[index] ?? 0) - (screen ? 0 : cameraY)) * (screen ? screenPositionScale : scale);
+      if (!(depth >= minimumDepth)) continue;
+      this.depths[index] = depth;
+      this.order[this.queued] = index;
+      this.queued += 1;
+    }
+    this.order.subarray(0, this.queued).sort((one, other) => this.depths[one]! - this.depths[other]! || one - other);
+  }
+
+  /** Is there a particle before this depth that is not drawn yet? */
+  due(maximumDepth: number): boolean {
+    return this.next < this.queued && this.depths[this.order[this.next]!]! < maximumDepth;
+  }
+
+  /** Draws the queued particles up to this depth, each once a frame. */
   draw(
     context: CanvasRenderingContext2D,
     cameraX: number,
@@ -164,20 +193,19 @@ export class ParticlePool {
     screenSizeScale = screenPositionScale,
     splashAsset: LoadedAsset | null = null,
     streakAsset: LoadedAsset | null = null,
-    minimumDepth = Number.NEGATIVE_INFINITY,
     maximumDepth = Number.POSITIVE_INFINITY,
   ): number {
+    if (!this.due(maximumDepth)) return 0;
     context.fillStyle = color;
     let draws = 0;
-    for (let index = 0; index < this.capacity; index += 1) {
+    for (; this.due(maximumDepth); this.next += 1) {
+      const index = this.order[this.next]!;
       if (this.active[index] === 0) continue;
       const screen = this.screenSpace[index] !== 0;
       const sizeScale = screen ? screenSizeScale : scale;
       const positionScale = screen ? screenPositionScale : scale;
       const x = ((this.x[index] ?? 0) - (screen ? 0 : cameraX)) * positionScale;
       const y = ((this.y[index] ?? 0) - (screen ? 0 : cameraY)) * positionScale;
-      const depth = ((this.depthY[index] ?? 0) - (screen ? 0 : cameraY)) * positionScale;
-      if (depth < minimumDepth || depth >= maximumDepth) continue;
       if (this.kind[index] === 1) {
         if (splashAsset !== null) {
           const frameCount = splashAsset.metadata.animations['splash']?.length ?? 0;
@@ -279,6 +307,10 @@ export function weatherCameraOffset(
   ];
 }
 
+/** The pictures of rain. They load when first needed, so they are asked for at each draw and never kept:
+ * read once at the start, they would stay their empty stand-ins for ever (BUG-231). */
+export interface RainArt { readonly rainStreak: LoadedAsset; readonly rainSplash: LoadedAsset }
+
 export class RainWeather {
   readonly streaks = new ParticlePool(220);
   readonly splashes = new ParticlePool(60);
@@ -291,15 +323,14 @@ export class RainWeather {
   private previousCenterY: number | null = null;
   private previousZoom: number | null = null;
   private motionScale = 1;
+  /** How far this frame is drawn: the depth the last call ended with. */
+  private reached = Number.NaN;
   private readonly splashAtStreakEnd: ParticleExpire = (space, x, y, kind) => {
     if (kind !== 'rain_streak') return;
     this.splashes.spawnValues(space, x, y, 0, 0, this.splashDuration(), 'rain_splash');
   };
 
-  constructor(
-    private readonly streakAsset: LoadedAsset | null = null,
-    private readonly splashAsset: LoadedAsset | null = null,
-  ) {}
+  constructor(private readonly art: RainArt | null = null) {}
 
   get enabled(): boolean { return this.enabledValue; }
   get activeCount(): number {
@@ -341,6 +372,8 @@ export class RainWeather {
     this.interactionSplashes.update(1 / SIM_TICKS_PER_SECOND);
   }
 
+  /** The painter calls this once for every thing it draws, from the back to the front, hundreds of times a frame. So the drops are put
+   * in order once, and a call that has none between two things costs next to nothing. `lit` puts the light of the hour on what it draws. */
   drawDepthRange(
     context: CanvasRenderingContext2D,
     cameraX: number,
@@ -349,52 +382,30 @@ export class RainWeather {
     worldZoom: number,
     minimumDepth = Number.NEGATIVE_INFINITY,
     maximumDepth = Number.POSITIVE_INFINITY,
+    lit: (draw: () => void) => void = draw => { draw(); },
   ): number {
     if (!this.enabledValue && this.splashes.activeCount === 0 && this.interactionSplashes.activeCount === 0) return 0;
     const screenPositionScale = screenParticleScale(scale, worldZoom);
-    const screenSizeScale = rainVisualScale(scale);
-    const previousAlpha = context.globalAlpha;
-    context.globalAlpha = previousAlpha * RAIN_OPACITY;
-    const draws = this.streaks.draw(
-      context,
-      cameraX,
-      cameraY,
-      scale,
-      '#a9d9e870',
-      screenPositionScale,
-      screenSizeScale,
-      null,
-      this.streakAsset,
-      minimumDepth,
-      maximumDepth,
-    )
-      + this.splashes.draw(
-        context,
-        cameraX,
-        cameraY,
-        scale,
-        '#b7e6ed80',
-        screenPositionScale,
-        screenSizeScale,
-        this.splashAsset,
-        null,
-        minimumDepth,
-        maximumDepth,
-      )
-      + this.interactionSplashes.draw(
-        context,
-        cameraX,
-        cameraY,
-        scale,
-        '#b7e6ed80',
-        screenPositionScale,
-        screenSizeScale,
-        this.splashAsset,
-        null,
-        minimumDepth,
-        maximumDepth,
-      );
-    context.globalAlpha = previousAlpha;
+    const { streaks, splashes, interactionSplashes } = this;
+    if (minimumDepth !== this.reached) {
+      for (const pool of [streaks, splashes, interactionSplashes]) pool.queue(cameraY, scale, screenPositionScale, minimumDepth);
+    }
+    this.reached = maximumDepth;
+    if (!streaks.due(maximumDepth) && !splashes.due(maximumDepth) && !interactionSplashes.due(maximumDepth)) return 0;
+    const streak = this.art?.rainStreak, splash = this.art?.rainSplash, screenSizeScale = rainVisualScale(scale);
+    let draws = 0;
+    lit(() => {
+      const previousAlpha = context.globalAlpha;
+      context.globalAlpha = previousAlpha * RAIN_OPACITY;
+      // Nothing is drawn of a picture that is still on its way.
+      if (!isLoadingArt(streak)) {
+        draws += streaks.draw(context, cameraX, cameraY, scale, '#a9d9e870', screenPositionScale, screenSizeScale, null, streak ?? null, maximumDepth);
+      }
+      if (!isLoadingArt(splash)) for (const pool of [splashes, interactionSplashes]) {
+        draws += pool.draw(context, cameraX, cameraY, scale, '#b7e6ed80', screenPositionScale, screenSizeScale, splash ?? null, null, maximumDepth);
+      }
+      context.globalAlpha = previousAlpha;
+    });
     return draws;
   }
 
@@ -421,8 +432,9 @@ export class RainWeather {
   }
 
   private splashDuration(): number {
-    const frames = this.splashAsset?.metadata.animations['splash']?.length ?? 0;
-    const fps = this.splashAsset?.metadata.animationMeta?.['splash']?.fps ?? 30;
+    const loading = this.art?.rainSplash, asset = isLoadingArt(loading) ? undefined : loading;
+    const frames = asset?.metadata.animations['splash']?.length ?? 0;
+    const fps = asset?.metadata.animationMeta?.['splash']?.fps ?? 30;
     return Math.max(1 / SIM_TICKS_PER_SECOND, frames > 0 ? frames / fps : 0.12);
   }
 
