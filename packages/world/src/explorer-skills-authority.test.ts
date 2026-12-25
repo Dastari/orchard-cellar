@@ -60,7 +60,9 @@ describe('explorer skills in the world', () => {
     // Both take the base speeds from the content, and give a horse the same skill.
     expect(text).toMatch(/pace = travelPace\(wildlifeRegistry\)/u); expect(client).toMatch(/const pace = travelPace\(snapshot\.content\.registry\);/u);
     expect(text).toMatch(/horsePermille\(horsemanship\)/u); expect(client).toMatch(/horsePermille\(explorerSkills\(snapshot\)\.horsemanship\)/u);
-    expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: pacePermille,/u);
+    // And both make of it what roots, frost and fear leave.
+    for (const code of [text, client]) expect(code).toMatch(/permille: stepPermille \} = stepWithStatus\([\s\S]{0,300}, pacePermille\);/u);
+    expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: stepPermille,/u);
     expect(text).toMatch(/: tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX/u);
     expect(client).toMatch(/: terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x/u);
     // The faster step covers more ground, and rank 0 is the plain step.

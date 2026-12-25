@@ -4,6 +4,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import { paintUiSkin } from './art.js';
 import { uiFrame } from './frame.js';
 import { uiFlex } from './layout.js';
+import { paintPointsMark } from './book/paint.js';
 import { paintUiBookTab, uiBookTabClose } from './recipe-book.js';
 
 export type UiBookMark = (context: CanvasRenderingContext2D, bounds: UiRect) => boolean;
@@ -16,6 +17,8 @@ export interface UiBookChapter {
   readonly hotkey?: string;
   /** Draws the tab's own mark, 18 by 18, in place of the icon. False: not yet, so the icon stands there. */
   readonly mark?: UiBookMark;
+  /** A green number on the tab, while there is one: points that wait to be spent. */
+  readonly points?: () => number;
   readonly left: () => UiElement; readonly right: () => UiElement;
 }
 export interface UiBookWindowOptions {
@@ -42,7 +45,8 @@ export function uiBookWindowSize({ width, height, single }: UiBookPage): { reado
 /** An upright chapter tab on the book's top edge: raised when current, lifting on hover or focus. */
 function chapterTab(chapter: UiBookChapter, active: () => boolean, onPress: () => void): UiElement {
   let pressed = false;
-  return new UiElement({ id: `book.tab.${chapter.id}`, kind: 'tab', label: chapter.hotkey ? `${chapter.label} (${chapter.hotkey})` : chapter.label, focusable: true, pointerMode: 'capture',
+  const label = () => { const name = chapter.hotkey ? `${chapter.label} (${chapter.hotkey})` : chapter.label, points = chapter.points?.() ?? 0; return points > 0 ? `${name}, ${points} ${points === 1 ? 'point' : 'points'} to spend` : name; };
+  return new UiElement({ id: `book.tab.${chapter.id}`, kind: 'tab', label: label(), onArrange(element) { element.label = label(); }, focusable: true, pointerMode: 'capture',
     props: { selected: active() }, style: { width: uiFixed(20), height: uiFixed(28), shrink: 0 },
     onPointer(event, element) {
       if (event.type === 'down' && event.button === 0) { pressed = true; event.capture(); return true; }
@@ -59,6 +63,8 @@ function chapterTab(chapter: UiBookChapter, active: () => boolean, onPress: () =
       paintUiBookTab(context, art.skin.book, current ? 'tab.cream_raised' : 'tab.peach', x, r.y + r.height, height);
       const top = r.y + r.height - height;
       if (chapter.mark?.(context, { x: x + 1, y: top + 1, width: 18, height: 18 }) !== true) paintUiSkin(context, art.skin.icon, chapter.icon, { x: x + 2, y: top + 2, width: 16, height: 16 });
+      // On a tab as wide as a finger the number stands beside the picture.
+      const points = chapter.points?.() ?? 0; if (points > 0) paintPointsMark(context, art, Math.min(r.x + r.width, x + 25), Math.max(r.y, top - 2), points);
     },
   });
 }
@@ -74,7 +80,7 @@ export function uiBookWindow(options: UiBookWindowOptions): UiBookWindowElement 
   const tabs = options.chapters.map(entry => chapterTab(entry, () => entry.id === options.active, () => options.onChapter(entry.id)));
   // The book art's top edge sits 4px inside its frame, so tabs start 4px lower to tuck under it.
   const tabRow = uiFlex({ direction: 'row', gap: 2, position: 'absolute', inset: { left: 24, top: 0 } }, tabs);
-  const close = options.onClose ? uiBookTabClose({ label: 'Close book', onPress: options.onClose }) : null;
+  const close = options.onClose ? uiBookTabClose({ ...(options.id ? { id: `${options.id}.close` } : {}), label: 'Close book', onPress: options.onClose }) : null;
   close?.setStyle({ position: 'absolute', inset: { right: 24, top: 0 } });
   const page = (child: UiElement) => uiFlex({ direction: 'column', gap: 6, width: uiFixed(options.page.width), height: uiFixed(options.page.height), shrink: 0 }, [child]);
   const leaves = [page(chapter.left()), page(chapter.right())];

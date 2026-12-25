@@ -1,9 +1,7 @@
 // Design review sheets rendered by design-render.test.ts. Each sheet builds a full
 // logical viewport so the owner can review compositions at real game scale.
-import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, SKILL_NODE_DEFINITIONS, itemDefinition } from '@orchard/sim';
-import { uiBookWindow, type UiBookChapter } from '../components/book-window.js';
-import { skillWindowRect } from '../../skill-tree-ui.js';
-import { uiGuideBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow } from '../components/character-book.js';
+import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, itemDefinition } from '@orchard/sim';
+import { uiGameBookPage, uiGuideBookPage } from '../components/character-book.js';
 import type { UiFactory } from '../components/index.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
@@ -172,38 +170,10 @@ function tooltipSheet(ui: UiFactory, mocks: UiLabMocks): UiElement {
     ui.flex({ direction: 'column', gap: 12, align: 'start' }, hints), ui.flex({ direction: 'row', gap: 12, align: 'start' }, items)]);
 }
 
-function characterBook(ui: UiFactory, mocks: UiLabMocks, chapter: string, viewport: DesignSheetViewport): UiElement {
-  const { controller, artwork, containers } = uiLabInventory(mocks);
-  containers['equipment'] = { ...containers['equipment']!, slots: EQUIPMENT_SLOTS.map(slot => slot.id === 'watch' ? { itemKind: 'watch', quantity: 1 } : slot.id === 'head' ? { itemKind: 'helm', quantity: 1 } : slot.id === 'main_hand' ? { itemKind: 'axe', quantity: 1 } : null) };
-  const portrait = uiViewport({ label: 'Character preview', render: (context, bounds) => paintUiCharacterPortrait(context, APPEARANCE, 'down', bounds, name => mocks.assets?.get(name)) });
-  const chapters: UiBookChapter[] = [
-    { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P',
-      left: () => ui.flex({ direction: 'column', gap: 6, align: 'center' }, [uiPageHeading('Mara', 'Level 12 Farmer'),
-        uiPaperDoll({ id: 'book.equipment', container: 'equipment', controller, artwork, portrait }),
-        ui.flex({ direction: 'row', gap: 4, align: 'center' }, [uiGlyphButton({ glyph: 'glyph.previous', chrome: 'none', label: 'Turn left', onPress: () => {} }), ui.text('Turn', { role: 'caption' }), uiGlyphButton({ glyph: 'glyph.next', chrome: 'none', label: 'Turn right', onPress: () => {} })])]),
-      right: () => ui.flex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [
-        uiPageLabel('ATTRIBUTES'),
-        uiLedgerRow('Strength', '12', { delta: 2, tooltip: 'Strength 10 base, +2 from Helm' }), uiLedgerRow('Dexterity', '10'), uiLedgerRow('Constitution', '11', { delta: 1 }),
-        uiLedgerRow('Intellect', '10'), uiLedgerRow('Wisdom', '9', { delta: -1 }), uiLedgerRow('Charisma', '10'),
-        uiPageLabel('VITALS'), uiBookBar('Health', 82, 100, 'red'), uiBookBar('Mana', 55, 100, 'blue'), uiBookBar('Vigour', 90, 100, 'green'),
-        uiPageLabel('PROFESSIONS'), uiBookBar('Farming', 1200, 1800, 'gold', 'Lv 12'), uiBookBar('Explorer', 300, 900, 'gold', 'Lv 4'), uiBookBar('Combat', 40, 400, 'gold', 'Lv 2'),
-      ]) },
-    { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L',
-      left: () => ui.flex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [uiPageHeading('Quests'), uiPageLabel('ACTIVE'),
-        uiPageRow({ label: 'From Orchard to Cellar', note: '0/3', glyph: 'chapter.quests', selected: true, onPress: () => {} }), uiPageRow({ label: 'A Home of Your Own', note: '1/4', glyph: 'chapter.quests', onPress: () => {} }), uiPageRow({ label: 'The Lost Lantern', note: '0/1', glyph: 'chapter.quests', onPress: () => {} }),
-        uiPageLabel('COMPLETED'), uiPageRow({ label: 'Tools of the Trade', muted: true, onPress: () => {} }), uiPageRow({ label: 'First Harvest', muted: true, onPress: () => {} })]),
-      right: () => ui.flex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [uiPageHeading('Orchard to Cellar', 'From Marlow'),
-        ui.text('Marlow wants to see whether the old press still turns. Press fresh fruit, age a bottle in a cask and bring it back to sell.', { wrap: true, layout: { alignSelf: 'stretch' } }),
-        uiPageLabel('OBJECTIVES'), uiObjective('Press 3 fruit in a press', '0/3', false), uiObjective('Age 1 bottle in a cask', '0/1', false), uiObjective('Sell 1 bottle to Marlow', '0/1', false),
-        uiPageLabel('REWARDS'), ui.flex({ direction: 'row', gap: 4, align: 'center' }, [uiSlot({ label: 'Bottles', stack: { itemKind: 'bottles', quantity: 3 }, artwork }), uiSlot({ label: 'Apple', stack: { itemKind: 'apple', quantity: 10 }, artwork }), ui.text('100 Farming XP', { role: 'caption' })]),
-        ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Unpin', tone: 'primary', size: 'sm', onPress: () => {} }), ui.button({ label: 'Abandon', tone: 'danger', size: 'sm', onPress: () => {} })])]) },
-    { id: 'statistics', label: 'Statistics', icon: 'chapter.statistics',
-      left: () => ui.flex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [uiPageHeading('Records'),
-        uiPageRow({ label: 'General', selected: true, onPress: () => {} }), uiPageRow({ label: 'Gathering', onPress: () => {} }), uiPageRow({ label: 'Crafting', onPress: () => {} }), uiPageRow({ label: 'Economy', onPress: () => {} }), uiPageRow({ label: 'Adventure', onPress: () => {} })]),
-      right: () => ui.flex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [uiPageHeading('General'),
-        uiLedgerRow('Time played', '20h 20m'), uiLedgerRow('Days survived', '41'), uiLedgerRow('Coins earned', '1g 23s 45b'), uiLedgerRow('Distance walked', '84 km'), uiLedgerRow('Trees felled', '1,200'), uiLedgerRow('Fruit pressed', '310'), uiLedgerRow('Bottles aged', '42'), uiLedgerRow('Quests completed', '12')]) },
-  ];
-  return centred(ui, uiBookWindow({ id: 'design.character-book', chapters, active: chapter, onChapter: () => {}, onClose: () => {}, page: viewport === 'phone' ? { width: 160, height: 300 } : { width: 200, height: 248 } }));
+/** The player's own book, each chapter with the component of the game. */
+function playerBook(ui: UiFactory, mocks: UiLabMocks, chapter: 'character' | 'skills' | 'quest-log' | 'statistics', viewport: DesignSheetViewport): UiElement {
+  const { width, height } = DESIGN_VIEWPORTS[viewport];
+  return ui.gameSurface({ ...uiLabGameOptions(chapter, {}, mocks), bookPage: uiGameBookPage(width, height) });
 }
 
 function npcPortrait(mocks: UiLabMocks) {
@@ -374,24 +344,6 @@ function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewpor
   return view;
 }
 
-function skillWindow(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
-  const { width, height } = DESIGN_VIEWPORTS[viewport];
-  const bounds = skillWindowRect(width, height, viewport !== 'desktop');
-  const artwork = Object.fromEntries(SKILL_NODE_DEFINITIONS.flatMap(node => {
-    const asset = mocks.assets?.get(node.iconAsset);
-    return asset ? [[node.id, asset]] : [];
-  }));
-  return centred(ui, ui.skills({
-    track: 'magic', artwork, purchase: () => {}, reset: () => {}, onClose: () => {},
-    layout: { width: uiFixed(bounds.width), height: uiFixed(bounds.height) },
-    model: {
-      nodes: SKILL_NODE_DEFINITIONS, balanceBronze: 12345n,
-      tracks: [{ track: 'magic', experience: 1200n, spentPoints: 1, bonusPoints: 3, respecCount: 0 }],
-      ranks: [{ nodeId: 'magic_fire_mastery', rank: 1 }],
-    },
-  }));
-}
-
 /** Cream text with the plum outline used for anything written straight onto the world. */
 function worldText(ui: UiFactory, text: string): UiElement {
   const node = ui.text(text, { outline: true }); node.setProps({ ink: '#fff6e0', outlineInk: '#3f2832' }); return node;
@@ -466,8 +418,8 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'chat-closed', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '', false, false) },
   { id: 'chat-command', viewports: ['desktop'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '/w', true) },
   { id: 'bars-menus', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => barsAndMenus(ui, viewport) },
-  { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: skillWindow },
-  ...['character', 'quests', 'statistics'].map((chapter): DesignSheet => ({ id: `book-${chapter}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => characterBook(ui, mocks, chapter, viewport) })),
+  { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: (ui, mocks, viewport) => playerBook(ui, mocks, 'skills', viewport) },
+  ...([['character', 'character'], ['quests', 'quest-log'], ['statistics', 'statistics']] as const).map(([name, surface]): DesignSheet => ({ id: `book-${name}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => playerBook(ui, mocks, surface, viewport) })),
   { id: 'dialogue', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, dialogueWindow(mocks)) },
   { id: 'merchant-buy', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => centred(ui, merchantWindow(mocks, 'buy', '', viewport === 'phone')) },
   { id: 'merchant-sell', viewports: ['desktop'], build: (ui, mocks) => centred(ui, merchantWindow(mocks, 'sell')) },
