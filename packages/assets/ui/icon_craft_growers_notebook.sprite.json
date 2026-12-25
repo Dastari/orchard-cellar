@@ -59,6 +59,8 @@
     "l": "#120f1f"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_growers_notebook.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_growers_notebook.hd2.png",
   "approved": true,
   "tags": [
     "ui.icon",
