@@ -16573,7 +16573,7 @@
         {
           "object": "object:furniture_wood_lodge_floor_lamp",
           "at": [
-            305,
+            292,
             279
           ]
         },
@@ -16595,21 +16595,21 @@
           "object": "object:furniture_wood_lodge_bed",
           "at": [
             68,
-            218
+            207
           ]
         },
         {
           "object": "object:furniture_wood_lodge_bed",
           "at": [
             95,
-            218
+            207
           ]
         },
         {
           "object": "object:furniture_wood_lodge_bed",
           "at": [
             122,
-            218
+            207
           ]
         },
         {
@@ -16618,7 +16618,7 @@
             82,
             177
           ],
-          "up": 12
+          "up": 22
         },
         {
           "object": "object:furniture_wood_lodge_rope",
@@ -16626,7 +16626,7 @@
             108,
             177
           ],
-          "up": 10
+          "up": 20
         },
         {
           "object": "object:furniture_wood_lodge_wall_lamp",
@@ -16634,20 +16634,20 @@
             138,
             177
           ],
-          "up": 12
+          "up": 20
         },
         {
           "object": "object:furniture_wood_lodge_trunk",
           "at": [
             68,
-            271
+            277
           ]
         },
         {
           "object": "object:furniture_wood_lodge_washstand",
           "at": [
             138,
-            215
+            190
           ]
         },
         {
@@ -16717,8 +16717,8 @@
         {
           "object": "object:furniture_wood_lodge_basket",
           "at": [
-            413,
-            274
+            455,
+            233
           ]
         },
         {
@@ -16792,7 +16792,7 @@
         },
         {
           "at": [
-            305,
+            292,
             252
           ],
           "radius": 52,
@@ -16811,7 +16811,7 @@
         {
           "at": [
             138,
-            158
+            150
           ],
           "radius": 58,
           "light": "warm",
@@ -16821,7 +16821,7 @@
         {
           "at": [
             138,
-            158
+            150
           ],
           "radius": 54,
           "light": "warm",
