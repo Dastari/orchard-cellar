@@ -1,0 +1,2 @@
+- For authors: Developer Mode reaches nearly everything that can be changed without a release: shops, loot, enemies, animals, crops, machines, magic, rooms and names. Press on something in the land to see which pages can change it. One press publishes, one press takes it back.
+- For authors: Developer Mode opens from the menu too, also on a phone, and coming back to it takes about a second.
