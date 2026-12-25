@@ -346,6 +346,10 @@ export function innServiceDepthItems(
   return items;
 }
 
+/** The world tells who speaks for the kitchen, with the name of today. */
+const kitchenMood = (projection: InnServiceProjection): string =>
+  `${projection.dialogue.find((line) => line.speakerId === 'npc:willow_cook')?.speakerName ?? 'Kitchen'}: ${projection.nellMood}`;
+
 /**
  * Render a standalone in-world dining hall scene preview (using native table & food sprites)
  * suitable for visual verification, Studio preview, or UI thumbnails.
