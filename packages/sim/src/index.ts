@@ -273,6 +273,7 @@ export * from './content/world-rules-definition.js';
 export * from './content/land-rules-definition.js';
 export * from './land-rules.js';
 export * from './town-law.js';
+export * from './town-locks.js';
 export * from './content/town-law-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';

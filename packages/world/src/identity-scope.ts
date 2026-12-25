@@ -78,6 +78,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   town_name: { identity: 'character' },
   town_sought: { identity: 'character' },
   town_guard: { target: 'character' },
+  town_lock: { identity: 'character' },
   player_jump_state: { identity: 'character' },
   player_combat_state: { identity: 'character' },
   player_seat: { identity: 'character' },

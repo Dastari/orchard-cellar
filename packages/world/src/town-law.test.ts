@@ -3,8 +3,9 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, honestWorth, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, honestWorth, lockPin, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
+import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED, registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
@@ -34,12 +35,12 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const db = {
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
-    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'),
+    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, mounted = false;
   const start = 1_790_000_000_000_000n, bag: string[] = [];
-  const ctx = { db, sender: me, get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
+  const ctx = { db, sender: me, random: () => .37, get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
   const stand = (more: Row) => { db.player_position.held.set('me', { identity: me, spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), chunkX: 0, chunkY: 1, moving: false, low: true, shroud: 0, actionKind: 'none', actionStartedTick: 0n,
     equippedKind: 'none', equippedLit: false, ...db.player_position.held.get('me'), ...more }); };
   stand({});
@@ -50,7 +51,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const services: TownServices = {
     registry: () => registry, calendarTick: () => calendarTick, busyHands: () => false,
     requireReady: () => { if (mounted) throw new Error('mounted_action_forbidden'); },
-    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, earned: () => undefined,
+    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined,
   };
   const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
   const place: WatchedPlace = { collision: open, radiance: DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
@@ -115,7 +116,7 @@ describe('being seen', () => {
     expect(it.name()!['warnedUntil']).toBeGreaterThan(0n);
   });
   it('calls a guard the second time', () => {
-    const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.reach(); it.step(150); it.reach(); it.step(20);
+    const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.reach(); it.step(150); it.reach(); it.step(68);
     expect(it.hears('call')).toBe(true);
     expect(it.sought()).toMatchObject({ stage: 'called' });
   });
@@ -160,7 +161,7 @@ describe('guards', () => {
   });
   it('walk their round in the street, and off duty they stand in their room', () => {
     const it = town(); it.stand({ spaceId: STREET, x: tiles(170), y: tiles(400), low: false }); it.person(WEST, STREET, 165, 392, 'down'); it.person(EAST, registry.spaces.get('space:willow_inn')!.spaceId, 16, 25, 'down');
-    const from = { ...it.guard(WEST) }, rests = { ...it.guard(EAST) }; it.step(200);
+    const from = { ...it.guard(WEST) }; it.step(60); const rests = { ...it.guard(EAST) }; it.step(140);
     expect(it.guard(WEST)['x']).not.toBe(from['x']);
     expect([it.guard(EAST)['x'], it.guard(EAST)['y']]).toEqual([rests['x'], rests['y']]);
   });
@@ -232,6 +233,48 @@ describe('the one who buys at night', () => {
     expect(it.bag).toEqual(['gold_goblet']);
     expect(100_000n - it.purseNow()).toBe(BigInt(Math.ceil(worth / 2)));
     expect(it.taken()).toMatchObject({ carried: false });
+  });
+});
+
+describe('locks', () => {
+  const CUPBOARD = 'smith_cupboard', lock = townLock(law, CUPBOARD)!, KEYS = 'store_keys';
+  const before = (id = CUPBOARD) => { const at = townLock(law, id)!, it = town(); it.stand({ spaceId: registry.spaces.get(at.space)!.spaceId, x: at.x * 16, y: at.y * 16 + tiles(.6) }); return it; };
+  const work = () => { const it = before(); it.bag.push('tension_iron', 'hook_pick'); beginLock(it.ctx, it.services, CUPBOARD); return it; };
+  const pin = (it: ReturnType<typeof town>) => { const row = it.db.town_lock.held.get('me')! as { seed: number; pin: number; tries: number }; return lockPin(law, lock.lock, row.seed, row.pin, row.tries); };
+  /** Holds the pin of now for exactly so long that it stands in the middle of its band, or far below it. */
+  const hold = (it: ReturnType<typeof town>, good: boolean) => { const { riseMs, from, to } = pin(it), ms = good ? Math.round(riseMs * (from + to) / 2_000) : 10; it.step(Math.ceil(ms / 50)); setPin(it.ctx, it.services, ms); };
+
+  it('need an iron and a pick, and a steady hand for each pin; then all of it is under the coat, once a day', () => {
+    const empty = before(); expect(() => beginLock(empty.ctx, empty.services, CUPBOARD)).toThrow('town_no_picks');
+    const it = work(); for (let n = 0; n < law.picking.kinds.iron.pins; n += 1) hold(it, true);
+    expect([...it.db.town_taken.held.values()].filter(row => row['carried']).map(row => row['good'])).toEqual(['smith_purse', 'smith_portrait']);
+    expect(it.bag).toEqual(['tension_iron', 'hook_pick']);
+    expect(() => beginLock(it.ctx, it.services, CUPBOARD)).toThrow('town_lock_open_today');
+  });
+  it('break the pick at the third slip, and slips are heard', () => {
+    const it = work(); it.bag.push('hook_pick'); it.person(SMITH, SMITHY, 12, 15, 'down');
+    hold(it, false); expect(it.hears('wonder')).toBe(true); expect(it.bag.filter(item => item === 'hook_pick')).toHaveLength(2);
+    hold(it, false); hold(it, false); expect(it.bag.filter(item => item === 'hook_pick')).toHaveLength(1); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ lock: CUPBOARD, slips: 0, pin: 0 });
+    hold(it, false); hold(it, false); hold(it, false); expect(it.bag).toEqual(['tension_iron']); expect(it.hand()).toBeUndefined();
+  });
+  it('move the band after a slip', () => { const it = work(), first = pin(it); hold(it, false); expect(pin(it)).not.toEqual(first); });
+  it('do not believe that a pin was held for longer than the time that passed', () => { const it = work(); expect(() => setPin(it.ctx, it.services, 1_400)).toThrow('town_too_quick'); expect(() => setPin(it.ctx, it.services, Number.NaN)).toThrow('town_too_quick'); });
+  it('can be worked slowly without the game, and nothing slips', () => {
+    const it = work(); easeLock(it.ctx, it.services); it.step(40); expect(it.db.town_taken.held.size).toBe(0); expect(() => setPin(it.ctx, it.services, 10)).toThrow('town_no_lock');
+    it.step(300); expect(it.db.town_taken.held.get('me:smith_purse')).toMatchObject({ carried: true });
+  });
+  it('are left alone when one steps away', () => { const it = work(); it.stand({ moving: true }); it.step(1); expect(it.hand()).toBeUndefined(); expect(() => setPin(it.ctx, it.services, 10)).toThrow('town_no_lock'); });
+  it('are seen like taking is', () => { const it = work(); it.person(SMITH, SMITHY, 12, 16, 'up'); it.step(80); expect(it.hears('notice')).toBe(true); expect(it.hand()).toMatchObject({ stage: 'warned' }); });
+  it('open at once with their key, which is gone for the day and which nobody buys', () => {
+    const it = before('store_cupboard'); it.db.town_taken.held.set(`me:${KEYS}`, { id: `me:${KEYS}`, identity: it.ctx['sender'], good: KEYS, item: 'item:found_keys', day: 0, carried: true });
+    beginLock(it.ctx, it.services, 'store_cupboard'); expect(it.db.town_taken.held.get('me:store_spoons')).toMatchObject({ carried: true }); expect(it.db.town_taken.held.get(`me:${KEYS}`)?.['carried'] ?? false).toBe(false);
+    const quay = registry.npcs.get(law.buyer.npc)!.home, night = town({ calendarTick: MIDNIGHT }); night.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); night.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5) });
+    night.db.town_taken.held.set(`me:${KEYS}`, { id: `me:${KEYS}`, identity: night.ctx['sender'], good: KEYS, item: 'item:found_keys', day: 0, carried: true });
+    expect(() => sellGood(night.ctx, night.services, KEYS)).toThrow('town_no_keys'); expect(() => clearGood(night.ctx, night.services, KEYS)).toThrow('town_no_keys');
+  });
+  it('are only those the town has: what lies behind one cannot be reached for, and nothing of a player is in the list', () => {
+    const it = before(); expect(() => askForGood(it.ctx, it.services, 'smith_purse')).toThrow('town_no_such_thing'); expect(() => beginLock(it.ctx, it.services, 'chest:12')).toThrow('town_no_such_thing');
+    for (const { space } of law.locked) expect(registry.spaces.get(space)?.generator).not.toBe('residence');
   });
 });
 

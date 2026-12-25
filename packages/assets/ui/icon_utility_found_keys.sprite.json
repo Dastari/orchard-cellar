@@ -1,0 +1,61 @@
+{
+  "name": "icon_utility_found_keys",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....022220.....",
+        "....02000010....",
+        "...020....010...",
+        "...020....010...",
+        "...020....010...",
+        "...020....010...",
+        "....01000010....",
+        "....01177122....",
+        "...0100850020...",
+        "...010.353021...",
+        "...010.353.0100.",
+        "..0444.353.01440",
+        "..0700.3663.040.",
+        "..0440.3933.000.",
+        ".......366......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#62677f",
+    "2": "#eef0ee",
+    "3": "#28120f",
+    "4": "#8b91a1",
+    "5": "#d49c36",
+    "6": "#f2cb5e",
+    "7": "#17162a",
+    "8": "#fff0ac",
+    "9": "#3a1c18"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_found_keys.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_found_keys.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -12,7 +12,7 @@ describe('the things of the town', () => {
   it.each(rooms)('stand on the furniture of $space and can be reached', ({ space, spaceId }) => {
     const plan = roomPlanForSpace(registry, spaceId), room = plan === null ? runtimeHearthInteriorForSpace(registry, spaceId) : null, ground = plan === null ? hearthInteriorCollision(registry, spaceId)! : roomPlanCollisionForSpace(registry, spaceId)!;
     const placed = room === null ? [] : hearthInteriorNativePlacements(registry, room), tables = placed.filter(({ shape }) => shape.tabletopSurface !== undefined);
-    for (const good of law.goods.filter(one => one.space === space)) {
+    for (const good of law.goods.filter(one => one.space === space && one.inside === undefined)) {
       if (plan !== null) expect(plan.plan.things.some(({ at: [x, y] }) => y === good.y && Math.abs(x - good.x) < 32), `${good.id} stands on nothing`).toBe(true);
       else {
         // A thing of the town stands exactly where furniture of a player would stand on this table, on a free place.
@@ -26,7 +26,7 @@ describe('the things of the town', () => {
     }
   });
   it('are worth something to an honest seller, so that nobody takes a thing without a price', () => {
-    for (const { item, id } of law.goods) expect(honestWorth(registry, item), id).toBeGreaterThan(0);
+    for (const { item, id, opens } of law.goods) if (opens === undefined) expect(honestWorth(registry, item), id).toBeGreaterThan(0);
   });
   it('bring less on one day than a day of full pay allows, twice over at the most', () => {
     const all = law.goods.map(({ item }) => honestWorth(registry, item)).sort((a, b) => b - a); let sold = 0, got = 0;

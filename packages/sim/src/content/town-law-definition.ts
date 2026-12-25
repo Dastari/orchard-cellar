@@ -19,6 +19,18 @@ export interface TownGood {
   readonly up: number;
   readonly size: TownGoodSize;
   readonly owner: `npc:${string}`;
+  /** Behind this lock. It cannot be seen, and it comes out when the lock opens. */
+  readonly inside?: string;
+  /** A key: whoever has it opens this lock without a pick. Nobody buys it. */
+  readonly opens?: string;
+}
+export const TOWN_LOCK_KINDS = ['iron', 'brass', 'steel'] as const;
+export type TownLockKind = (typeof TOWN_LOCK_KINDS)[number];
+/** A cupboard, desk or chest of the town that is locked. */
+export interface TownLock {
+  readonly id: string; readonly name: string; readonly lock: TownLockKind; readonly space: `space:${string}`;
+  /** Pixels of the room: the foot of the furniture. */ readonly x: number; readonly y: number;
+  readonly owner: `npc:${string}`;
 }
 /** A place somebody walks to. Without a room it is out in the open. */
 export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number }
@@ -106,6 +118,14 @@ export interface TownLawDefinition {
   };
   readonly words: Readonly<Record<TownWord, readonly string[]>>;
   readonly goods: readonly TownGood[];
+  readonly picking: {
+    /** So many pins, each about so long on its way up, and so wide a band to let go in, in thousandths of the way. */
+    readonly kinds: Readonly<Record<TownLockKind, { readonly pins: number; readonly riseTenths: number; readonly bandPermille: number }>>;
+    /** The slip at which a pick breaks. */ readonly slipsAPick: number;
+    /** How far a slip can be heard, in tenths of a tile. */ readonly slipTenths: number;
+    /** How much longer it takes without the game. */ readonly easyPermille: number;
+  };
+  readonly locked: readonly TownLock[];
 }
 /** Who says what, one of them at a time. */
 export const TOWN_WORDS = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated'] as const;
@@ -145,7 +165,7 @@ const HOUR = 24;
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
-  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'chase', 'settle', 'memory', 'buyer', 'words', 'goods']);
+  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'chase', 'settle', 'memory', 'buyer', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const edge = numbers(source['edge'], 'edge', { left: 4_095, top: 4_095, right: 4_095, bottom: 4_095 });
@@ -156,12 +176,22 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay']);
   const words = record(source['words'], 'words', TOWN_WORDS);
   const goods = list(source['goods'], 'goods').map((entry, index): TownGood => {
-    const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'x', 'y', 'up', 'size', 'owner']), id = text(good['id'], `${path}.id`, 40);
+    const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'x', 'y', 'up', 'size', 'owner', 'inside', 'opens']), id = text(good['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
     return { id, item: reference(good['item'], `${path}.item`, 'item'), space: reference(good['space'], `${path}.space`, 'space'), x: whole(good, path, 'x', 0, 4_095), y: whole(good, path, 'y', 0, 4_095),
-      up: whole(good, path, 'up', 0, 64), size: TOWN_GOOD_SIZES.find(size => size === good['size']) ?? fail(`${path}.size`, `expected ${TOWN_GOOD_SIZES.join(', ')}`), owner: reference(good['owner'], `${path}.owner`, 'npc') };
+      up: whole(good, path, 'up', 0, 64), size: TOWN_GOOD_SIZES.find(size => size === good['size']) ?? fail(`${path}.size`, `expected ${TOWN_GOOD_SIZES.join(', ')}`), owner: reference(good['owner'], `${path}.owner`, 'npc'),
+      ...(good['inside'] === undefined ? {} : { inside: text(good['inside'], `${path}.inside`, 40) }), ...(good['opens'] === undefined ? {} : { opens: text(good['opens'], `${path}.opens`, 40) }) };
   });
-  if (new Set(goods.map(({ id }) => id)).size !== goods.length) fail('goods', 'every thing needs a name of its own');
+  const picking = record(source['picking'], 'picking', ['kinds', 'slipsAPick', 'slipTenths', 'easyPermille']), kinds = record(picking['kinds'], 'picking.kinds', TOWN_LOCK_KINDS);
+  const locked = list(source['locked'], 'locked', 0).map((entry, index): TownLock => {
+    const path = `locked[${index}]`, lock = record(entry, path, ['id', 'name', 'lock', 'space', 'x', 'y', 'owner']), id = text(lock['id'], `${path}.id`, 40);
+    if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
+    return { id, name: text(lock['name'], `${path}.name`, 40), lock: TOWN_LOCK_KINDS.find(kind => kind === lock['lock']) ?? fail(`${path}.lock`, `expected ${TOWN_LOCK_KINDS.join(', ')}`), space: reference(lock['space'], `${path}.space`, 'space'),
+      x: whole(lock, path, 'x', 0, 4_095), y: whole(lock, path, 'y', 0, 4_095), owner: reference(lock['owner'], `${path}.owner`, 'npc') };
+  });
+  // A lock and a thing are remembered in one list, so no name may stand for both.
+  if (new Set([...goods, ...locked].map(({ id }) => id)).size !== goods.length + locked.length) fail('goods', 'every thing needs a name of its own');
+  for (const { inside, opens, id } of goods) for (const lock of [inside, opens]) if (lock !== undefined && !locked.some(one => one.id === lock)) fail(`goods.${id}`, `there is no lock ${lock}`);
   return {
     id: reference(source['id'], 'id', 'town_law'), kind: 'town_law', schemaVersion: 1,
     ...(source['retired'] === undefined ? {} : { retired: source['retired'] === true || fail('retired', 'expected true') as never }),
@@ -183,6 +213,9 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       fullBronzeADay: whole(buyer, 'buyer', 'fullBronzeADay', 0, 1_000_000), afterPermille: whole(buyer, 'buyer', 'afterPermille', 0, 1_000), clearPermille: whole(buyer, 'buyer', 'clearPermille', 0, 2_000), clearedADay: whole(buyer, 'buyer', 'clearedADay', 0, 24) },
     words: Object.fromEntries(TOWN_WORDS.map(word => [word, list(words[word], `words.${word}`).map((line, at) => text(line, `words.${word}[${at}]`, 80))])) as unknown as TownLawDefinition['words'],
     goods,
+    picking: { kinds: Object.fromEntries(TOWN_LOCK_KINDS.map(kind => [kind, numbers(kinds[kind], `picking.kinds.${kind}`, { pins: 8, riseTenths: 60, bandPermille: 500 })])) as unknown as TownLawDefinition['picking']['kinds'],
+      slipsAPick: whole(picking, 'picking', 'slipsAPick', 1, 20), slipTenths: whole(picking, 'picking', 'slipTenths', 0, 400), easyPermille: whole(picking, 'picking', 'easyPermille', 1_000, 10_000) },
+    locked,
   };
 }
 
@@ -196,6 +229,7 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
       if (id !== undefined && (there.get(id) === undefined || there.get(id)!.retired === true)) found.push({ id: law.id, path, message: `${id} is not there` });
     };
     law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner); });
+    law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); });
     law.guards.forEach((guard, at) => { needs(`guards[${at}].npc`, guard.npc); [...guard.round, guard.rest].forEach(stop => needs(`guards[${at}].round`, stop.space)); });
     needs('buyer.npc', law.buyer.npc); needs('settle.room.space', law.settle.room.space); needs('settle.out.space', law.settle.out.space);
     if (law.settle.room.space === undefined) found.push({ id: law.id, path: 'settle.room', message: 'the watch room has to be a room' });

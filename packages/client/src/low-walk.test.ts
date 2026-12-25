@@ -19,4 +19,9 @@ describe('the low walk', () => {
     input.press(0); input.standUp(); expect(input.low).toBe(false);
     input.release(50); expect(input.low).toBe(false);
   });
+  it('goes on under a window, though the key is let go of there', () => {
+    const input = new LowWalkInput();
+    input.press(0); input.keep(); input.release(9_000); expect(input.low).toBe(true);
+    input.press(10_000); input.release(10_050); expect(input.low).toBe(false);
+  });
 });

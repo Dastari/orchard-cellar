@@ -1,22 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGood, townLawOf } from '@orchard/sim';
-import type { GameTownModel } from '@orchard/ui/game';
-import { buyerModel, guardModel, TownLawClient, type TownRecord, type TownView } from './town-law.js';
+import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
+import { buyerModel, guardModel, TownLawClient, type TownLockRecord, type TownRecord, type TownView } from './town-law.js';
+import { lockKeys } from './town-window.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
-const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, itemName: kind => kind.replaceAll('_', ' '), ...more });
+const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, itemName: kind => kind.replaceAll('_', ' '), ...more });
 const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
   warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: DAY, soldToday: 0, clearedToday: 0, ...more });
 const beside = { position: { x: good.x * TILE / 16, y: good.y * TILE / 16 + TILE / 2 }, low: true };
 const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER = BigInt(registry.npcs.get(law.buyer.npc)!.runtimeId);
 
 function screen(first?: TownRecord) {
+  let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
   let own = first, isOpen = false, model: GameTownModel | undefined, act: ((row: string, action: string) => void) | undefined;
-  const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn() }, tell = vi.fn(), sound = vi.fn();
+  const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
   const window = { get isOpen() { return isOpen; }, open: (next: GameTownModel, then: typeof act) => { isOpen = true; model = next; act = then; }, refresh: (next: GameTownModel) => { model = next; }, close: () => { isOpen = false; } };
-  const client = new TownLawClient({ calls, tell, sound, window, suspend: vi.fn() });
+  const client = new TownLawClient({ calls, tell, sound, window, lockWindow, suspend: vi.fn() });
   const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
-  return { client, calls, tell, sound, window, offers, set: (next: TownRecord | undefined) => { own = next; }, model: () => model, press: (row: string, action: string) => act!(row, action) };
+  return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, window, offers, set: (next: TownRecord | undefined) => { own = next; }, model: () => model, press: (row: string, action: string) => act!(row, action) };
 }
 
 describe('taking', () => {
@@ -28,7 +30,7 @@ describe('taking', () => {
   it('looks first, then says whose it is, and only then takes it', () => {
     const it = screen(); expect(it.offers()[0]!.prompt).toBe('[E] Look at the gold goblet'); it.offers()[0]!.activate();
     expect(it.calls.ask).toHaveBeenCalledWith('smith_goblet'); expect(it.calls.take).not.toHaveBeenCalled();
-    it.set(record({ handGood: 'smith_goblet', handStage: 'asked' })); expect(it.offers()[0]!.prompt).toContain('It belongs to the'); it.offers()[0]!.activate(); expect(it.calls.take).toHaveBeenCalledWith('smith_goblet');
+    it.set(record({ handGood: 'smith_goblet', handStage: 'asked' })); expect(it.offers()[0]!.prompt).toContain('It belongs to Bram'); it.offers()[0]!.activate(); expect(it.calls.take).toHaveBeenCalledWith('smith_goblet');
     it.set(record({ handGood: 'smith_goblet', handStage: 'taking' })); it.offers()[0]!.activate(); expect(it.calls.letGo).toHaveBeenCalled();
     it.set(record({ carriedGoods: ['smith_goblet'], takenGoods: ['smith_goblet'], takenDays: [DAY] })); it.offers()[0]!.activate(); expect(it.calls.putBack).toHaveBeenCalledWith('smith_goblet');
     it.set(record({ takenGoods: ['smith_goblet'], takenDays: [DAY] })); expect(it.offers()).toEqual([]);
@@ -73,6 +75,28 @@ describe('the one who buys at night', () => {
   it('lets nobody keep a second thing on one day, or one they cannot pay', () => {
     const shut = (more: Partial<TownRecord>, at = night) => buyerModel(law, record({ carriedGoods: ['smith_goblet'], ...more }), at, 'Night Buyer').rows[0]!.actions[1]!.shut;
     expect([shut({}), shut({ clearedToday: 1 }), shut({ clearedToday: 1, day: DAY - 1 }), shut({}, { ...night, purse: 3n })]).toEqual([false, true, false, true]);
+  });
+});
+
+describe('a lock', () => {
+  const chest = law.locked.find(({ id }) => id === 'smith_chest')!, before = { position: { x: chest.x * TILE / 16, y: chest.y * TILE / 16 }, low: true }, offers = (it: ReturnType<typeof screen>, at: TownView, who = before) => it.client.interactions(at, who, []).filter(({ kind }) => kind === 'town_lock');
+  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, pin: 0, slips: 0, tries: 0, seed: 77, sinceTick: 0n, ...more }), tools = view({ carries: () => 2 });
+  it('is only tried without tools, and worked at with them, and only from the low walk', () => {
+    const it = screen(record()); expect(offers(it, tools, { ...before, low: false })).toEqual([]); offers(it, view())[0]!.activate(); expect(it.calls.begin).not.toHaveBeenCalled(); expect(it.tell).toHaveBeenCalledOnce();
+    offers(it, tools)[0]!.activate(); expect(it.calls.begin).toHaveBeenCalledWith(chest.id); it.set(record({ takenGoods: [chest.id], takenDays: [DAY] })); expect(offers(it, tools)).toEqual([]);
+  });
+  it('shows its window while one works at it, sounds for each pin, and lets go when the window is shut', () => {
+    const it = screen(working()); it.work(row()); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true); expect(it.shownLocks[0]).toMatchObject({ metal: 'brass', pins: 4, pin: 0 });
+    it.work(row({ pin: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('set'); it.work(row({ pin: 1, slips: 1, tries: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('slip');
+    it.work(row({ pin: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
+    it.lockWindow.close(); it.client.update(tools, [], null); it.client.update(tools, [], null); expect(it.calls.letGo).toHaveBeenCalledOnce(); expect(it.lockWindow.isOpen).toBe(false);
+    it.set(record()); it.client.update(tools, [], null); it.set(working()); it.work(row({ seed: 78 })); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true);
+  });
+  it('says what was in it', () => { const it = screen(working()); it.work(row()); it.client.update(tools, [], null); it.set(record({ carriedGoods: ['smith_ring'], takenGoods: [chest.id, 'smith_ring'], takenDays: [DAY, DAY] })); it.work(row({ lock: '' })); it.client.update(tools, [], null); expect(it.tell.mock.lastCall![0]).toContain('ruby ring'); expect(it.lockWindow.isOpen).toBe(false); });
+  it('is held with a key that is not a press on a button', () => {
+    const window = { press: vi.fn(), release: vi.fn(), root: { focus: { current: { id: 'lock.field' } } } };
+    expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: false })).toBe(true); expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: true })).toBe(true); expect(lockKeys(window, { type: 'keyup', code: 'Space', repeat: false })).toBe(true); expect([window.press.mock.calls.length, window.release.mock.calls.length]).toEqual([1, 1]);
+    window.root.focus.current.id = 'lock.ease'; expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: false })).toBe(false); expect(lockKeys(window, { type: 'keydown', code: 'KeyW', repeat: false })).toBe(false);
   });
 });
 

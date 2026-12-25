@@ -447,14 +447,15 @@
         "owner": "npc:willow_storekeeper"
       },
       {
-        "id": "store_teapot",
-        "item": "item:silver_teapot",
+        "id": "store_keys",
+        "item": "item:found_keys",
         "space": "space:willow_general_store",
         "x": 328,
         "y": 208,
         "up": 8,
-        "size": "hand",
-        "owner": "npc:willow_storekeeper"
+        "size": "small",
+        "owner": "npc:willow_storekeeper",
+        "opens": "store_cupboard"
       },
       {
         "id": "furnisher_clock",
@@ -524,6 +525,185 @@
         "y": 208,
         "up": 12,
         "size": "hand",
+        "owner": "npc:willow_archivist"
+      },
+      {
+        "id": "store_bottle_ship",
+        "item": "item:ship_in_a_bottle",
+        "space": "space:willow_general_store",
+        "x": 176,
+        "y": 208,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper",
+        "inside": "store_cupboard"
+      },
+      {
+        "id": "store_spoons",
+        "item": "item:silver_cutlery",
+        "space": "space:willow_general_store",
+        "x": 176,
+        "y": 208,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper",
+        "inside": "store_cupboard"
+      },
+      {
+        "id": "smith_purse",
+        "item": "item:fat_purse",
+        "space": "space:willow_smith",
+        "x": 192,
+        "y": 208,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_smith",
+        "inside": "smith_cupboard"
+      },
+      {
+        "id": "smith_portrait",
+        "item": "item:oval_portrait",
+        "space": "space:willow_smith",
+        "x": 192,
+        "y": 208,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_smith",
+        "inside": "smith_cupboard"
+      },
+      {
+        "id": "smith_ring",
+        "item": "item:ruby_ring",
+        "space": "space:willow_smith",
+        "x": 280,
+        "y": 208,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_smith",
+        "inside": "smith_chest"
+      },
+      {
+        "id": "furnisher_vase",
+        "item": "item:blue_vase",
+        "space": "space:willow_furnisher",
+        "x": 304,
+        "y": 336,
+        "up": 0,
+        "size": "large",
+        "owner": "npc:willow_furnisher",
+        "inside": "furnisher_cabinet"
+      },
+      {
+        "id": "furnisher_sea",
+        "item": "item:small_sea_painting",
+        "space": "space:willow_furnisher",
+        "x": 304,
+        "y": 336,
+        "up": 0,
+        "size": "large",
+        "owner": "npc:willow_furnisher",
+        "inside": "furnisher_cabinet"
+      },
+      {
+        "id": "archive_seal",
+        "item": "item:harbour_seal",
+        "space": "space:willow_guild",
+        "x": 240,
+        "y": 208,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_archivist",
+        "inside": "archive_desk"
+      },
+      {
+        "id": "archive_brooch",
+        "item": "item:sapphire_brooch",
+        "space": "space:willow_guild",
+        "x": 240,
+        "y": 208,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_archivist",
+        "inside": "archive_desk"
+      },
+      {
+        "id": "archive_jewels",
+        "item": "item:jewel_box",
+        "space": "space:willow_guild",
+        "x": 240,
+        "y": 208,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_archivist",
+        "inside": "archive_desk"
+      }
+    ],
+    "picking": {
+      "kinds": {
+        "iron": {
+          "pins": 3,
+          "riseTenths": 14,
+          "bandPermille": 200
+        },
+        "brass": {
+          "pins": 4,
+          "riseTenths": 12,
+          "bandPermille": 150
+        },
+        "steel": {
+          "pins": 5,
+          "riseTenths": 10,
+          "bandPermille": 115
+        }
+      },
+      "slipsAPick": 3,
+      "slipTenths": 40,
+      "easyPermille": 2500
+    },
+    "locked": [
+      {
+        "id": "store_cupboard",
+        "name": "Cupboard",
+        "lock": "iron",
+        "space": "space:willow_general_store",
+        "x": 176,
+        "y": 208,
+        "owner": "npc:willow_storekeeper"
+      },
+      {
+        "id": "smith_cupboard",
+        "name": "Cupboard",
+        "lock": "iron",
+        "space": "space:willow_smith",
+        "x": 192,
+        "y": 208,
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "smith_chest",
+        "name": "Chest",
+        "lock": "brass",
+        "space": "space:willow_smith",
+        "x": 280,
+        "y": 208,
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "furnisher_cabinet",
+        "name": "Cabinet",
+        "lock": "brass",
+        "space": "space:willow_furnisher",
+        "x": 304,
+        "y": 336,
+        "owner": "npc:willow_furnisher"
+      },
+      {
+        "id": "archive_desk",
+        "name": "Desk",
+        "lock": "steel",
+        "space": "space:willow_guild",
+        "x": 240,
+        "y": 208,
         "owner": "npc:willow_archivist"
       }
     ]

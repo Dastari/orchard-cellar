@@ -1,0 +1,62 @@
+{
+  "name": "icon_lock_iron",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......3333......",
+        ".....377553.....",
+        "....37775555....",
+        "...377....553...",
+        "...373....355...",
+        "...3a211112a5...",
+        "..122222220001..",
+        "..124469960001..",
+        "..124468890001..",
+        "..124468890001..",
+        "..124468860001..",
+        "..124468890001..",
+        "..124469960001..",
+        "...1000000001...",
+        "....11111111...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#44475f",
+    "1": "#120f1f",
+    "2": "#eef0ee",
+    "3": "#15152b",
+    "4": "#bfc4cb",
+    "5": "#7f98c0",
+    "6": "#62677f",
+    "7": "#ffffff",
+    "8": "#190e1c",
+    "9": "#17162a",
+    "a": "#1d2140"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_lock_iron.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_lock_iron.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

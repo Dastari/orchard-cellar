@@ -73,6 +73,7 @@ import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasse
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
@@ -3850,7 +3851,7 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
-  town_taken, town_hand, town_name, town_sought, town_guard,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -9337,6 +9338,12 @@ export const ownRoomsSeen = spacetimedb.view(
 export const ownTownLaw = spacetimedb.view(
   { name: 'own_town_law', public: true }, t.array(ownTownLawRow),
   (view) => ownTownLawRows(view as unknown as WorldReducerContext),
+);
+
+/** The lock the caller works at. */
+export const ownTownLock = spacetimedb.view(
+  { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
+  (view) => ownTownLockRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -30852,6 +30859,8 @@ const townServices: TownServices = {
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,
   give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
+  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0),
+  spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
   earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
 };
 /** Everything a player does with the things of a town goes through these. */
@@ -30865,6 +30874,10 @@ export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); let
 export const putTownGoodBack = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); putGoodBack(ctx, townServices, good); });
 export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => { inTown(ctx); settleWithGuard(ctx, townServices, way); });
 export const sellTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); sellGood(ctx, townServices, good); });
+export const beginTownLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); beginLock(ctx, townServices, lock); });
+/** `heldMs` says how long the pin was held. The world works out from it whether the pin stays. */
+export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => { inTown(ctx); setPin(ctx, townServices, heldMs); });
+export const easeTownLock = spacetimedb.reducer({}, ctx => { inTown(ctx); easeLock(ctx, townServices); });
 export const clearTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); clearGood(ctx, townServices, good); });
 /** Raises a spyglass and turns it: `way` is one of sixteen, 0 is north, then clockwise. */
 export const lookThroughSpyglass = spacetimedb.reducer({ way: t.u8() }, (ctx, { way }) => {
