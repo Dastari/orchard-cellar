@@ -28671,6 +28671,172 @@
     }
   },
   {
+    "id": "item:orb_ember",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ember Orb",
+    "icon": {
+      "asset": "icon_wardrobe_orb_ember"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.off_hand",
+      "magic.orb"
+    ],
+    "modifiers": [
+      {
+        "id": "orb_ember.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 165,
+        "source": "equipment"
+      },
+      {
+        "id": "orb_ember.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 348
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:orb_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glass Orb",
+    "icon": {
+      "asset": "icon_wardrobe_orb_glass"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.off_hand",
+      "magic.orb"
+    ],
+    "modifiers": [
+      {
+        "id": "orb_glass.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 75,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 137
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:orb_moon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Orb",
+    "icon": {
+      "asset": "icon_wardrobe_orb_moon"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.off_hand",
+      "magic.orb"
+    ],
+    "modifiers": [
+      {
+        "id": "orb_moon.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 385,
+        "source": "equipment"
+      },
+      {
+        "id": "orb_moon.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 60,
+        "source": "equipment"
+      },
+      {
+        "id": "orb_moon.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 660
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 42
+    }
+  },
+  {
+    "id": "item:orb_storm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Orb",
+    "icon": {
+      "asset": "icon_wardrobe_orb_storm"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.off_hand",
+      "magic.orb"
+    ],
+    "modifiers": [
+      {
+        "id": "orb_storm.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 275,
+        "source": "equipment"
+      },
+      {
+        "id": "orb_storm.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      },
+      {
+        "id": "orb_storm.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 402
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 30
+    }
+  },
+  {
     "id": "item:orchard_sloop",
     "kind": "item",
     "schemaVersion": 1,
@@ -35207,6 +35373,68 @@
     ]
   },
   {
+    "id": "item:staff_brazier",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brazier Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_brazier"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_brazier.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1110,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_brazier.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_brazier.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 742
+    },
+    "durability": {
+      "max": 620,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 40
+    }
+  },
+  {
     "id": "item:staff_crook",
     "kind": "item",
     "schemaVersion": 1,
@@ -35423,6 +35651,137 @@
     "equip": {
       "slot": "hand",
       "itemLevel": 17
+    }
+  },
+  {
+    "id": "item:staff_star",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Star Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_star"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_star.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1390,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_star.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_star.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_star.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 96,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 915
+    },
+    "durability": {
+      "max": 740,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 50
+    }
+  },
+  {
+    "id": "item:staff_storm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_storm"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_storm.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1220,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_storm.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_storm.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 84,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 796
+    },
+    "durability": {
+      "max": 668,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 44
     }
   },
   {
@@ -38195,6 +38554,123 @@
     "equip": {
       "slot": "hand",
       "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:wand_ember",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ember Wand",
+    "icon": {
+      "asset": "icon_wardrobe_wand_ember"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "wand_ember.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 475,
+        "source": "equipment"
+      },
+      {
+        "id": "wand_ember.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 155
+    },
+    "durability": {
+      "max": 452,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 26
+    }
+  },
+  {
+    "id": "item:wand_moon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Wand",
+    "icon": {
+      "asset": "icon_wardrobe_wand_moon"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "wand_moon.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 770,
+        "source": "equipment"
+      },
+      {
+        "id": "wand_moon.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 80,
+        "source": "equipment"
+      },
+      {
+        "id": "wand_moon.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 601
+    },
+    "durability": {
+      "max": 644,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 42
     }
   },
   {

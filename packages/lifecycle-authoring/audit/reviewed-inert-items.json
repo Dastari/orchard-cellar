@@ -420,7 +420,7 @@
       "advertisedCapabilities": [
         "component:equip"
       ],
-      "reason": "Armour, clothes, cloaks and quivers act only by being worn.",
+      "reason": "Armour, clothes, cloaks, quivers and orbs act only by being worn.",
       "itemIds": [
         "item:archer_gloves",
         "item:bandana",
@@ -494,6 +494,10 @@
         "item:miners_helmet",
         "item:oil_gloves",
         "item:oilskin_coat",
+        "item:orb_ember",
+        "item:orb_glass",
+        "item:orb_moon",
+        "item:orb_storm",
         "item:overalls",
         "item:plumed_beret",
         "item:quiver_basket",

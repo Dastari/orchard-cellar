@@ -36,8 +36,8 @@ describe('single authored item callback ownership', () => {
     const authored = source.handlers.map(({ source: handlerSource }) => handlerSource).join('\n');
     expect(authored.match(/context\.player\.restoreHunger\(restored\)/gu)).toHaveLength(54);
     expect(authored.match(/kind: 'food_eaten'/gu)).toHaveLength(54);
-    expect(authored.match(/context\.item\.repair\(\)/gu)).toHaveLength(112);
-    expect(authored.match(/kind: 'tools_repaired'/gu)).toHaveLength(112);
+    expect(authored.match(/context\.item\.repair\(\)/gu)).toHaveLength(117);
+    expect(authored.match(/kind: 'tools_repaired'/gu)).toHaveLength(117);
     expect(authored.match(/statistic: 'orchard_tea_consumed'/gu)).toHaveLength(1);
     expect(authored).not.toContain("context.item.applyEffect('hunger'");
     expect(authored).not.toContain("context.item.applyEffect('repair_selected'");

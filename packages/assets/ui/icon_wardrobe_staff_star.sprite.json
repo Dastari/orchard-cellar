@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_staff_star",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00.....",
+        ".......000...11.",
+        "......020.11111.",
+        "......030.1441..",
+        ".....0530.1441..",
+        "....0067011111.0",
+        "..110057701...00",
+        "..181.067500000.",
+        "...1.0726555530.",
+        ".....933036300..",
+        "....ab90.000....",
+        "...aba..100.....",
+        ".09ca..1d1......",
+        ".969....11......",
+        "0e90............",
+        ".0.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#09263e",
+    "2": "#fff0a0",
+    "3": "#d9690c",
+    "4": "#f2fffc",
+    "5": "#ffcb3a",
+    "6": "#5a1a1c",
+    "7": "#f99c1c",
+    "8": "#52dcea",
+    "9": "#160916",
+    "a": "#1c0c34",
+    "b": "#4a2678",
+    "c": "#7341a4",
+    "d": "#a6fbf4",
+    "e": "#1e0d1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_staff_star.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_staff_star.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
