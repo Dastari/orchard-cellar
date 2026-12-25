@@ -66,16 +66,16 @@ const acts: Record<string, Act> = { ...old,
     subject: writeStrikes([[56, -14], [84, 14], [40, 18], [96, -20], [62, 24], [70, -30], [50, 2]].map(([dx, dy], i) => ({ tick: 14 + i * 9, x: near(dx!, dy!).x, y: near(dx!, dy!).y }))) }) },
   freeze: { name: 'Cold on wet', length: 80, ticks: [2, 18, 24, 40, 60], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'frost_shard', aim: near(60, 0) }, states: [{ subject: 'npc:2', kind: 'wet', from: -30, to: 90 }, { subject: 'npc:2', kind: 'frozen', from: 16, to: 52 }] }) },
   jolt: { name: 'Lightning in wet', length: 60, ticks: [2, 12, 16, 22, 34], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'spark', aim: near(60, 0), flight: 0 }, states: [{ subject: 'npc:2', kind: 'wet', from: -30, to: 90 }, { subject: 'npc:2', kind: 'jolted', from: 10, to: 30 }] }) },
-  grass_fire: { name: 'Fire in tall grass', length: 120, ticks: [8, 18, 24, 60, 100], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'firebolt', aim: near(60, 0) }, states: [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => ({ subject: `grass:1:${Math.floor((M.x + 60) / 16) + x}:${Math.floor(M.y / 16) + y}`, kind: 'burning', from: 15 + Math.abs(x) * 2 + Math.abs(y), to: 95 }))) }) },
+  grass_fire: { name: 'Fire in tall grass', length: 120, ticks: [8, 18, 24, 60, 100], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'firebolt', aim: near(60, 0) }, states: [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => ({ subject: `grass:1:${Math.floor((M.x + 60) / 16) + x}:${Math.floor(M.y / 16) + y}`, kind: 'ablaze', from: 15 + Math.abs(x) * 2 + Math.abs(y), to: 95 }))) }) },
 };
 /** Which of its five moments shows a spell best. */
 const HERO: Record<string, number> = { flame_wall: 3, quicken_growth: 3, harvest_moon: 3, quake: 3, spirit_friend: 3, mend: 3, mist_veil: 3, charge: 2 };
 const W = 208, H = 128, VIEW = { x: M.x - 66, y: M.y - 86, width: W, height: H };
 const every = Object.keys(acts), fresh = every.filter(id => !Object.hasOwn(old, id)), list = wanted === 'all' ? every : wanted === 'old' ? Object.keys(old) : wanted === 'new' ? fresh : wanted.split(',');
 async function scene(id: string, facing: Actor['facing'] = 'right'): Promise<(tick: number, scale?: number) => Canvas> {
-  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), by = MOVED[id] ?? { x: 0, y: 0 }, move = <T extends Spot>(spot: T): T => ({ ...spot, x: spot.x + by.x, y: spot.y + by.y }), view = { ...VIEW, x: Math.min(VIEW.x + by.x, place.width - W), y: VIEW.y + by.y }, me: Actor = { id: 'me', ...move(M), facing, held: cast.focus ?? 'moon_staff' }, spell = cast.spell ?? id;
+  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), by = MOVED[id] ?? { x: 0, y: 0 }, move = <T extends Spot>(spot: T): T => ({ ...spot, x: spot.x + by.x, y: spot.y + by.y }), view = { ...VIEW, x: Math.min(VIEW.x + by.x, place.width - W), y: VIEW.y + by.y }, me: Actor = { id: 'me', ...move(M), facing, held: cast.focus ?? 'staff_orb' }, spell = cast.spell ?? id;
   const all = [me, ...actors.map(move)]; await ready(all);
-  const stage = new Scene(place, all, [{ id: 77, owner: 'me', spell, start: S, from: move(M), charge: charge(spell), lasts: 32, focus: 'moon_staff', ...cast, aim: move(cast.aim), ...(subject === undefined ? {} : { subject }), ...(follow ? { follow } : {}) }], SPELL_EFFECTS);
+  const stage = new Scene(place, all, [{ id: 77, owner: 'me', spell, start: S, from: move(M), charge: charge(spell), lasts: 32, focus: 'staff_orb', ...cast, aim: move(cast.aim), ...(subject === undefined ? {} : { subject }), ...(follow ? { follow } : {}) }], SPELL_EFFECTS);
   stage.states = states; return (tick, scale = 2) => stage.draw(tick, view, scale);
 }
 void SPELL_STATE_EFFECTS; void U;

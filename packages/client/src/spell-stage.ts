@@ -355,7 +355,7 @@ type StageSounds = Readonly<Partial<Record<SpellSoundPhase | 'hit', string>>>;
 const PHASES: readonly (SpellSoundPhase | 'hit')[] = ['charge', 'cancel', 'release', 'impact', 'hit', 'end'];
 /** States that can be heard. */
 const STATE_SOUNDS: Readonly<Record<string, StageSounds>> = { warded: { hit: 'spell_ward_hit', end: 'spell_ward_break' }, mirrored: { hit: 'spell_ward_hit', end: 'spell_ward_break' },
-  stoneskin: { end: 'spell_root_snare' }, frozen: { impact: 'spell_frost_hit' }, jolted: { impact: 'spell_spark' }, reflected: { impact: 'spell_ward_hit' }, burning: { impact: 'spell_kindle' } };
+  stoneskin: { end: 'spell_root_snare' }, frozen: { impact: 'spell_frost_hit' }, jolted: { impact: 'spell_spark' }, reflected: { impact: 'spell_ward_hit' }, ablaze: { impact: 'spell_kindle' } };
 /** Of `<space>:<tileX>:<tileY>`. */
 const tileOf = (name: string): [number, number] => { const [, x, y] = name.split(':').map(Number); return [x!, y!]; };
 /** The middle of a tile, a little aside, so that a burning field is no grid. */

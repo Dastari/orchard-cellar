@@ -34,7 +34,7 @@ it('lets a spirit walk to where the server says, look that way and bite when a b
 });
 
 it('lets every tile of a burning field burn in its own place and time', () => {
-  const stage = new SpellStage(), fire = (x: number): SpellState => ({ id: `grass:1:${x}:5|burning`, spaceId: 1, subject: `grass:1:${x}:5`, kind: 'burning', amount: 0, since: 10n, until: 90n, owner: owner('caster') }) as SpellState;
+  const stage = new SpellStage(), fire = (x: number): SpellState => ({ id: `grass:1:${x}:5|ablaze`, spaceId: 1, subject: `grass:1:${x}:5`, kind: 'ablaze', amount: 0, since: 10n, until: 90n, owner: owner('caster') }) as SpellState;
   const views = show(stage, [], 40, { states: [3, 4, 5, 6].map(fire) }); expect(views).toHaveLength(4);
   const asides = views.map((view, k) => view.places.caster.x - (3 + k) * 16 - 8); expect(new Set(asides).size).toBe(4);
   for (const aside of asides) expect(Math.abs(aside)).toBeLessThan(5);

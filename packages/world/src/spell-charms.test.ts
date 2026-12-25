@@ -45,7 +45,7 @@ function world(changed: (registry: ContentRegistry) => ContentRegistry = registr
   /** The moment of a spell from the content, aimed so many tiles to the right. */
   const cast = (slug: string, { tiles = 4, tick = 100n, impact = tick, ...more }: { tiles?: number; tick?: bigint; impact?: bigint } & Partial<SpellCast> = {}): SpellMoment => {
     const row = spellBook(registry).spells.get(slug)!, player = people[0]!;
-    const one = { id: 7n, owner: me, spaceId: TOPSIDE_SPACE_ID, chunkX: 0, chunkY: 0, spell: slug, focus: 'moon_staff', x: player.x, y: player.y, aimX: player.x + tiles * T, aimY: player.y,
+    const one = { id: 7n, owner: me, spaceId: TOPSIDE_SPACE_ID, chunkX: 0, chunkY: 0, spell: slug, focus: 'staff_orb', x: player.x, y: player.y, aimX: player.x + tiles * T, aimY: player.y,
       start: 0n, release: impact, impact, expires: impact + 9999n, target: 0n, power: 0, cells: 0, subject: '', ...more } as unknown as SpellCast;
     casts.set(7n, one);
     return { ctx, s, tick, cast: one, player, row, numbers: { ...Object.fromEntries(['slowTicks', 'dries', 'lightsFires', 'undeadOnly', 'pushTiles', 'fallTicks', 'fells'].map(key => [key, 0])), ...row.numbers } as never, practise, onceToday: () => true, onceASeason: () => true } as unknown as SpellMoment;
@@ -84,14 +84,14 @@ describe('when elements meet', () => {
     fireFalls(w.cast('fire', { tiles: 1 }), { x: T * 21.5, y: T * 20.5 }); expect(w.states.size).toBe(0);
     w.sky.rain = true; fireFalls(w.cast('fire'), { x: T * 24.5, y: T * 20.5 }); expect(w.states.size).toBe(0);
     w.sky.rain = false; fireFalls(w.cast('fire'), { x: T * 24.5, y: T * 20.5 });
-    expect([...w.states.values()].map(({ subject, kind }) => `${subject} ${kind}`)).toEqual([23, 24, 25].map(x => `grass:${TOPSIDE_SPACE_ID}:${x}:20 burning`)); expect(w.grass.size).toBe(3);
+    expect([...w.states.values()].map(({ subject, kind }) => `${subject} ${kind}`)).toEqual([23, 24, 25].map(x => `grass:${TOPSIDE_SPACE_ID}:${x}:20 ablaze`)); expect(w.grass.size).toBe(3);
   });
   it('burns enemies in the grass in the name of the caster, not a wet one, and goes out in the rain', () => {
-    const w = world(), npc = w.enemy(5n, 4.5), numbers = spellWorldNumbers(w.registry); npc.y += T / 2; w.put(`grass:${TOPSIDE_SPACE_ID}:24:20`, 'burning', 0, 180n);
+    const w = world(), npc = w.enemy(5n, 4.5), numbers = spellWorldNumbers(w.registry); npc.y += T / 2; w.put(`grass:${TOPSIDE_SPACE_ID}:24:20`, 'ablaze', 0, 180n);
     const step = (tick: bigint) => stepElements(w.ctx, w.s, tick, () => w.cast('fire', { tick }));
     step(105n); expect(w.damage).not.toHaveBeenCalled(); step(110n); expect(w.damage.mock.calls.map(call => [call[2], call[3]])).toEqual([[w.me, numbers.burnCenti]]);
     w.put('npc:5', 'wet'); step(120n); expect(w.damage).toHaveBeenCalledTimes(1);
-    w.sky.rain = true; step(130n); expect([...w.states.values()].some(({ kind }) => kind === 'burning')).toBe(false);
+    w.sky.rain = true; step(130n); expect([...w.states.values()].some(({ kind }) => kind === 'ablaze')).toBe(false);
   });
 });
 
