@@ -1210,11 +1210,11 @@
       "duesDays": 14,
       "mostPeriods": 6,
       "duesByRank": [
-        200,
-        500,
-        1500,
+        400,
+        1000,
         2500,
-        4000
+        5000,
+        10000
       ],
       "remindDays": 3,
       "graceDays": 7,
@@ -1224,7 +1224,13 @@
         "item.crop",
         "animal.goods"
       ],
-      "bonusPercent": 10,
+      "bonusByRank": [
+        5,
+        6,
+        7,
+        8,
+        10
+      ],
       "bonusTags": [
         "item.crop",
         "animal.goods"

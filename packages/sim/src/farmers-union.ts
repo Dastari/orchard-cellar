@@ -29,12 +29,15 @@ export function unionState(rules: FarmersUnionFields, record: UnionMember | unde
 }
 /** Whether somebody has what members have. The days of grace count. */
 export const unionPays = (state: UnionState): boolean => state !== 'none' && state !== 'rests';
-export const isPaidUp = (rules: FarmersUnionFields, records: Iterable<UnionMember>, nowMicros: bigint): boolean =>
-  unionPays(unionState(rules, unionRecord(rules, records), nowMicros));
+/** The rank by which shops of the union treat somebody: 0 for whoever is no member, or has not paid. */
+export const paidRank = (rules: FarmersUnionFields | null, records: Iterable<UnionMember>, nowMicros: bigint): number => {
+  const record = rules === null ? undefined : unionRecord(rules, records);
+  return record !== undefined && unionPays(unionState(rules!, record, nowMicros)) ? Math.max(1, record.rank) : 0;
+};
+const byRank = (row: readonly number[], rank: number): number => row[Math.max(0, Math.min(row.length - 1, rank - 1))]!;
 
 /** What one period costs somebody of this rank. */
-export const unionDues = (rules: FarmersUnionFields, rank: number): number =>
-  rules.duesByRank[Math.max(0, Math.min(rules.duesByRank.length - 1, rank - 1))]!;
+export const unionDues = (rules: FarmersUnionFields, rank: number): number => byRank(rules.duesByRank, rank);
 export type DuesPlan = { readonly ok: true; readonly bronze: bigint; readonly paidUntilMicros: bigint } | { readonly ok: false; readonly code: 'guild_dues_invalid' | 'guild_dues_too_far' };
 /** Paying `periods` at once. Dues follow on those before, also in the days of grace; after a rest they begin anew, and nobody owes
  * anything. What is still paid when somebody leaves is there when they come back: then no new period is needed. */
@@ -67,20 +70,25 @@ type Priced = Pick<ContentRegistry, 'balances' | 'npcs' | 'items'>;
 const tagged = (registry: Priced, itemKind: string, tags: readonly string[]): boolean =>
   registry.items.get(`item:${itemKind}`)?.tags.some((tag) => tags.includes(tag)) === true;
 /** What a member pays a vendor of the union for one. Never less than one bronze. */
-export function memberBuyPrice(registry: Priced, itemKind: string, npcId: bigint, member: boolean, price: number): number {
+export function memberBuyPrice(registry: Priced, itemKind: string, npcId: bigint, rank: number, price: number): number {
   const rules = farmersUnion(registry);
-  if (rules === null || !member || price <= 0 || !isUnionVendor(registry, rules, npcId) || !tagged(registry, itemKind, rules.discountTags)) return price;
-  return Math.max(1, Math.ceil(price * (100 - rules.discountPercent) / 100));
+  if (rules === null || rank < 1 || price <= 0 || !isUnionVendor(registry, rules, npcId) || !tagged(registry, itemKind, rules.discountTags)) return price;
+  return Math.max(1, Math.round(price * (100 - rules.discountPercent) / 100));
 }
-/** What a vendor of the union pays a member for one that grew on a farm. */
-export function memberSellPrice(registry: Priced, itemKind: string, npcId: bigint | undefined, member: boolean, price: number): number {
+/** What a vendor of the union pays a member for goods from a farm. The bonus is right for the whole line: where it is no full bronze
+ * for one, some of them pay one bronze more. */
+export function memberSale<Line extends { readonly itemKind: string; readonly quantity: number; readonly unitPriceBronze: number }>(
+  registry: Priced, lines: readonly Line[], npcId: bigint | undefined, rank: number,
+): readonly Line[] {
   const rules = farmersUnion(registry);
-  if (rules === null || !member || npcId === undefined || price <= 0 || !isUnionVendor(registry, rules, npcId) || !tagged(registry, itemKind, rules.bonusTags)) return price;
-  return Math.floor(price * (100 + rules.bonusPercent) / 100);
+  if (rules === null || rank < 1 || npcId === undefined || !isUnionVendor(registry, rules, npcId)) return lines;
+  return lines.flatMap((line) => {
+    if (line.unitPriceBronze <= 0 || !tagged(registry, line.itemKind, rules.bonusTags)) return [line];
+    const more = Math.floor(line.unitPriceBronze * line.quantity * byRank(rules.bonusByRank, rank) / 100), each = Math.floor(more / line.quantity), dearer = more - each * line.quantity;
+    return [{ ...line, quantity: dearer, unitPriceBronze: line.unitPriceBronze + each + 1 }, { ...line, quantity: line.quantity - dearer, unitPriceBronze: line.unitPriceBronze + each }].filter(({ quantity }) => quantity > 0);
+  });
 }
-export const memberSale = <Line extends { readonly itemKind: string; readonly unitPriceBronze: number }>(
-  registry: Priced, lines: readonly Line[], npcId: bigint | undefined, member: boolean,
-): readonly Line[] => lines.map((line) => ({ ...line, unitPriceBronze: memberSellPrice(registry, line.itemKind, npcId, member, line.unitPriceBronze) }));
+export const unionBonus = (rules: FarmersUnionFields, rank: number): number => byRank(rules.bonusByRank, rank);
 
 /** A sale that brings the union enough goods counts as so many duties, for the standing of a member. */
 export function unionDuties(registry: Priced, sold: readonly { readonly itemKind: string; readonly quantity: number }[]): number {

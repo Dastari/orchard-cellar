@@ -1,5 +1,5 @@
 import type { ContentRegistry } from '@orchard/sim';
-import { DUES_DAY_MICROS, farmersUnion, isUnionVendor, periodsOpen, planDues, unionRecord, unionState, type UnionMember } from '@orchard/sim/farmers-union';
+import { DUES_DAY_MICROS, farmersUnion, isUnionVendor, periodsOpen, planDues, unionBonus, unionRecord, unionState, type UnionMember } from '@orchard/sim/farmers-union';
 import type { UiMerchantPanelModel } from './kit/components/merchant-panels.js';
 import { uiPurseLabel } from './kit/components/purse.js';
 
@@ -34,7 +34,7 @@ export function unionPanel({ registry, guilds, npcId, nowMicros, balanceBronze, 
   const lines = [
     { none: 'Farmers and shopkeepers who stand by each other. Everybody may join.', paid: `Your dues are paid for ${days(left)}.`, soon: `Your dues run out in ${days(left)}.`, late: 'Your dues are late. Nothing changes for a few days yet.', rests: 'Your membership rests. You owe nothing: pay again and go on.' }[state],
     ...(record === undefined || state === 'none' ? [] : [`Rank: ${guild.ranks[record.rank - 1]?.name ?? ''}. Standing: ${record.standing}`]),
-    `Members pay ${rules.discountPercent}% less for seeds and produce at union shops, and get ${rules.bonusPercent}% more there for what their farm gives.`,
+    `Members pay ${rules.discountPercent}% less for seeds and produce at union shops, and get ${unionBonus(rules, record?.rank ?? 1)}% more there for what their farm gives${unionBonus(rules, 5) > unionBonus(rules, record?.rank ?? 1) ? `, up to ${unionBonus(rules, 5)}% by rank` : ''}.`,
     ...(shelf.length === 0 ? [] : [`Only for members: ${list(shelf)}.`]),
     ...(next === undefined ? [] : [`Next rank: ${next.name}, with farming level ${next.requiredLevel} and a standing of ${next.requiredStanding}. ${rules.dutyGoods} goods sold here at once give ${rules.dutyStanding} standing.`]),
   ];

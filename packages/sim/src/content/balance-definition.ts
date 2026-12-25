@@ -376,9 +376,9 @@ export interface FarmersUnionFields {
   readonly duesDays: number; readonly mostPeriods: number; readonly duesByRank: readonly number[];
   /** Real days before the end in which a member is reminded, and after it in which nothing changes yet. */
   readonly remindDays: number; readonly graceDays: number;
-  /** What members pay less for these goods at a vendor of the union, and get more for those. */
+  /** What members pay less for these goods at a vendor of the union, and get more for those, by rank. */
   readonly discountPercent: number; readonly discountTags: readonly string[];
-  readonly bonusPercent: number; readonly bonusTags: readonly string[];
+  readonly bonusByRank: readonly number[]; readonly bonusTags: readonly string[];
   /** The people who belong to the union. */
   readonly vendors: readonly `npc:${string}`[];
   /** How many goods make a delivery, and the standing it gives. */

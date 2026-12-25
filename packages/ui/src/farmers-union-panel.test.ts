@@ -13,7 +13,7 @@ describe('the window of the farmers’ union', () => {
   it('says how things stand, what members have and what joining costs', () => {
     const open = panel([]);
     expect(open.rows.map(({ id }) => id)).toEqual(['pay:1', 'pay:2', `pay:${rules.mostPeriods}`]);
-    expect(open.lines.join(' ')).toMatch(/10% less for seeds and produce.*10% more.*Saffron Bulbs, Valerian Seeds and Union Sign/u);
+    expect(open.lines.join(' ')).toMatch(/10% less for seeds and produce.*5% more.*up to 10% by rank.*Saffron Bulbs, Valerian Seeds and Union Sign/u);
     expect(panel([member(9)]).lines[0]).toBe('Your dues are paid for 9 days.');
     expect(panel([member(1)]).lines[0]).toBe('Your dues run out in 1 day.');
     expect(panel([member(-2)]).lines[0]).toMatch(/late/u);
@@ -49,7 +49,7 @@ describe('at a shop of the union', () => {
   it('shows the prices of members and their shelf to members alone', () => {
     const rows = (guilds: GuildStanding[]) => (shop('shop', guilds).ui as unknown as { allShopRows(tab: 'buy'): { itemKind: string; unitPrice: number }[] }).allShopRows('buy');
     const price = (guilds: GuildStanding[], kind: string) => rows(guilds).find(({ itemKind }) => itemKind === kind)?.unitPrice, plain = registry.items.get('item:wheat_seeds')!.economy.buy!;
-    expect([price([], 'wheat_seeds'), price([member(-60)], 'wheat_seeds'), price([member(5)], 'wheat_seeds')]).toEqual([plain, plain, Math.ceil(plain * .9)]);
+    expect([price([], 'wheat_seeds'), price([member(-60)], 'wheat_seeds'), price([member(5)], 'wheat_seeds')]).toEqual([plain, plain, Math.round(plain * .9)]);
     expect([price([], 'saffron_seeds'), price([member(-60)], 'saffron_seeds'), price([member(5)], 'saffron_seeds')]).toEqual([undefined, undefined, 36]);
   });
 });

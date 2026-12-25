@@ -1,6 +1,6 @@
 import { SenderError } from 'spacetimedb/server';
 import type { ContentRegistry, MerchantContentResolver } from '@orchard/sim';
-import { farmersUnion, isPaidUp, isUnionVendor, memberBuyPrice, openShelves, planDues, unionDuties, unionRecord } from '@orchard/sim/farmers-union';
+import { farmersUnion, isUnionVendor, memberBuyPrice, openShelves, paidRank, planDues, unionDuties, unionRecord } from '@orchard/sim/farmers-union';
 import { changePlayerGuildStanding, effectiveGuildNowMicros, joinPlayerGuild, playerGuildRecords, setPlayerGuildPaidUntil } from './guilds.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -8,15 +8,15 @@ import type { WorldReducerContext as Context } from './index.js';
  * `farmers-union.ts` of the simulation, and the client shows by the same ones. */
 type Reads = Pick<Context, 'db' | 'timestamp' | 'sender'>;
 
-export function buyerOf(ctx: Reads, registry: ContentRegistry): { readonly member: boolean; readonly shelves: readonly string[] } {
+export function buyerOf(ctx: Reads, registry: ContentRegistry): { /** The rank the shops of the union go by; 0 for everybody else. */ readonly rank: number; readonly shelves: readonly string[] } {
   const rules = farmersUnion(registry), records = playerGuildRecords(ctx, ctx.sender), now = effectiveGuildNowMicros(ctx);
-  return { member: rules !== null && isPaidUp(rules, records, now), shelves: openShelves(registry, records, now) };
+  return { rank: paidRank(rules, records, now), shelves: openShelves(registry, records, now) };
 }
 
 /** What goods cost this buyer at this person. */
-export const memberContent = (registry: ContentRegistry, content: MerchantContentResolver, npcId: bigint, member: boolean): MerchantContentResolver => ({ ...content, economyFor: (itemKind) => {
+export const memberContent = (registry: ContentRegistry, content: MerchantContentResolver, npcId: bigint, rank: number): MerchantContentResolver => ({ ...content, economyFor: (itemKind) => {
   const economy = content.economyFor(itemKind);
-  return economy === null || economy.buyPriceBronze === null ? economy : { ...economy, buyPriceBronze: memberBuyPrice(registry, itemKind, npcId, member, economy.buyPriceBronze) };
+  return economy === null || economy.buyPriceBronze === null ? economy : { ...economy, buyPriceBronze: memberBuyPrice(registry, itemKind, npcId, rank, economy.buyPriceBronze) };
 } });
 
 /** Joins if need be and pays for so many periods, at somebody who belongs to the union. Everything or nothing: a refusal undoes the call. */

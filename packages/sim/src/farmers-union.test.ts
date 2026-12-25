@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimeCropDefinition, runtimeMerchantOffers } from './content/runtime.js';
-import { DUES_DAY_MICROS as DAY, farmersUnion, isPaidUp, memberBuyPrice, memberSale, memberSellPrice, openShelves, periodsOpen, planDues, unionDues, unionDuties, unionState, type UnionMember } from './farmers-union.js';
+import { DUES_DAY_MICROS as DAY, farmersUnion, memberBuyPrice, memberSale, openShelves, paidRank, periodsOpen, planDues, unionBonus, unionDues, unionDuties, unionState, type UnionMember } from './farmers-union.js';
 import { planShopSale } from './shop-appetite.js';
 
 const registry = bootstrapContentRegistry(), rules = farmersUnion(registry)!, guild = registry.guilds.get(rules.guild)!;
@@ -15,9 +15,9 @@ describe('the dues of the farmers’ union', () => {
     expect(unionState(rules, undefined, NOW)).toBe('none');
     expect([rules.remindDays + 1, rules.remindDays, 1, 0, 1 - rules.graceDays, -rules.graceDays, -400].map(at)).toEqual(['paid', 'soon', 'soon', 'late', 'late', 'rests', 'rests']);
     // The days of grace count as paid; a rest does not, and somebody who left has nothing.
-    expect(isPaidUp(rules, [member(NOW - DAY)], NOW)).toBe(true);
-    expect(isPaidUp(rules, [member(NOW - 100n * DAY)], NOW)).toBe(false);
-    expect(isPaidUp(rules, [member(NOW + 9n * DAY, 1, 'left')], NOW)).toBe(false);
+    expect(paidRank(rules, [member(NOW - DAY, 3)], NOW)).toBe(3);
+    expect(paidRank(rules, [member(NOW - 100n * DAY)], NOW)).toBe(0);
+    expect(paidRank(rules, [member(NOW + 9n * DAY, 1, 'left')], NOW)).toBe(0);
   });
 
   it('follow on what is paid, and after a rest begin anew without a debt', () => {
@@ -48,28 +48,37 @@ describe('the dues of the farmers’ union', () => {
 });
 
 describe('what a member of the farmers’ union has', () => {
-  const buy = (kind: string, npc: bigint, paid: boolean) => memberBuyPrice(registry, kind, npc, paid, registry.items.get(`item:${kind}`)!.economy.buy!);
-  const sell = (kind: string, npc: bigint | undefined, paid: boolean) => memberSellPrice(registry, kind, npc, paid, registry.items.get(`item:${kind}`)!.economy.sell);
+  const buy = (kind: string, npc: bigint, rank: number) => memberBuyPrice(registry, kind, npc, rank, registry.items.get(`item:${kind}`)!.economy.buy!);
+  /** What a hundred of them bring, to the bronze. */
+  const sell = (kind: string, npc: bigint | undefined, rank: number, quantity = 100) => memberSale(registry, [{ itemKind: kind, quantity, unitPriceBronze: registry.items.get(`item:${kind}`)!.economy.sell }], npc, rank).reduce((sum, line) => sum + line.quantity * line.unitPriceBronze, 0);
 
   it('cheaper seeds and produce, at people of the union alone', () => {
-    for (const npc of vendors) { expect(buy('tomato_seeds', npc, true)).toBe(26); expect(buy('apple', npc, true)).toBe(11); expect(buy('hoe', npc, true)).toBe(registry.items.get('item:hoe')!.economy.buy); }
-    expect(buy('tomato_seeds', STRANGER, true)).toBe(28);
+    for (const npc of vendors) { expect(buy('tomato_seeds', npc, 1)).toBe(25); expect(buy('apple', npc, 1)).toBe(11); expect(buy('hoe', npc, 1)).toBe(registry.items.get('item:hoe')!.economy.buy); }
+    expect(buy('tomato_seeds', STRANGER, 1)).toBe(28);
   });
 
-  it('a better price for what a farm gives, but not for dishes and wine', () => {
-    for (const npc of vendors) { expect(sell('grape', npc, true)).toBe(16); expect(sell('egg', npc, true)).toBe(26); }
-    for (const kind of ['date_cake', 'bottles', 'grape_wine', 'copper_bar', 'flour']) expect(sell(kind, vendors[0], true), kind).toBe(sell(kind, vendors[0], false));
-    expect(sell('grape', STRANGER, true)).toBe(15); expect(sell('grape', undefined, true)).toBe(15);
+  it('a better price by rank for what a farm gives, but not for dishes and wine', () => {
+    for (const npc of vendors) { expect([1, 2, 3, 4, 5].map((rank) => sell('grape', npc, rank))).toEqual([1575, 1590, 1605, 1620, 1650]); expect(sell('egg', npc, 5)).toBe(2640); }
+    for (const kind of ['date_cake', 'bottles', 'grape_wine', 'copper_bar', 'flour']) expect(sell(kind, vendors[0], 5), kind).toBe(sell(kind, vendors[0], 0));
+    expect(sell('grape', STRANGER, 5)).toBe(1500); expect(sell('grape', undefined, 5)).toBe(1500);
+  });
+
+  it('a bonus that is right to the bronze and never loses goods', () => {
+    for (const [quantity, price] of [[1, 7], [3, 7], [19, 8], [400, 3]] as const) for (const rank of [1, 4, 5]) {
+      const lines = memberSale(registry, [{ itemKind: 'potato', quantity, unitPriceBronze: price, label: '2' }], vendors[0], rank);
+      expect(lines.reduce((sum, line) => sum + line.quantity, 0)).toBe(quantity); expect(lines.every((line) => line.quantity > 0 && line.label === '2')).toBe(true);
+      expect(lines.reduce((sum, line) => sum + line.quantity * line.unitPriceBronze, 0)).toBe(quantity * price + Math.floor(quantity * price * unionBonus(rules, rank) / 100));
+    }
   });
 
   it('while everybody else pays and gets what it says in the content', () => {
     for (const { id, economy } of registry.items.values()) for (const npc of [...vendors, STRANGER]) {
       const kind = id.slice('item:'.length);
-      if (economy.buy !== null) expect(memberBuyPrice(registry, kind, npc, false, economy.buy), id).toBe(economy.buy);
-      expect(memberSellPrice(registry, kind, npc, false, economy.sell), id).toBe(economy.sell);
+      if (economy.buy !== null) expect(memberBuyPrice(registry, kind, npc, 0, economy.buy), id).toBe(economy.buy);
+      expect(sell(kind, npc, 0), id).toBe(economy.sell * 100);
       // A member never pays more and never gets less.
-      if (economy.buy !== null) expect(memberBuyPrice(registry, kind, npc, true, economy.buy), id).toBeLessThanOrEqual(economy.buy);
-      expect(memberSellPrice(registry, kind, npc, true, economy.sell), id).toBeGreaterThanOrEqual(economy.sell);
+      if (economy.buy !== null) expect(memberBuyPrice(registry, kind, npc, 5, economy.buy), id).toBeLessThanOrEqual(economy.buy);
+      expect(sell(kind, npc, 5), id).toBeGreaterThanOrEqual(economy.sell * 100);
     }
   });
 
@@ -78,8 +87,7 @@ describe('what a member of the farmers’ union has', () => {
       const { shop, runtimeId } = registry.npcs.get(vendor)!;
       for (const { item } of registry.shops.get(shop!)!.offers) {
         const { economy } = registry.items.get(item)!, kind = item.slice('item:'.length);
-        if (economy.buy === null) continue;
-        for (const other of vendors) expect(memberBuyPrice(registry, kind, BigInt(runtimeId), true, economy.buy), item).toBeGreaterThan(memberSellPrice(registry, kind, other, true, economy.sell));
+        if (economy.buy !== null) for (const other of vendors) expect(buy(kind, BigInt(runtimeId), 5) * 100, item).toBeGreaterThan(sell(kind, other, 5));
       }
     }
   });
@@ -104,16 +112,16 @@ describe('what a member of the farmers’ union has', () => {
   });
 
   it('dues that a small farm earns back about three times over', () => {
-    // Forty tomatoes in the open, ten hours of play in one period: 600 bronze an hour by the numbers of the farm.
-    const tomato = runtimeCropDefinition(registry, 'tomato')!, rounds = Number(10n * 72_000n / tomato.growthTicks), count = 40 * rounds;
-    const more = count * tomato.harvestQuantity * (memberSellPrice(registry, 'tomato', vendors[0], true, 11) - 11) + count * (28 - memberBuyPrice(registry, 'tomato_seeds', vendors[0]!, true, 28));
-    expect(more / rules.duesByRank[0]!).toBeGreaterThan(3); expect(more / rules.duesByRank[0]!).toBeLessThan(25);
+    // Twenty tomatoes, picked and sown again once a day for as long as one payment lasts.
+    const tomato = runtimeCropDefinition(registry, 'tomato')!, count = 20 * rules.duesDays, fruit = count * tomato.harvestQuantity;
+    const more = sell('tomato', vendors[0], 1, fruit) - sell('tomato', vendors[0], 0, fruit) + count * (28 - buy('tomato_seeds', vendors[0]!, 1));
+    expect(more / rules.duesByRank[0]!).toBeGreaterThan(3); expect(more / rules.duesByRank[0]!).toBeLessThan(4);
   });
 });
 
 it('a sale at a union shop fills the shop as any other does, only dearer', () => {
   const lines = [{ itemKind: 'potato', quantity: 100, unitPriceBronze: 100 }], state = { meters: [], spared: {}, vintageRank: 0, nowMicros: NOW };
-  const plain = planShopSale(registry, lines, { ...state, buyer: vendors[0]! }), dearer = planShopSale(registry, memberSale(registry, lines, vendors[0], true), { ...state, buyer: vendors[0]! });
+  const plain = planShopSale(registry, lines, { ...state, buyer: vendors[0]! }), dearer = planShopSale(registry, memberSale(registry, lines, vendors[0], 5), { ...state, buyer: vendors[0]! });
   expect([plain.totalBronze, dearer.totalBronze]).toEqual([10_000n, 11_000n]);
 });
 

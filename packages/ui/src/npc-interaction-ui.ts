@@ -25,7 +25,7 @@ import { uiPurseLabel } from './kit/components/purse.js';
 import { uiFixed } from './kit/layout/box.js';
 import { shopFullness, shopWishRows } from './shop-fullness.js';
 import { unionChoice, unionPanel, unionStep, type GuildStanding, type UnionStep } from './farmers-union-panel.js';
-import { farmersUnion, isPaidUp, memberBuyPrice, memberSale, openShelves } from '@orchard/sim/farmers-union';
+import { farmersUnion, memberBuyPrice, memberSale, openShelves, paidRank } from '@orchard/sim/farmers-union';
 import { UiElement, type UiElementKey } from './kit/runtime/element.js';
 import { UiRoot } from './kit/runtime/root.js';
 export interface NpcInteractionModel {
@@ -340,7 +340,7 @@ export class NpcInteractionUi {
     private starredLines(registry: ContentRegistry, lines: readonly MerchantCartLine[]) {
         const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice])), capacity = this.backpackCapacity();
         const carried = (this.model?.inventory ?? []).filter(slot => isAccessibleCarriedCell(slot, capacity) && isOccupiedCell(slot));
-        return memberSale(registry, starredSale(registry, lines.flatMap(line => plainestFirst(carried, line.itemKind, line.quantity)), itemKind => prices.get(itemKind) ?? 0), this.model?.npcId, this.unionMember());
+        return memberSale(registry, starredSale(registry, lines.flatMap(line => plainestFirst(carried, line.itemKind, line.quantity)), itemKind => prices.get(itemKind) ?? 0), this.model?.npcId, this.unionRank());
     }
     /** What one of the picked goods brings on average, for its line in the ledger. */
     private pickedPrice(row: ShopRow): number {
@@ -358,10 +358,10 @@ export class NpcInteractionUi {
         const registry = this.model?.contentRegistry, stars = registry === undefined ? undefined : villageOrderDefinition(registry, id)?.stars;
         return `${quantity} ${itemPresentationName(itemKind, registry)}${stars === undefined ? '' : stars === STARS_MAXIMUM ? `, ${stars} stars` : `, ${stars} ${stars === 1 ? 'star' : 'stars'} or more`}`;
     }
-    /** Whether the player has what members of the farmers' union have now. The world decides by the same rule. */
-    private unionMember(): boolean {
-        const registry = this.model?.contentRegistry, rules = registry === undefined ? null : farmersUnion(registry);
-        return rules !== null && isPaidUp(rules, this.model?.guilds ?? [], this.model?.realMicros ?? 0n);
+    /** The rank the shops of the farmers' union go by. The world decides by the same rule. */
+    private unionRank(): number {
+        const registry = this.model?.contentRegistry;
+        return registry === undefined ? 0 : paidRank(farmersUnion(registry), this.model?.guilds ?? [], this.model?.realMicros ?? 0n);
     }
     private askUnion(): void {
         const step = this.unionStep, registry = this.model?.contentRegistry, rules = registry === undefined ? null : farmersUnion(registry);
@@ -612,7 +612,7 @@ export class NpcInteractionUi {
                 const shop = registry.shops.get(`shop:${shopId}`);
                 if (shop === undefined || shop.retired === true)
                     return [];
-                const shelves = openShelves(registry, this.model.guilds ?? [], this.model.realMicros ?? 0n), npcId = this.model.npcId, member = this.unionMember();
+                const shelves = openShelves(registry, this.model.guilds ?? [], this.model.realMicros ?? 0n), npcId = this.model.npcId, rank = this.unionRank();
                 return shop.offers.flatMap(({ item, membersOf }): ShopRow[] => {
                     if (membersOf !== undefined && !shelves.includes(membersOf))
                         return [];
@@ -623,7 +623,7 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: memberBuyPrice(registry, itemKind, npcId, member, definition.economy.buy),
+                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, definition.economy.buy),
                             maximumQuantity: definition.maxStack,
                         }];
                 });

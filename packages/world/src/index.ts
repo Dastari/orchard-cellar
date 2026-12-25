@@ -24482,7 +24482,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     }
   }
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx), active.npcId, buyer.member));
+  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx), active.npcId, buyer.rank));
   if (!planned.ok) throw new SenderError(planned.code);
   const homesteadGrantLines = lines.filter((line) => (
     runtimeItemPurchaseGrant(registry, line.itemKind) === 'homestead_claim'
@@ -24550,8 +24550,8 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     if (fermentationTicks === undefined) throw new SenderError('item_processor_missing');
     return estateVintageTier(estateVintageRank, BigInt(fermentationTicks), basePrice).sellPriceBronze;
   };
-  const { member } = buyerOf(ctx, registry);
-  const sale = planShopSale(registry, memberSale(registry, starredSale(registry, planned.sold ?? [], plainPrice), active.npcId, member),
+  const { rank } = buyerOf(ctx, registry);
+  const sale = planShopSale(registry, memberSale(registry, starredSale(registry, planned.sold ?? [], plainPrice), active.npcId, rank),
     { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch, buyer: active.npcId });
   const saleTotal = sale.totalBronze;
   const nextBalance = wallet.balanceBronze + saleTotal;
@@ -24559,7 +24559,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   writePlayerInventory(ctx, inventory, inventory.containers, planned.containers);
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: nextBalance });
   storeShopSale(ctx, registry, account, sale);
-  if (member) countDelivery(ctx, registry, active.npcId, lines);
+  if (rank > 0) countDelivery(ctx, registry, active.npcId, lines);
   updateEquippedFromInventory(ctx, planned.containers);
   refreshSenderQuestsFromInventory(ctx);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
