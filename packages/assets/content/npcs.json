@@ -1338,8 +1338,8 @@
     "familyName": "Fleur",
     "home": {
       "spaceId": 65520,
-      "tileX": 23,
-      "tileY": 13
+      "tileX": 7,
+      "tileY": 14
     },
     "facing": "down",
     "ai": {
@@ -1524,14 +1524,8 @@
         "act": "stand",
         "stops": [
           {
-            "tileX": 190,
-            "tileY": 396,
-            "facing": "down",
-            "act": "sit"
-          },
-          {
             "tileX": 198,
-            "tileY": 404,
+            "tileY": 403,
             "facing": "left",
             "act": "sit"
           },
@@ -1542,10 +1536,16 @@
             "act": "talk"
           },
           {
-            "tileX": 190,
-            "tileY": 396,
-            "facing": "down",
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
             "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 404,
+            "facing": "down",
+            "act": "stand"
           }
         ],
         "stayTicks": 900
@@ -1676,8 +1676,8 @@
     "familyName": "Eriksen",
     "home": {
       "spaceId": 65520,
-      "tileX": 21,
-      "tileY": 13
+      "tileX": 9,
+      "tileY": 14
     },
     "facing": "down",
     "ai": {
@@ -1782,9 +1782,9 @@
             "act": "stand"
           },
           {
-            "tileX": 158,
+            "tileX": 156,
             "tileY": 400,
-            "facing": "up",
+            "facing": "right",
             "act": "stand"
           },
           {
