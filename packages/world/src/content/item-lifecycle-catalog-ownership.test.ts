@@ -121,7 +121,7 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     expect(callbackIds).toHaveLength(271);
     expect(inertIds).toHaveLength(311);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1124,
+      bootstrapItemCount: 1125,
       dataGraphItemCount: 189,
       transactionItemCount: 249,
       lifecycleRevision: 40,
