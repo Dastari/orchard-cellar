@@ -2,6 +2,7 @@ import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { TerrainArray } from './terrain-array.js';
 import { WET_RING, WET_SQUARE, WetTile } from './weather-paint.js';
+import { markCanvasRevision } from './webgl/hooks.js';
 import { ringHasRoom, splashesAt, WetLand, wetStrength, wetTileAt, wetTilesOf, type WeatherPainter, type WetLook, type WetPlace } from './wet-land.js';
 
 const SIZE = 48, OPEN: WetPlace = { covered: () => false, closed: () => false };
@@ -67,6 +68,13 @@ describe('the wet of the land', () => {
     wet.begin({ ...LOOK, nowMs: 3_000 }, OPEN); expect(wet.order(terrain, 0, 0, canvas())).toBe(true);
     expect(wet.draw(context, 0, 0, 0, 0, 2)).toBe(2); expect(work.closed).toEqual([]);
     await settled(); expect(work.closed).toEqual([1]); expect(wet.draw(context, 0, 0, 0, 0, 2)).toBe(2);
+  });
+  it('follows ground that is painted over in the same canvas, also while the first wet is on its way', async () => {
+    const work = painter(), wet = new WetLand(work), here = canvas();
+    markCanvasRevision(here, 1); wet.begin(LOOK, OPEN); expect(wet.order(terrain, 0, 0, here)).toBe(true); expect(wet.order(terrain, 0, 0, here)).toBe(false);
+    markCanvasRevision(here, 2); expect(wet.order(terrain, 0, 0, here)).toBe(true); await settled();
+    expect(work.closed).toEqual([1]); expect(wet.order(terrain, 0, 0, here)).toBe(false);
+    markCanvasRevision(here, 3); expect(wet.order(terrain, 0, 0, here)).toBe(true); await settled(); expect(work.closed).toEqual([1, 2]);
   });
   it('is given back when the land is dry, also what comes too late', async () => {
     const work = painter(), wet = new WetLand(work), { context } = screen();

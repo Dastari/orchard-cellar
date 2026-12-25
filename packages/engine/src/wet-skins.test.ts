@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame, LoadedAsset } from '@orchard/ui';
-import { HOUSE_ROOFS } from './house-roofs.js';
+import { HOUSE_ROOFS, HOUSES_WITHOUT_WET_ROOF } from './house-roofs.js';
 import { RainFall } from './rain-fall.js';
 import type { WeatherPainter } from './wet-land.js';
 import { WetSkins, setWetSkins, wetKindOf, wetSkinsOf } from './wet-skins.js';
@@ -17,6 +17,13 @@ function skins(roof: WeatherPainter['roof'] = async () => null) {
 
 it('names only houses that there are', () => {
   for (const name of Object.keys(HOUSE_ROOFS)) expect(['buildings', 'props'].some(folder => existsSync(new URL(`../../assets/${folder}/${name}.sprite.json`, import.meta.url))), name).toBe(true);
+});
+it('knows of every house in one picture whether its roof gets wet', () => {
+  const houses = readdirSync(new URL('../../assets/buildings/', import.meta.url)).filter(file => /^building_.*\.sprite\.json$/.test(file)).map(file => file.slice(0, -'.sprite.json'.length));
+  expect(houses.length).toBeGreaterThan(40);
+  // A new house: give its roof some spots in HOUSE_ROOFS, or say in HOUSES_WITHOUT_WET_ROOF why it has none.
+  expect(houses.filter(name => (name in HOUSE_ROOFS) === (name in HOUSES_WITHOUT_WET_ROOF))).toEqual([]);
+  expect(Object.keys(HOUSES_WITHOUT_WET_ROOF).filter(name => !houses.includes(name))).toEqual([]);
 });
 it('knows a house, the tiles of a roof and planks by their names, and nothing else', () => {
   expect(wetKindOf('building_cf_barn')).toBe('house'); expect(wetKindOf('prop_bridge_deck_oak')).toBe('floor');

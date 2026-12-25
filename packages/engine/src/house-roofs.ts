@@ -31,6 +31,7 @@ export const HOUSE_ROOFS: Readonly<Record<string, HouseRoof>> = {
   building_village_farmhouse: { spots: [[18, 42, 12, 26], [64, 44, 12, 24]] },
   building_village_river_cottage: { spots: [[16, 16, 56, 34]] },
   building_village_river_hut: { spots: [[16, 34, 16, 26], [60, 38, 18, 24]] },
+  building_willow_pole_hut: { spots: [[8, 40, 9, 12], [31, 40, 10, 12], [20, 17, 8, 12]] },
   building_willow_archive: { spots: [[36, 92, 9, 10], [83, 70, 8, 18], [6, 122, 24, 28], [102, 50, 14, 14], [57, 148, 6, 5]] },
   building_willow_bakery: { spots: [[10, 34, 20, 12], [86, 38, 14, 30]], within: [[0, 30, 95, 60]] },
   building_willow_coal_shed: { spots: [[12, 12, 68, 30]] },
@@ -46,4 +47,14 @@ export const HOUSE_ROOFS: Readonly<Record<string, HouseRoof>> = {
   building_willow_square: { spots: [[12, 40, 8, 8], [26, 20, 8, 6], [66, 40, 3, 8]] },
   building_willow_workshop: { spots: [[8, 40, 44, 30], [92, 54, 10, 16]] },
   building_wood_lodge: { spots: [[8, 42, 34, 36], [84, 42, 56, 36]] },
+};
+
+/** Houses in one picture with no roof that gets darker, and why. A new `building_` picture stands here or above, or its test fails. */
+export const HOUSES_WITHOUT_WET_ROOF: Readonly<Record<string, string>> = {
+  building_cf_cinder_tower: 'an open tower top, no roof',
+  building_cf_greenhouse: 'a roof of glass',
+  building_cf_hearth_greenhouse: 'a roof of glass',
+  building_sunken_court: 'open to the sky; it lies in the ground',
+  building_willow_brick_stack: 'a chimney',
+  building_wood_lodge_lookout: 'a platform in a tree, no roof',
 };

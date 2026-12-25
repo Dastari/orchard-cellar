@@ -6,7 +6,7 @@ import type { TerrainArray } from './terrain-array.js';
 import { terrainIndexAt } from './terrain-index.js';
 import { terrainBiomeAt, terrainElevationAt } from './terrain-sampling.js';
 import { PUDDLE_HEIGHT, PUDDLE_SHAPES, PUDDLE_SIZES, PUDDLE_WIDTH, WET_RING, WET_SQUARE, WetTile, puddleSize, type HouseRoofOrder, type Puddle } from './weather-paint.js';
-import { markCanvasRevision } from './webgl/hooks.js';
+import { canvasRevision, markCanvasRevision } from './webgl/hooks.js';
 import { drawDense } from './world-detail.js';
 
 export interface WetPicture { readonly image: CanvasImageSource; readonly close: () => void }
@@ -62,7 +62,10 @@ export function wetTilesOf(terrain: TerrainArray, squareX: number, squareY: numb
   return { tiles, open };
 }
 
-interface Square { canvas: HTMLCanvasElement | null; asked: HTMLCanvasElement | null; picture: WetPicture | null; puddles: readonly Puddle[]; since: number; seen: number }
+/** Painted ground as it was at one time. Painting again gives a new canvas today; the revision also catches one that is painted over. */
+interface Ground { readonly canvas: HTMLCanvasElement; readonly revision: number }
+const isOf = (ground: Ground | null, canvas: HTMLCanvasElement): boolean => ground?.canvas === canvas && Object.is(ground.revision, canvasRevision(canvas));
+interface Square { ground: Ground | null; asked: Ground | null; picture: WetPicture | null; puddles: readonly Puddle[]; since: number; seen: number }
 export interface WetLook {
   readonly wet: number; readonly pools: number;
   /** 0 at night to 1 by day. Wet ground is darker because it takes daylight away; a night stays as dark as it is. */
@@ -107,17 +110,18 @@ export class WetLand {
   /** Orders the wet of a square unless it is here. True when it did, so that the caller stops for this frame. */
   order(terrain: TerrainArray, squareX: number, squareY: number, canvas: HTMLCanvasElement): boolean {
     if (!this.active || this.waiting >= AT_ONCE) return false;
-    const key = `${squareX},${squareY}`, known = this.squares.get(key), square: Square = known ?? { canvas: null, asked: null, picture: null, puddles: [], since: 0, seen: this.look.nowMs };
-    if (square.canvas === canvas || square.asked === canvas) return false;
+    const key = `${squareX},${squareY}`, known = this.squares.get(key), square: Square = known ?? { ground: null, asked: null, picture: null, puddles: [], since: 0, seen: this.look.nowMs };
+    if (isOf(square.ground, canvas) || isOf(square.asked, canvas)) return false;
     if (known === undefined) this.squares.set(key, square);
-    square.asked = canvas; this.waiting += 1;
+    const asked: Ground = { canvas, revision: canvasRevision(canvas) };
+    square.asked = asked; this.waiting += 1;
     void this.painter.ground(canvas, { squareX, squareY, ...wetTilesOf(terrain, squareX, squareY, this.place) }).then(made => {
       this.waiting -= 1;
       // The land may have dried or the ground may have been painted again in the meantime.
-      if (this.squares.get(key) !== square || square.asked !== canvas) { made?.close(); return; }
+      if (this.squares.get(key) !== square || square.asked !== asked) { made?.close(); return; }
       if (square.picture === null) square.since = this.look.nowMs;
-      square.picture?.close(); square.picture = made; square.puddles = made?.puddles ?? []; square.canvas = canvas;
-    }, () => { this.waiting -= 1; square.canvas = canvas; });
+      square.picture?.close(); square.picture = made; square.puddles = made?.puddles ?? []; square.ground = asked;
+    }, () => { this.waiting -= 1; square.ground = asked; });
     return true;
   }
 

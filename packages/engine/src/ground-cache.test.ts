@@ -300,4 +300,25 @@ describe('ground chunks baked with lazy art (static world S6)', () => {
       expect(render.mock.calls.length).toBe(2 * first);
     } finally { lazy.setLazyArtLoaderForTests(null); }
   });
+  it('makes the ground wet again wherever it was painted again: art that came later, a dug tile', async () => {
+    const { recordingArt, recordingCanvasFactory } = await import('./testing/draw-list-recorder.js'), { WetLand } = await import('./wet-land.js'), lazy = await import('./lazy-art.js');
+    let resolve!: () => void;
+    lazy.setLazyArtLoaderForTests(name => new Promise(done => { resolve = () => done({ ...(recordingArt() as unknown as Record<string, unknown>)[name] as object, name } as never); }));
+    try {
+      const slot = lazy.artSlot('tile_cf_lazy_wet_probe'), base = recordingArt(), ordered: string[] = [];
+      let loading = true;
+      const art = new Proxy({}, { get: (_target, key) => { if (loading) void slot.value; return (base as unknown as Record<string | symbol, unknown>)[key]; } }) as OverworldArt;
+      const cache = new GroundChunkCache(512, recordingCanvasFactory().create), wet = new WetLand({ roof: async () => null, puddles: async () => null, cloud: async () => null,
+        ground: async (_canvas, order) => { ordered.push(`${order.squareX},${order.squareY}`); return { image: { width: 512 } as ImageBitmap, close: () => {}, puddles: [] }; } });
+      cache.wet = wet; wet.begin({ wet: 1, pools: 1, day: 1, nowMs: 1_000, light: null }, { covered: () => false, closed: () => false });
+      const terrain = terrainForSpace(spaceDefinitionFor(30000, { spaceId: 60000, residenceSpaceId: 30000, residenceExpansionRank: 1, residenceArchitectureJson: JSON.stringify({ recipeVersion: 1, revision: '0', cells: [] }) })!, 1, 1);
+      const context = { drawImage: vi.fn(), save: vi.fn(), restore: vi.fn(), fillRect: vi.fn(), globalAlpha: 1, getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), imageSmoothingEnabled: false } as unknown as CanvasRenderingContext2D;
+      const frames = async (): Promise<void> => { for (let n = 0; n < 30; n += 1) { cache.draw(context, art, terrain, 0, 0, 1, 256, 256); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
+      await frames(); const first = [...ordered]; expect(first).toContain('0,0'); expect(new Set(first).size).toBe(first.length);
+      loading = false; resolve(); await vi.waitFor(() => expect(slot.ready).toBe(true));
+      await frames(); expect(ordered.slice(first.length)).toEqual(first);
+      await frames(); expect(ordered.length).toBe(2 * first.length);
+      cache.invalidateResource(3, 3); await frames(); expect(ordered.slice(2 * first.length)).toEqual(['0,0']);
+    } finally { lazy.setLazyArtLoaderForTests(null); }
+  });
 });
