@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JOINED_ROW_LOOKS, ROW_LOOKS, basketLineDownPieces, rowPieceAt, CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgeDownPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
+import { JOINED_ROW_LOOKS, ROW_LOOKS, basketRide, liftRide, zipRide, basketLineDownPieces, rowPieceAt, CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgeDownPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
 import { parseMapPrefabDocument } from './map-prefab.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
 
@@ -155,6 +155,19 @@ describe('further crossings', () => {
   it('leaves out what a passage moves, and keeps the posts and the rope', () => {
     const lift = liftPieces({ tileX: 4, tileY: 9, steps: 5, rides: true }); expect(lift.wall).toEqual([]); expect(lift.top.asset).toBe('prop_north_lift_head');
     for (const line of [basketLinePieces, basketLineDownPieces]) { const empty = line({ tileX: 4, tileY: 9, span: 8 }), full = line({ tileX: 4, tileY: 9, span: 8, at: 3 }); complete(empty); expect(full.slice(0, empty.length)).toEqual(empty); expect(full.slice(empty.length).map(({ asset }) => asset)).toEqual(['prop_north_basket', 'prop_north_basket_front']); }
+  });
+  it('lets a ride run along the rope and the wall that stand on the map', () => {
+    for (const east of [true, false]) {
+      const high = { tileX: 40, tileY: 9, elevation: 5 }, low = { tileX: east ? 56 : 24, tileY: 14, elevation: 1 }, ride = zipRide(high, low), rope = zipLinePieces(high, low).low.filter(({ asset }) => asset === 'prop_north_zip_rope').map(({ tileX }) => tileX);
+      expect([ride.line[0]![0], ride.line[1]![0]]).toEqual([rope[0], rope.at(-1)]); expect(ride).toMatchObject({ high: [5, 1], oneWay: true }); expect(zipLinePieces(high, low).low.find(({ asset }) => asset === 'prop_north_straw')).toMatchObject({ tileX: ride.ends[1][0], tileY: ride.ends[1][1] });
+    }
+    for (const down of [false, true]) {
+      const ride = basketRide({ tileX: 4, tileY: 9, span: 8, elevation: 3, down }), posts = (down ? basketLineDownPieces : basketLinePieces)({ tileX: 4, tileY: 9, span: 8 }).filter(({ solid }) => solid).map(at);
+      expect(ride.line).toEqual(down ? [[4, 11], [4, 15]] : [[6, 9], [10, 9]]); for (const [x, y] of [...ride.line, ...ride.ends]) expect(posts).not.toContain(`${x},${y}`);
+    }
+    expect(liftRide({ tileX: 4, tileY: 9, steps: 5, elevation: 1 })).toMatchObject({ look: 'plain', high: [1, 6], line: [[4, 9], [4, 9]] }); expect(liftRide({ tileX: 4, tileY: 9, steps: 2, elevation: 0 }).look).toBe('low');
+    // The head of the lift stands in the way at the edge; one gets out behind it.
+    const lift = liftRide({ tileX: 4, tileY: 9, steps: 5, elevation: 0 }); expect(liftPieces({ tileX: 4, tileY: 9, steps: 5 }).top).toMatchObject({ tileX: 4, tileY: lift.ends[1][1] + 1, solid: true });
   });
   it('closes every tile of a row, whatever its shape, and nothing beside it', () => {
     const shut = (x: number, y: number): boolean => Math.abs(y - Math.round(Math.sin(x / 4) * 3)) <= 1 || (x >= 5 && x <= 7 && y >= 0);

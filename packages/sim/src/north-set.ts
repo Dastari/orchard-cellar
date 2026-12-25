@@ -243,6 +243,24 @@ export function basketLineDownPieces({ tileX, tileY, span, at }: NorthPlace & { 
     ...(at === undefined ? [] : [moving('prop_north_basket', 'base', tileX, tileY + at), moving('prop_north_basket_front', 'base', tileX, tileY + at)])];
 }
 
+// ---------------------------------------------------------------- the lines on which one rides
+/** What a passage of the sea content needs to know of such a line: the craft, its corners with the height of the ground at each, and the tiles where one gets in and out. */
+export interface RideLine { readonly craft: 'basket' | 'cage' | 'slide'; readonly look: string; readonly places: number; readonly line: readonly (readonly [number, number])[]; readonly high: readonly number[]; readonly ends: readonly [readonly [number, number], readonly [number, number]]; readonly oneWay?: true }
+/** The ride of `liftPieces` with `rides`: from the foot of the wall up to its edge. `elevation` is the height of the ground at the foot. */
+export function liftRide({ tileX, tileY, steps, elevation }: ZipEnd & { readonly steps: number }): RideLine {
+  length(steps, LIFT_LEAST, 'a lift'); return { craft: 'cage', look: steps < LIFT_CAGE ? 'low' : 'plain', places: 3, line: [[tileX, tileY], [tileX, tileY]], high: [elevation, elevation + steps], ends: [[tileX, tileY], [tileX, tileY - 2]] };
+}
+/** The ride of `basketLinePieces` or, with `down`, of `basketLineDownPieces`: from post to post, one tile clear of each. */
+export function basketRide({ tileX, tileY, span, elevation, down = false }: ZipEnd & { readonly span: number; readonly down?: boolean }): RideLine {
+  length(span, 4, 'a line for baskets'); const at = (tiles: number): readonly [number, number] => down ? [tileX, tileY + tiles] : [tileX + tiles, tileY];
+  return { craft: 'basket', look: 'plain', places: 2, line: [at(2), at(span - 2)], high: [elevation, elevation], ends: [at(1), at(span - 1)] };
+}
+/** The ride of `zipLinePieces`: along its rope, from the upper post to the straw before the lower one. */
+export function zipRide(high: ZipEnd, low: ZipEnd): RideLine {
+  zipLinePieces(high, low); const step = low.tileX > high.tileX ? 1 : -1;
+  return { craft: 'slide', look: 'plain', places: 1, line: [[high.tileX + step * 2, high.tileY], [low.tileX - step * 2, low.tileY]], high: [high.elevation, low.elevation], ends: [[high.tileX + step, high.tileY], [low.tileX - step * 2, low.tileY]], oneWay: true };
+}
+
 // ---------------------------------------------------------------- over hot rock, over a gorge
 /** Basalt that is still warm at its edge, or black glass. */
 export const CAUSEWAY_LOOKS = ['hot', 'glass'] as const;
