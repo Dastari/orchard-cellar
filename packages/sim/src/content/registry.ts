@@ -242,6 +242,13 @@ export function buildContentRegistry(
   }
 
   const sorted = [...parsed].sort((left, right) => left.id.localeCompare(right.id));
+  const registry = registryOf(sorted, contentDefinitionsHash(sorted, memory?.written));
+  return Object.freeze({ registry, report: invalidBuildReport(sorted, parsingErrors,allowLegacyStageA,options.authoredIds) });
+}
+
+/** The registry of definitions that are parsed, frozen, sorted by id and checked already. `contentHash` is their
+ * `contentDefinitionsHash`. Anything that has not been checked goes through `buildContentRegistry`. */
+export function registryOf(sorted: readonly SupportedContentDefinition[], contentHash: string): ContentRegistry {
   const written = new Map(sorted.map((definition) => [definition.id, definition] as const));
   const shown = sorted.map((definition) => { const filled = fillNamesIn(definition, written); return filled === definition ? definition : deepFreeze(filled); });
   const items = shown.filter((definition): definition is ItemContentDefinition => definition.kind === 'item');
@@ -285,7 +292,7 @@ export function buildContentRegistry(
   const gearSets = shown.filter((definition): definition is GearSetContentDefinition => definition.kind === 'gear_set');
   const combatAbilities = shown.filter((definition): definition is CombatAbilityContentDefinition => definition.kind === 'combat_ability');
   const zones = shown.filter((definition): definition is ZoneContentDefinition => definition.kind === 'zone');
-  const registry: ContentRegistry = Object.freeze({
+  return Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
     items: new ImmutableMap(items.map((definition) => [definition.id, definition] as const)),
     recipes: new ImmutableMap(recipes.map((definition) => [definition.id, definition] as const)),
@@ -328,9 +335,8 @@ export function buildContentRegistry(
     gearSets: new ImmutableMap(gearSets.map(definition => [definition.id, definition] as const)),
     combatAbilities: new ImmutableMap(combatAbilities.map(definition => [definition.id, definition] as const)),
     zones: new ImmutableMap(zones.map(definition => [definition.id, definition] as const)),
-    contentHash: contentDefinitionsHash(sorted, memory?.written),
+    contentHash,
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,
       skillTrees, effects, statistics, upgrades),
   });
-  return Object.freeze({ registry, report: invalidBuildReport(sorted, parsingErrors,allowLegacyStageA,options.authoredIds) });
 }
