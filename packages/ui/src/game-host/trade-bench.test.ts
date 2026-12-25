@@ -70,10 +70,10 @@ describe('stars on the work of a trade', () => {
   const goods = [['leather', 4], ['buckle', 2], ['wool_cloth', 1], ['beam', 1]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number, ...(itemKind === 'beam' || itemKind === 'buckle' ? {} : { label: '3' }) }));
   const saddle = (ranks: Readonly<Record<string, number>>, carried = goods) => tradeBenchPieces(facts(carried, { station: 'saddler', title: 'Saddler\u2019s Bench', ranks })).find(({ id }) => id === 'saddle')!;
   it('are shown before the work begins', () => {
-    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).gives).toContain('5 of 5 stars');
-    expect(saddle({}).gives).toContain('2 of 5 stars');
+    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).quality).toBe('5 of 5 stars');
+    expect(saddle({}).quality).toBe('2 of 5 stars');
     const plain = saddle({}, goods.map(({ itemKind, quantity }) => ({ itemKind, quantity })));
-    expect(plain.output.label).toBeUndefined(); expect(plain.gives.some((line) => line.includes('stars'))).toBe(false);
+    expect(plain.output.label).toBeUndefined(); expect(plain.quality).toBe('Plain');
   });
   it('are shown on a hide in the vat', () => {
     const views = (ranks: Readonly<Record<string, number>>) => vatPlaceViews(registry, 'tanning_vat', ranks, [{ since: 1_000, liquor: 4 }, { since: 0, liquor: 0 }], 1_000n + 72_000n);
