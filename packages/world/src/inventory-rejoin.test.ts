@@ -89,7 +89,7 @@ function runInventoryConnection(
     inventory_overflow: { insert: (row: Row) => { overflow.push(row); writes.push(`overflow:${String(row['itemKind'])}`); return row; } },
     inventory_overflow_retry: table(),
     account_character: table(),
-    world_resource: table(), world_chest: table(), world_npc: table(), world_clock: table([], 'id'),
+    world_resource: table(), world_chest: table(), world_npc: table(), world_clock: table([], 'id'), world_chunk_shadow: { spaceId: { find: () => null } },
   } };
   const enterWorld = source.statements.find((statement): statement is ts.FunctionDeclaration => ts.isFunctionDeclaration(statement)
     && statement.name?.text === 'enterWorld');
