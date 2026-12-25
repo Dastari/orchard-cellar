@@ -1,0 +1,55 @@
+{
+  "name": "icon_watch_eye_3",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".10..........00.",
+        "01100......00110",
+        ".01310000001310.",
+        "..023131131320..",
+        "..000020020000..",
+        ".000.00..20.000.",
+        ".....20..20.....",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0c0f24",
+    "1": "#5f8dba",
+    "2": "#3d6196",
+    "3": "#10142e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_watch_eye_3.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_watch_eye_3.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
