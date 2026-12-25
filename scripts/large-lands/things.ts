@@ -11,7 +11,7 @@ const TREES: Readonly<Record<string, readonly string[]>> = {
   green: ['tree_oak', 'tree_oak', 'tree_birch', 'tree', 'tree', 'tree_apple'], swamp: ['tree', 'tree_oak'], jungle: ['tree_palm', 'tree'], desert: ['cactus', 'tree_acacia'], snow: ['tree_spruce'], volcanic: ['tree_ashwood'],
 };
 /** The wild that stands there already (`wild.ts`) makes the wood or the moor; between it grow a few trees to fell. */
-const BESIDE: Readonly<Partial<Record<WildLand, readonly [trees: readonly string[], share: number]>>> = { wood: [['tree_ashwood', 'tree_birch', 'tree_ashwood'], .5], moor: [['tree_ashwood'], .12] };
+const BESIDE: Readonly<Partial<Record<WildLand, readonly [trees: readonly string[], share: number]>>> = { wood: [['tree_birch', 'tree_spruce', 'tree_birch'], .5], moor: [['tree_birch'], .12] };
 /** Tiles between two trees whose tops would lie on each other, and how far things keep from ways, water, steps and hubs. */
 const APART = 3, ROOM = 2;
 /** Tiles a crown reaches north of its foot. */
