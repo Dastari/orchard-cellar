@@ -393,7 +393,7 @@ describe('world rejoin snapshot normalization', () => {
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFriends: rows, ownParty: rows }, 'identity-a') }] });
     expect(compareWorldRejoinSnapshots(having([{ ...friend, online: true }]), having([{ ...friend, online: false }]))).toEqual([]);
     expect(compareWorldRejoinSnapshots(having([{ ...friend, online: true }]), having([])).map(({ table }) => table)).toEqual(expect.arrayContaining(['owner:ownFriends', 'owner:ownParty']));
-    const { ownFriends: _friends, ownParty: _party, ...older } = before.identities[0]!.tables;
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownFriends' && name !== 'ownParty'));
     const previous = parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FRIENDS_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] });
     expect(compareWorldRejoinSnapshots(previous, having([friend]))).toEqual([]);
   });
@@ -401,7 +401,7 @@ describe('world rejoin snapshot normalization', () => {
   it('keeps what somebody has given to a village exact over an update, also from a world where nobody could give', () => {
     const before = snapshot(), having = (sumBronze: bigint) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownVillageGift: [{ id: 'own', sumBronze }] }, 'identity-a') }] });
     expect(compareWorldRejoinSnapshots(having(5n), having(4n)).map(({ table }) => table)).toEqual(['owner:ownVillageGift']);
-    const { ownVillageGift: _gift, ...older } = before.identities[0]!.tables;
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownVillageGift'));
     const previous = parseWorldRejoinSnapshot({ ...before, exclusions: PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] });
     expect(compareWorldRejoinSnapshots(previous, having(5n))).toEqual([]);
   });
@@ -411,7 +411,7 @@ describe('world rejoin snapshot normalization', () => {
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownParcels: rows }, 'identity-a') }] });
     expect(compareWorldRejoinSnapshots(having([parcel]), having([parcel]))).toEqual([]);
     expect(compareWorldRejoinSnapshots(having([parcel]), having([{ ...parcel, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:ownParcels']);
-    const { ownParcels: _parcels, ...older } = before.identities[0]!.tables;
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownParcels'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
