@@ -32,6 +32,7 @@ import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
+import { privateAreaIssues } from './private-area-definition.js';
 import { townLawIssues } from './town-law-definition.js';
 import { objectsWithInteriorArt } from './interior-art.js';
 
@@ -275,6 +276,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'gear_set': return definition.pieces;
     case 'dye': return definition.cost.map(({ item }) => item);
     case 'town_law': return definition.goods.map(({ item }) => item);
+    case 'private_area': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item] : goal.kind === 'work' ? goal.steps.flatMap(({ takes = [] }) => takes.map(({ item }) => item))
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -1766,6 +1768,7 @@ export function validateContentDefinitions(
       items: new Map(definitions.filter((definition) => definition.kind === 'item').map((item) => [item.id, item] as const)),
     },
   )) errors.push(issue('error', 'invalid_spell_trail_definition', message, id, path));
+  for (const { id, path, message } of privateAreaIssues(definitions)) errors.push(issue('error', 'invalid_world_definition', message, id, path));
   for (const { id, path, message } of townLawIssues(definitions)) errors.push(issue('error', 'invalid_world_definition', message, id, path));
   for (const place of definitions) {
     if (place.kind !== 'place') continue;

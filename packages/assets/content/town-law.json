@@ -314,6 +314,15 @@
       "dearerPermille": 100,
       "manyADay": 3
     },
+    "trespass": {
+      "askSeconds": [
+        20,
+        10
+      ],
+      "closingSeconds": 60,
+      "forgetMinutes": 10,
+      "newcomerMinutes": 120
+    },
     "buyer": {
       "npc": "npc:quay_night_buyer",
       "fromHour": 22,
@@ -515,6 +524,23 @@
       ],
       "seated": [
         "Sit down. It will not take long."
+      ],
+      "closing": [
+        "We are closing. Take your time and mind the step.",
+        "That is all for today. Come back in the morning!"
+      ],
+      "leave": [
+        "Excuse me, you cannot be here. This way out, please.",
+        "This part is private. Please go back.",
+        "Hello? We are not open here. Please leave."
+      ],
+      "intruder": [
+        "Guard! There is somebody in here!",
+        "I asked you to go. Guard!"
+      ],
+      "leadOut": [
+        "Come along. I will see you to the door.",
+        "Out we go. Good night to you."
       ]
     },
     "goods": [

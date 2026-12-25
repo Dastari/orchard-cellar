@@ -1,0 +1,328 @@
+[
+  {
+    "id": "private_area:harbour_provisions",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Harbour Provisions",
+    "places": [
+      {
+        "space": "space:willow_general_store"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_storekeeper"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:harbour_provisions_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Tavi's rooms",
+    "places": [
+      {
+        "space": "space:willow_general_store",
+        "room": "keeper"
+      },
+      {
+        "space": "space:willow_general_store",
+        "room": "stock"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_storekeeper"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:ember_and_iron",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Ember and Iron",
+    "places": [
+      {
+        "space": "space:willow_smith"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_smith"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:ember_and_iron_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Bram's rooms",
+    "places": [
+      {
+        "space": "space:willow_smith",
+        "room": "smith"
+      },
+      {
+        "space": "space:willow_smith",
+        "room": "ironstore"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_smith"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:alder_workshop",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Alder Workshop",
+    "places": [
+      {
+        "space": "space:willow_carpenter"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_carpenter"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:alder_workshop_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Rowan's rooms",
+    "places": [
+      {
+        "space": "space:willow_carpenter",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_carpenter",
+        "room": "kitchen"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_carpenter"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:thread_and_timber",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Thread and Timber",
+    "places": [
+      {
+        "space": "space:willow_furnisher"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_furnisher"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:thread_and_timber_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Ada's rooms",
+    "places": [
+      {
+        "space": "space:willow_furnisher",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_furnisher",
+        "room": "sewing"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_furnisher"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:wayfarers_archive",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Wayfarers Archive",
+    "places": [
+      {
+        "space": "space:willow_guild"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_archivist"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:wayfarers_archive_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Iona's room",
+    "places": [
+      {
+        "space": "space:willow_guild",
+        "room": "archivist"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_archivist"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_lantern_mara",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Mara's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "mara"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_innkeeper"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_lantern_kitchen",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the kitchen of the inn",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "kitchen"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_cook",
+      "npc:willow_innkeeper"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_lantern_nell",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Nell's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "nell"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_cook"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_lantern_pip",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Pip's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "pip"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_harbour_guide"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_lantern_ellis",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Ellis's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "ellis"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_resident_reader"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:harbour_watch_room",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the watch room",
+    "places": [
+      {
+        "space": "space:willow_watch_room"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "leave": [],
+    "out": {
+      "tileX": 167,
+      "tileY": 396
+    }
+  }
+]

@@ -4,6 +4,7 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
 import { ART_STYLES } from '../art-styles.js';
+import { mapRowsError } from '../map-regions.js';
 import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_HOURS, ROOM_HOUSE_KINDS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
@@ -1266,6 +1267,11 @@ function parseRoomPlan(value: unknown): RoomPlan {
       const path = `$.roomPlan.lamps[${index}]`, lamp = object(entry, path);
       return { at: numbers(lamp.at, `${path}.at`, [2]) as unknown as readonly [number, number], radius: integer(lamp.radius, `${path}.radius`, 8), light: oneOf(lamp.light, `${path}.light`, ROOM_LIGHTS),
         ...(lamp.strength === undefined ? {} : { strength: integer(lamp.strength, `${path}.strength`, 1) }), ...style(lamp.style, `${path}.style`), ...(lamp.when === undefined ? {} : { when: oneOf(lamp.when, `${path}.when`, ROOM_HOURS) }) };
+    }) }),
+    ...(plan.areas === undefined ? {} : { areas: array(plan.areas, '$.roomPlan.areas').map((entry, index) => {
+      const path = `$.roomPlan.areas[${index}]`, area = object(entry, path), rows = array(area.rows, `${path}.rows`).map((row, at) => array(row, `${path}.rows[${at}]`).map((tile, step) => integer(tile, `${path}.rows[${at}][${step}]`, 0)));
+      if (rows.length === 0 || mapRowsError(rows, 4_096, 4_096) !== null) throw new ContentParseError('invalid_type', `${path}.rows`, 'expected rows of tiles, top to bottom: [y, from, to, ...]');
+      return { id: string(area.id, `${path}.id`), rows, ...(area.deck === undefined ? {} : { deck: yes(area.deck, `${path}.deck`) }) };
     }) }),
   });
 }

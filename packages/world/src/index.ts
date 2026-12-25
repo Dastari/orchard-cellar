@@ -77,7 +77,7 @@ import {
   type GrimoireServices,
 } from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
-import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
+import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questBusiness, questFacts, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
 } from './guilds.js';
@@ -94,6 +94,7 @@ import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGrap
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
@@ -151,7 +152,7 @@ import { crewShip } from '@orchard/sim/sea-passage';
 import { sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
-import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
+import { mapRegionAt, townLawOf, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, groundActors, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
@@ -4089,6 +4090,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
+  trespass, area_welcome,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -9789,6 +9791,11 @@ export const ownTownLaw = spacetimedb.view(
   { name: 'own_town_law', public: true }, t.array(ownTownLawRow),
   (view) => ownTownLawRows(view as unknown as WorldReducerContext),
 );
+/** Where it is closed for the caller, and whether they are somewhere they should not be. */
+export const ownPrivateAreas = spacetimedb.view(
+  { name: 'own_private_areas', public: true }, t.array(ownPrivateAreasRow),
+  (view) => ownPrivateAreasRows(view as unknown as WorldReducerContext),
+);
 
 /** The lock the caller works at. */
 export const ownTownLock = spacetimedb.view(
@@ -10093,6 +10100,13 @@ export const ownCharacterSheets = spacetimedb.view(
   }),
 );
 
+/** The same list for every tick, which must not read the manifest to learn that nothing has changed. */
+let tickRegions: { readonly key: string; readonly regions: readonly MapRegion[] } | undefined;
+function tickMapRegions(ctx: WorldReducerContext, key: string | undefined): readonly MapRegion[] {
+  if (key === undefined) return [];
+  if (tickRegions?.key !== key) tickRegions = { key, regions: publishedMapRegions(ctx) };
+  return tickRegions.regions;
+}
 /** The named regions players see, read once per publication. The manifest is large and only this list of it is kept. */
 let readMapRegions: { readonly publication: string; readonly regions: readonly MapRegion[] } | undefined;
 function publishedMapRegions(ctx: WorldReducerContext): readonly MapRegion[] {
@@ -16158,6 +16172,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     });
   } else {
     comeBackRested(ctx.db, contentRegistry(ctx), ctx.sender, ctx.timestamp.microsSinceUnixEpoch, profile);
+    if (!profile.online) comesBackInside(ctx, contentRegistry(ctx), ctx.sender);
     ctx.db.player_public.identity.update({
       ...profile,
       online: true,
@@ -21431,7 +21446,7 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, whileTrying((
       lastSeenAt: ctx.timestamp,
     });
     const profile = ctx.db.player_public.identity.find(ctx.sender);
-    if (profile !== null && !profile.online) comeBackRested(ctx.db, contentRegistry(ctx), ctx.sender, ctx.timestamp.microsSinceUnixEpoch, profile);
+    if (profile !== null && !profile.online) { comeBackRested(ctx.db, contentRegistry(ctx), ctx.sender, ctx.timestamp.microsSinceUnixEpoch, profile); comesBackInside(ctx, contentRegistry(ctx), ctx.sender); }
     if (profile !== null && (!profile.online || active)) {
       ctx.db.player_public.identity.update({
         ...profile,
@@ -31654,7 +31669,7 @@ export const stepWorld = spacetimedb.reducer(
     const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
-    } });
+    }, regions: () => tickMapRegions(ctx, tickLiveMapRuntime?.key) });
     if (tickLiveMapRuntime !== null && rescuedTopsideAnimalsKey !== tickLiveMapRuntime.key) {
       const rescueExcluded = new Set<bigint>(residents);
       for (const id of additional.owned) rescueExcluded.add(id);
@@ -32640,6 +32655,14 @@ const townServices: TownServices = {
   earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
   // Nobody is trusted yet. What raises it comes later, and is asked here.
   trust: () => 0,
+  areas: {
+    guest: (ctx, identity) => ({
+      everywhere: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ) || ctx.db.passage_rider.identity.find(identity) !== null,
+      business: questBusiness(ctx, questServices, identity), facts: () => questFacts(ctx, questServices, identity),
+    }),
+    // Decks are not there yet. Everybody walks on the ground.
+    onDeck: () => false,
+  },
 };
 /** Everything a player does with the things of a town goes through these. */
 const inTown = (ctx: WorldReducerContext): void => {
