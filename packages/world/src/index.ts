@@ -25979,7 +25979,7 @@ function moveOutdoorNpc(ctx:WorldReducerContext,npc:WorldNpcRow,target:{x:number
 function campLevel(ctx:WorldReducerContext,encounterId:string):number {
   return Math.max(0,...[...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)].map(profile=>profile.level));
 }
-function campWatchers(ctx:WorldReducerContext,definition:HearthEncounterDefinition,generation:bigint,tick=ctx.db.world_clock.id.find(0)?.authorityTick??0n):Watcher[]{
+function campWatchers(ctx:WorldReducerContext,definition:HearthEncounterDefinition,generation:bigint,tick:bigint):Watcher[]{
   if(definition.activation==='interact')return [];
   return [...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].flatMap(profile=>{
     const npc=ctx.db.world_npc.id.find(profile.npcId),authored=runtimeHearthEnemyDefinition(contentRegistry(ctx),profile.enemyKind);
@@ -26069,7 +26069,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     // Nobody near: a camp at rest needs no step. Whoever still looks for a noise first walks home.
     if(!camp.activated&&camp.phase!=='returning'&&!players.some(player=>outdoorInsideCamp(definition,player,6))) {
       if(tick<(SLEEPING_CAMPS.get(definition.id)??0n))continue;
-      if(campWatchers(ctx,definition,camp.generation).every(({npc})=>atRest(ctx,npc))){SLEEPING_CAMPS.set(definition.id,tick+20n);continue;}
+      if(campWatchers(ctx,definition,camp.generation,tick).every(({npc})=>atRest(ctx,npc))){SLEEPING_CAMPS.set(definition.id,tick+20n);continue;}
     }
     SLEEPING_CAMPS.delete(definition.id);
     const collision=getCollision(),actorGround=groundActors(registry,collision,()=>waterCollisionForSpace(ctx,TOPSIDE_SPACE_ID,undefined,undefined,collision),tick);
@@ -26100,7 +26100,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       &&outdoorHostileSegment(policy,player,player));
     const reachable=targets.filter(player=>members.some(({npc})=>npc!.health>0&&!combatSegmentObstructed(npc!,player,collision)));
     const moods:CampMoods|null=watchful&&camp.phase==='active'
-      ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation),targets,tick):null;
+      ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation,tick),targets,tick):null;
     const engaged=watchful?moods!==null&&[...moods.values()].some(({mood})=>mood==='awake')
       :camp.activated||hurt;
     if(camp.phase==='active'&&engaged&&(watchful?targets:reachable).length>0) {
@@ -26357,7 +26357,7 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   const health=npc.health-applied;
   updateWorldNpc(ctx,{...npc,health,moving:false,wanderDirection:health===0?'defeated':npc.wanderDirection,
     authorityTick:tick,lastHitCritical:critical||quiet});
-  if(watchful)hearBlow(ctx,{...npc,health},campWatchers(ctx,definition,profile.generation),
+  if(watchful)hearBlow(ctx,{...npc,health},campWatchers(ctx,definition,profile.generation,tick),
     ctx.db.player_position.identity.find(attacker)??npc,quiet,tick);
   if(quiet&&(authored.strong||profile.elite!=='')&&health>0)ctx.db.outdoor_enemy_profile.npcId.update({...profile,nextAttackTick:tick+BigInt(REEL_TICKS)});
   if(health===0){
