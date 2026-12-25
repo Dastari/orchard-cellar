@@ -122,7 +122,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
 
   // Crossings: a ramp up the cliff between two lands, or boards from bank to bank and a ramp behind the higher one. Boats land on a beach, also below a high coast.
   interface Climb { readonly id: string; readonly gate: HillGate; readonly high: number; readonly low: number; readonly zones: ReadonlySet<number> }
-  const climbs: Climb[] = [], crossings = new Map<string, number[]>(), spans: { readonly line: Corner[] }[] = [], known = plan.crossings.filter(({ between }) => between.some((id) => grounds.has(id)));
+  const climbs: Climb[] = [], crossings = new Map<string, number[]>(), spans: { readonly line: readonly Corner[] }[] = [], known = plan.crossings.filter(({ between }) => between.some((id) => grounds.has(id)));
   /** Where the ways of a land meet a crossing, and how much of them the crossing takes the place of. */
   const meets: { readonly at: Corner; readonly ends: ReadonlyMap<number, Corner> }[] = [];
   const climb = (id: string, place: Corner, upper: number, lower: number, low: number, more: { readonly half?: number; readonly reach?: number; readonly facing?: Facing }): HillGate => {
