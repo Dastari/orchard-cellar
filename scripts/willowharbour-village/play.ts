@@ -3,6 +3,7 @@
  *   npx tsx scripts/willowharbour-village/play.ts <state directory> <step...>
  * Steps: old (publish the map of apply/live-state.json) · seed (put things of a player on it) · rows (read all rows) ·
  *        new (publish candidate-delta.json as Studio does) · doors · walk · day · night · phone · phone-night · at:x,y ·
+ *        rooms (into the houses of VILLAGE_ROOMS, `[{"space":"willow_inn","hour":12,"corners":[[16,24],[13,24]]}]`: through the door, along the corners, a picture at each) ·
  *        row (a boat in the harbour: in, tied up, ashore, aboard again, out, and into the northern basin and out)
  */
 import { execFile } from 'node:child_process';
@@ -110,6 +111,13 @@ for (const step of steps) {
     const doors = [...registry.spaces.values()].flatMap(space => (space.portals ?? []).filter(p => p.toSpace === space.id && (process.env.VILLAGE_DOORS ? process.env.VILLAGE_DOORS.split(' ').includes(`${p.fromTileX},${p.fromTileY}`) : p.fromTileX >= 64 && p.fromTileX <= 223 && p.fromTileY >= 320 && p.fromTileY <= 479)).map(p => ({ space, x: p.fromTileX, y: p.fromTileY })));
     for (const { space, x, y } of doors) { try { await me.go(x, y + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); const at = await me.look(); return at?.spaceId === space.spaceId; }, 15_000); await me.shot(`inside-${space.id.split(':')[1]}`, 1800);
       await me.page.keyboard.press('KeyE'); await me.until('outside', async () => { const at = await me.look(); return at?.spaceId === 0 && Math.abs(at.x - x) < 2 && Math.abs(at.y - y) < 3; }, 12_000); say('ok', space.name, `${x},${y}`); } catch (error) { say('FAULT', space.name, String(error)); process.exitCode = 1; } }
+    say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
+  else if (step === 'rooms') { const me = await player('desktop', 'rooms');
+    for (const { space: id, hour, corners } of JSON.parse(process.env.VILLAGE_ROOMS!) as { space: string; hour: number; corners: [number, number][] }[]) { const space = registry.spaces.get(`space:${id}`)!, door = space.portals!.find(p => p.toSpace === space.id)!;
+      try { await clock(hour); await me.go(door.fromTileX, door.fromTileY + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); return (await me.look())?.spaceId === space.spaceId; }, 20_000);
+        await sleep(Number(process.env.VILLAGE_SETTLE ?? 4000)); await me.shot(`${id}-${hour}-0`);
+        for (const [index, to] of corners.entries()) { const at = (await me.look())!, stuck = await me.page.evaluate(DRIVE, { corners: [[Math.floor(at.x), Math.floor(at.y)], to], slack: 0.12, stallMs: WALK_STALL_TIMEOUT_MS }) as string | null; await me.shot(`${id}-${hour}-${index + 1}`, 600); if (stuck) throw new Error(`stuck ${stuck}`); say('ok', id, `${hour}h`, to.join(',')); }
+      } catch (error) { say('FAULT', id, `${hour}h`, String(error)); process.exitCode = 1; } }
     say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (step === 'walk') { await clock(12); const me = await player('desktop', 'walk'); let from = STREETS[0]![1], tiles = 0; await me.go(...from);
     for (const [name, to] of STREETS.slice(1)) { const end = path(from, to).at(-1)!; let stuck: string | null = null;

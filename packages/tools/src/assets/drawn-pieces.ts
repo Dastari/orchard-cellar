@@ -38,6 +38,8 @@ export interface PieceSpec {
   readonly hangs?: boolean;
   /** How many drawings one round of the flames has at night, and how many of them pass in a second. Only for a `lit` piece. */
   readonly flames?: { readonly count: number; readonly fps: number };
+  /** Indoor piece that moves at all hours, such as a hearth or a pendulum: `count` drawings of one closed round make its `base`. */
+  readonly loop?: { readonly count: number; readonly fps: number };
   /** `turn` is how far the round of the flames has come, 0 to 1. */
   readonly draw: (lit: number, turn: number) => Piece;
 }
@@ -81,7 +83,7 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
         ? [['base', spec.draw(1, 0)], ['night', spec.draw(0, 0)]]
         : spec.nightOn === true
           ? [['base', spec.draw(0, 0)], ['night', spec.draw(1, 0)]]
-          : [['base', spec.draw(1, 0)]];
+          : Array.from({ length: spec.loop?.count ?? 1 }, (_, frame) => ['base', spec.draw(1, frame / (spec.loop?.count ?? 1))] as const);
     const basePiece = states[0]![1];
     const pictures = states.map(([name, piece]) => [name, whole(piece)] as const);
     const all = pictures.map(([, pic]) => pic);
@@ -145,7 +147,7 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
         : spec.nightOn === true && row[1] !== undefined
           ? [...hexOf(row[1])].filter(colour => FIRE_ONLY.has(colour) && !hexOf(row[0]!).has(colour))
         : spec.alwaysLit === true
-          ? [...hexOf(row[0]!)].filter(colour => FIRE_ONLY.has(colour))
+          ? [...new Set(row.flatMap(pic => [...hexOf(pic)]))].filter(colour => FIRE_ONLY.has(colour))
           : [];
     const file = `${asset}.hd2.png`;
     const flat = spec.flat === true;
@@ -155,9 +157,9 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
       category: spec.category,
       size,
       anchor,
-      frameKinds: Object.fromEntries(cells.map(([name]) => [name, spec.flames === undefined ? 'state' : 'animation'])),
+      frameKinds: Object.fromEntries(cells.map(([name]) => [name, (spec.flames ?? spec.loop) === undefined ? 'state' : 'animation'])),
       ...(shining.length === 0 ? {} : { emissiveColors: shining }),
-      ...(spec.flames === undefined ? {} : { fps: spec.flames.fps }),
+      ...(spec.flames ?? spec.loop) === undefined ? {} : { fps: (spec.flames ?? spec.loop)!.fps },
       approved: true,
       lintAllow: ['sparkle'],
       tags: [tag, 'review.approved'],

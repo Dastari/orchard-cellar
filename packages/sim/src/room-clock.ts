@@ -2,7 +2,9 @@ import { runtimeObjectDefinition } from './content/object-capabilities.js';
 import type { ContentRegistry } from './content/registry.js';
 import { parseHearthArchitectureState } from './hearth-architecture-state.js';
 import type { HearthFurnitureRowReference } from './hearth-furniture-state.js';
-import { runtimeHearthInteriorForSpace } from './hearth-interiors.js';
+import { hearthInteriorForSpace } from './hearth-interiors.js';
+import { roomPlanForSpace } from './room-plan-space.js';
+import { roomShapeDistance, type RoomPlan } from './room-plan.js';
 import { residencePlayableTile, type SpaceDefinition } from './spaces.js';
 
 /** The tag of a thing that tells the time: on a ring for its wearer, on furniture for everyone in the room. */
@@ -40,6 +42,15 @@ function villageTiles(rooms: readonly (readonly [number, number, number, number]
   };
 }
 
+/** Rooms drawn from a floor plan: a tile belongs to the room its middle lies in, and the ways between two rooms join them. */
+function planTiles(plan: RoomPlan): RoomTiles {
+  return (tileX, tileY) => {
+    const x = tileX * 16 + 8, y = tileY * 16 + 8;
+    if (plan.rooms.some(({ shapes }) => shapes.some(shape => roomShapeDistance(shape, x, y) <= 0))) return 'floor';
+    return plan.doors.some(({ bounds }) => roomShapeDistance(bounds, x, y) <= 0) ? 'opening' : null;
+  };
+}
+
 /** Every tile one sees from `start` without leaving the room. In an opening one sees the rooms on both sides. */
 function tilesOfRoom(tiles: RoomTiles, start: Tile): ReadonlySet<string> {
   const seen = new Set<string>(), queue: Tile[] = [];
@@ -61,7 +72,7 @@ function tilesOfRoom(tiles: RoomTiles, start: Tile): ReadonlySet<string> {
 const isInstrument = (registry: ContentRegistry, row: HearthFurnitureRowReference, tag: RoomInstrument): boolean =>
   runtimeObjectDefinition(registry, row)?.components.identity?.tags.includes(tag) === true;
 
-/** The instruments and rooms of a village house come from content alone, so they are worked out once per content. */
+/** The instruments and rooms of a village house or a floor plan come from content alone, so they are worked out once per content. */
 const villageHouses = new WeakMap<ContentRegistry, Map<string, { readonly tiles: RoomTiles; readonly instruments: readonly Tile[] }>>();
 function villageHouse(registry: ContentRegistry, spaceId: number, tag: RoomInstrument) {
   let known = villageHouses.get(registry);
@@ -69,10 +80,15 @@ function villageHouse(registry: ContentRegistry, spaceId: number, tag: RoomInstr
   const key = `${tag}:${spaceId}`;
   let house = known.get(key);
   if (house === undefined) {
-    const interior = runtimeHearthInteriorForSpace(registry, spaceId);
-    known.set(key, house = {
+    const plan = roomPlanForSpace(registry, spaceId)?.plan, interior = plan === undefined ? hearthInteriorForSpace(registry, spaceId) : null;
+    known.set(key, house = plan === undefined ? {
       tiles: villageTiles(interior?.rooms ?? []),
       instruments: interior?.furniture.filter(item => isInstrument(registry, item, tag)) ?? [],
+    } : {
+      tiles: planTiles(plan),
+      // The tile a thing stands on, or hangs above: a foot on the edge of a tile belongs to the one behind it.
+      instruments: (plan.things ?? []).filter(({ object }) => registry.objects.get(object)?.components.identity?.tags.includes(tag) === true)
+        .map(({ at: [x, y] }) => ({ tileX: Math.floor(x / 16), tileY: Math.floor((y - 1) / 16) })),
     });
   }
   return house;
@@ -86,7 +102,7 @@ export type RoomClockRow = HearthFurnitureRowReference & Tile & { readonly space
 export function roomHasInstrument(registry: ContentRegistry, space: RoomClockSpace, at: Tile, placeables: Iterable<RoomClockRow>,
   tag: RoomInstrument): boolean {
   let tiles: RoomTiles, instruments: readonly Tile[];
-  if (space.generator === 'village_interior') ({ tiles, instruments } = villageHouse(registry, space.spaceId, tag));
+  if (space.generator === 'village_interior' || space.generator === 'room_plan') ({ tiles, instruments } = villageHouse(registry, space.spaceId, tag));
   else if (space.generator === 'residence') {
     instruments = [...placeables].filter(row => row.spaceId === space.spaceId && row.carriedBy === undefined && isInstrument(registry, row, tag));
     if (instruments.length === 0) return false;

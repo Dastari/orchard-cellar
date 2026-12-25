@@ -1,6 +1,6 @@
 import {
   hearthInteriorNativePlacements,
-  runtimeHearthInteriorForSpace,
+  hearthInteriorForSpace,
   type ContentRegistry,
   type Direction,
   type NpcContentDefinition,
@@ -171,7 +171,7 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   if (!spaces) bedsByRegistry.set(registry, (spaces = new Map()));
   let beds = spaces.get(spaceId);
   if (!beds) {
-    const interior = runtimeHearthInteriorForSpace(registry, spaceId);
+    const interior = hearthInteriorForSpace(registry, spaceId);
     // A double bed's left pillow sits two pixels further inside its frame.
     beds = new Map((interior ? hearthInteriorNativePlacements(registry, interior) : [])
       .filter((item) => item.shape.id.endsWith('_bed'))

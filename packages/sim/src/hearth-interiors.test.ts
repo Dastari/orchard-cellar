@@ -7,6 +7,10 @@ import {positionCollides} from './movement.js';
 import {TILE_SIZE_FIXED} from './state.js';
 import {runtimeSpacePortalPlans} from './content/runtime.js';
 import {parseSpaceContentDefinition} from './content/world-definition.js';
+import {roomPlanHomes} from './living/room-homes.js';
+
+/** A house that is still written as a list of tiles; houses drawn from a floor plan have their own checks in village-room-plans.test.ts. */
+const LISTED=65527;
 
 describe('Willowharbour service interiors',()=>{
   it.each(HEARTH_INTERIORS)('$kind keeps entry, exit and service frontage connected with a full player body',interior=>{
@@ -102,23 +106,25 @@ describe('Willowharbour service interiors',()=>{
     }
   });
   it('returns anyone saved inside a new wall to the doormat and leaves everyone else alone',()=>{
-    const registry=bootstrapContentRegistry(),at=(tileX:number,tileY:number,spaceId=65520)=>({spaceId,x:(tileX+.5)*TILE_SIZE_FIXED,y:(tileY+.5)*TILE_SIZE_FIXED});
-    expect(hearthInteriorRescueTile(registry,at(13,10))).toEqual(HEARTH_INTERIOR_ARRIVAL); // the innkeeper's old post, now wall
-    expect(hearthInteriorRescueTile(registry,at(16,20))).toBeNull();
+    const registry=bootstrapContentRegistry(),at=(tileX:number,tileY:number,spaceId=LISTED)=>({spaceId,x:(tileX+.5)*TILE_SIZE_FIXED,y:(tileY+.5)*TILE_SIZE_FIXED});
+    expect(hearthInteriorRescueTile(registry,at(13,10))).toEqual(HEARTH_INTERIOR_ARRIVAL); // between two bedrooms
+    expect(hearthInteriorRescueTile(registry,at(16,24))).toBeNull();
     expect(hearthInteriorRescueTile(registry,at(1,1,0))).toBeNull();
   });
   it('provides thirteen distinct town spaces and refuses unknown geometry',()=>{
-    expect(new Set(HEARTH_INTERIORS.map(row=>row.spaceId)).size).toBe(13);
+    const planned=roomPlanHomes(bootstrapContentRegistry()).filter(row=>row.kind!=='room');
+    expect(new Set([...HEARTH_INTERIORS,...planned].map(row=>row.spaceId)).size).toBe(13);
+    expect(new Set([...HEARTH_INTERIORS,...planned].map(row=>row.kind)).size).toBe(13);
     expect(()=>hearthInteriorCollision(0)).toThrow('Unknown village interior');
   });
   it('preserves stable layout when the authored space and furniture object are renamed',()=>{
-    const rows=bootstrapContentRows(),spaceRow=rows.find(row=>row.id==='space:willow_inn')!;
+    const rows=bootstrapContentRows(),spaceRow=rows.find(row=>row.id==='space:willow_orchard_cottage')!;
     const objectRow=rows.find(row=>row.id==='object:furniture_rustic_dining_table')!;
     const space=JSON.parse(String(spaceRow.json)) as {id:string;portals:{fromSpace:string;toSpace:string}[]},object=JSON.parse(String(objectRow.json)) as {id:string};
     space.id='space:lantern_house';
     for(const portal of space.portals){
-      if(portal.fromSpace==='space:willow_inn')portal.fromSpace=space.id;
-      if(portal.toSpace==='space:willow_inn')portal.toSpace=space.id;
+      if(portal.fromSpace==='space:willow_orchard_cottage')portal.fromSpace=space.id;
+      if(portal.toSpace==='space:willow_orchard_cottage')portal.toSpace=space.id;
     }
     object.id='object:long_oak_table';
     const built=buildContentRegistry(rows.filter(row=>row.id!==spaceRow.id&&row.id!==objectRow.id).concat([
@@ -126,21 +132,21 @@ describe('Willowharbour service interiors',()=>{
       {id:object.id,kind:'object',slug:'long_oak_table',json:object},
     ]));
     expect(built.report.errors).toEqual([]);
-    const interior=runtimeHearthInteriorForSpace(built.registry,65520);
-    expect(interior).toMatchObject({name:'The Willow Lantern',spaceId:65520,kind:'inn'});
+    const interior=runtimeHearthInteriorForSpace(built.registry,LISTED);
+    expect(interior).toMatchObject({name:'Applewood Cottage',spaceId:LISTED,kind:'orchard-cottage'});
     expect(interior?.furniture.find(item=>item.kind==='furniture_rustic_dining_table')?.definitionId)
       .toBe('object:long_oak_table');
-    expect(hearthInteriorCollision(built.registry,65520)?.blocked).toEqual(hearthInteriorCollision(65520).blocked);
+    expect(hearthInteriorCollision(built.registry,LISTED)?.blocked).toEqual(hearthInteriorCollision(LISTED).blocked);
   });
   it('fails neutral for missing, retired, or ambiguous authored furniture',()=>{
     const base=bootstrapContentRegistry(),original=base.objects.get('object:furniture_rustic_dining_table')!;
     const missingObjects=new Map(base.objects);missingObjects.delete(original.id);
-    expect(runtimeHearthInteriorForSpace({...base,objects:missingObjects},65520)).toBeNull();
-    expect(hearthInteriorCollision({...base,objects:missingObjects},65520)).toBeNull();
+    expect(runtimeHearthInteriorForSpace({...base,objects:missingObjects},LISTED)).toBeNull();
+    expect(hearthInteriorCollision({...base,objects:missingObjects},LISTED)).toBeNull();
     const retiredObjects=new Map(base.objects);retiredObjects.set(original.id,{...original,retired:true});
-    expect(runtimeHearthInteriorForSpace({...base,objects:retiredObjects},65520)).toBeNull();
+    expect(runtimeHearthInteriorForSpace({...base,objects:retiredObjects},LISTED)).toBeNull();
     const ambiguousObjects=new Map(base.objects);ambiguousObjects.set('object:duplicate_table',{...original,id:'object:duplicate_table'});
-    expect(runtimeHearthInteriorForSpace({...base,objects:ambiguousObjects},65520)).toBeNull();
+    expect(runtimeHearthInteriorForSpace({...base,objects:ambiguousObjects},LISTED)).toBeNull();
   });
 });
 
@@ -179,7 +185,7 @@ describe('complete Willowharbour interior catalogue',()=>{
       for(const role of ['bed','bath','cooking_range','dining_table'])
         expect(interior.furniture.some(item=>item.kind.endsWith(`_${role}`)),`${kind}: ${role}`).toBe(true);
       const footprint=hearthInteriorCollision(interior.spaceId).blocked.filter(blocked=>!blocked).length;
-      const inn=hearthInteriorCollision(HEARTH_INTERIORS.find(room=>room.kind==='inn')!.spaceId);
+      const inn=hearthInteriorCollision(65520);
       expect(footprint).toBeLessThan(inn.blocked.filter(blocked=>!blocked).length);
     }
     const conservatory=[...registry.spaces.values()].find(space=>space.hearthInterior?.[0]==='p')!;
@@ -193,12 +199,12 @@ describe('complete Willowharbour interior catalogue',()=>{
     expect(runtimeHearthInteriorForSpace({...base,objects},barn.spaceId)).toBeNull();
   });
   it('names furniture by a short code that outdoor art cannot take away',()=>{
-    const base=bootstrapContentRegistry(),inn=HEARTH_INTERIORS.find(room=>room.kind==='inn')!,objects=new Map(base.objects);
+    const base=bootstrapContentRegistry(),house=HEARTH_INTERIORS.find(room=>room.spaceId===LISTED)!,objects=new Map(base.objects);
     const code=(asset:string)=>{let hash=2166136261;for(const c of asset){hash^=c.charCodeAt(0);hash=Math.imul(hash,16777619);}return (hash>>>4)%1296;};
-    const post=objects.get('object:village_bollard')!,wanted=code(`prop_cf_${inn.furniture[0]!.kind}`);
+    const post=objects.get('object:village_bollard')!,wanted=code(`prop_cf_${house.furniture[0]!.kind}`);
     let n=0;while(code(`prop_village_clash_${n}`)!==wanted)n++;
     objects.set('object:village_clash',{...post,id:'object:village_clash',components:{...post.components,sprite:{...post.components.sprite!,asset:`prop_village_clash_${n}`}}});
-    expect(runtimeHearthInteriorForSpace({...base,objects},inn.spaceId)).toEqual(inn);
+    expect(runtimeHearthInteriorForSpace({...base,objects},house.spaceId)).toEqual(house);
   });
   it('rejects unknown materials and invalid floor-region bounds',()=>{
     const rows=bootstrapContentRows(),row=rows.find(entry=>entry.id==='space:willow_garden_cottage')!;
