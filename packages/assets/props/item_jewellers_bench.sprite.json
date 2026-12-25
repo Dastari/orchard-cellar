@@ -1,0 +1,78 @@
+{
+  "name": "item_jewellers_bench",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........22222...",
+        ".......28818e2..",
+        "......2811111e2.",
+        "....62811jff112.",
+        "..66g881fjadd1c2",
+        ".6g77511faadd1c2",
+        "6g7555en1aad11b2",
+        "6g75e5e1k1a1k12.",
+        "6775555c11111b2.",
+        ".6i777h6ccbbb22.",
+        ".00ihh000000080.",
+        "0993333333999330",
+        "0444443333444440",
+        ".03300000000330.",
+        ".0940......0ml0.",
+        ".000........000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#17346e",
+    "2": "#3a1018",
+    "3": "#1e0d1c",
+    "4": "#552a30",
+    "5": "#1f2138",
+    "6": "#15152a",
+    "7": "#9ea8b4",
+    "8": "#fffbe0",
+    "9": "#763f38",
+    "a": "#db3540",
+    "b": "#d9690c",
+    "c": "#f99c1c",
+    "d": "#a81c38",
+    "e": "#ffcb3a",
+    "f": "#ffb39a",
+    "g": "#ecefe6",
+    "h": "#525a74",
+    "i": "#757f94",
+    "j": "#fff0e4",
+    "k": "#5cc0f7",
+    "l": "#381a28",
+    "m": "#995a44",
+    "n": "#a5e6ff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_jewellers_bench.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_jewellers_bench.hd2.png"
+}

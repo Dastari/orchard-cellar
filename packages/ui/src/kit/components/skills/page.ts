@@ -12,7 +12,7 @@ import { skillRoadPart } from './road.js';
 import { learnParts, penPaint, roadParts, ROW } from './rows.js';
 import type { SkillPart, SkillPartState } from './stage.js';
 import { skillKindWord, skillLeadsLater, skillPoints, skillsOpenedBy, skillStatus, skillWaitWords } from './state.js';
-import { laneCards, trackTabs } from './tabs.js';
+import { laneCards, laneRows, trackTabs } from './tabs.js';
 import { paintSkillBox, rankWithGear, skillSummary, type SkillPageView } from './view.js';
 
 /** The Skills chapter of the player's book. Left: the trees, the open one as a picture in the page that pans and zooms, or its list. Right: the
@@ -113,7 +113,7 @@ function urgent(view: SkillPageView, w: number): Parameters<typeof wordsStrip>[6
 
 /** The page at its size. */
 export function skillsPageParts(view: SkillPageView, page: UiGameBookPage, hooks: SkillsPageHooks): SkillsPageParts {
-  const w = page.width * 2, h = page.height * 2, { single } = page, thick = single ? 64 : 48, row = single ? 64 : 32, lanes = !single && h < 260 ? 0 : single ? 60 : 36;
+  const w = page.width * 2, h = page.height * 2, { single } = page, thick = single ? 64 : 48, row = single ? 64 : 32, lanes = !single && h < 260 ? 0 : single ? 60 : laneRows(view, w, 36) > 1 ? 60 : 36;
   const tabs = trackTabs(view, 0, 6, { w, h: thick }), line = 6 + thick, under = line + 6 + row + 8;
   // On a phone the tree gets what the chosen skill does not need.
   const land = single ? Math.max(200, Math.min(440, h - under - 714)) : h - under - (lanes ? lanes + 6 : 0), box: Box = { x: 0, y: under, w, h: land }, below = under + land + 8;

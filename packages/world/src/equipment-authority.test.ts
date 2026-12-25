@@ -78,7 +78,7 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
+    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireOffDeck','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
@@ -96,7 +96,7 @@ function fixture(ranks:Record<string,number>={}) {
       hasTag:(kind:string,tag:string)=>sim.runtimeItemHasTag(sim.bootstrapContentRegistry(),kind,tag)}),
     playerInventoryCursor:()=>null,parseDirection:(value:string)=>value,isUniqueQuestItemKind:()=>false,
     dropWorldItemStack:(_ctx:unknown,drop:Record<string,unknown>)=>state.drops.push(drop),
-    isRooted:()=>state.rooted,throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
+    isRooted:()=>state.rooted,/* Domes and mirrors have their own test: spell-charms.test.ts. */shotStopped:()=>false,throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
     chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,heldInScene:()=>false,protectedInScene:()=>false,sceneTick:()=>0n,questServices:{},
     syncCarriedGrimoireState:()=>{},grimoireServices:{},
   });

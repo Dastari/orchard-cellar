@@ -1,0 +1,80 @@
+{
+  "name": "icon_skill_magic_storm_arrow_shell",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0001111122111000",
+        "1111111222222113",
+        "4221100122222255",
+        "1222600712222353",
+        "11689aa988bbb33c",
+        "18ddeaaaadb93fg3",
+        "h9ea0000ab9eebg2",
+        "aiib0jk0ib99ebg2",
+        "ielb0jj0ilbb9gg1",
+        "iblb0000blia9320",
+        "ilbb0mn0bbli3o30",
+        "iib0mnnp0bii3qo3",
+        "ilb0mnnn0blia3q3",
+        "iil0mnnn0lii9933",
+        "0000000000000011",
+        "000000000000001r"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a0820",
+    "1": "#171a44",
+    "2": "#282c6a",
+    "3": "#180a18",
+    "4": "#212459",
+    "5": "#f45e48",
+    "6": "#39457d",
+    "7": "#202842",
+    "8": "#e4f8ff",
+    "9": "#9cd0ea",
+    "a": "#2c5488",
+    "b": "#142650",
+    "c": "#981c36",
+    "d": "#4a88ba",
+    "e": "#ffffff",
+    "f": "#d68e4a",
+    "g": "#444a98",
+    "h": "#2b355d",
+    "i": "#1c3a6c",
+    "j": "#f4c49c",
+    "k": "#7a3a2a",
+    "l": "#5a94c4",
+    "m": "#d85a50",
+    "n": "#983048",
+    "o": "#e2eff6",
+    "p": "#5a2038",
+    "q": "#7f9ac4",
+    "r": "#111234"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_storm_arrow_shell.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_storm_arrow_shell.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -27,6 +27,7 @@ import placesJson from '../../../assets/content/places.json' with { type: 'json'
 import dyesJson from '../../../assets/content/dyes.json' with { type: 'json' };
 import gearSetsJson from '../../../assets/content/gear-sets.json' with { type: 'json' };
 import combatAbilitiesJson from '../../../assets/content/combat-abilities.json' with { type: 'json' };
+import seasJson from '../../../assets/content/seas.json' with { type: 'json' };
 import guildsJson from '../../../assets/content/guilds.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
 import spellTrailsJson from '../../../assets/content/spell-trails.json' with { type: 'json' };
@@ -48,7 +49,7 @@ const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   progressionJson, balanceGroupsJson, balanceJson, creaturesJson, cropsJson, dialoguesJson,
   dyesJson, effectsJson, enemiesJson, encountersJson, framesJson, gearJson, gearSetsJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
-  questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
+  questsJson, recipesJson, resourcesJson, seasJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
   statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson, combatAbilitiesJson, zonesJson,
 ]);
 
