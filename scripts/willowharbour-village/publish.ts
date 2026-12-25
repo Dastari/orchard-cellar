@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | tower | marlow | bob-farm | fin-dock | place-woods | farmers-union | country-house | sunken-court | wood-lodge | old-drains | drains-hatches | plants | hides | wild-trees-right | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | cinder-shores | cinder-stacks | cinder-ashguard | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | mill-bridge | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | tower | marlow | bob-farm | fin-dock | place-woods | farmers-union | country-house | sunken-court | wood-lodge | old-drains | drains-hatches | plants | hides | wild-trees-right | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | cinder-shores | cinder-stacks | cinder-ashguard | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -14,6 +14,7 @@
  * `--change willow-bridges` lays the stone and the oak bridges (scripts/willowharbour-village/bridges.ts), in any order with the others,
  * `--change willow-jetty` turns the quay arm of bridge pieces in the north into a timber jetty (scripts/willowharbour-village/jetty.ts), in any order with the others,
  * `--change north-jetty` puts a small jetty on the north coast of the main island (scripts/main-island/north-jetty.ts), in any order with the others,
+ * `--change mill-bridge` lays the first bridge of the main island, stone, over its river (scripts/main-island/mill-bridge.ts), once the world knows decks,
  * `--change willow-shores` gives the low shores that lie shut in below a hill a way out (scripts/willowharbour-village/ways-out.ts), in any order with the others,
  * `--change ramps` and `--change willow-ramps` turn built stairs on open hills into natural ramps (scripts/main-island/ramps.ts), in any order with the others,
  * `--change quarry-wall` raises the cut wall of the quarry, four steps high (scripts/main-island/quarry-wall.ts), after `ramps`,
@@ -92,7 +93,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000, LOOKS_BEFORE_MAKING = 8, KEY_WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'farmers-union' | 'country-house' | 'sunken-court' | 'wood-lodge' | 'old-drains' | 'village-homes' | 'village-houses' | 'drains-hatches' | 'plants' | 'hides' | 'wild-trees-right' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks' | 'cinder-ashguard';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'mill-bridge' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'farmers-union' | 'country-house' | 'sunken-court' | 'wood-lodge' | 'old-drains' | 'village-homes' | 'village-houses' | 'drains-hatches' | 'plants' | 'hides' | 'wild-trees-right' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks' | 'cinder-ashguard';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string, mutation = id) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -120,6 +121,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'village-homes': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/homes-two.ts'], mutation: 'village-homes', pieces: async () => new Set(HOMES_PIECES) },
   'village-houses': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/homes-three.ts'], mutation: 'village-houses', pieces: async () => new Set(HOUSES_PIECES) },
   'north-jetty': { place: MAIN_PLACE, make: ['scripts/main-island/north-jetty.ts'], mutation: 'north-jetty', pieces: async () => new Set() },
+  'mill-bridge': { place: MAIN_PLACE, make: ['scripts/main-island/mill-bridge.ts'], mutation: 'mill-bridge', pieces: async () => new Set(['far', 'near'].map(side => `prop_bridge_lantern_${side}`)) },
   'willow-shores': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/ways-out.ts'], mutation: 'willow-shores', pieces: async () => new Set() },
   'willow-ramps': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/main-island/ramps.ts', '--island', 'willow'], mutation: 'willow-ramps', pieces: async () => new Set() },
   ramps: { place: MAIN_PLACE, make: ['scripts/main-island/ramps.ts', '--island', 'main'], mutation: 'ramps', pieces: async () => new Set() },

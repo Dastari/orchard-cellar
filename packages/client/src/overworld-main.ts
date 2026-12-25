@@ -317,7 +317,7 @@ import {
 import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { deckView } from '@orchard/engine/deck-view';
 import { deckTileKey } from '@orchard/sim/map-decks';
-import { arrivesUp, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
+import { arrivesUp, biomeWalked, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
 import { levelOf } from './painter-level.js';
 import { interpolateFixedPosition, rebaseInterpolationPosition } from './overworld-prediction.js';
 import { LocalProjectileTracker } from './local-projectile-flight.js';
@@ -4055,7 +4055,7 @@ function update(): void {
     const pathfinder = mounted || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID ? 0 : explorerSkills(snapshot).pathfinder;
     const { huntersStride, softStep } = mounted ? { huntersStride: 0, softStep: 0 } : combatSkills(snapshot);
     const worn = pathfinder === 0 ? undefined
-      : terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED));
+      : biomeWalked(terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)), predicted, worldCollision);
     const sprintPlain = runtimeSprintAbilityDefinition(snapshot.content.registry)?.speedPermille;
     const pacePermille = footPermille(pace, {
       running: sprinting && playerVitals?.sprint != null && sprintPlain !== undefined ? { permille: playerVitals.sprint.speedPermille, plain: sprintPlain } : null,

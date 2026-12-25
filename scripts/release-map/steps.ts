@@ -3,9 +3,11 @@
  * A lane is one island: its steps follow each other, the lanes touch nothing in common and are made side by side.
  */
 import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
+import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
-  // The steps of 0.111 (sunken court, wood lodge, old drains) are live since map 29. A step on the main island brings its own lane, with MAIN_PLACE.
+  // The steps of 0.111 (sunken court, wood lodge, old drains) are live since map 29.
+  { island: 'the main island', place: MAIN_PLACE, steps: ['mill-bridge'] },
   { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['village-homes', 'village-houses', 'drains-hatches'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];

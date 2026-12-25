@@ -63,8 +63,11 @@ describe('explorer skills in the world', () => {
     // And both make of it what roots, frost and fear leave.
     for (const code of [text, client]) expect(code).toMatch(/permille: stepPermille \} = stepWithStatus\([\s\S]{0,300}, pacePermille\);/u);
     expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: stepPermille,/u);
-    expect(text).toMatch(/: tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX/u);
-    expect(client).toMatch(/: terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x/u);
+    expect(text).toMatch(/const worn = pathfinder === 0 \? undefined\s*: biomeWalked\(tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX[^;]*, player, movementCollision\);/u);
+    expect(client).toMatch(/const worn = pathfinder === 0 \? undefined\s*: biomeWalked\(terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x[^;]*, predicted, worldCollision\);/u);
+    // A cart finds the same road below it, on a bridge too, whether the world or the client moves it.
+    expect(text).toMatch(/haul\.step\(player, walks \?\? 'idle', movementCollision, row\.spaceId !== TOPSIDE_SPACE_ID \? null\s*: biomeWalked\(tickLiveMapRuntime/u);
+    expect(readFileSync(new URL('../../client/src/horse-carts.ts', import.meta.url), 'utf8')).toMatch(/const biome = biomeWalked\(this\.biome\([^;]*, player, this\.map\);/u);
     // The faster step covers more ground, and rank 0 is the plain step.
     const start = { position: { x: 3_333, y: 4_444 }, facing: 'right', moving: false, location: 'estate' } as sim.PlayerState;
     const open = { width: 400, height: 400, blocked: new Uint8Array(160_000) } as sim.CollisionMap;

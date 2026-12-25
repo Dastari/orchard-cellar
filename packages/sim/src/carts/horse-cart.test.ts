@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { biomeWalked, deckLayer } from '../deck.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from '../state.js';
-import { CART_CHAIN, CART_GROUND, cartHasRoom, cartLevel, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, couple, drive, harness, horseGround, lineUp, type CartTeam, type Drive } from './horse-cart.js';
+import { CART_CHAIN, CART_GROUND, cartHasRoom, cartLevel, cartObstacle, cartPace, cartRing, cartSpec, cartWorn, couple, drive, harness, horseGround, isCartRoad, lineUp, type CartTeam, type Drive } from './horse-cart.js';
 import { USUAL_TRAVEL_PACE } from '../travel-pace.js';
 
 const T = TILE_SIZE_FIXED, SIZE = 60;
@@ -153,6 +154,21 @@ describe('horse carts', () => {
     }
     expect(cartPace('horse', [empty], true, USUAL_TRAVEL_PACE)).toBeLessThan(USUAL_TRAVEL_PACE.horse);
     expect(cartPace('person', [empty], true, USUAL_TRAVEL_PACE)).toBeLessThan(USUAL_TRAVEL_PACE.walk);
+  });
+
+  it('keeps the pace of the road on a bridge over a river, at the pace people travel at today', () => {
+    const empty = { level: 0, worn: false }, wet = (x: number) => x >= 34 && x < 46, rows = [28, 29, 30, 31, 32];
+    const decks = deckLayer([{ id: 'bridge', tileX: 34, tileY: 28, height: 0, rows: rows.map(() => '.'.repeat(12)), ends: rows.flatMap(tileY => [{ tileX: 34, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 45, tileY, side: 'e' as const, way: 'level' as const }]) }])!;
+    const goes = (map: CollisionMap, below: (x: number) => string): { x: number; up: number } => {
+      let now = start(0, 28, 30), up = 0;
+      for (let step = 0; step < 200; step += 1) {
+        const biome = biomeWalked(below(Math.floor(now.player.position.x / T)), now.player, map); if (now.player.deck === true) up += 1;
+        now = drive(now.player, now.team, 'right', map, cartPace('horse', [empty], isCartRoad(biome), USUAL_TRAVEL_PACE));
+      }
+      return { x: now.player.position.x, up };
+    };
+    const over = goes({ ...field(wet), decks }, x => (wet(x) ? 'freshwater' : 'dirt_terrace')), road = goes(field(), () => 'dirt_terrace');
+    expect(over.up).toBeGreaterThan(60); expect(over.x).toBe(road.x); expect(goes(field(), () => 'plains').x).toBeLessThan(road.x - T);
   });
 
   it('gets slower with every cart and every load, and faster on the road', () => {

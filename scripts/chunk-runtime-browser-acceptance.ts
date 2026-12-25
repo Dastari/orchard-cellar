@@ -555,7 +555,7 @@ export class OwnerWorld {
 
 export async function runPipeline(options: AcceptanceOptions, label: string): Promise<Record<string, unknown>> {
   const common = ['node_modules/tsx/dist/cli.mjs', 'scripts/world-chunks-publish.ts'];
-  const target = ['--host', options.host, '--database', options.database, '--origin', options.onUrl, '--chunk-dir', options.chunkDir];
+  const target = ['--host', options.host, '--database', options.database, '--origin', options.onUrl, '--chunk-dir', options.chunkDir, ...(process.env['TRAVEL_GROUND_PICTURES'] === undefined ? [] : ['--ground-pictures', process.env['TRAVEL_GROUND_PICTURES']])];
   const env: NodeJS.ProcessEnv = { ...process.env, WORLD_CHUNKS_TOKEN_FILE: options.tokenFile };
   delete env['WORLD_CHUNKS_TOKEN_LABEL']; delete env['WORLD_CHUNKS_PUBLISH_CONFIRM'];
   const planReport = join(options.evidenceDir, 'pipeline', `${label}-plan.json`), publishReport = join(options.evidenceDir, 'pipeline', `${label}-publish.json`);
