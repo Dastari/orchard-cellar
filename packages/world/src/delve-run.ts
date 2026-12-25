@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, TILE_SIZE_FIXED,
-  delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveSealsLit, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
+  AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
+  delveBlocked, delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveSealsLit, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
   generateDelveExits, generateDelveRoom, generateDelveWave, isDelveRoomKind, isDelveTrap, playerHitboxBounds, rollLoot, tileTargetWithinFixedReach,
   useDelveFixture as turnFixture, writeDelveMarks, type DelveRoomKind, type DelveRoomNow, type RogueTilePoint,
 } from '@orchard/sim';
@@ -260,13 +260,22 @@ export function workDelveFixture(ctx: Context, s: DelveServices, fixture: number
   if (run.phase === 'combat') throw new SenderError('delve_enemies_near');
   const what = room.layout.fixtures[fixture], registry = s.contentRegistry(ctx);
   if (what?.kind === 'vein' && !s.carriedCellsInSlotOrder(ctx, ctx.sender).some(({ itemKind }) => /(?:^|_)pickaxe$/u.test(itemKind))) throw new SenderError('delve_needs_pickaxe');
-  const people = membersOf(ctx, run.id).flatMap(({ identity }) => {
+  // Somebody whose connection is gone is in nobody's way.
+  const people = presentOf(ctx, run.id).flatMap(({ identity }) => {
     const other = ctx.db.player_position.identity.find(identity);
     return other === null || other.spaceId !== run.spaceId ? [] : [standsOn(other)];
   });
   const used = turnFixture(room.layout, room.marks, fixture, standsOn(position), people);
   if (used.refusal !== null) throw new SenderError(used.refusal);
   ctx.db.delve_run_state.runId.update({ ...state, marks: writeDelveMarks(room.layout, used.marks) });
+  const shut = delveBlocked(room.layout, used.marks);
+  for (const { identity, awaySince } of membersOf(ctx, run.id)) {
+    const other = awaySince === 0n ? null : ctx.db.player_position.identity.find(identity);
+    if (other === null || other.spaceId !== run.spaceId) continue;
+    const { tileX, tileY } = standsOn(other), spawn = middleOf(room.layout.playerSpawn);
+    // Nor do they wake up in the water or inside a stone.
+    if (shut[tileY * ROGUE_ROOM_SIZE_TILES + tileX] === 1) s.teleportPlayer(ctx, other, run.spaceId, spawn.x, spawn.y);
+  }
   if (used.event === 'chest') findForAll(ctx, s, run, 'chest', tick);
   if (used.event === 'ore') findForAll(ctx, s, run, 'vein', tick);
   if (used.event === 'opened') ctx.db.rogue_run.id.update({ ...run, currency: Math.min(65_535, run.currency + delveEmberReward(registry, 'riddle', run.roomNumber)) });

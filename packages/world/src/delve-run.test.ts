@@ -118,6 +118,18 @@ describe('a run of several through the Delve', () => {
     expect(f.at(ben)).toBe(7); expect(f.at(ada)).toBe(50_000); expect(f.stash).toEqual(safe.map(find => ['ben', find.itemKind, find.secured]));
   });
 
+  it('lets nobody whose connection is gone hold up the others, and does not leave them in the water', () => {
+    const f = delve(['ada', 'ben']), [ada, ben] = f.people as [Person, Person], size = sim.ROGUE_ROOM_SIZE_TILES;
+    let seed = 1; while (sim.delvePuzzleFor(seed, 2) !== 'water') seed += 1; f.set({ seed, roomNumber: 2, roomKind: 'puzzle', theme: 'drowned', phase: 'doors' });
+    const { layout, marks } = f.room(), valve = layout.fixtures.find(fixture => fixture.kind === 'valve')!, dry = sim.delveFullChannel(layout, marks) === 3 ? 4 : 3, bed = layout.liquid.findIndex(liquid => liquid === dry);
+    const beside = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, y]) => [valve.tileX + x!, valve.tileY + y!] as const).find(([x, y]) => f.room().blocked[y * size + x] === 0)!;
+    f.stand(ada, ...beside); f.stand(ben, bed % size, Math.floor(bed / size));
+    expect(() => workDelveFixture(f.ctxOf(ada), f.services, valve.id)).toThrow('delve_somebody_there');
+    f.db.player_public.rows.set('ben', { identity: ben, online: false }); f.pass(1); stepDelves(f.ctxOf(ada), f.services, f.tick);
+    workDelveFixture(f.ctxOf(ada), f.services, valve.id); expect(f.room().blocked[bed]).toBe(1);
+    const row = f.db.player_position.rows.get('ben')!; expect([row['x'], row['y']]).toEqual([(layout.playerSpawn.tileX + .5) * TILE, (layout.playerSpawn.tileY + .5) * TILE]);
+  });
+
   it('gives a trap one blow and then mercy, so nobody is felled by standing in the same place for a moment', () => {
     const f = delve(['ada']), [ada] = f.people as [Person]; f.set({ roomNumber: 1, roomKind: 'trap', theme: 'dungeon', phase: 'doors' });
     const trap = f.room().layout.fixtures.find(fixture => fixture.kind === 'spikes')!; f.stand(ada, trap.tileX, trap.tileY); let blows = 0, health = 9_000;
