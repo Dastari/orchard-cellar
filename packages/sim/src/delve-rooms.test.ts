@@ -46,6 +46,8 @@ function finish(layout: DelveRoomLayout): DelveMarks | null {
   return null;
 }
 
+const WOODEN_SWORD_CENTI = bootstrapContentRegistry().items.get('item:wooden_sword')!.combat!.baseDamageCenti!;
+
 describe('the rooms of a Delve', () => {
   it('digs exactly these rooms, on the server as in every browser', () => {
     // Floor, liquid, fixtures and doors of twelve rooms. A new hash is fine when the rooms change on purpose.
@@ -54,7 +56,7 @@ describe('the rooms of a Delve', () => {
       const { blocked, liquid, fixtures, doorTiles, enemySpawns } = generateDelveRoom(seeds[index]!, index, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
       for (const letter of JSON.stringify([[...blocked], [...liquid], fixtures, doorTiles, enemySpawns])) hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619) >>> 0;
     }
-    expect(hash).toBe(2_014_296_724);
+    expect(hash).toBe(1_268_520_560);
   });
 
   it('decides nothing with functions that browsers round differently', () => {
@@ -275,11 +277,20 @@ describe('a run', () => {
     const registry = bootstrapContentRegistry();
     for (let room = 1; room < DELVE_ROOMS; room += 1) expect(delveDifficulty(registry, room, 'combat')).toBeGreaterThan(delveDifficulty(registry, room - 1, 'combat'));
     for (const theme of DELVE_THEMES) for (const kind of ['combat', 'elite', 'boss', 'treasure'] as const) for (let wave = 0; wave < delveWaveCount(3, kind); wave += 1) {
-      const total = (members: number): number => generateDelveWave(9, 3, kind, theme, wave, members, registry).reduce((sum, enemy) => sum + enemy.health, 0);
+      // Over many runs: who comes is drawn, and one draw says little.
+      const total = (members: number): number => Array.from({ length: 60 }, (_, seed) => generateDelveWave(seed, 3, kind, theme, wave, members, registry)).flat().reduce((sum, enemy) => sum + enemy.health, 0);
       expect(total(3)).toBeGreaterThan(total(1));
       expect(total(6)).toBeLessThanOrEqual(total(1) * 9);
       expect(generateDelveWave(9, 3, kind, theme, wave, 6, registry).length).toBeLessThanOrEqual(8);
     }
+  });
+  it('lets a guardian get up in every wave of its hall, and nobody falls to a single blow of a beginner', () => {
+    const registry = bootstrapContentRegistry();
+    for (const theme of DELVE_THEMES) for (let wave = 0; wave < delveWaveCount(3, 'boss'); wave += 1) {
+      const [leader, ...others] = generateDelveWave(9, 3, 'boss', theme, wave, 1, registry); expect(leader!.displayName).toMatch(/ Guardian$/u); expect(others).toHaveLength(wave);
+      expect(others.every((enemy) => enemy.health < leader!.health && !enemy.displayName.endsWith(' Guardian'))).toBe(true); expect(leader!.health * 100).toBeGreaterThan(8 * WOODEN_SWORD_CENTI);
+    }
+    for (const theme of DELVE_THEMES) for (let seed = 0; seed < 40; seed += 1) for (const enemy of generateDelveWave(seed, 0, 'combat', theme, 0, 1, registry)) expect(enemy.health * 100, enemy.displayName).toBeGreaterThan(WOODEN_SWORD_CENTI);
   });
   it('asks the same of everybody on a floor, whatever ground a chart chose', () => {
     const registry = bootstrapContentRegistry();

@@ -117,15 +117,16 @@ export function generateDelveWave(
   const body = middle(measure, 'health') / middle(pool, 'health'), blow = middle(measure, 'damage') / middle(pool, 'damage');
   const count = Math.min(8, alone + (kind === 'treasure' ? 0 : extra));
   const strength = delveDifficulty(registry, roomNumber, kind), health = delveGroupHealthPermille(registry, members), damage = delveGroupDamagePermille(registry, members);
-  // The strongest of a pool leads: it is the body of the guardian and of whoever keeps a treasure.
+  const tough = delveNumber(registry, 'delve_creature_permille', 3_000);
+  // The strongest of a pool leads: it is the body of the guardian, which gets up in every wave, and of whoever keeps a treasure.
   const strongest = pool.reduce((best, spec) => spec.health > best.health ? spec : best);
   return Array.from({ length: count }, (_, index) => {
-    const leads = index === 0 && (kind === 'treasure' || (kind === 'boss' && wave === 0));
+    const leads = index === 0 && (kind === 'treasure' || kind === 'boss');
     const base = leads ? strongest : pool[roll(pool.length)]!;
     return {
       ...base,
       displayName: leads ? kind === 'boss' ? GUARDIANS[theme] : 'Keeper of the Hoard' : base.displayName,
-      health: Math.max(1, Math.round(base.health * body * strength / 1_000 * health / 1_000 * (leads ? kind === 'boss' ? 5 : 3 : 1))),
+      health: Math.max(1, Math.round(base.health * body * strength / 1_000 * health / 1_000 * tough / 1_000 * (leads ? 3 : 1))),
       damage: Math.max(1, Math.round(base.damage * blow * strength / 1_000 * damage / 1_000)),
     };
   });

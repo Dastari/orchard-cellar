@@ -142,6 +142,15 @@
     "description": "Thousandths the room of a guardian is harder."
   },
   {
+    "id": "balance:delve_creature_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 3000,
+    "unit": "count",
+    "description": "Thousandths of the Health their list says that creatures of the Delve have. A guardian and a keeper have three times as much, and a guardian gets up three times."
+  },
+  {
     "id": "balance:delve_darts_permille",
     "kind": "balance",
     "schemaVersion": 1,

@@ -25,11 +25,11 @@ function homeward(dependencies: Record<string, unknown>) {
 }
 const TILE = sim.TILE_SIZE_FIXED, registry = sim.bootstrapContentRegistry();
 function delve(names: readonly string[], chart = '', ground = '') {
-  const people = names.map(name => new Person(name)), stash: [string, string, number][] = [], books: string[] = [], enemies: string[] = [], removed: string[] = [];
+  const people = names.map(name => new Person(name)), stash: [string, string, number][] = [], books: string[] = [], enemies: string[] = [], spawned: Row[] = [], removed: string[] = [];
   let tick = 1_000n;
   const db = {
     world_clock: { id: { find: () => ({ authorityTick: tick }) } }, rogue_run: rowsBy('id'), rogue_run_member: rowsBy('identity', ['by_run', 'runId']), rogue_run_upgrade: rowsBy('id', ['by_run', 'runId']), rogue_run_tally: rowsBy('runId'),
-    rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
+    world_npc: rowsBy('id'), rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
     player_position: rowsBy('identity'), player_stats: rowsBy('identity'), player_survival: rowsBy('identity'), player_public: rowsBy('identity'), player_quest_flag: rowsBy('id'), player_known_recipe: rowsBy('id'), player_statistic: rowsBy('id'), bow_charge: rowsBy('identity'),
   };
   for (const identity of people) {
@@ -42,7 +42,7 @@ function delve(names: readonly string[], chart = '', ground = '') {
     stashOverflow: (_ctx: unknown, identity: Person, stack: { itemKind: string; quantity: number }) => { stash.push([identity.name, stack.itemKind, stack.quantity]); },
     teleportPlayer: (_ctx: unknown, row: Row, spaceId: number, x: number, y: number) => services.teleportPlayer(_ctx, row, spaceId, x, y), recordPlayerStatistic: () => undefined });
   const services = {
-    contentRegistry: () => registry, playerPartyId: () => 'friends', carriedCellsInSlotOrder: () => [{ itemKind: 'iron_pickaxe' }], removePlayerCarriedItem: (_ctx: unknown, itemKind: string) => { removed.push(itemKind); },
+    rogueNpcId: (_run: unknown, wave: number, slot: number) => BigInt(wave * 20 + slot), contentRegistry: () => registry, playerPartyId: () => 'friends', carriedCellsInSlotOrder: () => [{ itemKind: 'iron_pickaxe' }], removePlayerCarriedItem: (_ctx: unknown, itemKind: string) => { removed.push(itemKind); },
     rogueRunForIdentity: (_ctx: unknown, identity: Person) => { const member = db.rogue_run_member['identity' as never] as unknown as { find: (value: Person) => Row | null }; const row = member.find(identity); return row === null ? null : (db.rogue_run['id' as never] as unknown as { find: (value: unknown) => Row }).find(row['runId']); },
     beginDescent: (ctx: { readonly sender: Person }, joining: Row | null, roomKind: string) => {
       const run = joining ?? db.rogue_run.insert({ id: 1n, owner: ctx.sender, partyId: 'friends', spaceId: 50_000, seed: 77, roomNumber: 0, roomKind, theme: 'cave', phase: 'combat', wave: 0, maximumWaves: 0, currency: 0, createdTick: tick, updatedTick: tick });
@@ -50,7 +50,7 @@ function delve(names: readonly string[], chart = '', ground = '') {
       tick += 1n; return { run, position: db.player_position.rows.get(ctx.sender.name)!, tick, ground };
     },
     teleportPlayer: (_ctx: unknown, row: Row, spaceId: number, x: number, y: number) => { db.player_position.rows.set((row['identity'] as Person).name, { ...row, spaceId, x, y }); },
-    clearRogueRoomRows: () => { db.rogue_room_exit.rows.clear(); }, placeRogueEnemies: (_ctx: unknown, _run: unknown, wave: readonly { readonly displayName: string }[]) => { enemies.push(...wave.map(enemy => enemy.displayName)); },
+    clearRogueRoomRows: () => { db.rogue_room_exit.rows.clear(); }, placeRogueEnemies: (_ctx: unknown, _run: unknown, wave: readonly { readonly displayName: string }[], places: readonly Row[]) => { spawned.push(places[0]!); enemies.push(...wave.map(enemy => enemy.displayName)); },
     insertRogueOffers: () => undefined, insertRogueExits: (_ctx: unknown, run: Row) => { for (const exit of sim.generateDelveExits(run['seed'] as number, run['roomNumber'] as number, run['roomKind'] as never, run['theme'] as never)) db.rogue_room_exit.insert({ ...exit, id: `${String(run['id'])}:${String(run['roomNumber'])}:${exit.slot}`, runId: run['id'] }); },
     beginRogueReward: (_ctx: unknown, run: Row) => { const next = { ...run, phase: 'doors' }; db.rogue_run.rows.set(run['id'], next); services.insertRogueExits(null, next); },
     finishRogueRun: home.finishRogueRun, bringRogueMemberHome: home.bringRogueMemberHome, advancePlayerStats: (_ctx: unknown, identity: Person) => db.player_stats.rows.get(identity.name)!, resolvedStatsForRow: () => ({ maxHealthCenti: 10_000 }), noteFight: () => undefined, protectedInScene: () => false,
@@ -58,7 +58,7 @@ function delve(names: readonly string[], chart = '', ground = '') {
   };
   for (const person of people) startDelve(ctxOf(person), services as never, person === people[0] ? chart : '');
   const run = (): Row => db.rogue_run.rows.get(1n)!;
-  return { people, stash, books, enemies, removed, db, services: services as never, ctxOf, run, get tick() { return tick; }, pass: (ticks: number) => { tick += BigInt(ticks); },
+  return { people, stash, books, enemies, spawned, removed, db, services: services as never, ctxOf, run, get tick() { return tick; }, pass: (ticks: number) => { tick += BigInt(ticks); },
     room: () => sim.delveRoomNow({ ...run(), marks: delveState(ctxOf(people[0]!), 1n)!.marks } as never)!, own: (person: Person) => delveOwnState(ctxOf(person))!,
     set: (patch: Row) => { db.rogue_run.rows.set(1n, { ...run(), ...patch }); }, stand: (person: Person, tileX: number, tileY: number) => { db.player_position.rows.set(person.name, { ...db.player_position.rows.get(person.name)!, x: (tileX + .5) * TILE, y: (tileY + .7) * TILE }); },
     win: () => delveRoomWon(ctxOf(people[0]!), services as never, run() as never, tick),
@@ -143,7 +143,8 @@ describe('a run of several through the Delve', () => {
     const lose = (ticks: number): number => { const before = f.db.player_stats.rows.get('ada')!['healthCenti'] as number; for (let step = 0; step < ticks; step += 1) { f.pass(1); stepDelves(f.ctxOf(ada), f.services, f.tick); } return before - (f.db.player_stats.rows.get('ada')!['healthCenti'] as number); };
     const wave = (number: number): void => { f.set({ wave: number }); spawnDelveWave(f.ctxOf(ada), f.services, f.run() as never, number, f.tick); };
     wave(0); expect(lose(beat.beat)).toBe(0);
-    wave(1); expect(seals.map(({ id }) => f.room().marks[id]! > 0)).toEqual([true, false]); expect(lose(beat.warn)).toBe(0); expect(lose(beat.beat)).toBe(660);
+    f.db.world_npc.insert({ id: 0n, x: 9.5 * TILE, y: 8.5 * TILE });
+    wave(1); expect(f.spawned.at(-1)).toEqual({ tileX: 9, tileY: 8 }); expect(f.enemies.filter(name => name === 'Crypt Guardian')).toHaveLength(2); expect(seals.map(({ id }) => f.room().marks[id]! > 0)).toEqual([true, false]); expect(lose(beat.warn)).toBe(0); expect(lose(beat.beat)).toBe(660);
     const first = f.room().marks[seals[0]!.id]; wave(2); expect(seals.map(({ id }) => f.room().marks[id]! > 0)).toEqual([true, true]); expect(f.room().marks[seals[0]!.id]).toBe(first);
     f.win(); expect(seals.map(({ id }) => f.room().marks[id])).toEqual([0, 0]); expect(lose(beat.beat)).toBe(0);
   });

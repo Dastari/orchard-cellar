@@ -6,21 +6,22 @@ import { runtimeHomesteadBuildDefinition } from '../homestead-build.js';
 /** Nobody could make these out on the dark slots of the belt, so they have a slot picture of their own. */
 const OWN_SLOT_PICTURE = new Set(['furniture_tower_raven', 'furniture_tower_chains', 'furniture_tower_wall_roots']);
 
-/** Sets with pictures of their own; their plans come in books. */
-const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore)_/u;
+/** Sets with pictures of their own; their plans come in books, only the lamps of the Delve need none. */
+const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore|delve)_/u;
 /** A tent, a farmhouse and a hut on the shore. */
 const SMALL_HOME = /^furniture_(?:camp|farm|shore)_/u;
 
 describe('base furniture catalogue contracts', () => {
-  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
+  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, three lamps of the Delve, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
     const registry = bootstrapContentRegistry();
     const ids = Object.keys(HEARTH_FURNITURE_SHAPES);
     expect(ids.filter(id => id.startsWith('furniture_tower_'))).toHaveLength(75);
     expect(ids.filter(id => id.startsWith('furniture_old_house_'))).toHaveLength(100);
     expect(ids.filter(id => SMALL_HOME.test(id))).toHaveLength(34);
+    expect(ids.filter(id => id.startsWith('furniture_delve_'))).toHaveLength(3);
     expect(ids.filter(id => id.startsWith('furniture_') && !OF_A_SET.test(id))).toHaveLength(101);
     expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual(['delver_memorial_planter', 'weather_glass']);
-    expect(ids).toHaveLength(312);
+    expect(ids).toHaveLength(315);
     for (const suffix of ['rustic_chest', 'rustic_bookshelf', 'rustic_cupboard', 'townhouse_wardrobe', 'townhouse_bookcase', 'townhouse_cabinet']) {
       expect(registry.objects.get(`object:furniture_${suffix}`)?.components.container).toMatchObject({ slotCount: 16, access: 'private' });
     }

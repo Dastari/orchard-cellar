@@ -141,7 +141,10 @@ export function spawnDelveWave(ctx: Context, s: DelveServices, run: Run, wave: n
   const enemies = generateDelveWave(run.seed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
   // An elite says before its name what it can do.
   const title = run.roomKind === 'elite' ? delveTrick(s.contentRegistry(ctx), run, wave)?.elite?.title : undefined;
-  s.placeRogueEnemies(ctx, run, title === undefined ? enemies : enemies.map((enemy, index) => index === 0 ? { ...enemy, displayName: `${title} ${enemy.displayName}` } : enemy), enemySpawns, wave, run.roomKind === 'boss' ? 12 : run.roomKind === 'elite' || run.roomKind === 'treasure' ? 6 : 2, tick);
+  // A guardian gets up where it fell.
+  const fell = run.roomKind === 'boss' && wave > 0 ? ctx.db.world_npc.id.find(s.rogueNpcId(run, wave - 1, 0)) : null;
+  const spawns = fell === null || fell === undefined ? enemySpawns : [{ tileX: Math.floor(fell.x / TILE), tileY: Math.floor(fell.y / TILE) }, ...enemySpawns.slice(1)];
+  s.placeRogueEnemies(ctx, run, title === undefined ? enemies : enemies.map((enemy, index) => index === 0 ? { ...enemy, displayName: `${title} ${enemy.displayName}` } : enemy), spawns, wave, run.roomKind === 'boss' ? 12 : run.roomKind === 'elite' || run.roomKind === 'treasure' ? 6 : 2, tick);
 }
 
 function lightSeals(ctx: Context, run: Run, times: number, tick: bigint): void {

@@ -42,7 +42,7 @@ export interface DelveMoves { readonly authored: HearthEnemyProfile; readonly on
 export function delveMoves(registry: ContentRegistry, run: Run, rogue: Rogue, leader: boolean): DelveMoves | null {
   if (!leader) return null;
   if (run.roomKind === 'boss') {
-    const authored = rogue.wave === 0 ? runtimeHearthEnemyDefinition(registry, `delve_guardian_${run.theme}`) : null;
+    const authored = runtimeHearthEnemyDefinition(registry, `delve_guardian_${run.theme}`);
     return authored === null || authored.abilities === undefined && authored.phases === undefined ? null : { authored, only: true };
   }
   const trick = delveTrick(registry, run, rogue.wave);

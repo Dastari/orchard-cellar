@@ -18134,7 +18134,7 @@
     "pattern": [
       [
         "item:river_pearl",
-        "item:gold_filigree",
+        "item:gold_bar",
         "item:river_pearl"
       ],
       [
@@ -18144,7 +18144,7 @@
       ],
       [
         "item:river_pearl",
-        "item:river_pearl",
+        "item:gold_bar",
         "item:river_pearl"
       ]
     ]

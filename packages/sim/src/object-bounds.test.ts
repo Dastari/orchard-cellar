@@ -51,9 +51,11 @@ describe('object bounds', () => {
   it('lets everybody step into the mouth of a Delve from the south, and nobody through it', () => {
     const mouths = Object.entries(OBJECT_BOUNDS).filter(([asset]) => asset.startsWith('prop_delve_mouth_')); expect(mouths).toHaveLength(7);
     for (const [asset, bounds] of mouths) {
-      const map = open(footObstacles(bounds.feet, 7, 7), 16), step = at(7 * 16 + 8, 8 * 16 - 4);
+      const map = open(footObstacles(bounds.feet, 7, 7), 16), step = at(7 * 16 + 8, 8 * 16);
       expect(reaches(map, at(3 * 16, 12 * 16), step), asset).toBe(true);
-      expect(movementPositionAllowed(at(7 * 16 + 8, 8 * 16), at(7 * 16 + 8, 7 * 16), map), asset).toBe(false);
+      // It stands between the shoulders there, and the back lets nobody through.
+      for (const side of [-8, 8]) expect(positionCollides(at(7 * 16 + 8 + side, 8 * 16), map), asset).toBe(true);
+      expect(positionCollides(at(7 * 16 + 8, 7 * 16 + 8), map), asset).toBe(true);
     }
   });
 

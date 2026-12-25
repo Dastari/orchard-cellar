@@ -75,7 +75,7 @@ describe('furniture acquisition', () => {
   it('connects all 101 shop pieces to finished purchases and learned recipes without resale arbitrage', () => {
     // Furniture is Ada's; plants, barrels and tableware are sold with the groceries.
     const offers = ['shop:willow_furnisher', 'shop:willow_storekeeper'].map(id => registry.shops.get(id)!.offers.map(offer => offer.item as string));
-    const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter' && shape.id !== 'weather_glass' && !/^furniture_(?:tower|old_house|camp|farm|shore)_/u.test(shape.id));
+    const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter' && shape.id !== 'weather_glass' && !/^furniture_(?:tower|old_house|camp|farm|shore|delve)_/u.test(shape.id));
     expect(shopPieces).toHaveLength(101);
     for (const shape of shopPieces) {
       const id = shape.id, item = registry.items.get(`item:${id}`)!, plan = registry.items.get(`item:${id}_plan`)!;
@@ -94,6 +94,14 @@ describe('furniture acquisition', () => {
       expect(recipe.stationRequirement).toEqual({ objectTag: 'station.workbench' });
     }
   });
+  it('lets jewellers make the lamps of the Delve from its finds, at no gain and without a plan', () => {
+    const lamps = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith('furniture_delve_')); expect(lamps).toHaveLength(3);
+    for (const id of lamps) {
+      const item = registry.items.get(`item:${id}`)!, recipe = registry.recipes.get(`recipe:${id}`)!; if (recipe.recipeKind !== 'shaped') throw new Error('expected shaped recipe');
+      expect(recipe.trade, id).toBe('jewels'); expect(['station.anvil', 'station.workbench'], id).toContain((recipe.stationRequirement as { objectTag: string }).objectTag); expect(item.economy.buy, id).toBeNull();
+      expect(item.economy.sell, id).toBeLessThan(recipe.pattern.flat().reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell)!.economy.sell), 0));
+    }
+  });
   it('teaches the weather glass by a plan of the furnisher, who does not sell it ready made', () => {
     const offers = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => offer.item as string);
     expect(offers).toContain('item:weather_glass_plan');
@@ -106,7 +114,7 @@ describe('furniture acquisition', () => {
   });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(312);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(315);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);

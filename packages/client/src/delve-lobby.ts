@@ -24,7 +24,8 @@ export function delveLobbyRoom(terrain: TerrainArray, lobby: RuntimeHearthLobbyD
   const face = (x: number, y: number): boolean => floor(x, y) && !floor(x - 1, y - 1) && !floor(x, y - 1) && !floor(x + 1, y - 1) && !lobby.torches.some(torch => Math.abs(torch.tileX - x) <= 1 && Math.abs(torch.tileY - y) <= 3);
   const edge = (x: number, y: number): boolean => free(x, y) && (!floor(x - 1, y) || !floor(x + 1, y) || !floor(x, y - 1));
   const decor: DelveDecor[] = [];
-  for (const [salt, [kind, count, apart, where]] of DRESS.entries()) {
+  // What hangs leaves the bats a place on the rock.
+  for (const [salt, [kind, count, apart, where]] of [...DRESS.entries()].sort(([, a], [, b]) => Number(b[0] === 'torch') - Number(a[0] === 'torch') || Number(b[0] === 'bats') - Number(a[0] === 'bats'))) {
     const spots = Array.from({ length: SIZE * SIZE }, (_, index) => ({ tileX: index % SIZE, tileY: Math.floor(index / SIZE) }))
       .filter(({ tileX: x, tileY: y }) => where === 'face' ? face(x, y) : where === 'edge' ? edge(x, y) : free(x, y))
       .sort((a, b) => share(a.tileX, a.tileY, salt + 3) - share(b.tileX, b.tileY, salt + 3));
