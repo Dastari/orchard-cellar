@@ -4,8 +4,6 @@ import { nearestSize, onCampSize, readCampSize, readInterfaceSize, type Interfac
 import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
 import type { UiKitArt } from '../components/art.js';
 import { uiButton } from '../components/button.js';
-import { uiSlot } from '../components/inventory.js';
-import type { UiSlotArt } from '../components/slot-art.js';
 import { uiFixed } from '../layout/box.js';
 import { UiElement, type UiElementKey } from '../runtime/element.js';
 import { UiRoot } from '../runtime/root.js';
@@ -31,7 +29,7 @@ export interface CampScreen {
 }
 export interface CampHostOptions {
   readonly art: CampArt; readonly pictures: CampPictures;
-  readonly kitArt?: () => UiKitArt | undefined; readonly slotArt?: UiSlotArt;
+  readonly kitArt?: () => UiKitArt | undefined; readonly slots?: () => CampSlotMaker | undefined;
   /** A field was written in: the screen has to be made again from what it says now. */
   readonly onWrite?: () => void;
   readonly onInvalidate?: () => void; readonly touch?: () => boolean; readonly reducedMotion?: boolean;
@@ -85,6 +83,8 @@ function copyOf(canvas: HTMLCanvasElement): CampCanvas {
   copy.context.drawImage(canvas, 0, 0);
   return copy.canvas;
 }
+/** Slots know every item of the game, so they are a file of their own (slots.ts) and may come later than the camp. */
+export type CampSlotMaker = (slot: CampSlot) => UiElement;
 const slotKey = (slot: CampSlot): string => `${slot.stack?.itemKind ?? ''}:${slot.stack?.quantity ?? ''}:${slot.placeholder ?? ''}`;
 
 export class CampHost {
@@ -257,7 +257,7 @@ export class CampHost {
     const { id } = part, disabled = part.disabled || !live && part.kind !== 'slot';
     let element = this.elements.get(id);
     const kind = part.kind === 'write' ? 'input' : undefined;
-    if (element && part.kind === 'slot' && element.props['camp'] !== slotKey(part.slot!) || element && (kind === 'input') !== (element.kind === 'input') || element && part.write && element.props['editor'] !== part.write.editor) {
+    if (element && part.kind === 'slot' && element.props['camp'] !== this.slotKey(part.slot!) || element && (kind === 'input') !== (element.kind === 'input') || element && part.write && element.props['editor'] !== part.write.editor) {
       element.dispose(); element = undefined;
     }
     if (!element) this.elements.set(id, element = part.write ? this.writable(part) : part.slot ? this.slot(part.slot) : this.pressable(part));
@@ -302,9 +302,10 @@ export class CampHost {
     }
     return uiButton({ id, label: '', face: nothing, layout: { position: 'absolute', padding: 0 }, onPress: () => this.parts.get(id)?.press?.run?.() });
   }
+  private slotKey(slot: CampSlot): string { return `${this.options.slots?.() !== undefined}:${slotKey(slot)}`; }
   private slot(slot: CampSlot): UiElement {
-    const element = uiSlot({ id: slot.id, label: slot.label, stack: slot.stack, ...(this.options.slotArt && { art: this.options.slotArt }), ...(slot.placeholder && { placeholder: slot.placeholder }), layout: { position: 'absolute' } });
-    return element.setProps({ camp: slotKey(slot) }, false);
+    const element = this.options.slots?.()?.(slot) ?? new UiElement({ id: slot.id, kind: 'slot', style: { position: 'absolute' } });
+    return element.setProps({ camp: this.slotKey(slot) }, false);
   }
   private writable({ id, write }: Part): UiElement {
     const editor = write!.editor;
