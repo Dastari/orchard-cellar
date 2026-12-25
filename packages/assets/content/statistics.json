@@ -1742,6 +1742,25 @@
     ]
   },
   {
+    "id": "statistic:village_orders_brought",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Village Orders Brought",
+    "description": "Orders from a village notice board brought to the village.",
+    "category": "commerce",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "none",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000"
+    ]
+  },
+  {
     "id": "statistic:wine_drunk",
     "kind": "statistic",
     "schemaVersion": 1,

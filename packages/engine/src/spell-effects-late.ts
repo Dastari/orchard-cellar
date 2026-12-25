@@ -148,7 +148,7 @@ export const rootSnare = effect('root_snare', LEAF, 70, [...gather('snare', [1, 
     { kind: 'sprite', phase: 'impact', at: 'ground', depth: dy < 0 ? 'behind' : 'front', dx, dy, art: rootArt('snare-root-sink', 15, 'front', [0, 5], 'sink'), ramp: ROOT, lit: true, from: 7 + k % 3, to: 26 + k * 2 }] as const),
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', count: 26, life: 17, burst: true, radius: [6, 32], squash: .5, hop: 13, tone: [4, 1], size: [2, 1], ramp: SOIL, lit: true },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', count: 12, life: 22, burst: true, from: 3, radius: [6, 28], squash: .5, rise: 14, sway: 3, tone: [4, 2], size: [1.5, 1], lit: true, decorative: true },
-], [{ phase: 'charge', at: 'tip', colour: LEAF_LIGHT, tiles: 2.4, curve: [0, .1, 8, .7, 400, .7] }, { phase: 'impact', at: 'ground', dy: -6, colour: LEAF_LIGHT, tiles: 4, curve: [0, .8, 8, .7, 30, 0] }], { aimLift: 4, aim: 'ring' });
+], [{ phase: 'charge', at: 'tip', colour: LEAF_LIGHT, tiles: 2.4, curve: [0, .1, 8, .7, 400, .7] }, { phase: 'flight', at: 'head', colour: LEAF_LIGHT, tiles: 2.6, curve: [0, .7, 60, .7] }, { phase: 'impact', at: 'ground', dy: -6, colour: LEAF_LIGHT, tiles: 4, curve: [0, .8, 8, .7, 30, 0] }], { aimLift: 4, aim: 'ring' });
 
 // ---- light ----
 /** The shell itself is the state `warded`. */

@@ -347,3 +347,8 @@ export const CROP_HARVEST_ECONOMY = Object.freeze(Object.fromEntries(
     harvestItemKind, bootstrapItemEconomy(harvestItemKind),
   ]),
 ));
+
+/** From when growth counts that is written down now. A crop that was full already keeps the tick at which it was, so a
+ * late picker is not told that it stood dry. */
+export const ripeSince = (crop: { readonly growthTicks: bigint; readonly growthUpdatedAtTick: bigint }, full: bigint, tick: bigint): bigint =>
+  crop.growthTicks >= full ? crop.growthUpdatedAtTick : tick;

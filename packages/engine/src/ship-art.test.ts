@@ -7,7 +7,7 @@ import { drawShip, SHIP_HEADINGS, shipHeading, shipLayers, shipSheet, SLOOP_ART,
 
 interface Sprite { readonly size: [number, number]; readonly anchor: [number, number]; readonly frames: { readonly sheet: [string[]] }; readonly sourcePalette: Readonly<Record<string, string>>; readonly bakedShadowColor?: string }
 const sprites = SLOOP_ART.headings.map(({ asset }) => JSON.parse(readFileSync(new URL(`../../assets/props/${asset}.sprite.json`, import.meta.url), 'utf8')) as Sprite);
-const pose: ShipPose = { heading: 0, sails: 0, side: 'port', anchor: 'up', moving: false, loaded: false, seconds: 0 };
+const pose: ShipPose = { heading: 0, sails: 0, side: 'port', anchor: 'up', moving: false, load: 0, seconds: 0 };
 const all = SHIP_HEADINGS.map((name, heading) => ({ name, heading }));
 const rectangles = (of: ShipPose): readonly ShipLayer[] => shipLayers(SLOOP_ART, of).filter((layer): layer is ShipLayer => layer !== 'helm');
 
@@ -53,7 +53,7 @@ it.each(all)('$name: every layer lies inside its sheet, holds a picture and touc
 
 it.each(all)('$name: all its parts are there for every order the helm can give', ({ heading }) => {
   for (const sails of [0, 1, 2] as const) for (const side of ['port', 'starboard'] as const) for (const anchor of ['up', 'falling', 'down', 'raising'] as const) {
-    const layers = shipLayers(SLOOP_ART, { ...pose, heading, sails, side, anchor, loaded: true, moving: sails > 0 });
+    const layers = shipLayers(SLOOP_ART, { ...pose, heading, sails, side, anchor, load: 1, moving: sails > 0 });
     // Water, both halves of the hull, two sails, freight, flag, anchor and the place at the helm; with the anchor out also the rings round its chain.
     expect(layers).toHaveLength(anchor === 'up' ? 9 : 10);
     expect(layers.filter(layer => layer === 'helm')).toHaveLength(1);
@@ -84,7 +84,7 @@ it('supports a deck rowing-boat layer hook when ship art defines one', () => {
 
 it.each(all)('$name: sails, their side, anchor, freight and speed can all be seen', ({ heading }) => {
   const look = (change: Partial<ShipPose>): string => pixels(render({ ...pose, heading, ...change })).toString('base64');
-  const looks = [look({}), look({ sails: 1 }), look({ sails: 2 }), look({ sails: 2, side: 'starboard' }), look({ anchor: 'down' }), look({ loaded: true }), look({ moving: true })];
+  const looks = [look({}), look({ sails: 1 }), look({ sails: 2 }), look({ sails: 2, side: 'starboard' }), look({ anchor: 'down' }), look({ load: 1 }), look({ moving: true })];
   expect(new Set(looks).size).toBe(looks.length);
   expect(look({})).toBe(looks[0]);
 });
@@ -102,6 +102,13 @@ it('puts whoever steers between the two halves of the hull, at the helm', () => 
   const [x, y] = shipHeading(SLOOP_ART, heading).helm;
   expect(seen).toEqual([[100 + x, 200 + y]]);
   expect(drawn.indexOf('helm')).toBeGreaterThan(1); expect(drawn.at(-1)).toBe('layer');
+});
+
+it('is the whole ship again when drawn in two parts, for people on deck between them', () => {
+  const drawn: string[] = [], context = { imageSmoothingEnabled: false, drawImage: (_image: unknown, ...at: number[]) => { drawn.push(at.join()); } } as unknown as CanvasRenderingContext2D;
+  const draw = (part?: 'under' | 'over'): readonly string[] => { drawn.length = 0; drawShip(context, SLOOP_ART, pose, 100, 200, 0, 0, 1, { sheet: loaded, helmsman: () => { drawn.push('helm'); }, ...(part && { part }) }); return [...drawn]; };
+  const whole = draw(), under = draw('under'), over = draw('over');
+  expect([...under, ...over]).toEqual(whole); expect(under).toContain('helm'); expect(over.length).toBeGreaterThan(0);
 });
 
 it('keeps its layers together at every zoom and camera', () => {
