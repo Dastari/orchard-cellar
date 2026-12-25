@@ -32,6 +32,7 @@ import spawnsJson from '../../../assets/content/spawns.json' with { type: 'json'
 import statisticsJson from '../../../assets/content/statistics.json' with { type: 'json' };
 import tilesetsJson from '../../../assets/content/tilesets.json' with { type: 'json' };
 import upgradesJson from '../../../assets/content/upgrades.json' with { type: 'json' };
+import zonesJson from '../../../assets/content/zones.json' with { type: 'json' };
 
 import { fillNamesIn } from './name-references.js';
 import {
@@ -45,7 +46,7 @@ const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   effectsJson, enemiesJson, encountersJson, framesJson, gearJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
   questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
-  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson,
+  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson, zonesJson,
 ]);
 
 let cachedDefinitions: readonly SupportedContentDefinition[] | undefined;

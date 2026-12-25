@@ -24,6 +24,7 @@ import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
+import { zoneDefinitionIssues } from './zone-definition.js';
 import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
@@ -76,6 +77,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_spell_trail_definition',
   'invalid_place_definition',
   'invalid_guild_definition',
+  'invalid_zone_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -262,7 +264,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
         : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'zone': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -1745,6 +1747,11 @@ export function validateContentDefinitions(
         errors.push(issue('error', 'retired_reference', `live guild references retired quest ${rank.trialQuest}`, guild.id, `ranks[${index}].trialQuest`));
       }
     });
+  }
+  const zones = definitions.filter((definition) => definition.kind === 'zone');
+  for (const zone of zones) if (byId.get(zone.space)?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${zone.space}`, zone.id, 'space'));
+  for (const { id, path, message } of zoneDefinitionIssues(zones, (id) => { const space = byId.get(id); return space?.kind === 'space' ? space.sizeTiles : undefined; })) {
+    errors.push(issue('error', 'invalid_zone_definition', message, id, path));
   }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
