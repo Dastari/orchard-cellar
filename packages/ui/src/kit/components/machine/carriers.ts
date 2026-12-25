@@ -1,17 +1,18 @@
 import type { ItemStack } from '@orchard/sim';
 import type { MachineLink, MachineView } from '@orchard/sim/automation';
 import type { UiMachineAction, UiMachineCard, UiMachineGoods, UiMachineModel, UiMachineWorldPicture } from './model.js';
-import { UI_POWERED_ACTIONS, uiMachineHero, type UiPoweredMachineFacts } from './powered.js';
-import { named, round, share } from './words.js';
+import { UI_POWERED_ACTIONS, uiMachineHero, uiSorterGroup, type UiPoweredMachineFacts } from './powered.js';
+import { PICKS } from '@orchard/sim/automation';
+import { list, named, round, share } from './words.js';
 
 /** The windows of everything that carries or keeps: belts, shafts, bins, hoppers, loaders and freight cars. They use the
  * frame and the parts of the machines that work. */
-export const uiIsCarrier = ({ type }: Pick<MachineView, 'type'>): boolean => type === 'belt' || type === 'store' || type === 'shaft';
+export const uiIsCarrier = ({ type }: Pick<MachineView, 'type'>): boolean => type === 'belt' || type === 'store' || type === 'shaft' || type === 'pipe';
 /** The places of a store or a freight car in its window: `hold:0`, `hold:1` and so on. */
 export const UI_HOLD_PLACES = 9;
 const places = (count: number) => Array.from({ length: count }, (_, index) => `hold:${index}`);
 /** What lies in the places, the most first. */
-export const uiMachineHold = ({ outputs, type }: MachineView): readonly ItemStack[] => type !== 'store' ? []
+export const uiMachineHold = ({ outputs, type, pick, pipes }: MachineView): readonly ItemStack[] => pick ? pick.map(({ kind }) => ({ itemKind: kind, quantity: 1 })) : type !== 'store' || pipes ? []
   : outputs.filter(({ stock }) => stock > 0).map(({ kind, stock }) => ({ itemKind: kind, quantity: stock })).sort((a, b) => b.quantity - a.quantity);
 
 const ends = (links: readonly MachineLink[]) => named(links.map(({ name }) => name));
@@ -29,10 +30,10 @@ export function uiCarrierModel(facts: UiPoweredMachineFacts): UiMachineModel {
   if (view.type === 'shaft') {
     const { gives, others, users, sources } = power ?? { gives: 0, others: 0, users: [], sources: [] }, turns = sources.some(({ stuck }) => !stuck);
     return { ...base, size: 'belts', inputTitle: 'From', outputTitle: 'To',
-      status: stopped ?? (state === 'overloaded' ? { state: 'trouble', icon: 'turn', title: 'Too much for it', text: `It carries ${round(power?.has ?? 0)}, and the machines behind it need more.` }
+      status: stopped ?? (state === 'overloaded' ? { state: 'trouble', icon: 'turn', title: users.reduce((sum, { need }) => sum + need, 0) > gives ? 'Too little power' : 'Too much for it', text: users.reduce((sum, { need }) => sum + need, 0) > gives ? `The machines want ${round(others)}, and there is ${round(gives)}. All work slower.` : `It carries ${round(power?.has ?? 0)}, and the machines behind it need more.` }
         : running ? { state: 'working', icon: 'turn', title: 'Turning', text: `${round(Math.max(0, gives - others))} of ${round(gives)} left over.`, progress: share(others, gives), time: `${round(others)} of ${round(gives)}` }
-        : !sources.length ? { state: 'needs', icon: 'turn', title: 'Nothing turns it', text: 'Join it to a water wheel or a steam engine.' }
-        : !turns ? { state: 'trouble', icon: 'turn', title: `${ends(sources)} stands still`, text: 'It needs water, or fuel for the boiler.' }
+        : !sources.length ? { state: 'needs', icon: 'turn', title: 'Nothing turns it', text: 'Join it to a wheel, a mill, a horse walk or an engine.' }
+        : !turns ? { state: 'trouble', icon: 'turn', title: `${ends(sources)} stands still`, text: 'Look what it wants: water, fuel, feed or a hand.' }
         : { state: 'waiting', icon: 'turn', title: 'Nobody uses the power', text: users.length ? 'The machines on it have nothing to do.' : 'Lead it to a machine.' }),
       inputs: sources.length ? sources.slice(0, 3).map(source => ({ icon: 'turn', name: source.name, words: source.stuck ? 'stands still' : `gives ${round(source.gives)}`, ...(source.stuck ? { tone: 'warn' as const } : {}), link: 'shaft', linkState: running ? 'run' : 'stopped' }))
         : [{ icon: 'turn', name: 'Nothing yet', words: 'no wheel, no engine', link: 'shaft', linkState: 'stopped' }],
@@ -41,6 +42,15 @@ export function uiCarrierModel(facts: UiPoweredMachineFacts): UiMachineModel {
       cards: [{ title: 'Power in use', icon: 'turn', parts: [{ kind: 'pair', name: 'It can give', value: round(gives) }, { kind: 'pair', name: 'In use now', value: round(others) }, { kind: 'pair', name: 'Left over', value: round(Math.max(0, gives - others)), tone: others > gives ? 'bad' : 'good' }] }],
       controls: { left: onOff, right: [] } };
   }
+  if (view.pipes) return pipesModel(facts, base, stopped, onOff, total);
+  if (view.pick) { const { pick } = view, group = uiSorterGroup(facts), chosen = pick.map(entry => entry.group === null ? low(entry.kind) : `all ${entry.group}`), choose = facts.bag !== undefined;
+    return { ...base, size: 'full', grid: places(PICKS), inputTitle: 'Straight on', inputs: [], outputs: [],
+      status: stopped ?? (state === 'output_full' ? { state: 'full', title: first ? `The ${low(first.kind)} cannot go on` : 'It cannot go on', text: 'The belt on its side is full, or there is none.', ...(may('withdraw') ? { action: { ...take, tone: 'green' } } : {}) }
+        : !pick.length ? { state: 'needs', title: 'Nothing is chosen', text: choose ? 'Press goods in your backpack: they go straight on, all others to the sides.' : 'Everything goes to the sides.' }
+        : { state: running ? 'working' : 'ready', title: first && running ? `Sorting ${low(first.kind)}` : 'It sorts', text: `Straight on: ${list(chosen)}. All others to the sides.` }),
+      hero: uiMachineHero(facts), cards: [{ title: 'Belts', icon: 'swap', parts: [{ kind: 'pair', name: 'From', value: from.length ? ends(from) : 'nothing' }, { kind: 'pair', name: 'To', value: to.length ? ends(to) : 'nothing' }] },
+        { title: 'Carried', parts: [{ kind: 'pair', name: 'At full speed', value: `${round(production.perMinute)} a min` }, { kind: 'pair', name: 'Last minute', value: String(production.lastMinute), tone: production.lastMinute > 0 ? 'good' : 'warn' }] }],
+      controls: { left: onOff, right: choose ? [{ id: UI_POWERED_ACTIONS.group, label: group ? `All ${group.name}` : 'Whole group', icon: 'list', disabled: !group }, { id: UI_POWERED_ACTIONS.clear, label: 'Clear', icon: 'cross', disabled: !pick.length }] : [] } }; }
   if (view.type === 'belt') return { ...base, size: 'belts', inputTitle: 'From', outputTitle: 'On it',
     status: stopped ?? (state === 'output_full' ? { state: 'full', title: first ? `The ${low(first.kind)} cannot go on` : 'It cannot go on', text: to.length ? `${ends(to)} cannot take it now.` : 'The belt ends here. Lead it to a machine or a bin.', ...(may('withdraw') ? { action: { ...take, tone: 'green' } } : {}) }
       : first ? { state: 'working', title: `Carrying ${low(first.kind)}`, text: to.length ? `It goes to ${ends(to)}.` : 'It goes on to the end of the belt.' }
@@ -61,6 +71,19 @@ export function uiCarrierModel(facts: UiPoweredMachineFacts): UiMachineModel {
     hero: uiMachineHero(facts),
     cards: [space(total, room, view.room > 0 ? `Room for ${view.room} more` : 'Full'), { title: 'Belts', icon: 'swap', parts: [{ kind: 'pair', name: 'From', value: from.length ? ends(from) : 'nothing' }, { kind: 'pair', name: 'To', value: to.length ? ends(to) : 'nothing' }] }],
     controls: { left: onOff, right: may('withdraw') ? [take] : [] } };
+}
+
+/** Pipes and tanks: one liquid at a time, and nothing for a hand to take. */
+function pipesModel(facts: UiPoweredMachineFacts, base: Pick<UiMachineModel, 'id' | 'title' | 'frame' | 'running' | 'caption' | 'note'>, stopped: UiMachineModel['status'] | null, onOff: UiMachineAction[], total: number): UiMachineModel {
+  const { view } = facts, { liquid, from, to, state } = view, what = liquid ? facts.name(liquid) : 'Nothing', tank = view.type === 'store', room = total + view.room, lost = 'What is in it runs out when it is taken down.';
+  return { ...base, size: 'belts', inputTitle: 'From', outputTitle: tank ? 'In it' : 'Carries',
+    status: stopped ?? (state === 'overloaded' ? { state: 'trouble', icon: 'drop', title: 'The line is too long', text: `${view.description}.` }
+      : !liquid ? { state: 'waiting', icon: 'drop', title: 'Empty', text: tank ? 'Lead a pipe here from a pump or a press.' : 'Join it to a pump, a press or a tank.' }
+      : tank && view.room < 1 ? { state: 'full', icon: 'drop', title: 'Full', text: `It holds ${total} ${what.toLowerCase()}. ${lost}` }
+      : { state: 'working', icon: 'drop', title: tank ? `Holds ${total} ${what.toLowerCase()}` : `Carries ${what.toLowerCase()}`, text: tank ? lost : 'It takes another liquid once this one is gone.', ...(tank ? { progress: share(total, room), time: `${total} of ${room}` } : {}) }),
+    inputs: from.length ? from.slice(0, 3).map((end): UiMachineGoods => ({ icon: 'drop', name: end.name, words: end.stuck ? 'has nothing now' : 'sends it here', link: 'pipe', linkState: end.stuck ? 'empty' : 'run' })) : [{ icon: 'drop', name: tank ? 'Nothing yet' : 'Whatever it touches', words: tank ? 'lead a pipe here' : 'on all four sides', link: 'pipe', linkState: liquid ? 'run' : 'empty' }],
+    outputs: [liquid ? { itemKind: liquid, name: what, words: tank ? `${total} of ${room}` : 'flows through', fill: tank ? share(total, room) : 1, link: 'pipe', linkState: 'run' } : { icon: 'dot', name: 'Free', words: 'takes any one liquid', fill: 0, link: 'pipe', linkState: 'empty' }],
+    goesTo: to.slice(0, 3).map(end => ({ words: `to ${end.name}`, ...(end.stuck ? { warn: true } : {}) })), hero: uiMachineHero(facts), cards: tank ? [{ title: 'Room', icon: 'drop', parts: [{ kind: 'supply', icon: 'drop', name: 'In it', value: `${total} of ${room}`, share: share(total, room), bar: view.room < 1 ? 'full' : 'work', note: view.room > 0 ? `Room for ${view.room} more` : 'Full' }] }] : [], controls: { left: onOff, right: [] } };
 }
 
 /** A freight car, as the game sees it. */

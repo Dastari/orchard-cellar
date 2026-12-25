@@ -80,6 +80,7 @@ describe('the tables of the world', () => {
     'spyglass_look', // any step lowers it, and the player who looks is in player_position
     'player_seat', // the player who sits there is in player_position
     'ship_helm', // the ship lies where its boat in world_npc is
+    'sea_drift', // gone within a quarter of an hour, and nobody's
     'homestead_layout', // stands where its homestead stands, and that row is checked
     'farm_plot', // the same, with all its tiles
     'farm_stair', // in tiles of the farm's own space, not of the island
@@ -88,7 +89,7 @@ describe('the tables of the world', () => {
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
-    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts']) {
+    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts', 'sea-drift.ts']) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
       for (const { 1: name, 2: columns } of source.matchAll(/\btable\(\s*\{[\s\S]*?\bname: '([a-z_0-9]+)'[\s\S]*?\n?\s*\},\s*\{([\s\S]*?)\n?\s*\},?\s*\)/gu))
         if (/\b(?:x|[a-zA-Z]+X): t\./u.test(columns!.replace(/chunkX: t\./gu, ''))) found.add(name!);

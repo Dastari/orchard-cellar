@@ -1,0 +1,77 @@
+{
+  "name": "icon_skill_tailor_spinner",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1000001111111111",
+        "0666bb3333303333",
+        "06666a0222040333",
+        "066bba7022040233",
+        "0bbba77055000223",
+        "0aaa770h55880522",
+        "10a7775000889052",
+        "110005500898d902",
+        "11c022550889de02",
+        "10c0225509ddef02",
+        "10c032222d9e9f22",
+        "10c0332220000033",
+        "10c0333224444433",
+        "1001113324444431",
+        "0g01111113000111",
+        "0g01111111040111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#1a2150",
+    "2": "#6c5290",
+    "3": "#38397a",
+    "4": "#aa5e34",
+    "5": "#b26f8c",
+    "6": "#fff6e6",
+    "7": "#8a6a8c",
+    "8": "#ffc0b8",
+    "9": "#8c2244",
+    "a": "#c8a8b4",
+    "b": "#efdcd2",
+    "c": "#7a3a2a",
+    "d": "#f8808a",
+    "e": "#d84a5c",
+    "f": "#a02a48",
+    "g": "#f4c07a",
+    "h": "#fff0d2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    0,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.tailor_spinner",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -92,7 +92,7 @@ function world(sender: Person = mage) {
     ...sim, ...cells, ...filled, ...characterSpells, SenderError: Error, contentRegistry: () => registry,
     DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
     requireAuthorizedSender: () => ({ role: 'player' }), accountOf: (who: unknown) => who,
-    requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null,
+    requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null, cartHoldNamed: () => null,
     advancePlayerStats: () => {}, updateEquippedForIdentity: equipped, refreshSenderQuestsFromInventory: () => {},
     stashOverflow: (_ctx: unknown, identity: Person, stack: Row) => db.inventory_overflow.insert({ id: 0n, identity, ...stack }),
     processorRuntimeForPlaceableBehaviour: () => null, playerSkillRanks: () => ({}), deepPocketsRank: () => pockets.rank,
