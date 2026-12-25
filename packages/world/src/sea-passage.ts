@@ -97,10 +97,11 @@ export function tickPassages(db: Db, registry: ContentRegistry, tick: bigint, { 
       else { db.passage_rider.identity.delete(rider.identity); if (from !== null) overboard(rider.identity); }
       continue;
     }
-    const passage = passageOf(registry, rider.passage) ?? [...registry.seas.values()].flatMap(({ passages }) => passages).find(({ id }) => id === rider.passage), here = position(rider.identity);
-    if (here === null || passage === undefined || !('long' in passage)) {
+    const passage = passageOf(registry, rider.passage), here = position(rider.identity);
+    if (here === null || passage === null) {
       db.passage_rider.identity.delete(rider.identity);
-      const end = passage?.ends[0], spaceId = passage === undefined ? undefined : registry.spaces.get(passage.legs[0]!.space as never)?.spaceId;
+      // A passage that is closed while somebody rides puts them ashore where it begins.
+      const closed = [...registry.seas.values()].flatMap(({ passages }) => passages).find(({ id }) => id === rider.passage), end = closed?.ends[0], spaceId = closed === undefined ? undefined : registry.spaces.get(closed.legs[0]!.space)?.spaceId;
       if (here !== null && end !== undefined && spaceId !== undefined) land(rider.identity, { spaceId, x: end.at[0] * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: end.at[1] * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 });
       continue;
     }

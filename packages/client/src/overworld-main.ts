@@ -370,6 +370,7 @@ import { facingHeading, headingFacing, headingOf, keptOpen, sailingShip } from '
 import { crewPlaces, crewShip } from '@orchard/sim/sea-passage';
 import { BEFORE_CREW, PASSAGE_FAILURES, PassageClock, aboardAt, aloftDepth, crewAboard, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
 import { SeaHaul, drawGullShade, drawSeaSight, seaScene, type SeaScene } from './sea-sights.js';
+import { SERPENT, SerpentCalls, SerpentView, ramLine } from './sea-serpent-view.js';
 import { SeaVoices } from './sea-sounds.js';
 import type { SeaLifeView } from '@orchard/engine/sea-life';
 import { SHIP_PARTS, fittedShip, netOut, shipPartOf, sternLight } from '@orchard/sim/ship-parts';
@@ -1224,7 +1225,7 @@ function rideAt(snapshot: OverworldView, rider: PassageRider, tick: number, own:
   const under = shipUnderCrew(snapshot, crewed, own, alpha);
   return under === null ? null : crewAboard(under.boat.kind, under.at, under.heading, rider.place);
 }
-const seaHaul = new SeaHaul(), seaVoices = new SeaVoices(), NO_SEA: SeaScene = { low: [], high: [], standing: [], lights: [] };
+const seaHaul = new SeaHaul(), seaVoices = new SeaVoices(), serpentView = new SerpentView(), serpentCalls = new SerpentCalls(), NO_SEA: SeaScene = { low: [], high: [], standing: [], lights: [] };
 /** The animals, buoys, lights and drifting goods of the sea in sight. */
 function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number, calendarTick: bigint, water: CollisionMap): SeaScene {
   const sea = seaHere(snapshot);
@@ -2401,9 +2402,9 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   function* enemies() {
     for (const npc of snapshot.npcs) {
       const outdoor = snapshot.outdoorEnemyProfiles?.get(npc.id);
-      if (outdoor || snapshot.rogueEnemyProfiles.get(npc.id)) {
+      if (outdoor || npc.kind === SERPENT || snapshot.rogueEnemyProfiles.get(npc.id)) {
         yield { x: npc.x, y: npc.y, health: npc.health, spaceId: npc.spaceId, wanderDirection: npc.wanderDirection,
-          elite: outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
+          elite: npc.kind === SERPENT || outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
       }
     }
   }
@@ -3331,7 +3332,7 @@ function update(): void {
       fishing: snapshot.fishingCast?.startedTick, cursor: snapshot.inventoryCursor?.itemKind, equipped: selectedItem(snapshot),
       itemTags: kind => liveItemDefinition(snapshot, kind)?.tags,
       voiceOf: id => snapshot.wildlifeProfiles.get(id)?.species ?? snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind,
-      hostile: id => !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
+      hostile: id => network.seaHuntOf(id) !== null || !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
       npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.rideSound(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
       ...(roomsShown?.spaceId === activeSpaceDefinition.spaceId
         ? { hidden: (x: number, y: number) => roomsShown!.hides(x / FIXED_UNITS_PER_PIXEL, y / FIXED_UNITS_PER_PIXEL) }
@@ -3458,6 +3459,9 @@ function update(): void {
   const afloat = localMount(snapshot), hauled = seaHaul.tell(afloat !== null && snapshot.shipHolds?.has(afloat.id) === true ? afloat.id : null, afloat === null ? [] : cargoShown(snapshot.shipHolds?.get(afloat.id), snapshot.filledCells)?.cells ?? [], predicted.position,
     seaHere(snapshot) === null ? [] : network.seaDrift(), performance.now() / 1_000, itemKind => liveItemDefinition(snapshot, itemKind)?.displayName ?? sentenceCase(itemKind));
   if (hauled !== null) setToast(hauled, 'info', 200);
+  const aboardShip = afloat?.id ?? crewShip(ownPassage(snapshot)?.passage ?? ''), huntedBy = aboardShip === null ? null : [...network.seaHunts()].find(({ boatId }) => boatId === aboardShip) ?? null;
+  const call = serpentCalls.tell(huntedBy, huntedBy === null ? '' : snapshot.npcs.get(huntedBy.npcId)?.displayName ?? 'Something large');
+  if (call !== null) setToast(call, 'info', 220);
   if (vessel !== null && shipHelm.tiedUp()) {
     stepOffBoat(snapshot, vessel);
   }
@@ -4571,7 +4575,7 @@ function targetMeleeCombatTarget(
   for (const npc of snapshot.npcs) {
     const profile = wildlifeProfile(snapshot, npc.id);
     const rogueEnemy = snapshot.rogueEnemyProfiles.get(npc.id) ?? snapshot.outdoorEnemyProfiles?.get(npc.id);
-    if (npc.health <= 0 || (rogueEnemy === undefined
+    if (npc.health <= 0 || (rogueEnemy === undefined && npc.kind !== SERPENT
       && (profile === null || !runtimeCreatureIsHuntable(
         snapshot.content.registry, profile.species,
       )))) continue;
@@ -4770,7 +4774,8 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
   const wildlifeStats = profile === null ? null
     : runtimeResolveCreatureStats(snapshot.content.registry, profile.species);
   if (profile !== null && wildlifeStats === null) return undefined;
-  const maximumHealth = outdoorProfile !== undefined
+  const hunting = npc.kind === SERPENT ? network.seaHuntOf(npc.id) : null;
+  const maximumHealth = hunting !== null ? hunting.maximumHealth : outdoorProfile !== undefined
     ? outdoorProfile.maximumHealth
     : authoredHealth !== undefined
     ? authoredHealth
@@ -4786,7 +4791,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     targetId: targetKey(target),
     displayName,
     ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
-      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
+      ...(outdoorProfile === undefined && rogueProfile === undefined && hunting === null ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -6270,6 +6275,7 @@ function renderFrame(alpha = 1): void {
   const craftTick = passageClock.frame(alpha), riders = new Map([...network.passageRiders()].map(rider => [rider.identity.toHexString(), rider])), crewed = new Set([...riders.values()].map(({ passage }) => crewShip(passage))), craftSeconds = weatherVisualTick * AUTHORITY_TICK_MS / 1_000, craftHour = calendarAtTick(Number(renderWeatherTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour;
   const crafts = passageCrafts(snapshot.content.registry, activeSpaceDefinition.spaceId, craftTick, { left: cameraX / 16, top: cameraY / 16, right: (cameraX + frame.layout.width / scale) / 16, bottom: (cameraY + frame.layout.height / scale) / 16 })
     .map((craft, index) => craft.passage.craft === 'balloon' ? { craft, pose: null } : { craft, pose: ferryPose(craft, index, helmWeather(snapshot).wind, craftHour, reducedMotionPreference.matches ? 0 : craftSeconds) });
+  const hunts = [...network.seaHunts()].filter(({ spaceId, phase }) => spaceId === activeSpaceDefinition.spaceId && phase !== 'gone'); serpentView.keep(new Set(hunts.map(({ npcId }) => npcId)));
   for (const { event, x, y } of seaVoices.hear(craftSeconds, seaScenery, crafts.flatMap(({ craft, pose }) => pose === null ? [] : [{ id: craft.passage.id, x: craft.now.x, y: craft.now.y, lying: craft.now.waiting }])))
     worldSounds.at(event, { x: x * TILE_SIZE_FIXED, y: y * TILE_SIZE_FIXED }, activeSpaceDefinition.spaceId);
   for (const { craft, pose } of crafts) { const hull = pose === null ? null : shipHullOf(craft.passage.look); if (pose !== null && hull !== null) shipWater.note({ id: `passage:${craft.passage.id}`, x: craft.x, y: craft.y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); }
@@ -6312,6 +6318,7 @@ function renderFrame(alpha = 1): void {
         for (const { craft, pose } of crafts) if (pose === null) renderItems += drawSeaSight(context, balloonSights(craft, craftSeconds, craftHour).shade, groundX, groundY, scale);
         for (const sight of seaScenery.high) drawGullShade(context, sight, groundX, groundY, scale);
         for (const sight of seaScenery.low) renderItems += drawSeaSight(context, sight, groundX, groundY, scale);
+        for (const hunt of hunts) { const line = ramLine(hunt); if (line !== null) drawEnemyAttackTelegraph(context, line, renderAuthorityTick, groundX, groundY, scale, (_x, y) => y); }
         renderItems += drawInsetGround(
           context,
           art.dirtTerrace,
@@ -6567,7 +6574,11 @@ function renderFrame(alpha = 1): void {
       painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying + 3, tie: `${tie}:front`, draw: () => { drawSeaSight(context, front, cameraX, cameraY, scale); } });
     }
   }
-  for (const [height, sights] of [['standing', seaScenery.standing], ['high', seaScenery.high]] as const) sights.forEach((sight, one) => {
+  const serpents = hunts.flatMap(hunt => {
+    const now = npcDisplay.get(hunt.npcId) ?? snapshot.npcs.get(hunt.npcId); if (now === undefined) return [];
+    const at = interpolateFixedPosition(previousNpcDisplay.get(hunt.npcId) ?? now, now, alpha); return serpentView.sights(hunt, { x: at.x / TILE_SIZE_FIXED, y: at.y / TILE_SIZE_FIXED }, Number(renderAuthorityTick), craftSeconds);
+  });
+  for (const [height, sights] of [['standing', [...seaScenery.standing, ...serpents]], ['high', seaScenery.high]] as const) sights.forEach((sight, one) => {
     // A bird flies over whatever lies on the water below it.
     const footY = sight.y * 16 + (height === 'high' ? 40 : 0);
     painter.enqueueWorldDepth(sight.x * 16, sight.y * 16, { footY, tie: `sea:${height}:${one}`, draw: () => { drawSeaSight(context, sight, cameraX, cameraY, scale); } });

@@ -6,7 +6,7 @@ export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
 import { litHousePicture } from './window-lights.js';
-import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
+import { artSlot, defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
@@ -3027,10 +3027,10 @@ export function drawNpcPortrait(
       ? npc.npcKind === 'fisherman_fin' ? art.fishermanFinNpc
         : npc.npcKind === 'farmer_bob' ? art.farmerBobNpc : art.merchantNpc
       : (rogueEnemy ?? variants?.[npc.variant % Math.max(1, variants.length)] ??
-        art.missingItem));
+        (npc.npcKind === 'sea_serpent' ? artSlot('sea_serpent_head').loaded : undefined) ?? art.missingItem));
   const preferred = authored !== undefined || npc.npcKind === "merchant" || npc.npcKind === 'farmer_bob'
     || npc.npcKind === 'fisherman_fin' || rogueEnemy !== undefined
-    ? "idle_down" : "idle_side";
+    ? "idle_down" : npc.npcKind === 'sea_serpent' ? 'rear_se' : "idle_side";
   const animation = availableAnimation(asset, preferred);
   const selectedFrame = selectAtlasFrame(asset.metadata, animation, 0);
   if (selectedFrame === null) return;

@@ -11,6 +11,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
 import { BEFORE_CREW } from './passages.js';
+import { SERPENT } from './sea-serpent-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -78,6 +79,11 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const questMarker = questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
       questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: questMarker });
+    }
+    // The sea serpent is drawn by sea-serpent-view.ts, along the way it swam.
+    if (npc.kind === SERPENT) {
+      targetableEntities.push(projectTargetable({ target: { kind: 'npc', id: npc.id }, x, y, halfWidth: 16, height: 38 }, x, y));
+      continue;
     }
     const definition = runtimeNpcDefinition(snapshot.content.registry, npc);
     if (definition?.mount?.adapter === 'boat') {

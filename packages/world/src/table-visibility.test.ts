@@ -31,6 +31,8 @@ const PUBLIC_TABLES = [
   'ship_outfit',
   // Goods adrift and wrecks, which lie there for everybody.
   'sea_drift',
+  // Which serpent hunts which ship, and the line of its ram, which everybody near must see in time.
+  'sea_hunt',
   // Who rides on which ferry, as everybody on the quay sees it, and the fare that all pay.
   'passage_rider',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
