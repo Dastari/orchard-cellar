@@ -1,1 +1,0 @@
-- Boats also pass below the bridge of the cobbled road and the oak bridge to the greenhouse in Willowharbour. Only the bridge to the field, between these two, still stops them.

@@ -1,1 +1,0 @@
-- Boats pass below the brick bridge of Willowharbour. Before, they stopped on top of its back wall (BUG-218). The bridge looks as it did, and people, horses and carts go over it as before.
