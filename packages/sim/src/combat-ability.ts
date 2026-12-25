@@ -133,6 +133,10 @@ export function abilityBodyAt(ability: CombatAbilityFields, cast: AbilityCast, t
   return step < 1 || step > cast.activeTicks ? null : along({ from: originOf(cast), to: targetOf(cast) }, step / cast.activeTicks);
 }
 
+/** One that was called into a fight: by the place it is fought at (`add`) or by an ability (`called`). It pays nothing and
+ * leaves with its master. */
+export const isHelper = (profile: { readonly role?: string }): boolean => profile.role === 'add' || profile.role === 'called';
+
 /** What an enemy knows when it chooses. */
 export interface AbilitySituation {
   readonly awayTiles: number;

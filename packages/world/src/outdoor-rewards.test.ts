@@ -3,6 +3,7 @@ import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import * as enemyAbilities from './enemy-abilities.js';
 import * as enemyWatch from './enemy-watch.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 import {currentContainerLayout,playerCellDependencies} from './player-cells.fixture.js';
@@ -68,7 +69,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
     outdoor_encounter_completion:completions,outdoor_reward_claim:claims,
     world_npc:{id:{find:(id:bigint)=>npcs.get(id)??null,delete:(id:bigint)=>npcs.delete(id)}},
     outdoor_enemy_profile:{by_encounter:{filter:(id:string)=>[...profiles.values()].filter(row=>row.encounterId===id)},npcId:{find:(id:bigint)=>profiles.get(id)??null,delete:(id:bigint)=>profiles.delete(id),update:(row:NonNullable<ReturnType<typeof profiles.get>>)=>profiles.set(row.npcId,row)}},player_position:{identity:{find:()=>player}},
-    enemy_attack:{npcId:{delete:()=>{}}},npc_doubt:doubts,enemy_alarm:alarms,world_clock:{id:{find:()=>({authorityTick:101n})}},inventory_migration:currentContainerLayout()}};
+    enemy_attack:{npcId:{delete:()=>{}}},enemy_fight:{npcId:{find:()=>null,delete:()=>{}}},enemy_patch:{by_encounter:{filter:()=>[]}},npc_doubt:doubts,enemy_alarm:alarms,world_clock:{id:{find:()=>({authorityTick:101n})}},inventory_migration:currentContainerLayout()}};
   const campDefinition={id:'encounter:test_camp',kind:'encounter',schemaVersion:1,
       runtimeId:'camp',runtimeIndex:99,tileX:4,tileY:4,radiusTiles:6,elevation:0,activation:'proximity',
       respawnDelayTicks:6000,roles:[],members:[{enemy:'enemy:ember_slime',tileX:4,tileY:4}],
@@ -77,7 +78,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
   // The content of before 0.103: the module is always a moment ahead of it.
   const registry=sim.buildContentRegistry([...sim.bootstrapContentRows().map(row=>before&&row.id==='statistic:enemies_defeated'?{...row,json:{...(typeof row.json==='string'?JSON.parse(row.json):row.json) as object,reserved:true}}:row),
     ...(contentMode==='missing'?[]:[{id:campDefinition.id,kind:campDefinition.kind,json:campDefinition}])]).registry;
-  const api=production({...sim,...enemyWatch,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
+  const api=production({...sim,...enemyAbilities,...enemyWatch,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,outdoorCollisionMap:()=>collision,outdoorRecoveryPosition:()=>recoveryAvailable?{x:0,y:0}:null,
     updateWorldNpc:(_ctx:unknown,npc:Npc)=>npcs.set(npc.id,npc),recordPlayerStatistic:(_ctx:unknown,identity:Identity,kind:string,value:bigint,_tick:bigint,subject:string)=>statistics.push({identity:identity.toHexString(),kind,value,subject}),requireAuthorizedSender:()=>{},
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},contentRegistry:()=>registry,

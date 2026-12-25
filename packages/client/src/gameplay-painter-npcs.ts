@@ -39,6 +39,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const visibleMaxYFixed = (visible.bottom + 3) * FIXED_UNITS_PER_PIXEL;
     for (const npc of snapshot.npcs) {
     if (npc.rider !== undefined) continue;
+    // Below the ground or gone from sight in its fight.
+    if ((snapshot.enemyFights?.get(npc.id)?.hiddenUntil ?? 0n) > (snapshot.clock?.authorityTick ?? 0n)) continue;
     const display = npcDisplay.get(npc.id);
     if (unitAlpha) {
       if (display === undefined) {
