@@ -205,8 +205,8 @@ import NameLiveMapReducer from "./name_live_map_reducer";
 import OpenHearthStashReducer from "./open_hearth_stash_reducer";
 import OpenHearthSupplyCacheReducer from "./open_hearth_supply_cache_reducer";
 import OpenLetterReducer from "./open_letter_reducer";
-import PayLetterBillReducer from "./pay_letter_bill_reducer";
 import PayFarmhandReducer from "./pay_farmhand_reducer";
+import PayLetterBillReducer from "./pay_letter_bill_reducer";
 import PayUnionDuesReducer from "./pay_union_dues_reducer";
 import PickupEmbeddedArrowReducer from "./pickup_embedded_arrow_reducer";
 import PickupHearthFurnitureReducer from "./pickup_hearth_furniture_reducer";
@@ -835,25 +835,6 @@ const tablesSchema = __schema({
       { name: 'magic_cast_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, MagicCastRow),
-  outdoorEnemyProfile: __table({
-    name: 'outdoor_enemy_profile',
-    indexes: [
-      { accessor: 'by_encounter', name: 'outdoor_enemy_profile_encounter_id_idx_btree', algorithm: 'btree', columns: [
-        'encounterId',
-      ] },
-      { accessor: 'npcId', name: 'outdoor_enemy_profile_npc_id_idx_btree', algorithm: 'btree', columns: [
-        'npcId',
-      ] },
-      { accessor: 'by_chunk', name: 'outdoor_enemy_profile_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-        'chunkX',
-        'chunkY',
-      ] },
-    ],
-    constraints: [
-      { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
-    ],
-  }, OutdoorEnemyProfileRow),
   marketGood: __table({
     name: 'market_good',
     indexes: [
@@ -882,6 +863,25 @@ const tablesSchema = __schema({
       { name: 'market_stall_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, MarketStallRow),
+  outdoorEnemyProfile: __table({
+    name: 'outdoor_enemy_profile',
+    indexes: [
+      { accessor: 'by_encounter', name: 'outdoor_enemy_profile_encounter_id_idx_btree', algorithm: 'btree', columns: [
+        'encounterId',
+      ] },
+      { accessor: 'npcId', name: 'outdoor_enemy_profile_npc_id_idx_btree', algorithm: 'btree', columns: [
+        'npcId',
+      ] },
+      { accessor: 'by_chunk', name: 'outdoor_enemy_profile_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
+    ],
+  }, OutdoorEnemyProfileRow),
   passageRider: __table({
     name: 'passage_rider',
     indexes: [
@@ -2582,8 +2582,8 @@ const reducersSchema = __reducers(
   __reducerSchema("open_hearth_stash", OpenHearthStashReducer),
   __reducerSchema("open_hearth_supply_cache", OpenHearthSupplyCacheReducer),
   __reducerSchema("open_letter", OpenLetterReducer),
-  __reducerSchema("pay_letter_bill", PayLetterBillReducer),
   __reducerSchema("pay_farmhand", PayFarmhandReducer),
+  __reducerSchema("pay_letter_bill", PayLetterBillReducer),
   __reducerSchema("pay_union_dues", PayUnionDuesReducer),
   __reducerSchema("pickup_embedded_arrow", PickupEmbeddedArrowReducer),
   __reducerSchema("pickup_hearth_furniture", PickupHearthFurnitureReducer),
@@ -2778,12 +2778,12 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "horse_team": Omit<typeof tablesSchema.schemaType.tables["horseTeam"], "accessorName"> & { readonly accessorName: "horse_team" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
-    /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
-    readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
     /** @deprecated Use `marketGood` instead. This alias will be removed in the next major version. */
     readonly "market_good": Omit<typeof tablesSchema.schemaType.tables["marketGood"], "accessorName"> & { readonly accessorName: "market_good" };
     /** @deprecated Use `marketStall` instead. This alias will be removed in the next major version. */
     readonly "market_stall": Omit<typeof tablesSchema.schemaType.tables["marketStall"], "accessorName"> & { readonly accessorName: "market_stall" };
+    /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
+    readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
     /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
     readonly "passage_rider": Omit<typeof tablesSchema.schemaType.tables["passageRider"], "accessorName"> & { readonly accessorName: "passage_rider" };
     /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
@@ -2903,9 +2903,9 @@ const tableAccessorAliases = {
   "horse_cart": "horseCart",
   "horse_team": "horseTeam",
   "magic_cast": "magicCast",
-  "outdoor_enemy_profile": "outdoorEnemyProfile",
   "market_good": "marketGood",
   "market_stall": "marketStall",
+  "outdoor_enemy_profile": "outdoorEnemyProfile",
   "passage_rider": "passageRider",
   "plant_care": "plantCare",
   "player_appearance": "playerAppearance",
@@ -3001,12 +3001,12 @@ export type Tables = __TablesBase & {
   readonly "horse_team": __TablesBase["horseTeam"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
   readonly "magic_cast": __TablesBase["magicCast"];
-  /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
-  readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
   /** @deprecated Use `marketGood` instead. This alias will be removed in the next major version. */
   readonly "market_good": __TablesBase["marketGood"];
   /** @deprecated Use `marketStall` instead. This alias will be removed in the next major version. */
   readonly "market_stall": __TablesBase["marketStall"];
+  /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
+  readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
   /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
   readonly "passage_rider": __TablesBase["passageRider"];
   /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
