@@ -168,19 +168,22 @@ describe('overworld art topology', () => {
     expect(boatCardinalFacing('downLeft')).toBe('left');
   });
 
-  it('seats the rider on the middle thwart for every cardinal facing', () => {
+  it('seats the rider on the middle thwart whichever way the boat points', () => {
     expect(boatRiderOffset('right')).toEqual({ x: -1, y: 14 });
     expect(boatRiderOffset('down')).toEqual({ x: 0, y: 14 });
     expect(boatRiderOffset('left')).toEqual({ x: 1, y: 14 });
     expect(boatRiderOffset('up')).toEqual({ x: 0, y: 18 });
-    expect(boatRiderOffset('upLeft')).toEqual({ x: 1, y: 14 });
+    expect(boatRiderOffset('upLeft')).toEqual({ x: 1, y: 15 });
+    expect(boatRiderOffset('upRight')).toEqual({ x: -1, y: 15 });
+    expect(boatRiderOffset('downLeft')).toEqual({ x: 1, y: 13 });
+    expect(boatRiderOffset('downRight')).toEqual({ x: -1, y: 13 });
   });
 
   it('keeps an idle rider still and lifts a rowing one with the boat', () => {
     expect([0, 1, 2, 3, 4, 5].map((frame) => boatTravelBob(false, frame))).toEqual([0, 0, 0, 0, 0, 0]);
-    expect([0, 2, 4, 6, 8, 10, 12].map((frame) => boatTravelBob(true, frame))).toEqual([0, 0, 1, 1, 1, 0, 0]);
-    expect(boatRiderOffset('right', true, 4)).toEqual({ x: -1, y: 13 });
-    expect(boatRiderOffset('down', true, 4)).toEqual({ x: 0, y: 13 });
+    expect([0, 3, 6, 9, 12, 15, 18].map((frame) => boatTravelBob(true, frame))).toEqual([0, 0, 1, 1, 1, 0, 0]);
+    expect(boatRiderOffset('right', true, 6)).toEqual({ x: -1, y: 13 });
+    expect(boatRiderOffset('down', true, 6)).toEqual({ x: 0, y: 13 });
   });
 
   it('mirrors west-facing boats without turning the hull upside down', () => {
