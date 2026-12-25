@@ -894,7 +894,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:sawmill | inert: workshop_machine | — | economy.sell=40; maxStack=16; schemaVersion=1 |
 | item:scale | inert: crafting_material_pending_source | — | economy.sell=14; maxStack=99; schemaVersion=1 |
 | item:scythe | callback | secondary, useWith | combat.baseDamageCenti=1940; durability.max=284; durability.repairCost=5; economy.sell=456; equip.itemLevel=12; maxStack=1; schemaVersion=1; tool.reachTiles=1; tool.swing.arcDegrees=130; tool.swing.rangeFixed=448; tool.swingTicks=10; tool.tier=0; vigour.costCenti=5400; vigour.minimumSwingTicks=10 |
-| item:sea_chart | inert: exploration_display | — | economy.buy=240; economy.sell=20; maxStack=1; schemaVersion=1 |
+| item:sea_chart | inert: exploration_display | — | economy.buy=240; economy.sell=8; maxStack=1; schemaVersion=1 |
 | item:select_apple_wine | data graph | secondary | economy.sell=7500; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:select_cherry_wine | data graph | secondary | economy.sell=7500; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:select_grape_wine | data graph | secondary | economy.sell=7500; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
