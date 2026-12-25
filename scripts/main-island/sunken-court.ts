@@ -15,7 +15,7 @@ import type { RowTables } from '../map-change-rows.js';
 import { buildSmallPlace, type ArtEntry, type BuiltPlace, type PlacedThing, type SmallPlace, type Tile } from '../small-place.js';
 import { GroundPlan, key, MAIN_PLACE } from './ground.js';
 
-export const SUNKEN_COURT_FRAME = { minX: 291, minY: 437, maxX: 317, maxY: 464 } as const;
+export const SUNKEN_COURT_FRAME = { minX: 291, minY: 437, maxX: 317, maxY: 466 } as const;
 /** The middle of the front edge of the court. Everything in it stands left and right of this column. */
 export const SUNKEN_COURT: Tile = [303, 451];
 /** The door is the open tile before the doorway, down in the court; leaving puts you on the next one. */
@@ -48,8 +48,8 @@ export const inCourtSite = (x: number, y: number): boolean => box(x, y, 295, 438
 export const isCourtTrail = (x: number, y: number): boolean => box(x, y, 302, 455, 304, 456) || box(x, y, 293, 456, 304, 457) || (y > 456 && y <= 463 && Math.abs(x - (302 + (y - 456) * 0.7)) < 1.1);
 export const COURT: SmallPlace = {
   mark: 'sunken-court-', name: 'the sunken court', collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, things: SUNKEN_COURT_THINGS,
-  // Crowns south of the court would hang over its front edge.
-  site: inCourtSite, clear: (x, y) => isCourtTrail(x, y) || box(x, y, 293, 437, 313, 458),
+  // Crowns south of the court would hang over its front edge, and those south of the old stones over the stones.
+  site: inCourtSite, clear: (x, y) => isCourtTrail(x, y) || box(x, y, 293, 437, 313, 458) || box(x, y, 305, 455, 317, 466),
 };
 
 export interface BuiltCourt extends BuiltPlace { readonly trail: number }
