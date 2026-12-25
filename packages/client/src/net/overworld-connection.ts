@@ -28,7 +28,7 @@ import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnBoardOrder, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared, OwnFriend, OwnPartyInvite, OwnPartyMember,
+  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnBoardOrder, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared, OwnFriend, OwnPartyInvite, OwnPartyMember, VillageGift, VillageThanksRow, VillageWork,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -291,6 +291,10 @@ export interface OverworldView {
   readonly villageOrders?:ReadonlyKeyedStore<string,VillageOrderQuote>;
   /** What hangs on the notice boards now, and what this account has brought of it. */
   readonly boardOrders: ReadonlyKeyedStore<string, OwnBoardOrder>;
+  /** What the village wishes for and has been given, who has a title for it, and what this account gave. */
+  readonly villageWorks: ReadonlyKeyedStore<string, VillageWork>;
+  readonly villageThanks: ReadonlyKeyedStore<string, VillageThanksRow>;
+  readonly villageGift: ReadonlyKeyedStore<string, VillageGift>;
   /** Friends and questions, the party this character is in, and who asks it to join theirs. */
   readonly friends: ReadonlyKeyedStore<bigint, OwnFriend>;
   readonly party: ReadonlyKeyedStore<string, OwnPartyMember>;
@@ -636,6 +640,9 @@ export class OverworldConnection {
   private readonly filledCells = new FilledContainerCells();
   private readonly villageOrders=new KeyedStore<string,VillageOrderQuote>();
   private readonly boardOrders = new KeyedStore<string, OwnBoardOrder>();
+  private readonly villageWorks = new KeyedStore<string, VillageWork>();
+  private readonly villageThanks = new KeyedStore<string, VillageThanksRow>();
+  private readonly villageGift = new KeyedStore<string, VillageGift>();
   private readonly friends = new KeyedStore<bigint, OwnFriend>();
   private readonly party = new KeyedStore<string, OwnPartyMember>();
   private readonly partyInvites = new KeyedStore<bigint, OwnPartyInvite>();
@@ -991,7 +998,7 @@ export class OverworldConnection {
     this.clock = null; this.environment = null; this.worldSeed = null; this.wind = null;
     this.characterProfile = null; this.membership = null; this.survival = null; this.stats = null;
     this.shipHolds.clear(); this.filledCells.clear();
-    this.villageOrders.clear(); this.boardOrders.clear(); this.friends.clear(); this.party.clear(); this.partyInvites.clear();
+    this.villageOrders.clear(); this.boardOrders.clear(); this.villageWorks.clear(); this.villageThanks.clear(); this.villageGift.clear(); this.friends.clear(); this.party.clear(); this.partyInvites.clear();
     this.hearthStashOpen=false;
     this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null; this.questTalk = null; this.takeOwnShown([]); this.ownScene = null; this.ownRoomsSeen = []; this.ownGuilds = [];
     this.wallet = null; this.thought = null;
@@ -1028,7 +1035,7 @@ export class OverworldConnection {
       wildlifeProfiles: this.wildlifeProfiles, outdoorEnemyProfiles:this.outdoorEnemyProfiles,outdoorRewards:this.outdoorRewards,outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles, enemyAttacks:this.enemyAttacks, hives: this.hives, portals: this.portals, homesteads: this.homesteads, homesteadLayouts: this.homesteadLayouts, homesteadUpgrades: this.homesteadUpgrades, activeFarmUpgrades: this.activeFarmUpgrades, homesteadMembers: this.homesteadMembers, cellarExcavations: this.cellarExcavations, surfaces: this.surfaces, playerCells: this.playerCells, knownRecipes: this.knownRecipes, inventoryCursor: this.inventoryCursor, effects: this.effects, shopHunger: this.shopHunger, shopSpared: this.shopSpared,
       openChestSlots: this.openChestSlots,
       shipHolds: this.shipHolds, filledCells: this.filledCells,
-      villageOrders:this.villageOrders, boardOrders: this.boardOrders, friends: this.friends, party: this.party, partyInvites: this.partyInvites,
+      villageOrders:this.villageOrders, boardOrders: this.boardOrders, villageWorks: this.villageWorks, villageThanks: this.villageThanks, villageGift: this.villageGift, friends: this.friends, party: this.party, partyInvites: this.partyInvites,
       hearthStashOpen:this.hearthStashOpen,
       openPlaceableSlots: this.openPlaceableSlots,
       openStationFire: this.placeableSession.stationFire,
@@ -1374,6 +1381,9 @@ export class OverworldConnection {
   }
   fulfillVillageOrder(orderId:string,expectedRevision:bigint,expectedContentHash:string,expectedTotalBronze:bigint):Promise<void>{
     return this.reducer(connection=>connection.reducers.fulfillVillageOrder({orderId,expectedRevision,expectedContentHash,expectedTotalBronze}));
+  }
+  giveToVillage(board: string, amountBronze: bigint): Promise<void> {
+    return this.reducer(connection => connection.reducers.giveToVillage({ board, amountBronze }));
   }
   bringVillageOrder(orderId: string, expectedTotalBronze: bigint): Promise<void> {
     return this.reducer(connection => connection.reducers.bringVillageOrder({ orderId, expectedTotalBronze }));
@@ -1979,7 +1989,7 @@ export class OverworldConnection {
       tables.ownHotWork,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
-      tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownBoardOrders,tables.ownFriends,tables.ownParty,tables.ownPartyInvites,tables.ownShipHolds,tables.ownFilledContainerCells,tables.ownShipment,
+      tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownBoardOrders,tables.villageWork,tables.villageThanks,tables.ownVillageGift,tables.ownFriends,tables.ownParty,tables.ownPartyInvites,tables.ownShipHolds,tables.ownFilledContainerCells,tables.ownShipment,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownOpenStationFire,
@@ -2963,6 +2973,9 @@ export class OverworldConnection {
       table.onUpdate?.((context, _old, row) => incoming(context.event.id, () => store.set(key(row), row)));
       table.onDelete((context, row) => incoming(context.event.id, () => store.delete(key(row))));
     };
+    keep(connection.db.villageWork, this.villageWorks, (row: VillageWork) => row.id);
+    keep(connection.db.villageThanks, this.villageThanks, (row: VillageThanksRow) => row.identity.toHexString());
+    keep(connection.db.ownVillageGift, this.villageGift, () => 'own');
     keep(connection.db.ownFriends, this.friends, (row: OwnFriend) => row.id);
     keep(connection.db.ownParty, this.party, (row: OwnPartyMember) => row.identity.toHexString());
     keep(connection.db.ownPartyInvites, this.partyInvites, (row: OwnPartyInvite) => row.partyId);
@@ -3148,6 +3161,9 @@ export class OverworldConnection {
     for (const row of connection.db.ownShipHolds.iter()) this.shipHolds.set(row.boatId, row);
     this.filledCells.clear(); for (const row of connection.db.ownFilledContainerCells.iter()) this.filledCells.set(row);
     this.boardOrders.clear(); for (const row of connection.db.ownBoardOrders.iter()) this.boardOrders.set(row.id, row);
+    this.villageWorks.clear(); for (const row of connection.db.villageWork.iter()) this.villageWorks.set(row.id, row);
+    this.villageThanks.clear(); for (const row of connection.db.villageThanks.iter()) this.villageThanks.set(row.identity.toHexString(), row);
+    this.villageGift.clear(); for (const row of connection.db.ownVillageGift.iter()) this.villageGift.set('own', row);
     this.friends.clear(); for (const row of connection.db.ownFriends.iter()) this.friends.set(row.id, row);
     this.party.clear(); for (const row of connection.db.ownParty.iter()) this.party.set(row.identity.toHexString(), row);
     this.partyInvites.clear(); for (const row of connection.db.ownPartyInvites.iter()) this.partyInvites.set(row.partyId, row);

@@ -1,5 +1,5 @@
-import { besideBoard, boardListByKey, TILE_SIZE_FIXED, villageBoards, type ContentRegistry } from '@orchard/sim';
-import type { GameBoardGroup, GameBoardModel, GameBoardRow } from '@orchard/ui/game';
+import { besideBoard, boardListByKey, coinPurseFromBronze, openVillageWork, TILE_SIZE_FIXED, villageBoards, villageWorkKey, type ContentRegistry, type VillageWorkState } from '@orchard/sim';
+import type { GameBoardGifts, GameBoardGroup, GameBoardModel, GameBoardRow } from '@orchard/ui/game';
 import type { FailureWording } from './failure-wording.js';
 import type { WorldInteraction } from './world-interactions.js';
 
@@ -15,6 +15,7 @@ export const BOARD_FAILURES: FailureWording = [
   ['board_order_over', 'That order is gone. New ones hang on the board'], ['board_order_done', 'You have brought this one already'],
   ['board_out_of_reach', 'Go back to the notice board first'], ['sale_quantity_missing', 'You do not carry enough of it'],
   ['order_quote_changed', 'The price has changed. Look again'], ['wallet_full', 'Your purse cannot hold more'],
+  ['insufficient_funds', 'You do not have that much'], ['gift_too_small', 'That is too little to write down'],
   ['mounted_action_forbidden', 'Get off first'], ['descent_inventory_locked', 'Finish your Delve first'],
 ];
 
@@ -46,6 +47,36 @@ export function boardModel(registry: ContentRegistry, board: Board, orders: Iter
     title: days === 1 ? 'Today' : days === 7 ? 'This week' : `For ${days} days`, left: boardTimeLeft(until, nowMicros),
     rows: rows.sort((left, right) => left.at - right.at || (left.row.id < right.row.id ? -1 : 1)).map(({ row }) => row),
   })) };
+}
+
+const GIFTS = [1_000n, 10_000n, 100_000n, 1_000_000n], NAMES_ON_THE_BOARD = 12;
+export function coinWords(bronze: bigint): string {
+  const { gold, silver, bronze: rest } = coinPurseFromBronze(bronze);
+  return ([[gold, 'gold'], [silver, 'silver'], [rest, 'bronze']] as const).filter(([count]) => Number(count) > 0).map(([count, unit]) => `${count} ${unit}`).join(' ') || '0 bronze';
+}
+
+/** The page with gifts, or nothing for a village without wishes. */
+export function boardGifts(board: Board, facts: {
+  readonly works: Iterable<VillageWorkState>; readonly purseBronze: bigint;
+  readonly own: { readonly totalBronze: bigint; readonly rank: number } | undefined;
+  readonly thanks: Iterable<{ readonly name: string; readonly rank: number; readonly place: number }>;
+}): GameBoardGifts | undefined {
+  const { gifts, thanks, leastGiftBronze } = board.fields;
+  if (gifts.length === 0) return undefined;
+  const works = [...facts.works], open = openVillageWork(board, works), total = facts.own?.totalBronze ?? 0n, rank = facts.own?.rank ?? 0, next = thanks[rank];
+  const done = gifts.filter((gift) => works.find(({ id }) => id === villageWorkKey(board, gift))?.doneMicros !== undefined);
+  return {
+    wish: open === null ? null : { name: open.name, reason: open.reason, givenBronze: works.find(({ id }) => id === villageWorkKey(board, open))?.givenBronze ?? 0n, costBronze: BigInt(open.costBronze) },
+    purseBronze: facts.purseBronze, amounts: GIFTS.filter((bronze) => bronze >= BigInt(leastGiftBronze)).map((bronze) => ({ bronze, label: coinWords(bronze) })),
+    you: { totalBronze: total, title: thanks[rank - 1]?.title ?? null, next: next === undefined ? null : { title: next.title, givenBronze: BigInt(next.givenBronze) } },
+    done: done.map(({ name }) => name),
+    thanks: [...facts.thanks].sort((left, right) => left.place - right.place).slice(0, NAMES_ON_THE_BOARD).flatMap(({ name, rank: held }) => thanks[held - 1] === undefined ? [] : [{ name, title: thanks[held - 1]!.title }]),
+  };
+}
+
+/** The title of somebody's gifts, for lists of players. */
+export function villageTitle(registry: ContentRegistry, rank: number | undefined): string | null {
+  return rank === undefined ? null : villageBoards(registry)[0]?.fields.thanks[rank - 1]?.title ?? null;
 }
 
 export function boardsHere(registry: ContentRegistry, spaceId: number): readonly Board[] {

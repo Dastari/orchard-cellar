@@ -297,7 +297,7 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
-import { BOARD_FAILURES, besideBoardAt, boardInteractions, boardModel, boardsHere } from './village-board.js';
+import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardsHere, coinWords, villageTitle } from './village-board.js';
 import { COMPANY_FAILURES, companyGroups, CompanyNews, type CompanyFacts } from './company.js';
 import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
@@ -1726,12 +1726,18 @@ const villageBoard = new GameVillageBoard(kitArt, { artwork: itemArt, contentReg
   onBring: ({ id, totalBronze, itemName }) => {
     const brought = network.bringVillageOrder(id, totalBronze);
     showResult(brought, `Brought the ${itemName}`, undefined, BOARD_FAILURES); return brought;
+  },
+  onGive: (bronze) => {
+    if (boardRead === null) return Promise.resolve();
+    const given = network.giveToVillage(boardRead, bronze);
+    showResult(given, `You gave ${coinWords(bronze)} to the village`, undefined, BOARD_FAILURES); return given;
   } });
 function updateVillageBoard(): void {
   const board = boardRead === null || predicted === null || !boardAvailable() ? undefined : boardsHere(latestSnapshot.content.registry, activeSpaceDefinition.spaceId).find(({ id }) => id === boardRead);
   if (board === undefined || !besideBoardAt(board, predicted!.position)) boardRead = null;
   const [width, height] = touchControlViewport();
-  villageBoard.update(boardRead === null ? null : boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), { width, height });
+  const { villageWorks: works, villageThanks: thanks, villageGift, wallet } = latestSnapshot;
+  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze: wallet?.balanceBronze ?? 0n }) }, { width, height });
 }
 function boardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;
@@ -1742,7 +1748,7 @@ const companyNews = new CompanyNews();
 function companyFacts(): CompanyFacts<Identity> {
   const { identityHex, clock, party, partyInvites, friends, profiles } = latestSnapshot;
   return { me: identityHex ?? '', nowTick: clock?.authorityTick ?? 0n, party, invites: partyInvites, friends,
-    players: [...profiles].filter(({ online }) => online), mostInParty: PARTY_SIZE };
+    players: [...profiles].filter(({ online }) => online), mostInParty: PARTY_SIZE, titleOf: (hex) => villageTitle(latestSnapshot.content.registry, latestSnapshot.villageThanks.get(hex)?.rank) };
 }
 const company = new GameCompany(kitArt, { onClose: () => setCompanyOpen(false), onAction: (group, row, action) => {
   const act = companyAction(group, row, action);

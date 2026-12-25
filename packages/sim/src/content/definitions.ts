@@ -50,7 +50,9 @@ import type {
   ResidenceConstructionBalanceTuple,
   ShopAppetiteFields,
   ShopWishFields,
+  BoardGiftFields,
   BoardListFields,
+  BoardThanksFields,
   VillageBoardFields,
   SupportCapCapability,
 } from './balance-definition.js';
@@ -1031,7 +1033,7 @@ function onlyKeys(source: Readonly<Record<string, unknown>>, at: string, keys: r
 
 function parseVillageBoardFields(value: unknown): VillageBoardFields {
   const at = '$.fields', source = record(value, at);
-  onlyKeys(source, at, ['space', 'tileX', 'tileY', 'reachTiles', 'lists']);
+  onlyKeys(source, at, ['space', 'tileX', 'tileY', 'reachTiles', 'lists', 'gifts', 'thanks', 'leastGiftBronze']);
   const lists = array(source.lists, `${at}.lists`).map((entry, index): BoardListFields => {
     const path = `${at}.lists[${index}]`, list = record(entry, path);
     onlyKeys(list, path, ['id', 'npc', 'reason', 'days', 'posted', 'leastPercent', 'mostPercent', 'fullOrders', 'usedOrders', 'choices']);
@@ -1058,9 +1060,31 @@ function parseVillageBoardFields(value: unknown): VillageBoardFields {
     });
   });
   if (lists.length < 1 || new Set(lists.map(({ id }) => id)).size !== lists.length) fail('invalid_type', `${at}.lists`, 'expected lists with ids of their own');
+  const gifts = array(source.gifts ?? [], `${at}.gifts`).map((entry, index): BoardGiftFields => {
+    const path = `${at}.gifts[${index}]`, gift = record(entry, path), id = stringValue(gift.id, `${path}.id`);
+    onlyKeys(gift, path, ['id', 'name', 'reason', 'costBronze', 'things']);
+    if (!/^[a-z][a-z0-9_]{0,31}$/u.test(id)) fail('invalid_type', `${path}.id`, 'expected a short id');
+    const things = array(gift.things, `${path}.things`).map((thing, position) => {
+      const here = `${path}.things[${position}]`, placed = record(thing, here), object = stringValue(placed.object, `${here}.object`);
+      onlyKeys(placed, here, ['object', 'tileX', 'tileY']);
+      if (!object.startsWith('object:')) fail('invalid_type', `${here}.object`, 'expected an object');
+      return Object.freeze({ object: object as `object:${string}`, tileX: integer(placed.tileX, `${here}.tileX`, 0, 32_767), tileY: integer(placed.tileY, `${here}.tileY`, 0, 32_767) });
+    });
+    if (things.length < 1 || things.length > 16) fail('invalid_type', `${path}.things`, 'expected 1 to 16 things');
+    return Object.freeze({ id, name: stringValue(gift.name, `${path}.name`), reason: stringValue(gift.reason, `${path}.reason`),
+      costBronze: integer(gift.costBronze, `${path}.costBronze`, 1), things: Object.freeze(things) });
+  });
+  if (new Set(gifts.map(({ id }) => id)).size !== gifts.length) fail('invalid_type', `${at}.gifts`, 'expected gifts with ids of their own');
+  const thanks = array(source.thanks ?? [], `${at}.thanks`).map((entry, index): BoardThanksFields => {
+    const path = `${at}.thanks[${index}]`, title = record(entry, path);
+    onlyKeys(title, path, ['title', 'givenBronze']);
+    return Object.freeze({ title: stringValue(title.title, `${path}.title`), givenBronze: integer(title.givenBronze, `${path}.givenBronze`, 1) });
+  });
+  if (thanks.length > 32 || thanks.some(({ givenBronze }, index) => index > 0 && givenBronze <= thanks[index - 1]!.givenBronze)) fail('invalid_type', `${at}.thanks`, 'expected titles from the smallest gift to the largest');
   const space = stringValue(source.space, `${at}.space`);
   if (!space.startsWith('space:')) fail('invalid_type', `${at}.space`, 'expected a space');
-  return Object.freeze({ space: space as VillageBoardFields['space'], tileX: integer(source.tileX, `${at}.tileX`, 0, 1_000_000),
+  return Object.freeze({ gifts: Object.freeze(gifts), thanks: Object.freeze(thanks), leastGiftBronze: integer(source.leastGiftBronze ?? 100, `${at}.leastGiftBronze`, 1),
+    space: space as VillageBoardFields['space'], tileX: integer(source.tileX, `${at}.tileX`, 0, 1_000_000),
     tileY: integer(source.tileY, `${at}.tileY`, 0, 1_000_000), reachTiles: integer(source.reachTiles, `${at}.reachTiles`, 1, 16), lists: Object.freeze(lists) });
 }
 

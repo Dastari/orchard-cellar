@@ -154,6 +154,7 @@ import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
+import GiveToVillageReducer from "./give_to_village_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
@@ -434,6 +435,7 @@ import OwnSurvivalRow from "./own_survival_table";
 import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnTravelRow from "./own_travel_table";
+import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
@@ -454,6 +456,8 @@ import StudioSpellTrailSecretsRow from "./studio_spell_trail_secrets_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
+import VillageThanksRow from "./village_thanks_table";
+import VillageWorkRow from "./village_work_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
 import VisitedMachineRow from "./visited_machine_table";
@@ -909,6 +913,17 @@ const tablesSchema = __schema({
       { name: 'travel_portal_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, TravelPortalRow),
+  villageWork: __table({
+    name: 'village_work',
+    indexes: [
+      { accessor: 'id', name: 'village_work_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'village_work_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, VillageWorkRow),
   willowCart: __table({
     name: 'willow_cart',
     indexes: [
@@ -1959,6 +1974,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTravelRow),
+  ownVillageGift: __table({
+    name: 'own_village_gift',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnVillageGiftRow),
   ownVillageOrders: __table({
     name: 'own_village_orders',
     indexes: [
@@ -1994,6 +2016,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, StudioSpellTrailSecretsRow),
+  villageThanks: __table({
+    name: 'village_thanks',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VillageThanksRow),
   visibleChatMessages: __table({
     name: 'visible_chat_messages',
     indexes: [
@@ -2146,6 +2175,7 @@ const reducersSchema = __reducers(
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
+  __reducerSchema("give_to_village", GiveToVillageReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
   __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
@@ -2375,6 +2405,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "travel_passage": Omit<typeof tablesSchema.schemaType.tables["travelPassage"], "accessorName"> & { readonly accessorName: "travel_passage" };
     /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
     readonly "travel_portal": Omit<typeof tablesSchema.schemaType.tables["travelPortal"], "accessorName"> & { readonly accessorName: "travel_portal" };
+    /** @deprecated Use `villageWork` instead. This alias will be removed in the next major version. */
+    readonly "village_work": Omit<typeof tablesSchema.schemaType.tables["villageWork"], "accessorName"> & { readonly accessorName: "village_work" };
     /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
     readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
@@ -2463,6 +2495,7 @@ const tableAccessorAliases = {
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "travel_portal": "travelPortal",
+  "village_work": "villageWork",
   "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
@@ -2559,6 +2592,8 @@ export type Tables = __TablesBase & {
   readonly "travel_passage": __TablesBase["travelPassage"];
   /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
   readonly "travel_portal": __TablesBase["travelPortal"];
+  /** @deprecated Use `villageWork` instead. This alias will be removed in the next major version. */
+  readonly "village_work": __TablesBase["villageWork"];
   /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
   readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */

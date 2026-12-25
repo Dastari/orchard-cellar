@@ -690,6 +690,7 @@ import {
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
+import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
 import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 import {
   collisionWithinChunkScope,
@@ -1697,6 +1698,18 @@ const village_store = table(
 const board_done = table(
   { name: 'board_done', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
   { id: t.string().primaryKey(), account: t.identity(), orderId: t.string() },
+);
+
+/** What a village wishes for and what lies in it already, the same for everybody (`village-gifts.ts`). `standing` once its things are put up. */
+const village_work = table(
+  { name: 'village_work', public: true },
+  { id: t.string().primaryKey(), givenBronze: t.u64(), doneMicros: t.option(t.i64()), standing: t.bool() },
+);
+
+/** All an account has ever given to the village, and the title it has for it (counted from one, zero for none). */
+const village_gift = table(
+  { name: 'village_gift' },
+  { account: t.identity().primaryKey(), totalBronze: t.u64(), rank: t.u8(), rankMicros: t.i64() },
 );
 
 /** Parties are intentionally small, durable authority records. Mining is the
@@ -3795,6 +3808,8 @@ const spacetimedb = schema({
   board_order,
   village_store,
   board_done,
+  village_work,
+  village_gift,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -9099,6 +9114,18 @@ export const ownPartyInvites = spacetimedb.view(
   { name: 'own_party_invites', public: true },
   t.array(t.row('OwnPartyInvite', { partyId: t.u64().primaryKey(), inviter: t.identity(), name: t.string(), expiresTick: t.u64() })),
   (ctx) => ownPartyInviteRows(ctx.db as unknown as WorldReducerContext['db'], ctx.sender),
+);
+
+export const ownVillageGift = spacetimedb.view(
+  { name: 'own_village_gift', public: true },
+  t.option(village_gift.rowType),
+  (ctx) => ctx.db.village_gift.account.find(accountOf(ctx.sender)) ?? undefined,
+);
+
+export const villageThanks = spacetimedb.view(
+  { name: 'village_thanks', public: true },
+  t.array(t.row('VillageThanksRow', { identity: t.identity().primaryKey(), name: t.string(), rank: t.u8(), place: t.u32() })),
+  (ctx) => villageThanksRows(ctx.db as unknown as WorldReducerContext['db']),
 );
 
 export const ownTradeSession = spacetimedb.view(
@@ -24378,6 +24405,32 @@ export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expe
   recordPlayerStatistic(ctx, ctx.sender, 'village_orders_brought', 1n, tick);
 });
 
+/** Whether a gift of the village can stand here now: no placed thing, chest, tree or stone, and nobody on it. */
+function villageTileFree(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number): boolean {
+  const chunk = [spaceId, Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(tileY / SURVIVAL_CHUNK_TILES)] as [number, number, number];
+  const here = (row: { readonly tileX: number; readonly tileY: number }) => row.tileX === tileX && row.tileY === tileY;
+  return ![...ctx.db.world_placeable.by_chunk.filter(chunk)].some((row) => row.carriedBy === undefined && here(row))
+    && ![...ctx.db.world_chest.by_chunk.filter(chunk)].some(here) && ![...ctx.db.world_resource.by_chunk.filter(chunk)].some(here)
+    && ![...ctx.db.player_position.by_chunk.filter(chunk)].some(({ x, y }) => Math.floor(x / TILE_SIZE_FIXED) === tileX && Math.floor(y / TILE_SIZE_FIXED) === tileY);
+}
+
+/** Coins for what the village wishes for, given at its notice board. They do not come back. */
+export const giveToVillage = spacetimedb.reducer({ board: t.string(), amountBronze: t.u64() }, (ctx, { board, amountBronze }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null) throw new SenderError('player_not_ready');
+  if (advancePlayerStats(ctx, ctx.sender, tick).healthCenti <= 0) throw new SenderError('player_not_alive');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  if (wallet === null) throw new SenderError('wallet_not_ready');
+  const balanceBronze = giveToVillageFor(ctx, contentRegistry(ctx), { account: accountOf(ctx.sender), board, amountBronze, balanceBronze: wallet.balanceBronze,
+    place: { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) },
+  }, (code) => { throw new SenderError(code); });
+  ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze });
+  recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', amountBronze, tick);
+});
+
 /** Knowledge and seal consumption commit in the same reducer transaction. */
 export const unlockHearthLegendaryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), expectedContentHash: t.string(), expectedSeals: t.u16() },
@@ -29024,7 +29077,10 @@ export const stepWorld = spacetimedb.reducer(
       recordObjectEnvironment(ctx);
       recordTickRowTouch(updateCounters);
     }
-    if (authorityTick % 100n === 0n) keepVillageBoards(ctx, contentRegistry(ctx));
+    if (authorityTick % 100n === 0n) {
+      keepVillageBoards(ctx, contentRegistry(ctx));
+      raiseVillageWorks(ctx, contentRegistry(ctx), (spaceId, tileX, tileY) => villageTileFree(ctx, spaceId, tileX, tileY));
+    }
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);

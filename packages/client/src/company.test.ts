@@ -45,3 +45,9 @@ describe('friends and party', () => {
     expect(news.read('b', facts({ invites: [{ ...invite, expiresTick: 300n }], friends: [eva] }))).toBe('Cid asks you to join their party');
   });
 });
+
+it('names the titles the village gave', () => {
+  const who = (hex: string) => ({ toHexString: () => hex }), titleOf = (hex: string) => hex === 'x' ? null : `Friend of ${hex}`;
+  const groups = companyGroups({ me: 'me', nowTick: 0n, party: [], invites: [], mostInParty: 5, titleOf, friends: [{ id: 1n, state: 'friend', identity: who('a'), name: 'Ann', online: true }], players: [{ identity: who('b'), displayName: 'Ben' }, { identity: who('x'), displayName: 'Xia' }] });
+  expect(groups.flatMap(({ rows }) => rows.map(({ name, caption }) => [name, caption]))).toEqual([['Ann', 'Plays now, Friend of a'], ['Ben', 'Friend of b'], ['Xia', '']]);
+});

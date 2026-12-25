@@ -126,6 +126,7 @@ import FillCraftingRecipeReducer from "../fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "../fulfill_village_order_reducer";
 import GatherHoneycombReducer from "../gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "../gather_world_resource_reducer";
+import GiveToVillageReducer from "../give_to_village_reducer";
 import GrantContentEditorReducer from "../grant_content_editor_reducer";
 import HangClimbingRopeReducer from "../hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "../harvest_crop_tile_reducer";
@@ -378,6 +379,7 @@ export type FillCraftingRecipeParams = __Infer<typeof FillCraftingRecipeReducer>
 export type FulfillVillageOrderParams = __Infer<typeof FulfillVillageOrderReducer>;
 export type GatherHoneycombParams = __Infer<typeof GatherHoneycombReducer>;
 export type GatherWorldResourceParams = __Infer<typeof GatherWorldResourceReducer>;
+export type GiveToVillageParams = __Infer<typeof GiveToVillageReducer>;
 export type GrantContentEditorParams = __Infer<typeof GrantContentEditorReducer>;
 export type HangClimbingRopeParams = __Infer<typeof HangClimbingRopeReducer>;
 export type HarvestCropTileParams = __Infer<typeof HarvestCropTileReducer>;

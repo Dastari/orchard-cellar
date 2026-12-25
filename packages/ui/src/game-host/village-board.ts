@@ -10,6 +10,7 @@ import { uiWindow } from '../kit/components/window.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
+import { villageGiftRows, type GameBoardGifts } from './village-gifts.js';
 
 export interface GameBoardRow {
   readonly id: string; readonly itemKind: string; readonly itemName: string; readonly quantity: number; readonly carried: number;
@@ -18,12 +19,14 @@ export interface GameBoardRow {
   readonly totalBronze: bigint; readonly done: boolean;
 }
 export interface GameBoardGroup { readonly title: string; readonly left: string; readonly rows: readonly GameBoardRow[] }
-export interface GameBoardModel { readonly title: string; readonly groups: readonly GameBoardGroup[] }
+export interface GameBoardModel { readonly title: string; readonly groups: readonly GameBoardGroup[]; /** The second page, for a village that wishes for something. */ readonly gifts?: GameBoardGifts }
 export interface GameBoardOptions {
   readonly artwork: Readonly<Record<string, LoadedAsset>>;
   readonly contentRegistry: () => ContentRegistry | undefined;
   /** Settles when the world has answered; the row waits until then. */
   readonly onBring: (row: GameBoardRow) => Promise<void>;
+  /** Gives coins to the village; settles when the world has answered. */
+  readonly onGive?: (bronze: bigint) => Promise<void>;
   readonly onClose: () => void;
 }
 const WIDE = 344, SIDE = 84;
@@ -34,13 +37,17 @@ export class GameVillageBoard {
   private model: GameBoardModel | null = null;
   private shown = '';
   private bringing: string | null = null;
+  private page: 'orders' | 'gifts' = 'orders';
+  /** The sum that was pressed once and asks again. */
+  private asked: bigint | null = null;
+  private readonly pages = uiFlex({ id: 'village-board:pages', direction: 'row', gap: 4, width: 'grow', shrink: 0, padding: { bottom: 4 } });
   private readonly list = uiScrollArea({ id: 'village-board:list', width: 'grow', height: 'fit', gap: 6, maxHeight: uiFixed(240) });
   private readonly window;
   private readonly stage: UiElement;
   constructor(art: UiKitArt, private readonly options: GameBoardOptions) {
     this.root = new UiRoot({ art, scale: 1, label: 'Notice board' });
     this.window = uiWindow({ id: 'village-board', title: 'Notice board', frame: 'notice', onClose: () => options.onClose(), layout: { direction: 'column' },
-      children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.list])] });
+      children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.pages, this.list])] });
     this.window.focusable = true;
     this.window.setStyle({ visible: false, zLayer: 'modal' });
     this.stage = new UiElement({ id: 'village-board.stage', style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow' }, children: [this.window],
@@ -55,13 +62,13 @@ export class GameVillageBoard {
   /** `null` closes the window. */
   update(model: GameBoardModel | null, view: { readonly width: number; readonly height: number }): void {
     const opened = this.model === null && model !== null;
-    if (model === null && this.model !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.shown = ''; }
+    if (model === null && this.model !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.shown = ''; this.page = 'orders'; this.asked = null; }
     this.model = model;
     this.window.setStyle({ visible: model !== null });
     if (model === null) return;
     this.root.resize(view.width, view.height);
     this.window.setStyle({ maxWidth: uiFixed(Math.max(0, view.width - 8)), maxHeight: uiFixed(Math.max(0, view.height - 8)) });
-    this.list.setStyle({ maxHeight: uiFixed(Math.max(48, Math.min(300, view.height - 64))) });
+    this.list.setStyle({ maxHeight: uiFixed(Math.max(48, Math.min(300, view.height - (model.gifts === undefined ? 64 : 88)))) });
     this.show();
     if (opened) this.root.focus.set(this.window);
   }
@@ -69,19 +76,35 @@ export class GameVillageBoard {
   dispose(): void { this.model = null; this.root.dispose(); }
 
   private show(): void {
-    const model = this.model!, now = JSON.stringify([model, this.bringing], (_key, value: unknown) => typeof value === 'bigint' ? String(value) : value);
+    const model = this.model!, now = JSON.stringify([model, this.bringing, this.page, this.asked === null ? null : String(this.asked)], (_key, value: unknown) => typeof value === 'bigint' ? String(value) : value);
     if (now === this.shown) return;
     this.shown = now; this.window.setWindowTitle(model.title);
     const focused = this.root.focus.current?.id, scrolled = this.list.scroll.y;
     for (const child of [...this.list.children]) child.dispose();
-    this.list.replaceChildren(model.groups.length === 0 ? [uiText('Nothing hangs here now. Look again in a moment.', { wrap: true, layout: { width: 'grow' } })]
+    this.showPages(model);
+    this.list.replaceChildren(model.gifts !== undefined && this.page === 'gifts' ? villageGiftRows(model.gifts, { asked: this.asked, waiting: this.bringing !== null }, (bronze) => this.give(bronze))
+      : model.groups.length === 0 ? [uiText('Nothing hangs here now. Look again in a moment.', { wrap: true, layout: { width: 'grow' } })]
       : model.groups.flatMap((group) => [
         uiFlex({ direction: 'row', width: 'grow', padding: { left: 2, right: 2 }, shrink: 0 }, [uiText(group.title, { role: 'header', layout: { grow: 1 } }), uiText(group.left, { role: 'caption' })]),
         ...group.rows.map((row) => this.row(row)),
       ]));
     this.root.arrange(); this.list.scroll.y = Math.min(scrolled, this.list.scroll.maxY);
     // A row that was just handed over has no button any more: the window keeps the keys.
-    if (focused?.startsWith('village-board:bring:')) this.root.focus.set(this.root.entries().find(({ element }) => element.id === focused && !element.disabled)?.element ?? this.window);
+    if (focused !== undefined && /^village-board:(?:bring|give|page):/u.test(focused)) this.root.focus.set(this.root.entries().find(({ element }) => element.id === focused && !element.disabled)?.element ?? this.window);
+  }
+  private showPages(model: GameBoardModel): void {
+    for (const child of [...this.pages.children]) child.dispose();
+    this.pages.setStyle({ visible: model.gifts !== undefined });
+    this.pages.replaceChildren(model.gifts === undefined ? [] : ([['orders', 'Orders'], ['gifts', 'For the village']] as const).map(([page, label]) => (
+      uiButton({ id: `village-board:page:${page}`, size: 'sm', tone: this.page === page ? 'primary' : 'neutral', label, layout: { grow: 1, width: uiFixed(0) },
+        onPress: () => { this.page = page; this.asked = null; this.list.scroll.y = 0; this.show(); } }))));
+  }
+  private give(bronze: bigint): void {
+    if (this.bringing !== null || this.model === null || this.options.onGive === undefined) return;
+    if (this.asked !== bronze) { this.asked = bronze; this.show(); return; }
+    this.asked = null; this.bringing = 'gift'; this.show();
+    const settled = () => { this.bringing = null; if (this.model !== null) this.show(); };
+    void this.options.onGive(bronze).then(settled, settled);
   }
   private row(row: GameBoardRow): UiElement {
     const ready = row.carried >= row.quantity, waiting = this.bringing === row.id;

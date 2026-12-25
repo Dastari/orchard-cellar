@@ -1841,6 +1841,11 @@ export function validateContentDefinitions(
       errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
     }
     if ('profile' in definition && definition.profile === 'village_board') {
+      for (const [index, gift] of definition.fields.gifts.entries()) for (const [position, { object }] of gift.things.entries()) {
+        if (!definitions.some((entry) => entry.kind === 'object' && entry.id === object && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${object} is not in the world`, definition.id, `fields.gifts[${index}].things[${position}].object`));
+        }
+      }
       for (const [index, list] of definition.fields.lists.entries()) {
         const at = `fields.lists[${index}]`;
         if (!definitions.some((entry) => entry.kind === 'npc' && entry.id === list.npc && entry.retired !== true)) {

@@ -244,6 +244,19 @@ export interface BoardListFields {
   readonly choices: readonly BoardOrderChoice[];
 }
 
+export interface BoardGiftFields {
+  /** Names the wish in stored rows; never change it. */
+  readonly id: string;
+  readonly name: string;
+  /** One line for the board. */
+  readonly reason: string;
+  readonly costBronze: number;
+  /** What then stands in the village, for good. */
+  readonly things: readonly { readonly object: `object:${string}`; readonly tileX: number; readonly tileY: number }[];
+}
+
+export interface BoardThanksFields { readonly title: string; readonly givenBronze: number }
+
 export interface VillageBoardFields {
   /** Where the board stands and from how far it can be read. */
   readonly space: `space:${string}`;
@@ -251,6 +264,11 @@ export interface VillageBoardFields {
   readonly tileY: number;
   readonly reachTiles: number;
   readonly lists: readonly BoardListFields[];
+  /** What the village wishes for, one after the other, paid by all together. */
+  readonly gifts: readonly BoardGiftFields[];
+  /** Titles for what an account has given in all, the smallest first. */
+  readonly thanks: readonly BoardThanksFields[];
+  readonly leastGiftBronze: number;
 }
 
 /** The notice board of a village: orders of the day and of the week for what its store is short of. */

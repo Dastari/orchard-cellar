@@ -5,6 +5,7 @@ import { bootstrapContentRegistry } from '@orchard/sim';
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { GameVillageBoard, type GameBoardModel, type GameBoardRow } from './village-board.js';
+import { giftButtonId, type GameBoardGifts } from './village-gifts.js';
 
 const registry = bootstrapContentRegistry();
 const row = (id: string, itemKind: string, quantity: number, carried: number, from: string, reason: string, totalBronze: number, done = false): GameBoardRow => ({
@@ -78,6 +79,43 @@ describe('the window of the notice board', () => {
         made.draw(context as unknown as CanvasRenderingContext2D); await new Promise((resolve) => setTimeout(resolve, 150));
       }
       writeFileSync(`${folder}/${name}.png`, canvas.toBuffer('image/png'));
+    }
+  });
+});
+
+describe('the page with gifts to the village', () => {
+  const gifts: GameBoardGifts = { wish: { name: 'A Birdbath', reason: 'The small birds have nowhere to bathe.', givenBronze: 163_500n, costBronze: 400_000n }, purseBronze: 250_000n,
+    amounts: [{ bronze: 1_000n, label: '10 silver' }, { bronze: 10_000n, label: '1 gold' }, { bronze: 100_000n, label: '10 gold' }, { bronze: 1_000_000n, label: '100 gold' }],
+    you: { totalBronze: 61_000n, title: 'Friend of the Village', next: { title: 'Good Neighbour', givenBronze: 250_000n } }, done: ['Roses by the Steps'],
+    thanks: [{ name: 'Clementine', title: 'Patron of the Village' }, { name: 'Barnaby', title: 'Good Neighbour' }, { name: 'Juniper', title: 'Friend of the Village' }] };
+  const page = (give = vi.fn(() => Promise.resolve()), change: Partial<GameBoardGifts> = {}, screen = { width: 640, height: 360 }) => {
+    const made = new GameVillageBoard(art, { artwork: {}, contentRegistry: () => registry, onBring: () => Promise.resolve(), onGive: give, onClose: () => undefined }); open.push(made);
+    const shown = { title: 'Notice board', groups: [], gifts: { ...gifts, ...change } }; made.update(shown, screen);
+    const node = (id: string) => made.root.entries().find(({ element }) => element.id === id)?.element, press = (id: string) => { made.root.focus.set(node(id)!, 'keyboard'); made.root.key({ key: 'Enter' }); };
+    return { made, give, node, press, shown, screen };
+  };
+  it('is beside the orders, and only for a village that wishes for something', () => {
+    const { made, node, press, screen } = page(); expect(node(giftButtonId(1_000n))).toBeUndefined();
+    press('village-board:page:gifts'); expect(node(giftButtonId(1_000n))).toBeDefined();
+    expect(made.root.focus.current?.id).toBe('village-board:page:gifts');
+    // It opens with the orders again.
+    made.update(null, screen); made.update({ title: 'Notice board', groups: [], gifts }, screen); expect(node(giftButtonId(1_000n))).toBeUndefined();
+    made.update({ title: 'Notice board', groups: [] }, screen); expect(node('village-board:page:gifts')).toBeUndefined();
+  });
+  it('asks once more before coins go, gives once, and offers only what somebody has', async () => {
+    const { give, node, press } = page(); press('village-board:page:gifts');
+    expect(node(giftButtonId(1_000_000n))!.disabled).toBe(true);
+    press(giftButtonId(10_000n)); expect(give).not.toHaveBeenCalled(); expect(node(giftButtonId(10_000n))!.props['label']).toBe('Sure?');
+    press(giftButtonId(1_000n)); expect(give).not.toHaveBeenCalled(); expect(node(giftButtonId(10_000n))!.props['label']).toBe('1 gold');
+    press(giftButtonId(1_000n)); press(giftButtonId(1_000n)); expect(give).toHaveBeenCalledExactlyOnceWith(1_000n);
+    await Promise.resolve(); await Promise.resolve(); expect(node(giftButtonId(1_000n))!.disabled).toBe(false);
+  });
+  it.skipIf(!process.env['BOARD_PICTURE'])('is painted for a look', () => {
+    const folder = process.env['BOARD_PICTURE']!; mkdirSync(folder, { recursive: true });
+    for (const [name, width, height] of [['gifts-to-the-village', 640, 360], ['gifts-to-the-village-phone', 360, 420]] as const) {
+      const { made, press } = page(undefined, {}, { width, height }); press('village-board:page:gifts');
+      const canvas = createCanvas(width * 2, height * 2), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D; context.imageSmoothingEnabled = false; context.scale(2, 2); context.fillStyle = '#41754f'; context.fillRect(0, 0, width, height);
+      made.draw(context); writeFileSync(`${folder}/${name}.png`, canvas.toBuffer('image/png'));
     }
   });
 });

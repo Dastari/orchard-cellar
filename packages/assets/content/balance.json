@@ -465,9 +465,125 @@
     "kind": "balance",
     "schemaVersion": 1,
     "group": "economy.shops",
-    "description": "The notice board in Willowharbour: what the village asks for each day and each week, and what it pays.",
+    "description": "The notice board in Willowharbour: what the village asks for each day and each week and what it pays, what it wishes for from everybody together, and how it thanks.",
     "profile": "village_board",
     "fields": {
+      "gifts": [
+        {
+          "id": "roses",
+          "name": "Roses by the Steps",
+          "reason": "Four rose bushes for the way up to the tower.",
+          "costBronze": 150000,
+          "things": [
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 177,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 177,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 182,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 182,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "birdbath",
+          "name": "A Birdbath",
+          "reason": "The small birds have nowhere to bathe.",
+          "costBronze": 400000,
+          "things": [
+            {
+              "object": "object:village_birdbath",
+              "tileX": 184,
+              "tileY": 390
+            }
+          ]
+        },
+        {
+          "id": "yews",
+          "name": "Clipped Yews",
+          "reason": "Green all winter, and somebody has to clip them.",
+          "costBronze": 900000,
+          "things": [
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 176,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 182,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 175,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 184,
+              "tileY": 392
+            }
+          ]
+        },
+        {
+          "id": "flower_cart",
+          "name": "A Flower Cart",
+          "reason": "A cart full of flowers for the market.",
+          "costBronze": 1800000,
+          "things": [
+            {
+              "object": "object:village_flower_cart",
+              "tileX": 181,
+              "tileY": 397
+            }
+          ]
+        },
+        {
+          "id": "flag_mast",
+          "name": "A Flag Mast",
+          "reason": "So that ships see from far that somebody is at home.",
+          "costBronze": 3500000,
+          "things": [
+            {
+              "object": "object:willow_mast",
+              "tileX": 181,
+              "tileY": 407
+            }
+          ]
+        }
+      ],
+      "thanks": [
+        {
+          "title": "Friend of the Village",
+          "givenBronze": 50000
+        },
+        {
+          "title": "Good Neighbour",
+          "givenBronze": 250000
+        },
+        {
+          "title": "Patron of the Village",
+          "givenBronze": 1000000
+        },
+        {
+          "title": "Benefactor of the Village",
+          "givenBronze": 5000000
+        }
+      ],
+      "leastGiftBronze": 100,
       "space": "space:island",
       "tileX": 176,
       "tileY": 394,

@@ -1483,6 +1483,9 @@ export type OwnTradeSession = __Infer<typeof OwnTradeSession>;
 export const OwnTravel = __t.object("OwnTravel", {});
 export type OwnTravel = __Infer<typeof OwnTravel>;
 
+export const OwnVillageGift = __t.object("OwnVillageGift", {});
+export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
+
 export const OwnVillageOrders = __t.object("OwnVillageOrders", {});
 export type OwnVillageOrders = __Infer<typeof OwnVillageOrders>;
 
@@ -2684,6 +2687,14 @@ export const TraversalHazardState = __t.object("TraversalHazardState", {
 });
 export type TraversalHazardState = __Infer<typeof TraversalHazardState>;
 
+export const VillageGift = __t.object("VillageGift", {
+  account: __t.identity(),
+  totalBronze: __t.u64(),
+  rank: __t.u8(),
+  rankMicros: __t.i64(),
+});
+export type VillageGift = __Infer<typeof VillageGift>;
+
 export const VillageOrderQuote = __t.object("VillageOrderQuote", {
   id: __t.string(),
   title: __t.string(),
@@ -2710,6 +2721,25 @@ export const VillageStore = __t.object("VillageStore", {
   askedMicros: __t.i64(),
 });
 export type VillageStore = __Infer<typeof VillageStore>;
+
+export const VillageThanks = __t.object("VillageThanks", {});
+export type VillageThanks = __Infer<typeof VillageThanks>;
+
+export const VillageThanksRow = __t.object("VillageThanksRow", {
+  identity: __t.identity(),
+  name: __t.string(),
+  rank: __t.u8(),
+  place: __t.u32(),
+});
+export type VillageThanksRow = __Infer<typeof VillageThanksRow>;
+
+export const VillageWork = __t.object("VillageWork", {
+  id: __t.string(),
+  givenBronze: __t.u64(),
+  doneMicros: __t.option(__t.i64()),
+  standing: __t.bool(),
+});
+export type VillageWork = __Infer<typeof VillageWork>;
 
 export const VisibleChatMessages = __t.object("VisibleChatMessages", {});
 export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;

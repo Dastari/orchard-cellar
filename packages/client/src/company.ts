@@ -11,6 +11,8 @@ export interface CompanyFacts<Person extends Someone = Someone> {
   /** Everybody who plays now, this player too. */
   readonly players: Iterable<{ readonly identity: Person; readonly displayName: string }>;
   readonly mostInParty: number;
+  /** What the village calls somebody for their gifts. */
+  readonly titleOf?: (hex: string) => string | null;
 }
 
 export const COMPANY_FAILURES: FailureWording = [
@@ -35,14 +37,14 @@ export function companyGroups(facts: CompanyFacts): readonly GameCompanyGroup[] 
   const known = new Set(friends.map(({ identity }) => identity.toHexString()));
   const listed = byName(friends.filter(({ state }) => state === 'friend').map(({ id, identity, name, online }) => {
     const hex = identity.toHexString(), here = together.has(hex);
-    return row(String(id), name, here ? 'In your party' : online ? 'Plays now' : 'Away',
+    return row(String(id), name, [here ? 'In your party' : online ? 'Plays now' : 'Away', facts.titleOf?.(hex)].filter(Boolean).join(', '),
       [...(online && !here ? invite : []), ...(online ? [{ id: 'whisper', label: 'Whisper' }] : []), { id: 'drop', label: 'End', sure: true }], { online });
   })).sort((left, right) => Number(right.online) - Number(left.online));
   const waiting = byName(friends.filter(({ state }) => state === 'you_ask').map(({ id, name }) => row(String(id), name, 'has not answered yet', [{ id: 'drop', label: 'Take back' }])));
   const others = byName([...facts.players].filter(({ identity }) => identity.toHexString() !== facts.me && !known.has(identity.toHexString()))
     .map(({ identity, displayName }) => {
       const hex = identity.toHexString();
-      return row(hex, displayName, '', [...(together.has(hex) ? [] : invite), { id: 'ask', label: 'Be friends' }]);
+      return row(hex, displayName, facts.titleOf?.(hex) ?? '', [...(together.has(hex) ? [] : invite), { id: 'ask', label: 'Be friends' }]);
     }));
   const groups: (GameCompanyGroup | null)[] = [
     invites.length === 0 ? null : { id: 'invites', title: 'Asked to a party', rows: invites }, asked.length === 0 ? null : { id: 'asked', title: 'Asked to be friends', rows: asked },

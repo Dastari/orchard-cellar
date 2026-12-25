@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry, TILE_SIZE_FIXED, villageBoards } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { boardInteractions, boardModel, boardTimeLeft, besideBoardAt, type BoardOrderRow } from './village-board.js';
+import { boardGifts, boardInteractions, boardModel, boardTimeLeft, besideBoardAt, coinWords, villageTitle, type BoardOrderRow } from './village-board.js';
 
 const registry = bootstrapContentRegistry(), board = villageBoards(registry)[0]!, HOUR = 3_600_000_000n, NOW = 1_000_000n * HOUR;
 const order = (list: string, itemKind: string, hours: bigint, done = false): BoardOrderRow => ({ id: `${list}/${itemKind}`, list: `village_board/${list}`, itemKind,
@@ -29,5 +29,18 @@ describe('the notice board in the game', () => {
     const [found] = boardInteractions(registry, 0, at(tileX, tileY + 1), read);
     found!.activate(); expect(read).toHaveBeenCalledWith(board);
     expect(besideBoardAt(board, at(tileX, tileY + 1))).toBe(true);
+  });
+  it('shows the wish that is open, what stands, the own gifts and who is thanked', () => {
+    const { gifts, thanks } = board.fields, [first, second] = gifts, work = (gift: typeof first, givenBronze: bigint, doneMicros?: bigint) => ({ id: `village_board/${gift!.id}`, givenBronze, doneMicros });
+    const facts = { works: [work(first, BigInt(first!.costBronze), 1n), work(second, 700n)], purseBronze: 5n, own: { totalBronze: 60_000n, rank: 1 }, thanks: [{ name: 'Ben', rank: 1, place: 1 }, { name: 'Ann', rank: 2, place: 0 }, { name: 'Old', rank: 99, place: 2 }] };
+    expect(boardGifts(board, facts)).toMatchObject({ wish: { name: second!.name, givenBronze: 700n, costBronze: BigInt(second!.costBronze) }, done: [first!.name], purseBronze: 5n,
+      you: { totalBronze: 60_000n, title: thanks[0]!.title, next: { title: thanks[1]!.title } }, thanks: [{ name: 'Ann', title: thanks[1]!.title }, { name: 'Ben', title: thanks[0]!.title }] });
+    const fresh = boardGifts(board, { works: [], purseBronze: 0n, own: undefined, thanks: [] }); expect(fresh).toMatchObject({ wish: { name: first!.name, givenBronze: 0n }, you: { totalBronze: 0n, title: null } });
+    expect(boardGifts(board, { ...facts, works: gifts.map((gift) => work(gift, 1n, 1n)), own: { totalBronze: 1n, rank: thanks.length } })).toMatchObject({ wish: null, you: { next: null } });
+    expect(boardGifts({ ...board, fields: { ...board.fields, gifts: [] } }, facts)).toBeUndefined();
+    expect([villageTitle(registry, 1), villageTitle(registry, 0), villageTitle(registry, undefined)]).toEqual([thanks[0]!.title, null, null]);
+  });
+  it('says sums of coins as people do', () => {
+    expect([1_000n, 10_000n, 100_000n, 10_203n, 0n].map(coinWords)).toEqual(['10 silver', '1 gold', '10 gold', '1 gold 2 silver 3 bronze', '0 bronze']);
   });
 });
