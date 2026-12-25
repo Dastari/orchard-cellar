@@ -749,6 +749,7 @@ export class AudioBus implements GameAudio {
     rule: string | null,
     tonic?: number,
     positionSeconds = 0,
+    skipPhrases = false,
   ): Promise<void> {
     if (!this.context || !this.mixer || !this.music) return;
     this.pausedMusic = null;
@@ -762,6 +763,35 @@ export class AudioBus implements GameAudio {
     const resolved = resolveCueSource(song, manifest);
 
     if (resolved.source === 'recording') {
+      if (!skipPhrases && typeof location !== 'undefined' && new URLSearchParams(location.search).get('soundplan') === '1') {
+        try {
+          const { SoundplanPlayback } = await import('./soundplan-playback.js');
+          if (abort.signal.aborted || !this.context || !this.music) return;
+          const performance = await SoundplanPlayback.start({
+            context: this.context, destination: this.music, entry: resolved.entry, song, loop, rule,
+            position: positionSeconds, intensity: this.liveLevel, fade: fadeSeconds,
+            signal: abort.signal, timeoutMs: this.recordingTimeoutMs,
+            ended: () => this.onMusicEnded(performance),
+            failed: seconds => {
+              if (this.activePlayback !== performance || generation !== this.musicTransitionGeneration) return;
+              const resume = seconds < resolved.entry.durationSeconds ? seconds : 0;
+              void this.transitionToSong(song, 0, 0.25, loop, rule, tonic, resume, true).catch(() => undefined);
+            },
+          });
+          if (abort.signal.aborted || generation !== this.musicTransitionGeneration || !this.context) {
+            performance.dispose();
+            return;
+          }
+          const previous = this.activePlayback;
+          if (previous) this.retirePlayback(previous, this.recordingTransitionFadeOut(previous, rule));
+          this.activePlayback = performance;
+          this.saveMusicPlayback();
+          return;
+        } catch {
+          if (abort.signal.aborted || generation !== this.musicTransitionGeneration) return;
+          // Keep the MP3 and tracker fallbacks on browsers without Opus support.
+        }
+      }
       let recording: RecordedPlayback | null = null;
       try {
         recording = await RecordedPlayback.prepare({

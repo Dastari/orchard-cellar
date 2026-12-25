@@ -334,6 +334,19 @@ describe('recorded music playback', () => {
     bus.stop();
   });
 
+  it('tries the opt-in phrase score before the MP3 and keeps the MP3 when the score is unavailable', async () => {
+    const rig = installFakeBrowserAudio();
+    vi.stubGlobal('location', { search: '?soundplan=1' });
+    const bus = new AudioBus({ ambienceEnabled: false, mediaHost: rig.mediaHost });
+    bus.setMusicContext({ scene: 'title', tags: [] });
+    await bus.unlock();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(rig.fetchedUrls).toContain('/generated/music/soundplan/s011.song.json');
+    expect(rig.createdAudio.map(el => el.src)).toEqual(['/generated/music/recordings/title.mp3']);
+    expect(bus.getStatus()).toMatchObject({ song: 'title', source: 'recording' });
+    bus.stop();
+  });
+
   it('falls back to the score when a recording fails or times out, and never plays both', async () => {
     const failRig = installFakeBrowserAudio({
       failUrls: new Set(['/generated/music/recordings/title.mp3']),

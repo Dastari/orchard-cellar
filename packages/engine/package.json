@@ -14,7 +14,8 @@
   "dependencies": {
     "@orchard/sim": "*",
     "@orchard/terrain-painter": "*",
-    "@orchard/ui": "*"
+    "@orchard/ui": "*",
+    "soundplan": "https://github.com/Dastari/soundplan/releases/download/v0.11.1/soundplan-0.11.1.tgz"
   },
   "devDependencies": {
     "vite": "^8.4.5"
