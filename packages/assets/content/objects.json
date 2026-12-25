@@ -6602,6 +6602,71 @@
     }
   },
   {
+    "id": "object:dye_vats",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dye Vats",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.dye_vats"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_dye_vats",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:dye_vats",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:farmer_jane_memorial",
     "kind": "object",
     "schemaVersion": 1,
@@ -32627,71 +32692,6 @@
       },
       "placement": {
         "item": "item:saddlers_bench",
-        "layer": "object",
-        "spaces": [
-          "homestead"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ]
-      },
-      "interactions": [
-        {
-          "id": "open",
-          "verb": "use",
-          "reachTiles": 1.5,
-          "conditions": [],
-          "effects": [
-            {
-              "openFrame": "frame:bench"
-            }
-          ],
-          "priority": 70
-        }
-      ],
-      "frame": {
-        "ref": "frame:bench"
-      },
-      "carry": {
-        "mode": "preserve_entity"
-      }
-    }
-  },
-  {
-    "id": "object:dye_vats",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Dye Vats",
-    "components": {
-      "identity": {
-        "tags": [
-          "item.placeable",
-          "item.crafted",
-          "station.dye_vats"
-        ]
-      },
-      "sprite": {
-        "asset": "automation_dye_vats",
-        "animationByState": {
-          "default": "idle"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": true
-      },
-      "placement": {
-        "item": "item:dye_vats",
         "layer": "object",
         "spaces": [
           "homestead"

@@ -4884,6 +4884,25 @@
     }
   },
   {
+    "id": "item:dye_vats",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dye Vats",
+    "icon": {
+      "asset": "item_dye_vats"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.dye_vats"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:ember_essence",
     "kind": "item",
     "schemaVersion": 1,
@@ -27691,25 +27710,6 @@
       "item.placeable",
       "item.crafted",
       "station.saddler"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 5
-    }
-  },
-  {
-    "id": "item:dye_vats",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Dye Vats",
-    "icon": {
-      "asset": "item_dye_vats"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "station.dye_vats"
     ],
     "economy": {
       "buy": null,
