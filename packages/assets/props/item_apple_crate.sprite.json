@@ -1,0 +1,65 @@
+{
+  "name": "item_apple_crate",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......4444......",
+        "..444499334444..",
+        ".49935933599334.",
+        ".49335333593334.",
+        ".4333533a5333a4.",
+        "1155552552555511",
+        "1772200000000771",
+        "1220220000000871",
+        "1226622066666881",
+        "1220000200000881",
+        "1220000022000881",
+        "1226666662266881",
+        "1770000000020771",
+        "1770000000002771",
+        ".11111111111111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#b06436",
+    "1": "#260f1c",
+    "2": "#f3bb6b",
+    "3": "#dc4a42",
+    "4": "#2c081c",
+    "5": "#420c26",
+    "6": "#5a2726",
+    "7": "#331522",
+    "8": "#86412b",
+    "9": "#fb8662",
+    "a": "#b52a36"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_apple_crate.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_apple_crate.hd2.png"
+}

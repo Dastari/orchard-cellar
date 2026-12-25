@@ -291,8 +291,8 @@ export function readHoldCells(db: Pick<Db, 'placeable_container_cell'>, hold: Ho
 }
 
 function toOverflow(db: Pick<HoldDb, 'inventory_overflow' | 'inventory_overflow_retry'>, owner: Identity, cells: readonly ContainerCellStack[]): void {
-  for (const { itemKind, quantity, durability, lit, contents } of cells) {
-    db.inventory_overflow.insert({ id: 0n, identity: owner, itemKind, quantity, durability, lit, contents });
+  for (const { itemKind, quantity, durability, lit, contents, label } of cells) {
+    db.inventory_overflow.insert({ id: 0n, identity: owner, itemKind, quantity, durability, lit, contents, label });
   }
   if (cells.length > 0 && db.inventory_overflow_retry.identity.find(owner) !== null) db.inventory_overflow_retry.identity.delete(owner);
 }

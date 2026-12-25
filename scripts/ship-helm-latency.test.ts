@@ -42,7 +42,7 @@ function trip(line: Line, seconds: number, hand: (second: number, next: () => nu
       }
     }
     while (down[0] !== undefined && down[0].at <= now) row = down.shift()!.row;
-    const result = client.update({ boatId: boat.id, kind: 'orchard_sloop', row: row === null ? null : helmRow(row), mine: row !== null, direction: hand(now / 1000, next), water, keepOpen: [], weather });
+    const result = client.update({ boatId: boat.id, ship: sailingShip('orchard_sloop'), row: row === null ? null : helmRow(row), mine: row !== null, direction: hand(now / 1000, next), water, keepOpen: [], weather });
     if (result?.corrected != null && now > 3_000) corrections.push(Math.hypot(result.corrected.to.x - result.corrected.from.x, result.corrected.to.y - result.corrected.from.y) / FIXED_UNITS_PER_PIXEL);
     if (client.state !== null && now > 3_000) { leadSum += Math.hypot(client.state.x - place.x, client.state.y - place.y) / FIXED_UNITS_PER_PIXEL; leads += 1; }
   }
