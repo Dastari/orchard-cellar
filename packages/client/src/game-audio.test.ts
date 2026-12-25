@@ -111,6 +111,18 @@ it('leaves the old soundscape before arrival and keeps outdoor sounds out of cav
   expect(log).toEqual(['black_surf', 'leave', 'open', 'drip', 'leave', 'open', 'wood_cracking']);
 });
 
+it('lets a cart be heard while it rolls, with hooves before it or steps', () => {
+  const heard = (cart: 'horse' | 'person' | undefined, step: number) => {
+    const sounds: WorldSound[] = [], events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
+    for (let i = 0; i < 12; i++) events.observe(250 * i, { x: Math.round(i * step * TILE_SIZE_FIXED), y: 0 }, { ...scene, ground: 'dirt', cart, mount: cart === 'horse' ? 'horse' : null });
+    return [sounds.filter(e => e.recording === 'cart').length, [...new Set(sounds.filter(e => e.action === 'step').map(e => e.kind))]];
+  };
+  expect(heard('horse', 0.9)).toEqual([2, ['horse']]);
+  expect(heard('person', 0.9)).toEqual([2, ['dirt']]);
+  expect(heard('horse', 0)).toEqual([0, []]);
+  expect(heard(undefined, 0.9)[0]).toBe(0);
+});
+
 it('ignores powered but idle equipment and keeps slow or overloaded machinery audible', () => {
   const sounds: WorldSound[] = [];
   const events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
