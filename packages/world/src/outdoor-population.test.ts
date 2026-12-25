@@ -3,13 +3,14 @@ import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import * as enemyAbilities from './enemy-abilities.js';
 import * as enemyWatch from './enemy-watch.js';
 import {watchTick} from './watching.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
   const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
-    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
+    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','fightGround','callOutdoorHelper','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
   const definitions=names.map(name=>{
@@ -56,7 +57,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
     membership:table('identity'),world_seed:table('id'),world_clock:table('id'),player_stats:table('identity'),player_combat_state:table('identity'),
     inventory_slot:table('id'),player_wallet:table('identity'),player_effect:effectTable(),
-    player_cover:table('identity'),player_input:table('identity'),npc_doubt:table('npcId'),enemy_alarm:table('npcId'),world_placeable:scoped()};
+    player_cover:table('identity'),player_input:table('identity'),npc_doubt:table('npcId'),enemy_alarm:table('npcId'),enemy_fight:table('npcId'),enemy_patch:table('id'),world_placeable:scoped()};
   const sender=Identity.fromString('a'.repeat(64));
   const player={identity:sender,spaceId:sim.TOPSIDE_SPACE_ID,x:676.5*unit,y:203.5*unit,moving:false,low:false,shroud:0,
     actionKind:'none',actionStartedTick:0n,equippedKind:'empty',equippedLit:false,chunkX:42,chunkY:12};
@@ -65,7 +66,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,...enemyWatch,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),
+  const api=production({...sim,...enemyAbilities,...enemyWatch,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},
     waterCollisionForSpace:()=>collision,

@@ -78,9 +78,10 @@ import { stepWildPlants } from './wild-herbs.js';
 import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
+import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, type FightGround } from './enemy-abilities.js';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
-import { atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
+import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
   FREIGHT_PLACES,
   Railway,
@@ -176,7 +177,7 @@ import {
   damageOutdoorEncounter, parseEncounterRewardProfile, newOutdoorEncounter, type OutdoorEncounterState,
   runtimeHearthFerryNetwork, isHearthFerryDock, hearthFerryApproachClear, hearthFerryLanding, hearthFerryStandPoint,
   HEARTH_ISLANDS, OUTDOOR_SIGHT_PADDING_TILES,
-  activeHearthEncounterDefinitions, runtimeHearthEncounterDefinition, runtimeHearthEnemyDefinition,
+  activeHearthEncounterDefinitions, runtimeHearthEncounterDefinition, runtimeHearthEnemyDefinition, rankOf,
   runtimeRogueEnemyAttackPattern,
   runtimeRogueEnemyKind,
   hearthAttackImpactsSeparated, hearthWardenDesiredPhase, hearthWardenAttack, WARDEN_PHASE_CUE_TICKS, type HearthWardenPhase,
@@ -186,7 +187,7 @@ import {
   piercingVelocity, piercingTarget, PIERCING_FLIGHT_TICKS, guardRaise, guardBreakRecoveryTicks, enemyAttackInterruptible,
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
   REEL_TICKS, quietDamage, CombatRegionPolicy, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
-  commitEnemyAttack, enemyAttackPhaseAt, enemyAttackSegmentAt, combatPointWithinSegment,
+  isHelper, commitEnemyAttack, enemyAttackPhaseAt, enemyAttackSegmentAt, combatPointWithinSegment,
   MAX_COMMITTED_ATTACKERS, closestCombatPointOnSegment, combatSegmentObstructed, type EnemyAttackPattern,
   AUTHORITY_TICK_MICROS,
   CROP_WATERING_TICKS,
@@ -3468,6 +3469,8 @@ const enemy_attack = table(
     originX:t.i32(),originY:t.i32(),targetX:t.i32(),targetY:t.i32(),elevation:t.i16(),
     damageCenti:t.u32(),hitIdentities:t.array(t.identity()),
     spaceId:t.u16(),chunkX:t.i16(),chunkY:t.i16(),
+    /** The slug of a `combat_ability`; empty for an attack by `pattern`. */
+    ability:t.string().default(''),
   },
 );
 
@@ -3846,7 +3849,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
   world_projectile,
   projectile_charge,
@@ -20928,12 +20931,12 @@ function stepPlayerDefense(ctx: WorldReducerContext, position: PlayerPositionRow
 
 /** A shield, armour and dodging come first; a ward takes what is left. */
 function resolveDefendedPlayerHit(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint,
-  source: {x: number; y: number}, rawDamageCenti: number): {damageCenti: number; vigourCenti: number} {
-  const hit = resolveUnwardedPlayerHit(ctx, identity, tick, source, rawDamageCenti);
+  source: {x: number; y: number}, rawDamageCenti: number, blockable = true): {damageCenti: number; vigourCenti: number} {
+  const hit = resolveUnwardedPlayerHit(ctx, identity, tick, source, rawDamageCenti, blockable);
   return { ...hit, damageCenti: throughWard(ctx.db, identity, hit.damageCenti, tick) };
 }
 function resolveUnwardedPlayerHit(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint,
-  source: {x: number; y: number}, rawDamageCenti: number): {damageCenti: number; vigourCenti: number} {
+  source: {x: number; y: number}, rawDamageCenti: number, blockable: boolean): {damageCenti: number; vigourCenti: number} {
   const stats = advancePlayerStats(ctx, identity, tick);
   const state = ctx.db.player_combat_state.identity.find(identity);
   if (state?.kind === 'dodge' && dodgeInvulnerable(state.startedTick, tick)) return { damageCenti: 0, vigourCenti: stats.vigourCenti };
@@ -20942,7 +20945,7 @@ function resolveUnwardedPlayerHit(ctx: WorldReducerContext, identity: WorldReduc
     activePlayerModifiers(ctx, identity, tick),
   );
   const position = ctx.db.player_position.identity.find(identity);
-  if (state?.kind !== 'block' || position === null || tick < state.startedTick || !hasActiveShield(ctx, identity)
+  if (!blockable || state?.kind !== 'block' || position === null || tick < state.startedTick || !hasActiveShield(ctx, identity)
     || !frontalBlockApplies(position, {x: state.facingX, y: state.facingY}, source)) return { damageCenti: incoming.damageCenti, vigourCenti: stats.vigourCenti };
   if (tick < state.perfectUntilTick) {
     ctx.db.player_combat_state.identity.update({ ...state, perfectGuardTick: tick });
@@ -25726,8 +25729,8 @@ function damageHuntableWildlife(
 const OUTDOOR_NPC_ID_BASE=8_900_000_000_000n;
 type OutdoorProfileRow=NonNullable<ReturnType<WorldReducerContext['db']['outdoor_enemy_profile']['npcId']['find']>>;
 function clearOutdoorAdds(ctx:WorldReducerContext,encounterId:string):void {
-  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)])if(profile.role==='add'){
-    ctx.db.enemy_attack.npcId.delete(profile.npcId);ctx.db.world_npc.id.delete(profile.npcId);
+  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)])if(isHelper(profile)){
+    ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetFight(ctx,profile.npcId);forgetEverybody(ctx,profile.npcId);ctx.db.world_npc.id.delete(profile.npcId);
     ctx.db.outdoor_enemy_profile.npcId.delete(profile.npcId);OUTDOOR_RETURN_PATHS.delete(profile.npcId);
   }
 }
@@ -25857,13 +25860,13 @@ function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow
 }
 function disableOutdoorEncounter(ctx:WorldReducerContext,id:string,reason:string,tick:bigint):void {
   const camp=ctx.db.outdoor_encounter.id.find(id);
-  clearOutdoorAdds(ctx,id);
+  clearOutdoorAdds(ctx,id);clearPatches(ctx,id);
   if(camp!==null&&camp.conflict!==reason) {
     ctx.db.outdoor_encounter.id.update({...camp,conflict:reason});
     console.warn(`Outdoor encounter disabled: ${id}: ${reason}`);
   }
   for(const profile of ctx.db.outdoor_enemy_profile.by_encounter.filter(id)) {
-    ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetEverybody(ctx,profile.npcId);
+    ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetEverybody(ctx,profile.npcId);forgetFight(ctx,profile.npcId);
     const npc=ctx.db.world_npc.id.find(profile.npcId);
     if(npc!==null&&(npc.moving||npc.wanderDirection!=='idle'))updateWorldNpc(ctx,{...npc,moving:false,wanderDirection:'idle',authorityTick:tick});
   }
@@ -25891,11 +25894,11 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
     maximumHealthCenti:state.maximumHealthCenti,healthCenti:state.healthCenti,worldSeed:state.worldSeed,rewardJson:JSON.stringify(state.reward),
     respawnAfterTick:0n,respawnDelayTicks:definition.respawnDelayTicks,lastNearbyTick:tick,lastTargetTick:tick,returnStartedTick:0n,
     activated:false,conflict:''};
-  clearOutdoorAdds(ctx,definition.id);
+  clearOutdoorAdds(ctx,definition.id);clearPatches(ctx,definition.id);
   if(old===null)ctx.db.outdoor_encounter.insert(row);else ctx.db.outdoor_encounter.id.update(row);
   for(const contribution of [...ctx.db.outdoor_encounter_contribution.by_encounter.filter(definition.id)])ctx.db.outdoor_encounter_contribution.id.delete(contribution.id);
   for(const [slot,{authored,id,x,y}] of members.entries()) {
-    ctx.db.enemy_attack.npcId.delete(id);OUTDOOR_RETURN_PATHS.delete(id);forgetEverybody(ctx,id);
+    ctx.db.enemy_attack.npcId.delete(id);OUTDOOR_RETURN_PATHS.delete(id);forgetEverybody(ctx,id);forgetFight(ctx,id);
     const npc={id,kind:authored!.npcKind,displayName:authored!.displayName,x,y,homeX:x,homeY:y,
       chunkX:chunkAt(x),chunkY:chunkAt(y),facing:'down',moving:false,rider:undefined,wanderDirection:definition.activation==='interact'?'dormant':'idle',nextDecisionTick:tick+20n,
       authorityTick:tick,health:authored!.health,spaceId:TOPSIDE_SPACE_ID,lastHitCritical:false,panicUntilTick:undefined,
@@ -26004,7 +26007,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         const home={x:(member.tileX+.5)*TILE_SIZE_FIXED,y:(member.tileY+.5)*TILE_SIZE_FIXED};
         return !outdoorMovementAllowed(policy,definition,home,home,collision);
       }))continue;
-      const restoredMembers=[...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].filter(profile=>profile.role!=='add')
+      const restoredMembers=[...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].filter(profile=>!isHelper(profile))
         .map(profile=>({profile,npc:ctx.db.world_npc.id.find(profile.npcId)}));
       if(restoredMembers.length!==definition.members.length||restoredMembers.some(({profile,npc})=>npc===null
         ||profile.generation!==camp!.generation||runtimeHearthEnemyDefinition(registry,profile.enemyKind)===null))continue;
@@ -26037,10 +26040,10 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       ||profile.enemyKind!==summon.kind||!['pending','marking','spawned','dead'].includes(profile.summonState)))){
       disableOutdoorEncounter(ctx,definition.id,'summon_state_conflict',tick);continue;
     }
-    const members=profiles.filter(profile=>profile.role!=='add'||profile.summonState==='spawned'
+    const members=profiles.filter(profile=>!isHelper(profile)||profile.summonState==='spawned'
       ||profile.summonState==='dead'&&ctx.db.world_npc.id.find(profile.npcId)!==null)
       .map(profile=>({profile,npc:ctx.db.world_npc.id.find(profile.npcId)}));
-    if(members.filter(({profile})=>profile.role!=='add').length!==definition.members.length||members.some(({profile,npc})=>npc===null||profile.generation!==camp!.generation
+    if(members.filter(({profile})=>!isHelper(profile)).length!==definition.members.length||members.some(({profile,npc})=>npc===null||profile.generation!==camp!.generation
       ||npc.spaceId!==TOPSIDE_SPACE_ID||runtimeHearthEnemyDefinition(registry,profile.enemyKind)===null)) {
       disableOutdoorEncounter(ctx,definition.id,'member_state_conflict',tick);continue;
     }
@@ -26076,9 +26079,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       ctx.db.outdoor_encounter.id.update(camp);
     }
     if(camp.phase==='returning') {
-      clearOutdoorAdds(ctx,definition.id);
-      for(const {npc,profile} of members.filter(member=>member.profile.role!=='add')) {
-        ctx.db.enemy_attack.npcId.delete(profile.npcId);
+      clearOutdoorAdds(ctx,definition.id);clearPatches(ctx,definition.id);
+      for(const {npc,profile} of members.filter(member=>!isHelper(member.profile))) {
+        ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetFight(ctx,profile.npcId);
         if(npc!.health>0) {
           const actorCollision=runtimeActorCollision(registry,collision,npcTraversalActor(ctx,npc!),tick,
             traversalSolidGeometry(collision,waterCollisionForSpace(ctx,npc!.spaceId)));
@@ -26087,7 +26090,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
           moveOutdoorNpc(ctx,npc!,waypoint,definition,policy,actorCollision,tick,'returning');
         }
       }
-      const home=members.filter(member=>member.profile.role!=='add').every(({npc})=>npc!.health===0||(npc!.x-npc!.homeX)**2+(npc!.y-npc!.homeY)**2<=(TILE_SIZE_FIXED*.15)**2);
+      const home=members.filter(member=>!isHelper(member.profile)).every(({npc})=>npc!.health===0||(npc!.x-npc!.homeX)**2+(npc!.y-npc!.homeY)**2<=(TILE_SIZE_FIXED*.15)**2);
       if(home&&!near&&tick>=camp.lastNearbyTick+600n)spawnOutdoorEncounter(ctx,definition,tick,policy,collision);
       else if(!home&&tick>camp.returnStartedTick+400n)disableOutdoorEncounter(ctx,definition.id,'return_path_blocked',tick);
       continue;
@@ -26098,13 +26101,15 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       let profile=ctx.db.outdoor_enemy_profile.npcId.find(originalProfile.npcId);
       const npc=ctx.db.world_npc.id.find(originalProfile.npcId);
       if(profile===null||npc===null||ctx.db.outdoor_encounter.id.find(definition.id)?.phase!=='active')continue;
-      if(npc!.health===0||profile.role==='add'&&tick<profile.phaseCueUntilTick)continue;
+      if(npc!.health===0||isHelper(profile)&&tick<profile.phaseCueUntilTick)continue;
       const actorCollision=runtimeActorCollision(registry,collision,npcTraversalActor(ctx,npc),tick,
         traversalSolidGeometry(collision,waterCollisionForSpace(ctx,npc.spaceId)));
       const attack=ctx.db.enemy_attack.npcId.find(profile.npcId);
       if(attack!==null) {
         const target=targets.find(player=>player.identity.isEqual(attack.targetIdentity));
-        if(target===undefined||!outdoorHostileSegment(policy,npc!,target))ctx.db.enemy_attack.npcId.delete(npc!.id);
+        // An ability plays to its end, whoever it was aimed at: others may stand in it, and it leaves an opening.
+        if(attack.ability){if(stepAbility(fightGround(ctx,definition,policy,actorCollision,targets,tick),npc,attack))continue;}
+        else if(target===undefined||!outdoorHostileSegment(policy,npc!,target))ctx.db.enemy_attack.npcId.delete(npc!.id);
         else if(stepCommittedRogueAttack(ctx,npc!,attack,tick,actorCollision,{players,policy,definition}))continue;
       }
       if(enemyHeld(ctx.db,npc!.id,tick))continue;
@@ -26114,7 +26119,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       if(target===undefined)continue;
       const authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind);
       if(authored===null){disableOutdoorEncounter(ctx,definition.id,'enemy_content_missing',tick);break;}
-      if(authored.behavior.engine==='warden') {
+      const fights=authored.abilities!==undefined||authored.phases!==undefined;
+      if(fights&&takeTurn(fightGround(ctx,definition,policy,actorCollision,targets,tick),npc,profile,authored,target)==='acts')continue;
+      if(authored.behavior.engine==='warden'&&!fights) {
         if(tick<profile.phaseCueUntilTick)continue;
         const desired=hearthWardenDesiredPhase(profile.wardenPhase as HearthWardenPhase,npc!.health,profile.maximumHealth);
         if(desired>profile.wardenPhase&&tick>=profile.nextAttackTick) {
@@ -26130,7 +26137,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         :hearthEnemyAttack(authored,profile.attackCycle),range=attackProfile.maximumRange;
       const distanceSquared=(target.x-npc!.x)**2+(target.y-npc!.y)**2;
       if(npc!.wanderDirection==='recovery'&&tick<profile.nextAttackTick&&authored.behavior.engine!=='orbit')continue;
-      if(distanceSquared<=range*range&&distanceSquared>=attackProfile.minimumRange**2&&tick>=profile.nextAttackTick
+      if(!fights&&distanceSquared<=range*range&&distanceSquared>=attackProfile.minimumRange**2&&tick>=profile.nextAttackTick
         &&[...ctx.db.enemy_attack.by_target.filter(target.identity)].length<MAX_COMMITTED_ATTACKERS
         &&outdoorHostileSegment(policy,npc!,target)&&!shotObstructed(npc!,target,actorCollision)) {
         const baseCommitment=commitEnemyAttack(attackProfile.pattern,tick,tick,npc!,target,range);
@@ -26141,19 +26148,77 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
             const row=ctx.db.enemy_attack.npcId.find(other.npcId);return row===null?[]:[attackCommitmentFromRow(row)];
           })))continue;
         ctx.db.enemy_attack.insert({...commitment,npcId:npc!.id,targetIdentity:target.identity,lastProcessedTick:tick,
-          elevation:definition.elevation,damageCenti:attackProfile.damageCenti,hitIdentities:[],spaceId:TOPSIDE_SPACE_ID,chunkX:npc!.chunkX,chunkY:npc!.chunkY});
+          elevation:definition.elevation,damageCenti:attackProfile.damageCenti,hitIdentities:[],ability:'',spaceId:TOPSIDE_SPACE_ID,chunkX:npc!.chunkX,chunkY:npc!.chunkY});
         ctx.db.outdoor_enemy_profile.npcId.update({...profile,attackCycle:(profile.attackCycle+1)%(authored.behavior.engine==='warden'?2:(authored.behavior.alternateAttack?.cycleModulo??3)),
           nextAttackTick:tick+BigInt(commitment.tellTicks+commitment.activeTicks+commitment.recoveryTicks+attackProfile.repositionTicks)});
         updateWorldNpc(ctx,{...npc!,facing:npcFacingTowardPoint(npc!,target,parseNpcFacing(npc!.facing)),moving:false,wanderDirection:'tell',authorityTick:tick});
       }else {
-        const movement=hearthEnemyMovement(authored,npc!,target,npc!.id%2n===0n);
-        if(movement.moving)moveOutdoorNpc(ctx,npc!,movement.target,definition,policy,actorCollision,tick,movement.activity,
-          Math.floor(authored.speedPermille*enemyPace(ctx.db,npc!.id,tick)/100));
+        const phase=fights?phaseOf(ctx,npc.id,authored):undefined,movement=hearthEnemyMovement(fights?movementProfile(authored,phase):authored,npc!,target,npc!.id%2n===0n);
+        if(movement.moving&&phase?.movement!=='hold')moveOutdoorNpc(ctx,npc!,movement.target,definition,policy,actorCollision,tick,movement.activity,
+          Math.floor((phase?.speedPermille??authored.speedPermille)*enemyPace(ctx.db,npc!.id,tick)/100*(fights?fightPace(ctx,npc.id,tick):1000)/1000));
         else if(npc!.moving||npc!.wanderDirection!==movement.activity)updateWorldNpc(ctx,{...npc!,moving:false,
           facing:npcFacingTowardPoint(npc!,target,parseNpcFacing(npc!.facing)),wanderDirection:movement.activity,authorityTick:tick});
       }
     }
+    if(hasPatches(ctx,definition.id))stepPatches(fightGround(ctx,definition,policy,collision,targets,tick));
   }
+}
+/** What the island lends to a fight with abilities (`enemy-abilities.ts`). */
+function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,collision:CollisionMap,
+  players:readonly PlayerPositionRow[],tick:bigint):FightGround {
+  const registry=contentRegistry(ctx),level=(at:{x:number;y:number})=>combatElevationAt(collision,at.x,at.y)===definition.elevation;
+  return {ctx,registry,tick,encounterId:definition.id,elevation:definition.elevation,players,
+    mayWalk:(from,to)=>outdoorMovementAllowed(policy,definition,from,to,collision),
+    mayStand:at=>outdoorMovementAllowed(policy,definition,at,at,collision),
+    reaches:(from,to)=>level(to)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,to,collision),
+    moveNpc:npc=>updateWorldNpc(ctx,npc),
+    strike:(victim,{from,damageCenti,blockable})=>{
+      if(triesScene(ctx,victim.identity)||protectedInScene(ctx,questServices,victim.identity,tick)||outdoorRecoveryPosition(ctx,policy,collision)===null)return false;
+      const defense=ctx.db.player_combat_state.identity.find(victim.identity);
+      if(defense?.kind==='dodge'&&dodgeInvulnerable(defense.startedTick,tick))return false;
+      const stats=advancePlayerStats(ctx,victim.identity,tick);
+      noteFight(ctx,victim.identity,tick);
+      if(damageCenti===0)return true;
+      const incoming=resolveDefendedPlayerHit(ctx,victim.identity,tick,from,damageCenti,blockable);
+      if(incoming.damageCenti>0)cancelFishingCastFor(ctx,victim.identity,tick);
+      const healthCenti=Math.max(0,stats.healthCenti-incoming.damageCenti);
+      ctx.db.player_stats.identity.update({...stats,healthCenti,vigourCenti:incoming.vigourCenti,healthRemainder:0,regenTick:tick});
+      if(healthCenti===0)recoverOutdoorKnockout(ctx,victim,tick,policy,collision);
+      return incoming.damageCenti>0;
+    },
+    shove:(victim,from,tiles)=>{
+      const dx=victim.x-from.x,dy=victim.y-from.y,away=Math.hypot(dx,dy);if(away===0)return;
+      // A pull ends before the enemy, never behind it.
+      const reach=tiles<0?-Math.min(-tiles*TILE_SIZE_FIXED,Math.max(0,away-TILE_SIZE_FIXED)):tiles*TILE_SIZE_FIXED;
+      for(let part=4;part>0;part--) {
+        const to={x:Math.round(victim.x+dx/away*reach*part/4),y:Math.round(victim.y+dy/away*reach*part/4)};
+        if(positionCollides(to,collision)||!level(to)||combatSegmentObstructed(victim,to,collision)||!outdoorHostileSegment(policy,victim,to))continue;
+        teleportPlayer(ctx,victim,victim.spaceId,to.x,to.y);return;
+      }
+    },
+    callHelper:(master,enemy,at,target)=>callOutdoorHelper(ctx,definition,policy,collision,master,enemy,at,target,tick)};
+}
+/** A helper takes a free number of its camp. One that fell a while ago makes room. */
+function callOutdoorHelper(ctx:WorldReducerContext,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,collision:CollisionMap,
+  master:WorldNpcRow,enemy:string,at:{x:number;y:number},target:PlayerPositionRow,tick:bigint):boolean {
+  const authored=runtimeHearthEnemyDefinition(contentRegistry(ctx),enemy),own=ctx.db.outdoor_enemy_profile.npcId.find(master.id);
+  if(authored===null||own===null||!outdoorMovementAllowed(policy,definition,at,at,collision))return false;
+  const first=OUTDOOR_NPC_ID_BASE+BigInt(definition.runtimeIndex*16),kept=definition.members.length+(definition.summons?.offsets.length??0);
+  for(let slot=kept;slot<16;slot++) {
+    const id=first+BigInt(slot),body=ctx.db.world_npc.id.find(id),old=ctx.db.outdoor_enemy_profile.npcId.find(id);
+    if(body!==null&&(old===null||old.role!=='called'||body.health>0||tick<body.authorityTick+40n))continue;
+    if(body!==null)ctx.db.world_npc.id.delete(id);
+    if(old!==null)ctx.db.outdoor_enemy_profile.npcId.delete(id);
+    ctx.db.enemy_attack.npcId.delete(id);forgetFight(ctx,id);
+    const ready=tick+20n;
+    ctx.db.world_npc.insert({...master,id,kind:authored.npcKind,displayName:authored.displayName,...at,homeX:at.x,homeY:at.y,chunkX:chunkAt(at.x),chunkY:chunkAt(at.y),
+      health:authored.health,moving:false,wanderDirection:'summoned',nextDecisionTick:ready,authorityTick:tick,lastHitCritical:false});
+    ctx.db.outdoor_enemy_profile.insert({...own,npcId:id,enemyKind:authored.runtimeKind,maximumHealth:authored.health,damageCenti:authored.damageCenti,attackCycle:0,wardenPhase:1,
+      role:'called',summonState:'spawned',summonTick:tick,summonLastTick:tick,summonX:at.x,summonY:at.y,phaseCueUntilTick:ready,nextAttackTick:ready,chunkX:chunkAt(at.x),chunkY:chunkAt(at.y)});
+    alarmEnemy(ctx,id,target,tick);
+    return true;
+  }
+  return false;
 }
 export const activateOutdoorEncounter=spacetimedb.reducer({encounterId:t.string()},(ctx,{encounterId})=>{
   requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
@@ -26214,12 +26279,14 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   if(damageCenti<=0)return 0;
   const registry=contentRegistry(ctx),authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind)!;
   const definition=runtimeHearthEncounterDefinition(registry,profile.encounterId)!,watchful=definition.activation==='proximity';
+  const rank=rankOf(authored);
   // Spells and companions have no first blow; an arrow comes with the place it was shot from.
   const permille=xpTrack==='magic'?1000:firstBlow(ctx,npc,attacker,{by:attackOrigin===undefined?'melee':'bow',
-    target:authored.behavior.engine==='warden'?'boss':authored.strong?'strong':'common',
+    target:rank==='elite'?'strong':rank,
     alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=permille>1000;
-  const applied=Math.min(npc.health,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)/100)));
-  if(profile.role!=='add'){
+  const applied=Math.min(npc.health,fightTakes(ctx,npc.id,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)/100)),tick,attackOrigin!==undefined));
+  if(applied===0)return 0;
+  if(!isHelper(profile)){
     const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
     if(credited!==applied*100)throw new SenderError('encounter_health_conflict');
   }
@@ -26230,9 +26297,9 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
     ctx.db.player_position.identity.find(attacker)??npc,quiet,tick);
   if(quiet&&authored.strong&&health>0)ctx.db.outdoor_enemy_profile.npcId.update({...profile,nextAttackTick:tick+BigInt(REEL_TICKS)});
   if(health===0){
-    ctx.db.enemy_attack.npcId.delete(npc.id);
-    if(profile.role==='add')ctx.db.outdoor_enemy_profile.npcId.update({...profile,summonState:'dead'});
-    else if(ctx.db.outdoor_encounter.id.find(profile.encounterId)?.phase==='completed')clearOutdoorAdds(ctx,profile.encounterId);
+    ctx.db.enemy_attack.npcId.delete(npc.id);forgetFight(ctx,npc.id);
+    if(isHelper(profile))ctx.db.outdoor_enemy_profile.npcId.update({...profile,summonState:'dead'});
+    else if(ctx.db.outdoor_encounter.id.find(profile.encounterId)?.phase==='completed'){clearOutdoorAdds(ctx,profile.encounterId);clearPatches(ctx,profile.encounterId);}
   }
   noteFight(ctx,attacker,tick);
   recordPlayerStatistic(ctx,attacker,'damage_dealt',BigInt(applied*100),tick,profile.enemyKind);
@@ -26484,7 +26551,8 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     if (maximum === undefined || maximum <= 0) continue;
     let damage = Math.min(npc.health, traversalHazardDamage(ctx, key, npcTraversalActor(ctx, npc), npc, maximum, tick, collisions?.get(npc.spaceId)));
     if (damage === 0) continue;
-    if (outdoor !== null && outdoor.role !== 'add') damage = Math.floor(persistOutdoorEncounterDamage(ctx, outdoor.encounterId, null, damage * 100, tick) / 100);
+    if (outdoor !== null) damage = Math.min(npc.health, fightTakes(ctx, npc.id, damage, tick, false));
+    if (damage > 0 && outdoor !== null && !isHelper(outdoor)) damage = Math.floor(persistOutdoorEncounterDamage(ctx, outdoor.encounterId, null, damage * 100, tick) / 100);
     if (damage === 0) continue;
     const health = npc.health - damage;
     if (health === 0 && runtimeNpcMount(registry, npc)?.adapter === 'boat') {
@@ -26498,9 +26566,10 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     if (health === 0) {
       clearTraversalHazards(ctx, key);
       ctx.db.enemy_attack.npcId.delete(npc.id);
-      if (outdoor?.role === 'add') ctx.db.outdoor_enemy_profile.npcId.update({ ...outdoor, summonState: 'dead' });
+      if (outdoor !== null) forgetFight(ctx, npc.id);
+      if (outdoor !== null && isHelper(outdoor)) ctx.db.outdoor_enemy_profile.npcId.update({ ...outdoor, summonState: 'dead' });
       else if (outdoor !== null && ctx.db.outdoor_encounter.id.find(outdoor.encounterId)?.phase === 'completed') {
-        clearOutdoorAdds(ctx, outdoor.encounterId);
+        clearOutdoorAdds(ctx, outdoor.encounterId); clearPatches(ctx, outdoor.encounterId);
       }
       if (rogue !== null) {
         const run = ctx.db.rogue_run.id.find(rogue.runId);
@@ -26681,7 +26750,7 @@ function stepRogueEnemy(
       const commitment=commitEnemyAttack(pattern,authorityTick,authorityTick,npc,target,attackRange);
       ctx.db.enemy_attack.insert({...commitment,npcId:npc.id,targetIdentity:target.identity,
         lastProcessedTick:authorityTick,elevation:combatElevationAt(collision,npc.x,npc.y),
-        damageCenti:profile.damage*100,hitIdentities:[],spaceId:npc.spaceId,chunkX:npc.chunkX,chunkY:npc.chunkY});
+        damageCenti:profile.damage*100,hitIdentities:[],ability:'',spaceId:npc.spaceId,chunkX:npc.chunkX,chunkY:npc.chunkY});
       ctx.db.rogue_enemy_profile.npcId.update({...profile,nextAttackTick:authorityTick
         +BigInt(commitment.tellTicks+commitment.activeTicks+commitment.recoveryTicks)});
       updateWorldNpc(ctx,{...npc,facing,moving:false,wanderDirection:'tell',authorityTick});
@@ -26731,16 +26800,16 @@ function stepRogueEnemy(
 /** Power Swing: a readied attack is spent without landing. Its enemy goes through the normal recovery. */
 function interruptEnemyAttack(ctx: WorldReducerContext, npcId: bigint, tick: bigint): void {
   const attack = ctx.db.enemy_attack.npcId.find(npcId);
-  if (attack === null || !enemyAttackInterruptible(attackCommitmentFromRow(attack), tick)) return;
-  const outdoor = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
-  if (outdoor !== null
-    && runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind)?.behavior.engine === 'warden') return;
+  if (attack === null || !enemyAttackInterruptible(attackCommitmentFromRow(attack), tick)
+    || attack.ability && abilityOf(contentRegistry(ctx), attack.ability)?.stoppable === false) return;
+  if (isWarden(ctx, npcId)) return;
   ctx.db.enemy_attack.npcId.update({ ...attack, startedTick: tick, lastProcessedTick: tick, tellTicks: 0, activeTicks: 0 });
 }
 
 const isWarden = (ctx: WorldReducerContext, npcId: bigint): boolean => {
   const outdoor = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
-  return outdoor !== null && runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind)?.behavior.engine === 'warden';
+  const authored = outdoor === null ? null : runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind);
+  return authored != null && rankOf(authored) === 'boss';
 };
 /** Magic makes an enemy stand; a warden is too strong for it. */
 function haltEnemy(ctx: WorldReducerContext, npcId: bigint, tick: bigint): boolean {
