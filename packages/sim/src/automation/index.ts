@@ -47,7 +47,8 @@ export {
 } from './model.js';
 export { cliffFall, groundAt, landHeights, landLevel, type LandHeights } from './ground.js';
 export { machineView } from './machine-view.js';
-export { type RunResult, chargeJar, jobOf, missingFor, run } from './step.js';
+export { type RunResult, GAUGE_OVER, chargeJar, jobOf, missingFor, run } from './step.js';
+export { WIND_HOLDS_TICKS, nextWind, windStrength } from './wind.js';
 export { beltTiles } from './long-belt.js';
 export { machineAnchor, machineBounds, machineObstacles } from './obstacles.js';
 export { WORKSHOP_ROLES, mayLoad, workshopAllows, workshopRefusal, type WorkshopOp, type WorkshopRole } from './rights.js';
@@ -77,12 +78,15 @@ import {
   roomFor,
   rotate,
 } from './model.js';
+/** The most things one sorter can be told to send straight on. */
+export const PICKS = 8;
 export type Command =
   | { op: 'place'; plan: Plan }
   | ({ id: number } & (
       | { op: 'deposit'; stack: Stack; store?: 'input' | 'fuel' }
       | { op: 'withdraw'; stack: Stack; store?: 'input' | 'output' | 'fuel' }
       | { op: 'choose'; recipe: string | null }
+      | { op: 'pick'; pick: readonly string[] }
       | { op: 'remove' | 'crank' | 'start' | 'stop' | 'boost' }
     ));
 function debit(bag: ContainerSnapshot, s: Stack) {
@@ -138,7 +142,8 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
     switch (c.op) {
       case 'remove':
         if (!spec) return fail('invalid');
-        refund = [...priceOf(m, site.machines), ...m.input, ...m.output, ...m.fuel];
+        // What only goes through pipes runs into the ground.
+        refund = [...priceOf(m, site.machines), ...[...m.input, ...m.output, ...m.fuel].filter(({ kind }) => !site.machines.liquid(kind))];
         machines.splice(machines.indexOf(m), 1);
         break;
       case 'start':
@@ -150,8 +155,8 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
       case 'crank': {
         // Work by hand counts for whoever does it.
         const by = site.character ?? m.by ?? 0;
-        if (!byHand(spec) || !m.enabled
-          || !stroke(m, spec!, w.tick, ranksFor(w, { by }), (process) => made.push({ by, process, units: 1 }))) return fail('idle');
+        if (!byHand(spec) && spec?.engine.type !== 'hand_crank' || !m.enabled
+          || !stroke(m, spec!, w.tick, site.machines, ranksFor(w, { by }), (process) => made.push({ by, process, units: 1 }))) return fail('idle');
         break;
       }
       case 'boost':
@@ -165,9 +170,14 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
         m.recipe = c.recipe;
         settleJob(m, spec);
         break;
+      case 'pick':
+        if (spec?.engine.type !== 'belt' || !spec.engine.sorts || c.pick.length > PICKS || !c.pick.every((told) => (told.startsWith('tag:') ? told.length > 4 : site.machines.carries(told)))) return fail('invalid');
+        if (c.pick.length > 0) m.pick = [...new Set(c.pick)]; else delete m.pick;
+        break;
       case 'deposit': {
         const s = c.stack;
         if (!Number.isSafeInteger(s.count) || s.count <= 0) return fail('quantity');
+        if (site.machines.liquid(s.kind)) return fail('needs_pipe');
         const room = s.medium === undefined && s.filled === undefined ? roomFor(m, s.kind, site.machines, c.store) : null;
         if (!room || room.count < s.count) return fail('rejected');
         pay = [s];
@@ -178,6 +188,7 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
         const s = c.stack;
         if (!Number.isSafeInteger(s.count) || s.count <= 0) return fail('quantity');
         const held = (x: Stack) => x.kind === s.kind && x.medium === undefined && x.filled === undefined;
+        if (site.machines.liquid(s.kind)) return fail('needs_pipe');
         const store = c.store ?? (['output', 'input', 'fuel'] as const).find((role) => m[role].some(held));
         if (!store || !takeOut(m, store, held, s.count)) return fail('missing');
         refund = [{ kind: s.kind, count: s.count }];

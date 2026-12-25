@@ -33,6 +33,8 @@ interface State {
   /** The last minute, without the empty beginning. */
   n?: readonly [part: number, ...counts: number[]];
   steam?: 1;
+  k?: readonly string[];
+  q?: string;
   until?: number;
 }
 const STEP_WORK = STEP_TICKS * WORK_PER_TICK;
@@ -76,10 +78,10 @@ function lineGoing(m: Machine, unit: Unit | undefined, step: number, catalogue: 
 function shareState(m: Machine, unit: Unit | undefined, step: number, catalogue: MachineCatalogue): State {
   const spec = catalogue.machines.get(m.kind), belt = spec?.engine.type === 'belt', ranks = unit?.ranks ?? {};
   // A piece on a machine that burns goes on burning only while it works.
-  const burns = unit && m.burning && spec?.engine.type === 'jar' ? unit.burn : unit && m.burning && (unit.burn > 0 || (unit.rate > 0 && unit.spec.burnPermille > 0))
+  const burns = unit && m.burning && (spec?.engine.type === 'jar' || spec?.engine.type === 'hand_crank' || spec?.engine.type === 'horse_walk') ? unit.burn : unit && m.burning && (unit.burn > 0 || (unit.rate > 0 && unit.spec.burnPermille > 0))
     ? burnRate(STEP_TICKS * unit.spec.burnPermille, ranks) : 0;
   const progress = belt
-    ? (unit && !m.places && m.input.length && m.progress < fullProgress(m, catalogue) ? beltGoing(m.progress, step, ranks) : m.progress)
+    ? (unit && !m.places && m.input.length && m.progress < fullProgress(m, catalogue) ? unit.rate > 0 || unit.spec.power === 0 ? beltGoing(m.progress, step, ranks, unit.spec.power === 0 ? STEP_WORK : unit.rate) : m.progress : m.progress)
     : going(m.progress, unit?.rate ?? 0, step);
   const line = lineGoing(m, unit, step, catalogue);
   const counts = m.made && !belt ? m.made.counts : [], first = counts.findIndex((count) => count > 0);
@@ -99,6 +101,8 @@ function shareState(m: Machine, unit: Unit | undefined, step: number, catalogue:
     ...(m.power ? { w: m.power } : {}),
     ...(first >= 0 ? { n: [m.made!.part, ...counts.slice(first)] } : {}),
     ...(m.steam ? { steam: 1 } : {}),
+    ...(m.pick?.length ? { k: m.pick } : {}),
+    ...(m.liquid ? { q: m.liquid } : {}),
     ...(m.boostUntil ? { until: m.boostUntil } : {}),
   };
 }
@@ -139,7 +143,7 @@ export function readShared(shared: SharedWorkshop, catalogue: MachineCatalogue):
       input: stacks(state.i), output: stacks(state.o), fuel: stacks(state.f),
       recipe: state.r ?? null, making: state.j ?? null, cursor: state.c ?? 0, power: state.w ?? 0,
       made: state.n ? { part: state.n[0], counts: [...Array<number>(11 - state.n.length).fill(0), ...state.n.slice(1)] } : null,
-      ...(state.steam ? { steam: 1 } : {}), ...(state.until ? { boostUntil: state.until } : {}),
+      ...(state.steam ? { steam: 1 } : {}), ...(state.k ? { pick: [...state.k] } : {}), ...(state.q ? { liquid: state.q } : {}), ...(state.until ? { boostUntil: state.until } : {}),
     };
     return { machine, state, full: fullProgress(machine, catalogue), belt,
       ranks: skills === undefined ? {} : layout.k?.[skills] ?? {} };

@@ -1,0 +1,66 @@
+{
+  "name": "item_pipe",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        ".22..000000.....",
+        "299207777880....",
+        "0990771331880...",
+        "1551713bb3160...",
+        "155173bbaa360...",
+        "155173baaa360...",
+        "1441813aa3160...",
+        "0440881331660...",
+        "244208666660....",
+        ".22.20111102....",
+        "...2995554442...",
+        "...2995554442...",
+        "....20111102...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#3d1426",
+    "2": "#120f1f",
+    "3": "#17162a",
+    "4": "#44475f",
+    "5": "#8b91a1",
+    "6": "#b04a30",
+    "7": "#fff6e2",
+    "8": "#f7ab6a",
+    "9": "#eef0ee",
+    "a": "#35a6e0",
+    "b": "#b8f0fa"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_pipe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_pipe.hd2.png"
+}

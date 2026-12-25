@@ -1,0 +1,85 @@
+{
+  "name": "item_still",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000.......",
+        "...0eeee40......",
+        "..0ebbb47611....",
+        "..0eb00076761...",
+        "..0440.07p766111",
+        "..0bbs00ih76p761",
+        ".0444440ih0j1761",
+        "3qq55go3ih1j1761",
+        "28888882ih1j1rm1",
+        "2ddaaa92ih1j1rm1",
+        "2ddaa999nn0u0ll0",
+        ".2aa9992ff0f0ff0",
+        ".288tggg11g10k3.",
+        "2dck5555555okcc2",
+        "2dc2333333332cc2",
+        ".22..........22."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#102350",
+    "2": "#120f1f",
+    "3": "#08181f",
+    "4": "#5a1a1c",
+    "5": "#2f965f",
+    "6": "#5cc0f7",
+    "7": "#effcff",
+    "8": "#17162a",
+    "9": "#2b2c46",
+    "a": "#62677f",
+    "b": "#ffcb3a",
+    "c": "#44475f",
+    "d": "#8b91a1",
+    "e": "#fffbe0",
+    "f": "#ffec86",
+    "g": "#c4ecae",
+    "h": "#9b4bc8",
+    "i": "#f0c8f8",
+    "j": "#2cc06a",
+    "k": "#0c2430",
+    "l": "#3a0b2e",
+    "m": "#db3540",
+    "n": "#260f48",
+    "o": "#1c6b4e",
+    "p": "#17346e",
+    "q": "#6cc47e",
+    "r": "#ffb39a",
+    "s": "#d9690c",
+    "t": "#7c0916",
+    "u": "#0b2f3f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_still.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_still.hd2.png"
+}

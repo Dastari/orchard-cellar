@@ -1,0 +1,65 @@
+{
+  "name": "item_horse_walk",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......3333......",
+        ".....366663.....",
+        ".....377773.....",
+        "......3993......",
+        "......2952......",
+        "......295522....",
+        "....002554552...",
+        "..001145a44552..",
+        ".0118145a414992.",
+        "01810025a2066673",
+        "0110..25a2366777",
+        "0110..25a2364443",
+        "0811000220044143",
+        ".08111111181440.",
+        "..001811111800..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#a65c3e",
+    "2": "#260f1c",
+    "3": "#120f1f",
+    "4": "#30162a",
+    "5": "#b06436",
+    "6": "#eef0ee",
+    "7": "#62677f",
+    "8": "#7d3e34",
+    "9": "#331522",
+    "a": "#86412b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_horse_walk.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_horse_walk.hd2.png"
+}

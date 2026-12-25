@@ -1,0 +1,68 @@
+{
+  "name": "item_packing_table",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".00000000000000.",
+        "0333333333333330",
+        "0333333333333330",
+        "0cc0006996000cc0",
+        "074466699666d740",
+        "0749bbbbbbbb9740",
+        "0749aaaaaaaa9740",
+        "074466666666d740",
+        "0742551111152740",
+        "0742515511152740",
+        "0742511551152740",
+        "0d42511115552d40",
+        "2005888888885002",
+        "2111111111111112",
+        "2111111111111112",
+        "2222222222222222"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0d1b22",
+    "1": "#b06436",
+    "2": "#260f1c",
+    "3": "#4c946a",
+    "4": "#2f6a52",
+    "5": "#f3bb6b",
+    "6": "#120f1f",
+    "7": "#80bd88",
+    "8": "#331522",
+    "9": "#17162a",
+    "a": "#62677f",
+    "b": "#eef0ee",
+    "c": "#12262e",
+    "d": "#f2fbdd"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_packing_table.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_packing_table.hd2.png"
+}

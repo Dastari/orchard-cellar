@@ -1,0 +1,66 @@
+{
+  "name": "item_flour_sack",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00000000....",
+        ".....024220.....",
+        ".....024220.....",
+        "....77111167....",
+        "...0766666670...",
+        "..044111111220..",
+        "..043333332250..",
+        "..043198991250..",
+        ".0443118a112550.",
+        ".0443198aa12550.",
+        ".0443118b112550.",
+        ".0443318b122550.",
+        ".04433311222550.",
+        "..043333322250..",
+        "...0000000000..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#392a38",
+    "1": "#5a4550",
+    "2": "#e2cdb0",
+    "3": "#f8ebd0",
+    "4": "#fffaee",
+    "5": "#bfa28e",
+    "6": "#ecc07a",
+    "7": "#2a1218",
+    "8": "#5a1a1c",
+    "9": "#ffcb3a",
+    "a": "#fffbe0",
+    "b": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_flour_sack.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_flour_sack.hd2.png"
+}

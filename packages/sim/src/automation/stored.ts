@@ -48,6 +48,8 @@ export function writeWorks(works: Works): string {
       ...(m.made && m.made.part > oldest ? { made: m.made } : {}),
       ...(m.by ? { by: m.by } : {}),
       ...(m.steam ? { steam: m.steam } : {}),
+      ...(m.pick?.length ? { pick: m.pick } : {}),
+      ...(m.liquid ? { liquid: m.liquid } : {}),
       ...(m.boostUntil && m.boostUntil > works.tick ? { boostUntil: m.boostUntil } : {}),
     })),
   });
@@ -99,6 +101,8 @@ export function readWorks(json: string, catalogue: MachineCatalogue, tick: numbe
         made: made ?? null,
         ...(raw.places === undefined ? {} : { places: places(raw.places, m) }),
         ...(whole(raw.steam) ? { steam: whole(raw.steam) } : {}),
+        ...(Array.isArray(raw.pick) ? { pick: raw.pick.filter((told): told is string => typeof told === 'string') } : {}),
+        ...(text(raw.liquid) ? { liquid: text(raw.liquid)! } : {}),
         ...(whole(raw.boostUntil) ? { boostUntil: whole(raw.boostUntil) } : {}),
       };
     }),

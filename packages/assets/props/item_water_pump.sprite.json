@@ -1,0 +1,84 @@
+{
+  "name": "item_water_pump",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".11111..........",
+        "1666pd111.......",
+        "1666daed611.....",
+        ".16611nd661.....",
+        "..mf.031k61.....",
+        "..mf.0o0rf1.....",
+        "55ae5q3fke55....",
+        "5aaei53aagg22...",
+        "277720377c4442..",
+        "2c4b203744jj442.",
+        "2c4b203c77227755",
+        "2c4b20344b25sgi5",
+        "2c4b20344b2.9l5.",
+        "033333333309lh9.",
+        "088888888809thh9",
+        ".0000000000.999."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#160916",
+    "2": "#2a0d1c",
+    "3": "#17162a",
+    "4": "#f7ab6a",
+    "5": "#3a1018",
+    "6": "#763f38",
+    "7": "#3d1426",
+    "8": "#44475f",
+    "9": "#0e2a54",
+    "a": "#ffcb3a",
+    "b": "#dd7a42",
+    "c": "#fff6e2",
+    "d": "#1e0d1c",
+    "e": "#f99c1c",
+    "f": "#15152b",
+    "g": "#5a1a1c",
+    "h": "#35a6e0",
+    "i": "#9c3812",
+    "j": "#b04a30",
+    "k": "#1d2140",
+    "l": "#b8f0fa",
+    "m": "#ffffff",
+    "n": "#d9690c",
+    "o": "#2b2c46",
+    "p": "#bd7d58",
+    "q": "#8b91a1",
+    "r": "#b1c6de",
+    "s": "#fffbe0",
+    "t": "#6cccf0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_water_pump.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_water_pump.hd2.png"
+}

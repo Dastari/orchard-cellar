@@ -1,0 +1,80 @@
+{
+  "name": "item_power_press",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "....55555555....",
+        "...5dmddlddg5...",
+        "...5amaalaag5...",
+        ".00511111111500.",
+        "0bbbbb2222444440",
+        ".011666ff666110.",
+        ".02469999996c40.",
+        ".0246j3333j6c40.",
+        ".02433333333c40.",
+        ".0243on888i3c40.",
+        ".0243on888i3c40.",
+        ".01133h33h33110.",
+        "7111222222241117",
+        "7661222222241kk7",
+        "7pe7000000007ee7",
+        ".77..........77."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#331522",
+    "2": "#b06436",
+    "3": "#3f0a2a",
+    "4": "#86412b",
+    "5": "#241016",
+    "6": "#190e1c",
+    "7": "#120f1f",
+    "8": "#dd7a42",
+    "9": "#2b2c46",
+    "a": "#63301f",
+    "b": "#d68d49",
+    "c": "#f3bb6b",
+    "d": "#fff5cf",
+    "e": "#44475f",
+    "f": "#33171c",
+    "g": "#965022",
+    "h": "#4d2a2a",
+    "i": "#b04a30",
+    "j": "#dc2c37",
+    "k": "#ffcb3a",
+    "l": "#e6a745",
+    "m": "#f9d67c",
+    "n": "#f0d093",
+    "o": "#ffdca6",
+    "p": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_power_press.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_power_press.hd2.png"
+}

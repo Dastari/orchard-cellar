@@ -1,0 +1,59 @@
+{
+  "name": "item_fruit_juice",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......20.......",
+        "......0220......",
+        "......0220......",
+        ".....022220.....",
+        ".....022220.....",
+        "....02222110....",
+        "...0222211110...",
+        "...0222111110...",
+        "...0244111130...",
+        "...0244111330...",
+        "...0111113330...",
+        "...0111133330...",
+        "....01133330....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1a0a34",
+    "1": "#9b4bc8",
+    "2": "#c983e6",
+    "3": "#6e2ba0",
+    "4": "#f0c8f8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fruit_juice.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fruit_juice.hd2.png"
+}

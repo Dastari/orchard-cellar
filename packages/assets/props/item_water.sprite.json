@@ -1,0 +1,59 @@
+{
+  "name": "item_water",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......20.......",
+        "......0220......",
+        "......0220......",
+        ".....022220.....",
+        ".....022220.....",
+        "....02222110....",
+        "...0222211110...",
+        "...0222111110...",
+        "...0244111130...",
+        "...0244111330...",
+        "...0111113330...",
+        "...0111133330...",
+        "....01133330....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0e2a54",
+    "1": "#35a6e0",
+    "2": "#6cccf0",
+    "3": "#2480c4",
+    "4": "#b8f0fa"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_water.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_water.hd2.png"
+}
