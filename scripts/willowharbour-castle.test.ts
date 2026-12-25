@@ -75,7 +75,9 @@ describe('the castle in the north of Willowharbour', () => {
     it('lead up from the court by a stair, over the gate to the last tile, and down again', () => {
       const up = goes(at(158, 359), ['up', 12]); expect(tileOf(up)).toEqual([158, 353, true]);
       const corner = goes(up, ['left', 1.5], ['down', 6]); expect(tileOf(corner)).toEqual([157, 358, true]); const end = goes(corner, ['left', 20]); expect(tileOf(end)).toEqual([142, 358, true]);
-      expect(tileOf(goes(end, ['right', 16], ['up', 3], ['right', 1], ['up', 5], ['down', 14]))[2]).toBe(false);
+      expect(tileOf(goes(end, ['right', 16], ['up', 8], ['right', 1], ['down', 14]))[2]).toBe(false);
+      // Halfway the parapet between the stair and the floor beside it keeps people on their side.
+      for (const y of [355, 356, 357]) { expect(tileOf(goes(at(157, y, true), ['right', 2]))[0]).toBe(157); expect(tileOf(goes(at(158, y, true), ['left', 2]))[0]).toBe(158); }
       const sea = goes(at(154, 343), ['up', 16]); expect(tileOf(sea)).toEqual([154, 336, true]); expect(tileOf(goes(sea, ['down', 14]))[2]).toBe(false);
       const west = goes(sea, ['left', 60]); expect(tileOf(west)).toEqual([97, 336, true]); expect(tileOf(goes(west, ['right', 62]))).toEqual([155, 336, true]);
     });
