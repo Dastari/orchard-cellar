@@ -1,0 +1,1 @@
+- A new character always begins on open ground. The start places were chosen for the first map of the island, and one of them now lies inside a new house.

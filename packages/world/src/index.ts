@@ -254,6 +254,7 @@ import {
   avatarActionAfterMovement,
   generateSurvivalResources,
   findSurvivalSpawnTile,
+  leadsAway,
   generateSurvivalWildlifeForRegistry,
   generateSurvivalWildlifeHivesForRegistry,
   hiveRoster,
@@ -15469,8 +15470,14 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         `${Math.floor(legacySpawn.x / TILE_SIZE_FIXED)},${Math.floor(legacySpawn.y / TILE_SIZE_FIXED)}`,
       );
     }
+    // Nobody begins inside a house or a wood that came to the map later.
+    let ground: ReturnType<typeof collisionForSpace> | undefined;
+    const openGround = (tileX: number, tileY: number): boolean => {
+      ground ??= collisionForSpace(ctx, TOPSIDE_SPACE_ID);
+      return !positionCollides({ x: (tileX + 0.5) * TILE_SIZE_FIXED, y: (tileY + 0.5) * TILE_SIZE_FIXED }, ground);
+    };
     const spawnTile = findSurvivalSpawnTile(
-      occupiedSpawnTiles, contentRegistry(ctx), activeWorldPolicyBalance(ctx),
+      occupiedSpawnTiles, contentRegistry(ctx), activeWorldPolicyBalance(ctx), (tileX, tileY) => leadsAway(openGround, tileX, tileY),
     );
     if (spawnTile === null) throw new SenderError('survival_world_full');
     survival = ctx.db.player_survival.insert({

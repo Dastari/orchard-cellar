@@ -35918,6 +35918,40 @@
     }
   },
   {
+    "id": "object:village_rowboat_black_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Black Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_black_slant",
+        "animationByState": {
+          "default": "down_right"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:village_rowboat_blue",
     "kind": "object",
     "schemaVersion": 1,
@@ -35952,6 +35986,74 @@
     }
   },
   {
+    "id": "object:village_rowboat_blue_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_blue_slant",
+        "animationByState": {
+          "default": "down_right"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:village_rowboat_green_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_green_slant",
+        "animationByState": {
+          "default": "down_right"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:village_rowboat_red",
     "kind": "object",
     "schemaVersion": 1,
@@ -35967,6 +36069,40 @@
         "asset": "prop_village_rowboat_red",
         "animationByState": {
           "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:village_rowboat_red_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_red_slant",
+        "animationByState": {
+          "default": "down_right"
         }
       },
       "collision": {

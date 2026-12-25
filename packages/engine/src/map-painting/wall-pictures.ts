@@ -109,7 +109,7 @@ export function wallSquareReader(terrain: WallTerrain, ground: ReturnType<typeof
       .map((fall): WallFall => { const name = own?.water(fall.x, fall.y) ?? 'fresh'; return name === 'fresh' ? fall : { ...fall, water: name }; });
     const slopes = ways.filter(({ level: at, x, y, deep }) => near({ x, y: y - at }, REACH) || near({ x, y: y - deep + 1 - at }, REACH));
     for (const stair of here) seen.push(stair.level, stair.x, stair.y, ...(stair.look === undefined ? [] : [stair.look]));
-    for (const fall of water) seen.push('fall', fall.x, fall.y, fall.w, fall.from, fall.to, fall.water ?? 'river');
+    for (const fall of water) seen.push('fall', fall.x, fall.y, fall.w, fall.from, fall.to, fall.water === 'lava' ? fall.water : `${fall.water ?? 'river'} 2`);
     for (const { x, y, deep, level: at, dir, long, plain } of slopes) seen.push('way', x, y, deep, at, dir, long, ...(plain ? ['plain'] : []));
     const part = worldChunkHash(new TextEncoder().encode(seen.join(' '))).slice(0, 32);
     return { squareX, squareY, key: wallKey(part, own), certain, input: { x0, y0, level, kind, soil, stairs: here, falls: water, ways: slopes, ...(fiery ? { built } : {}) } };
@@ -181,7 +181,7 @@ export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, t
 const FALL_FPS = 5, LAVA_FPS = 3;
 /** The record of a painted square, once its picture has a name. */
 export function wallPicture({ squareX, squareY, key, input: { y0, falls = [] } }: Pick<WallSquare, 'squareX' | 'squareY' | 'key' | 'input'>, { pieces }: Pick<PaintedWalls, 'pieces'>, ...images: readonly TerrainPictureImage[]): TerrainPicture {
-  /** The painter names the height the water comes from. People in front of it stand on the one it falls to. */
+  /** The painter names the height the water comes from, and one more for the river above the edge, which lies on that height. People in front of it stand on the one it falls to. */
   const downTo = (x: number, y: number, from: number): number => falls.find(fall => fall.from === from && x >= fall.x - 2 && x < fall.x + fall.w + 2 && y >= fall.y - from - 2 && y <= fall.y - fall.to + 5)?.to ?? from - 1;
   return { squareX, squareY, painter: WALL_PAINTER, version: WALL_PAINTER_VERSION, key, density: TILE_PIXELS, ...(pieces.some(({ frames }) => frames !== undefined) ? { fps: falls.some(({ water }) => water === 'lava') ? LAVA_FPS : FALL_FPS } : {}), images,
     pieces: pieces.map(piece => piece.layer === 'fall' ? { ...piece, level: downTo(squareX * TERRAIN_PICTURE_SQUARE + piece.x, y0 + piece.y, piece.level) + 1 } : piece) };
