@@ -6676,6 +6676,126 @@
     }
   },
   {
+    "id": "item:furniture_old_drains_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Damp Barrel",
+    "icon": {
+      "asset": "prop_old_drains_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cellar Bench",
+    "icon": {
+      "asset": "prop_old_drains_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Slatted Crate",
+    "icon": {
+      "asset": "prop_old_drains_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hook Lantern",
+    "icon": {
+      "asset": "prop_old_drains_lantern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_niche",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Candle Niche",
+    "icon": {
+      "asset": "prop_old_drains_niche"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coil of Rope",
+    "icon": {
+      "asset": "prop_old_drains_rope"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 39
+    }
+  },
+  {
     "id": "item:furniture_old_house_apple_trays",
     "kind": "item",
     "schemaVersion": 1,
@@ -24484,6 +24604,47 @@
       "buy": 2000,
       "sell": 800
     }
+  },
+  {
+    "id": "item:old_drains_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Things for a Cellar",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_drains_barrel",
+              "recipe:furniture_old_drains_bench",
+              "recipe:furniture_old_drains_crate",
+              "recipe:furniture_old_drains_lantern",
+              "recipe:furniture_old_drains_niche",
+              "recipe:furniture_old_drains_rope"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:old_house_chamber_plans",

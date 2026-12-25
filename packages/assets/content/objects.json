@@ -10112,6 +10112,347 @@
     }
   },
   {
+    "id": "object:furniture_old_drains_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Damp Barrel",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_drains"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_barrel"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_drains_barrel",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_drains_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cellar Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_drains"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_bench"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_drains_bench",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_drains_crate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Slatted Crate",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_drains"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_crate"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_drains_crate",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        9,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_drains_lantern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hook Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_drains",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_lantern"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_drains_lantern",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        5,
+        7
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "flicker",
+        "offsetY": -18
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_drains_niche",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Candle Niche",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_drains",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_niche"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_drains_niche",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 2,
+        "profile": "flicker",
+        "offsetY": -10
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_drains_rope",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coil of Rope",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_drains"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_rope"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_drains_rope",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        7
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_apple_trays",
     "kind": "object",
     "schemaVersion": 1,
@@ -35196,6 +35537,520 @@
         "offsetY": -6
       },
       "interactions": []
+    }
+  },
+  {
+    "id": "object:old_drains_driftwood",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Driftwood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_driftwood",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_driftwood_small",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Driftwood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_driftwood_small",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_drip",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dripping Water",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_drip",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_grate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Grate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_grate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_great_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Barrel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_great_barrel",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_hatch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Open Hatch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_hatch",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_pipe",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pipe",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_pipe",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_plank",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Planks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_plank",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_rat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_rat",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_rungs",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rungs",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_rungs",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_water_east",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Channel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_water_east",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_water_middle",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Channel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_water_middle",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_water_side",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Side Channel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_water_side",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_water_west",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Channel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_water_west",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:old_drains_wheel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rusty Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_drains_wheel",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
     }
   },
   {

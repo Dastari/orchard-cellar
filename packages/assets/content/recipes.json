@@ -5159,6 +5159,198 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_drains_barrel",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_drains_barrel",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_drains_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:rope",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_drains_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_drains_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_drains_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_drains_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_drains_crate",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_drains_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:stick",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:stick",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_drains_lantern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_drains_lantern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_drains_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:iron_piece",
+        null
+      ],
+      [
+        "item:stick",
+        "item:candle",
+        null
+      ],
+      [
+        "item:plank",
+        null,
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_drains_niche",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_drains_niche",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_drains_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stone",
+        "item:stone",
+        "item:stone"
+      ],
+      [
+        "item:stone",
+        "item:candle",
+        "item:stone"
+      ],
+      [
+        "item:stone",
+        "item:stone",
+        "item:stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_drains_rope",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_drains_rope",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_drains_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rope",
+        "item:rope"
+      ],
+      [
+        "item:rope",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_apple_trays",
     "kind": "recipe",
     "schemaVersion": 1,

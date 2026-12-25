@@ -795,6 +795,9 @@
       },
       {
         "item": "item:wood_lodge_plans"
+      },
+      {
+        "item": "item:old_drains_plans"
       }
     ],
     "currency": {
