@@ -70,7 +70,7 @@ describe('production server swing discovery', () => {
   it('touches a great foe at the edge of its feet, once, though its middle is out of reach', () => {
     const f = fixture();
     production('applyToolSwingLifecycle', { ...f.dependencies, greatFoeBody: (_ctx: unknown, npc: { id: bigint }) => npc.id === 4n ? { wideTiles: 2, highTiles: 6 } : undefined })(f.ctx);
-    expect(f.hits.toSorted()).toEqual([1n, 2n, 4n]);
+    expect(new Set(f.hits)).toEqual(new Set([1n, 2n, 4n])); expect(f.hits).toHaveLength(3);
   });
   it('continues across mixed contacts when a resource resists, wearing once per landed contact', () => {
     const f = fixture();
@@ -336,7 +336,7 @@ describe('axe breaks an empty rowing boat', () => {
       requireAuthorizedSender: vi.fn(),
       requireUsableTool: vi.fn(),
       handsOccupiedFor: () => false,
-      mountedNpcFor: () => null,
+      mountedNpcFor: () => null, greatFoeBody: () => undefined,
       contentRegistry: () => registry,
       collisionForSpace: () => ground,
       waterCollisionForSpace: () => water,
