@@ -77,7 +77,9 @@ const HERO: Record<string, number> = { flame_wall: 3, quicken_growth: 3, harvest
 const W = 208, H = 128, VIEW = { x: M.x - 66, y: M.y - 86, width: W, height: H };
 const every = Object.keys(acts), fresh = every.filter(id => !Object.hasOwn(old, id)), list = wanted === 'all' ? every : wanted === 'old' ? Object.keys(old) : wanted === 'new' ? fresh : wanted.split(',');
 async function scene(id: string, facing: Actor['facing'] = 'right'): Promise<(tick: number, scale?: number) => Canvas> {
-  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), by = MOVED[id] ?? { x: 0, y: 0 }, move = <T extends Spot>(spot: T): T => ({ ...spot, x: spot.x + by.x, y: spot.y + by.y }), view = { ...VIEW, x: Math.min(VIEW.x + by.x, place.width - W), y: VIEW.y + by.y }, me: Actor = { id: 'me', ...move(M), facing, held: cast.focus ?? 'staff_orb' }, spell = cast.spell ?? id;
+  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), by = MOVED[id] ?? { x: 0, y: 0 }, turned = (dx: number, dy: number): Spot => facing === 'left' ? { x: -dx, y: dy } : facing === 'down' ? { x: -dy, y: dx } : facing === 'up' ? { x: dy, y: -dx } : { x: dx, y: dy },
+    // What it is cast at stands where the caster looks.
+    move = <T extends Spot>(spot: T): T => { const { x, y } = turned(spot.x - M.x, spot.y - M.y); return { ...spot, x: M.x + x + by.x, y: M.y + y + by.y }; }, view = { ...VIEW, x: Math.min(VIEW.x + by.x, place.width - W), y: VIEW.y + by.y }, me: Actor = { id: 'me', ...move(M), facing, held: cast.focus ?? 'staff_orb' }, spell = cast.spell ?? id;
   const all = [me, ...actors.map(move)]; await ready(all);
   const stage = new Scene(place, all, [{ id: 77, owner: 'me', spell, start: S, from: move(M), charge: charge(spell), lasts: 32, focus: 'staff_orb', ...cast, aim: move(cast.aim), ...(subject === undefined ? {} : { subject }), ...(follow ? { follow } : {}) }], SPELL_EFFECTS);
   stage.states = states; return (tick, scale = 2) => stage.draw(tick, view, scale);

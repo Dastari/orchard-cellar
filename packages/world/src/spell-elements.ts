@@ -41,7 +41,7 @@ export function stepElements(ctx: Context, s: MagicServices, tick: bigint, momen
   const burnt = new Set<bigint>(), { burnEvery, burnCenti } = numbersOf(ctx, s);
   // Read first, then act: most ticks there is nothing of either kind.
   const due: SpellState[] = [];
-  for (const row of ctx.db.spell_state.iter()) if (row.kind === 'rebound' || row.kind === 'ablaze') due.push(row);
+  for (const row of ctx.db.spell_state.iter()) if (row.kind === 'rebound' || row.kind === 'ablaze' && row.subject.startsWith('grass:')) due.push(row);
   for (const row of due) {
     if (row.kind === 'rebound') {
       ctx.db.spell_state.id.delete(row.id);

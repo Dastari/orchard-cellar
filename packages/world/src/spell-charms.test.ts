@@ -91,7 +91,8 @@ describe('when elements meet', () => {
     const step = (tick: bigint) => stepElements(w.ctx, w.s, tick, () => w.cast('fire', { tick }));
     step(105n); expect(w.damage).not.toHaveBeenCalled(); step(110n); expect(w.damage.mock.calls.map(call => [call[2], call[3]])).toEqual([[w.me, numbers.burnCenti]]);
     w.put('npc:5', 'wet'); step(120n); expect(w.damage).toHaveBeenCalledTimes(1);
-    w.sky.rain = true; step(130n); expect([...w.states.values()].some(({ kind }) => kind === 'ablaze')).toBe(false);
+    // Only the grass: a fire on somebody is the business of the fight.
+    w.put('npc:5', 'ablaze'); w.sky.rain = true; step(130n); expect([...w.states.values()].filter(({ kind }) => kind === 'ablaze').map(({ subject }) => subject)).toEqual(['npc:5']);
   });
 });
 
