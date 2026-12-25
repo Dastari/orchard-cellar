@@ -56,7 +56,7 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     check(place(stage, ada).up, 'who walks onto the bridge is up on it', place(stage, ada)); await stage.sleep(600); await bob.shot('day-over'); await ada.shot('day-over-close');
     await goes(stage, bob, 'KeyW', () => y(stage, bob) <= way + .6); const [a, b] = [place(stage, ada), place(stage, bob)];
     check(a.up && !b.up && Math.hypot(a.x - b.x, a.y - b.y) < 1.2, 'two people at the same spot, one over and one under', { a, b }); await stage.sleep(900); await Promise.all([ada.shot('day-both-from-above'), bob.shot('day-both-from-below')]);
-    await goes(stage, bob, 'KeyW', () => y(stage, bob) <= high[0] - 5); await stage.sleep(500); await bob.shot('day-north-of-it');
+    await goes(stage, bob, 'KeyW', () => y(stage, bob) <= high[0] - 3); await stage.sleep(500); await bob.shot('day-north-of-it');
     // Nobody steps over the parapet.
     await ada.key('KeyW', 1500); await stage.sleep(300); check(place(stage, ada).up && y(stage, ada) >= high[0], 'nobody steps over the parapet', place(stage, ada));
     await lever(ada, 'body', 'willow_resident_farmer', RESIDENT); await goes(stage, ada, 'KeyA', () => x(stage, ada) <= valley[0] + 1); await lever(ada, 'walk', `${valley[1] + 3},${way},0`, RESIDENT, 2);
@@ -68,7 +68,9 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
   async decknight(stage) {
     const [ada, bob] = await pair(stage, 'Cleo', 'Dan'); await hour(stage, 22.5); await comes(bob, under, high[1] + 6); await ontoBridge(stage, ada); for (const who of [ada, bob]) await who.light(22.5);
     await stage.sleep(1200); await bob.shot('night-over'); await goes(stage, bob, 'KeyW', () => y(stage, bob) <= way + .6); await stage.sleep(900); await Promise.all([ada.shot('night-both-from-above'), bob.shot('night-both-from-below')]);
-    for (const who of [ada, bob]) await who.light(18.6); await stage.sleep(900); await bob.shot('dusk-both-from-below'); await hour(stage, 12); await leaves(stage, ada, bob);
+    await goes(stage, ada, 'KeyD', () => x(stage, ada) >= river[1] - 1.5); await comes(bob, river[0] - 1, high[1] + 6); await lever(bob, 'afloat', '', river[1] - 1, high[1] + 6); await stage.sleep(1000); await goes(stage, bob, 'KeyW', () => y(stage, bob) <= high[1] + 2.5); await stage.sleep(600); await bob.shot('night-boat-before');
+    await goes(stage, bob, 'KeyW', () => y(stage, bob) <= way + .6); await stage.sleep(600); await bob.shot('night-boat-under');
+    for (const who of [ada, bob]) await who.light(18.6); await stage.sleep(900); await bob.shot('dusk-boat-under'); await hour(stage, 12); await leaves(stage, ada, bob);
   },
   async deckcart(stage) {
     const [eva, sam] = await pair(stage, 'Eva', 'Sam'); await comes(sam, under, high[1] + 6); await comes(eva, valley[0] - 5, way); await eva.key('KeyD', 120); await lever(eva, 'ride', 'horse', 1); await stage.sleep(1200); await eva.shot('cart-before');
