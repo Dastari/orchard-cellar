@@ -88,33 +88,38 @@ it('holds a tenant on a blocked ferry and rejects mismatched Delve rows', () => 
 });
 
 it('retains movement ownership without claiming another room when a wing is absent', () => {
-  const fin = residentRoster(content).find((p) => p.role === 'fisherman_fin')!;
+  const tenant = residentRoster(content).find((p) => p.role === 'delve_quartermaster')!;
   const spaces = new Map(content.spaces);
-  spaces.delete(fin.home!.enter.toSpace);
+  spaces.delete(tenant.home!.enter.toSpace);
   const rows = residentRoster({ ...content, spaces });
-  expect(rows.filter((p) => p.id === fin.id)).toMatchObject([{ home: null, sites: null }]);
+  expect(rows.filter((p) => p.id === tenant.id)).toMatchObject([{ home: null, sites: null }]);
+  // Whoever has a house of their own takes the bed the village keeps for them while that house is gone.
+  const fin = residentRoster(content).find((p) => p.role === 'fisherman_fin')!, without = new Map(content.spaces);
+  expect(fin.home!.ferry).toBeUndefined();
+  without.delete(fin.home!.enter.toSpace);
+  expect(residentRoster({ ...content, spaces: without }).find((p) => p.id === fin.id)!.home!.ferry).toBeDefined();
 });
 
 it('resumes a paused ferry approach from its saved position without boarding early', () => {
-  const fin = residentRoster(content).find((p) => p.role === 'fisherman_fin')!;
-  const { from } = fin.home!.ferry!.outbound;
+  const tenant = residentRoster(content).find((p) => p.role === 'delve_quartermaster')!;
+  const { from } = tenant.home!.ferry!.outbound;
   const actor = {
     ...from,
     x: from.x - tile,
-    id: fin.id,
+    id: tenant.id,
     health: 100,
     moving: false,
     facing: 'down',
     wanderDirection: 'idle',
   };
-  const state = newRoutine(fin.id);
+  const state = newRoutine(tenant.id);
   const street = { width: 512, height: 512, blocked: new Uint8Array(512 ** 2) };
   const walk = (npc: typeof actor, s: typeof state, paused = false) =>
     residentStep(
-      fin,
+      tenant,
       npc,
       s,
-      fin.start,
+      tenant.start,
       1,
       paused,
       lookup,

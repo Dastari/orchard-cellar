@@ -1,5 +1,6 @@
 import { NPC_DAY_HOURS, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, TILE_SIZE_FIXED, withName, type ContentRegistry, type DialogueContentDefinition, type MapPoint, type NpcContentDefinition, type NpcOutfitContentDefinition, type NpcOutfitPieceContentDefinition, type NpcOutfitPlace, type SpaceContentDefinition } from '@orchard/sim';
 import { hearthInteriorCollision } from '@orchard/sim/hearth-interiors';
+import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
 import { harbourSide, homeFaults, islandDoors, livesHere, roomDoors, villageHomes, villageHousing, workHours, type HomeFault } from '@orchard/sim/living/harbour';
 import type { UiStudioDayHours } from '@orchard/ui/studio';
 import type { Wardrobe } from '@orchard/ui/wardrobe';
@@ -23,7 +24,7 @@ export function placesToStand(registry: ContentRegistry): readonly { readonly sp
 
 const feet = ({ tileX, tileY }: MapPoint) => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET });
 /** Whether a person fits on this tile of a room, by the same rule the world walks by. Null: only the game knows. */
-export function roomBlocked(registry: ContentRegistry, spaceId: number, tile: MapPoint): boolean | null { const map = spaceId === 0 ? null : hearthInteriorCollision(registry, spaceId); return map === null ? null : positionCollides(feet(tile), map); }
+export function roomBlocked(registry: ContentRegistry, spaceId: number, tile: MapPoint): boolean | null { const map = spaceId === 0 ? null : hearthInteriorCollision(registry, spaceId) ?? roomPlanCollisionForSpace(registry, spaceId); return map === null ? null : positionCollides(feet(tile), map); }
 /** Who else stands on this tile at work. */
 export const standsThere = (people: readonly Person[], self: string, spaceId: number, tile: MapPoint): Person | null => people.find(({ id, home }) => id !== self && home.spaceId === spaceId && home.tileX === tile.tileX && home.tileY === tile.tileY) ?? null;
 

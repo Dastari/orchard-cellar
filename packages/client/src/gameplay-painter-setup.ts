@@ -1,4 +1,6 @@
 import { sightCircle } from './exploration.js';
+import { roomAmbient } from '@orchard/engine/room-things';
+import { windowsLitAt } from '@orchard/engine/window-lights';
 import { nightEyesSky } from './explorer-presentation.js';
 import { dimmedLight, dimmedSky } from './scene-stage.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
@@ -8,7 +10,7 @@ import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { createGameplayPainter } from './gameplay-painter.js';
 import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/engine/celestial-lighting';
-import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight } from '@orchard/sim';
+import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight, roomPlanForSpace } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
 import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type RgbColor, type UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
@@ -167,7 +169,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     : celestialLightingAtCalendar(lightingPreview), nightEyes), brightness);
   const frameAmbient = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky.combined
-    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(activeSpaceDefinition.ambient, nightEyes), brightness);
+    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(roomAmbient(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, activeSpaceDefinition.ambient, windowsLitAt(calendarTickForSnapshot(snapshot))), nightEyes), brightness);
   const frameSky = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky : { ...outdoorSky, diffuse: frameAmbient, combined: frameAmbient,
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },
