@@ -108,7 +108,7 @@ export function postBox(up: boolean): Cells {
 }
 
 const PIECES: readonly { readonly name: string; readonly draw: (up: boolean) => Cells; readonly anchor: readonly [number, number] }[] = [
-  ...([['plain', 'REED', 'OXBLOOD'], ['red', 'OXBLOOD', 'GOLDLEAF'], ['blue', 'HARBOUR', 'OXBLOOD'], ['green', 'SAGECLOTH', 'OXBLOOD']] as const).map(([name, coat, cloth]) => ({
+  ...([['plain', 'REED', 'OXBLOOD'], ['red', 'RUSSET', 'GOLDLEAF'], ['blue', 'HARBOUR', 'OXBLOOD'], ['green', 'SAGECLOTH', 'OXBLOOD']] as const).map(([name, coat, cloth]) => ({
     name: `prop_mailbox_${name}`, draw: (up: boolean) => homeBox(coat, cloth, up), anchor: [9, 28] as const })),
   { name: 'prop_post_box', draw: postBox, anchor: [12, 40] },
 ];
