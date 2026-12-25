@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LIVE_ISLAND_MAP_ID, mapStreetlampPlans, positionCollides, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type CollisionMap, type CombatRegionPolicy, type MapDocumentV3 } from '@orchard/sim';
+import { LIVE_ISLAND_MAP_ID, mapStreetlampPlans, policyWithCamps, positionCollides, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type CollisionMap, type CombatRegionPolicy, type MapDocumentV3 } from '@orchard/sim';
 import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, worldChunkHash, WORLD_CHUNK_STRIDE, type ChunkArray, type ChunkJson, type WorldChunkManifest,
   type WorldChunkRecord } from '@orchard/sim/world-chunk';
 import { openFarmPlots } from '../farm-land.js';
@@ -417,6 +417,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       chunkAuthorityDispatcher: dispatcher, composeLiveIslandCollision, runtimeSuppressesGeneratedResource,
       contentRegistry: () => ({ contentHash: REGISTRY_HASH }), runtimeTraversalPolicy: () => ({}),
       openFarmPlots, islandFarmPlots: () => [], TILE_SIZE_FIXED,
+      policyWithCamps, activeHearthEncounterDefinitions: () => [],
     });
     return { ctx, reads, functions, dispatcher, setFlags: (value: string) => { flagsJson = value; } };
   }

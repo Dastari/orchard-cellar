@@ -2843,6 +2843,9 @@ describe('integrated Cinder danger status', () => {
     ui.update({...model, dangerNotice: 'hostile', dangerPlace: 'Hostile camp'});
     internals.drawStatus({} as CanvasRenderingContext2D);
     expect(stacked).toHaveBeenLastCalledWith({}, 'Hostile camp', 'Hostile', layout.status);
+    ui.update({...model, landName: 'High Moor', dangerNotice: 'hostile', dangerPlace: 'Hostile camp'});
+    internals.drawStatus({} as CanvasRenderingContext2D);
+    expect(stacked).toHaveBeenLastCalledWith({}, 'Hostile camp', 'Hostile', layout.status);
     ui.update({...model, dangerNotice: null});
     ui.pointerMove({x: layout.status.x + 45, y: layout.status.y + 12});
     expect(ui.tooltipText() ?? '').not.toMatch(/enem/i);

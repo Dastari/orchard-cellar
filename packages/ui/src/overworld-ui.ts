@@ -343,7 +343,7 @@ export interface OverworldUiModel {
   /** The land they have just walked into, on the clock of `performance.now()`. */
   readonly arrival?: UiArrivalModel | null;
   readonly dangerNotice?: HearthDangerNotice | null;
-  /** Where the danger is. Without it: Cinderwake. */
+  /** Where the danger is, such as a camp. Without it: the land, or Cinderwake. */
   readonly dangerPlace?: string | undefined;
   readonly selectedSlot: number;
   /** The learned spells, each with its hotbar slot, cooldown and what is missing to cast it. */
@@ -1432,7 +1432,7 @@ export class OverworldUi {
     hud.update(!model.connected ? null : {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
       ...(model.arrival ? { arrival: model.arrival } : {}),
-      zone: { title: model.landName ?? (model.dangerNotice ? model.dangerPlace ?? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
+      zone: { title: (model.dangerNotice ? model.dangerPlace : undefined) ?? model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.forecast ? { forecast: model.forecast } : {}),
@@ -3462,7 +3462,7 @@ export class OverworldUi {
 
   private drawCachedStatus(context: CanvasRenderingContext2D): void {
     if (!this.hudCacheEnabled) { this.drawStatus(context); return; }
-    this.beginHudKey(this.statusCache).add(this.zoneCollapsed).add(this.model.landName ?? this.model.zoneName).add(this.model.dangerNotice)
+    this.beginHudKey(this.statusCache).add(this.zoneCollapsed).add(this.model.landName ?? this.model.zoneName).add(this.model.dangerNotice).add(this.model.dangerPlace)
       .add(this.model.moonPhase).add(timeIsShown(this.model))
       .add(this.model.timeLabel).add(this.model.dateLabel)
       .asset(this.skin.banner).asset(this.skin.bookTab).asset(this.skin.moonPhase).asset(this.skin.button)
@@ -3514,7 +3514,7 @@ export class OverworldUi {
       return;
     }
     if (this.model.dangerNotice) {
-      this.zoneRibbon.drawStacked(context, this.model.landName ?? 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
+      this.zoneRibbon.drawStacked(context, this.model.dangerPlace ?? this.model.landName ?? 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
     } else {
       const name = this.model.landName ?? this.model.zoneName;
       if (name) this.zoneRibbon.drawSingle(context, fitLabel(name, 21), this.layout.status);

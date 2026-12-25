@@ -56,7 +56,7 @@ const save = (name: string, canvas: Canvas) => { const file = join(folder, name)
 const sides: readonly Direction[] = ['down', 'right', 'up'];
 
 if (what === 'sheet') {
-  const zoom = 2, across = 4, { canvas, context } = page(across * 3, Math.ceil(people.length / across), zoom, 58);
+  const zoom = 3, across = 3, { canvas, context } = page(across * 3, Math.ceil(people.length / across), zoom, 58);
   for (const [index, { name, outfit }] of people.entries()) for (const [side, facing] of sides.entries()) {
     const x = (index % across * 3 + side) * 58, y = Math.floor(index / across) * 58;
     await figure(context, outfitLook(outfit), { facing, moving: side === 1, frame: 1, hold: 'ready' }, x + 29, y + 50, zoom); if (side === 0) label(context, name.replaceAll('_', ' '), x * zoom + 6, y * zoom + 12);
