@@ -1,5 +1,6 @@
 export { toolSwingContains, toolSwingChunks, type ToolSwingGeometry } from './tool-swing.js';
 export * from './movement.js';
+export * from './deck.js';
 export * from './climb.js';
 export * from './climbing-rope.js';
 export * from './climbing-strength.js';

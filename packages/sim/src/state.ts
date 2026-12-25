@@ -38,6 +38,8 @@ export interface PlayerState {
   readonly facing: Direction;
   readonly moving: boolean;
   readonly location: 'estate' | 'cellar';
+  /** On a deck above the ground (deck.ts). Left out on the ground. */
+  readonly deck?: true;
 }
 
 /** The surface an actor is physically allowed to traverse. Collision maps are
@@ -84,6 +86,10 @@ export interface CollisionMap {
   readonly horseJumpableTerrain?: Uint8Array;
   /** Optional fixed-point AABBs for sub-tile blockers such as tree trunks. */
   readonly obstacles?: readonly CollisionObstacle[];
+  /** The walkable decks above this ground (deck.ts). Absent where there is none. */
+  readonly decks?: import('./deck.js').DeckLayer;
+  /** This is the map as somebody on a deck meets it: `decks` are laid over the ground (`collisionOnLevel`). */
+  readonly onDeck?: true;
 }
 
 export interface CollisionObstacle {

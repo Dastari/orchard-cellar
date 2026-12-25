@@ -6,6 +6,7 @@ import {
   type PlayerState,
   type Vec2Fixed,
 } from './state.js';
+import { collisionForStep, collisionOnLevel, deckAfterStep, deckAt, deckEndBetween, standsUp } from './deck.js';
 import { terrainElevationAt, terrainStairFlightAt, terrainStairFlights, terrainStairPacePermille, terrainWalkingStepAllowed } from './terrain-elevation.js';
 
 const CARDINAL_SPEED = FIXED_UNITS_PER_PIXEL;
@@ -57,6 +58,8 @@ export function collisionTileIsBlockedAtPlane(
 ): boolean {
   if (collisionTileIsBlocked(map, tileX, tileY)) return true;
   if (map.terrainPlaneBlocked === undefined) return false;
+  // The cliffs below a deck are not on it.
+  if (map.onDeck === true && deckAt(map, tileX, tileY) !== undefined) return false;
   const stride = map.width * map.height;
   const planeIndex = elevation - (map.terrainMinimumElevation ?? 0);
   if (planeIndex < 0 || planeIndex * stride >= map.terrainPlaneBlocked.length) return false;
@@ -158,6 +161,8 @@ export function findPlayerJumpLanding(
   const vertical = facing.includes('up') || facing === 'up' ? -1
     : facing.includes('down') || facing === 'down' ? 1 : 0;
   if (horizontal === 0 && vertical === 0) return null;
+  // A deck is left at its ends only.
+  if (map.onDeck === true && deckAt(map, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor((player.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)) !== undefined) return null;
   const gapLimit = Math.max(0, Math.min(3, Math.floor(maximumGapTiles)));
   const cliffLimit = Math.max(0, Math.min(3, Math.floor(maximumCliffLevels)));
   const startPlane = terrainPlaneAtPosition(player, map);
@@ -229,6 +234,13 @@ function movementCrossesBlockedElevation(
   const fromTileY = Math.floor((from.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED);
   const toTileX = Math.floor(to.x / TILE_SIZE_FIXED);
   const toTileY = Math.floor((to.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED);
+  const decks = map.onDeck === true ? map.decks : undefined;
+  if (decks !== undefined) {
+    // On a deck its rails stop people, not the edge of its height; between deck and ground there are only the ends.
+    const fromDeck = deckAt(map, fromTileX, fromTileY), toDeck = deckAt(map, toTileX, toTileY);
+    if (fromDeck !== undefined && toDeck !== undefined) return fromDeck !== toDeck;
+    if (fromDeck !== undefined || toDeck !== undefined) return !deckEndBetween(decks, fromTileX, fromTileY, toTileX, toTileY);
+  }
   if ((fromTileX !== toTileX || fromTileY !== toTileY) && !terrainWalkingStepAllowed(
     elevations,
     map.width,
@@ -257,7 +269,8 @@ function movementCrossesBlockedElevation(
     for (const [bit, sampleX] of [[OVER_LEFT, left], [OVER_RIGHT, right]] as const) {
       const sampleTileX = Math.floor(sampleX / TILE_SIZE_FIXED);
       const allowed = (fromTileX: number, toTileY: number) => terrainWalkingStepAllowed(
-        elevations, map.width, map.height, transitions, fromTileX, contactTileY, sampleTileX, toTileY, map.originX, map.originY);
+        elevations, map.width, map.height, transitions, fromTileX, contactTileY, sampleTileX, toTileY, map.originX, map.originY)
+        || (decks !== undefined && deckEndBetween(decks, fromTileX, contactTileY, sampleTileX, toTileY));
       if (sampleTileX !== centerTileX && !allowed(centerTileX, contactTileY)) violations |= bit;
       // The upper side of the foot box too: the shoes end at the back edge of a hill, and at the foot of a wall in every corner.
       if (topTileY !== contactTileY && rise(sampleTileX, contactTileY, topTileY) !== 0
@@ -306,7 +319,8 @@ export function terrainPlaneAtPosition(position: Vec2Fixed, map: CollisionMap): 
 /** Shared actor-plane guard. Every grounded mover must use this instead of a
  * destination-only collision check so contour edges block at its current
  * height while lower-plane actors remain free behind projected wall art. */
-export function movementPositionAllowed(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): boolean {
+export function movementPositionAllowed(from: Vec2Fixed, to: Vec2Fixed, level: CollisionMap): boolean {
+  const map = collisionForStep(from, to, level);
   if (map.clearance && !map.clearance(to, from)) return false;
   if (movementCrossesBlockedElevation(from, to, map) || !obstacleMovementAllowed(from, to, map)) return false;
   const destinationOverlap = terrainCollisionOverlapArea(to, map);
@@ -370,19 +384,27 @@ export function stairPacedPosition(from: Vec2Fixed, to: Vec2Fixed, map: Collisio
   return paced === step ? to : { x: to.x, y: from.y + (paced === 0 ? Math.sign(step) : paced) };
 }
 
+/** Steps a player over a map that may have decks, and keeps the level they are on. */
+function stepper(player: PlayerState, map: CollisionMap) {
+  let position = player.position, up = standsUp(player.position, player.deck, map), view = collisionOnLevel(map, up);
+  return {
+    get position() { return position; },
+    get view() { return view; },
+    try(to: Vec2Fixed): void {
+      if (!movementPositionAllowed(position, to, view)) return;
+      if (map.decks !== undefined) { up = deckAfterStep(position, to, up, map); view = collisionOnLevel(map, up); }
+      position = to;
+    },
+    done: (facing: Direction): PlayerState => ({ position, facing, moving: position !== player.position, location: player.location, ...(up && map.decks !== undefined ? { deck: true as const } : {}) }),
+  };
+}
+
 function movePlayerStep(player: PlayerState, direction: Direction | null, map: CollisionMap): PlayerState {
   if (direction === null) return { ...player, moving: false };
-  const vector = DIRECTION_VECTORS[direction];
-  let position = player.position;
-  if (vector.x !== 0) {
-    const movedX = { x: position.x + vector.x, y: position.y };
-    if (movementPositionAllowed(position, movedX, map)) position = movedX;
-  }
-  if (vector.y !== 0) {
-    const movedY = { x: position.x, y: position.y + verticalStep(vector.y, position, map) };
-    if (movementPositionAllowed(position, movedY, map)) position = movedY;
-  }
-  return { position, facing: direction, moving: position !== player.position, location: player.location };
+  const vector = DIRECTION_VECTORS[direction], walk = stepper(player, map);
+  if (vector.x !== 0) walk.try({ x: walk.position.x + vector.x, y: walk.position.y });
+  if (vector.y !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(vector.y, walk.position, walk.view) });
+  return walk.done(direction);
 }
 
 /** One axis of a scaled step in whole fixed units. The left over fraction is paid out on some steps and not on others,
@@ -414,25 +436,19 @@ export function movePlayerAtSpeedPermille(
     x: scaledStep(base.x, scale, player.position.x),
     y: scaledStep(base.y, scale, player.position.y),
   };
-  let position = player.position;
+  const walk = stepper(player, map);
   let remainingX = vector.x;
   let remainingY = vector.y;
   const maximumSubstep = Math.max(Math.abs(base.x), Math.abs(base.y));
   while (remainingX !== 0 || remainingY !== 0) {
     const stepX = Math.sign(remainingX) * Math.min(Math.abs(remainingX), maximumSubstep);
     const stepY = Math.sign(remainingY) * Math.min(Math.abs(remainingY), maximumSubstep);
-    if (stepX !== 0) {
-      const movedX = { x: position.x + stepX, y: position.y };
-      if (movementPositionAllowed(position, movedX, map)) position = movedX;
-    }
-    if (stepY !== 0) {
-      const movedY = { x: position.x, y: position.y + verticalStep(stepY, position, map) };
-      if (movementPositionAllowed(position, movedY, map)) position = movedY;
-    }
+    if (stepX !== 0) walk.try({ x: walk.position.x + stepX, y: walk.position.y });
+    if (stepY !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(stepY, walk.position, walk.view) });
     remainingX -= stepX;
     remainingY -= stepY;
   }
-  return { position, facing: direction, moving: position !== player.position, location: player.location };
+  return walk.done(direction);
 }
 
 /** Repeats the normal collision-safe movement step for speed modifiers. */
