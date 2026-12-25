@@ -54,3 +54,12 @@ it('keeps the place in the list when other words above it need another size', ()
   // Never past the end.
   node('scroll').scroll.y = 9999; fit(); expect(node('scroll').scroll.y).toBe(node('scroll').scroll.maxY); dock.dispose();
 });
+it('shows the whole price: a tile with much to pay is taller, and so is the one beside it', () => {
+  const price = (...counts: number[]) => counts.map((count, at) => ({ itemKind: ['beam', 'plank', 'iron_bar', 'rope'][at]!, count })), tile = (name: string, ...counts: number[]) => ({ id: `part:${name}`, name, words: name, price: price(...counts) });
+  const long: GameDockModel = { title: 'Workshop', head: [], body: [{ kind: 'tiles', tiles: [tile('Belt', 1), tile('Paper Mill', 4, 14, 3, 1), tile('Bin', 1), tile('Hopper', 1)] }] };
+  const { dock, node } = menu(); dock.update(long); dock.resize({ width: 1264, height: 1400 }, { width: 1280, height: 1500 }, 1, 2, false);
+  expect(node('part:Belt').rect.height).toBe(node('part:Paper Mill').rect.height); expect(node('part:Paper Mill').rect.height).toBeGreaterThan(node('part:Bin').rect.height);
+  expect(node('part:Bin').rect.height).toBe(34);
+  expect(node('part:Bin').rect.y - node('part:Belt').rect.y).toBe(node('part:Belt').rect.height + 2);
+  dock.dispose();
+});

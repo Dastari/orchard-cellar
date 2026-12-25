@@ -1,0 +1,3 @@
+- Willowharbour has a bakery. The family bakes from early morning, sells bread over the counter, and lets everybody use the great oven behind it. Bread is new: one dough and a piece of wood make two loaves, in any bread oven.
+- A schoolhouse with a bell on the roof stands in the grove north of the inn. Go in, look at the slate wall, the painted map and the cabinet of finds, and ring the bell.
+- Ada sells three new books of plans: the things of the bakery, the things of the school, and family beds, among them a bed for two.

@@ -9401,16 +9401,6 @@
     "sight": "full",
     "portals": [
       {
-        "runtimeId": "4294966612",
-        "portalKind": "old_drains_enter",
-        "fromSpace": "space:island",
-        "fromTileX": 203,
-        "fromTileY": 401,
-        "toSpace": "space:old_drains",
-        "toTileX": 4,
-        "toTileY": 9
-      },
-      {
         "runtimeId": "4294966613",
         "portalKind": "old_drains_exit",
         "fromSpace": "space:old_drains",
@@ -9421,16 +9411,6 @@
         "toTileY": 402
       },
       {
-        "runtimeId": "4294966614",
-        "portalKind": "old_drains_green_enter",
-        "fromSpace": "space:island",
-        "fromTileX": 162,
-        "fromTileY": 396,
-        "toSpace": "space:old_drains",
-        "toTileX": 27,
-        "toTileY": 9
-      },
-      {
         "runtimeId": "4294966615",
         "portalKind": "old_drains_green_exit",
         "fromSpace": "space:old_drains",
@@ -9439,6 +9419,5021 @@
         "toSpace": "space:island",
         "toTileX": 162,
         "toTileY": 397
+      }
+    ]
+  },
+  {
+    "id": "space:old_drains_ways",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65489,
+    "name": "Old Drains",
+    "sizeTiles": 112,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 112,
+      "g": 120,
+      "b": 136
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "unmapped": true,
+      "night": [
+        84,
+        94,
+        118
+      ],
+      "arrival": [
+        104,
+        45
+      ],
+      "exit": [
+        104,
+        44
+      ],
+      "rooms": [
+        {
+          "id": "old_stones",
+          "shapes": [
+            [
+              584,
+              336,
+              704,
+              832
+            ],
+            [
+              80,
+              320,
+              304,
+              448
+            ],
+            [
+              344,
+              168,
+              392,
+              536
+            ],
+            [
+              376,
+              120,
+              680,
+              168
+            ],
+            [
+              104,
+              488,
+              408,
+              536
+            ],
+            [
+              456,
+              216,
+              680,
+              264
+            ],
+            [
+              280,
+              760,
+              472,
+              808
+            ],
+            [
+              376,
+              552,
+              424,
+              744
+            ],
+            [
+              248,
+              152,
+              296,
+              448
+            ],
+            [
+              488,
+              616,
+              536,
+              776
+            ],
+            [
+              232,
+              632,
+              280,
+              776
+            ],
+            [
+              344,
+              376,
+              520,
+              424
+            ],
+            [
+              104,
+              488,
+              152,
+              656
+            ],
+            [
+              504,
+              440,
+              552,
+              544
+            ],
+            [
+              104,
+              232,
+              152,
+              448
+            ],
+            [
+              216,
+              88,
+              296,
+              136
+            ],
+            [
+              232,
+              632,
+              360,
+              680
+            ],
+            [
+              600,
+              120,
+              680,
+              264
+            ],
+            [
+              520,
+              680,
+              552,
+              840
+            ],
+            [
+              216,
+              728,
+              328,
+              776
+            ],
+            [
+              248,
+              216,
+              344,
+              264
+            ],
+            [
+              344,
+              696,
+              392,
+              808
+            ],
+            [
+              360,
+              440,
+              408,
+              600
+            ],
+            [
+              376,
+              104,
+              424,
+              216
+            ],
+            [
+              424,
+              728,
+              488,
+              776
+            ],
+            [
+              472,
+              376,
+              520,
+              488
+            ],
+            [
+              488,
+              616,
+              584,
+              664
+            ],
+            [
+              88,
+              600,
+              168,
+              656
+            ],
+            [
+              88,
+              232,
+              168,
+              280
+            ],
+            [
+              232,
+              88,
+              280,
+              200
+            ],
+            [
+              312,
+              616,
+              376,
+              664
+            ],
+            [
+              216,
+              680,
+              232,
+              776
+            ],
+            [
+              376,
+              104,
+              472,
+              168
+            ],
+            [
+              456,
+              216,
+              728,
+              232
+            ],
+            [
+              584,
+              320,
+              624,
+              832
+            ],
+            [
+              456,
+              216,
+              520,
+              272
+            ],
+            [
+              232,
+              296,
+              248,
+              448
+            ],
+            [
+              504,
+              616,
+              520,
+              792
+            ]
+          ],
+          "height": 52,
+          "wall": "drain_old",
+          "floor": "drain_old_flags"
+        },
+        {
+          "id": "dry_end",
+          "shapes": [
+            [
+              1128,
+              232,
+              1688,
+              264
+            ],
+            [
+              1016,
+              104,
+              1416,
+              136
+            ],
+            [
+              984,
+              168,
+              1032,
+              424
+            ],
+            [
+              680,
+              232,
+              920,
+              280
+            ],
+            [
+              1368,
+              312,
+              1448,
+              456
+            ],
+            [
+              872,
+              88,
+              904,
+              408
+            ],
+            [
+              1128,
+              104,
+              1176,
+              344
+            ],
+            [
+              1144,
+              360,
+              1304,
+              408
+            ],
+            [
+              808,
+              360,
+              984,
+              408
+            ],
+            [
+              1336,
+              360,
+              1544,
+              408
+            ],
+            [
+              744,
+              312,
+              792,
+              424
+            ],
+            [
+              1128,
+              232,
+              1496,
+              280
+            ],
+            [
+              1368,
+              88,
+              1416,
+              216
+            ],
+            [
+              1512,
+              216,
+              1560,
+              344
+            ],
+            [
+              1256,
+              296,
+              1304,
+              424
+            ],
+            [
+              1016,
+              104,
+              1064,
+              216
+            ],
+            [
+              1192,
+              88,
+              1368,
+              136
+            ],
+            [
+              840,
+              88,
+              920,
+              144
+            ],
+            [
+              760,
+              232,
+              808,
+              360
+            ],
+            [
+              1144,
+              296,
+              1192,
+              424
+            ],
+            [
+              1496,
+              296,
+              1544,
+              424
+            ],
+            [
+              872,
+              168,
+              920,
+              344
+            ],
+            [
+              1016,
+              104,
+              1240,
+              152
+            ],
+            [
+              1448,
+              216,
+              1624,
+              264
+            ],
+            [
+              1576,
+              232,
+              1688,
+              280
+            ],
+            [
+              744,
+              376,
+              856,
+              424
+            ],
+            [
+              1272,
+              232,
+              1320,
+              344
+            ],
+            [
+              1384,
+              168,
+              1432,
+              280
+            ],
+            [
+              856,
+              88,
+              872,
+              216
+            ],
+            [
+              856,
+              296,
+              872,
+              408
+            ],
+            [
+              984,
+              168,
+              1000,
+              472
+            ],
+            [
+              1176,
+              296,
+              1192,
+              472
+            ],
+            [
+              1288,
+              232,
+              1304,
+              472
+            ],
+            [
+              1368,
+              360,
+              1496,
+              424
+            ],
+            [
+              1624,
+              232,
+              1688,
+              288
+            ]
+          ],
+          "height": 48,
+          "wall": "drain_dry",
+          "floor": "drain_dry_flags"
+        },
+        {
+          "id": "under_the_green",
+          "shapes": [
+            [
+              960,
+              704,
+              1168,
+              840
+            ],
+            [
+              744,
+              488,
+              1048,
+              536
+            ],
+            [
+              872,
+              696,
+              920,
+              920
+            ],
+            [
+              1128,
+              424,
+              1176,
+              648
+            ],
+            [
+              760,
+              616,
+              936,
+              664
+            ],
+            [
+              744,
+              760,
+              960,
+              808
+            ],
+            [
+              1000,
+              424,
+              1048,
+              616
+            ],
+            [
+              1016,
+              856,
+              1160,
+              904
+            ],
+            [
+              728,
+              808,
+              792,
+              904
+            ],
+            [
+              1112,
+              552,
+              1160,
+              840
+            ],
+            [
+              968,
+              632,
+              1048,
+              680
+            ],
+            [
+              728,
+              856,
+              856,
+              904
+            ],
+            [
+              744,
+              488,
+              792,
+              600
+            ],
+            [
+              888,
+              616,
+              936,
+              744
+            ],
+            [
+              760,
+              552,
+              808,
+              664
+            ],
+            [
+              808,
+              872,
+              872,
+              920
+            ],
+            [
+              984,
+              568,
+              1032,
+              680
+            ],
+            [
+              1000,
+              704,
+              1064,
+              856
+            ],
+            [
+              1128,
+              520,
+              1240,
+              536
+            ],
+            [
+              1112,
+              600,
+              1192,
+              648
+            ],
+            [
+              1096,
+              856,
+              1160,
+              912
+            ],
+            [
+              1128,
+              488,
+              1192,
+              536
+            ],
+            [
+              936,
+              744,
+              960,
+              808
+            ],
+            [
+              1112,
+              680,
+              1176,
+              704
+            ]
+          ],
+          "height": 50,
+          "wall": "drain_green",
+          "floor": "drain_green_flags"
+        },
+        {
+          "id": "under_the_quay",
+          "shapes": [
+            [
+              1168,
+              704,
+              1728,
+              840
+            ],
+            [
+              1296,
+              960,
+              1728,
+              1064
+            ],
+            [
+              1352,
+              488,
+              1672,
+              536
+            ],
+            [
+              1400,
+              616,
+              1624,
+              664
+            ],
+            [
+              1432,
+              960,
+              1728,
+              1096
+            ],
+            [
+              1256,
+              424,
+              1288,
+              840
+            ],
+            [
+              1272,
+              856,
+              1432,
+              904
+            ],
+            [
+              1480,
+              888,
+              1608,
+              936
+            ],
+            [
+              1624,
+              552,
+              1688,
+              648
+            ],
+            [
+              1624,
+              704,
+              1672,
+              1096
+            ],
+            [
+              1192,
+              600,
+              1304,
+              648
+            ],
+            [
+              1192,
+              472,
+              1256,
+              520
+            ],
+            [
+              1296,
+              960,
+              1384,
+              1096
+            ],
+            [
+              1272,
+              856,
+              1320,
+              960
+            ],
+            [
+              1384,
+              680,
+              1432,
+              920
+            ],
+            [
+              1256,
+              536,
+              1304,
+              840
+            ],
+            [
+              1240,
+              424,
+              1256,
+              584
+            ],
+            [
+              1560,
+              872,
+              1624,
+              920
+            ],
+            [
+              1400,
+              616,
+              1448,
+              840
+            ],
+            [
+              1648,
+              688,
+              1688,
+              856
+            ],
+            [
+              1336,
+              856,
+              1384,
+              920
+            ],
+            [
+              1576,
+              600,
+              1624,
+              664
+            ],
+            [
+              1624,
+              488,
+              1672,
+              648
+            ],
+            [
+              1352,
+              488,
+              1416,
+              544
+            ],
+            [
+              1256,
+              936,
+              1272,
+              960
+            ],
+            [
+              1624,
+              936,
+              1688,
+              1096
+            ],
+            [
+              1648,
+              688,
+              1696,
+              840
+            ]
+          ],
+          "height": 50,
+          "wall": "drain_quay",
+          "floor": "drain_quay_flags"
+        },
+        {
+          "id": "low_basins",
+          "shapes": [
+            [
+              96,
+              1104,
+              432,
+              1328
+            ],
+            [
+              584,
+              960,
+              912,
+              1096
+            ],
+            [
+              232,
+              1400,
+              728,
+              1432
+            ],
+            [
+              584,
+              832,
+              704,
+              1096
+            ],
+            [
+              504,
+              1064,
+              552,
+              1304
+            ],
+            [
+              600,
+              1128,
+              648,
+              1368
+            ],
+            [
+              376,
+              872,
+              408,
+              1432
+            ],
+            [
+              728,
+              960,
+              776,
+              1240
+            ],
+            [
+              104,
+              984,
+              232,
+              1032
+            ],
+            [
+              472,
+              792,
+              520,
+              904
+            ],
+            [
+              472,
+              1000,
+              584,
+              1048
+            ],
+            [
+              552,
+              1384,
+              808,
+              1416
+            ],
+            [
+              184,
+              1016,
+              296,
+              1064
+            ],
+            [
+              360,
+              872,
+              472,
+              920
+            ],
+            [
+              744,
+              1192,
+              792,
+              1304
+            ],
+            [
+              424,
+              1400,
+              600,
+              1448
+            ],
+            [
+              376,
+              936,
+              424,
+              1328
+            ],
+            [
+              472,
+              1000,
+              520,
+              1112
+            ],
+            [
+              504,
+              1256,
+              600,
+              1304
+            ],
+            [
+              232,
+              1400,
+              360,
+              1448
+            ],
+            [
+              312,
+              1384,
+              472,
+              1432
+            ],
+            [
+              680,
+              1368,
+              808,
+              1416
+            ],
+            [
+              248,
+              1016,
+              296,
+              1328
+            ],
+            [
+              360,
+              1064,
+              376,
+              1432
+            ],
+            [
+              584,
+              1128,
+              664,
+              1176
+            ],
+            [
+              616,
+              1320,
+              664,
+              1432
+            ],
+            [
+              744,
+              1256,
+              824,
+              1304
+            ],
+            [
+              360,
+              872,
+              376,
+              984
+            ],
+            [
+              424,
+              856,
+              472,
+              920
+            ],
+            [
+              232,
+              1400,
+              312,
+              1456
+            ],
+            [
+              744,
+              1368,
+              808,
+              1424
+            ],
+            [
+              232,
+              1080,
+              248,
+              1328
+            ],
+            [
+              728,
+              960,
+              792,
+              1112
+            ]
+          ],
+          "height": 44,
+          "wall": "drain_low",
+          "floor": "drain_low_mud"
+        },
+        {
+          "id": "warm_pipes",
+          "shapes": [
+            [
+              1344,
+              1224,
+              1600,
+              1352
+            ],
+            [
+              1384,
+              1128,
+              1640,
+              1176
+            ],
+            [
+              1320,
+              1384,
+              1560,
+              1432
+            ],
+            [
+              1112,
+              1256,
+              1344,
+              1304
+            ],
+            [
+              824,
+              1208,
+              936,
+              1304
+            ],
+            [
+              1624,
+              1144,
+              1688,
+              1296
+            ],
+            [
+              1112,
+              1320,
+              1192,
+              1416
+            ],
+            [
+              1016,
+              1256,
+              1048,
+              1432
+            ],
+            [
+              1240,
+              1256,
+              1288,
+              1416
+            ],
+            [
+              824,
+              1256,
+              1016,
+              1304
+            ],
+            [
+              1016,
+              1384,
+              1128,
+              1432
+            ],
+            [
+              824,
+              1144,
+              872,
+              1304
+            ],
+            [
+              1384,
+              1064,
+              1432,
+              1176
+            ],
+            [
+              1240,
+              1368,
+              1368,
+              1416
+            ],
+            [
+              1000,
+              1320,
+              1064,
+              1368
+            ],
+            [
+              1512,
+              1224,
+              1560,
+              1432
+            ],
+            [
+              1624,
+              1144,
+              1704,
+              1240
+            ],
+            [
+              824,
+              1144,
+              888,
+              1192
+            ],
+            [
+              1112,
+              1256,
+              1160,
+              1416
+            ],
+            [
+              1080,
+              1368,
+              1112,
+              1432
+            ],
+            [
+              1592,
+              1128,
+              1624,
+              1192
+            ],
+            [
+              1000,
+              1256,
+              1016,
+              1368
+            ],
+            [
+              1016,
+              1320,
+              1064,
+              1432
+            ],
+            [
+              912,
+              1200,
+              936,
+              1304
+            ]
+          ],
+          "height": 50,
+          "wall": "drain_warm",
+          "floor": "drain_warm_flags"
+        },
+        {
+          "id": "cistern",
+          "shapes": [
+            [
+              912,
+              960,
+              1296,
+              1200
+            ]
+          ],
+          "height": 54,
+          "wall": "drain_cistern",
+          "floor": "drain_cistern_flags"
+        }
+      ],
+      "doors": [],
+      "things": [
+        {
+          "object": "object:old_drains_rungs",
+          "at": [
+            1672,
+            705
+          ],
+          "up": 4
+        },
+        {
+          "object": "object:old_drains_rungs",
+          "at": [
+            1000,
+            705
+          ],
+          "up": 4
+        },
+        {
+          "object": "object:old_drains_rungs",
+          "at": [
+            600,
+            337
+          ],
+          "up": 4
+        },
+        {
+          "object": "object:old_drains_rungs",
+          "at": [
+            1560,
+            1233
+          ],
+          "up": 4
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1600,
+            713
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1700,
+            722
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1702,
+            738
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1716,
+            818
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            1634,
+            722
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1452,
+            722
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1470,
+            720
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            1240,
+            705
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            1500,
+            705
+          ]
+        },
+        {
+          "object": "object:village_net_rack",
+          "at": [
+            1610,
+            834
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1530,
+            824
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1420,
+            826
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            1290,
+            834
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1216,
+            836
+          ]
+        },
+        {
+          "object": "object:old_drains_grate",
+          "at": [
+            1716,
+            965
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1580,
+            969
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            1500,
+            1090
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1330,
+            1086
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1348,
+            1088
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            1450,
+            961
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1320,
+            969
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            989,
+            1024
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1046,
+            1024
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1159,
+            1024
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1216,
+            1024
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            989,
+            1079
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1046,
+            1079
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1159,
+            1079
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1216,
+            1079
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            989,
+            1134
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1046,
+            1134
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1159,
+            1134
+          ]
+        },
+        {
+          "object": "object:drain_pillar",
+          "at": [
+            1216,
+            1134
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1010,
+            961
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1200,
+            961
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            934,
+            969
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            1262,
+            984
+          ]
+        },
+        {
+          "object": "object:drain_lilies",
+          "at": [
+            1006,
+            1124
+          ]
+        },
+        {
+          "object": "object:drain_lily_pads",
+          "at": [
+            1024,
+            1132
+          ]
+        },
+        {
+          "object": "object:drain_lily_pads",
+          "at": [
+            1176,
+            1060
+          ]
+        },
+        {
+          "object": "object:village_rowboat_blue",
+          "at": [
+            1166,
+            1090
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1270,
+            1180
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            1010,
+            1176
+          ]
+        },
+        {
+          "object": "object:old_drains_grate",
+          "at": [
+            640,
+            337
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            596,
+            560
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            692,
+            420
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            590,
+            430
+          ]
+        },
+        {
+          "object": "object:drain_reeds_small",
+          "at": [
+            690,
+            520
+          ]
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            690,
+            356
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            694,
+            700
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            590,
+            760
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            600,
+            900
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            694,
+            880
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            598,
+            1080
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            790,
+            969
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            870,
+            961
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            760,
+            1084
+          ]
+        },
+        {
+          "object": "object:drain_stone_face",
+          "at": [
+            256,
+            102
+          ],
+          "words": "Water runs out of the mouth. It tastes of stone and is very cold."
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            294,
+            216
+          ]
+        },
+        {
+          "object": "object:star_tower_roots",
+          "at": [
+            366,
+            256
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms",
+          "at": [
+            256,
+            246
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms_small",
+          "at": [
+            258,
+            254
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            417,
+            105
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            570,
+            121
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:old_drains_driftwood_small",
+          "at": [
+            330,
+            240
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            200,
+            321
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            236,
+            342
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            110,
+            340
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            290,
+            336
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            268,
+            89
+          ]
+        },
+        {
+          "object": "object:old_drains_driftwood",
+          "at": [
+            180,
+            400
+          ]
+        },
+        {
+          "object": "object:drain_rat_nest",
+          "at": [
+            124,
+            252
+          ],
+          "words": "A nest of straw, full of spoons, buttons and bits of glass."
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            150,
+            258
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            106,
+            266
+          ]
+        },
+        {
+          "object": "object:drain_chalk_pictures",
+          "at": [
+            512,
+            217
+          ],
+          "up": 12,
+          "words": "A house, the sun, somebody who waves, and a boat. Drawn by children."
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            470,
+            232
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            580,
+            217
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_chest",
+          "at": [
+            528,
+            454
+          ],
+          "words": "An old chest. It is locked, and the lock is rusty."
+        },
+        {
+          "object": "object:camp_bedroll",
+          "at": [
+            118,
+            514
+          ],
+          "words": "A bed of blankets. Somebody has read here by a candle."
+        },
+        {
+          "object": "object:furniture_sunken_court_books",
+          "at": [
+            150,
+            502
+          ]
+        },
+        {
+          "object": "object:sunken_court_candles",
+          "at": [
+            152,
+            522
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            326,
+            489
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            408,
+            377
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            300,
+            633
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            500,
+            617
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            438,
+            729
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:star_tower_roots",
+          "at": [
+            320,
+            528
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms",
+          "at": [
+            530,
+            820
+          ]
+        },
+        {
+          "object": "object:furniture_joiner_timber_rack",
+          "at": [
+            868,
+            102
+          ],
+          "words": "Boards, a cart and a saw. The builders stopped in the middle of this wall."
+        },
+        {
+          "object": "object:furniture_joiner_tool_board",
+          "at": [
+            900,
+            89
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            904,
+            128
+          ]
+        },
+        {
+          "object": "object:village_handcart",
+          "at": [
+            1230,
+            146
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1132,
+            105
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1330,
+            89
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1390,
+            260
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1000,
+            169
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            780,
+            233
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1002,
+            330
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1212,
+            361
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1200,
+            233
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            800,
+            412
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            818,
+            414
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            850,
+            369
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1290,
+            330
+          ]
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            1668,
+            262
+          ],
+          "words": "A crack in the roof. The sun comes in, and ferns grow under it."
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            1640,
+            250
+          ]
+        },
+        {
+          "object": "object:drain_reeds_small",
+          "at": [
+            1652,
+            276
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1500,
+            217
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            1376,
+            420
+          ]
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            1440,
+            440
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            1412,
+            402
+          ],
+          "words": "A bucket on a rope. Far above, a round piece of sky."
+        },
+        {
+          "object": "object:furniture_tower_ivy",
+          "at": [
+            1386,
+            314
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tower_ivy",
+          "at": [
+            1434,
+            314
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1520,
+            376
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1506,
+            372
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1480,
+            361
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tower_wall_roots",
+          "at": [
+            830,
+            489
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            910,
+            489
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:drain_blue_mushrooms",
+          "at": [
+            800,
+            506
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms_small",
+          "at": [
+            812,
+            512
+          ]
+        },
+        {
+          "object": "object:star_tower_roots",
+          "at": [
+            766,
+            560
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            852,
+            617
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            870,
+            512
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1138,
+            620
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            1212,
+            601
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            782,
+            761
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            819,
+            769
+          ]
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            880,
+            886
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            841,
+            857
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            1070,
+            705
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1120,
+            728
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            980,
+            726
+          ]
+        },
+        {
+          "object": "object:star_tower_fern_big",
+          "at": [
+            976,
+            834
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1140,
+            836
+          ]
+        },
+        {
+          "object": "object:star_tower_roots",
+          "at": [
+            999,
+            658
+          ],
+          "words": "A hollow under the roots of the great tree. The mushrooms glow."
+        },
+        {
+          "object": "object:drain_brown_mushrooms",
+          "at": [
+            1017,
+            646
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms",
+          "at": [
+            1010,
+            670
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms_small",
+          "at": [
+            1032,
+            666
+          ]
+        },
+        {
+          "object": "object:drain_blue_mushrooms",
+          "at": [
+            1036,
+            642
+          ]
+        },
+        {
+          "object": "object:furniture_tower_wall_roots",
+          "at": [
+            1036,
+            429
+          ],
+          "up": 6
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1034,
+            876
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1276,
+            233
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1460,
+            489
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1590,
+            489
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1680,
+            640
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1560,
+            640
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1442,
+            617
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:old_drains_driftwood",
+          "at": [
+            1470,
+            646
+          ]
+        },
+        {
+          "object": "object:village_rowboat_blue",
+          "at": [
+            1512,
+            914
+          ],
+          "words": "A rowing boat without a bottom, and a net that nobody mends."
+        },
+        {
+          "object": "object:old_drains_driftwood_small",
+          "at": [
+            1560,
+            924
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1290,
+            936
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            146,
+            1186
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            232,
+            1184
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            158,
+            1262
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            298,
+            1186
+          ]
+        },
+        {
+          "object": "object:drain_reeds_small",
+          "at": [
+            382,
+            1186
+          ]
+        },
+        {
+          "object": "object:drain_reeds",
+          "at": [
+            380,
+            1262
+          ]
+        },
+        {
+          "object": "object:drain_lilies",
+          "at": [
+            176,
+            1204
+          ]
+        },
+        {
+          "object": "object:drain_lily_pads",
+          "at": [
+            200,
+            1226
+          ]
+        },
+        {
+          "object": "object:drain_golden_lilies",
+          "at": [
+            342,
+            1212
+          ]
+        },
+        {
+          "object": "object:drain_lily_pads",
+          "at": [
+            322,
+            1236
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            160,
+            1105
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            330,
+            1105
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            280,
+            1142
+          ]
+        },
+        {
+          "object": "object:village_net_rack",
+          "at": [
+            400,
+            1140
+          ]
+        },
+        {
+          "object": "object:village_lobster_pots",
+          "at": [
+            122,
+            1134
+          ]
+        },
+        {
+          "object": "object:old_drains_driftwood",
+          "at": [
+            330,
+            1156
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            114,
+            1300
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            412,
+            1300
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            128,
+            1310
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            136,
+            1004
+          ],
+          "words": "A seat, a rod and a can of worms. Somebody fishes in the basins."
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            172,
+            1002
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            206,
+            985
+          ]
+        },
+        {
+          "object": "object:drain_water_marks",
+          "at": [
+            626,
+            1129
+          ],
+          "up": 5,
+          "words": "A line for every high water. The red one is higher than you are."
+        },
+        {
+          "object": "object:drain_lost_heap",
+          "at": [
+            266,
+            1428
+          ],
+          "words": "Hats, a ball, one boot, an umbrella. Everything that ever fell down a drain."
+        },
+        {
+          "object": "object:drain_hand_pump",
+          "at": [
+            770,
+            1386
+          ],
+          "words": "The pump still works. The water is clear and cold."
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            400,
+            873
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            492,
+            1001
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            372,
+            960
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            562,
+            1257
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            422,
+            1385
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            586,
+            1385
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            760,
+            961
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            804,
+            1257
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:old_drains_driftwood_small",
+          "at": [
+            520,
+            1200
+          ]
+        },
+        {
+          "object": "object:drain_reeds_small",
+          "at": [
+            630,
+            1340
+          ]
+        },
+        {
+          "object": "object:drain_kettle",
+          "at": [
+            1390,
+            1250
+          ]
+        },
+        {
+          "object": "object:drain_kettle",
+          "at": [
+            1440,
+            1250
+          ]
+        },
+        {
+          "object": "object:village_washing_line",
+          "at": [
+            1490,
+            1328
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_coal_heap",
+          "at": [
+            1360,
+            1240
+          ]
+        },
+        {
+          "object": "object:furniture_smithy_tub",
+          "at": [
+            1470,
+            1296
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            1400,
+            1330
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_boot_rack",
+          "at": [
+            1488,
+            1246
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1522,
+            1225
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            1580,
+            1300
+          ]
+        },
+        {
+          "object": "object:furniture_inn_cat",
+          "at": [
+            850,
+            1166
+          ],
+          "words": "A cat sleeps by the warm pipe. She does not look up."
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            960,
+            1257
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1130,
+            1257
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1270,
+            1257
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1060,
+            1410
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1090,
+            1369
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1310,
+            1369
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            1530,
+            1410
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            1400,
+            1160
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1660,
+            1145
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:old_drains_driftwood",
+          "at": [
+            1656,
+            1276
+          ],
+          "words": "Bars, and behind them the sea. One hears the gulls."
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1324,
+            705
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            108,
+            1105
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1228,
+            473
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            300,
+            729
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            268,
+            1017
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            572,
+            1001
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            1548,
+            617
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1500,
+            1393
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1436,
+            1137
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            100,
+            609
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            996,
+            497
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1620,
+            881
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            356,
+            1113
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1284,
+            865
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1420,
+            969
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            796,
+            385
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            540,
+            689
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1548,
+            1137
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            1068,
+            865
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            868,
+            241
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            524,
+            1073
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1210,
+            826
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1400,
+            726
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1110,
+            1168
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1230,
+            984
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            600,
+            640
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            694,
+            960
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1000,
+            824
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            368,
+            972
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            240,
+            1290
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            540,
+            1296
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            900,
+            1300
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1560,
+            1090
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            1136,
+            520
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            352,
+            300
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            417,
+            706
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            1240,
+            1086
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            564,
+            1391
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            1500,
+            224
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            641,
+            1295
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            360,
+            700
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            1020,
+            1396
+          ]
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            1074,
+            105
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            354,
+            169
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_left",
+          "at": [
+            1458,
+            217
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_left",
+          "at": [
+            1594,
+            217
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            738,
+            233
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_left",
+          "at": [
+            1226,
+            233
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            818,
+            361
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            954,
+            361
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            1346,
+            361
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_left",
+          "at": [
+            434,
+            377
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_left",
+          "at": [
+            1202,
+            473
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            978,
+            489
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            330,
+            617
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            826,
+            761
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            890,
+            1209
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            1186,
+            1257
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            1322,
+            1257
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_left",
+          "at": [
+            690,
+            1369
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:drain_chalk_right",
+          "at": [
+            322,
+            1385
+          ],
+          "up": 22
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            1672,
+            724
+          ],
+          "radius": 96,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1672,
+            718
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1000,
+            724
+          ],
+          "radius": 96,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1000,
+            718
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            600,
+            356
+          ],
+          "radius": 96,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            600,
+            350
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1560,
+            1252
+          ],
+          "radius": 96,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1560,
+            1246
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1607,
+            707
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1537,
+            818
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1427,
+            820
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1716,
+            990
+          ],
+          "radius": 84,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1716,
+            984
+          ],
+          "radius": 50,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1587,
+            963
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1327,
+            963
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1010,
+            940
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1010,
+            982
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1200,
+            940
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1200,
+            982
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            941,
+            963
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1104,
+            1072
+          ],
+          "radius": 128,
+          "light": "rune",
+          "strength": 520
+        },
+        {
+          "at": [
+            1277,
+            1174
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            640,
+            372
+          ],
+          "radius": 110,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            640,
+            366
+          ],
+          "radius": 66,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            640,
+            470
+          ],
+          "radius": 70,
+          "light": "day",
+          "strength": 420,
+          "when": "day"
+        },
+        {
+          "at": [
+            640,
+            464
+          ],
+          "radius": 42,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            603,
+            554
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            701,
+            694
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            607,
+            894
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            797,
+            963
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            256,
+            112
+          ],
+          "radius": 84,
+          "light": "toxin",
+          "strength": 900
+        },
+        {
+          "at": [
+            301,
+            210
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            417,
+            84
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            417,
+            126
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            570,
+            100
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            570,
+            142
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            200,
+            300
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            200,
+            342
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            117,
+            334
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            128,
+            256
+          ],
+          "radius": 60,
+          "light": "warm",
+          "strength": 700
+        },
+        {
+          "at": [
+            580,
+            196
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            580,
+            238
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            510,
+            236
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            528,
+            466
+          ],
+          "radius": 60,
+          "light": "warm",
+          "strength": 760
+        },
+        {
+          "at": [
+            150,
+            518
+          ],
+          "radius": 56,
+          "light": "warm",
+          "strength": 700
+        },
+        {
+          "at": [
+            326,
+            468
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            326,
+            510
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            408,
+            356
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            408,
+            398
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            300,
+            612
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            300,
+            654
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            500,
+            596
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            500,
+            638
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            438,
+            708
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            438,
+            750
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            530,
+            820
+          ],
+          "radius": 50,
+          "light": "toxin",
+          "strength": 560
+        },
+        {
+          "at": [
+            911,
+            122
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1132,
+            84
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1132,
+            126
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1330,
+            68
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1330,
+            110
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1397,
+            254
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1000,
+            148
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1000,
+            190
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            780,
+            212
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            780,
+            254
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1009,
+            324
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1212,
+            340
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1212,
+            382
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1200,
+            212
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1200,
+            254
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            857,
+            363
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1656,
+            258
+          ],
+          "radius": 110,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1656,
+            252
+          ],
+          "radius": 66,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1500,
+            196
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1500,
+            238
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1408,
+            392
+          ],
+          "radius": 128,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1408,
+            386
+          ],
+          "radius": 77,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1480,
+            340
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1480,
+            382
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            910,
+            468
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            910,
+            510
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            806,
+            512
+          ],
+          "radius": 70,
+          "light": "toxin",
+          "strength": 900
+        },
+        {
+          "at": [
+            852,
+            596
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            852,
+            638
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1145,
+            614
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            782,
+            740
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            782,
+            782
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            826,
+            763
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            841,
+            836
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            841,
+            878
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1127,
+            722
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1016,
+            656
+          ],
+          "radius": 84,
+          "light": "toxin"
+        },
+        {
+          "at": [
+            1136,
+            890
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            1276,
+            212
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1276,
+            254
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1460,
+            468
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1460,
+            510
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1590,
+            468
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1590,
+            510
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1687,
+            634
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1442,
+            596
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1442,
+            638
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1386,
+            520
+          ],
+          "radius": 72,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            1520,
+            914
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            287,
+            1136
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            419,
+            1294
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            264,
+            1230
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 640
+        },
+        {
+          "at": [
+            144,
+            1008
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            624,
+            1152
+          ],
+          "radius": 76,
+          "light": "warm",
+          "strength": 860
+        },
+        {
+          "at": [
+            272,
+            1424
+          ],
+          "radius": 76,
+          "light": "warm",
+          "strength": 860
+        },
+        {
+          "at": [
+            768,
+            1396
+          ],
+          "radius": 76,
+          "light": "warm",
+          "strength": 860
+        },
+        {
+          "at": [
+            400,
+            852
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            400,
+            894
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            492,
+            980
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            492,
+            1022
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            562,
+            1236
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            562,
+            1278
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            422,
+            1364
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            422,
+            1406
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            586,
+            1364
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            586,
+            1406
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            760,
+            940
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            760,
+            982
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            804,
+            1236
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            804,
+            1278
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1390,
+            1256
+          ],
+          "radius": 96,
+          "light": "fire",
+          "strength": 620
+        },
+        {
+          "at": [
+            1440,
+            1256
+          ],
+          "radius": 96,
+          "light": "fire",
+          "strength": 620
+        },
+        {
+          "at": [
+            1522,
+            1204
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1522,
+            1246
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            848,
+            1168
+          ],
+          "radius": 76,
+          "light": "fire",
+          "strength": 700
+        },
+        {
+          "at": [
+            960,
+            1236
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            960,
+            1278
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1130,
+            1236
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1130,
+            1278
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1270,
+            1236
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1270,
+            1278
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1090,
+            1348
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1090,
+            1390
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1310,
+            1348
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1310,
+            1390
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1660,
+            1124
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1660,
+            1166
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1656,
+            1280
+          ],
+          "radius": 100,
+          "light": "day",
+          "when": "day"
+        },
+        {
+          "at": [
+            1656,
+            1274
+          ],
+          "radius": 60,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            1324,
+            684
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1324,
+            726
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            108,
+            1084
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            108,
+            1126
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1228,
+            452
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1228,
+            494
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            300,
+            708
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            300,
+            750
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            268,
+            996
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            268,
+            1038
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            572,
+            980
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            572,
+            1022
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1548,
+            596
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            1548,
+            638
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 620
+        },
+        {
+          "at": [
+            1507,
+            1387
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1443,
+            1131
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            107,
+            603
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1003,
+            491
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1627,
+            875
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            363,
+            1107
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1291,
+            859
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1427,
+            963
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            803,
+            379
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            547,
+            683
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1555,
+            1131
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            1075,
+            859
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            875,
+            235
+          ],
+          "radius": 92,
+          "light": "warm"
+        },
+        {
+          "at": [
+            531,
+            1067
+          ],
+          "radius": 92,
+          "light": "warm"
+        }
+      ],
+      "waters": [
+        {
+          "look": "pool",
+          "bounds": [
+            968,
+            1000,
+            1240,
+            1144
+          ]
+        },
+        {
+          "look": "basin",
+          "bounds": [
+            138,
+            1168,
+            240,
+            1264
+          ]
+        },
+        {
+          "look": "basin",
+          "bounds": [
+            288,
+            1168,
+            390,
+            1264
+          ]
+        },
+        {
+          "look": "brook",
+          "bounds": [
+            616,
+            336,
+            664,
+            1048
+          ]
+        },
+        {
+          "look": "brook",
+          "bounds": [
+            664,
+            1000,
+            968,
+            1048
+          ]
+        },
+        {
+          "look": "stream",
+          "bounds": [
+            960,
+            744,
+            1728,
+            792
+          ]
+        },
+        {
+          "look": "stream",
+          "bounds": [
+            1240,
+            1000,
+            1728,
+            1048
+          ]
+        }
+      ],
+      "bridges": [
+        [
+          1075,
+          741,
+          1101,
+          795
+        ],
+        [
+          1539,
+          741,
+          1565,
+          795
+        ],
+        [
+          613,
+          467,
+          667,
+          493
+        ],
+        [
+          613,
+          746,
+          667,
+          771
+        ],
+        [
+          613,
+          899,
+          667,
+          925
+        ],
+        [
+          819,
+          997,
+          845,
+          1051
+        ],
+        [
+          1395,
+          997,
+          1421,
+          1051
+        ],
+        [
+          1635,
+          997,
+          1661,
+          1051
+        ],
+        [
+          1090,
+          992,
+          1118,
+          1152
+        ]
+      ],
+      "sluices": [
+        {
+          "wheel": "3300000001",
+          "grates": [
+            [
+              1342,
+              704,
+              1346,
+              840
+            ]
+          ]
+        },
+        {
+          "wheel": "3300000002",
+          "dries": [
+            [
+              536,
+              616,
+              616,
+              664
+            ]
+          ],
+          "floods": [
+            [
+              408,
+              1384,
+              488,
+              1448
+            ]
+          ]
+        },
+        {
+          "wheel": "3300000003",
+          "dries": [
+            [
+              872,
+              680,
+              936,
+              760
+            ]
+          ],
+          "floods": [
+            [
+              984,
+              280,
+              1032,
+              360
+            ]
+          ]
+        }
+      ]
+    },
+    "sight": "full",
+    "landmarks": [
+      {
+        "id": "old_drains_wheels",
+        "label": "Wheels of the old drains",
+        "runtimeIdBase": "3300000001",
+        "bounds": {
+          "minimumTileX": 5,
+          "maximumTileX": 107,
+          "minimumTileY": 5,
+          "maximumTileY": 91
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "drain_wheel_red",
+            "tileX": 71,
+            "tileY": 54,
+            "idOffset": 0,
+            "placeable": {
+              "runtimeId": "3300000001",
+              "object": "object:drain_wheel_red"
+            }
+          },
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "drain_wheel_blue",
+            "tileX": 16,
+            "tileY": 75,
+            "idOffset": 1,
+            "placeable": {
+              "runtimeId": "3300000002",
+              "object": "object:drain_wheel_blue"
+            }
+          },
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "drain_wheel_yellow",
+            "tileX": 87,
+            "tileY": 31,
+            "idOffset": 2,
+            "placeable": {
+              "runtimeId": "3300000003",
+              "object": "object:drain_wheel_yellow"
+            }
+          }
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966612",
+        "portalKind": "old_drains_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 203,
+        "fromTileY": 401,
+        "toSpace": "space:old_drains_ways",
+        "toTileX": 104,
+        "toTileY": 45
+      },
+      {
+        "runtimeId": "4294966616",
+        "portalKind": "old_drains_exit",
+        "fromSpace": "space:old_drains_ways",
+        "fromTileX": 104,
+        "fromTileY": 44,
+        "toSpace": "space:island",
+        "toTileX": 203,
+        "toTileY": 402
+      },
+      {
+        "runtimeId": "4294966614",
+        "portalKind": "old_drains_green_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 162,
+        "fromTileY": 396,
+        "toSpace": "space:old_drains_ways",
+        "toTileX": 62,
+        "toTileY": 45
+      },
+      {
+        "runtimeId": "4294966617",
+        "portalKind": "old_drains_green_exit",
+        "fromSpace": "space:old_drains_ways",
+        "fromTileX": 62,
+        "fromTileY": 44,
+        "toSpace": "space:island",
+        "toTileX": 162,
+        "toTileY": 397
+      },
+      {
+        "runtimeId": "4294966618",
+        "portalKind": "old_drains_brook_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 133,
+        "fromTileY": 376,
+        "toSpace": "space:old_drains_ways",
+        "toTileX": 37,
+        "toTileY": 22
+      },
+      {
+        "runtimeId": "4294966619",
+        "portalKind": "old_drains_brook_exit",
+        "fromSpace": "space:old_drains_ways",
+        "fromTileX": 37,
+        "fromTileY": 21,
+        "toSpace": "space:island",
+        "toTileX": 133,
+        "toTileY": 377
+      },
+      {
+        "runtimeId": "4294966620",
+        "portalKind": "old_drains_smithy_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 198,
+        "fromTileY": 427,
+        "toSpace": "space:old_drains_ways",
+        "toTileX": 97,
+        "toTileY": 78
+      },
+      {
+        "runtimeId": "4294966621",
+        "portalKind": "old_drains_smithy_exit",
+        "fromSpace": "space:old_drains_ways",
+        "fromTileX": 97,
+        "fromTileY": 77,
+        "toSpace": "space:island",
+        "toTileX": 198,
+        "toTileY": 428
       }
     ]
   },
@@ -9810,6 +14805,837 @@
     ]
   },
   {
+    "id": "space:willow_bakery",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65496,
+    "name": "Bakery",
+    "sizeTiles": 36,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 172,
+      "g": 158,
+      "b": 148
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        62,
+        55,
+        80
+      ],
+      "house": {
+        "kind": "bakery",
+        "service": [
+          15,
+          22
+        ],
+        "approach": [
+          15,
+          24
+        ]
+      },
+      "arrival": [
+        18,
+        25
+      ],
+      "exit": [
+        18,
+        26
+      ],
+      "rooms": [
+        {
+          "id": "parlour",
+          "shapes": [
+            [
+              40,
+              180,
+              176,
+              268
+            ]
+          ],
+          "height": 46,
+          "wall": "union_hall",
+          "floor": "union_planks",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                44,
+                250,
+                68,
+                264
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bakehouse",
+          "shapes": [
+            [
+              192,
+              176,
+              400,
+              264
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "farm_tiles"
+        },
+        {
+          "id": "children",
+          "shapes": [
+            [
+              432,
+              180,
+              544,
+              268
+            ]
+          ],
+          "height": 50,
+          "wall": "hut_boards",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                486,
+                242,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "id": "old_pair",
+          "shapes": [
+            [
+              40,
+              316,
+              160,
+              400
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "old_rug",
+              "shape": [
+                84,
+                360,
+                150,
+                390
+              ]
+            }
+          ]
+        },
+        {
+          "id": "parents",
+          "shapes": [
+            [
+              432,
+              320,
+              544,
+              404
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                494,
+                372,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shop",
+          "shapes": [
+            [
+              208,
+              328,
+              400,
+              416
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "union_planks",
+          "inlays": [
+            {
+              "look": "union_rug_diamond",
+              "shape": [
+                264,
+                392,
+                328,
+                414
+              ]
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            176,
+            210,
+            192,
+            236
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                176,
+                210,
+                192,
+                236
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            400,
+            210,
+            432,
+            236
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                400,
+                210,
+                432,
+                236
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            316,
+            264,
+            340,
+            328
+          ],
+          "floor": "farm_tiles"
+        },
+        {
+          "bounds": [
+            44,
+            268,
+            68,
+            316
+          ],
+          "floor": "union_planks"
+        },
+        {
+          "bounds": [
+            400,
+            354,
+            432,
+            380
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                400,
+                354,
+                432,
+                380
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            284,
+            416,
+            308,
+            432
+          ],
+          "floor": "union_planks"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_bakery_flour_chute",
+          "at": [
+            208,
+            188
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_stone_sink",
+          "at": [
+            347,
+            188
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_bakery_leaven",
+          "at": [
+            347,
+            177
+          ],
+          "up": 32,
+          "words": "Five crocks of leaven. A label on the fullest: \"Older than this house. Feed me first.\""
+        },
+        {
+          "object": "object:furniture_bakery_tray_rack",
+          "at": [
+            383,
+            188
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_work_table",
+          "at": [
+            270,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_trough",
+          "at": [
+            372,
+            244
+          ]
+        },
+        {
+          "object": "object:furniture_farm_churns",
+          "at": [
+            204,
+            260
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_bread_wall",
+          "at": [
+            250,
+            338
+          ],
+          "words": "Chalked on the slate: \"Today: long, round, rye. Yesterday's bread: ask, it costs nothing.\""
+        },
+        {
+          "object": "object:furniture_bakery_counter",
+          "at": [
+            250,
+            386
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_window",
+          "at": [
+            370,
+            329
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:furniture_farm_dining_table",
+          "at": [
+            368,
+            390
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            368,
+            374
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            368,
+            408
+          ]
+        },
+        {
+          "object": "object:furniture_inn_lantern",
+          "at": [
+            306,
+            329
+          ],
+          "up": 28
+        },
+        {
+          "object": "object:furniture_old_house_plate_dresser",
+          "at": [
+            152,
+            192
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_farm_window",
+          "at": [
+            112,
+            181
+          ],
+          "up": 17
+        },
+        {
+          "object": "object:furniture_old_house_settle",
+          "at": [
+            104,
+            196
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_farm_pegs",
+          "at": [
+            58,
+            181
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_inn_dining_table",
+          "at": [
+            120,
+            244
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            88,
+            226
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            88,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            120,
+            226
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            120,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            152,
+            226
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            152,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_home_double_left_bed",
+          "at": [
+            120,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_home_double_right_bed",
+          "at": [
+            136,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_farm_cupboard",
+          "at": [
+            88,
+            328
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            128,
+            317
+          ],
+          "up": 25
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            50,
+            398
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_armchair",
+          "at": [
+            100,
+            378
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_embroidery",
+          "at": [
+            136,
+            390
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_star_double_left_bed",
+          "at": [
+            504,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_home_star_double_right_bed",
+          "at": [
+            520,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_farm_cupboard",
+          "at": [
+            474,
+            330
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            448,
+            321
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_letter_table",
+          "at": [
+            452,
+            398
+          ],
+          "style": "country",
+          "words": "The books of the bakery, in a very small hand. Flour, wood, eggs. The last column of every day is called \"given away\"."
+        },
+        {
+          "object": "object:furniture_old_house_stool",
+          "at": [
+            452,
+            382
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            532,
+            398
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_berry_bed",
+          "at": [
+            456,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_home_gull_bed",
+          "at": [
+            504,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            480,
+            190
+          ]
+        },
+        {
+          "object": "object:furniture_farm_window",
+          "at": [
+            456,
+            181
+          ],
+          "up": 24
+        },
+        {
+          "object": "object:furniture_bakery_paper_gulls",
+          "at": [
+            508,
+            181
+          ],
+          "up": 30,
+          "words": "Gulls folded from sugar paper. Each one has a name under its wing."
+        },
+        {
+          "object": "object:furniture_old_house_rocking_horse",
+          "at": [
+            448,
+            258
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_shore_cupboard",
+          "at": [
+            531,
+            190
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            280,
+            196
+          ],
+          "radius": 130,
+          "light": "fire",
+          "strength": 1200
+        },
+        {
+          "at": [
+            345,
+            192
+          ],
+          "radius": 90,
+          "light": "day",
+          "strength": 700,
+          "when": "day"
+        },
+        {
+          "at": [
+            262,
+            232
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1000,
+          "when": "night"
+        },
+        {
+          "at": [
+            370,
+            338
+          ],
+          "radius": 120,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            296,
+            424
+          ],
+          "radius": 80,
+          "light": "day",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            250,
+            370
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            306,
+            340
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1400,
+          "when": "night"
+        },
+        {
+          "at": [
+            112,
+            190
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            120,
+            238
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            128,
+            326
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            110,
+            340
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            448,
+            330
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            452,
+            390
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            498,
+            350
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1100,
+          "when": "night"
+        },
+        {
+          "at": [
+            458,
+            190
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            484,
+            192
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        }
+      ]
+    },
+    "sight": "soft",
+    "landmarks": [
+      {
+        "id": "willow_bakery_oven",
+        "label": "Great Bread Oven",
+        "runtimeIdBase": "3300000000",
+        "bounds": {
+          "minimumTileX": 17,
+          "maximumTileX": 17,
+          "minimumTileY": 11,
+          "maximumTileY": 11
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "furniture_bakery_great_oven",
+            "tileX": 17,
+            "tileY": 11,
+            "placeable": {
+              "runtimeId": "3300000000",
+              "object": "object:furniture_bakery_great_oven"
+            }
+          }
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966580",
+        "portalKind": "willow_bakery_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 148,
+        "fromTileY": 386,
+        "toSpace": "space:willow_bakery",
+        "toTileX": 18,
+        "toTileY": 25
+      },
+      {
+        "runtimeId": "4294966581",
+        "portalKind": "willow_bakery_exit",
+        "fromSpace": "space:willow_bakery",
+        "fromTileX": 18,
+        "fromTileY": 26,
+        "toSpace": "space:island",
+        "toTileX": 148,
+        "toTileY": 387
+      }
+    ]
+  },
+  {
     "id": "space:willow_barn",
     "kind": "space",
     "schemaVersion": 1,
@@ -9964,13 +15790,6 @@
         {
           "object": "object:furniture_yard_hay",
           "at": [
-            226,
-            300
-          ]
-        },
-        {
-          "object": "object:furniture_yard_hay",
-          "at": [
             326,
             424
           ]
@@ -10031,8 +15850,8 @@
         {
           "object": "object:furniture_inn_cat",
           "at": [
-            232,
-            330
+            250,
+            336
           ]
         },
         {
@@ -10065,6 +15884,13 @@
             416
           ],
           "style": "country"
+        },
+        {
+          "object": "object:furniture_home_hay_bed",
+          "at": [
+            216,
+            304
+          ]
         }
       ],
       "lamps": [
@@ -10781,7 +16607,7 @@
           "id": "bedroom",
           "shapes": [
             [
-              136,
+              88,
               180,
               240,
               244
@@ -11009,13 +16835,6 @@
           ]
         },
         {
-          "object": "object:furniture_inn_bed",
-          "at": [
-            152,
-            224
-          ]
-        },
-        {
           "object": "object:furniture_farm_nightstand",
           "at": [
             170,
@@ -11083,6 +16902,36 @@
             332,
             226
           ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_leaf_double_left_bed",
+          "at": [
+            136,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_home_leaf_double_right_bed",
+          "at": [
+            152,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_home_berry_bed",
+          "at": [
+            104,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            104,
+            181
+          ],
+          "up": 24,
           "style": "country"
         }
       ],
@@ -11195,6 +17044,16 @@
           "light": "warm",
           "strength": 1500,
           "when": "night"
+        },
+        {
+          "at": [
+            104,
+            172
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
         }
       ]
     },
@@ -11293,7 +17152,7 @@
             [
               312,
               180,
-              416,
+              472,
               244
             ]
           ],
@@ -11539,6 +17398,29 @@
             196
           ],
           "style": "country"
+        },
+        {
+          "object": "object:furniture_farm_bed",
+          "at": [
+            440,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            461,
+            190
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            440,
+            181
+          ],
+          "up": 28,
+          "style": "country"
         }
       ],
       "lamps": [
@@ -11661,6 +17543,26 @@
           "light": "warm",
           "strength": 1300,
           "when": "night"
+        },
+        {
+          "at": [
+            461,
+            184
+          ],
+          "radius": 86,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            440,
+            172
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
         }
       ]
     },
@@ -11759,7 +17661,7 @@
             [
               288,
               180,
-              392,
+              444,
               244
             ]
           ],
@@ -11997,14 +17899,6 @@
           "up": 22
         },
         {
-          "object": "object:furniture_old_house_seedlings",
-          "at": [
-            372,
-            196
-          ],
-          "style": "country"
-        },
-        {
           "object": "object:furniture_yard_garden_tools",
           "at": [
             362,
@@ -12015,8 +17909,8 @@
         {
           "object": "object:furniture_yard_lemon",
           "at": [
-            374,
-            238
+            368,
+            200
           ]
         },
         {
@@ -12033,6 +17927,29 @@
             340,
             190
           ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_double_left_bed",
+          "at": [
+            408,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_home_double_right_bed",
+          "at": [
+            424,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            416,
+            181
+          ],
+          "up": 28,
           "style": "country"
         }
       ],
@@ -12145,6 +18062,16 @@
           "light": "warm",
           "strength": 1500,
           "when": "night"
+        },
+        {
+          "at": [
+            416,
+            172
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
         }
       ]
     },
@@ -12217,7 +18144,7 @@
           "id": "keeper",
           "shapes": [
             [
-              120,
+              104,
               180,
               232,
               244
@@ -12243,7 +18170,7 @@
             [
               272,
               180,
-              376,
+              416,
               244
             ]
           ],
@@ -12394,13 +18321,6 @@
           ]
         },
         {
-          "object": "object:furniture_inn_bed",
-          "at": [
-            136,
-            224
-          ]
-        },
-        {
           "object": "object:furniture_farm_nightstand",
           "at": [
             155,
@@ -12476,6 +18396,36 @@
             322,
             226
           ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_waves_double_left_bed",
+          "at": [
+            120,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_home_waves_double_right_bed",
+          "at": [
+            136,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_home_gull_bed",
+          "at": [
+            392,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            392,
+            181
+          ],
+          "up": 24,
           "style": "country"
         }
       ],
@@ -12599,6 +18549,16 @@
           "light": "warm",
           "strength": 1300,
           "when": "night"
+        },
+        {
+          "at": [
+            392,
+            172
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
         }
       ]
     },
@@ -13018,7 +18978,7 @@
             [
               304,
               180,
-              400,
+              440,
               244
             ]
           ],
@@ -13180,8 +19140,8 @@
         {
           "object": "object:furniture_old_house_chalkboard",
           "at": [
-            366,
-            336
+            370,
+            382
           ],
           "style": "country"
         },
@@ -13351,6 +19311,13 @@
             238
           ],
           "style": "country"
+        },
+        {
+          "object": "object:furniture_home_truckle_bed",
+          "at": [
+            424,
+            224
+          ]
         }
       ],
       "lamps": [
@@ -13575,7 +19542,7 @@
           "id": "mara",
           "shapes": [
             [
-              72,
+              40,
               180,
               184,
               244
@@ -13640,7 +19607,7 @@
               24,
               324,
               112,
-              416
+              464
             ]
           ],
           "height": 44,
@@ -14054,7 +20021,7 @@
         {
           "object": "object:furniture_old_house_linen_basket",
           "at": [
-            82,
+            70,
             240
           ],
           "style": "country"
@@ -14137,8 +20104,8 @@
         {
           "object": "object:furniture_old_house_rope_coil",
           "at": [
-            92,
-            408
+            98,
+            458
           ],
           "style": "country"
         },
@@ -14172,14 +20139,6 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_writing_desk",
-          "at": [
-            484,
-            400
-          ],
-          "style": "country"
-        },
-        {
           "object": "object:furniture_old_house_window_attic_pale",
           "at": [
             467,
@@ -14192,6 +20151,28 @@
           "at": [
             484,
             382
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_berry_bed",
+          "at": [
+            56,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_home_truckle_bed",
+          "at": [
+            40,
+            448
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_letter_table",
+          "at": [
+            484,
+            400
           ],
           "style": "country"
         }
@@ -14403,6 +20384,16 @@
           "radius": 90,
           "light": "warm",
           "strength": 1500,
+          "when": "night"
+        },
+        {
+          "at": [
+            56,
+            196
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 700,
           "when": "night"
         }
       ]
@@ -14959,13 +20950,76 @@
       ],
       "rooms": [
         {
+          "id": "garden_room",
+          "shapes": [
+            [
+              40,
+              320,
+              132,
+              424
+            ]
+          ],
+          "height": 46,
+          "wall": "hut_boards",
+          "floor": "farm_tiles",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                52,
+                384,
+                84,
+                412
+              ]
+            }
+          ]
+        },
+        {
+          "id": "boys",
+          "shapes": [
+            [
+              40,
+              180,
+              176,
+              250
+            ]
+          ],
+          "height": 46,
+          "wall": "hut_boards",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                92,
+                226,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wash",
+          "shapes": [
+            [
+              200,
+              180,
+              272,
+              244
+            ]
+          ],
+          "height": 44,
+          "wall": "loom_panels",
+          "floor": "farm_tiles"
+        },
+        {
           "id": "bedroom",
           "shapes": [
             [
               288,
               180,
-              392,
-              244
+              424,
+              250
             ]
           ],
           "height": 46,
@@ -14975,34 +21029,20 @@
             {
               "look": "braided_rug",
               "shape": [
-                318,
-                222,
-                17
+                340,
+                230,
+                16
               ]
             }
           ]
         },
         {
-          "id": "wash",
-          "shapes": [
-            [
-              176,
-              180,
-              256,
-              244
-            ]
-          ],
-          "height": 44,
-          "wall": "loom_panels",
-          "floor": "farm_tiles"
-        },
-        {
           "id": "living",
           "shapes": [
             [
-              160,
+              148,
               304,
-              360,
+              376,
               432
             ]
           ],
@@ -15011,23 +21051,67 @@
           "floor": "inn_boards",
           "inlays": [
             {
-              "look": "union_rug",
+              "look": "old_rug",
               "shape": [
-                280,
-                366,
-                346,
-                408
+                296,
+                356,
+                362,
+                392
               ]
             }
           ]
+        },
+        {
+          "id": "workroom",
+          "shapes": [
+            [
+              392,
+              322,
+              500,
+              420
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "union_planks"
         }
       ],
       "doors": [
         {
           "bounds": [
-            192,
+            132,
+            360,
+            148,
+            386
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                132,
+                360,
+                148,
+                386
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            150,
+            250,
+            174,
+            304
+          ],
+          "floor": "inn_boards"
+        },
+        {
+          "bounds": [
+            202,
             244,
-            216,
+            226,
             304
           ],
           "floor": "farm_tiles"
@@ -15035,11 +21119,32 @@
         {
           "bounds": [
             330,
-            244,
+            250,
             354,
             304
           ],
           "floor": "union_planks"
+        },
+        {
+          "bounds": [
+            376,
+            360,
+            392,
+            386
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                376,
+                360,
+                392,
+                386
+              ]
+            }
+          ]
         },
         {
           "bounds": [
@@ -15055,50 +21160,87 @@
         {
           "object": "object:furniture_shore_stove",
           "at": [
-            238,
+            240,
             316
           ]
         },
         {
           "object": "object:furniture_farm_counter",
           "at": [
-            278,
+            286,
             314
           ]
         },
         {
           "object": "object:furniture_farm_window",
           "at": [
-            278,
+            286,
             305
           ],
-          "up": 22
+          "up": 18
         },
         {
-          "object": "object:furniture_shore_dining_table",
+          "object": "object:furniture_inn_lantern",
+          "at": [
+            318,
+            305
+          ],
+          "up": 28
+        },
+        {
+          "object": "object:furniture_inn_dining_table",
           "at": [
             204,
-            384
+            392
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            172,
+            374
           ]
         },
         {
           "object": "object:furniture_farm_chair",
           "at": [
             204,
-            370
+            374
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            236,
+            374
           ]
         },
         {
           "object": "object:furniture_farm_chair_up",
           "at": [
-            204,
-            400
+            172,
+            410
           ]
         },
         {
-          "object": "object:furniture_old_house_settle_left",
+          "object": "object:furniture_farm_chair_up",
           "at": [
-            352,
+            236,
+            410
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_boot_rack",
+          "at": [
+            306,
+            430
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_settle_right",
+          "at": [
+            300,
             392
           ],
           "style": "country"
@@ -15106,66 +21248,248 @@
         {
           "object": "object:furniture_farm_nightstand",
           "at": [
-            322,
-            388
+            330,
+            352
           ]
         },
         {
-          "object": "object:furniture_old_house_bookcase_narrow",
+          "object": "object:furniture_old_house_armchair_left",
           "at": [
-            176,
-            316
+            346,
+            372
           ],
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_rope_coil",
+          "object": "object:furniture_old_house_apple_trays",
           "at": [
-            216,
+            356,
             428
           ],
           "style": "country"
         },
         {
-          "object": "object:furniture_shore_rods",
+          "object": "object:furniture_cottage_sewing_table",
           "at": [
-            178,
-            430
-          ]
-        },
-        {
-          "object": "object:furniture_inn_bed",
-          "at": [
-            360,
-            224
-          ]
-        },
-        {
-          "object": "object:furniture_farm_cupboard",
-          "at": [
-            312,
-            194
-          ]
-        },
-        {
-          "object": "object:furniture_farm_nightstand",
-          "at": [
-            341,
-            190
+            430,
+            344
           ]
         },
         {
           "object": "object:furniture_farm_window",
           "at": [
-            378,
+            430,
+            323
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_stool",
+          "at": [
+            430,
+            360
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_cottage_coat_stand",
+          "at": [
+            478,
+            342
+          ],
+          "words": "A long blue coat. The left sleeve is still a paper pattern."
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            488,
+            414
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_cottage_weigh_table",
+          "at": [
+            436,
+            412
+          ],
+          "words": "Brass weights, from ten pounds down to a grain. Each has two stamps: one from the Union, one of his own."
+        },
+        {
+          "object": "object:furniture_inn_bed",
+          "at": [
+            56,
+            352
+          ]
+        },
+        {
+          "object": "object:furniture_cottage_graft_bench",
+          "at": [
+            104,
+            342
+          ],
+          "words": "Three young trees, joined by hand. On each label a kind of pear, a year, and \"patience\"."
+        },
+        {
+          "object": "object:furniture_old_house_window_wide_pale",
+          "at": [
+            100,
+            321
+          ],
+          "up": 22,
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_yard_garden_tools",
+          "at": [
+            62,
+            321
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_old_house_seedlings",
+          "at": [
+            58,
+            420
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_yard_lemon",
+          "at": [
+            104,
+            420
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_stick_stand",
+          "at": [
+            124,
+            346
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_berry_bed",
+          "at": [
+            56,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_home_made_up_bed",
+          "at": [
+            152,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_cottage_kite",
+          "at": [
+            108,
             181
           ],
-          "up": 16
+          "up": 6,
+          "words": "A kite of sailcloth. \"Only when the wind is from the river\" is written on the back."
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            78,
+            190
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            50,
+            244
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_stool",
+          "at": [
+            134,
+            190
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            56,
+            181
+          ],
+          "up": 28,
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_leaf_double_left_bed",
+          "at": [
+            392,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_home_leaf_double_right_bed",
+          "at": [
+            408,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            370,
+            190
+          ]
+        },
+        {
+          "object": "object:furniture_farm_cupboard",
+          "at": [
+            308,
+            194
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_bookcase_narrow",
+          "at": [
+            343,
+            192
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            400,
+            181
+          ],
+          "up": 32,
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_trunk",
+          "at": [
+            306,
+            228
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_embroidery",
+          "at": [
+            410,
+            246
+          ],
+          "style": "country"
         },
         {
           "object": "object:furniture_old_house_bathtub",
           "at": [
-            236,
+            252,
             200
           ],
           "style": "country"
@@ -15173,7 +21497,7 @@
         {
           "object": "object:furniture_old_house_wash_stand",
           "at": [
-            188,
+            213,
             192
           ],
           "style": "country"
@@ -15181,42 +21505,34 @@
         {
           "object": "object:furniture_old_house_mirror",
           "at": [
-            188,
+            213,
             181
           ],
-          "up": 30,
+          "up": 20,
           "style": "country"
         },
         {
           "object": "object:furniture_old_house_window_attic_pale",
           "at": [
-            222,
+            242,
             181
           ],
-          "up": 22,
+          "up": 20,
           "style": "country"
         },
         {
           "object": "object:furniture_inn_lantern",
           "at": [
-            245,
+            262,
             181
           ],
-          "up": 22
+          "up": 24
         },
         {
           "object": "object:furniture_old_house_linen_basket",
           "at": [
-            246,
+            262,
             240
-          ],
-          "style": "country"
-        },
-        {
-          "object": "object:furniture_old_house_stool",
-          "at": [
-            184,
-            238
           ],
           "style": "country"
         }
@@ -15224,7 +21540,7 @@
       "lamps": [
         {
           "at": [
-            278,
+            286,
             286
           ],
           "radius": 120,
@@ -15245,7 +21561,7 @@
         {
           "at": [
             204,
-            386
+            392
           ],
           "radius": 90,
           "light": "day",
@@ -15254,8 +21570,8 @@
         },
         {
           "at": [
-            318,
-            386
+            330,
+            372
           ],
           "radius": 90,
           "light": "day",
@@ -15264,7 +21580,7 @@
         },
         {
           "at": [
-            238,
+            240,
             308
           ],
           "radius": 90,
@@ -15274,46 +21590,46 @@
         {
           "at": [
             204,
-            376
-          ],
-          "radius": 80,
-          "light": "warm",
-          "strength": 1300,
-          "when": "night"
-        },
-        {
-          "at": [
-            322,
             382
           ],
           "radius": 90,
           "light": "warm",
-          "strength": 1500,
+          "strength": 1400,
           "when": "night"
         },
         {
           "at": [
-            378,
+            330,
+            350
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1400,
+          "when": "night"
+        },
+        {
+          "at": [
+            400,
             170
           ],
-          "radius": 100,
+          "radius": 110,
           "light": "day",
           "strength": 1000,
           "when": "day"
         },
         {
           "at": [
-            341,
-            182
+            370,
+            184
           ],
           "radius": 86,
           "light": "warm",
-          "strength": 1500,
+          "strength": 1400,
           "when": "night"
         },
         {
           "at": [
-            222,
+            242,
             176
           ],
           "radius": 110,
@@ -15323,12 +21639,82 @@
         },
         {
           "at": [
-            245,
+            262,
             170
           ],
           "radius": 100,
           "light": "warm",
-          "strength": 1500,
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            430,
+            322
+          ],
+          "radius": 120,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            451,
+            334
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            417,
+            400
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1100,
+          "when": "night"
+        },
+        {
+          "at": [
+            100,
+            320
+          ],
+          "radius": 130,
+          "light": "day",
+          "strength": 1200,
+          "when": "day"
+        },
+        {
+          "at": [
+            80,
+            340
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 900,
+          "when": "night"
+        },
+        {
+          "at": [
+            56,
+            172
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            78,
+            184
+          ],
+          "radius": 86,
+          "light": "warm",
+          "strength": 1200,
           "when": "night"
         }
       ]
@@ -15399,13 +21785,38 @@
       ],
       "rooms": [
         {
+          "id": "son",
+          "shapes": [
+            [
+              40,
+              324,
+              136,
+              416
+            ]
+          ],
+          "height": 46,
+          "wall": "hut_boards",
+          "floor": "hut_planks",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                80,
+                384,
+                124,
+                410
+              ]
+            }
+          ]
+        },
+        {
           "id": "bedroom",
           "shapes": [
             [
               136,
               180,
-              240,
-              244
+              248,
+              250
             ]
           ],
           "height": 44,
@@ -15415,21 +21826,35 @@
             {
               "look": "rope_mat",
               "shape": [
-                194,
-                210,
-                232,
-                236
+                176,
+                222,
+                216,
+                244
               ]
             }
           ]
         },
         {
+          "id": "berths",
+          "shapes": [
+            [
+              276,
+              180,
+              396,
+              250
+            ]
+          ],
+          "height": 44,
+          "wall": "hut_boards",
+          "floor": "hut_planks"
+        },
+        {
           "id": "hut",
           "shapes": [
             [
-              160,
+              152,
               304,
-              368,
+              408,
               432
             ]
           ],
@@ -15440,10 +21865,10 @@
             {
               "look": "rope_mat",
               "shape": [
-                304,
-                372,
-                350,
-                400
+                338,
+                392,
+                392,
+                420
               ]
             }
           ]
@@ -15452,9 +21877,39 @@
       "doors": [
         {
           "bounds": [
+            136,
+            360,
+            152,
+            386
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                136,
+                360,
+                152,
+                386
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
             172,
-            244,
+            250,
             196,
+            304
+          ],
+          "floor": "hut_planks"
+        },
+        {
+          "bounds": [
+            300,
+            250,
+            324,
             304
           ],
           "floor": "hut_planks"
@@ -15471,163 +21926,278 @@
       ],
       "things": [
         {
+          "object": "object:furniture_cottage_boats_board",
+          "at": [
+            226,
+            305
+          ],
+          "up": 8,
+          "words": "IN and OUT, in white paint. Six small boats of wood. Five hang above, one below."
+        },
+        {
           "object": "object:furniture_shore_stove",
           "at": [
-            262,
+            274,
             316
+          ]
+        },
+        {
+          "object": "object:furniture_farm_counter",
+          "at": [
+            362,
+            314
           ]
         },
         {
           "object": "object:furniture_shore_window",
           "at": [
-            306,
+            350,
+            305
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_shore_fish",
+          "at": [
+            384,
             305
           ],
           "up": 20
         },
         {
-          "object": "object:furniture_farm_counter",
-          "at": [
-            306,
-            314
-          ]
-        },
-        {
-          "object": "object:furniture_shore_fish",
-          "at": [
-            344,
-            305
-          ],
-          "up": 24
-        },
-        {
           "object": "object:furniture_camp_barrel",
           "at": [
-            350,
-            316
-          ]
-        },
-        {
-          "object": "object:furniture_shore_dining_table",
-          "at": [
-            200,
-            384
-          ]
-        },
-        {
-          "object": "object:furniture_shore_stool",
-          "at": [
-            200,
-            370
-          ]
-        },
-        {
-          "object": "object:furniture_shore_stool",
-          "at": [
-            176,
-            382
-          ]
-        },
-        {
-          "object": "object:furniture_shore_stool",
-          "at": [
-            222,
-            386
-          ]
-        },
-        {
-          "object": "object:furniture_shore_net",
-          "at": [
-            228,
-            305
-          ],
-          "up": 26
-        },
-        {
-          "object": "object:furniture_old_house_rope_coil",
-          "at": [
-            170,
-            424
-          ],
-          "style": "country"
-        },
-        {
-          "object": "object:furniture_shore_pots",
-          "at": [
-            348,
-            424
-          ]
-        },
-        {
-          "object": "object:furniture_shore_rods",
-          "at": [
-            222,
+            398,
             318
           ]
         },
         {
-          "object": "object:furniture_old_house_armchair_left",
+          "object": "object:furniture_inn_dining_table",
           "at": [
-            346,
-            384
+            216,
+            392
           ]
         },
         {
-          "object": "object:furniture_farm_nightstand",
+          "object": "object:furniture_shore_stool",
           "at": [
-            324,
-            384
+            184,
+            376
           ]
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            216,
+            376
+          ]
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            248,
+            376
+          ]
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            184,
+            412
+          ]
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            248,
+            412
+          ]
+        },
+        {
+          "object": "object:furniture_cottage_net_frame",
+          "at": [
+            342,
+            372
+          ],
+          "words": "Half a net. The part that is mended is darker than the old one, and it will hold longer."
+        },
+        {
+          "object": "object:furniture_old_house_armchair_left",
+          "at": [
+            388,
+            404
+          ],
+          "style": "country"
         },
         {
           "object": "object:furniture_inn_cat",
           "at": [
-            322,
-            410
+            354,
+            414
           ]
         },
         {
-          "object": "object:furniture_inn_bed",
+          "object": "object:furniture_shore_pots",
           "at": [
-            152,
-            224
+            396,
+            428
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_boot_rack",
+          "at": [
+            306,
+            430
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_barrel",
+          "at": [
+            160,
+            318
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_waves_double_left_bed",
+          "at": [
+            216,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_home_waves_double_right_bed",
+          "at": [
+            232,
+            208
           ]
         },
         {
           "object": "object:furniture_farm_nightstand",
           "at": [
-            170,
+            194,
             190
           ]
         },
         {
           "object": "object:furniture_farm_cupboard",
           "at": [
-            191,
+            154,
             194
           ]
         },
         {
           "object": "object:furniture_shore_window",
           "at": [
-            222,
+            224,
             181
           ],
-          "up": 14
+          "up": 22
         },
         {
           "object": "object:furniture_old_house_trunk",
           "at": [
-            222,
-            226
+            151,
+            230
           ],
           "style": "country"
+        },
+        {
+          "object": "object:furniture_cottage_berth_boat_bed",
+          "at": [
+            296,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_cottage_berth_shells_bed",
+          "at": [
+            328,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_cottage_berth_seal_bed",
+          "at": [
+            360,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_shore_window",
+          "at": [
+            386,
+            181
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            386,
+            246
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_stool",
+          "at": [
+            286,
+            244
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_inn_bed",
+          "at": [
+            56,
+            352
+          ]
+        },
+        {
+          "object": "object:furniture_shore_window",
+          "at": [
+            56,
+            325
+          ],
+          "up": 28
+        },
+        {
+          "object": "object:furniture_shore_rods",
+          "at": [
+            100,
+            340
+          ]
+        },
+        {
+          "object": "object:furniture_cottage_little_boat",
+          "at": [
+            98,
+            406
+          ],
+          "words": "A boat as long as an arm. The list under it says what is missing: four ribs, a mast, a name."
+        },
+        {
+          "object": "object:furniture_old_house_rope_coil",
+          "at": [
+            50,
+            410
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            78,
+            336
+          ]
         }
       ],
       "lamps": [
         {
           "at": [
-            302,
+            350,
             286
           ],
           "radius": 120,
@@ -15647,7 +22217,17 @@
         },
         {
           "at": [
-            200,
+            204,
+            392
+          ],
+          "radius": 90,
+          "light": "day",
+          "strength": 500,
+          "when": "day"
+        },
+        {
+          "at": [
+            342,
             386
           ],
           "radius": 90,
@@ -15657,17 +22237,7 @@
         },
         {
           "at": [
-            334,
-            386
-          ],
-          "radius": 90,
-          "light": "day",
-          "strength": 500,
-          "when": "day"
-        },
-        {
-          "at": [
-            256,
+            274,
             308
           ],
           "radius": 100,
@@ -15676,8 +22246,18 @@
         },
         {
           "at": [
-            200,
-            376
+            204,
+            382
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            372,
+            396
           ],
           "radius": 80,
           "light": "warm",
@@ -15686,32 +22266,62 @@
         },
         {
           "at": [
-            330,
-            378
-          ],
-          "radius": 80,
-          "light": "warm",
-          "strength": 1200,
-          "when": "night"
-        },
-        {
-          "at": [
-            222,
+            224,
             170
           ],
-          "radius": 100,
+          "radius": 110,
           "light": "day",
           "strength": 1000,
           "when": "day"
         },
         {
           "at": [
-            171,
-            182
+            194,
+            184
           ],
           "radius": 86,
           "light": "warm",
-          "strength": 1500,
+          "strength": 1400,
+          "when": "night"
+        },
+        {
+          "at": [
+            386,
+            170
+          ],
+          "radius": 120,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            328,
+            196
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1000,
+          "when": "night"
+        },
+        {
+          "at": [
+            56,
+            310
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            78,
+            326
+          ],
+          "radius": 86,
+          "light": "warm",
+          "strength": 1200,
           "when": "night"
         }
       ]
@@ -15740,12 +22350,697 @@
     ]
   },
   {
+    "id": "space:willow_school",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65495,
+    "name": "Schoolhouse",
+    "sizeTiles": 36,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 170,
+      "g": 160,
+      "b": 154
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        62,
+        55,
+        80
+      ],
+      "house": {
+        "kind": "school",
+        "service": [
+          17,
+          12
+        ],
+        "approach": [
+          17,
+          14
+        ]
+      },
+      "arrival": [
+        19,
+        24
+      ],
+      "exit": [
+        19,
+        25
+      ],
+      "rooms": [
+        {
+          "id": "master",
+          "shapes": [
+            [
+              16,
+              196,
+              144,
+              312
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                84,
+                292,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "id": "under_the_bell",
+          "shapes": [
+            [
+              464,
+              196,
+              560,
+              284
+            ]
+          ],
+          "height": 58,
+          "wall": "hut_boards",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                494,
+                240,
+                532,
+                262
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              232,
+              356,
+              392,
+              400
+            ]
+          ],
+          "height": 44,
+          "wall": "union_hall",
+          "floor": "farm_tiles",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                294,
+                378,
+                330,
+                398
+              ]
+            }
+          ]
+        },
+        {
+          "id": "schoolroom",
+          "shapes": [
+            [
+              176,
+              176,
+              432,
+              312
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "union_planks"
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            144,
+            242,
+            176,
+            268
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                144,
+                242,
+                176,
+                268
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            432,
+            242,
+            464,
+            268
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                432,
+                242,
+                464,
+                268
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            300,
+            312,
+            324,
+            356
+          ],
+          "floor": "union_planks"
+        },
+        {
+          "bounds": [
+            300,
+            400,
+            324,
+            416
+          ],
+          "floor": "farm_tiles"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_school_finds_cabinet",
+          "at": [
+            204,
+            187
+          ],
+          "words": "What children have carried in: a jaw with too many teeth, a nest with two eggs, a stone with a leaf in it, and a bottle that came by sea."
+        },
+        {
+          "object": "object:furniture_school_slate_wall",
+          "at": [
+            276,
+            177
+          ],
+          "up": 16,
+          "words": "Seven and five is still open. Beside the sums: high and low water of this week. Beside that: a ship, by somebody who was not listening."
+        },
+        {
+          "object": "object:furniture_school_land_map",
+          "at": [
+            373,
+            177
+          ],
+          "up": 16,
+          "words": "The land, painted by somebody who has walked it. The brass pins are places a child of this school has been to."
+        },
+        {
+          "object": "object:furniture_school_mitten_stove",
+          "at": [
+            411,
+            188
+          ]
+        },
+        {
+          "object": "object:furniture_school_master_writing_table",
+          "at": [
+            280,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table",
+          "at": [
+            236,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            227,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            245,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table_two",
+          "at": [
+            286,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            277,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            295,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table",
+          "at": [
+            356,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            347,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            365,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table_two",
+          "at": [
+            236,
+            290
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            227,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            245,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table",
+          "at": [
+            286,
+            290
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            277,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            295,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table_two",
+          "at": [
+            356,
+            290
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            347,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            365,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_counting_frame",
+          "at": [
+            408,
+            304
+          ]
+        },
+        {
+          "object": "object:furniture_school_pegs",
+          "at": [
+            266,
+            357
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_school_boots",
+          "at": [
+            266,
+            366
+          ]
+        },
+        {
+          "object": "object:furniture_school_height_marks",
+          "at": [
+            332,
+            357
+          ],
+          "up": 2,
+          "words": "Marks with dates, one for every first of the month. The lowest are older than the paint. One child has more lines than all the others."
+        },
+        {
+          "object": "object:furniture_school_low_bookshelf",
+          "at": [
+            362,
+            366
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            242,
+            396
+          ],
+          "style": "country",
+          "words": "A basket of lost things. Four gloves, all for the left hand."
+        },
+        {
+          "object": "object:furniture_old_house_range",
+          "at": [
+            40,
+            210
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_bookcase_narrow",
+          "at": [
+            84,
+            206
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_inn_bed",
+          "at": [
+            120,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_farm_dining_table",
+          "at": [
+            46,
+            264
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            46,
+            248
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            46,
+            282
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_armchair_left",
+          "at": [
+            102,
+            298
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            122,
+            197
+          ],
+          "up": 30
+        },
+        {
+          "object": "object:furniture_home_gull_bed",
+          "at": [
+            488,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_school_bridge_table",
+          "at": [
+            532,
+            208
+          ],
+          "words": "A bridge of split reeds, two bricks and a folding rule. A note: \"It holds nine stones. Ten tomorrow.\""
+        },
+        {
+          "object": "object:furniture_farm_window",
+          "at": [
+            532,
+            197
+          ],
+          "up": 32
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            532,
+            222
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            546,
+            280
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_rope_coil",
+          "at": [
+            478,
+            278
+          ],
+          "style": "country"
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            411,
+            196
+          ],
+          "radius": 110,
+          "light": "fire",
+          "strength": 1000
+        },
+        {
+          "at": [
+            294,
+            184
+          ],
+          "radius": 150,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            374,
+            220
+          ],
+          "radius": 120,
+          "light": "day",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            212,
+            220
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 700,
+          "when": "day"
+        },
+        {
+          "at": [
+            300,
+            212
+          ],
+          "radius": 110,
+          "light": "warm",
+          "strength": 1500,
+          "when": "night"
+        },
+        {
+          "at": [
+            312,
+            384
+          ],
+          "radius": 90,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
+        },
+        {
+          "at": [
+            312,
+            372
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 900,
+          "when": "night"
+        },
+        {
+          "at": [
+            40,
+            212
+          ],
+          "radius": 90,
+          "light": "fire",
+          "strength": 900
+        },
+        {
+          "at": [
+            100,
+            206
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            100,
+            250
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            532,
+            206
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            546,
+            214
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        }
+      ]
+    },
+    "sight": "soft",
+    "landmarks": [
+      {
+        "id": "willow_school_bell",
+        "label": "Rope of the Bell",
+        "runtimeIdBase": "3400000000",
+        "bounds": {
+          "minimumTileX": 20,
+          "maximumTileX": 20,
+          "minimumTileY": 10,
+          "maximumTileY": 10
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "furniture_school_bell_rope",
+            "tileX": 20,
+            "tileY": 10,
+            "placeable": {
+              "runtimeId": "3400000000",
+              "object": "object:furniture_school_bell_rope"
+            }
+          }
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966582",
+        "portalKind": "willow_school_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 163,
+        "fromTileY": 378,
+        "toSpace": "space:willow_school",
+        "toTileX": 19,
+        "toTileY": 24
+      },
+      {
+        "runtimeId": "4294966583",
+        "portalKind": "willow_school_exit",
+        "fromSpace": "space:willow_school",
+        "fromTileX": 19,
+        "fromTileY": 25,
+        "toSpace": "space:island",
+        "toTileX": 163,
+        "toTileY": 379
+      }
+    ]
+  },
+  {
     "id": "space:willow_smith",
     "kind": "space",
     "schemaVersion": 1,
     "spaceId": 65524,
     "name": "Ember and Iron",
-    "sizeTiles": 34,
+    "sizeTiles": 38,
     "generator": "room_plan",
     "environment": "indoor",
     "ambient": {
@@ -15785,7 +23080,7 @@
           "id": "smith",
           "shapes": [
             [
-              136,
+              120,
               180,
               240,
               244
@@ -15836,7 +23131,7 @@
             [
               416,
               320,
-              512,
+              568,
               400
             ]
           ],
@@ -16041,7 +23336,7 @@
         {
           "object": "object:furniture_old_house_coal_heap",
           "at": [
-            490,
+            448,
             392
           ],
           "style": "country"
@@ -16053,13 +23348,6 @@
             330
           ],
           "style": "country"
-        },
-        {
-          "object": "object:furniture_inn_bed",
-          "at": [
-            152,
-            224
-          ]
         },
         {
           "object": "object:furniture_farm_nightstand",
@@ -16127,6 +23415,50 @@
             322,
             238
           ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_double_left_bed",
+          "at": [
+            136,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_home_double_right_bed",
+          "at": [
+            152,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_farm_bed",
+          "at": [
+            520,
+            368
+          ]
+        },
+        {
+          "object": "object:furniture_home_truckle_bed",
+          "at": [
+            552,
+            368
+          ]
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            536,
+            330
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            552,
+            321
+          ],
+          "up": 26,
           "style": "country"
         }
       ],
@@ -16268,6 +23600,26 @@
           "light": "warm",
           "strength": 1500,
           "when": "night"
+        },
+        {
+          "at": [
+            536,
+            324
+          ],
+          "radius": 86,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            552,
+            312
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
         }
       ]
     },
@@ -16329,9 +23681,9 @@
           "id": "watch",
           "shapes": [
             [
-              72,
-              80,
-              184,
+              56,
+              84,
+              200,
               160
             ]
           ],
@@ -16366,53 +23718,82 @@
         {
           "object": "object:furniture_shore_bed",
           "at": [
-            88,
+            72,
             112
           ]
         },
         {
-          "object": "object:furniture_shore_window",
+          "object": "object:furniture_shore_bed",
           "at": [
-            128,
-            81
-          ],
-          "up": 18
+            184,
+            112
+          ]
         },
         {
-          "object": "object:furniture_shore_stool",
+          "object": "object:furniture_old_house_chest",
           "at": [
-            152,
-            112
+            98,
+            95
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_wood_lodge_trunk",
+          "at": [
+            161,
+            95
           ]
         },
         {
           "object": "object:furniture_shore_stove",
           "at": [
-            170,
-            92
+            130,
+            96
+          ]
+        },
+        {
+          "object": "object:furniture_shore_window",
+          "at": [
+            161,
+            85
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_inn_lantern",
+          "at": [
+            98,
+            85
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_small_table",
+          "at": [
+            168,
+            146
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            138,
+            146
           ]
         },
         {
           "object": "object:furniture_shore_pots",
           "at": [
-            166,
-            150
+            68,
+            152
           ]
         }
       ],
       "lamps": [
         {
           "at": [
-            170,
-            88
-          ],
-          "radius": 72,
-          "light": "fire",
-          "strength": 1000
-        },
-        {
-          "at": [
-            128,
+            161,
             64
           ],
           "radius": 72,
@@ -16422,13 +23803,32 @@
         },
         {
           "at": [
-            128,
+            161,
             120
           ],
           "radius": 80,
           "light": "day",
           "strength": 520,
           "when": "day"
+        },
+        {
+          "at": [
+            130,
+            88
+          ],
+          "radius": 76,
+          "light": "fire",
+          "strength": 1000
+        },
+        {
+          "at": [
+            98,
+            72
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 900,
+          "when": "night"
         }
       ]
     }

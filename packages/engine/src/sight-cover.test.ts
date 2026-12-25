@@ -2,7 +2,8 @@ import { createCanvas } from '@napi-rs/canvas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { roomPlanCollision, type RoomPlan } from '@orchard/sim/room-plan';
 import { lookAround, sightGround } from '@orchard/sim/sight-field';
-import { SightCover, sightOutline, straightened, VEIL, wallRises } from './sight-cover.js';
+import { registerWebGLWorldBackend, unregisterWebGLWorldBackend } from './webgl/hooks.js';
+import { coverParts, SightCover, sightOutline, straightened, VEIL, wallRises } from './sight-cover.js';
 
 const room = (id: string, shape: RoomPlan['rooms'][number]['shapes'][number]) => ({ id, shapes: [shape], height: 48, wall: 'panelled', floor: 'boards' }) as const;
 /** A lower room, a side room beside it, and an upper one behind a wall that is thinner than the walls are high. */
@@ -51,5 +52,21 @@ describe('the dark over the ground', () => {
   it('brings a room of an earlier day back with its walls, and nothing of the room behind', () => {
     const cover = new SightCover(plan, ground, 'full'); cover.recall(['low']);
     const dark = darkness(cover); expect(dark(120, 200)).toBeLessThan(.8); expect(dark(140, 130)).toBeLessThan(.8); expect(dark(60, 100)).toBeGreaterThan(.9); expect(dark(300, 200)).toBeGreaterThan(.9);
+  });
+  it('is the same drawn in parts as in one piece, also between two pixels', () => {
+    const cover = new SightCover(plan, ground, 'full'); cover.recall(['low']); cover.look(look(250, 208));
+    const shot = (scale: number, x: number, y: number) => {
+      const canvas = createCanvas(400, 300), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D, one = createCanvas(400, 300), whole = one.getContext('2d') as unknown as CanvasRenderingContext2D;
+      for (const into of [context, whole]) { into.fillStyle = '#c0ffe0'; into.fillRect(0, 0, 400, 300); }
+      cover.draw(context, x, y, scale, 400, 300);
+      registerWebGLWorldBackend(whole, {} as never); cover.draw(whole, x, y, scale, 400, 300); unregisterWebGLWorldBackend(whole);
+      const a = context.getImageData(0, 0, 400, 300).data, b = whole.getImageData(0, 0, 400, 300).data;
+      return a.reduce((most, value, at) => Math.max(most, Math.abs(value - b[at]!)), 0);
+    };
+    for (const [scale, x, y] of [[1, 0, 0], [2, 131, 77], [3, 130.4, 90.7], [2.5, 60.3, 40.1]] as const) expect(shot(scale, x, y), `${scale} ${x} ${y}`).toBeLessThan(4);
+  });
+  it('fills what is plain and leaves out what is clear', () => {
+    const cells = new Uint8Array(24 * 16 * 4); for (let at = 0; at < 24 * 16; at++) cells[at * 4 + 3] = at % 24 < 8 ? 255 : 0;
+    expect(coverParts(cells, 24, 16)).toEqual([{ left: 0, top: 0, right: 4, bottom: 16, alpha: 255 }, { left: 4, top: 0, right: 12, bottom: 16, alpha: -1 }]);
   });
 });

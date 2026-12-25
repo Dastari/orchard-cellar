@@ -82,11 +82,13 @@ describe('NPC/dialogue/quest content definitions', () => {
       ['npc:horse', '1'], ['npc:marlow', '2'], ['npc:farmer_bob', '3'], ['npc:fisherman_fin', '7'],
       ['npc:delve_quartermaster', '4294966920'],
     ]);
-    // The people of the roads: their ids are kept in the world, so they never change.
+    // The people of the roads, of the town law, and of the houses the families live in: their ids are kept in the world, so they never change.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.outfit !== undefined).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
+      'bakery_baker 4294966862', 'bakery_old_baker 4294966861', 'bakery_old_cook 4294966860', 'bakery_seller 4294966863',
       'camp_cook 4294966811', 'camp_guard 4294966812', 'camp_smith 4294966803', 'cartographer 4294966808',
-      'ferryman 4294966800', 'guard_captain 4294966814', 'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
-      'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'quay_night_buyer 4294966903', 'shepherd 4294966807',
+      'cottage_gardener 4294966865', 'cottage_seamstress 4294966866', 'cottage_weigher 4294966867',
+      'ferryman 4294966800', 'guard_captain 4294966814', 'hut_net_mender 4294966868', 'hut_son 4294966869', 'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
+      'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'quay_night_buyer 4294966903', 'school_teacher 4294966864', 'shepherd 4294966807',
       'stable_keeper 4294966809', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'wreck_salvager 4294966810',
     ]);
@@ -96,6 +98,10 @@ describe('NPC/dialogue/quest content definitions', () => {
       'child_gerhardus 4294966701', 'child_hilbrand 4294966704', 'child_pauwel 4294966705',
       'child_salome 4294966706', 'child_shadrack 4294966703', 'child_thieleman 4294966709',
       'child_tiberia 4294966702',
+    ]);
+    // The grown-ups of the bakery and the school: their ids are kept in the world, so they never change.
+    expect(bootstrapNpcDefinitions().filter((npc) => /^npc:(?:bakery|school)_/u.test(npc.id)).map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
+      ['npc:bakery_old_cook', '4294966860'], ['npc:bakery_old_baker', '4294966861'], ['npc:bakery_baker', '4294966862'], ['npc:bakery_seller', '4294966863'], ['npc:school_teacher', '4294966864'],
     ]);
     expect(bootstrapDialogueDefinitions().map(({ id }) => id).sort()).toEqual(
       Object.keys(DIALOGUE_DEFINITIONS).map((id) => `dialogue:${id}`).sort(),

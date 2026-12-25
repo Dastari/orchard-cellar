@@ -13,7 +13,7 @@ const withPeople = (...people: readonly NpcContentDefinition[]): ContentRegistry
 const without = (id: string): ContentRegistry => ({ ...registry, npcs: new Map([...registry.npcs].filter(([key]) => key !== id)) });
 const planOf = (content: ContentRegistry, id: string) => residentRoster(content).find(({ definition }) => definition === id)!;
 const bedOf = (id: string) => { const { interior, bed, storage } = homes.assignments.find(({ actor }) => actor.id === id)!; return { spaceId: interior.spaceId, tileX: bed.tileX, tileY: bed.tileY, cupboard: { tileX: storage.tileX, tileY: storage.tileY } }; };
-const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && !homes.assignments.some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
+const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && ![...homes.assignments, ...homes.others].some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
 const archivistBase = { ...person('npc:willow_archivist') };
 delete (archivistBase as { shop?: unknown }).shop;
 const tobit: NpcContentDefinition = { ...archivistBase, id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' };
@@ -46,7 +46,8 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home).not.toBeNull();
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
-    expect(residentRoster(registry)).toHaveLength(16);
+    // The sixteen of the village, five in the bakery and the school, five in the two cottages.
+    expect(residentRoster(registry)).toHaveLength(26);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {
@@ -90,7 +91,8 @@ describe('those who live where they work, on the main island', () => {
   });
 
   it.each(AT_HOME)('%s comes home from the room over the water: to their own front door, once', (id) => {
-    const rented = planOf(withPeople({ ...person(id), day: {} }), id), plan = planOf(registry, id), npc = { ...standing(plan.id, rented.home!.position), wanderDirection: 'sleep' };
+    // Families live in the two cottages now; whoever still lies where the rented bed of Bob or Fin stood goes home just the same.
+    const rented = planOf(withPeople({ ...person(id), day: {} }), id).home?.position ?? (id === 'npc:farmer_bob' ? site(65_531, 22, 14) : site(65_530, 9, 14)), plan = planOf(registry, id), npc = { ...standing(plan.id, rented), wanderDirection: 'sleep' };
     const step = residentStep(plan, npc, newRoutine(plan.id), at(16), at(16), false, lookup, collision, () => true);
     expect(present({ ...npc, ...step }, site(0, plan.home!.exit.toTileX, plan.home!.exit.toTileY))).toBe(true);
   });
