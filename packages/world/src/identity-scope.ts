@@ -90,6 +90,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_skill_node: { identity: 'character' },
   player_region_discovery: { identity: 'character' },
   player_rooms_seen: { identity: 'character' },
+  player_sea_known: { identity: 'character' },
   player_industry: { identity: 'character' },
   workshop_stroke: { account: 'account' },
   hot_work: { identity: 'character' },

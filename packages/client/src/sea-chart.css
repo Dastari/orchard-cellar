@@ -1,0 +1,14 @@
+dialog.sea-chart {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) max(8px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background: none; user-select: none; overscroll-behavior: contain;
+}
+.sea-chart::backdrop { background: #0e0a12a8; }
+.sea-chart canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; image-rendering: pixelated; }
+.sea-chart footer { position: absolute; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+.sea-chart button {
+  min-height: 44px; min-width: 110px; padding: 0 14px; border: 2px solid #552c2b; border-radius: 5px; pointer-events: auto;
+  color: #412437; background: #f0d9a8; font: 600 15px/1.2 monospace; box-shadow: inset 0 -3px #c99a5c;
+}
+.sea-chart button:active { background: #d9b67c; }
+.sea-chart button:focus-visible { outline: 3px solid #63adcf; }

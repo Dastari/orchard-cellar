@@ -65,6 +65,7 @@ import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
 } from './guilds.js';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
+import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
@@ -3828,6 +3829,7 @@ const spacetimedb = schema({
   player_skill_node,
   player_region_discovery,
   player_rooms_seen,
+  player_sea_known,
   player_industry,
   workshop_stroke,
   hot_work,
@@ -9329,6 +9331,11 @@ export const ownScene = spacetimedb.view(
 export const ownRoomsSeen = spacetimedb.view(
   { name: 'own_rooms_seen', public: true }, t.array(ownRoomsSeenRow),
   (view) => ownRoomsSeenRows(view as unknown as WorldReducerContext),
+);
+/** The water and the wind streams the caller has sailed. The Sea Chart shows them. */
+export const ownSeaKnown = spacetimedb.view(
+  { name: 'own_sea_known', public: true }, t.array(ownSeaKnownRow),
+  (view) => ownSeaKnownRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -21878,6 +21885,8 @@ function removePlayerCarriedItem(
   updateEquippedForIdentity(ctx, identity);
 }
 
+const seaServices: SeaServices = { carried: itemsWithPlayer, spend: removePlayerCarriedItem };
+
 function placeableAtFacingTile(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -29538,6 +29547,7 @@ export const stepWorld = spacetimedb.reducer(
           tickRegistrySnapshot,
         );
         rememberRoom(ctx, contentRegistry(ctx), row.identity, row, nextPosition);
+        if (medium === 'water') rememberSea(ctx, seaServices, wildlifeRegistry, row.identity, row, nextPosition);
         discoverPlayerRegion(ctx, row.identity, row, nextPosition,
           medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
       }

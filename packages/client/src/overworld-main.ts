@@ -8,6 +8,10 @@ import { isSpyglass, SPYGLASS } from '@orchard/sim/spyglass';
 import { Spyglass, spyglassKey } from './spyglass-glass.js';
 import { drawRaisedSpyglass, drawSpyglassHealth, SpyglassRing } from './spyglass-ring.js';
 import './exploration-map.css';
+import './sea-chart.css';
+import { openSeaChart } from './sea-chart.js';
+import { SeaChartNews } from './sea-chart-news.js';
+import { seaKnown, type SeaKnown } from '@orchard/sim/sea-chart';
 import { RegionWalk } from './region-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -757,10 +761,39 @@ function carriedInstruments(snapshot: OverworldView): { readonly compass: boolea
     snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
 }
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
+/** The values of the round map's memory that are water: a field map keeps a biome as its number and one. */
+const CHART_WATERS: ReadonlySet<number> = new Set(SURVIVAL_BIOMES.flatMap((biome, index) => ['water', 'freshwater', 'waterfall', 'oasis_water'].includes(biome) ? [index + 1] : []));
+let seaRead: { readonly marks: OverworldView['ownSeaKnown']; readonly sea: ReturnType<typeof seaHere>; readonly known: SeaKnown } | undefined;
+function knownSea(snapshot: OverworldView): SeaKnown {
+  const marks = snapshot.ownSeaKnown, sea = seaHere(snapshot);
+  if (seaRead?.marks !== marks || seaRead.sea !== sea) seaRead = { marks, sea, known: seaKnown(sea ?? { streams: [] }, marks.filter(({ spaceId }) => spaceId === TOPSIDE_SPACE_ID)) };
+  return seaRead.known;
+}
+const hasSeaChart = (snapshot: OverworldView): boolean => [...reachableCarriedRows(snapshot.content.registry, snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets)]
+  .some(({ itemKind, quantity }) => itemKind === 'sea_chart' && quantity > 0);
+
+/** Opens the Sea Chart for whoever holds it, and with the map key aboard or without a Field Map. */
+function readSeaChart(): void {
+  if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
+  if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) { setToast('Read your chart outdoors', 'info', 120); return; }
+  const memory = explored;
+  dropInput();
+  chart = { memory, scope: onlinePlayersScope(), ...openSeaChart({
+    fonts: art.ui, title: liveItemDefinition(latestSnapshot, 'sea_chart')?.displayName ?? 'Sea Chart', memory, waters: CHART_WATERS, regions: landRegions, known: () => knownSea(latestSnapshot),
+    place: () => ({ x: (predicted?.position.x ?? 0) / TILE_SIZE_FIXED, y: (predicted?.position.y ?? 0) / TILE_SIZE_FIXED }),
+    marked: () => runtimeSkillCapabilities(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot)).minimapPlayerTracking,
+  }, () => { chart = undefined; canvas.focus(); }) };
+}
+/** Nothing that was pressed or held goes on under an open map. */
+function dropInput(): void {
+  keys.clear(); releaseDefenseHold(); touchControls.reset(); worldTouchInput.reset(); void cancelBowChargePresentation(); clearPointerPresentation();
+}
 
 function readChart() {
   if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
-  if (!carriedInstruments(latestSnapshot).fieldMap) {
+  const { fieldMap } = carriedInstruments(latestSnapshot);
+  if ((!fieldMap || sailing(latestSnapshot)) && hasSeaChart(latestSnapshot)) { readSeaChart(); return; }
+  if (!fieldMap) {
     setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
@@ -769,12 +802,7 @@ function readChart() {
     return;
   }
   const memory = explored;
-  keys.clear();
-  releaseDefenseHold();
-  touchControls.reset();
-  worldTouchInput.reset();
-  void cancelBowChargePresentation();
-  clearPointerPresentation();
+  dropInput();
   const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
   chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
     () => { chart = undefined; canvas.focus(); }, landRegions()) };
@@ -1161,7 +1189,7 @@ function helmedShip(snapshot: OverworldView): WorldNpc | null {
 const shipViews = new ShipViews();
 const gameHelm = new GameHelm(kitArt);
 let helmExplained = false;
-const seaNews = new SeaNews();
+const seaNews = new SeaNews(), seaChartNews = new SeaChartNews();
 const tilePlace = (x: number, y: number): Vec2Fixed => ({ x: Math.round(x * TILE_SIZE_FIXED), y: Math.round(y * TILE_SIZE_FIXED) });
 const seaHere = (snapshot: OverworldView) => seaOf(snapshot.content.registry, activeSpaceDefinition.spaceId);
 const helmWeather = (snapshot: OverworldView) => sailingWeather(seaHere(snapshot), worldWeatherMode(), worldWindDirection(), calendarTickForSnapshot(snapshot), sailingSkills(snapshot));
@@ -3384,6 +3412,8 @@ function update(): void {
   }
   const news = seaNews.tell(shipHelm.state, shipHelm.ship, helmWeather(snapshot));
   if (news !== null) setToast(news, 'info', 240);
+  const drawn = seaChartNews.tell(snapshot.connected ? snapshot.identityHex : null, snapshot.ownSeaKnown, seaHere(snapshot), hasSeaChart(snapshot));
+  if (drawn !== null) setToast(drawn, 'info', 300);
   if (vessel !== null && shipHelm.tiedUp()) {
     stepOffBoat(snapshot, vessel);
   }
@@ -8459,6 +8489,7 @@ window.addEventListener('keydown', (event) => {
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
+    if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
@@ -9318,6 +9349,7 @@ function performWorldPointerAction(
   }
   if (event.button === 0 && worldPointerAvailable && !homesteadBuildMode) {
     const tool = selectedItem(latestSnapshot);
+    if (tool === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
     if (tool === 'field_map') {
       readChart(); event.preventDefault(); return;
     }

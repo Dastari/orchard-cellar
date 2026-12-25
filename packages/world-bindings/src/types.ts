@@ -1362,6 +1362,16 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
 
+export const OwnSeaKnown = __t.object("OwnSeaKnown", {});
+export type OwnSeaKnown = __Infer<typeof OwnSeaKnown>;
+
+export const OwnSeaKnownRecord = __t.object("OwnSeaKnownRecord", {
+  spaceId: __t.u16(),
+  mark: __t.string(),
+  bits: __t.u64(),
+});
+export type OwnSeaKnownRecord = __Infer<typeof OwnSeaKnownRecord>;
+
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
@@ -1814,6 +1824,15 @@ export const PlayerSceneSeen = __t.object("PlayerSceneSeen", {
   seenAtTick: __t.u64(),
 });
 export type PlayerSceneSeen = __Infer<typeof PlayerSceneSeen>;
+
+export const PlayerSeaKnown = __t.object("PlayerSeaKnown", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  mark: __t.string(),
+  bits: __t.u64(),
+});
+export type PlayerSeaKnown = __Infer<typeof PlayerSeaKnown>;
 
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),

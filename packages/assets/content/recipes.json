@@ -18979,6 +18979,29 @@
     ]
   },
   {
+    "id": "recipe:sea_chart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sea_chart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:compass",
+        "item:ink"
+      ],
+      [
+        "item:parchment",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
     "id": "recipe:shed",
     "kind": "recipe",
     "schemaVersion": 1,

@@ -1,0 +1,67 @@
+{
+  "name": "icon_craft_sea_chart",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....1111111111.",
+        "81111777722226bb",
+        "8b622244444446b8",
+        "816333333343361.",
+        ".170000000a9021.",
+        ".17005050a9901..",
+        "..175005009921..",
+        "..100000550901..",
+        "..100000000551..",
+        "..1aaa90000001..",
+        ".120a9000000021.",
+        ".12000005555531.",
+        ".16337e7333376f8",
+        "8b622222222226d8",
+        "8c6444444411111.",
+        ".111111111......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2f7fb4",
+    "1": "#45242a",
+    "2": "#ecc994",
+    "3": "#0d2747",
+    "4": "#d2a26c",
+    "5": "#ffffff",
+    "6": "#6a3a2c",
+    "7": "#fff4da",
+    "8": "#260f1c",
+    "9": "#42b045",
+    "a": "#86d64c",
+    "b": "#d68d49",
+    "c": "#86412b",
+    "d": "#b06436",
+    "e": "#7c5a68",
+    "f": "#f3bb6b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_craft_sea_chart.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_sea_chart.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -26228,6 +26228,23 @@
     }
   },
   {
+    "id": "item:sea_chart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sea Chart",
+    "icon": {
+      "asset": "icon_craft_sea_chart"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 20
+    }
+  },
+  {
     "id": "item:select_apple_wine",
     "kind": "item",
     "schemaVersion": 1,

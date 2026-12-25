@@ -43,7 +43,7 @@ await json('props/prop_weather_glass.sprite.json', {
   sourcePalette, sourcePaletteMode: 'exact', approved: true,
   importedFrom: 'prop_weather_glass.hd2.png', sourcePath: 'packages/assets/detail/instruments/prop_weather_glass.hd2.png',
 });
-for (const name of ['weather_glass', 'spyglass']) {
+for (const name of ['weather_glass', 'spyglass', 'sea_chart']) {
   const asset = `icon_craft_${name}`, small = icon(name, 2), fine = icon(name, 4), cell = cellOf(small), colours = namedColours([cell], characters);
   await writeFile(at(`detail/icons/${asset}.hd2.png`), encodePng(small.width, small.height, new Uint8Array(small.data)));
   await writeFile(at(`detail/icons/${asset}.hd4.png`), encodePng(fine.width, fine.height, new Uint8Array(fine.data)));

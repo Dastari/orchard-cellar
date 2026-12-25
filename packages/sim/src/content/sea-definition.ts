@@ -14,6 +14,7 @@ export interface SeaStreamData {
   /** Only an open stream carries ships, is seen on the water and can stand on a chart. */ readonly open: boolean;
   /** Tiles from the middle to the edge. */ readonly halfWidth: number;
   /** Thousandths of its speed that a ship gains at most, straight along it. */ readonly gain: number;
+  /** It stands on every Sea Chart. The others a sailor draws. */ readonly printed?: boolean;
   /** In the order the wind blows. */ readonly line: readonly SeaPoint[];
 }
 /** Water where the waves run high. */
@@ -68,9 +69,9 @@ export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContent
     name: text(source['name'], '$.name', 48),
     space: typeof space === 'string' && /^space:[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(space) ? space as SpaceContentDefinitionId : fail('$.space', 'expected space: slug'),
     streams: list(source['streams'], '$.streams', (value, path): SeaStreamData => {
-      const row = record(value, path, ['id', 'name', 'open', 'halfWidth', 'gain', 'line']);
+      const row = record(value, path, ['id', 'name', 'open', 'printed', 'halfWidth', 'gain', 'line']);
       return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), open: flag(row['open'], `${path}.open`),
-        halfWidth: whole(row['halfWidth'], `${path}.halfWidth`, STREAM_FADE + 1, 64), gain: whole(row['gain'], `${path}.gain`, 0, 1_000), line: line(row['line'], `${path}.line`) };
+        ...(row['printed'] === undefined ? {} : { printed: flag(row['printed'], `${path}.printed`) }), halfWidth: whole(row['halfWidth'], `${path}.halfWidth`, STREAM_FADE + 1, 64), gain: whole(row['gain'], `${path}.gain`, 0, 1_000), line: line(row['line'], `${path}.line`) };
     }),
     swells: list(source['swells'], '$.swells', (value, path): SeaSwellData => {
       const row = record(value, path, ['id', 'name', 'open', 'halfWidth', 'fade', 'fair', 'foul', 'line']), halfWidth = whole(row['halfWidth'], `${path}.halfWidth`, 2, 512);

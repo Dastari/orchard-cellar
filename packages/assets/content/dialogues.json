@@ -1808,6 +1808,7 @@
     "kind": "dialogue",
     "schemaVersion": 1,
     "initialNodeId": "greeting",
+    "shop": "shop:willow_harbour_guide",
     "nodes": [
       {
         "id": "greeting",
@@ -1874,6 +1875,11 @@
               "quest": "quest:hearth_willowharbour_arrival",
               "requires": "active"
             }
+          },
+          {
+            "id": "browse",
+            "label": "Have you anything for a sailor?",
+            "nextNodeId": "shop"
           },
           {
             "id": "advice",
@@ -2048,6 +2054,25 @@
             "id": "back",
             "label": "Back.",
             "nextNodeId": "greeting"
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:willow_harbour_guide}",
+        "body": "A chart has the Harbour Road printed on it, the wind that blows past our door. The other roads a sailor draws, with ink and parchment aboard.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back to our conversation.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
           }
         ]
       }
