@@ -16602,7 +16602,8 @@
     "tags": [
       "item.material",
       "item.resource",
-      "material.great_foe"
+      "material.great_foe",
+      "material.pending_source"
     ],
     "economy": {
       "buy": null,
