@@ -20,7 +20,7 @@ export const MAIL_FAILURES: FailureWording = [
   ['letter_to_yourself', 'That would be a letter to yourself'], ['letter_not_taken', 'They take no letters from you'], ['letters_most_today', 'That is enough for today. The post takes more tomorrow'],
   ['letters_unread', 'They have not read your last letters yet'], ['letters_full', 'Their box is full'], ['letter_not_found', 'That letter is not here any more'],
   ['letter_bill_open', 'Pay it first'], ['letter_bill_paid', 'That is paid already'], ['letter_no_bill', 'There is nothing to pay'], ['letter_from_the_world', 'That cannot be shut out'],
-  ['mailbox_out_of_reach', 'Go back to the mailbox first'], ['no_mail_here', 'No post comes here'], ['parcel_only_at_post', 'Parcels go out from the post box in the village'],
+  ['mailbox_out_of_reach', 'Go back to the mailbox first'], ['no_mail_here', 'No post comes here'], ['parcel_only_at_post', 'Parcels go out from a post box, not from here'],
   ['parcel_only_to_friends', 'Parcels go to friends only'], ['parcels_most_waiting', 'No more of your parcels fit into the post'], ['parcel_not_found', 'Somebody has taken it already'],
   ['parcel_on_the_way', 'It is still on its way'], ['parcel_no_room', 'Your bag is full. It waits here'], ['trade_item_unavailable', 'That has moved in your bag. Choose again'],
   ['item_not_tradeable', 'That cannot be sent'], ['container_not_empty', 'Empty it first'], ['insufficient_funds', 'You do not have that much'],
