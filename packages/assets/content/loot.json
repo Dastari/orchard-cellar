@@ -136,6 +136,3139 @@
     ]
   },
   {
+    "id": "loot:delve_caps_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "lantern_spore",
+            "weight": 1,
+            "target": {
+              "item": "item:lantern_spore",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "topaz_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:topaz_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "topaz_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_caps_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "lantern_spore",
+            "weight": 1,
+            "target": {
+              "item": "item:lantern_spore",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "topaz_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_topaz",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_topaz",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_caps_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "crystal_shard",
+            "weight": 5,
+            "target": {
+              "item": "item:crystal_shard",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "quartz",
+            "weight": 3,
+            "target": {
+              "item": "item:quartz",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "lantern_spore",
+            "weight": 3,
+            "target": {
+              "item": "item:lantern_spore",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "topaz_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:topaz_piece",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_cave_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "quartz",
+            "weight": 1,
+            "target": {
+              "item": "item:quartz",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "amethyst_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:amethyst_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "amethyst_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:amethyst_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "crystal_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_cuirass",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_cuirass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_gauntlets",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_gauntlets",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_greaves",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_greaves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_sabatons",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_sabatons",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_mantle",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_mantle",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_cave_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "quartz",
+            "weight": 1,
+            "target": {
+              "item": "item:quartz",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "amethyst_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:amethyst_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_amethyst",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_amethyst",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "crystal_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_cuirass",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_cuirass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_gauntlets",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_gauntlets",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_greaves",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_greaves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_sabatons",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_sabatons",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_mantle",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_mantle",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_cave_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "coal",
+            "weight": 5,
+            "target": {
+              "item": "item:coal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_shard",
+            "weight": 5,
+            "target": {
+              "item": "item:crystal_shard",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "copper_piece",
+            "weight": 4,
+            "target": {
+              "item": "item:copper_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "iron_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:iron_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "quartz",
+            "weight": 2,
+            "target": {
+              "item": "item:quartz",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "amethyst_piece",
+            "weight": 2,
+            "target": {
+              "item": "item:amethyst_piece",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_deep_vault",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "relic",
+        "rollTag": "delve.relic",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.relic",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 5
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "jade_owl",
+            "weight": 4,
+            "target": {
+              "item": "item:jade_owl",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "marble_bust",
+            "weight": 1,
+            "target": {
+              "item": "item:marble_bust",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_drowned_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "river_pearl",
+            "weight": 1,
+            "target": {
+              "item": "item:river_pearl",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "topaz_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:topaz_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "topaz_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_drowned_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "river_pearl",
+            "weight": 1,
+            "target": {
+              "item": "item:river_pearl",
+              "min": 2,
+              "max": 4
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "topaz_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_topaz",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_topaz",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_drowned_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "shell",
+            "weight": 5,
+            "target": {
+              "item": "item:shell",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand",
+            "weight": 4,
+            "target": {
+              "item": "item:sand",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "topaz_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:topaz_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "tin_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:tin_ore",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "river_pearl",
+            "weight": 2,
+            "target": {
+              "item": "item:river_pearl",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_dungeon_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "grave_dust",
+            "weight": 1,
+            "target": {
+              "item": "item:grave_dust",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "amethyst_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:amethyst_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "amethyst_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:amethyst_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bulwark_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_plate",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_plate",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_fists",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_fists",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_legs",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_legs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "war_cape",
+            "weight": 1,
+            "target": {
+              "item": "item:war_cape",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_dungeon_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "grave_dust",
+            "weight": 1,
+            "target": {
+              "item": "item:grave_dust",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "amethyst_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:amethyst_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_amethyst",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_amethyst",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bulwark_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_plate",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_plate",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_fists",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_fists",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_legs",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_legs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "war_cape",
+            "weight": 1,
+            "target": {
+              "item": "item:war_cape",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_dungeon_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 5,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "iron_piece",
+            "weight": 4,
+            "target": {
+              "item": "item:iron_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "grave_dust",
+            "weight": 2,
+            "target": {
+              "item": "item:grave_dust",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "amethyst_piece",
+            "weight": 2,
+            "target": {
+              "item": "item:amethyst_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:silver_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_ice_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "rime_crystal",
+            "weight": 1,
+            "target": {
+              "item": "item:rime_crystal",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "sapphire_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:sapphire_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "sapphire_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:sapphire_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fur_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_parka",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_parka",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_mitts",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_mitts",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hide_trousers",
+            "weight": 1,
+            "target": {
+              "item": "item:hide_trousers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snow_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:snow_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wolf_pelt",
+            "weight": 1,
+            "target": {
+              "item": "item:wolf_pelt",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_ice_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "rime_crystal",
+            "weight": 1,
+            "target": {
+              "item": "item:rime_crystal",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "sapphire_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:sapphire_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_sapphire",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_sapphire",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fur_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_parka",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_parka",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_mitts",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_mitts",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hide_trousers",
+            "weight": 1,
+            "target": {
+              "item": "item:hide_trousers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snow_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:snow_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wolf_pelt",
+            "weight": 1,
+            "target": {
+              "item": "item:wolf_pelt",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_ice_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "crystal_shard",
+            "weight": 5,
+            "target": {
+              "item": "item:crystal_shard",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "quartz",
+            "weight": 3,
+            "target": {
+              "item": "item:quartz",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "rime_crystal",
+            "weight": 3,
+            "target": {
+              "item": "item:rime_crystal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sapphire_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:sapphire_piece",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_roots_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "root_amber",
+            "weight": 1,
+            "target": {
+              "item": "item:root_amber",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "emerald_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:emerald_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "emerald_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:emerald_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "ranger_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "archer_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:archer_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_leggings",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_leggings",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "leaf_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:leaf_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_roots_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "root_amber",
+            "weight": 1,
+            "target": {
+              "item": "item:root_amber",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "emerald_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:emerald_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_emerald",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_emerald",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "ranger_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "archer_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:archer_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_leggings",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_leggings",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "leaf_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:leaf_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_roots_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "graveroot",
+            "weight": 5,
+            "target": {
+              "item": "item:graveroot",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "clay",
+            "weight": 4,
+            "target": {
+              "item": "item:clay",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moonwort",
+            "weight": 3,
+            "target": {
+              "item": "item:moonwort",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "root_amber",
+            "weight": 3,
+            "target": {
+              "item": "item:root_amber",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "emerald_piece",
+            "weight": 2,
+            "target": {
+              "item": "item:emerald_piece",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_sands_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "desert_glass",
+            "weight": 1,
+            "target": {
+              "item": "item:desert_glass",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "gold_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:gold_piece",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "topaz_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_sands_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "desert_glass",
+            "weight": 1,
+            "target": {
+              "item": "item:desert_glass",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "gold_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:gold_piece",
+              "min": 2,
+              "max": 3
+            }
+          },
+          {
+            "id": "cut_topaz",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_topaz",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_volcanic",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_volcanic",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_sands_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "sand",
+            "weight": 5,
+            "target": {
+              "item": "item:sand",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bone",
+            "weight": 3,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "gold_piece",
+            "weight": 2,
+            "target": {
+              "item": "item:gold_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "topaz_piece",
+            "weight": 2,
+            "target": {
+              "item": "item:topaz_piece",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "desert_glass",
+            "weight": 2,
+            "target": {
+              "item": "item:desert_glass",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:delve_victory",
     "kind": "loot",
     "schemaVersion": 1,
@@ -148,6 +3281,823 @@
             "weight": 1,
             "target": {
               "item": "item:daybreak_book",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_volcanic_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "emberglass",
+            "weight": 1,
+            "target": {
+              "item": "item:emberglass",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "ruby_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:ruby_piece",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "ruby_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:ruby_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_volcanic_guardian",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "find",
+        "entries": [
+          {
+            "id": "emberglass",
+            "weight": 1,
+            "target": {
+              "item": "item:emberglass",
+              "min": 3,
+              "max": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "gem",
+        "entries": [
+          {
+            "id": "ruby_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:ruby_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "cut_ruby",
+            "weight": 1,
+            "target": {
+              "item": "item:cut_ruby",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "rollTag": "delve.chart",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.chart",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 2
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "delve_chart_cave",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_cave",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_dungeon",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_dungeon",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_roots",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_ice",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_ice",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_drowned",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_drowned",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_caps",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "delve_chart_sands",
+            "weight": 1,
+            "target": {
+              "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_volcanic_vein",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ore",
+        "entries": [
+          {
+            "id": "basalt",
+            "weight": 5,
+            "target": {
+              "item": "item:basalt",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "coal",
+            "weight": 4,
+            "target": {
+              "item": "item:coal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "cinder_ore",
+            "weight": 3,
+            "target": {
+              "item": "item:cinder_ore",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "emberglass",
+            "weight": 3,
+            "target": {
+              "item": "item:emberglass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ruby_piece",
+            "weight": 2,
+            "target": {
+              "item": "item:ruby_piece",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:delve_weapon",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "weapon",
+        "rollTag": "delve.weapon_kind",
+        "entries": [
+          {
+            "id": "moonlit_great_sword",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moonlit_great_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ember_great_axe",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:ember_great_axe",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "thunder_hammer",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:thunder_hammer",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "frost_spear",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:frost_spear",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moon_halberd",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moon_halberd",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "star_daggers",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:star_daggers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_pole",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:storm_pole",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ember_whip",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:ember_whip",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "star_knife_belt",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:star_knife_belt",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "glass_rapier",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:glass_rapier",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "frost_axe",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:frost_axe",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sun_mace",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:sun_mace",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moon_dagger",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moon_dagger",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dawn_sword",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:dawn_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "comet_bow",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:comet_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moth_bow",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moth_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "raven_crossbow",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:raven_crossbow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "mirror_buckler",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:mirror_buckler",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dawn_shield",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:dawn_shield",
               "min": 1,
               "max": 1
             }
@@ -715,6 +4665,37 @@
               "item": "item:treasure_map",
               "min": 1,
               "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "scales",
+        "conditions": [
+          {
+            "context": {
+              "key": "quality",
+              "operator": "eq",
+              "value": "rare"
+            }
+          },
+          {
+            "rareRoll": {
+              "seedTag": "fishing.scale",
+              "comparison": "lt",
+              "threshold": 30,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale",
+            "weight": 1,
+            "target": {
+              "item": "item:scale",
+              "min": 1,
+              "max": 2
             }
           }
         ]
@@ -4847,6 +8828,270 @@
               "item": "item:plank",
               "min": 2,
               "max": 5
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_chest_brass",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "useful",
+        "rollTag": "wild_chest.useful",
+        "entries": [
+          {
+            "id": "hook_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:hook_pick",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "rope",
+            "weight": 3,
+            "target": {
+              "item": "item:rope",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "iron_bar",
+            "weight": 2,
+            "target": {
+              "item": "item:iron_bar",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "fine",
+        "rollTag": "wild_chest.fine",
+        "entries": [
+          {
+            "id": "ruby_piece",
+            "weight": 4,
+            "target": {
+              "item": "item:ruby_piece",
+              "min": 2,
+              "max": 5
+            }
+          },
+          {
+            "id": "silver_goblet",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_cutlery",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_cutlery",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fat_purse",
+            "weight": 2,
+            "target": {
+              "item": "item:fat_purse",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snuff_box",
+            "weight": 1,
+            "target": {
+              "item": "item:snuff_box",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_chest_iron",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "useful",
+        "rollTag": "wild_chest.useful",
+        "entries": [
+          {
+            "id": "rope",
+            "weight": 3,
+            "target": {
+              "item": "item:rope",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "candle",
+            "weight": 3,
+            "target": {
+              "item": "item:candle",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "hook_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:hook_pick",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "parchment",
+            "weight": 2,
+            "target": {
+              "item": "item:parchment",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "fine",
+        "rollTag": "wild_chest.fine",
+        "entries": [
+          {
+            "id": "amethyst_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:amethyst_piece",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "emerald_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:emerald_piece",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "brass_candlestick",
+            "weight": 3,
+            "target": {
+              "item": "item:brass_candlestick",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_goblet",
+            "weight": 1,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_chest_steel",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "useful",
+        "rollTag": "wild_chest.useful",
+        "entries": [
+          {
+            "id": "hook_pick",
+            "weight": 2,
+            "target": {
+              "item": "item:hook_pick",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "silver_bar",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_bar",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "steel_bar",
+            "weight": 2,
+            "target": {
+              "item": "item:steel_bar",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "fine",
+        "rollTag": "wild_chest.fine",
+        "entries": [
+          {
+            "id": "silver_mirror",
+            "weight": 4,
+            "target": {
+              "item": "item:silver_mirror",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_decanter",
+            "weight": 3,
+            "target": {
+              "item": "item:crystal_decanter",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "house_signet",
+            "weight": 2,
+            "target": {
+              "item": "item:house_signet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "jade_owl",
+            "weight": 1,
+            "target": {
+              "item": "item:jade_owl",
+              "min": 1,
+              "max": 1
             }
           }
         ]

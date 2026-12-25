@@ -131,11 +131,13 @@ export function blowSource(ability: CombatAbilityFields, cast: AbilityCast, at: 
   return point(at.x - dx * share, at.y - dy * share);
 }
 /** Whether a thing that lies between keeps a blow off. It is no help to stand before it, nor when the blow starts in it. */
-export function shelteredBy(thing: CombatPoint & { readonly radius: number }, from: CombatPoint, at: CombatPoint): boolean {
+export const shelteredBy = (thing: CombatPoint & { readonly radius: number }, from: CombatPoint, at: CombatPoint): boolean => shelterShare(thing, from, at) !== null;
+/** How far of the way from `from` to `at` a blow gets before such a thing stops it; null when it does not. */
+export function shelterShare(thing: CombatPoint & { readonly radius: number }, from: CombatPoint, at: CombatPoint): number | null {
   const dx = at.x - from.x, dy = at.y - from.y, length = dx * dx + dy * dy;
-  if (length === 0 || Math.hypot(thing.x - from.x, thing.y - from.y) <= thing.radius) return false;
+  if (length === 0 || Math.hypot(thing.x - from.x, thing.y - from.y) <= thing.radius) return null;
   const share = ((thing.x - from.x) * dx + (thing.y - from.y) * dy) / length;
-  return share > 0 && share <= 1 && Math.hypot(from.x + dx * share - thing.x, from.y + dy * share - thing.y) <= thing.radius;
+  return share > 0 && share <= 1 && Math.hypot(from.x + dx * share - thing.x, from.y + dy * share - thing.y) <= thing.radius ? share : null;
 }
 /** How full the warning of an area is, 0 to 1. It is full a moment before the blow. */
 export function warningFill(area: AbilityArea, cast: AbilityCast, tick: bigint): number {

@@ -4,7 +4,7 @@ import {parseHearthArchitectureState} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '@orchard/engine/hearth-interior-scene';
 import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace, turnedWheels } from '@orchard/sim';
 import { roomPlanSightGround } from '@orchard/sim/sight-field';
-import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from '@orchard/engine/hearth-lobby-scene';
+import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights, delveLobbyLights} from '@orchard/engine/hearth-lobby-scene';
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
@@ -226,11 +226,13 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const tick=snapshot.clock?.authorityTick ?? 0n;
-    enqueueHearthLobbyFurniture(context, art, snapshot.content.registry, cameraX, cameraY, scale, enqueueWorldDepth,Number(tick*8n/BigInt(AUTHORITY_HZ)%8n));
+    enqueueHearthLobbyFurniture(context, art, snapshot.content.registry, cameraX, cameraY, scale, enqueueWorldDepth,Number(tick*8n/BigInt(AUTHORITY_HZ)%8n),Number(tick));
     if(collectLights) for(const light of hearthLobbyPointLights(tick,snapshot.content.registry)) {
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))
         pointLights.push(projectedLight({...light,color:{r:255,g:142,b:62}}));
     }
+    if(collectLights)for(const light of delveLobbyLights(tick,snapshot.content.registry))
+      if(worldPointVisible(light.worldX,light.worldY,lightVisible))pointLights.push(projectedLight(light));
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
     const { facade, threshold } = HEARTH_DELVE_APPROACH;

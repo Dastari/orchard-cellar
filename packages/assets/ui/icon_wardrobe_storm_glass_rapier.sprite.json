@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_storm_glass_rapier",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............01",
+        ".............020",
+        "............020.",
+        "...........020..",
+        "..........020...",
+        ".........020....",
+        "....3...020.....",
+        ".3..3..020......",
+        ".33343020.......",
+        ".3453550........",
+        ".3530553........",
+        ".336703833......",
+        ".3656353........",
+        "45893583........",
+        "385333333.......",
+        ".33............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#3fc0ff",
+    "2": "#9be9ff",
+    "3": "#0d0c1a",
+    "4": "#c2cfde",
+    "5": "#15162b",
+    "6": "#0b0913",
+    "7": "#fbb01e",
+    "8": "#5b6789",
+    "9": "#3c4366"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_storm_glass_rapier.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_storm_glass_rapier.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

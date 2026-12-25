@@ -76,6 +76,6 @@ describe('the old drains map step', () => {
     const { walk } = createIslandWalker(target);
     for (const [x, y] of [BROOK_HATCH, SMITHY_HATCH]) { expect(walk(x, y + 1, 0, -1)).toBe(true); expect([inHatchesSite(x, y), inHatchesSite(x + 1, y), inHatchesSite(x, y + 1)]).toEqual([true, true, false]); }
     expect(() => make({ world_chest: [{ id: 1, spaceId: 0, tileX: 133, tileY: 376 }] })).toThrow('somebody has settled');
-    expect(() => make({}, { ...ground, cells: { ...ground.cells, '197,430': { elevation: 1, surface: 'grass', biome: 'meadow' } } } as typeof ground)).toThrow('no level ground');
+    expect(() => make({}, { ...ground, cells: { ...ground.cells, [`${SMITHY_HATCH[0]},${SMITHY_HATCH[1] + 1}`]: { elevation: 1, surface: 'grass', biome: 'meadow' } } } as typeof ground)).toThrow('no level ground');
   });
 });

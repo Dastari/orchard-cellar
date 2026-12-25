@@ -9,7 +9,7 @@ export interface HousePlan {
   readonly rows: readonly string[]; readonly parts: readonly HousePlanPart[];
 }
 
-/** The two houses the owner approved. The old one shows its usual faint light at night. */
+/** The two houses the owner approved (the old one shows its usual faint light at night), and one of each castle stone. */
 export const HOUSE_PLANS: readonly HousePlan[] = [
   {
     id: 'country-house', title: 'Country house',
@@ -85,6 +85,48 @@ export const HOUSE_PLANS: readonly HousePlan[] = [
       ['window', 22, 4, { kind: 'whole', shift: 5 }], ['window', 22, 4, { kind: 'short', storey: 3, shift: 5 }],
       ['window', 24, 4, { kind: 'whole', shift: -5 }], ['window', 24, 4, { kind: 'short', storey: 3, shift: -5 }],
       ['wide', 23, 4, { light: 'faint', storey: 2 }], ['attic', 23, 4, { raise: 2 }], ['ivy', 24, 4, { kind: '3 storeys, leaning right', shift: 6 }],
+    ],
+  },
+  {
+    id: 'watch-house', title: 'Watch house, fortress stone',
+    tiles: {
+      A: { look: 'fortress', storeys: 4, pitch: 'normal', edge: 'tower' },
+      B: { look: 'fortress', storeys: 2, pitch: 'normal', edge: 'eaves' },
+      C: { look: 'fortress', storeys: 2, pitch: 'normal', edge: 'wing' },
+    },
+    rows: [
+      'AAABBBBBBBBB',
+      'AAABBBBBBBBB',
+      'AAABBBBBBBBB',
+      'AAA.....CCC.',
+    ],
+    parts: [
+      ['slit', 1, 3, { raise: 4 }], ['slit', 1, 3, { storey: 2 }], ['window', 1, 3, { kind: 'whole', light: 'lit', storey: 3 }],
+      ['tall', 4, 2, { light: 'lit' }], ['tall', 6, 2], ['buttress', 5, 2, { kind: '2 storeys' }], ['lamp', 8, 3, { shift: 4 }],
+      ['door', 9, 3], ['steps', 9, 3, { kind: 'broad' }], ['window', 9, 3, { kind: 'whole', light: 'lit', storey: 2 }],
+      ['chimney', 5, 0, { kind: '2 pots', raise: 4 }], ['dormer', 5, 2, { kind: 'small', light: 'lit' }],
+    ],
+  },
+  {
+    id: 'garden-hall', title: 'Garden hall, palace stone',
+    tiles: {
+      A: { look: 'palace', storeys: 3, pitch: 'normal', edge: 'tower' },
+      B: { look: 'palace', storeys: 2, pitch: 'normal', edge: 'eaves' },
+      C: { look: 'palace', storeys: 2, pitch: 'low', edge: 'wing' },
+    },
+    rows: [
+      'AAABBBBBBBBBBAAA',
+      'AAABBBBBBBBBBAAA',
+      'AAABBBBBBBBBBAAA',
+      '......CCCC......',
+    ],
+    parts: [
+      ['window', 1, 2, { kind: 'whole' }], ['window', 1, 2, { kind: 'whole', light: 'lit', storey: 2 }], ['window', 1, 2, { kind: 'whole', storey: 3 }],
+      ['window', 14, 2, { kind: 'whole' }], ['window', 14, 2, { kind: 'whole', light: 'lit', storey: 2 }], ['window', 14, 2, { kind: 'whole', storey: 3 }],
+      ['tall', 3, 2, { light: 'lit', shift: 4 }], ['tall', 5, 2, { light: 'lit', shift: -4 }], ['tall', 10, 2, { light: 'lit', shift: 4 }],
+      ['tall', 12, 2, { light: 'lit', shift: -4 }], ['door', 7, 3, { light: 'lit', shift: 8 }], ['steps', 7, 3, { kind: 'broad', shift: 8 }],
+      ['slim', 7, 3, { light: 'lit', storey: 2, raise: 2, shift: -2 }], ['slim', 8, 3, { light: 'lit', storey: 2, raise: 2, shift: 2 }],
+      ['dormer', 4, 2, { kind: 'small' }], ['dormer', 11, 2, { kind: 'small' }],
     ],
   },
 ];

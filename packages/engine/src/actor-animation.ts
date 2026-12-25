@@ -20,10 +20,10 @@ export function groupFrame(asset: LoadedAsset, animation: string, clock: number)
 /** What people send while they stand at their place in their working hours. */
 const AT_WORK = 'working';
 
-/** The work of somebody at their place, or null for whoever has no such pictures. */
+/** The work of somebody at their place, or how they talk; null for whoever has no such pictures. */
 export function workAnimation(asset: LoadedAsset, activity: string, moving: boolean, facing: Facing): string | null {
-  const animation = `work_${facing}`;
-  return activity === AT_WORK && !moving && asset.metadata.animations[animation] !== undefined ? animation : null;
+  const animation = `${activity === AT_WORK ? 'work' : 'talk'}_${facing}`;
+  return (activity === AT_WORK || activity === 'talk') && !moving && asset.metadata.animations[animation] !== undefined ? animation : null;
 }
 
 /** The picture of a blow so long ago. It plays once: null before a blow and after the last picture. */

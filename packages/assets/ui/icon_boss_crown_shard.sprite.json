@@ -1,0 +1,65 @@
+{
+  "name": "icon_boss_crown_shard",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "........d.......",
+        ".......00.......",
+        ".......010......",
+        "......0d10......",
+        "......08130.....",
+        "......01130.....",
+        ".0...081130.....",
+        ".000.081130...0.",
+        ".04a0081130.000.",
+        ".04aa081130.040.",
+        ".014a0811300440.",
+        ".012222222014a0.",
+        "..02cc77766220..",
+        "..9777666555b0..",
+        "...96555bb999..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#10051f",
+    "1": "#e29cf4",
+    "2": "#1f0a3a",
+    "3": "#7f34c0",
+    "4": "#b765e2",
+    "5": "#5a586a",
+    "6": "#807e8c",
+    "7": "#a8a6ac",
+    "8": "#f8d6fc",
+    "9": "#08070e",
+    "a": "#471680",
+    "b": "#3a384a",
+    "c": "#d2d0ce",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_boss_crown_shard.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_boss_crown_shard.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

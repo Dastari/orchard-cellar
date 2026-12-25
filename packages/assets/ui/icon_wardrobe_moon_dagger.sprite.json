@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_moon_dagger",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...........00...",
+        "........0001110.",
+        ".......012200000",
+        "......02200.....",
+        "....00230.......",
+        "...01420........",
+        "...01430........",
+        "...01530........",
+        "...657500.......",
+        "...6853330......",
+        ".99a66000.......",
+        "9b76............",
+        ".999............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#d8e5f0",
+    "3": "#abbcd6",
+    "4": "#2a2a4c",
+    "5": "#2a1150",
+    "6": "#0b0913",
+    "7": "#a35bec",
+    "8": "#877d8a",
+    "9": "#1c0b38",
+    "a": "#262230",
+    "b": "#f0d6ff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_moon_dagger.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_moon_dagger.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

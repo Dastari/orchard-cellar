@@ -8,7 +8,7 @@ function admission(dependencies:Record<string,unknown>){
     .find(row=>row.name.getText(source)==='startRogueRun')!;
   if(!declaration.initializer||!ts.isCallExpression(declaration.initializer))throw new Error('missing reducer');
   const callback=declaration.initializer.arguments.find(ts.isArrowFunction)!;
-  const helpers=['clearBowCharge','authorityBowChargeMs','spendPlayerHunger'].map(name=>{
+  const helpers=['beginDescent','clearBowCharge','authorityBowChargeMs','spendPlayerHunger'].map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
     if(!fn)throw new Error(`missing ${name}`);return fn.getText(source);
   }).join('\n');

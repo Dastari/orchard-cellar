@@ -10,8 +10,9 @@ const DESIGNED_ELEVATION:Readonly<Record<string,number>>={'cinder-caldera-warden
 describe('reviewed Cinderwake encounter sites on the authored map',()=>{
   it('keeps all five operating squares on walkable hostile terrain at their intended plane',()=>{
     const contribution=buildHearthArchipelagoContribution(),policy=new CombatRegionPolicy(HEARTH_COMBAT_REGIONS);
-    expect(HEARTH_ENCOUNTERS).toHaveLength(5);
-    for(const camp of HEARTH_ENCOUNTERS) {
+    // Camps that bring their own ground stand on the main island (camp-ground.test.ts).
+    const camps=HEARTH_ENCOUNTERS.filter(({ground})=>ground===undefined);expect(camps).toHaveLength(5);
+    for(const camp of camps) {
       for(let y=camp.tileY-camp.radiusTiles;y<=camp.tileY+camp.radiusTiles;y++)for(let x=camp.tileX-camp.radiusTiles;x<=camp.tileX+camp.radiusTiles;x++) {
         const cell=contribution.cells[`${x},${y}`];
         expect(cell,`${camp.id}:${x},${y}`).toBeDefined();

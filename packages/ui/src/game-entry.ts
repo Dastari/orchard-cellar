@@ -25,8 +25,12 @@ export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from 
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
 export { GameDyeWindow, type GameDyeColour, type GameDyeModel, type GameDyePart, type GameDyePiece } from './game-host/dye-window.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
+export { GameTownWindow, type GameTownAction, type GameTownModel, type GameTownRow } from './game-host/town-window.js';
+export { GameLockWindow, type GameLockMetal, type GameLockModel } from './game-host/lock-window.js';
 export { gameHudFramesTop, type GameHudMenu } from './game-host/hud.js';
 export type { UiRoundMapMark } from './kit/components/round-map.js';
+export { KeptPicture } from './kit/components/unit-frame.js';
+export { paintUiBossPlate, uiBossPlateRect, type UiBossPlateModel } from './kit/components/boss-plate.js';
 export { GameHelm } from './game-host/helm.js';
 export type { UiHelmModel } from './kit/components/helm-game.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';
