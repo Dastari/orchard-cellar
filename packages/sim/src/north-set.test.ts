@@ -166,8 +166,8 @@ describe('further crossings', () => {
       expect(ride.line).toEqual(down ? [[4, 11], [4, 15]] : [[6, 9], [10, 9]]); for (const [x, y] of [...ride.line, ...ride.ends]) expect(posts).not.toContain(`${x},${y}`);
     }
     expect(liftRide({ tileX: 4, tileY: 9, steps: 5, elevation: 1 })).toMatchObject({ look: 'plain', high: [1, 6], line: [[4, 9], [4, 9]] }); expect(liftRide({ tileX: 4, tileY: 9, steps: 2, elevation: 0 }).look).toBe('low');
-    // The head of the lift stands in the way at the edge; one gets out behind it.
-    const lift = liftRide({ tileX: 4, tileY: 9, steps: 5, elevation: 0 }); expect(liftPieces({ tileX: 4, tileY: 9, steps: 5 }).top).toMatchObject({ tileX: 4, tileY: lift.ends[1][1] + 1, solid: true });
+    // The head of the lift stands on the tile of its upper end; one gets out behind it.
+    const lift = liftRide({ tileX: 4, tileY: 9, steps: 5, elevation: 0 }); expect(liftPieces({ tileX: 4, tileY: 9, steps: 5 }).top).toMatchObject({ tileX: 4, tileY: lift.ends[1][1], solid: true });
   });
   it('closes every tile of a row, whatever its shape, and nothing beside it', () => {
     const shut = (x: number, y: number): boolean => Math.abs(y - Math.round(Math.sin(x / 4) * 3)) <= 1 || (x >= 5 && x <= 7 && y >= 0);

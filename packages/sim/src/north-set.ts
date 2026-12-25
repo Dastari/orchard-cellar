@@ -246,9 +246,9 @@ export function basketLineDownPieces({ tileX, tileY, span, at }: NorthPlace & { 
 // ---------------------------------------------------------------- the lines on which one rides
 /** What a passage of the sea content needs to know of such a line: the craft, its corners with the height of the ground at each, and the tiles where one gets in and out. */
 export interface RideLine { readonly craft: 'basket' | 'cage' | 'slide'; readonly look: string; readonly places: number; readonly line: readonly (readonly [number, number])[]; readonly high: readonly number[]; readonly ends: readonly [readonly [number, number], readonly [number, number]]; readonly oneWay?: true }
-/** The ride of `liftPieces` with `rides`: from the foot of the wall up to its edge. `elevation` is the height of the ground at the foot. */
+/** The ride of `liftPieces` with `rides`: from the foot of the wall up to its edge. `elevation` is the height of the ground at the foot. Its upper end is the tile of the head, so that whoever stands above the edge is nearer to it than to the foot. */
 export function liftRide({ tileX, tileY, steps, elevation }: ZipEnd & { readonly steps: number }): RideLine {
-  length(steps, LIFT_LEAST, 'a lift'); return { craft: 'cage', look: steps < LIFT_CAGE ? 'low' : 'plain', places: 3, line: [[tileX, tileY], [tileX, tileY]], high: [elevation, elevation + steps], ends: [[tileX, tileY], [tileX, tileY - 2]] };
+  length(steps, LIFT_LEAST, 'a lift'); return { craft: 'cage', look: steps < LIFT_CAGE ? 'low' : 'plain', places: 3, line: [[tileX, tileY], [tileX, tileY]], high: [elevation, elevation + steps], ends: [[tileX, tileY], [tileX, tileY - 1]] };
 }
 /** The ride of `basketLinePieces` or, with `down`, of `basketLineDownPieces`: from post to post, one tile clear of each. */
 export function basketRide({ tileX, tileY, span, elevation, down = false }: ZipEnd & { readonly span: number; readonly down?: boolean }): RideLine {
