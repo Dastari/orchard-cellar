@@ -20,3 +20,9 @@ it('explains picking, growth and ripening in the same keyboard/touch prompt', ()
   expect(orchardHarvestPrompt(registry, empty, BigInt(61 * AUTHORITY_HZ))).toBe('[E] Pick Apple (1 on the tree)');
   expect(orchardHarvestPrompt(registry, { ...tree, kind: 'tree_oak' }, 0n)).toBeNull();
 });
+it('names the seasons of a vine, by the calendar and not by the clock', () => {
+  const vine = { ...tree, kind: 'vine_red' }, season = 3n * 55_200n;
+  expect(orchardHarvestPrompt(registry, vine, 0n, true, season)).toMatch(/^\[E\] Pick .+ \(6 on the vine\)$/u);
+  expect(orchardHarvestPrompt(registry, vine, season, true, 2n * season)).toBe('Red Vine bears in summer and autumn');
+  expect(orchardHasFruit(registry, vine, 0n)).toBe(false); expect(orchardHasFruit(registry, vine, 0n, season)).toBe(true);
+});
