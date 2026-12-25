@@ -94,8 +94,9 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
   for (const { lowerTileX, lowerTileY, upperTileX, upperTileY } of map.terrainTransitions ?? [])
     for (let y = Math.max(0, Math.min(lowerTileY, upperTileY)); y <= Math.min(height - 1, Math.max(lowerTileY, upperTileY)); y += 1)
       for (let x = Math.max(0, Math.min(lowerTileX, upperTileX)); x <= Math.min(width - 1, Math.max(lowerTileX, upperTileX)); x += 1) uneven[y * width + x] = 1;
-  // Beside and on a deck every pixel needs a look.
-  for (const key of [...map.decks?.tiles.keys() ?? [], ...map.decks?.outer ?? []]) uneven[Math.floor(key / 65_536) * width + key % 65_536] = 1;
+  // On a deck and before its ends a step can lead to another level: only there every pixel needs a look. Whoever starts on any other tile stays on the ground.
+  const byDeck = map.decks === undefined ? undefined : new Uint8Array(size);
+  if (byDeck !== undefined) for (const key of [...map.decks!.tiles.keys(), ...map.decks!.outer]) { const index = Math.floor(key / 65_536) * width + key % 65_536; byDeck[index] = 1; uneven[index] = 1; }
   const calm = new Uint8Array(size);
   for (let y = 1; y < height - 1; y += 1) for (let x = 1; x < width - 1; x += 1) {
     const index = y * width + x, level = elevations?.[index]; let plain = true;
@@ -124,14 +125,14 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
   };
   /** From one level to the next tile, and to which level there: null where nobody gets. Only a deck over open ground makes two of a tile. */
   const cross = (tileX: number, tileY: number, dx: number, dy: number, up: boolean): boolean | null => {
-    if (map.decks === undefined) return walk(tileX, tileY, dx, dy) ? false : null;
+    if (byDeck === undefined || !up && byDeck[tileY * width + tileX] === 0) return walk(tileX, tileY, dx, dy) ? false : null;
     let from: Standing = { ...standing(tileX, tileY), deck: up };
     if (!allowed(from, from)) return null;
     for (let pixel = 0; pixel < TILE_SIZE_FIXED / FIXED_UNITS_PER_PIXEL; pixel += 1) { const to = { x: from.x + dx * FIXED_UNITS_PER_PIXEL, y: from.y + dy * FIXED_UNITS_PER_PIXEL }; if (!allowed(from, to)) return null; from = stepped(from, to, map); }
     return from.deck === true && blocked[(tileY + dy) * width + tileX + dx] === 0;
   };
   const walk = (tileX: number, tileY: number, dx: number, dy: number): boolean => {
-    if (map.decks !== undefined && uneven[tileY * width + tileX] !== 0) return cross(tileX, tileY, dx, dy, false) !== null;
+    if (byDeck !== undefined && byDeck[tileY * width + tileX] !== 0) return cross(tileX, tileY, dx, dy, false) !== null;
     if (!stand(tileX, tileY) || !stand(tileX + dx, tileY + dy)) return false;
     if (calm[tileY * width + tileX] !== 0 && calm[(tileY + dy) * width + tileX + dx] !== 0) return true;
     let from = standing(tileX, tileY);

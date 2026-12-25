@@ -1,6 +1,6 @@
 import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
-import { authorityDayProgress, clockMinutesAtDayProgress } from '../packages/sim/src/index.js';
+import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress } from '../packages/sim/src/index.js';
 import { TRIAL } from './deck-trial-map.js';
 import type { Screen, Stage, Traveller } from './travel-connected.js';
 
@@ -13,6 +13,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     deckboat     a rowing boat goes through below the high and the low bridge
  *     deckarrow    an arrow from below reaches nobody above, one from the bridge does
  *     deckrope     down from the edge by the climbing rope and up again
+ *     deckfoe      foes run after a player over the low bridge, and through below the high one, where they leave whoever stands above alone
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -116,5 +117,45 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     // Over the river there is no ground to land on, and the prompt says so.
     await lever(ora, 'hotbar', 'climbing_rope', 1, 0); await ora.key('Digit1'); await goes(stage, ora, 'KeyD', () => x(stage, ora) >= river[0] + 2.5); await ora.key('KeyS', 500); await stage.sleep(500); await ora.shot('rope-over-water');
     await ora.key('KeyF'); await stage.sleep(700); await ora.key('KeyS', 900); await stage.sleep(1500); check(place(stage, ora).up, 'no rope over the water', place(stage, ora)); await leaves(stage, ora);
+  },
+  async deckfoe(stage) {
+    const [una, vic] = await pair(stage, 'Una', 'Vic'), { connection } = stage.owner.world, wait = (queries: readonly string[]) => new Promise<void>((done, fail) => { connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([...queries]); });
+    await wait(['SELECT * FROM content_head', 'SELECT * FROM world_npc', 'SELECT * FROM outdoor_enemy_profile', 'SELECT * FROM enemy_attack']);
+    // A camp of its own west of the river, which has both bridges in its square. It comes while nobody is near.
+    const ID = 'encounter:deck_trial', middle = [under - 2, high[1] + 9] as const, camp = bootstrapContentDefinitions().find(one => one.id === 'encounter:road_camp') as unknown as Record<string, unknown>, bare = Object.fromEntries(Object.entries(camp).filter(([key]) => !['ground', 'things'].includes(key)));
+    const foes = () => [...stage.owner.db.outdoorEnemyProfile.iter()].filter(one => one.encounterId === 'deck-trial').flatMap(one => { const npc = stage.owner.db.worldNpc.id.find(one.npcId); return npc === null || npc === undefined || npc.health <= 0 ? [] : [npc]; });
+    if (foes().length < 2) {
+      const head = [...stage.owner.db.contentHead.iter()].find(one => one.packId === 'live')!, members = [['road_swordhand', -1, 2], ['ember_cowling', 1, 3]] as const;
+      const row = { ...bare, id: ID, runtimeId: 'deck-trial', runtimeIndex: 70, tileX: middle[0], tileY: middle[1], radiusTiles: 14, elevation: 0, roles: [], levels: [5, 5], members: members.map(([foe, dx, dy]) => ({ enemy: `enemy:${foe}`, tileX: middle[0] + dx, tileY: middle[1] + dy })) };
+      await connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: `deck-${tag}`, upserts: JSON.stringify([{ id: ID, kind: 'encounter', json: JSON.stringify(row) }]), deletes: '[]', note: 'Foes at the trial decks' });
+      for (const end = Date.now() + 30_000; foes().length < 2; await stage.sleep(500)) if (Date.now() > end) throw Error(`no foes: ${foes().length}`);
+    }
+    const heal = setInterval(() => { for (const who of [una, vic]) void lever(who, 'heal').catch(() => undefined); }, 1500);
+    /** Where the foes were while something went on, and whom they struck at. */
+    const watching = async (work: () => Promise<void>): Promise<{ seen: { x: number; y: number; up: boolean }[]; aims: Set<string> }> => {
+      const seen: { x: number; y: number; up: boolean }[] = [], aims = new Set<string>(); let on = true;
+      const looks = (async () => { while (on) { for (const one of foes()) seen.push({ x: one.x / 256, y: one.y / 256, up: one.deck }); for (const one of stage.owner.db.enemyAttack.iter()) aims.add(one.targetIdentity.toHexString()); await stage.sleep(40); } })();
+      try { await work(); } finally { on = false; await looks; } return { seen, aims };
+    };
+    try {
+      await comes(una, middle[0], middle[1] + 7); await una.key('KeyW', 700); for (const end = Date.now() + 20_000; stage.owner.db.enemyAttack.count() === 0n; await stage.sleep(100)) if (Date.now() > end) { await una.shot('stuck-foes'); throw Error(`the foes see nobody: ${JSON.stringify([place(stage, una), ...foes().map(one => [one.x / 256, one.y / 256, one.wanderDirection, one.facing, one.health])])}`); }
+      await stage.sleep(300); await una.shot('foe-awake');
+      // Foes see seven tiles ahead of them and walk slower than people, so whoever wants to be followed waits for them.
+      const near = async (tiles = 2.6): Promise<void> => { for (const end = Date.now() + 12_000; Date.now() < end && !foes().some(one => Math.hypot(one.x / 256 - row(stage, una).x / 256, one.y / 256 - row(stage, una).y / 256) < tiles);) await stage.sleep(60); };
+      const leads = async (code: string, stops: readonly number[], at: () => number): Promise<void> => { for (const stop of stops) { const down = code === 'KeyS' || code === 'KeyD'; await goes(stage, una, code, () => down ? at() >= stop : at() <= stop); await near(); } };
+      const along = low[0] + 1, over = await watching(async () => {
+        await leads('KeyS', [middle[1] + 5, along - 1, along + .3], () => y(stage, una)); if (y(stage, una) > along + 1) await goes(stage, una, 'KeyW', () => y(stage, una) <= along + 1); await leads('KeyD', [river[0], river[0] + 2.5, river[0] + 5], () => x(stage, una)); await una.shot('foe-over-low'); await leads('KeyD', [river[1] + 2.5, river[1] + 4.5], () => x(stage, una)); await stage.sleep(1500); await una.shot('foe-over-low-there');
+      });
+      const wet = over.seen.filter(one => one.x > river[0] + .3 && one.x < river[1] + .7), dry = over.seen.filter(one => one.x < river[0] - 1.5 || one.x > river[1] + 2.5);
+      check(wet.length > 0 && wet.every(one => one.up && one.y >= low[0] && one.y <= low[1] + 1.2) && over.seen.some(one => one.x > river[1] + 1.2), 'foes come over the low bridge, and only there', { steps: wet.length, last: over.seen.at(-1) }); check(dry.every(one => !one.up), 'on the ground they are not up', dry.length);
+      // Back over it and north, through below the high bridge, on which Vic stands.
+      await ontoBridge(stage, vic); const below = await watching(async () => {
+        await leads('KeyA', [river[1], river[0] + 3, river[0] - 1, under + .5], () => x(stage, una)); await leads('KeyW', [along - 4, along - 8, along - 12, high[1] + 2, way + .6], () => y(stage, una)); await stage.sleep(300); await Promise.all([una.shot('foe-under-high'), vic.shot('foe-under-high-from-above')]);
+        await leads('KeyW', [high[0] - 1.5, high[0] - 3], () => y(stage, una)); await stage.sleep(1500); await vic.shot('foe-north-of-high');
+      });
+      const right = below.seen.filter(one => one.y >= high[0] && one.y < high[1] + 1 && one.x > valley[0] + 1 && one.x < valley[1]);
+      check(right.length > 0 && right.every(one => !one.up), 'foes run through below the high bridge', { steps: right.length }); check(below.aims.has(una.identity), 'they strike at the one below'); check(!below.aims.has(vic.identity) && place(stage, vic).up, 'nobody strikes at the one above', place(stage, vic));
+    } finally { clearInterval(heal); }
+    await leaves(stage, vic, una);
   },
 };
