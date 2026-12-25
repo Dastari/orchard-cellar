@@ -14,7 +14,8 @@ describe('horse dismount persistence', () => {
     const authority = source.slice(source.indexOf('function applyMountLifecycle('), source.indexOf('export const interactHorse'));
     expect(authority).toContain('currentMount?.id !== npc.id || npc.rider?.isEqual(ctx.sender) !== true');
     expect(authority).toContain('const plan = vehicleCustodyPlan(npc, position, {');
-    expect(authority).toContain('updateWorldNpc(ctx, plan.npc)');
+    // A horse that is left beside a rail is tied to it; everything else stays as the plan says.
+    expect(authority).toContain("updateWorldNpc(ctx, mount.adapter === 'horse' && action === 'dismount' && railBeside(ctx.db, plan.npc) ? { ...plan.npc, wanderDirection: TIED } : plan.npc)");
     const custody = readFileSync(new URL('./behaviour/vehicle.ts', import.meta.url), 'utf8');
     expect(custody).toContain("const reanchor = !mounting && transition.adapter === 'horse'");
     expect(custody).toContain('rider: mounting ? transition.actor : undefined');

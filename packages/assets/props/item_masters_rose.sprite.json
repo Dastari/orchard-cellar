@@ -1,0 +1,69 @@
+{
+  "name": "item_masters_rose",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......1111......",
+        "....1125561.....",
+        "...155566261....",
+        "...1555762331...",
+        "...1267e73331...",
+        "..15267d73321...",
+        "...12237333a1...",
+        "...1232322a1....",
+        "....13322221....",
+        ".....11aa11000..",
+        "...00..b0.08880.",
+        ".04440.0409880..",
+        "..044440b9990...",
+        "...0400bc000....",
+        "....0..0c0......",
+        ".......0c0......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#15152b",
+    "2": "#343f6b",
+    "3": "#7f98c0",
+    "4": "#8b91a1",
+    "5": "#ffffff",
+    "6": "#b1c6de",
+    "7": "#1d2140",
+    "8": "#bfc4cb",
+    "9": "#62677f",
+    "a": "#53679a",
+    "b": "#17162a",
+    "c": "#44475f",
+    "d": "#db3540",
+    "e": "#ff6a58"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_masters_rose.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_masters_rose.hd2.png"
+}

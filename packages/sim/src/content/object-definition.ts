@@ -193,6 +193,8 @@ export interface ObjectFarmingComponent {
   readonly beehive?: { readonly produce: ItemDefinitionId; readonly ticksPerComb: number; readonly capacity: number };
   /** Stands in a cellar and grows one piece per interval until it is full. Nobody has to learn anything for it. */
   readonly crystalBed?: { readonly produce: ItemDefinitionId; readonly ticksPerPiece: number; readonly capacity: number };
+  /** A vat to stand in: whoever treads there presses the fruit in the hand with the feet. */
+  readonly treadingTub?: { readonly fruitPerTread: number; readonly restTicks: number; readonly vigourCenti: number };
 }
 
 interface ObjectDamageableRewards {
@@ -933,9 +935,10 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   const irrigation = farming?.irrigation === undefined ? undefined : record(farming.irrigation, '$.components.farming.irrigation');
   const beehive = farming?.beehive === undefined ? undefined : record(farming.beehive, '$.components.farming.beehive');
   const crystalBed = farming?.crystalBed === undefined ? undefined : record(farming.crystalBed, '$.components.farming.crystalBed');
+  const treadingTub = farming?.treadingTub === undefined ? undefined : record(farming.treadingTub, '$.components.farming.treadingTub');
   if (farming !== undefined) {
-    if (Object.keys(farming).some((key) => key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
-      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined && crystalBed === undefined)) {
+    if (Object.keys(farming).some((key) => key !== 'treadingTub' && key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
+      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined && crystalBed === undefined && treadingTub === undefined)) {
       fail('$.components.farming', 'expected a supported farming capability');
     }
     if (farming.seasonProtection !== undefined && farming.seasonProtection !== 'homestead') {
@@ -1198,6 +1201,11 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           produce: itemId(beehive.produce, '$.components.farming.beehive.produce'),
           ticksPerComb: integer(beehive.ticksPerComb, '$.components.farming.beehive.ticksPerComb', 1, 1_000_000),
           capacity: integer(beehive.capacity, '$.components.farming.beehive.capacity', 1, 32),
+        } }),
+        ...(treadingTub === undefined ? {} : { treadingTub: {
+          fruitPerTread: integer(treadingTub.fruitPerTread, '$.components.farming.treadingTub.fruitPerTread', 1, 99),
+          restTicks: integer(treadingTub.restTicks, '$.components.farming.treadingTub.restTicks', 1, 10_000),
+          vigourCenti: integer(treadingTub.vigourCenti, '$.components.farming.treadingTub.vigourCenti', 0, 10_000),
         } }),
         ...(crystalBed === undefined ? {} : { crystalBed: {
           produce: itemId(crystalBed.produce, '$.components.farming.crystalBed.produce'),

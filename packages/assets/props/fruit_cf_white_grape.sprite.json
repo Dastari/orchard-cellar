@@ -1,0 +1,59 @@
+{
+  "name": "fruit_cf_white_grape",
+  "category": "props",
+  "size": [
+    8,
+    10
+  ],
+  "anchor": [
+    4,
+    1
+  ],
+  "frames": {
+    "ripe": [
+      [
+        "...44...",
+        "..1213..",
+        ".522063.",
+        ".722701.",
+        ".100005.",
+        ".100001.",
+        "..1001..",
+        "..1001..",
+        "...36...",
+        "........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "ripe": "state"
+  },
+  "sourcePalette": {
+    "0": "#bcd85c",
+    "1": "#1c3018",
+    "2": "#e4f294",
+    "3": "#2c4a1c",
+    "4": "#241022",
+    "5": "#567c24",
+    "6": "#8cb038",
+    "7": "#fbffd4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "fruit_cf_white_grape.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/fruit_cf_white_grape.hd2.png",
+  "approved": true,
+  "tags": [
+    "item.fruit",
+    "item.fruit.white_grape",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

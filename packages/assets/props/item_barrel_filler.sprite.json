@@ -1,0 +1,73 @@
+{
+  "name": "item_barrel_filler",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0000000000...",
+        "..077444433330..",
+        "..077444433330..",
+        "..077444433330..",
+        "..077999999330..",
+        "...0008ih8000...",
+        "......8gg8......",
+        "......8cc8......",
+        "....cc5555cc....",
+        "..115555555511..",
+        "..166aaaaaa221..",
+        "..1dd6f222bb21..",
+        "..1ddefefebbe1..",
+        "..166662222221..",
+        "..1dd6f222bb21..",
+        "...1111ef1111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#260f1c",
+    "2": "#62677f",
+    "3": "#dd7a42",
+    "4": "#f7ab6a",
+    "5": "#6cccf0",
+    "6": "#bfc4cb",
+    "7": "#fff6e2",
+    "8": "#3a1018",
+    "9": "#3d1426",
+    "a": "#17162a",
+    "b": "#86412b",
+    "c": "#0e2a54",
+    "d": "#f3bb6b",
+    "e": "#5a2726",
+    "f": "#b06436",
+    "g": "#5a1a1c",
+    "h": "#f99c1c",
+    "i": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_barrel_filler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_barrel_filler.hd2.png"
+}

@@ -15,7 +15,7 @@ export function shownHold(): (hold: ShipHold | undefined, filled: FilledContaine
     if (last?.hold !== hold || last.stacks !== stacks) {
       const taken = new Set(stacks.map(({ index }) => index));
       last = { hold, stacks, shown: { ...hold, cells: [...hold.cells.filter(({ index }) => !taken.has(index)),
-        ...stacks.map(({ index, itemKind, quantity, durability, lit, contents }) => ({ index, itemKind, quantity, durability, lit, contents }))] } };
+        ...stacks.map(({ index, itemKind, quantity, durability, lit, contents, label }) => ({ index, itemKind, quantity, durability, lit, contents, label }))] } };
     }
     return last.shown;
   };

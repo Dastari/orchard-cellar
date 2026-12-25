@@ -176,6 +176,44 @@
     }
   },
   {
+    "id": "npc:fishing_smack",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966907",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Fishing Smack",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 1024
+    },
+    "questGiver": [],
+    "health": 6,
+    "runtimeKind": "fishing_smack"
+  },
+  {
     "id": "npc:horse",
     "kind": "npc",
     "schemaVersion": 1,
@@ -232,6 +270,44 @@
     "questGiver": [],
     "health": 140,
     "runtimeKind": "horse"
+  },
+  {
+    "id": "npc:mail_cutter",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966909",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Mail Cutter",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 1024
+    },
+    "questGiver": [],
+    "health": 7,
+    "runtimeKind": "mail_cutter"
   },
   {
     "id": "npc:marlow",
@@ -311,6 +387,44 @@
     "runtimeKind": "orchard_sloop"
   },
   {
+    "id": "npc:trading_ketch",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966908",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Trading Ketch",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 1280
+    },
+    "questGiver": [],
+    "health": 14,
+    "runtimeKind": "trading_ketch"
+  },
+  {
     "id": "npc:willow_archivist",
     "kind": "npc",
     "schemaVersion": 1,
@@ -383,7 +497,28 @@
       "quest:hearth_furnish_room"
     ],
     "health": 100,
-    "runtimeKind": "willow_carpenter"
+    "runtimeKind": "willow_carpenter",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "carpenter_casket",
+          "title": "A casket for the best customer",
+          "item": "item:fine_casket",
+          "quantity": 1,
+          "stars": 2,
+          "bonusBronze": 90,
+          "sortOrder": 15
+        },
+        {
+          "id": "carpenter_handles",
+          "title": "Turned handles for the shop",
+          "item": "item:turned_handle",
+          "quantity": 30,
+          "bonusBronze": 30,
+          "sortOrder": 16
+        }
+      ]
+    }
   },
   {
     "id": "npc:willow_cook",
@@ -461,7 +596,36 @@
     "shop": "shop:willow_furnisher",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "willow_furnisher"
+    "runtimeKind": "willow_furnisher",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "rooms_cushions",
+          "title": "Cushions for the show room",
+          "item": "item:cushion",
+          "quantity": 4,
+          "bonusBronze": 60,
+          "sortOrder": 9
+        },
+        {
+          "id": "rooms_curtains",
+          "title": "Curtains for two windows",
+          "item": "item:curtains",
+          "quantity": 2,
+          "bonusBronze": 80,
+          "sortOrder": 10
+        },
+        {
+          "id": "rooms_fine_cushion",
+          "title": "A fine cushion for a client",
+          "item": "item:fine_cushion",
+          "quantity": 1,
+          "stars": 2,
+          "bonusBronze": 90,
+          "sortOrder": 11
+        }
+      ]
+    }
   },
   {
     "id": "npc:willow_harbour_guide",
@@ -523,6 +687,31 @@
           "quantity": 1,
           "bonusBronze": 350,
           "sortOrder": 6
+        },
+        {
+          "id": "inn_bowls",
+          "title": "Wooden bowls for the inn",
+          "item": "item:turned_bowl",
+          "quantity": 6,
+          "bonusBronze": 40,
+          "sortOrder": 12
+        },
+        {
+          "id": "inn_banner",
+          "title": "A banner for the gable",
+          "item": "item:banner",
+          "quantity": 2,
+          "bonusBronze": 60,
+          "sortOrder": 13
+        },
+        {
+          "id": "inn_bracket",
+          "title": "A bracket for the inn lantern",
+          "item": "item:fine_lantern_bracket",
+          "quantity": 1,
+          "stars": 2,
+          "bonusBronze": 120,
+          "sortOrder": 14
         }
       ]
     }
@@ -648,7 +837,28 @@
       "quest:hearth_prepare_expedition"
     ],
     "health": 100,
-    "runtimeKind": "willow_smith"
+    "runtimeKind": "willow_smith",
+    "commerce": {
+      "villageOrders": [
+        {
+          "id": "smith_hooks",
+          "title": "Coat hooks for half the village",
+          "item": "item:coat_hook",
+          "quantity": 6,
+          "bonusBronze": 60,
+          "sortOrder": 17
+        },
+        {
+          "id": "smith_brooch",
+          "title": "A brooch as a gift",
+          "item": "item:fine_brooch",
+          "quantity": 1,
+          "stars": 3,
+          "bonusBronze": 150,
+          "sortOrder": 18
+        }
+      ]
+    }
   },
   {
     "id": "npc:willow_storekeeper",
@@ -699,6 +909,22 @@
           "quantity": 12,
           "bonusBronze": 350,
           "sortOrder": 2
+        },
+        {
+          "id": "store_purses",
+          "title": "Purses for the shop window",
+          "item": "item:stitched_purse",
+          "quantity": 4,
+          "bonusBronze": 60,
+          "sortOrder": 7
+        },
+        {
+          "id": "store_saddle",
+          "title": "A saddle for a traveller",
+          "item": "item:saddle",
+          "quantity": 1,
+          "bonusBronze": 60,
+          "sortOrder": 8
         }
       ]
     }

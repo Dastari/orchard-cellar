@@ -1,0 +1,72 @@
+{
+  "name": "icon_skill_tailor_master_weaver",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000000000000",
+        "0000000000000000",
+        "0023333333111600",
+        "0023333001111207",
+        "7063300540011007",
+        "70230545454010b0",
+        "70230050040012c0",
+        "7060440990440200",
+        "702300400500160b",
+        "7021145454511200",
+        "7061050450400200",
+        "0021101001010000",
+        "00211111111aa000",
+        "0062262262262200",
+        "0000000880880000",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#1c6470",
+    "2": "#fff09a",
+    "3": "#2f9a94",
+    "4": "#f0a040",
+    "5": "#fff0b8",
+    "6": "#cc660e",
+    "7": "#381a20",
+    "8": "#ffce40",
+    "9": "#c22a44",
+    "a": "#123a4c",
+    "b": "#7f9ac4",
+    "c": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    96,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.tailor_master_weaver",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

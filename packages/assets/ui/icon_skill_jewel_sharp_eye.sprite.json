@@ -1,0 +1,78 @@
+{
+  "name": "icon_skill_jewel_sharp_eye",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000010000000",
+        "0011111111111110",
+        "0011200222111110",
+        "00007h7800000000",
+        "040077f80dci0030",
+        "004408e00cdg0530",
+        "0499900550005030",
+        "04a0000000000a30",
+        "1044333333333301",
+        "1100000000000011",
+        "1112222666652110",
+        "0111222222222110",
+        "0011122222221100",
+        "00011b2222b11000",
+        "0001111111110000",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0c18",
+    "1": "#381a20",
+    "2": "#612e28",
+    "3": "#d68e4a",
+    "4": "#fbd08c",
+    "5": "#a87040",
+    "6": "#90492c",
+    "7": "#ff94a0",
+    "8": "#b41c44",
+    "9": "#d8a060",
+    "a": "#6a4a3a",
+    "b": "#e0b070",
+    "c": "#9cd4ff",
+    "d": "#eafaff",
+    "e": "#6a0c34",
+    "f": "#ec4a5c",
+    "g": "#2454c0",
+    "h": "#ffe0e4",
+    "i": "#4c94f0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    64,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.jewel_sharp_eye",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
