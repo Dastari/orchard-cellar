@@ -136,6 +136,8 @@ export function lightingSettingsMode(model: { readonly lightingQuality?: Lightin
 }
 type FrameSurface = 'inventory' | 'crafting' | 'bench' | 'entity' | 'merchant';
 
+/** Statuses of a fight borrow the emblem of the spell that does the same. */
+const STATUS_EMBLEMS: Readonly<Record<string, string>> = { status_burning: 'magic_fire_kindle', status_poisoned: 'magic_rain_green_hands', status_chilled: 'magic_rain_frost_shard', status_slowed: 'magic_rain_ice_path', status_rooted: 'magic_rain_root_snare', status_afraid: 'magic_storm_thunderclap' };
 /** Bespoke bootstrap effects keep their art; newly authored effects remain
  * legible without being misrepresented as one of those known statuses. */
 export function effectStatusAsset(skin: UiSkin, effectKind: string, itemArt?: OverworldUiItemArt): LoadedAsset {
@@ -144,7 +146,7 @@ export function effectStatusAsset(skin: UiSkin, effectKind: string, itemArt?: Ov
       : effectKind === 'fruitful_energy' ? skin.effectFruitfulEnergy
         : effectKind === 'well_rested' ? skin.effectWellRested
           : effectKind === 'blade_rhythm' ? skin.skillIcons?.['blade_dancer'] ?? skin.selectorNeutral
-            : uiEffectItemArt(itemArt, effectKind) ?? skin.selectorNeutral;
+            : skin.skillIcons?.[STATUS_EMBLEMS[effectKind] ?? ''] ?? uiEffectItemArt(itemArt, effectKind) ?? skin.selectorNeutral;
 }
 
 export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'bench' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'system' | 'settings' | 'developer' | 'help';
