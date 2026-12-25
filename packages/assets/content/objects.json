@@ -54559,7 +54559,7 @@
     "id": "object:palace_wall",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall, 3 steps high",
+    "displayName": "Palace wall, 2 steps high",
     "components": {
       "identity": {
         "tags": [
@@ -54594,7 +54594,7 @@
     "id": "object:palace_wall_broken",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall, 3 steps high, broken",
+    "displayName": "Palace wall, 2 steps high, broken",
     "components": {
       "identity": {
         "tags": [
@@ -54825,7 +54825,7 @@
     "id": "object:palace_wall_pier",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall, 3 steps high, pier",
+    "displayName": "Palace wall, 2 steps high, pier",
     "components": {
       "identity": {
         "tags": [
@@ -54860,7 +54860,7 @@
     "id": "object:palace_wall_pier_lamp",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall, 3 steps high, pier with a lamp",
+    "displayName": "Palace wall, 2 steps high, pier with a lamp",
     "components": {
       "identity": {
         "tags": [
@@ -54953,7 +54953,7 @@
     "id": "object:palace_wall_snow",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall, 3 steps high under Snow",
+    "displayName": "Palace wall, 2 steps high under Snow",
     "components": {
       "identity": {
         "tags": [
