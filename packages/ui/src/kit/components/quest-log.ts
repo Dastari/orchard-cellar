@@ -28,7 +28,7 @@ const { muted: MUTED, text: INK } = BOOK_PAPER, LINE = 10;
 /** Longer progress ("1/3 Apple, 0/2 Pear") gets lines of its own instead of crushing the words beside it. */
 const SHORT = 7;
 const isDone = (quest: QuestLogEntry) => quest.state === 'done', isReady = (quest: QuestLogEntry) => quest.state === 'complete';
-const nextOf = (quest: QuestLogEntry) => isReady(quest) ? undefined : quest.objectives.find(objective => !objective.complete);
+const nextOf = (quest: QuestLogEntry) => quest.state !== 'active' ? undefined : quest.objectives.find(objective => !objective.complete);
 const handIn = (quest: QuestLogEntry) => quest.giver ? `Hand in to ${quest.giver}` : 'Ready to hand in';
 
 /** Quests chapter of the player's book: what is open on the left leaf, with the quests that are ready on top and those the player follows
@@ -83,12 +83,12 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
   };
   const chosenQuest = (x: number, y: number, w: number, h: number): readonly SkillPart[] => {
     const quest = current(); if (!quest) return [];
-    const done = isDone(quest), high = page.single ? 42 : 20, ask = asking === quest.id, warning = ask ? wrapPixelText('Abandon this quest? You will lose progress and may lose quest items.', w, 1, 'body') : [], foot = done ? 0 : high + 6 + (ask ? warning.length * LINE + 4 : 0), r: UiRect = { x, y, width: w, height: h - foot }, total = story(quest, w).high;
+    const done = isDone(quest), high = page.single ? 42 : 24, ask = asking === quest.id, warning = ask ? wrapPixelText('Abandon this quest? You will lose progress and may lose quest items.', w, 1, 'body') : [], foot = done ? 0 : high + 6 + (ask ? warning.length * LINE + 4 + high + 6 : 0), r: UiRect = { x, y, width: w, height: h - foot }, total = story(quest, w).high;
     const parts: SkillPart[] = [bookScroll('quests.details', quest.title, r, total, story(quest, bookScrollWidth(r, total)).parts)]; if (done) return parts;
-    // The question keeps the quest on the side where Abandon was pressed: a second press there by mistake does nothing.
-    const wide = Math.floor(w * .62) - 3, top = y + h - high, first: UiRect = { x, y: top, width: wide, height: high }, second: UiRect = { x: x + wide + 6, y: top, width: w - wide - 6, height: high };
-    if (ask) parts.push(bookSpot('quests.question', warning.join(' '), { x, y: top - 4 - warning.length * LINE, width: w, height: warning.length * LINE }, (context, art) => { warning.forEach((line, index) => bookText(context, art, line, 0, index * LINE, { color: BOOK_PAPER.warn })); }),
-      bookButton('quests.confirm', 'Abandon', first, () => { asking = null; options.drop(quest.id); host.show(); host.part(`quests.row.${quest.id}`)?.requestFocus(); }, { icon: 'cross', tone: 'danger', means: quest.id }), bookButton('quests.cancel', 'Keep it', second, () => { asking = null; host.show(); host.part('quests.drop')?.requestFocus(); }, { tone: 'primary', means: quest.id }));
+    // The question keeps the quest where Abandon was pressed, and gives it up on a row of its own: a second press by mistake does nothing in either place.
+    const wide = Math.floor(w * .62) - 4, top = y + h - high, first: UiRect = { x, y: top, width: wide, height: high }, second: UiRect = { x: x + wide + 8, y: top, width: w - wide - 8, height: high };
+    if (ask) parts.push(bookSpot('quests.question', warning.join(' '), { x, y: top - high - 10 - warning.length * LINE, width: w, height: warning.length * LINE }, (context, art) => { warning.forEach((line, index) => bookText(context, art, line, 0, index * LINE, { color: BOOK_PAPER.warn })); }),
+      bookButton('quests.confirm', 'Abandon', { x, y: top - high - 6, width: w, height: high }, () => { asking = null; options.drop(quest.id); host.show(); host.part(`quests.row.${quest.id}`)?.requestFocus(); }, { icon: 'cross', tone: 'danger', means: quest.id }), bookButton('quests.cancel', 'Keep it', { x, y: top, width: w, height: high }, () => { asking = null; host.show(); host.part('quests.drop')?.requestFocus(); }, { tone: 'primary', means: quest.id }));
     else parts.push(bookButton('quests.pin', quest.pinned ? 'Stop following' : 'Follow', first, () => { options.setPinned(quest.id, !quest.pinned); }, { tone: 'primary', means: `${quest.id}:${quest.pinned}` }), bookButton('quests.drop', 'Abandon', second, () => { asking = quest.id; host.show(); host.part('quests.cancel')?.requestFocus(); }, { means: quest.id }));
     return parts;
   };

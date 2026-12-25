@@ -4,7 +4,6 @@ import { EQUIPMENT_SLOTS, bootstrapContentRegistry, runtimePlayerAppearanceCatal
 import { CharacterScreen, characterUnspentSkillPoints, progressionWindowRect, type CharacterChapter, type CharacterScreenModel } from './character-screen.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { scrollUiElement } from './kit/layout/scroll.js';
 import { UI_TEXT_METRICS } from './kit/tokens.js';
 import { uiSlot, uiSlotIconRect } from './kit/components/inventory.js';
 import { UiRoot } from './kit/runtime/root.js';
@@ -19,7 +18,7 @@ function model(): CharacterScreenModel {
   return { playerId: 'self', displayName: 'Mara', appearance, appearanceCatalog: catalog,
     baseAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, resolvedAttributes: { str: 12, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     health: 8000, maxHealth: 10000, mana: 5000, maxMana: 10000, vigour: 9000, maxVigour: 10000,
-    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: ['Rested'],
+    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: [{ kind: 'rested', name: 'Rested', seconds: 372 }],
     equipment: EQUIPMENT_SLOTS.map(slot => ({ slot: slot.index, itemKind: 'wood', quantity: 3, durability: 17, lit: false })) };
 }
 function fixture(setAppearance = vi.fn<(_: CharacterScreenModel['appearance']) => void | Promise<void>>(), width = 640, height = 400, chapter: CharacterChapter = 'look') {
@@ -143,7 +142,7 @@ describe('production retained character adapter', () => {
   it('paints worn equipment content once through the authoritative renderer', () => {
     const f = fixture(undefined, 640, 400, 'character');
     f.screen.update({ ...model(), equipment: [{ slot: 0, itemKind: 'axe', quantity: 3, durability: 17, lit: false }] });
-    f.screen.root.focus.set(null); scrollUiElement(f.node('character.content'), 0, 0); f.screen.root.arrange();
+    f.screen.root.focus.set(null); f.screen.root.arrange();
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
     const context = createCanvas(640, 400).getContext('2d');
     const fill = vi.spyOn(context, 'fillRect');
@@ -184,7 +183,7 @@ describe('production retained character adapter', () => {
     f.press(nextHair); expect(f.setAppearance).toHaveBeenLastCalledWith({ ...appearance, hairKind: 'quiff' });
   });
   it('paints authoritative equipment through the existing read-only renderer and real portrait callback', () => {
-    const f = fixture(undefined, 640, 400, 'character'); f.screen.root.focus.set(null); scrollUiElement(f.node('character.content'), 0, 0); f.screen.root.arrange();
+    const f = fixture(undefined, 640, 400, 'character'); f.screen.root.focus.set(null); f.screen.root.arrange();
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
     f.screen.draw(createCanvas(640, 400).getContext('2d') as unknown as CanvasRenderingContext2D);
     expect(f.drawDoll).toHaveBeenCalled(); expect(f.drawDoll.mock.calls[0]![1]).toEqual(appearance);
@@ -194,14 +193,12 @@ describe('production retained character adapter', () => {
     expect(slots.every(entry => !entry.element.focusable)).toBe(true);
   });
   it('delegates navigation/close and preserves compact scrolling and long labels', () => {
-    const f = fixture(undefined, 320, 180, 'character'); f.screen.update({ ...model(), displayName: 'A very long character name '.repeat(3), effects: ['A long effect '.repeat(10)] }); f.screen.root.arrange();
+    const f = fixture(undefined, 320, 180, 'character'); f.screen.update({ ...model(), displayName: 'A very long character name '.repeat(3), effects: [{ kind: 'long', name: 'A long effect '.repeat(10), seconds: 9 }] }); f.screen.root.arrange();
     expect(f.node('character.content').scroll.maxY).toBeGreaterThan(0);
-    expect(f.screen.root.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
-    expect(f.screen.root.entries().filter(entry => entry.element.kind === 'tab').map(entry => entry.element.id)).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.quests', 'book.tab.statistics']);
-    f.press('character.skills'); expect(f.openSkills).toHaveBeenCalledOnce();
+    expect(f.screen.root.entries().filter(entry => entry.element.kind === 'tab').map(entry => entry.element.id)).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.skills', 'book.tab.quests', 'book.tab.statistics']);
+    f.press('book.tab.skills'); expect(f.navigate).toHaveBeenCalledExactlyOnceWith('skills'); f.press('character.profession.magic'); expect(f.openSkills).toHaveBeenCalledExactlyOnceWith('magic');
     expect(characterUnspentSkillPoints({ tracks: [{ track: 'farming', experience: 1200n, spentPoints: 2, bonusPoints: 1 }] })).toBe(3);
-    const stats = f.screen.root.entries().find(entry => entry.element.id === 'book.tab.statistics')!.element;
-    f.screen.root.focus.set(stats); f.screen.root.key({ key: 'Enter' }); expect(f.navigate).toHaveBeenCalledExactlyOnceWith('statistics');
+    f.press('book.tab.statistics'); expect(f.navigate).toHaveBeenLastCalledWith('statistics');
     f.screen.root.key({ key: 'Escape' }); expect(f.close).toHaveBeenCalledOnce();
   });
   it('ignores key auto-repeat and gives a primary touch sole ownership of an appearance gesture', () => {

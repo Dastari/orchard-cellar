@@ -80,7 +80,7 @@ export function uiBookWindow(options: UiBookWindowOptions): UiBookWindowElement 
   const tabs = options.chapters.map(entry => chapterTab(entry, () => entry.id === options.active, () => options.onChapter(entry.id)));
   // The book art's top edge sits 4px inside its frame, so tabs start 4px lower to tuck under it.
   const tabRow = uiFlex({ direction: 'row', gap: 2, position: 'absolute', inset: { left: 24, top: 0 } }, tabs);
-  const close = options.onClose ? uiBookTabClose({ label: 'Close book', onPress: options.onClose }) : null;
+  const close = options.onClose ? uiBookTabClose({ ...(options.id ? { id: `${options.id}.close` } : {}), label: 'Close book', onPress: options.onClose }) : null;
   close?.setStyle({ position: 'absolute', inset: { right: 24, top: 0 } });
   const page = (child: UiElement) => uiFlex({ direction: 'column', gap: 6, width: uiFixed(options.page.width), height: uiFixed(options.page.height), shrink: 0 }, [child]);
   const leaves = [page(chapter.left()), page(chapter.right())];

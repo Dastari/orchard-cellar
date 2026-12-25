@@ -12,7 +12,7 @@ import { DbConnection, tables } from "@orchard/world-bindings";
 import { loadUiKitArt } from "@orchard/ui/game";
 import { WorldTouchInput } from "../packages/client/src/world-touch-input";
 import { setPixelTextDensity } from "../packages/ui/src/pixel-ui";
-import { SkillTreeUi, skillWindowRect } from "../packages/ui/src/skill-tree-ui";
+import { SkillTreeUi } from "../packages/ui/src/skill-tree-ui";
 import { loadGameplayUiSkin } from "../packages/ui/src/skin";
 
 import {
@@ -72,12 +72,13 @@ const tree = new SkillTreeUi(
 tree.root.bindCanvas(canvas);
 // The game sets this for every frame, before it lays out its windows.
 setPixelTextDensity(1, window.devicePixelRatio);
-tree.setBounds(
-  skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),
-  canvas.clientWidth,
-  canvas.clientHeight,
-  true,
-);
+const layOut = () =>
+  tree.setBounds(
+    { x: 0, y: 0, width: canvas.clientWidth, height: canvas.clientHeight },
+    canvas.clientWidth,
+    canvas.clientHeight,
+  );
+layOut();
 const update = () =>
   tree.update({
     nodes: registry.compiled.skillNodes,
@@ -112,7 +113,7 @@ await new Promise((resolve, reject) =>
 update();
 const element = (id) =>
   tree.root.entries().find((entry) => entry.element.id === id)?.element;
-// A skill is a plate on the road of a wide window and a line of the list on a phone.
+// A skill is a plate in the tree, or a line where the player reads the list.
 const skill = (id) =>
   element(`skill:${id}`) ??
   element(`skills.now.${id}`) ??
@@ -336,12 +337,7 @@ function showBook() {
   slots.replaceChildren();
   caster.disarm();
   tree.focus();
-  tree.setBounds(
-    skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),
-    canvas.clientWidth,
-    canvas.clientHeight,
-    true,
-  );
+  layOut();
 }
 window.magic = {
   marker,

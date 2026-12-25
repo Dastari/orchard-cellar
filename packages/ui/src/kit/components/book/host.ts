@@ -70,6 +70,11 @@ export function uiBookHost(options: UiBookHostOptions): UiBookHostElement {
       if (options.onKey?.(event.key, event.repeat === true)) return true;
       if (event.ctrlKey || event.altKey || event.metaKey) return false;
       const arrow = ARROWS[event.key]; if (arrow) return step(...arrow);
+      // To the first or the last row of the list that has the focus.
+      if (event.key === 'Home' || event.key === 'End') {
+        const current = focusedNow(), area = current ? areaOf(current) : null, rows = area ? walk(area).filter(node => node !== area) : [], to = event.key === 'Home' ? rows[0] : rows.at(-1);
+        if (!to) return false; to.requestFocus(); if (to.id) options.stepped?.(to.id); return true;
+      }
       if (options.turn && (event.key === 'PageUp' || event.key === 'PageDown')) { if (!event.repeat) options.turn(event.key === 'PageDown' ? 1 : -1); return true; }
       return false;
     } });

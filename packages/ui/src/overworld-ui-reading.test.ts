@@ -33,7 +33,7 @@ function callbacks(): OverworldUiCallbacks {
   };
 }
 
-const quests: QuestLogEntry[] = Array.from({ length: 24 }, (_, i) => ({ id: `quest${i}`, title: `An important quest ${i}`, summary: 'A detailed description. '.repeat(20), state: 'active', pinned: false, objectives: [], rewards: ['1 GOLD'] }));
+const quests: QuestLogEntry[] = Array.from({ length: 24 }, (_, i) => ({ id: `quest${i}`, title: `An important quest ${i}`, summary: 'A detailed description. '.repeat(20), state: 'active', pinned: false, objectives: [], rewards: [{ label: '1 gold', coin: 'gold' }] }));
 function fixture() {
   const handlers = { ...callbacks(), setQuestPinned: vi.fn(), abandonQuest: vi.fn() };
   const ui = new OverworldUi({} as UiSkin, {} as PixelUi, { avatar: art.pixel.panel, missing: art.pixel.panel }, handlers);

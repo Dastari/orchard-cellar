@@ -118,13 +118,7 @@ try {
       () => window.magic.rect("skill:magic_wisp_mastery")?.width > 0,
     );
   }
-  // On a phone the chosen skill lies on a sheet over the list.
-  async function closeSheet() {
-    if (await page.evaluate(() => window.magic.has("skills.sheet.close")))
-      await tap("skills.sheet.close");
-  }
   async function closeBook() {
-    await closeSheet();
     await tap("game.skills.close");
   }
   // Points are planned first; one press then learns the whole plan.

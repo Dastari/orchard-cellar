@@ -41,7 +41,7 @@ function character(): CharacterScreenModel {
   return { playerId: 'self', displayName: 'Mara', appearance, appearanceCatalog: catalog,
     baseAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, resolvedAttributes: { str: 12, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     health: 8000, maxHealth: 10000, mana: 5000, maxMana: 10000, vigour: 9000, maxVigour: 10000,
-    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: ['Rested'],
+    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: [{ kind: 'rested', name: 'Rested', seconds: 372 }],
     equipment: [] };
 }
 
@@ -82,8 +82,9 @@ it('retains the rejecting transport contract and follows external appearance aut
 it('preserves parent shortcuts, shared navigation and compact bounds without legacy outer chrome', () => {
   const f = fixture(); f.ui.openWindow = 'character'; f.runtime.key({ key: 'k' }); expect(f.ui.openWindow).toBe('skills');
   f.ui.openWindow = 'character';
-  expect(f.roots.character.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
-  f.roots.character.focus.set(element(f.roots.character, 'character.skills')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
+  f.roots.character.focus.set(element(f.roots.character, 'book.tab.skills')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
+  // A profession leads to its own tree.
+  f.ui.openWindow = 'character'; f.roots.character.focus.set(element(f.roots.character, 'character.profession.farming')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
   for (const window of ['character', 'statistics'] as const) {
     f.ui.openWindow = window; f.update({ width: 320, height: 180 }); const root = f.roots[window];
     const host = element(root, `game.${window}.host`); expect(host.rect.x).toBeGreaterThanOrEqual(0); expect(host.rect.y).toBeGreaterThanOrEqual(0); expect(host.rect.x + host.rect.width).toBeLessThanOrEqual(320); expect(host.rect.y + host.rect.height).toBeLessThanOrEqual(180);
