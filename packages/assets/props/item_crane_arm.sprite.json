@@ -1,0 +1,74 @@
+{
+  "name": "item_crane_arm",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".....222........",
+        "....2d88222.....",
+        "....2855e8d22...",
+        "....355aaae4b2..",
+        "....37732224b0..",
+        "....3hg3..0cc0..",
+        "....3hg3.0ic440.",
+        "...37773.040040.",
+        "...2d853040..0b0",
+        ".1128551140..i0.",
+        ".19f5aa9j1b0040.",
+        ".199f799610..0..",
+        ".166666661......",
+        ".11111111......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#15152b",
+    "2": "#3a1018",
+    "3": "#0d1b22",
+    "4": "#8b91a1",
+    "5": "#f99c1c",
+    "6": "#53679a",
+    "7": "#12262e",
+    "8": "#ffcb3a",
+    "9": "#b1c6de",
+    "a": "#d9690c",
+    "b": "#44475f",
+    "c": "#17162a",
+    "d": "#fffbe0",
+    "e": "#5a1a1c",
+    "f": "#1d2140",
+    "g": "#2f6a52",
+    "h": "#80bd88",
+    "i": "#eef0ee",
+    "j": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_crane_arm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crane_arm.hd2.png"
+}

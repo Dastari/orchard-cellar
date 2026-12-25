@@ -38,7 +38,7 @@ function findBlinkEnd(moment: SpellMoment): Vec2Fixed | null {
 }
 /** A few steps in no time. It is no journey: it works in a fight and in a delve, and does not count as one. */
 export const blink: SpellBehaviour = {
-  refuse: moment => told(moment, moment.ctx.db.rail_rider.identity.find(moment.cast.owner) !== null ? 'Get off the cart first' : blinkEnd(moment) === null ? 'There is no way through' : null),
+  refuse: moment => told(moment, moment.ctx.db.rail_rider.identity.find(moment.cast.owner) !== null ? 'Get off the cart first' : (moment.ctx.db.passage_rider?.identity.find(moment.cast.owner) ?? null) !== null ? 'Wait until you are ashore' : blinkEnd(moment) === null ? 'There is no way through' : null),
   release(moment) {
     const { ctx, s, player, tick, practise } = moment, end = blinkEnd(moment);
     if (end !== null) { depart(ctx, s, player, 'blink', { spaceId: player.spaceId, ...end }, tick); practise(); }

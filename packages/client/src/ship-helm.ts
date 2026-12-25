@@ -1,4 +1,4 @@
-import { HEADING_TURN, anchorRefusal, headingBetween, headingPicture, sailingShip, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
+import { GALE, HEADING_TURN, anchorRefusal, headingBetween, headingPicture, windAt, type AnchorRefusal, type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import type { CollisionMap, Direction, Vec2Fixed } from '@orchard/sim';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
@@ -26,7 +26,8 @@ export const glideSeconds = ({ from, to }: Correction): number => Math.max(.1, M
 /** The row `ship_helm` of the world, as far as the helm needs it. */
 export interface ShipHelmRow extends Sailing { readonly sequence: number; readonly orderTick: bigint; readonly authorityTick: bigint }
 export interface HelmView {
-  readonly boatId: bigint; readonly kind: string;
+  readonly boatId: bigint;
+  /** The ship as it is fitted out; null for a rowing boat. */ readonly ship: Ship | null;
   /** The world's row for this boat, and whether this player is the one at its helm. */ readonly row: ShipHelmRow | null; readonly mine: boolean;
   readonly direction: Direction | 'idle';
   readonly water: CollisionMap; readonly keepOpen: readonly NoAnchor[]; readonly weather: SailingWeather;
@@ -85,7 +86,7 @@ export class ShipHelm {
 
   /** One sixtieth of a second. `null` when nobody sails here: on foot, on a horse, in a rowing boat. */
   update(view: HelmView | null): { readonly state: Sailing | null; readonly corrected: Correction | null } | null {
-    const ship = view === null ? null : sailingShip(view.kind);
+    const ship = view?.ship ?? null;
     if (view === null || ship === null) { if (this.boatId !== null) this.leave(); return null; }
     if (view.boatId !== this.boatId) { this.leave(); this.boatId = view.boatId; }
     const sea = this.sea = { ship, water: view.water, keepOpen: view.keepOpen, weather: view.weather };
@@ -147,9 +148,16 @@ export class ShipHelm {
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;
 const SAILS: Readonly<Record<string, string>> = { furled: 'Sails down', half: 'Half sail', full: 'Full sail' };
 const ANCHORS = { up: '', falling: 'anchor going down', down: 'at anchor', raising: 'anchor coming up' } as const;
-/** What one feels on deck without any instrument. */
+/** What one feels on deck without any instrument: high waves first, then a stream, then the wind. */
 function windOnDeck(state: Sailing, weather: SailingWeather): string {
-  const off = Math.abs(headingBetween(state.heading, weather.wind));
+  if ((weather.swell?.(state) ?? 0) >= GALE) return 'waves running high';
+  const { wind, stream } = windAt(weather, state);
+  if (stream !== null && stream.part >= 500) {
+    const along = Math.abs(headingBetween(state.heading, stream.heading));
+    if (along <= HEADING_TURN / 6) return 'with the stream';
+    if (along >= HEADING_TURN / 3) return 'wrong way in a stream';
+  }
+  const off = Math.abs(headingBetween(state.heading, wind));
   return off <= HEADING_TURN / 8 ? 'wind from behind' : off < HEADING_TURN * 3 / 8 ? 'wind from the side' : 'wind from ahead';
 }
 function doing(state: Sailing, ship: Ship): string {
@@ -159,14 +167,28 @@ function doing(state: Sailing, ship: Ship): string {
 /** What the helm display shows. */
 export function helmModel(state: Sailing, ship: Ship, weather: SailingWeather, compass: boolean, anchorRefused: boolean): UiHelmModel {
   const words = doing(state, ship);
-  return { heading: state.heading / HEADING_TURN, windFrom: (weather.wind / HEADING_TURN + .5) % 1, steer: state.steer, compass, anchorRefused,
+  return { heading: state.heading / HEADING_TURN, windFrom: (windAt(weather, state).wind / HEADING_TURN + .5) % 1, steer: state.steer, compass, anchorRefused,
     sail: Math.max(0, Math.min(2, state.throttle - ship.neutral)) as UiHelmModel['sail'], anchor: state.anchor === 'falling' ? 'dropping' : state.anchor,
     words: state.anchor === 'up' ? `${words}, ${windOnDeck(state, weather)}` : words };
 }
 /** One line for screens too small for the display. Course and winds by name only for a captain with a compass (UI-D6). */
 export function helmLine(state: Sailing, ship: Ship, weather: SailingWeather, compass: boolean): string {
-  const from = POINTS[(headingPicture(weather.wind, 8) + 4) % 8]!;
+  const from = POINTS[(headingPicture(windAt(weather, state).wind, 8) + 4) % 8]!;
   return `${doing(state, ship)}, ${compass ? `heading ${POINTS[headingPicture(state.heading, 8)]!}, wind from the ${from}` : windOnDeck(state, weather)}`;
+}
+/** What the sea does to a ship, told as it begins. A stream is explained once in a visit, the crew speaks each time it takes in sail. */
+export class SeaNews {
+  private inStream = false; private explained = false; private throttle = 0; private high = false;
+  tell(state: Sailing | null, ship: Ship | null, weather: SailingWeather): string | null {
+    if (state === null || ship === null) { this.inStream = false; this.high = false; this.throttle = 0; return null; }
+    const high = (weather.swell?.(state) ?? 0) >= GALE, taken = this.throttle > ship.waves.sail && state.throttle === ship.waves.sail && high && !this.high;
+    const part = weather.streams?.(state)?.part ?? 0, entered = !this.inStream && part >= 500;
+    this.high = high; this.throttle = state.throttle; this.inStream = this.inStream ? part > 0 : entered;
+    if (taken) return 'The waves run too high for full sail. The crew takes it in';
+    if (!entered || this.explained) return null;
+    this.explained = true;
+    return 'A wind stream. It carries every ship that sails with it';
+  }
 }
 /** How to steer, told once on the first ship of a visit. On a phone nobody has keys. */
 export const helmHint = (touch: boolean): string => touch ? 'Drag the tiller to steer, tap the sails' : 'W and S set the sails, A and D steer';
@@ -174,4 +196,3 @@ export const ANCHOR_REFUSALS: Readonly<Record<AnchorRefusal, string>> = {
   no_anchor: 'This boat has no anchor', busy: 'The anchor is still moving', too_deep: 'Too deep for the anchor here. Try closer to land',
   ferry: 'The ferry needs this water', harbour_mouth: 'Other ships need this way into the harbour',
 };
-export const seaWeather = (wind: readonly [number, number], skills: { readonly legs: number; readonly trim: number }): SailingWeather => ({ wind: windHeading(wind), legs: skills.legs, trim: skills.trim });

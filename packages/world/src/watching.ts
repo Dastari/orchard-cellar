@@ -5,6 +5,7 @@ import {
   type NoiseKind, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
+import { inMist } from './spell-guards.js';
 
 /** How well each player is hidden. Private: nobody else learns the number, only one of four steps for the picture. */
 export const player_cover = table({ name: 'player_cover' }, {
@@ -136,6 +137,8 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     }
     return seen;
   };
+  const misted = new Map<Player, boolean>();
+  const inTheMist = (player: Player): boolean => { let hidden = misted.get(player); if (hidden === undefined) misted.set(player, hidden = inMist(ctx.db, player, tick)); return hidden; };
   /** The clearest sight and the first noise, of everybody who is about. */
   const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf) => {
     const watcher = { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing };
@@ -144,7 +147,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       if (player.spaceId !== npc.spaceId) continue;
       const notice = noticeOf?.(player) ?? 1000, target = seenAs(player);
       const senses = notice === 1000 ? common : { ...common, sightTiles: common.sightTiles * notice / 1000, hearingPermille: common.hearingPermille * notice / 1000 };
-      const here = sightShare(watcher, senses, player, target.cover, target.lit);
+      const here = inTheMist(player) ? null : sightShare(watcher, senses, player, target.cover, target.lit);
       if (here !== null && (share === null || here < share) && at(npc.spaceId)?.lines.blocked(watcher, player) !== true) {
         share = here; seen = player;
       }

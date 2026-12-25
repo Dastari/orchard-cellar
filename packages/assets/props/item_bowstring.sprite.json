@@ -1,0 +1,62 @@
+{
+  "name": "item_bowstring",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......66.......",
+        "......6536......",
+        "....00453300....",
+        "...0105533010...",
+        "..010155331010..",
+        ".02011100111010.",
+        ".002010..010200.",
+        ".00210....01200.",
+        ".00120....02100.",
+        ".001010..020100.",
+        ".01022100114020.",
+        "..020200004440..",
+        "...01000000470..",
+        "....00122200010.",
+        "......0000...070",
+        "..............0."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#392a38",
+    "1": "#fffaee",
+    "2": "#e2cdb0",
+    "3": "#b52a36",
+    "4": "#5a4550",
+    "5": "#fb8662",
+    "6": "#2c081c",
+    "7": "#bfa28e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bowstring.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bowstring.hd2.png"
+}

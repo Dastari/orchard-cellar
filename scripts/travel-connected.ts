@@ -8,9 +8,10 @@ import { assertSoakTarget } from './chunk-authority-live-rows.js';
 import { OwnerWorld, productionShapedDocumentJson, runPipeline, type AcceptanceOptions } from './chunk-runtime-browser-acceptance.js';
 import { SCENES as TRAVEL_SCENES } from './travel-scenes.js';
 import { SAILING_SCENES } from './sailing-scenes.js';
+import { CROSSING_SCENES } from './crossing-scenes.js';
 
 /** Real clients in the disposable world of scripts/travel-world.sh. LOCAL WORLDS ONLY: the target is checked before anything else. */
-const SCENES = { ...TRAVEL_SCENES, ...SAILING_SCENES };
+const SCENES = { ...TRAVEL_SCENES, ...SAILING_SCENES, ...CROSSING_SCENES };
 const values = new Map<string, string>(), names: string[] = [];
 for (let at = 2; at < process.argv.length; at += 1) { const word = process.argv[at]!; if (word.startsWith('--')) values.set(word, process.argv[at += 1] ?? ''); else names.push(word); }
 const need = (flag: string): string => { const value = values.get(flag); if (!value) throw new Error(`missing ${flag}`); return value; };
@@ -53,7 +54,7 @@ export class Traveller {
     await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`, 60_000); await sleep(500);
   }
   /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. */
-  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'space' | 'put' | 'restyle' | 'clear', kind = '', count = 0, slot = 0): Promise<void> {
+  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'space' | 'put' | 'restyle' | 'clear' | 'coins' | 'adrift', kind = '', count = 0, slot = 0): Promise<void> {
     const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }

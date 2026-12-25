@@ -147,6 +147,20 @@ describe('spells on the hotbar', () => {
       expect(f.calls.inventoryCursorClick).not.toHaveBeenCalled(); expect(f.calls.dropInventoryCursor).not.toHaveBeenCalled();
     } finally { f.dispose(); }
   });
+  it('has every spell there is within reach in the inventory, on a small screen too', async () => {
+    const all = [...spells.values()].map(row => ({ spell: row.id.slice('spell:'.length) as Spell, slot: -1, row }));
+    for (const size of [{ width: 480, height: 270 }, { width: 640, height: 360 }, { width: 960, height: 540 }]) {
+      const f = await inventory({ ...size, spells: all });
+      try {
+        f.centre('spells', 0);
+        const cells = f.root.entries().filter(({ element }) => (element.props['binding'] as { container: string } | undefined)?.container === 'spells').map(({ element }) => element.rect);
+        expect(cells).toHaveLength(all.length);
+        const right = Math.max(...cells.map(({ x, width }) => x + width)), left = Math.min(...cells.map(({ x }) => x));
+        expect(left, `${size.width}`).toBeGreaterThanOrEqual(0); expect(right, `${size.width}`).toBeLessThanOrEqual(size.width);
+        console.log(size.width, left, right, Math.min(...cells.map(c => c.y)), Math.max(...cells.map(c => c.y + c.height)));
+      } finally { f.dispose(); }
+    }
+  });
   it('swaps a spell with an item, and the item shows where the spell was at once', async () => {
     const f = await inventory();
     try {
