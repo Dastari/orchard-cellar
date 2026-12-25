@@ -36,9 +36,9 @@ describe('sim living inn-service', () => {
     const layout = discoverInnLayout(willowInn, 6);
     expect(layout.seats).toHaveLength(6);
     expect(new Set(layout.seats.map((s) => s.tableId))).toEqual(
-      new Set(['furniture_rustic_dining_table:11:26', 'furniture_rustic_dining_table:21:23']),
+      new Set(['furniture_inn_cask_dining_table:11:26', 'furniture_inn_dining_table:20:25']),
     );
-    expect(layout.kitchenPass).toEqual({ tileX: 18, tileY: 14 });
+    expect(layout.kitchenPass).toEqual({ tileX: 14, tileY: 13 });
     expect(layout.hearth).toEqual({ tileX: 19, tileY: 19 });
     expect(layout.counter).toEqual({ tileX: 13, tileY: 21 });
 

@@ -75,8 +75,8 @@ it.skipIf(!candidate)(
     // The rooms Bob and Fin rented stay, for guests.
     expect(r.unassignedBeds).toEqual(
       expect.arrayContaining([
-        ["river-cottage", "furniture_rustic_pink_bed:22:13"],
-        ["river-hut", "furniture_rustic_bed:9:13"],
+        ["river-cottage", "furniture_inn_bed:22:13"],
+        ["river-hut", "furniture_inn_bed:9:13"],
       ]),
     );
   },
