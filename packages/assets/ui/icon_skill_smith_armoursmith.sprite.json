@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_smith_armoursmith",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0001111111111100",
+        "0011229999221110",
+        "01122b2cc2a22911",
+        "11288bb22aa54211",
+        "198886bbaa554411",
+        "1288666225544321",
+        "1266666645544321",
+        "1266666545443321",
+        "1166655544443311",
+        "1125555544433210",
+        "0123355d44333200",
+        "0025533d43337200",
+        "0024344433377200",
+        "0002433333772000",
+        "0000333477770000",
+        "0000222222220000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#12264e",
+    "1": "#1e4876",
+    "2": "#1a0818",
+    "3": "#2f3a62",
+    "4": "#50669a",
+    "5": "#7f9ac4",
+    "6": "#b4cbe2",
+    "7": "#171a36",
+    "8": "#e2eff6",
+    "9": "#34749a",
+    "a": "#f59c1c",
+    "b": "#fffce0",
+    "c": "#68a4ac",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    64,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_armoursmith",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

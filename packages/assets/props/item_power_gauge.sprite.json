@@ -1,0 +1,67 @@
+{
+  "name": "item_power_gauge",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        "....00666600....",
+        "...0611111140...",
+        "..061333334140..",
+        ".06133333311140.",
+        ".01332222791410.",
+        "0613322279744150",
+        "06133279a7244150",
+        "0613327cb7228150",
+        "0613322772288150",
+        ".01332222228810.",
+        ".04132222228150.",
+        "..041222222150..",
+        "...0411111150...",
+        "....00555500....",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#5a1a1c",
+    "2": "#fffaee",
+    "3": "#3cb64a",
+    "4": "#ffcb3a",
+    "5": "#d9690c",
+    "6": "#fffbe0",
+    "7": "#5a4550",
+    "8": "#f8584b",
+    "9": "#eef0ee",
+    "a": "#17162a",
+    "b": "#62677f",
+    "c": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_power_gauge.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_power_gauge.hd2.png"
+}

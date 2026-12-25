@@ -2101,6 +2101,51 @@
     }
   },
   {
+    "id": "object:banner",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_banner"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:banner",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        12
+      ]
+    }
+  },
+  {
     "id": "object:barn",
     "kind": "object",
     "schemaVersion": 1,
@@ -6066,6 +6111,51 @@
     }
   },
   {
+    "id": "object:coat_hook",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coat Hook",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_coat_hook"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:coat_hook",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        6
+      ]
+    }
+  },
+  {
     "id": "object:cooking_fire",
     "kind": "object",
     "schemaVersion": 1,
@@ -6554,6 +6644,93 @@
           "ticksPerPiece": 1800,
           "capacity": 20
         }
+      }
+    }
+  },
+  {
+    "id": "object:curtains",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Curtains",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_curtains"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:curtains",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:cushion",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cushion",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_cushion"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:cushion",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
       }
     }
   },
@@ -8246,6 +8423,302 @@
       "frame": {
         "ref": "frame:fermentation"
       },
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:fine_casket",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fine Casket",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_fine_casket"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:fine_casket",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "furniture": [
+        9,
+        8
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:fine_cushion",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fine Cushion",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_fine_cushion"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:fine_cushion",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
+    }
+  },
+  {
+    "id": "object:fine_lantern_bracket",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fine Lantern Bracket",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_fine_lantern_bracket",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:fine_lantern_bracket",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        "w",
+        14
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -20
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:fleshing_beam",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fleshing Beam",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.flesh",
+          "motion.scrape"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_fleshing_beam",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:fleshing_beam",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
       "carry": {
         "mode": "preserve_entity"
       }
@@ -30036,6 +30509,106 @@
     }
   },
   {
+    "id": "object:hand_loom",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hand Loom",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.loom",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_hand_loom",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:hand_loom",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:hearth_streetlamp",
     "kind": "object",
     "schemaVersion": 1,
@@ -30207,6 +30780,55 @@
       "lighting": {
         "receivesGlobal": true,
         "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hitching_rail",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hitching Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hitching_rail",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:hitching_rail",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
         "occludesLight": false
       }
     }
@@ -31885,6 +32507,206 @@
     }
   },
   {
+    "id": "object:jewellers_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Jeweller's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.jeweller",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_jewellers_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:jewellers_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:joiners_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.joiner",
+          "motion.saw"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_joiners_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:joiners_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:lantern",
     "kind": "object",
     "schemaVersion": 1,
@@ -31916,6 +32738,318 @@
         "offsetY": -6
       },
       "interactions": []
+    }
+  },
+  {
+    "id": "object:masters_cabinet",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Cabinet",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_cabinet"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_cabinet",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "furniture": [
+        16,
+        10
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:masters_egg",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Jewelled Egg",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_egg"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_egg",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        7,
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:masters_rose",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Iron Rose",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_rose"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_rose",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        7,
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:masters_tapestry",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Tapestry",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_tapestry"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_tapestry",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:mixing_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mixing Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.mixer",
+          "motion.stir"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_mixing_tub",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:mixing_tub",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
     }
   },
   {
@@ -32662,6 +33796,104 @@
     }
   },
   {
+    "id": "object:quern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Quern",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.mill",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_quern",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:quern",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:saddlers_bench",
     "kind": "object",
     "schemaVersion": 1,
@@ -32671,7 +33903,8 @@
         "tags": [
           "item.placeable",
           "item.crafted",
-          "station.saddler"
+          "station.saddler",
+          "motion.stitch"
         ]
       },
       "sprite": {
@@ -32704,6 +33937,22 @@
           ]
         ]
       },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
       "interactions": [
         {
           "id": "open",
@@ -32721,6 +33970,24 @@
       "frame": {
         "ref": "frame:bench"
       },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
       "carry": {
         "mode": "preserve_entity"
       }
@@ -32853,6 +34120,106 @@
     }
   },
   {
+    "id": "object:sieve",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sieve",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.sieve",
+          "motion.scrape"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_sieve",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:sieve",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:sign",
     "kind": "object",
     "schemaVersion": 1,
@@ -32948,6 +34315,106 @@
             15
           ]
         ]
+      }
+    }
+  },
+  {
+    "id": "object:spinning_wheel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spinning Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.spin",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_spinning_wheel",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:spinning_wheel",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
       }
     }
   },
@@ -33909,6 +35376,549 @@
         "castsShadow": "none",
         "occludesLight": false
       }
+    }
+  },
+  {
+    "id": "object:steam_box",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Steam Box",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.steam_box",
+          "motion.stir"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_steam_box",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:steam_box",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:tailors_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tailor's Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.tailor",
+          "motion.stitch"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_tailors_table",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:tailors_table",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:tanning_vat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tanning Vat",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.tanning_vat",
+          "motion.stir"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_tanning_vat",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:tanning_vat",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        },
+        "hide0": {
+          "type": "counter",
+          "default": 0
+        },
+        "hide1": {
+          "type": "counter",
+          "default": 0
+        },
+        "hide2": {
+          "type": "counter",
+          "default": 0
+        },
+        "hide3": {
+          "type": "counter",
+          "default": 0
+        },
+        "liquor0": {
+          "type": "counter",
+          "default": 0
+        },
+        "liquor1": {
+          "type": "counter",
+          "default": 0
+        },
+        "liquor2": {
+          "type": "counter",
+          "default": 0
+        },
+        "liquor3": {
+          "type": "counter",
+          "default": 0
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:treading_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Treading Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "station.treading",
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_treading_tub",
+        "animationByState": {
+          "default": "base"
+        },
+        "parts": [
+          {
+            "asset": "prop_treading_tub_front"
+          }
+        ]
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:treading_tub",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mash": {
+          "type": "enum",
+          "default": "empty",
+          "values": [
+            "empty",
+            "grape",
+            "white_grape",
+            "golden_grape",
+            "other"
+          ]
+        }
+      },
+      "farming": {
+        "treadingTub": {
+          "fruitPerTread": 3,
+          "restTicks": 20,
+          "vigourCenti": 300
+        }
+      }
+    }
+  },
+  {
+    "id": "object:treadle_lathe",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Treadle Lathe",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.lathe",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_treadle_lathe",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:treadle_lathe",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:turned_bowl",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Turned Bowl",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_turned_bowl"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:turned_bowl",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
     }
   },
   {

@@ -1,0 +1,61 @@
+{
+  "name": "item_silk_cloth",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............111.",
+        ".....11....1061.",
+        "....16011..1201.",
+        "...120005112201.",
+        "..1020005502201.",
+        ".10020005402201.",
+        ".10020005400201.",
+        ".100220004002051",
+        ".140250054002331",
+        ".140233354003331",
+        ".140323635432311",
+        ".1432211233021..",
+        "..1021..12401...",
+        "..101....141....",
+        "..11......1....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#cf9cf2",
+    "1": "#24103e",
+    "2": "#a066d4",
+    "3": "#3a1c60",
+    "4": "#f0d4ff",
+    "5": "#ffffff",
+    "6": "#6a3aa0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_silk_cloth.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_silk_cloth.hd2.png"
+}

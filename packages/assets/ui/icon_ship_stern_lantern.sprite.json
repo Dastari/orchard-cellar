@@ -1,0 +1,63 @@
+{
+  "name": "icon_ship_stern_lantern",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......11.......",
+        "......1551......",
+        ".....135591.....",
+        "....12355921....",
+        "...1232222321...",
+        "....40888004....",
+        "....40677004....",
+        "....40066004....",
+        "....40066004....",
+        "....40077004....",
+        "....10000001....",
+        "...1333333331...",
+        "...1112222111...",
+        ".....11ab11.....",
+        ".......ba......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#7c0916",
+    "1": "#3a1018",
+    "2": "#5a1a1c",
+    "3": "#fffbe0",
+    "4": "#5a0814",
+    "5": "#ffcb3a",
+    "6": "#ffffff",
+    "7": "#fff1a0",
+    "8": "#ffa214",
+    "9": "#d9690c",
+    "a": "#120f1f",
+    "b": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_stern_lantern.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_stern_lantern.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

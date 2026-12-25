@@ -1,0 +1,71 @@
+{
+  "name": "icon_skill_magic_rain_root_bridge",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000111111111",
+        "0011111111111000",
+        "0000000000002000",
+        "2000333304422225",
+        "223333667842559a",
+        "222222227845555a",
+        "33333355b4cccbd5",
+        "3333555bee555555",
+        "5555b5bb5355bdce",
+        "ff5bce5d55bcce5e",
+        "5bbce55bd5ce55f5",
+        "5bce55bdb555ggg5",
+        "5555bbdc55gggggg",
+        "hhbbdce5gggggggg",
+        "5bddce5iiiiiiiii",
+        "55ce55giiiiiiggg"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2480a0",
+    "1": "#5abcc4",
+    "2": "#123c40",
+    "3": "#145074",
+    "4": "#07262e",
+    "5": "#120818",
+    "6": "#3a8a68",
+    "7": "#d4f27c",
+    "8": "#86d04c",
+    "9": "#7ac04a",
+    "a": "#74503c",
+    "b": "#dca050",
+    "c": "#744028",
+    "d": "#ac6c34",
+    "e": "#402032",
+    "f": "#4c3034",
+    "g": "#0c2c4c",
+    "h": "#140f24",
+    "i": "#08182c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_rain_root_bridge.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_rain_root_bridge.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

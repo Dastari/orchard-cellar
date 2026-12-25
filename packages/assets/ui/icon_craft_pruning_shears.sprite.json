@@ -1,0 +1,65 @@
+{
+  "name": "icon_craft_pruning_shears",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...21...........",
+        "..2141..........",
+        "...2441....2....",
+        "...21412..212...",
+        "...2b44121112...",
+        "....24411112....",
+        ".....b477112....",
+        ".....217c70.....",
+        ".....0555530....",
+        ".....06683330...",
+        "....095aaa3330..",
+        "....0958.88330..",
+        ".....960...0330.",
+        ".....060....630.",
+        ".....060....00.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#260a18",
+    "1": "#7f98c0",
+    "2": "#15152b",
+    "3": "#df7d4c",
+    "4": "#dfecf5",
+    "5": "#360f1e",
+    "6": "#bf5238",
+    "7": "#1d2140",
+    "8": "#120f1f",
+    "9": "#f7b077",
+    "a": "#eef0ee",
+    "b": "#ffffff",
+    "c": "#f99c1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_pruning_shears.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_pruning_shears.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
