@@ -64,6 +64,8 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 
 - Prepared embedded Developer Mode map publishing for worker repainting (keeping `DEVELOPER_MAP_PUBLISHING = false` until the private-world verification passes): enabled `repaint: true` in the embedded frame, enforced the 4 MiB `CHUNK_MANIFEST_MAX_LENGTH` check inside the publication worker before staging/upload, and added plain-language refusal messages naming the affected tile area for changed painted forest squares.
 - Publishing a map again after a try that failed an hour ago no longer loses chunks that were handed in the first time.
+- Publishing a map, or bringing a former one back, no longer makes the whole world stand still for several seconds. Everybody can keep walking meanwhile.
+- When a map cannot be published because a painted forest was changed, the map editor now says so within seconds, before it lays out and paints the island.
 
 ## Root 0.109.0 / Game 0.81.0 / World 0.56.0 / Sim 0.59.0 / Engine 0.50.0 / Assets 0.48.0 / UI 0.73.0 / Studio 0.35.0 — A longer day, recorded music, and houses to visit
 
