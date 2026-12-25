@@ -17,7 +17,11 @@ function world(changed: (registry: ContentRegistry) => ContentRegistry = registr
   const npcs: { id: bigint; kind: string; x: number; y: number; spaceId: number; health: number; moving: boolean }[] = [], tame = new Set<bigint>(), wardens = new Set<bigint>();
   const states = new Map<string, SpellState>(), casts = new Map<bigint, SpellCast>(), sky = { rain: false }, grass = new Set<string>();
   const save = (row: SpellState) => { states.set(row.id, row); return row; };
+  const fires: { id: bigint; kind: string; tileX: number; tileY: number; spaceId: number; lit: boolean; definitionId: string; stateJson: string; open: boolean }[] = [];
   const ctx = { sender: me, db: {
+    world_placeable: { by_chunk: { filter: ([space, x, y]: number[]) => fires.filter(row => row.spaceId === space && Math.floor(row.tileX / 16) === x && Math.floor(row.tileY / 16) === y) },
+      id: { update: (row: object & { id: bigint }) => Object.assign(fires.find(({ id }) => id === row.id)!, row) } },
+    world_campfire_state: { id: { find: () => null } }, station_fire: { placeableId: { find: () => null } },
     spell_state: { insert: save, iter: () => states.values(), by_space: { filter: (space: number) => [...states.values()].filter(row => row.spaceId === space) }, id: { find: (id: string) => states.get(id) ?? null, update: save, delete: (id: string) => states.delete(id) } },
     magic_cast: { id: { find: (id: bigint) => casts.get(id) ?? null, update: (row: SpellCast) => { casts.set(row.id, row); return row; }, delete: (id: bigint) => casts.delete(id) } },
     world_npc: { id: { find: (id: bigint) => npcs.find(npc => npc.id === id) ?? null, update: (row: object & { id: bigint }) => Object.assign(npcs.find(npc => npc.id === row.id)!, row) },
@@ -35,6 +39,7 @@ function world(changed: (registry: ContentRegistry) => ContentRegistry = registr
     damageOutdoorEnemy: damage, haltEnemy: (_ctx: unknown, id: bigint) => !wardens.has(id), pushEnemy: vi.fn(), giveEffect, drawGoods: draw,
     tallGrassAt: (_ctx: unknown, _space: number, x: number, y: number) => grass.has(`${x},${y}`),
     advancePlayerStats: (_ctx: unknown, id: ReturnType<typeof who>) => stats.get(id.toHexString()), resolvedStatsForRow: () => ({ maxHealthCenti: 5000, attributes: { int: 10 } }),
+    settleProcessorPlaceable: (_ctx: unknown, row: object) => row, mutableFarmTileAuthorized: () => true,
   } as unknown as MagicServices;
   const practise = vi.fn<(targets?: readonly string[]) => void>();
   /** The moment of a spell from the content, aimed so many tiles to the right. */
@@ -48,7 +53,7 @@ function world(changed: (registry: ContentRegistry) => ContentRegistry = registr
   const enemy = (id: bigint, tiles: number, kind = 'ember_slime') => { const npc = { id, kind, x: T * (20 + tiles), y: T * 20, spaceId: TOPSIDE_SPACE_ID, health: 9, moving: false }; npcs.push(npc); return npc; };
   const put = (subject: string, kind: SpellState['kind'], amount = 0, until = 10_000n) => setSpellState(ctx.db, { subject, kind: kind as never, spaceId: TOPSIDE_SPACE_ID, owner: me as never, amount, since: 100n, until });
   const has = (subject: string, kind: string, tick = 101n) => spellState(ctx.db, subject, kind as never, tick);
-  return { registry, ctx, s, me, people, person, stats, npcs, tame, wardens, states, casts, sky, grass, damage, giveEffect, draw, practise, cast, enemy, put, has };
+  return { registry, ctx, s, me, people, person, stats, npcs, tame, wardens, states, casts, sky, grass, fires, damage, giveEffect, draw, practise, cast, enemy, put, has };
 }
 const run = (moment: SpellMoment, kind = moment.row.spellKind): void => SPELL_BEHAVIOURS[kind].tick!(moment);
 
@@ -141,9 +146,13 @@ describe('spells that help', () => {
   it('mends one friend after the other, less each time, and never above their Health', () => {
     const w = world(), row = spellBook(w.registry).spells.get('chain_of_light')!, near = [who('b'), who('c'), who('d')];
     near.forEach((identity, k) => { w.people.push(w.person(identity, T * (22 + k * 2))); w.stats.set(identity.toHexString(), { identity, healthCenti: k === 1 ? 4900 : 1000 }); });
+    const torch = (id: bigint, tileX: number) => ({ id, kind: 'standing_torch', tileX, tileY: 21, spaceId: TOPSIDE_SPACE_ID, lit: false, definitionId: 'object:standing_torch', stateJson: '{}', open: false });
+    w.fires.push(torch(1n, 23), torch(2n, 32));
     run(w.cast('chain_of_light', { tiles: 0 })); const now = (id: ReturnType<typeof who>) => w.stats.get(id.toHexString())!.healthCenti;
     expect([now(w.me), now(near[0]!), now(near[1]!), now(near[2]!)]).toEqual([1000 + row.numbers.healCenti!, 1000 + row.numbers.jumpCenti!, 5000, 1000]);
     expect(w.casts.get(7n)!.subject.split(',')).toHaveLength(row.numbers.targets!);
+    // Its light also lights the torches it passes, and no others.
+    expect(w.fires.map(({ lit }) => lit)).toEqual([true, false]);
   });
   it('sends the spirit to the nearest enemy, lets it bite in its time, and calls it back', () => {
     const w = world(), npc = w.enemy(5n, 4), row = spellBook(w.registry).spells.get('spirit_friend')!; let now = { aimX: T * 20, aimY: T * 20, cells: 0, target: 0n };

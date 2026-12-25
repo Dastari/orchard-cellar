@@ -1,17 +1,17 @@
 /**
  * Sheets and films of every spell, in the real places, by day and by night. `new` = the books of charms, `old` = the 24 before them.
- *   node --import tsx packages/client/magic-lab/charms.ts <art/hd> <places> <out folder> <strip|film|best|faces> <spell,spell,...|new|old|all> [day|night]
- * strip: five moments of each. best: one moment of each, side by side. faces: gathering and release in all facings.
+ *   node --import tsx packages/client/magic-lab/charms.ts <art/hd> <places> <out folder> <strip|film|gif|best|faces> <spell,spell,...|new|old|all> [day|night]
+ * gif: all of them moving side by side, three in a row, ten pictures a second. strip: five moments of each. best: one moment of each, side by side. faces: gathering and release in all facings.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createCanvas, loadImage, type Canvas } from '@napi-rs/canvas';
+import { createCanvas, GifEncoder, loadImage, type Canvas } from '@napi-rs/canvas';
 import { SPELL_EFFECTS, SPELL_STATE_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
 import { writeStrikes } from '@orchard/sim/pixel-magic';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import { labBook } from './book.js';
 import { creature, DAY, enlarge, loadPlace, NIGHT, ready, Scene, type Actor, type CastPlan, type LabState } from './review.js';
 
-const [art, places, out, kind, wanted, light = 'night'] = process.argv.slice(2) as [string, string, string, 'strip' | 'film' | 'best' | 'faces', string, ('day' | 'night')?];
+const [art, places, out, kind, wanted, light = 'night'] = process.argv.slice(2) as [string, string, string, 'strip' | 'film' | 'gif' | 'best' | 'faces', string, ('day' | 'night')?];
 const place = await loadPlace(places, 'farm', light === 'day' ? DAY : { r: NIGHT.r + 6, g: NIGHT.g + 6, b: NIGHT.b + 8 });
 const sword = await creature(art, 'enemy_cf_skeleton_swordman'), bow = await creature(art, 'enemy_cf_skeleton_bowman'), sheep = await creature(art, 'wildlife_cf_sheep_01');
 type Spot = { x: number; y: number };
@@ -83,6 +83,17 @@ mkdirSync(out, { recursive: true });
 if (kind === 'film') {
   for (const id of list) { const draw = await scene(id), folder = `${out}/${id}-${light}`; mkdirSync(folder, { recursive: true }); let n = 0;
     for (let tick = 0; tick < acts[id]!.length; tick += 1) { const canvas = draw(tick); writeFileSync(`${folder}/${String(n).padStart(4, '0')}.png`, await canvas.encode('png')); n += 1; } console.log(id, n); }
+} else if (kind === 'gif') {
+  // Each starts again when it is over; the film lasts as long as the longest of them.
+  const cols = Math.min(3, list.length), w = W * 2, h = H * 2, sheet = createCanvas(cols * (w + 4) - 4, Math.ceil(list.length / cols) * (h + 20)), g = sheet.getContext('2d'), length = Math.max(...list.map(id => acts[id]!.length));
+  const film = new GifEncoder(sheet.width, sheet.height, { repeat: 0, quality: 12 }), draws = await Promise.all(list.map(id => scene(id)));
+  g.fillStyle = '#12100f'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = '14px "DejaVu Sans"'; g.fillStyle = '#ffe2a8';
+  for (const [n, id] of list.entries()) g.fillText(acts[id]!.name, n % cols * (w + 4) + 5, Math.floor(n / cols) * (h + 20) + 15);
+  for (let tick = 0; tick < length; tick += 1) {
+    for (const [n, id] of list.entries()) { const at = tick % acts[id]!.length; if (at === 0 && tick > 0) draws[n] = await scene(id); const canvas = draws[n]!(at); if (tick % 2 === 0) g.drawImage(canvas, n % cols * (w + 4), Math.floor(n / cols) * (h + 20) + 20); }
+    if (tick % 2 === 0) film.addFrame(new Uint8Array(g.getImageData(0, 0, sheet.width, sheet.height).data.buffer), sheet.width, sheet.height, { delay: 100 });
+  }
+  writeFileSync(`${out}/film-${light}-${list[0]}.gif`, film.finish());
 } else if (kind === 'best' || kind === 'faces') {
   const faces = ['down', 'right', 'up', 'left'] as const, cols = kind === 'best' ? 5 : 8, cut = kind === 'best' ? { x: 24, y: 0, width: 156, height: 124 } : { x: 34, y: 34, width: 64, height: 72 }, zoom = kind === 'best' ? 1 : 1.5, w = cut.width * 2 * zoom, h = cut.height * 2 * zoom;
   const sheet = createCanvas(cols * (w + 4), Math.ceil(list.length / (kind === 'best' ? cols : 1)) * (h + 22)), g = sheet.getContext('2d'); g.fillStyle = '#12100f'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = '13px "DejaVu Sans"'; g.imageSmoothingEnabled = false;
