@@ -1,0 +1,71 @@
+{
+  "name": "prop_north_cold_fire_snow",
+  "category": "props",
+  "size": [
+    33,
+    12
+  ],
+  "anchor": [
+    12,
+    10
+  ],
+  "frames": {
+    "base": [
+      [
+        "......222..22222.................",
+        ".....600022ddd092222....444444...",
+        "..2227bbaa7bbbb7a00022.41111584..",
+        ".7709977ee3737ieca077a411111h884.",
+        "600aaa03333c33cf3b7000j111118854.",
+        "600000aeccccffe3330a0711111885554",
+        "600000333c3e33ee30090711111855154",
+        "6d00000003c330030000991111185514.",
+        ".6dd0000003d00000000094555585514.",
+        "..660d00003d0099a00099245888854..",
+        "....6gg0006bbb99222002..444444...",
+        ".....66222.66662...22............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#f4f8fc",
+    "1": "#7a8290",
+    "2": "#222844",
+    "3": "#10141f",
+    "4": "#0c0c18",
+    "5": "#535968",
+    "6": "#141a2a",
+    "7": "#1c2436",
+    "8": "#363a48",
+    "9": "#d8e4f0",
+    "a": "#3a4468",
+    "b": "#abbac6",
+    "c": "#36424f",
+    "d": "#d3dde0",
+    "e": "#53616a",
+    "f": "#1f2836",
+    "g": "#7f91a6",
+    "h": "#20222f",
+    "i": "#78868a",
+    "j": "#a9b0b6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_cold_fire_snow.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_cold_fire_snow.hd2.png"
+}

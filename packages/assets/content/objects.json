@@ -31854,6 +31854,4047 @@
     }
   },
   {
+    "id": "object:north_arch_dead",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Dead Land",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_dead",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_desert",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Desert",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_desert",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Fire Land",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_jungle",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Jungle",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_jungle",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_moor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Moor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_moor",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_mushroom",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Cap Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_mushroom",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Pale Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_pale",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_shore",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Shore",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_shore",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_swamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Marsh",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_swamp",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_arch_wood",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Arch, Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_arch_wood",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_ballast",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sand Bags and a Barrel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_ballast",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_ballast_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sand Bags and a Barrel, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_ballast_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_balloon_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Balloon, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_balloon_blue",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -50
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_balloon_gold",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Balloon, Gold",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_balloon_gold",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -50
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_balloon_place",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Landing Place of a Balloon",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_balloon_place",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_balloon_place_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Landing Place of a Balloon, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_balloon_place_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_balloon_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Balloon, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_balloon_red",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -50
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_beacon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Beacon",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_beacon",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 8,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_beacon_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Beacon, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_beacon_snow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 8,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_bough",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bough in the Ice",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_bough",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_bough_rag",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bough with a Rag",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_bough_rag",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_broken_sledge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broken Sledge",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_broken_sledge",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_broken_sledge_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broken Sledge, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_broken_sledge_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cairn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cairn",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cairn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cairn_rag",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cairn with a Rag",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cairn_rag",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cairn_rag_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cairn with a Rag, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cairn_rag_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cairn_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cairn, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cairn_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cavern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cavern Mouth",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cavern",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cavern_dark",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cavern Mouth, Dark Rock",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cavern_dark",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cavern_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cavern Mouth, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cavern_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cold_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cold Fire",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cold_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_cold_fire_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cold Fire, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_cold_fire_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_dolmen",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_dolmen",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_dolmen_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Table, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_dolmen_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_fallen",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fallen Blocks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_fallen",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_fallen_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fallen Blocks, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_fallen_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_ferry_back",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rope Ferry",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_ferry_back",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_flag_pole",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pole for Flags",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_flag_pole",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_flag_pole_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pole for Flags, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_flag_pole_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_gatehouse",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Gatehouse",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_gatehouse",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_gatehouse_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Gatehouse, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_gatehouse_snow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_hand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hand of a Giant",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_hand",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_hand_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hand of a Giant, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_hand_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_rib_east",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rib of a Giant, East",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_rib_east",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_rib_east_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rib of a Giant, East, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_rib_east_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_rib_west",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rib of a Giant, West",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_rib_west",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_rib_west_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rib of a Giant, West, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_rib_west_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_skull",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Skull of a Giant",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_skull",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_skull_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Skull of a Giant, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_skull_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_spine",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Back Bone of a Giant",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_spine",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_spine_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Back Bone of a Giant, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_spine_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dead Giant Tree",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_giant_tree_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dead Giant Tree, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_giant_tree_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_great_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Gate, Small Door Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_great_gate",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -44
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_great_gate_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Gate, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_great_gate_open",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -44
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_halt",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Little Halt",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_halt",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_halt_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Little Halt, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_halt_snow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_hang_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hanging Hut",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_hang_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -42
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_hang_hut_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hanging Hut, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_hang_hut_snow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -42
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_hoist",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mason's Hoist",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_hoist",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_hollow_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hollow Giant",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_hollow_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_lighthouse",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Frozen Lighthouse",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_lighthouse",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 9,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -158
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_lying_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fallen Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_lying_stone",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_lying_stone_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fallen Standing Stone, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_lying_stone_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_mason_yard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mason's Stones and Planks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_mason_yard",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_mooring_black",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Piles",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_mooring_black",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_mooring_ice",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stake in the Ice",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_mooring_ice",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_mooring_rock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Iron Bollard",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_mooring_rock",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_organ_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Columns of Dark Rock",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_organ_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_organ_ice",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Columns of Ice",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_organ_ice",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_standing_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_standing_stone",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_standing_stone_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Stone, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_standing_stone_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_dead",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Dead Land",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_dead",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_desert",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Desert",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_desert",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Fire Land",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_jungle",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Jungle",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_jungle",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_moor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Moor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_moor",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_mushroom",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Cap Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_mushroom",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_dead",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Dead Land",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_dead",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_desert",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Desert",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_desert",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Fire Land",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_jungle",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Jungle",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_jungle",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_moor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Moor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_moor",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_mushroom",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Cap Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_mushroom",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Pale Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_pale",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_shore",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Shore",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_shore",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_swamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Marsh",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_swamp",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pair_wood",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor with a Neighbour, Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pair_wood",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Pale Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_pale",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_shore",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Shore",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_shore",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_swamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Marsh",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_swamp",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tor_wood",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tor, Wood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tor_wood",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_torn_tent",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Torn Tent",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_torn_tent",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_torn_tent_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Torn Tent, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_torn_tent_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tunnel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tunnel Mouth",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tunnel",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_tunnel_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tunnel Mouth, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_tunnel_snow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_warning",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Warning Board",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_warning",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_warning_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Warning Board, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_warning_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_way_pole",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Way Pole",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_way_pole",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_way_post",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Way Post",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_way_post",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -28
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_way_post_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Way Post, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_way_post_snow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -28
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wind_bag",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wind Bag",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wind_bag",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wreck",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ribs of a Ship",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wreck",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:old_stone_gate_guest",
     "kind": "object",
     "schemaVersion": 1,

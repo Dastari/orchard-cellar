@@ -6,7 +6,7 @@ import type { MapPaintSession } from './session.js';
 import { worldThingName } from './things.js';
 
 const KIND_NAMES: Readonly<Record<BridgeKind, string>> = { stone: 'Stone', oak: 'Oak' };
-const PLACE_NAMES: Readonly<Record<BridgePlace, string>> = { village: 'Village', quay: 'Quay', tower: 'Tower', old: 'Old wall', farm: 'Farm', desert: 'Desert', cinder: 'Volcano' };
+const PLACE_NAMES: Readonly<Record<BridgePlace, string>> = { village: 'Village', quay: 'Quay', tower: 'Tower', old: 'Old wall', farm: 'Farm', desert: 'Desert', cinder: 'Volcano', fell: 'High lands' };
 /** The pictures by name: their numbers, and which list they are from. */
 export interface BridgePictures { readonly revision: string; readonly assetsById: Readonly<Record<string, string>> }
 
