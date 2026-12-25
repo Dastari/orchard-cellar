@@ -14,6 +14,7 @@
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
     "./release-file": "./src/release-file.ts",
+    "./pwa-update": "./src/pwa-update.ts",
     "./interface-size": "./src/interface-size.ts",
     "./camp": "./src/kit/camp/index.ts",
     "./deed": "./src/kit/deed/index.ts",
