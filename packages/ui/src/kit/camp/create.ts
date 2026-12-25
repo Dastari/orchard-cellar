@@ -1,4 +1,4 @@
-import { sameAppearance, settledAppearance } from '@orchard/sim/appearance';
+import { sameAppearance, settledAppearance } from '@orchard/sim/stored-appearance';
 import { measureText } from './brush.js';
 import { camp, pictureShape, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';

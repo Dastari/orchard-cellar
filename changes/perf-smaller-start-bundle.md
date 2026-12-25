@@ -1,0 +1,1 @@
+- The game opens sooner: the page now asks who you are while the rest of the game is still on its way, and no longer waits for all of it first.
