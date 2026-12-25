@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { editorShortcut } from './developer-gate.js';
+import { deskRefusal, editorShortcut } from './developer-gate.js';
 import type { Game } from './developer-mode.js';
 
 function fixture(role = 'admin') {
@@ -45,6 +45,14 @@ describe('game shortcut', () => {
     test.press();
     await vi.waitFor(() => expect(test.frame.active).toBe(false));
     for (const fn of [test.load, test.notice, test.suspend]) expect(fn).not.toHaveBeenCalled();
+  });
+  it('says why the world keeps the desk closed at this place, and downloads nothing', async () => {
+    const test = fixture();
+    test.callReducer.mockRejectedValueOnce(new Error('developer_mode_unsafe'));
+    test.press();
+    await vi.waitFor(() => expect(test.notice).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('outdoors on the main island'), 'info'));
+    expect(test.load).not.toHaveBeenCalled(); expect(test.suspend).not.toHaveBeenCalled(); expect(test.callReducer).toHaveBeenCalledOnce();
+    expect(deskRefusal(new Error('developer_mode_busy'))).toContain('trade'); expect(deskRefusal('studio_scope_required:map')).toBeNull(); expect(deskRefusal(new Error('developer_mode_disabled'))).toBeNull();
   });
   it('waits for world admission before the only download and reuses the game connection', async () => {
     const test = fixture();

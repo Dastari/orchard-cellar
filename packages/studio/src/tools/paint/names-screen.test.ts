@@ -17,7 +17,7 @@ function table(width = 960, height = 540, { access = 'write', scopes }: { readon
   const map = { document: live, changes: [] as object[], change: (next: MapDocumentV3, step: object) => { before.push(map.document); map.document = next; map.changes = [...map.changes, step]; }, undo: vi.fn(() => { map.document = before.pop() ?? map.document; map.changes = map.changes.slice(0, -1); }), redo: vi.fn(), model: { publishedDocument: () => live } };
   const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) }, liveAdapter: () => ({ view: () => ({ scopes }) }) };
   const app = { root, controller, refresh: vi.fn(), go: vi.fn(), talk: { session: people }, items: { session: items }, quests: { unready: () => [] }, pictures: { somebody: () => undefined, person: () => undefined, frame: () => undefined, item: () => undefined },
-    map: { session: map, backdrop: () => ui.flex({}), places: () => [{ name: 'x', at: { tileX: 1, tileY: 1 } }] } };
+    backdrop: () => ui.flex({}), map: { session: map, backdrop: () => ui.flex({}), places: () => [{ name: 'x', at: { tileX: 1, tileY: 1 } }] } };
   const screen = new NamesScreen(app as unknown as StudioFrameApp); let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); expect(found, id).toBeDefined(); root.focus.set(found!); expect(root.key({ key: 'Enter' }), id).toBe(true); }, said = () => show().map(({ label }) => label ?? '').join('\n');
   return { app, screen, people, items, map, publish, show, press, said };

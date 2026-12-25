@@ -4,7 +4,7 @@ import { CONTENT_KIND_SCOPE } from '../../../../sim/src/studio-scopes.js';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import type { ContentSession } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { regionMiddle, regionNameFault, regionsOf } from './regions-edit.js';
@@ -136,7 +136,7 @@ export class NamesScreen implements ContentPage {
     const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 860), left = Math.round(all * .42), body = Math.min(deep - 64, 420);
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'names.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, label, picture]) => studio.job({ id: `names.job.${id}`, label, picture: picture === 'list' || picture === 'box' || picture === 'dot' || picture === 'tools' || picture === 'warn' ? { icon: picture } : id === 'people' ? () => app.pictures.person(picture) : () => app.pictures.frame(picture), chosen: this.job === id, ...(id === 'check' && names.warnings.size > 0 ? { mark: { text: String(names.warnings.size), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.map!.backdrop(app.map!.places()[0]!.at, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(0, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
     ]);
   }
   #window(id: string, title: string, frame: 'window' | 'letter', width: number, body: number, children: UiElement[]): UiElement { return ui.window({ id: `names.${id}`, title, frame, layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
@@ -189,7 +189,7 @@ export class NamesScreen implements ContentPage {
   #floats(room: number): UiElement[] {
     const { session } = this, floats: UiElement[] = [];
     if (session && this.panel) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [this.panel === 'publish' ? contentPublishWindow(this, session) : contentBeforeWindow(this, session)]));
-    const news = this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [ui.studio.note({ id: 'names.news', width: 260, ...news })]));
+    const news = this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [contentNews(this, news)]));
     return floats;
   }
 }

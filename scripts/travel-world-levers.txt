@@ -39,6 +39,10 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     const home = [...ctx.db.homestead.by_owner.filter(identity)][0]!; ctx.db.homestead.spaceId.update({ ...home, residenceExpansionRank: 2 });
     teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, home.residenceSpaceId!, (count + .5) * TILE_SIZE_FIXED, (slot + .75) * TILE_SIZE_FIXED);
   }
+  // An admin, but not the owner: who may use Developer Mode while the owner has it on.
+  else if (what === 'admin') {
+    const own = ctx.db.membership.identity.find(identity); if (own !== null) ctx.db.membership.identity.update({ ...own, role: 'admin' }); else ctx.db.membership.insert({ identity, role: 'admin', approvedAt: ctx.timestamp, approvedBy: identity, revokedAt: undefined, blocked: false });
+  }
   // Onto a tile of any authored space, as an owner of the world: some are closed to everybody else.
   else if (what === 'space') {
     const own = ctx.db.membership.identity.find(identity); if (own !== null) ctx.db.membership.identity.update({ ...own, role: 'owner' }); else ctx.db.membership.insert({ identity, role: 'owner', approvedAt: ctx.timestamp, approvedBy: identity, revokedAt: undefined, blocked: false });

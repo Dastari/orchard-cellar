@@ -6,7 +6,7 @@ import { itemsHeadFromConnection, itemsHistoryFromConnection } from '../items/co
 import { studioItemsModel } from '../items/live-model.js';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { changeSubject, ContentGoLive, contentBeforeWindow, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { changeSubject, ContentGoLive, contentBeforeWindow, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { definitionName, plainName, without } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { BY_HAND, freshId, ItemSession, itemUses, pictureName, recipeCells, recipeWith, stationTagName, type ItemUse, type RecipeCell } from './item-session.js';
@@ -89,7 +89,7 @@ export class ItemScreen implements ContentPage {
       : [JOBS.find(([id]) => id === this.job)![1], this.job === 'recipe' ? 'workshop' : 'window', this.#jobPage(session, item, uses, right - 50, body)] as const;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'item.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `item.job.${id}`, label: name, picture: id === 'picture' ? this.picture(item.id) : { icon }, chosen: this.job === id, ...(id === 'check' && faults > 0 ? { mark: { text: String(faults), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.map!.backdrop(app.map!.places()[1]!.at, .7), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(1, .7), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [
         ui.window({ id: 'item.thing', title: item.displayName, frame: 'crate', layout: { width: uiFixed(left - 50), height: uiFixed(body), gap: 6 }, children: [studio.picture({ id: 'item.large', label: item.displayName, picture: this.picture(item.id), well: true, layout: { width: 'grow', height: 'grow' } }),
           ui.fact({ name: 'Kind', value: plainName(item.tags.find(tag => tag.startsWith('item.') && tag !== 'item.crafted') ?? item.tags.find(tag => tag !== 'item.crafted') ?? 'x.thing') }), ui.fact({ name: 'Rarity', value: plainName(`x.${item.quality}`) }), ui.fact({ name: 'Ways to get it', value: String(ways.length), tone: ways.length > 0 ? 'good' : 'warn' }),
           ...(this.writable ? [row([ui.button({ id: 'item.like', label: 'One like it', icon: 'plus', size: 'sm', layout: wide, onPress: () => { this.#called.setValue(''); this.#making = true; app.refresh(); } }), ...(made ? [ui.button({ id: 'item.away', label: 'Throw away', icon: 'cross', size: 'sm', layout: wide, onPress: () => this.#throwAway(session, item) })] : [])])] : [])] }),
@@ -220,7 +220,7 @@ export class ItemScreen implements ContentPage {
     const floats: UiElement[] = [], { studio } = ui;
     if (this.panel === 'publish') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [contentPublishWindow(this, session)])); if (this.panel === 'before') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [contentBeforeWindow(this, session)]));
     if (this.panel === 'kinds') floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [ui.window({ id: 'item.kinds', title: 'What kind?', frame: 'crate', onClose: () => this.toggle('kinds'), layout: { gap: 4 }, children: [0, 5].map(from => ui.flex({ direction: 'row', gap: 2, shrink: 0 }, SHELVES.slice(from, from + 5).map(shelf => { const all = this.#on(shelf.id, session), sample = all[Math.floor(all.length / 2)]; return studio.choice({ id: `item.kinds.${shelf.id}`, label: shelf.name, chosen: shelf.id === this.#shelf, fit: 'contain', picture: sample ? this.picture(sample.id) : { icon: 'list' }, layout: { width: uiFixed(68) }, onPress: () => { this.#shelf = shelf.id; this.panel = null; this.app.refresh(); } }); }))) })]));
-    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [studio.note({ id: 'item.news', width: 260, ...news })]));
+    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [contentNews(this, news)]));
     return floats;
   }
 }

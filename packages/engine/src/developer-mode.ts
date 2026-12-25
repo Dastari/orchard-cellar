@@ -1,6 +1,12 @@
 import type { ContentDefinitionRow, ContentRegistry, DialogueContentDefinition } from '@orchard/sim';
 import type { loadUiKitArt } from '@orchard/ui/game';
 
+/** The page that is open and what can be pressed on it, in pixels of the canvas. */
+export interface DeveloperLook {
+  readonly page: string; readonly settled: boolean;
+  readonly parts: readonly { readonly id: string; readonly label: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }[];
+}
+
 /** Type-only contract between the game renderer and independently delivered tools. */
 export interface EmbeddedTool {
   readonly input: HTMLTextAreaElement;
@@ -10,6 +16,8 @@ export interface EmbeddedTool {
   pointer(type: 'down' | 'up' | 'move' | 'cancel', event: PointerEvent): void;
   wheel(event: WheelEvent): void;
   draw(context: CanvasRenderingContext2D, width: number, height: number, uiScale: number): void;
+  /** What stands on the page, for tests and for somebody who measures it. */
+  look?(): DeveloperLook;
   dispose(): void;
 }
 

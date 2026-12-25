@@ -1,0 +1,98 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- definitions are read by path */
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { bootstrapContentDefinitions } from '../packages/sim/src/index.js';
+import type { Stage, Traveller } from './travel-connected.js';
+
+/** Developer Mode in the disposable world, with one who edits and one who only plays. Times go to `developer-*.json`. */
+const tag = Date.now().toString(36).slice(-4);
+const look = 'window.__orchardOverworld.developer()';
+interface Part { readonly id: string; readonly label: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+
+/** Somebody at the desk. */
+export class Editor {
+  constructor(readonly who: Traveller) {}
+  get page() { return this.who.page; }
+  part(id: string): Promise<Part | null> { return this.page.evaluate(`(${look})?.parts.find(part => part.id === ${JSON.stringify(id)}) ?? null`); }
+  parts(start = ''): Promise<readonly Part[]> { return this.page.evaluate(`((${look})?.parts ?? []).filter(part => part.id.startsWith(${JSON.stringify(start)}))`); }
+  /** Presses F4 and gives the time until the page takes a press, and until the island is there. */
+  async open(): Promise<{ readonly page: number; readonly settled: number; readonly answer: number }> {
+    const start = Date.now(); await this.page.keyboard.press('F4');
+    await this.who.until('desk-answer', `(${look}) !== null`, 40_000); const answer = Date.now() - start;
+    await this.who.until('desk', `(${look})?.parts.some(part => part.id === 'studio.game')`, 40_000); const page = Date.now() - start;
+    await this.who.until('desk-settled', `(${look})?.settled === true`, 40_000); return { answer, page, settled: Date.now() - start };
+  }
+  async back(): Promise<number> {
+    const start = Date.now(); await this.page.keyboard.press('F4');
+    await this.who.until('play-again', `(${look}) === null && window.__orchardOverworld.connectionStatus().presentation === 'playing' && window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true`, 60_000); return Date.now() - start;
+  }
+  async press(id: string): Promise<void> {
+    await this.who.until(`part ${id}`, `(${look})?.parts.some(part => part.id === ${JSON.stringify(id)})`);
+    const part = (await this.part(id))!; await this.page.mouse.move(part.x + part.width / 2, part.y + part.height / 2); await this.page.mouse.down(); await this.page.mouse.up(); await this.who.settle(60);
+  }
+  /** Goes to a tool, also when the strip is short and holds them behind one button. */
+  async tool(id: string, label: string): Promise<void> {
+    if (await this.part(`studio.game.${id}`)) return this.press(`studio.game.${id}`);
+    await this.press('studio.game.tools'); await this.page.keyboard.type(label); await this.page.keyboard.press('Enter'); await this.who.settle(150);
+  }
+  async type(id: string, words: string): Promise<void> { await this.press(id); await this.page.keyboard.press('Control+a'); await this.page.keyboard.type(words); await this.who.settle(450); }
+}
+/** A page with the switch on: `Ed` edits, `Vera` plays beside. */
+export async function desk(stage: Stage): Promise<{ readonly ed: Editor; readonly vera: Traveller }> {
+  const [one, vera] = await Promise.all([stage.join(`Ed${tag}`), stage.join(`Vera${tag}`)]);
+  await one.lever('admin'); await stage.owner.world.connection.reducers.setDeveloperMode({ enabled: true });
+  await one.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); 
+  // The land comes in twice at an arrival; F4 waits for the second time, as a hand does.
+  await one.until('calm', `(() => { const { readiness, collision } = window.__orchardOverworld.diagnostics().chunks, now = performance.now(); if (!readiness?.ready || collision.missingChunks > 0) window.__calm = undefined; else window.__calm ??= now; return now - window.__calm > 1500; })()`, 60_000);
+  return { ed: new Editor(one), vera };
+}
+/** What Vera's game knows of one thing now. */
+const known = (id: string, path: string): string => `JSON.stringify(${JSON.stringify(path)}.split('.').reduce((inner, key) => inner?.[key], window.__orchardOverworld.snapshot().content.registry.definitions.get(${JSON.stringify(id)})) ?? null)`;
+/** One change of one kind, as a hand does it. */
+interface Job { readonly kind: string; readonly id: string; readonly path: string; readonly page: string; readonly change: (ed: Editor) => Promise<void> }
+function jobs(): Job[] {
+  const all = bootstrapContentDefinitions(), of = (kind: string, good: (entry: any) => boolean = () => true) => all.find(entry => entry.kind === kind && entry.retired !== true && good(entry)) as any;
+  const rule = (kind: string, group: string, path: string, good?: (entry: any) => boolean): Job => { const { id } = of(kind, good); return { kind, id, path, page: 'rules', change: async ed => { await ed.tool('rules', 'Rules'); await ed.press(`rules.job.${group}`); await ed.type('rules.search', id); await ed.press(`rules.row.${id}`); await ed.press(`rules.fact.${path}.more`); } }; };
+  const shop = of('shop', entry => entry.offers.length > 3), offer = shop.offers[0].item, loot = of('loot', entry => entry.groups[0].entries.length > 1), group = loot.groups[0], drop = group.entries[0];
+  const seller = async (ed: Editor) => { await ed.tool('rules', 'Rules'); await ed.press('rules.job.shops'); await ed.type('rules.search', shop.id); await ed.press(`rules.row.${shop.id}`); };
+  return [
+    { kind: 'item (price)', id: offer, path: 'economy.buy', page: 'rules', change: async ed => { await seller(ed); await ed.press(`rules.price.${offer}.more`); } },
+    { kind: 'shop', id: shop.id, path: 'offers', page: 'rules', change: async ed => { await seller(ed); await ed.press(`rules.offer.${shop.offers[1].item}.up`); } },
+    { kind: 'loot', id: loot.id, path: 'groups', page: 'rules', change: async ed => { await ed.tool('rules', 'Rules'); await ed.press('rules.job.loot'); await ed.type('rules.search', loot.id); await ed.press(`rules.row.${loot.id}`); await ed.press(`rules.loot.${group.id}.${drop.id}.weight.more`); } },
+    { kind: 'npc', id: 'npc:farmer_bob', path: 'facing', page: 'people', change: async ed => { await ed.tool('people', 'People'); await ed.press('people.job.place'); const now = JSON.parse(await ed.page.evaluate(known('npc:farmer_bob', 'facing'))) as string | null; await ed.press(`people.facing.${now === 'left' ? 'right' : 'left'}`); } },
+    { kind: 'npc (name)', id: 'npc:farmer_bob', path: 'displayName', page: 'names', change: async ed => { await ed.tool('names', 'Names'); await ed.type('names.search', 'Bob'); await ed.press('names.row.npc:farmer_bob'); await ed.type('names.name', `Bob ${tag}`); } },
+    { kind: 'dialogue', id: all.find(entry => entry.id === 'npc:farmer_bob' && entry.kind === 'npc' && entry.dialogue !== undefined) ? (of('npc', entry => entry.id === 'npc:farmer_bob').dialogue as string) : of('dialogue').id, path: 'nodes', page: 'talk', change: async ed => { await ed.tool('talk', 'Talk'); await ed.type('talk.body', `Good day to you ${tag}.`); } },
+    rule('enemy', 'enemies', 'health'), rule('encounter', 'enemies', 'radiusTiles'), rule('creature', 'animals', 'wanderRadiusTiles'), rule('spawn', 'animals', 'packCount', entry => entry.packCount !== undefined), rule('crop', 'crops', 'harvestQuantity'), rule('resource', 'crops', 'health.initial'), rule('process', 'making', 'ticksPerUnit'), rule('machine', 'making', 'power.need', entry => entry.power?.need !== undefined), rule('upgrade', 'making', 'maximumRank', entry => entry.maximumRank !== undefined),
+    rule('object', 'things', 'components.light.radiusTiles', entry => entry.components.light?.radiusTiles !== undefined), rule('spell', 'magic', 'cooldownTicks'), rule('effect', 'growth', 'durationTicks'), rule('balance', 'numbers', 'value', entry => entry.group !== 'travel' && typeof entry.value === 'number'), rule('place', 'places', 'radius'),
+  ];
+}
+
+export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  /** In and out three times. */
+  async f4(stage) {
+    const { ed } = await desk(stage), times: unknown[] = [];
+    for (let turn = 0; turn < 3; turn += 1) { const open = await ed.open(); await ed.who.shot(`developer-f4-${turn}`); times.push({ ...open, back: await ed.back() }); await stage.sleep(400); }
+    console.log(JSON.stringify(times)); await writeFile(join(stage.out, 'developer-f4.json'), JSON.stringify(times));
+  },
+  /** One change of each kind: from "Publish and return" to a second player who has it, and from "Undo it" to the same player who has the old one again. `DEVELOPER_KINDS` picks some by name. */
+  async kinds(stage) {
+    const { ed, vera } = await desk(stage), only = process.env['DEVELOPER_KINDS']?.split(','), rows: Record<string, unknown>[] = []; await ed.open();
+    for (const job of jobs().filter(({ kind }) => !only || only.includes(kind))) {
+      const row: Record<string, unknown> = { kind: job.kind, id: job.id }; rows.push(row);
+      try {
+        const expression = known(job.id, job.path), was = await vera.page.evaluate(expression); if (await ed.page.evaluate(`(${look}) === null`)) row['open'] = (await ed.open()).page;
+        await job.change(ed); await ed.press('studio.publish'); await ed.who.until('publishable', `(${look})?.parts.some(part => part.id === '${job.page}.publish.return')`); if (rows.length < 3) await ed.who.shot(`developer-publish-${rows.length}`);
+        const sent = Date.now(); await ed.press(`${job.page}.publish.return`); await vera.until(`sees ${job.kind}`, `${expression} !== ${JSON.stringify(was)}`, 30_000); row['seen'] = Date.now() - sent; row['value'] = `${String(was).slice(0, 24)} > ${String(await vera.page.evaluate(expression)).slice(0, 24)}`;
+        await ed.who.until('back in the game', `(${look}) === null`, 30_000); row['playing'] = Date.now() - sent; await ed.who.settle(300); row['open again'] = (await ed.open()).page;
+        const undone = Date.now(); await ed.press(`${job.page}.news.undo`); await vera.until(`has ${job.kind} back`, `${expression} === ${JSON.stringify(was)}`, 30_000); row['undone'] = Date.now() - undone;
+        await ed.who.until('undo is told', `(${look})?.parts.some(part => part.id === '${job.page}.news.good')`, 20_000).catch(() => undefined); if (await ed.part(`${job.page}.news.good`)) await ed.press(`${job.page}.news.good`);
+      } catch (error: unknown) { row['fault'] = error instanceof Error ? error.message : String(error); await ed.who.shot(`developer-fault-${job.kind.replaceAll(/[^a-z]/gu, '')}`); if (await ed.part('studio.game')) { const page = job.page; if (await ed.part('studio.publish')) { await ed.press('studio.publish'); for (let turn = 0; turn < 2; turn += 1) if (await ed.part(`${page}.publish.away`)) await ed.press(`${page}.publish.away`); } } }
+      console.log(JSON.stringify(row)); await writeFile(join(stage.out, `developer-kinds.json`), JSON.stringify(rows, null, 1));
+    }
+  },
+  /** Points at people and animals beside the character and shows what may be changed. */
+  async point(stage) {
+    const { ed } = await desk(stage); await ed.open(); await ed.who.settle(500); const marks = await ed.page.evaluate(`window.__orchardOverworld.snapshot().npcs.map(npc => ({ kind: npc.kind, name: npc.displayName, x: npc.x, y: npc.y, spaceId: npc.spaceId })).slice(0, 400)`) as readonly { readonly kind: string; readonly name: string; readonly x: number; readonly y: number; readonly spaceId: number }[];
+    console.log(JSON.stringify(marks.slice(0, 8))); await ed.who.shot('developer-point');
+  },
+};

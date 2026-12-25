@@ -1,6 +1,6 @@
 import { developerModeEnabled } from '../../sim/src/developer-mode.js';
 import type { DbConnection } from '@orchard/world-bindings';
-import type { MapHost, TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
+import type { DeveloperLook, MapHost, TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
 import { canAdministerWorld, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldView } from './net/overworld-connection.js';
 
@@ -162,6 +162,7 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
       if (session && editor && (!admin(game.view()) || (live && !developerModeEnabled(session.db.spaceAdminFlag.spaceId.find(0)?.flagsJson)))) void back();
       return session !== null;
     },
+    look: (): DeveloperLook | null => editor?.look?.() ?? null,
     draw(context: CanvasRenderingContext2D, width: number, height: number, scale: number) {
       editor?.draw(context, width, height, scale);
     },

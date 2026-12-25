@@ -9669,6 +9669,7 @@ Object.assign(window, {
     },
     renderMetrics: () => renderMetricsSnapshot(),
     farmMiniatures: () => farmMiniatures.diagnostics(),
+    developer: () => developerMode?.look() ?? null,
     diagnostics: () => gameplayDiagnostics({ atlasPresentation, lightingModel, lightingEffectsDisabled,
       lightingQuality, lightmap, celestialPass, renderer, worldZoom, currentUiScale,
       activeSpaceDefinition, latestLightCount, rain, groundCache,
