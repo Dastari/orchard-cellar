@@ -5,9 +5,9 @@ import { contentDefinitionsHash } from './registry.js';
 describe('bootstrap content pack loader', () => {
   it('loads the complete committed pack deterministically through one parser boundary', () => {
     const definitions = loadBootstrapPackDefinitions();
-    expect(definitions).toHaveLength(3036);
-    expect(new Set(definitions.map(({ id }) => id)).size).toBe(3036);
-    expect(contentDefinitionsHash(definitions).slice(0, 8)).toBe('d4753558');
+    expect(definitions).toHaveLength(3037);
+    expect(new Set(definitions.map(({ id }) => id)).size).toBe(3037);
+    expect(contentDefinitionsHash(definitions).slice(0, 8)).toBe('a6e29cc7');
     expect(Object.isFrozen(definitions)).toBe(true);
   });
 });
