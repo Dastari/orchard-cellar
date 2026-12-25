@@ -45,6 +45,8 @@ export interface SpaceDefinition {
     readonly roomNumber: number;
     readonly roomKind: string;
     readonly theme: string;
+    /** What was moved, opened and dug in the room (delve-marks.ts). Without it the room is one of the older kind. */
+    readonly marks?: string;
   };
 }
 
@@ -57,6 +59,7 @@ export interface InstanceSpaceRow {
   readonly roomNumber?: number | undefined;
   readonly roomKind?: string | undefined;
   readonly theme?: string | undefined;
+  readonly marks?: string | undefined;
   readonly ownerName?: string | undefined;
   readonly residenceSpaceId?: number | undefined;
   readonly residenceExpansionRank?: number | undefined;
@@ -66,6 +69,11 @@ export interface InstanceSpaceRow {
   readonly homeTileX?: number | undefined;
   readonly homeTileY?: number | undefined;
 }
+
+/** The light no torch adds to, in every kind of Delve. */
+const DELVE_AMBIENT: Readonly<Record<string, SpaceDefinition['ambient']>> = {
+  volcanic: { r: 142, g: 73, b: 51 }, dungeon: { r: 74, g: 79, b: 111 }, roots: { r: 78, g: 92, b: 74 }, ice: { r: 92, g: 112, b: 142 }, drowned: { r: 66, g: 98, b: 104 },
+};
 
 export const TOPSIDE_SPACE_ID = 0;
 export const MARLOW_TENT_SPACE_ID = 65_533;
@@ -150,11 +158,10 @@ export function instanceSpaceDefinitionFor(
       sizeTiles: 32,
       generator: 'roguelike',
       environment: 'underground',
-      ambient: theme === 'volcanic' ? { r: 142, g: 73, b: 51 } : theme === 'dungeon'
-        ? { r: 74, g: 79, b: 111 } : { r: 86, g: 92, b: 106 },
+      ambient: DELVE_AMBIENT[theme] ?? { r: 86, g: 92, b: 106 },
       weather: false,
       audioBed: 'cave',
-      rogueRoom: { seed, roomNumber, roomKind, theme },
+      rogueRoom: { seed, roomNumber, roomKind, theme, ...(instanceRow.marks === undefined ? {} : { marks: instanceRow.marks }) },
     };
   }
   const residenceSpaceId = instanceRow.residenceSpaceId;

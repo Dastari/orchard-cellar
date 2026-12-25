@@ -1,0 +1,118 @@
+import { createRng, nextRng } from './rng.js';
+import { DELVE_THEMES, generateDelveRoom, type DelveRoomKind, type DelveTheme } from './delve-rooms.js';
+import { activeRogueEnemyPools, type RogueDirection, type RogueEnemyRegistry, type RogueEnemySpec, type RogueRoomExit } from './roguelike.js';
+
+/** Rooms to a floor; the last one holds its guardian and the stair. */
+export const DELVE_FLOOR_ROOMS = 4;
+/** Whoever beats the guardian of this floor has been through the Delve, however far they still go. */
+export const DELVE_GOAL_FLOORS = 3;
+export const DELVE_FLOORS = 6;
+export const DELVE_ROOMS = DELVE_FLOOR_ROOMS * DELVE_FLOORS;
+export const DELVE_MEMBERS_MAXIMUM = 6;
+
+export const delveFloor = (roomNumber: number): number => Math.floor(Math.max(0, roomNumber) / DELVE_FLOOR_ROOMS);
+export const delveRoomIsBoss = (roomNumber: number): boolean => roomNumber % DELVE_FLOOR_ROOMS === DELVE_FLOOR_ROOMS - 1;
+export const delveThemeKnown = (theme: string): theme is DelveTheme => (DELVE_THEMES as readonly string[]).includes(theme);
+
+function roller(seed: number, salt: number): (limit: number) => number {
+  let state = createRng((seed ^ salt) >>> 0);
+  return (limit) => { const next = nextRng(state); state = next.state; return limit <= 1 ? 0 : next.value % limit; };
+}
+
+/** What each floor of a run lies in. Near the top it is rock and roots; what a chart shows comes first. */
+export function delveThemePlan(seed: number, charted?: DelveTheme): readonly DelveTheme[] {
+  const roll = roller(seed, 0x3f84d5b5);
+  const plan: DelveTheme[] = [];
+  const take = (from: readonly DelveTheme[]): void => {
+    const left = from.filter((theme) => !plan.includes(theme));
+    const pool = left.length > 0 ? left : DELVE_THEMES.filter((theme) => !plan.includes(theme));
+    plan.push(pool[roll(pool.length)]!);
+  };
+  if (charted === undefined) take(['cave', 'roots']); else plan.push(charted);
+  take(['ice', 'drowned', 'volcanic']);
+  take(['dungeon', 'volcanic', 'ice', 'drowned']);
+  while (plan.length < DELVE_FLOORS) take(DELVE_THEMES);
+  return plan;
+}
+export function delveThemeFor(seed: number, roomNumber: number, charted?: DelveTheme): DelveTheme {
+  return delveThemePlan(seed, charted)[Math.min(DELVE_FLOORS - 1, delveFloor(roomNumber))]!;
+}
+
+export type DelveExitKind = DelveRoomKind | 'stair' | 'home';
+export const DELVE_EXIT_LABELS: Readonly<Record<DelveExitKind, string>> = {
+  landing: 'Landing', combat: 'Battle', elite: 'Elite', trap: 'Traps', puzzle: 'Riddle', shop: 'Trader', recovery: 'Rest',
+  treasure: 'Treasure', vein: 'Ore', vault: 'Locked vault', boss: 'Guardian', stair: 'Deeper', home: 'Way home',
+};
+export interface DelveExit extends Omit<RogueRoomExit, 'destinationKind'> { readonly destinationKind: DelveExitKind }
+
+/** Where one can go from a room: three different doors, one before a guardian, and the stair behind it. */
+export function generateDelveExits(seed: number, roomNumber: number, kind: DelveRoomKind, theme: DelveTheme): readonly DelveExit[] {
+  const { doorTiles } = generateDelveRoom(seed, roomNumber, kind, theme);
+  const exit = (slot: number, direction: RogueDirection, destinationKind: DelveExitKind): DelveExit => (
+    { slot, direction, destinationKind, label: DELVE_EXIT_LABELS[destinationKind], ...doorTiles[direction] });
+  if (delveRoomIsBoss(roomNumber)) return roomNumber >= DELVE_ROOMS - 1 ? [exit(1, 'west', 'home')] : [exit(0, 'north', 'stair'), exit(1, 'west', 'home')];
+  if (delveRoomIsBoss(roomNumber + 1)) return [exit(0, 'north', 'boss')];
+  const roll = roller(seed, Math.imul(roomNumber + 1, 0x632be5ab));
+  const draw = (from: DelveExitKind[]): DelveExitKind => from.splice(roll(from.length), 1)[0]!;
+  // One way always leads to a fight and one to something else. The third may be anything, and may ask for a price.
+  const fights: DelveExitKind[] = roomNumber < 1 ? ['combat'] : ['combat', 'combat', 'elite'];
+  const quiet: DelveExitKind[] = ['trap', 'puzzle', 'vein', 'trap', 'puzzle'];
+  const kinds = [draw(fights), draw(quiet)];
+  const rest = (roomNumber < 1 ? ['treasure', 'recovery', 'vein', 'puzzle'] : ['treasure', 'recovery', 'shop', 'vault', 'shop', 'vault', 'vein'] as DelveExitKind[])
+    .filter((other) => !kinds.includes(other as DelveExitKind)) as DelveExitKind[];
+  kinds.push(draw(rest));
+  const directions: RogueDirection[] = ['north', 'east', 'west'];
+  return kinds.map((destination, slot) => exit(slot, directions.splice(roll(directions.length), 1)[0]!, destination));
+}
+
+/** What the locked vault asks: a key, or embers from whoever has none. */
+export const delveVaultEmbers = (roomNumber: number): number => 10 + roomNumber * 2;
+
+export function delveWaveCount(roomNumber: number, kind: DelveRoomKind): number {
+  if (kind === 'boss') return 3;
+  if (kind === 'elite') return 2;
+  if (kind === 'treasure') return 1;
+  return kind === 'combat' ? 1 + Math.min(2, delveFloor(roomNumber)) : 0;
+}
+
+const GUARDIANS: Readonly<Record<DelveTheme, string>> = {
+  cave: 'Cavern Guardian', volcanic: 'Caldera Guardian', dungeon: 'Crypt Guardian',
+  roots: 'Hollow Guardian', ice: 'Rime Guardian', drowned: 'Drowned Guardian',
+};
+/** Whose creatures live where nobody has written a list yet. */
+const KIN: Readonly<Partial<Record<DelveTheme, 'cave' | 'volcanic' | 'dungeon'>>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon' };
+
+/** Strength of the enemies of a room in thousandths, before the size of the group. It keeps rising all the way down. */
+export function delveDifficulty(roomNumber: number, kind: DelveRoomKind): number {
+  return 1_000 + roomNumber * 65 + delveFloor(roomNumber) * 40 + (kind === 'elite' ? 260 : kind === 'boss' ? 520 : kind === 'treasure' ? 400 : 0);
+}
+/** More people meet stronger and a few more enemies: as much for each of them as for one alone, or a little less. */
+export const delveGroupHealthPermille = (members: number): number => 1_000 + (Math.max(1, Math.min(DELVE_MEMBERS_MAXIMUM, members)) - 1) * 550;
+export const delveGroupDamagePermille = (members: number): number => 1_000 + (Math.max(1, Math.min(DELVE_MEMBERS_MAXIMUM, members)) - 1) * 60;
+
+export function generateDelveWave(
+  seed: number, roomNumber: number, kind: DelveRoomKind, theme: DelveTheme, wave: number, members: number, registry: RogueEnemyRegistry,
+): readonly RogueEnemySpec[] {
+  const pools = activeRogueEnemyPools(registry), pool = pools?.get(theme) ?? pools?.get(KIN[theme] ?? 'cave');
+  if (pool === undefined || pool.length === 0) throw new Error('rogue_enemy_pool_unavailable');
+  const roll = roller(seed, Math.imul(roomNumber + 1, 0x94d049bb) ^ Math.imul(wave + 1, 0x45d9f3b));
+  const extra = Math.floor((Math.max(1, members) - 1) / 2);
+  const alone = kind === 'treasure' ? 1 : kind === 'boss' ? 1 + wave : kind === 'elite' ? 2 + wave : 3 + Math.floor(roomNumber / 3) + wave;
+  const count = Math.min(8, alone + (kind === 'treasure' ? 0 : extra));
+  const strength = delveDifficulty(roomNumber, kind), health = delveGroupHealthPermille(members), damage = delveGroupDamagePermille(members);
+  // The strongest of a pool leads: it is the body of the guardian and of whoever keeps a treasure.
+  const strongest = pool.reduce((best, spec) => spec.health > best.health ? spec : best);
+  return Array.from({ length: count }, (_, index) => {
+    const leads = index === 0 && (kind === 'treasure' || (kind === 'boss' && wave === 0));
+    const base = leads ? strongest : pool[roll(pool.length)]!;
+    return {
+      ...base,
+      displayName: leads ? kind === 'boss' ? GUARDIANS[theme] : 'Keeper of the Hoard' : base.displayName,
+      health: Math.max(1, Math.round(base.health * strength / 1_000 * health / 1_000 * (leads ? kind === 'boss' ? 5 : 3 : 1))),
+      damage: Math.max(1, Math.round(base.damage * strength / 1_000 * damage / 1_000)),
+    };
+  });
+}
+
+/** The loot table a place of the Delve draws from. */
+export const delveLootId = (theme: DelveTheme, what: 'vein' | 'chest' | 'guardian'): `loot:${string}` => `loot:delve_${theme}_${what}`;
