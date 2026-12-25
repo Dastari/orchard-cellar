@@ -26,6 +26,7 @@ import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
 import { zoneDefinitionIssues } from './zone-definition.js';
+import { campRadiusIssues } from './camp-radius.js';
 import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
@@ -1792,6 +1793,12 @@ export function validateContentDefinitions(
   for (const zone of zones) if (byId.get(zone.space)?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${zone.space}`, zone.id, 'space'));
   for (const { id, path, message } of zoneDefinitionIssues(zones, (id) => { const space = byId.get(id); return space?.kind === 'space' ? space.sizeTiles : undefined; })) {
     errors.push(issue('error', 'invalid_zone_definition', message, id, path));
+  }
+  const levelled = { zones: new Map(zones.map(zone => [zone.id, zone])), spaces: new Map(definitions.flatMap(definition => definition.kind === 'space' ? [[definition.id, definition] as const] : [])) };
+  // As every newer rule: what was published before only warns, until somebody edits the camp or what gives it levels.
+  for (const { id, because, message } of campRadiusIssues(definitions.filter(definition => definition.kind === 'encounter'), levelled, enemy => { const found = byId.get(enemy); return found?.kind === 'enemy' && found.level !== undefined; })) {
+    const authored = options.authoredIds === 'all' || [id, because].some(one => options.authoredIds !== 'all' && options.authoredIds?.has(one) === true);
+    (authored ? errors : warnings).push(issue(authored ? 'error' : 'warning', 'invalid_world_definition', message, id, 'radiusTiles'));
   }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {

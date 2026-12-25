@@ -189,6 +189,7 @@ export * from './equipment-loadout.js';
 
 export * from './combat-actions.js';
 export * from './combat-ability.js';
+export * from './blow-ground.js';
 export * from './encounter-arena.js';
 export * from './combat-level.js';
 export * from './combat-elite.js';

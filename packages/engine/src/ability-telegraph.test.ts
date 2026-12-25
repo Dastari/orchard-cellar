@@ -5,11 +5,11 @@ import { drawAbilityWarning, drawEnemyPatch, warningOverDark } from './ability-t
 type Arc = { x: number; y: number; radius: number; from: number; to: number };
 /** Writes down every filled shape: its arcs and the colour it was filled with. */
 function paper() {
-  const fills: { colour: string; arcs: Arc[]; alpha: number }[] = []; let arcs: Arc[] = [];
-  const context = { fillStyle: '', strokeStyle: '', lineWidth: 0, lineCap: '', globalAlpha: 1, save() {}, restore() {}, closePath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {},
+  const fills: { colour: string; arcs: Arc[]; alpha: number }[] = []; let arcs: Arc[] = [], corners: number[][] = []; const clips: number[][][] = [];
+  const context = { fillStyle: '', strokeStyle: '', lineWidth: 0, lineCap: '', globalAlpha: 1, save() {}, restore() {}, closePath() {}, moveTo(x: number, y: number) { corners = [[x, y]]; }, lineTo(x: number, y: number) { corners.push([x, y]); }, clip() { clips.push(corners); }, stroke() {}, setLineDash() {},
     beginPath() { arcs = []; }, arc(x: number, y: number, radius: number, from: number, to: number) { arcs.push({ x, y, radius, from, to }); },
     fill() { fills.push({ colour: context.fillStyle, arcs, alpha: context.globalAlpha }); } };
-  return { context: context as unknown as CanvasRenderingContext2D, fills };
+  return { context: context as unknown as CanvasRenderingContext2D, fills, clips };
 }
 const view = { cameraX: 0, cameraY: 0, scale: 1, projectY: (_x: number, y: number) => y - 8 };
 const base = { reachTiles: 4, windUpTicks: 20, activeTicks: 4, recoveryTicks: 10, cooldownTicks: 100 } as const;
@@ -49,6 +49,12 @@ describe('the warning of an ability', () => {
     expect(drawn(stones, 100n)).toHaveLength(6); expect(drawn(stones, 125n)).toHaveLength(4);
     expect(drawn({ form: 'self' }, 100n)).toEqual([]);
   });
+});
+it('a warning ends where the blow does, and the ground behind stays as it is', () => {
+  const wave = { ...base, form: 'shot', widthTiles: 2 } as CombatAbilityFields, cast = commitAbility(wave, 100n, 100n, { x: 0, y: 0 }, { x: 2 * T, y: 0 });
+  const clips = (reached: { x: number; y: number }[] | null) => { const page = paper(); drawAbilityWarning(page.context, wave, cast, 110n, view, reached); return page.clips; };
+  expect(clips(null)).toEqual([]);
+  expect(clips([{ x: 0, y: 0 }, { x: T, y: 0 }, { x: T, y: T }])).toEqual([[[0, -8], [pixels(1), -8], [pixels(1), pixels(1) - 8]]]);
 });
 it('a warning shines through the night, the more the darker it is, and never by day', () => {
   const [day, moon, dark] = [{ r: 255, g: 250, b: 240 }, { r: 90, g: 100, b: 130 }, { r: 20, g: 20, b: 32 }].map(warningOverDark) as [number, number, number];

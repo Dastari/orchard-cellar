@@ -1,4 +1,4 @@
-import { abilityAreas, abilityAreasAt, brightnessOf, FIXED_UNITS_PER_PIXEL, radiance, WARNING_LEAD_TICKS, warningFill, type AbilityCast, type AbilityShape, type CombatAbilityFields, type PatchGround, type RgbColor } from '@orchard/sim';
+import { abilityAreas, abilityAreasAt, brightnessOf, FIXED_UNITS_PER_PIXEL, radiance, WARNING_LEAD_TICKS, warningFill, type AbilityCast, type AbilityShape, type CombatAbilityFields, type CombatPoint, type PatchGround, type RgbColor } from '@orchard/sim';
 
 /**
  * The warning of an ability on the ground. The shapes come from the same place as those the server hits with, so what is
@@ -45,10 +45,16 @@ export function traceShape(context: CanvasRenderingContext2D, shape: AbilityShap
   context.closePath();
 }
 
-export function drawAbilityWarning(context: CanvasRenderingContext2D, ability: CombatAbilityFields, cast: AbilityCast, tick: bigint, view: GroundView): void {
+export function drawAbilityWarning(context: CanvasRenderingContext2D, ability: CombatAbilityFields, cast: AbilityCast, tick: bigint, view: GroundView, reached: readonly CombatPoint[] | null = null): void {
   const elapsed = Number(tick - cast.startedTick), moves = ability.form === 'charge' || ability.form === 'shot' || ability.form === 'volley';
   if (elapsed < 0) return;
   context.save();
+  // Behind a rock or a stone that lies there the ground is safe, and stays as it is.
+  if (reached !== null) {
+    context.beginPath();
+    for (const [index, place] of reached.entries()) { const at = onScreen(view, place.x, place.y); if (index === 0) context.moveTo(at.x, at.y); else context.lineTo(at.x, at.y); }
+    context.closePath(); context.clip();
+  }
   context.lineWidth = Math.max(1, view.scale); context.lineCap = 'round';
   for (const area of abilityAreas(ability, cast)) {
     if (elapsed >= area.until) continue;
