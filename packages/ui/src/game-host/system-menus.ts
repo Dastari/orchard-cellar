@@ -3,6 +3,8 @@ import type { UiKitArt } from '../kit/components/art.js';
 import { uiGameMenu, type UiGameMenuElement, type UiGameMenuAction, type UiGameMenuModel } from '../kit/components/game-menu.js';
 import { uiSettings, UI_SETTINGS_TABS, type UiSettingsElement, type UiSettingsModel, type UiSettingsOptions, type UiSettingsTab } from '../kit/components/settings.js';
 import { uiDeveloper, type UiDeveloperElement, type UiDeveloperModel, type UiDeveloperAction } from '../kit/components/developer.js';
+import { uiButton } from '../kit/components/button.js';
+import { developerDesk } from '../developer-desk.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { uiFixed } from '../kit/layout/box.js';
@@ -38,6 +40,13 @@ export interface SystemMenuCommands {
   readonly time: (fraction: number) => void;
 }
 
+/** The column inside a window that holds this part, so that a further row lines up with the ones it has. */
+function columnOf(window: UiElement, part: string): UiElement {
+  const holds = (element: UiElement): UiElement | null => element.children.some(({ id }) => id === part) ? element
+    : element.children.reduce<UiElement | null>((found, child) => found ?? holds(child), null);
+  return holds(window) ?? window;
+}
+
 /** Production menu adapter: all preference and world writes remain host commands. */
 export class SystemMenus {
   readonly root: UiRoot;
@@ -47,6 +56,7 @@ export class SystemMenus {
   private bounds: UiRect | null = null;
   private settingsTab: UiSettingsTab = 'gameplay';
   private developerTab: 'world' | 'render' = 'world';
+  private desk: UiElement | null = null;
   constructor(art: UiKitArt, private readonly commands: SystemMenuCommands) {
     this.root = new UiRoot({ art, scale: 1, label: 'Game menus' });
   }
@@ -65,11 +75,13 @@ export class SystemMenus {
     if (changed) {
       this.root.input.cancelPointers(); this.root.focus.set(null);
       for (const child of [...this.root.tree.children]) child.dispose();
-      this.window = window; this.view = null; this.bounds = null;
+      this.window = window; this.view = null; this.desk = null; this.bounds = null;
     }
     this.root.resize(model.width, model.height);
     if (window === null) return;
     if (!this.view) {
+      // Stands in the last row, under Back. The world asks again for the right to it.
+      if (window === 'developer') this.desk = uiButton({ id: 'developer.desk', label: 'Change the world', icon: 'wrench', size: 'sm', tone: 'success', layout: { shrink: 0 }, onPress: () => { if (!this.model?.canAdministerWorld || !developerDesk.ready()) return; this.commands.close(); developerDesk.open(); } });
       if (window === 'system') this.view = uiGameMenu({ model, onAction: action => this.commands.action(action) });
       else if (window === 'settings') this.view = uiSettings({ model, tab: this.settingsTab,
         onTab: tab => { this.settingsTab = tab; }, onBack: this.commands.back,
@@ -82,6 +94,7 @@ export class SystemMenus {
         onTab: tab => { if (tab === 'world' || tab === 'render') this.developerTab = tab; },
         onBack: this.commands.back, onAction: action => { if (this.model?.canAdministerWorld) this.commands.action(action); },
         onTime: value => { if (this.model?.canAdministerWorld) this.commands.time(value); } });
+      if (this.desk) columnOf(this.view, 'developer.pages').append(this.desk);
       this.root.mount(new UiElement({ id: 'game.system-host', style: { display: window === 'developer' ? 'stack' : 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
         props: { singlePointer: true, touchScroll: true }, children: [this.view], pointerMode: 'capture', onPointer: () => true,
         onKeyCapture: event => {
@@ -110,6 +123,7 @@ export class SystemMenus {
     if (window === 'system') (this.view as UiGameMenuElement).updateGameMenu(model);
     else if (window === 'settings') { (this.view as UiSettingsElement).updateSettings(model); (this.view as UiSettingsElement).setSettingsViewport(model.width, model.height); }
     else (this.view as UiDeveloperElement).updateDeveloper(model);
+    this.desk?.setStyle({ visible: developerDesk.ready() });
     const width = Math.max(0, Math.min(model.frame.width, model.width - 8)), height = Math.max(0, Math.min(model.frame.height, model.height - 8));
     const frame = { x: Math.max(0, (model.width - width) / 2), y: Math.max(0, (model.height - height) / 2), width, height };
     if (!this.bounds || Object.keys(frame).some(key => frame[key as keyof UiRect] !== this.bounds![key as keyof UiRect])) {

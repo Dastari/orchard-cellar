@@ -32,6 +32,7 @@ import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
+import { objectsWithInteriorArt } from './interior-art.js';
 
 /** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
 export const MAX_CONTENT_DEFINITION_BYTES = 128 * 1024;
@@ -753,11 +754,6 @@ function validateWorldDefinition(
       const catalog = catalogs[0]?.kind === 'space' ? catalogs[0].hearthInteriorCatalog : undefined;
       if (catalog !== undefined && interior !== undefined) {
         const number36 = (value: string) => Number.parseInt(value, 36);
-        const fingerprint = (asset: string) => {
-          let hash = 2166136261;
-          for (const character of asset) { hash ^= character.charCodeAt(0); hash = Math.imul(hash, 16777619); }
-          return ((hash >>> 4) % 1296).toString(36).padStart(2, '0');
-        };
         const inside = (x: number, y: number) => x >= 0 && y >= 0
           && x < definition.sizeTiles && y < definition.sizeTiles;
         interior[1].split(';').forEach((encoded, index) => {
@@ -771,9 +767,7 @@ function validateWorldDefinition(
           const art = encoded.slice(0, 2), x = number36(encoded[2]!), y = number36(encoded[3]!);
           const suffix = encoded.slice(4), support = suffix.startsWith('-');
           const fixed = suffix.length >= 2 && !support;
-          let matches = [...byId.values()].filter(candidate => candidate.kind === 'object'
-            && candidate.retired !== true && candidate.components.sprite?.asset.startsWith('prop_cf_') === true
-            && fingerprint(candidate.components.sprite.asset) === art);
+          let matches = objectsWithInteriorArt(byId, art);
           const authoredPresentation = suffix.includes('!') ? suffix.slice(suffix.indexOf('!') + 1) : undefined;
           if (matches.length > 1 && authoredPresentation !== undefined) matches = matches.filter(candidate => candidate.kind === 'object'
             && candidate.components.sprite?.asset === `prop_cf_${authoredPresentation}`);

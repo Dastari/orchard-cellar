@@ -14,7 +14,8 @@ export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
   { path: '/author/quests', name: 'Quests', words: 'Who asks, for what, for what reward', picture: frame('icon_cf_quest_offer') },
   { path: '/author/rooms', name: 'Rooms', words: 'Inside of houses: walls, floors, furniture, lamps and doors', picture: frame('prop_old_house_armchair') },
   { path: '/author/names', name: 'Names', words: 'Every name in one list, and another name for one', picture: icon('list') },
-  { path: '/author/world-tables', name: 'Creatures and rules', words: 'Animals, enemies, crops, loot, the numbers of the world', picture: frame('wildlife_cf_chicken_01') },
+  { path: '/author/rules', name: 'Rules', words: 'Shops and prices, loot, enemies, animals, crops, numbers', picture: icon('gear') },
+  { path: '/author/world-tables', name: 'Creatures and rules', words: 'The tables of before: guilds, trails of spells, packs', picture: frame('wildlife_cf_chicken_01') },
   { path: '/author/living-world', name: 'Town life', words: 'Where people work, sleep and walk', picture: icon('list') },
   { path: '/build/object', name: 'Things', words: 'Build a thing from its pieces', picture: frame('prop_cf_hearth_streetlamp') },
   { path: '/build/tiles', name: 'Tile sets', words: 'What the brushes are made of', picture: icon('box') },
@@ -35,4 +36,4 @@ export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
   { path: STUDIO_OLD_PEOPLE_PATH, name: 'People editor of before', words: 'Health, orders for the village, recipes in exchange', picture: icon('wrench') },
 ];
 /** The tools this person may open. */
-export function studioTools(app: StudioFrameApp): readonly StudioToolEntry[] { const role = app.controller.session.snapshot().role; return STUDIO_TOOLS.filter(({ path }) => app.controller.tools.resolve(path === STUDIO_OLD_MAP_PATH ? '/build/map' : path === STUDIO_OLD_ITEMS_PATH ? '/author/items' : path === STUDIO_OLD_PEOPLE_PATH || path === '/author/names' || path === '/author/rooms' ? '/author/npcs' : path, role) !== null); }
+export function studioTools(app: StudioFrameApp): readonly StudioToolEntry[] { const role = app.controller.session.snapshot().role; return STUDIO_TOOLS.filter(({ path }) => app.controller.tools.resolve(path === STUDIO_OLD_MAP_PATH ? '/build/map' : path === STUDIO_OLD_ITEMS_PATH ? '/author/items' : path === STUDIO_OLD_PEOPLE_PATH || path === '/author/names' || path === '/author/rooms' ? '/author/npcs' : path === '/author/rules' ? '/author/world-tables' : path, role) !== null); }

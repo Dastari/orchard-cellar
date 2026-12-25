@@ -25,7 +25,7 @@ import {
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiPoint, type UiRect } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { freshWord, plainName, without, type ContentSession } from './content-session.js';
 import type { RoomCamera } from './room-picture.js';
 import { checkRoomPlanSpace, furnitureHasRecipe, isCheckedFurniture, isGuildOrPublicSpace, reversePortalFor, type RoomCheckResult, type RoomFault } from './rooms-check.js';
@@ -653,7 +653,7 @@ export class RoomsScreen implements ContentPage {
       ]));
     } else if (this.news && this.panel === null) {
       floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - RIGHT - 240) / 2))), bottom: uiFixed(8) } }, [
-        studio.note({ id: 'rooms.news', state: this.news.state, width: 240, title: this.news.title, words: this.news.words }),
+        contentNews(this, this.news, 240),
       ]));
     }
 

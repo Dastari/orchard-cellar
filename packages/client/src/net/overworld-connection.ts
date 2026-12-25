@@ -729,6 +729,8 @@ export class OverworldConnection {
   private wind: WorldWind | null = null;
   private cellarExcavationRevisionValue = 0;
   private readonly content: LiveContentRegistry;
+  /** A draft of somebody at the desk, on their own screen only. The world, and what this client foretells of it, keep the live one. */
+  private contentTrial: LiveContentState | null = null;
   private contentRefreshQueued = false;
   private readonly recovery: ConnectionRecovery;
   private readonly connectionMonitorTimer: number;
@@ -1054,7 +1056,7 @@ export class OverworldConnection {
   view(): OverworldView {
     return { connected: this.connected, error: this.error,
       identityHex: this.identity === null ? null : identityHex(this.identity), region: this.region,
-      content: this.content.state,
+      content: this.contentTrial ?? this.content.state,
       profiles: this.profiles, appearances: this.appearances, players: this.visiblePlayers, playerJumps: this.playerJumps, fishingCasts: this.fishingCasts,
       resources: this.resources, soil: this.soil, crops: this.crops, worldItems: this.worldItems, projectiles: this.projectiles, combatTargets: this.combatTargets, chests: this.chests, placeables: this.placeables, campfires: this.campfires, npcs: this.npcsSeen, merchants: this.merchants,
       wildlifeProfiles: this.wildlifeProfiles, outdoorEnemyProfiles:this.outdoorEnemyProfiles,outdoorRewards:this.outdoorRewards,outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles, enemyAttacks:this.enemyAttacks, enemyFights: this.enemyFights, enemyPatches: this.enemyPatches, hives: this.hives, portals: this.portals, homesteads: this.homesteads, homesteadLayouts: this.homesteadLayouts, homesteadUpgrades: this.homesteadUpgrades, activeFarmUpgrades: this.activeFarmUpgrades, homesteadMembers: this.homesteadMembers, cellarExcavations: this.cellarExcavations, surfaces: this.surfaces, playerCells: this.playerCells, knownRecipes: this.knownRecipes, inventoryCursor: this.inventoryCursor, effects: this.effects, shopHunger: this.shopHunger, shopSpared: this.shopSpared,
@@ -1110,6 +1112,12 @@ export class OverworldConnection {
   get cellarExcavationRevision(): number { return this.cellarExcavationRevisionValue; }
   contentWithDraft(overlay: ContentDraftOverlay | null): LiveContentState {
     return this.content.withDraft(overlay);
+  }
+  /** False: the game could not read the draft, and nothing is shown. */
+  tryContent(overlay: ContentDraftOverlay | null): boolean {
+    if (overlay === null) { if (this.contentTrial !== null) { this.contentTrial = null; this.onChanged(); } return true; }
+    const state = this.contentWithDraft(overlay); if (state.status !== 'ready') return false;
+    this.contentTrial = state; this.onChanged(); return true;
   }
 
   noteUserActivity(): void {
@@ -3248,6 +3256,7 @@ export class OverworldConnection {
   }
 
   private refreshContent(connection: DbConnection): void {
+    this.contentTrial = null;
     const previousRegistry = this.content.state.registry;
     const head = connection.db.contentHead.packId.find('live') as ContentHead | null;
     const rows = [...connection.db.runtimeContentDefinitions.iter()] as RuntimeContentDefinition[];
