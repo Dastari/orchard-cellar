@@ -2,6 +2,7 @@ import type { NpcContentDefinition } from './content/npc-definition.js';
 import { CHILDREN_OUT, type PersonRound, type PersonStop } from './content/people-life-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { roundAt } from './people-days.js';
+import { authorityDayIndex } from './time.js';
 
 /**
  * The children of the town (`child: true` of `npc:`). One rule stands before every other: nothing ever happens to a child. Nobody can hurt, rob or
@@ -32,8 +33,9 @@ export function keptWhole<R extends Row & Whole>(registry: ContentRegistry, row:
 
 /** On bread day they are out all day. */
 const BREAD_DAY_FROM = 8;
-/** Bread day has no date yet: the switch is here, and it is off. */
-export const isBreadDay: (calendarTick: bigint) => boolean = () => false;
+/** Every seventh day, counted from the first day of the world (Vision-D10). A day begins at six in the morning. */
+export const BREAD_DAY_EVERY = 7n;
+export const isBreadDay = (calendarTick: bigint): boolean => (authorityDayIndex(calendarTick) + 1n) % BREAD_DAY_EVERY === 0n;
 const BEDTIME = 21, WAKING = 7;
 
 /** Where a child is at an hour: on their way outside, at home, or asleep there. */
