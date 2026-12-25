@@ -28,7 +28,7 @@ import { withFigureGuise, withPlayerArt } from '@orchard/engine/player-figure';
 import { shroudFinish, shroudSolid, shroudStepOf } from '@orchard/engine/shroud';
 import type { CastStance } from './spell-bar.js';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
-import { BEFORE_CREW } from './passages.js';
+import { BEFORE_CREW, type AboardAt } from './passages.js';
 import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -62,6 +62,8 @@ type Inputs = Pick<GameplayPainterInputs,
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  /** Where a rider of a ferry, a balloon or a ship of a friend stands, or null for everybody else. */
+  aboard?: (id: string) => AboardAt | null;
   /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
   passing?: (playerId: string) => boolean;
   lanternWatchTiles?: number;

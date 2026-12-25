@@ -4,7 +4,7 @@ import { ownParcelRows } from './parcels.js';
 import type { MemoryTable } from './memory-table.fixture.js';
 import { alice, bob, registry, storageWorld, type Who } from './storage-world.fixture.js';
 
-vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 // The real reducers of index.ts, over tables in memory.
 const board = villageBoards(registry)[0]!, post = board.fields.post!, THERE = 1n + BigInt(post.travelMinutes) * 60_000_000n;
@@ -36,7 +36,8 @@ describe('the post at the notice board', () => {
   });
   it('keeps the stars of the goods on the way there and on the way back', () => {
     for (const taker of [bob, alice]) {
-      const { w, send, take, arrive } = village(); w.give(alice, 'hotbar', 2, { itemKind: 'leek', quantity: 24, label: '4' });
+      const { w, send, take, arrive } = village(), cells = w.db.player_container_cell;
+      cells.id.update({ ...cells.all().find((cell) => cell['itemKind'] === 'leek')!, label: '4' });
       send(); expect(w.db.parcel.all()).toMatchObject([{ itemKind: 'leek', label: '4' }]); expect(ownParcelRows(w.db as never, bob as never)).toMatchObject([{ label: '4' }]);
       arrive(); take(taker);
       expect(w.db.player_container_cell.all().filter((cell) => cell['itemKind'] === 'leek')).toMatchObject([{ quantity: 24, label: '4' }]);

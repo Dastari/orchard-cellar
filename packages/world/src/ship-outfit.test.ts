@@ -5,6 +5,7 @@ import { groundOpen } from '@orchard/sim/sea-streams';
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
 import { holdTables, memoryTable } from './memory-table.fixture.js';
+import { cartHoldNumber } from './horse-carts.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
 import { fitPart, haulNet, loseOutfit, partsOf, shipOf, showLoad } from './ship-outfit.js';
 
@@ -52,6 +53,12 @@ it('shows from outside how full the hold is, and keeps what is fitted', () => {
     showLoad(db, 100n); return db.ship_outfit.boatId.find(100n);
   };
   expect([0, 5, 20, 40, 0].map(stacks => fill(stacks)?.load)).toEqual([0, 1, 2, 3, 0]); expect(partsOf(db, 100n)).toEqual(['storm_sail']);
+});
+
+it('leaves the load of a horse cart to the cart', () => {
+  const { db } = launch('orchard_sloop'), cart = cartHoldNumber(3n);
+  db.ship_hold.id.update({ ...db.ship_hold.boatId.find(100n)!, boatId: cart, cells: [{ index: 0, itemKind: 'apple', quantity: 1, durability: 0, lit: false, contents: undefined }] });
+  showLoad(db, cart); expect(db.ship_outfit.boatId.find(cart)).toBeNull();
 });
 
 it('catches fish into the hold with the net out, about one in so many tiles, and stops when the hold is full', () => {

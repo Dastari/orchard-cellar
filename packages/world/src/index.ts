@@ -20,6 +20,7 @@ import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js'
 import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { ripeSince } from '@orchard/sim/crops';
 import { cropStars, farmStars, labelStars, prunedNow, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
+import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmShift, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
@@ -117,7 +118,7 @@ import {
 } from './filled-containers.js';
 import {
   buildCart, carryTeam, cartHold, cartObstacles, cartOfHold, coupleCart, harnessedForAnother, haulOf, hitchCart, horse_cart, horse_team, letOutAbsent, placeCart, pullsCart, repairCart,
-  setDriven, showLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
+  setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
 } from './horse-carts.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import {
@@ -7859,7 +7860,7 @@ function writeOpenMenuInventory(
     if (cells) {
       checkManifest(ctx.db, hold.owner, hold.boatId, cells);
       writeHold(ctx.db, hold, cells);
-      showLoad(ctx.db, contentRegistry(ctx), hold, cells);
+      showCartLoad(ctx.db, contentRegistry(ctx), hold, cells);
       showLoad(ctx.db, hold.boatId);
     }
   }
@@ -22304,7 +22305,7 @@ export const stowCarriedContainer = spacetimedb.reducer({ boatId: t.u64() }, (ct
     { fromContainer: 'arms', fromIndex: 0, toContainers: [cargo.id] }, activeItemContainerContent(ctx));
   if (!moved.ok) throw new SenderError(moved.code);
   const cells = withSenderErrors(() => cargoChanges(hold, moved.containers[cargo.id]!, codec));
-  if (cells !== null) { withSenderErrors(() => writeHold(ctx.db, hold, cells)); showLoad(ctx.db, contentRegistry(ctx), hold, cells); }
+  if (cells !== null) { withSenderErrors(() => writeHold(ctx.db, hold, cells)); showCartLoad(ctx.db, contentRegistry(ctx), hold, cells); }
   showLoad(ctx.db, boatId);
   updateEquippedForIdentity(ctx, ctx.sender);
 });
@@ -22322,7 +22323,7 @@ export const takeStowedContainer = spacetimedb.reducer({ boatId: t.u64(), place:
   }
   const left = hold.cells.filter(other => other !== cell);
   withSenderErrors(() => writeHold(ctx.db, hold, left));
-  showLoad(ctx.db, contentRegistry(ctx), hold, left);
+  showCartLoad(ctx.db, contentRegistry(ctx), hold, left);
   showLoad(ctx.db, boatId);
   unpackIntoArms(ctx, position, cell.contents);
 });

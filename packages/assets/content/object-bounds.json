@@ -13,6 +13,7 @@
     "automation_crucible": { "line": -1, "feet": [[-8, -13, 8, -1]], "use": [["south", -4, 4]] },
     "automation_crusher": { "line": 0, "height": 24, "feet": [[-16, -28, 16, 0]] },
     "automation_crystal_bed": { "line": 0, "feet": [[-7, -9, 7, 0]], "use": [["south", -4, 4]] },
+    "automation_horse_walk": { "line": 0, "height": 24, "feet": [[-24, -44, 24, 0]] },
     "automation_essence_still": { "line": 0, "height": 24, "feet": [[-24, -28, 24, 0]] },
     "automation_forge_hearth": { "line": -2, "height": 33, "feet": [[-7, -14, 23, -2]], "use": [["south", -4, 20]] },
     "automation_gearbox": { "line": 0, "feet": [[-7, -12, 7, 0]] },
@@ -853,7 +854,7 @@
     "workbench": "prop_cf_workbench"
   },
   "low": [
-    "automation_bin", "automation_crystal_bed", "automation_gearbox", "automation_power_joint", "automation_clutch", "automation_hopper", "nature_cf_rock_01", "nature_cf_rock_04",
+    "automation_bin", "automation_crystal_bed", "automation_gearbox", "automation_hopper", "nature_cf_rock_01", "nature_cf_rock_04",
     "nature_village_rock_d", "nature_village_searock_d", "prop_cf_anvil", "prop_cf_barrel", "prop_cf_bee_hive", "prop_cf_bee_nest", "prop_cf_camp_bench",
     "prop_cf_camp_chair", "prop_cf_camp_round_stool", "prop_cf_camp_stump_seat", "prop_cf_campfire", "prop_cf_chest",
     "prop_cf_cinder_detail_blue_crystal_1", "prop_cf_cinder_detail_blue_crystal_2", "prop_cf_cinder_detail_violet_crystal_2", "prop_cf_farm_hay_bale",

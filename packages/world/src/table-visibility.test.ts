@@ -37,6 +37,8 @@ const PUBLIC_TABLES = [
   'ship_outfit',
   // Goods adrift and wrecks, which lie there for everybody.
   'sea_drift',
+  // What a village has been given for its works, all together, and what stands already. Never who gave.
+  'village_work',
   // Which serpent hunts which ship, and the line of its ram, which everybody near must see in time.
   'sea_hunt',
   // Who rides on which ferry, as everybody on the quay sees it, and the fare that all pay.

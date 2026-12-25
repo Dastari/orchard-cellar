@@ -51,8 +51,8 @@ describe('overworld regional subscriptions', () => {
   });
 
   it('Architecture/Netcode: uses one indexed query per regional table', () => {
-    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(30);
-    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(30);
+    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(32);
+    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(32);
     expect(regionSubscriptionQueryCount(
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,

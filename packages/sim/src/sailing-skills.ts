@@ -40,7 +40,7 @@ export function boatSpeedPermille(
   if (direction === null) return 1000;
   const [courseX, courseY] = directionUnitVector(direction);
   const across = Math.abs(windX * courseY - windY * courseX) > Math.hypot(windX, windY) * Math.SQRT1_2 - 1e-9;
-  return 1000 + skills.legs * SEA_LEGS_PERCENT * 10 + fairWindPercent * (boatKind === SAILING_BOAT_KIND ? 20 : 10)
+  return 1000 + skills.legs * SEA_LEGS_PERCENT * 10 + fairWindPercent * (sailingShip(boatKind) !== null ? 20 : 10)
     + (sailingShip(boatKind) !== null && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
 }
 

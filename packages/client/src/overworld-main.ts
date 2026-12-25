@@ -1265,7 +1265,7 @@ function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number
   const sea = seaHere(snapshot);
   if (sea === null) return NO_SEA;
   const { season, hour } = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK), open = (x: number, y: number) => { const at = collisionCellIndex(water, Math.floor(x), Math.floor(y)); return at >= 0 && water.blocked[at] === 0; };
-  const nets = [...snapshot.npcs.values()].filter(({ id, kind }) => netOut(kind, network.shipHelmOf(id) as Parameters<typeof netOut>[1])).map(({ x, y }) => ({ x: x / TILE_SIZE_FIXED, y: y / TILE_SIZE_FIXED }));
+  const nets = [...snapshot.npcs].filter(({ id, kind }) => netOut(kind, network.shipHelmOf(id) as Parameters<typeof netOut>[1])).map(({ x, y }) => ({ x: x / TILE_SIZE_FIXED, y: y / TILE_SIZE_FIXED }));
   return seaScene(view, { sea, spaceId: activeSpaceDefinition.spaceId, seconds, season, hour, foul: foulWeather(worldWeatherMode(), calendarTick), calm: reducedMotionPreference.matches,
     deep: (x, y) => open(x, y) && open(x - 3, y) && open(x + 3, y) && open(x, y - 3) && open(x, y + 3), drifting: network.seaDrift(), nets });
 }
@@ -3655,7 +3655,7 @@ function update(): void {
   if (news !== null) setToast(news, 'info', 240);
   const drawn = seaChartNews.tell(snapshot.connected ? snapshot.identityHex : null, snapshot.ownSeaKnown, seaHere(snapshot), hasSeaChart(snapshot));
   if (drawn !== null) setToast(drawn, 'info', 300);
-  const afloat = localMount(snapshot), hauled = seaHaul.tell(afloat !== null && snapshot.shipHolds?.has(afloat.id) === true ? afloat.id : null, afloat === null ? [] : cargoShown(snapshot.shipHolds?.get(afloat.id), snapshot.filledCells)?.cells ?? [], predicted.position,
+  const afloat = localMount(snapshot), hauled = seaHaul.tell(afloat !== null && predicted !== null && snapshot.shipHolds?.get(afloat.id) !== undefined ? afloat.id : null, afloat === null ? [] : cargoShown(snapshot.shipHolds?.get(afloat.id), snapshot.filledCells)?.cells ?? [], predicted?.position ?? { x: 0, y: 0 },
     seaHere(snapshot) === null ? [] : network.seaDrift(), performance.now() / 1_000, itemKind => liveItemDefinition(snapshot, itemKind)?.displayName ?? sentenceCase(itemKind));
   if (hauled !== null) setToast(hauled, 'info', 200);
   const aboardShip = afloat?.id ?? crewShip(ownPassage(snapshot)?.passage ?? ''), huntedBy = aboardShip === null ? null : [...network.seaHunts()].find(({ boatId }) => boatId === aboardShip) ?? null;
@@ -4507,7 +4507,7 @@ function targetFishingTile(): FarmToolTarget | null {
 function ignoreDistantTileToolInput(snapshot: OverworldView): boolean {
   return tileToolInputOutOfReach(
     runtimeToolDefinition(snapshot.content.registry, selectedItem(snapshot)),
-    predicted?.position ?? null,
+    predicted?.position ?? { x: 0, y: 0 },
     targetInteractionTile(),
     network.ownPosition(),
   );
@@ -7013,7 +7013,7 @@ function renderFrame(alpha = 1): void {
     const deedSelected = placementItemDefinition?.tags.includes('item.homestead_deed') === true;
     const boatSelected = placementItemDefinition?.tags.includes('vehicle.boat') === true;
     const outsideToolReach = tileToolSelected && tileToolInputOutOfReach(
-      runtimeToolDefinition(snapshot.content.registry, farmItem), predicted?.position ?? null,
+      runtimeToolDefinition(snapshot.content.registry, farmItem), predicted?.position ?? { x: 0, y: 0 },
       interactionTarget, network.ownPosition(),
     );
     const carriedPlacement = carriedCarriablePlaceable(snapshot);

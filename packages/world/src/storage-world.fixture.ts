@@ -1,4 +1,6 @@
 import { showLoad } from './ship-outfit.js';
+import { cartOfHold } from './horse-carts.js';
+import { piecesOf } from './bench-work.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as sim from '@orchard/sim';
@@ -95,7 +97,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
     'requirePostUser', 'sendParcel', 'takeParcel', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
-    ...sim, ...cells, ...filled, ownHold, showLoad, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
+    ...sim, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, piecesOf, hotWork: { now: () => 1n }, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),
     spellSlotRestrictions: () => undefined, settleSpellSlots: nothing, requireAuthorizedSender: nothing, accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: nothing, hearthStashSessionAvailable: () => true, activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }),

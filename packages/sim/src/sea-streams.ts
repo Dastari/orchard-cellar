@@ -1,4 +1,4 @@
-import { STREAM_FADE, type SeaBeaconData, type SeaBuoyData, type SeaContentDefinition, type SeaGroundData, type SeaPoint, type SeaStreamData, type SeaSwellData } from './content/sea-definition.js';
+import { STREAM_FADE, type SeaBeaconData, type SeaBuoyData, type SeaContentDefinition, type SeaGroundData, type SeaLairData, type SeaPoint, type SeaStreamData, type SeaSwellData } from './content/sea-definition.js';
 import { headingBetween, headingOf, windHeading, wrapHeading, type SailingWeather, type StreamWind } from './sailing.js';
 import { TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
 import { rainForWeatherMode, windVectorForMode, type WeatherMode, type WindDirectionMode } from './weather.js';

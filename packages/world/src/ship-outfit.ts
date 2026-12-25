@@ -5,6 +5,7 @@ import { fittedShip, holdLevel, netOut, SHIP_PARTS, shipPartOf } from '@orchard/
 import { groundAt, seaOf } from '@orchard/sim/sea-streams';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import { openHold, writeHold } from './filled-containers.js';
+import { cartOfHold } from './horse-carts.js';
 import type { WorldReducerContext } from './index.js';
 
 /** What everybody sees of a ship: how full its hold is and what is fitted to it (wiki Roadmap/The Crossing North). A ship without a row is empty and plain. */
@@ -26,8 +27,9 @@ function put(db: OutfitDb, boatId: bigint, change: { readonly load?: number; rea
   if (row === null) { if ((change.load ?? 0) > 0 || (change.parts?.length ?? 0) > 0) db.ship_outfit.insert({ boatId, load: 0, parts: [], ...change }); }
   else if (change.parts !== undefined || change.load !== row.load) db.ship_outfit.boatId.update({ ...row, ...change });
 }
-/** After anything went into a hold or out of it. */
+/** After anything went into a hold or out of it. A cart shows its load on its own row (`horse-carts.ts`). */
 export function showLoad(db: OutfitDb & HoldDb, boatId: bigint): void {
+  if (cartOfHold(boatId) !== null) return;
   const row = db.ship_hold.boatId.find(boatId), hold = row === null ? null : openHold(db, row);
   put(db, boatId, { load: hold === null ? 0 : holdLevel(hold.cells.length, hold.capacity) });
 }

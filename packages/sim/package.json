@@ -179,6 +179,7 @@
     "./sea-serpent": "./src/sea-serpent.ts",
     "./sea-drift": "./src/sea-drift.ts",
     "./sea-streams": "./src/sea-streams.ts",
+    "./content/sea-definition": "./src/content/sea-definition.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",
     "./hearth-furniture-scene": "./src/hearth-furniture-scene.ts",

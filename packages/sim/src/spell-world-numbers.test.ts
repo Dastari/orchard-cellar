@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { boatSpeedPermille, FAIR_WIND_EFFECT, SAILING_BOAT_KIND } from './sailing-skills.js';
+import { boatSpeedPermille, FAIR_WIND_EFFECT } from './sailing-skills.js';
 import { fairWindPercent, spellWorldNumbers } from './spell-world-numbers.js';
 
 const shipped = bootstrapContentRegistry(), none = { balances: new Map() } as never;
@@ -23,8 +23,8 @@ describe('Fair Wind', () => {
   });
   it('helps a sail twice as much as oars, on top of what the sailor has learned, and nobody who lies still', () => {
     expect(boatSpeedPermille(calm, 'boat', east, 'right', 8)).toBe(1080);
-    expect(boatSpeedPermille(calm, SAILING_BOAT_KIND, east, 'right', 8)).toBe(1160);
+    expect(boatSpeedPermille(calm, 'orchard_sloop', east, 'right', 8)).toBe(1160);
     expect(boatSpeedPermille({ ...calm, legs: 3 }, 'boat', east, 'right', 8)).toBe(1230);
-    expect(boatSpeedPermille(calm, SAILING_BOAT_KIND, east, null, 8)).toBe(1000);
+    expect(boatSpeedPermille(calm, 'orchard_sloop', east, null, 8)).toBe(1000);
   });
 });
