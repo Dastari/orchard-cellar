@@ -128,6 +128,7 @@ import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
 import ClaimOutdoorRewardReducer from "./claim_outdoor_reward_reducer";
 import ClaimSpellPageReducer from "./claim_spell_page_reducer";
 import ClearContentDraftReducer from "./clear_content_draft_reducer";
+import ClimbClimbingRopeReducer from "./climb_climbing_rope_reducer";
 import CloseChestReducer from "./close_chest_reducer";
 import CloseCraftingReducer from "./close_crafting_reducer";
 import CloseHearthStashReducer from "./close_hearth_stash_reducer";
@@ -2505,6 +2506,7 @@ const reducersSchema = __reducers(
   __reducerSchema("claim_outdoor_reward", ClaimOutdoorRewardReducer),
   __reducerSchema("claim_spell_page", ClaimSpellPageReducer),
   __reducerSchema("clear_content_draft", ClearContentDraftReducer),
+  __reducerSchema("climb_climbing_rope", ClimbClimbingRopeReducer),
   __reducerSchema("close_chest", CloseChestReducer),
   __reducerSchema("close_crafting", CloseCraftingReducer),
   __reducerSchema("close_hearth_stash", CloseHearthStashReducer),

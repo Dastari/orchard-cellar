@@ -2043,6 +2043,7 @@ export const PlayerJumpState = __t.object("PlayerJumpState", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  fromDeck: __t.bool(),
 });
 export type PlayerJumpState = __Infer<typeof PlayerJumpState>;
 
