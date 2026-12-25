@@ -52,15 +52,18 @@ beforeAll(async () => {
   vi.stubGlobal('fetch', await wardrobeFetch());
   vi.stubGlobal('ImageData', ImageData);
   vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
-  await warmResidentSheets(1);
-  await warmResidentSheets(2);
+  await warmResidentSheets(1, registry.npcs.values());
+  await warmResidentSheets(2, registry.npcs.values());
 }, 30_000);
 afterAll(() => vi.unstubAllGlobals());
 
 it('knows everybody of the village, in their clothes for work, the way and the night', () => {
   const people = [...registry.npcs.values()].filter((n) => n.actorAsset?.startsWith('npc_cf_')).map((n) => n.id);
-  expect(ids.map((id) => 'npc:' + id).sort()).toEqual(people.sort());
-  expect([...villagers.keys()].sort()).toEqual(people);
+  // The law of the town has people of its own. They wear an outfit from the wardrobe, day and night the same one.
+  const dressed = ['quay_night_buyer', 'town_guard_east', 'town_guard_west'].map((id) => 'npc:' + id);
+  expect(dressed.every((id) => registry.npcs.get(id as `npc:${string}`)?.outfit !== undefined)).toBe(true);
+  expect([...ids.map((id) => 'npc:' + id), ...dressed].sort()).toEqual(people.sort());
+  expect([...villagers.keys(), ...dressed].sort()).toEqual(people);
   const clothes = (activity: string) => npc('willow_innkeeper', activity).figure.worn!.body!.piece;
   expect([clothes('work'), clothes('travel'), clothes('sleep')]).toEqual(['body_villager_white_brown', 'body_villager_purple', 'body_villager_white_brown']);
   expect(npc('fisherman_fin', 'sleep').figure.worn!.body!.piece).toBe('body_villager_white_brown');

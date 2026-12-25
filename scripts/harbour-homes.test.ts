@@ -4,6 +4,7 @@ import {
   bootstrapContentRegistry,
   AUTHORITY_TICKS_PER_DAY as dawn,
   parseMapDocumentV3,
+  townLawOf,
 } from "../packages/sim/src/index.js";
 import {
   innFixture,
@@ -26,8 +27,14 @@ it("preserves duty posts and supper, with one private bed and cupboard per resid
   expect(innFixture(base).towns[0]).toEqual(fixture);
   // Three people of the main island sleep where they work, in houses of their own.
   const athome = ["npc:farmer_bob", "npc:fisherman_fin", "npc:marlow"];
+  // The guards and the buyer of the night are where the town law puts them, hour by hour. They have no household and no night at home.
+  const law = townLawOf(base)!,
+    byLaw = [...law.guards.map(({ npc }) => npc), law.buyer.npc] as string[];
+  expect(byLaw).toHaveLength(3);
+  for (const { rest } of law.guards)
+    expect(base.spaces.get(rest.space!)?.roomPlan).toBeDefined();
   const locals = [...base.npcs.values()].filter(
-    (n) => !n.mount && !n.retired && !athome.includes(n.id),
+    (n) => !n.mount && !n.retired && !athome.includes(n.id) && !byLaw.includes(n.id),
   );
   expect(locals).toHaveLength(13);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(

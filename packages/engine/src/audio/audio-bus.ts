@@ -17,6 +17,7 @@ import {
   ScorePlayback,
   type CueSource,
   type MusicPlayback,
+  type RecordedCueEntry,
   type RecordedMediaHost,
   type RecordedMusicManifest,
 } from './cue-playback.js';
@@ -235,7 +236,25 @@ function sameMusicContext(left: MusicContext, right: MusicContext): boolean {
     && left.tags.every((tag, index) => right.tags[index] === tag);
 }
 
+export interface PerformanceOptions {
+  context: AudioContext;
+  destination: AudioNode;
+  entry: RecordedCueEntry;
+  song: string;
+  rule: string | null;
+  loop: boolean;
+  position: number;
+  intensity: number;
+  fade: number;
+  signal: AbortSignal;
+  timeoutMs: number;
+  ended: () => void;
+  failed: (seconds: number) => void;
+}
+
 export interface AudioBusOptions {
+  /** Optional client playback backend. A failed start falls back to the recorded file. */
+  readonly startPerformance?: (options: PerformanceOptions) => Promise<MusicPlayback>;
   readonly ambienceEnabled?: boolean;
   readonly mediaHost?: RecordedMediaHost;
   readonly recordingTimeoutMs?: number;
@@ -246,6 +265,7 @@ export class AudioBus implements GameAudio {
   private readonly ambienceEnabled: boolean;
   private readonly mediaHost: RecordedMediaHost | undefined;
   private readonly recordingTimeoutMs: number;
+  private readonly startPerformance: AudioBusOptions['startPerformance'];
   private readonly fixedManifest: RecordedMusicManifest | null | undefined;
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -307,6 +327,7 @@ export class AudioBus implements GameAudio {
       this.mediaHost = options.mediaHost;
       this.recordingTimeoutMs = options.recordingTimeoutMs ?? DEFAULT_RECORDING_LOAD_TIMEOUT_MS;
       this.fixedManifest = options.recordedManifest;
+      this.startPerformance = options.startPerformance;
     }
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('pagehide', this.onPageHide);
@@ -749,6 +770,7 @@ export class AudioBus implements GameAudio {
     rule: string | null,
     tonic?: number,
     positionSeconds = 0,
+    skipPhrases = false,
   ): Promise<void> {
     if (!this.context || !this.mixer || !this.music) return;
     this.pausedMusic = null;
@@ -762,6 +784,33 @@ export class AudioBus implements GameAudio {
     const resolved = resolveCueSource(song, manifest);
 
     if (resolved.source === 'recording') {
+      if (!skipPhrases && this.startPerformance) {
+        try {
+          const performance = await this.startPerformance({
+            context: this.context, destination: this.music, entry: resolved.entry, song, loop, rule,
+            position: positionSeconds, intensity: this.liveLevel, fade: fadeSeconds,
+            signal: abort.signal, timeoutMs: this.recordingTimeoutMs,
+            ended: () => this.onMusicEnded(performance),
+            failed: seconds => {
+              if (this.activePlayback !== performance || generation !== this.musicTransitionGeneration) return;
+              const resume = seconds < resolved.entry.durationSeconds ? seconds : 0;
+              void this.transitionToSong(song, 0, 0.25, loop, rule, tonic, resume, true).catch(() => undefined);
+            },
+          });
+          if (abort.signal.aborted || generation !== this.musicTransitionGeneration || !this.context) {
+            performance.dispose();
+            return;
+          }
+          const previous = this.activePlayback;
+          if (previous) this.retirePlayback(previous, this.recordingTransitionFadeOut(previous, rule));
+          this.activePlayback = performance;
+          this.saveMusicPlayback();
+          return;
+        } catch {
+          if (abort.signal.aborted || generation !== this.musicTransitionGeneration) return;
+          // Keep the MP3 and tracker fallbacks on browsers without Opus support.
+        }
+      }
       let recording: RecordedPlayback | null = null;
       try {
         recording = await RecordedPlayback.prepare({
@@ -786,7 +835,7 @@ export class AudioBus implements GameAudio {
           return;
         }
         const previous = this.activePlayback;
-        if (previous) this.retirePlayback(previous, this.recordingTransitionFadeOut(previous, rule));
+        if (previous) this.retirePlayback(previous, skipPhrases ? fadeSeconds : this.recordingTransitionFadeOut(previous, rule));
         this.activePlayback = recording;
         this.saveMusicPlayback();
         return;
