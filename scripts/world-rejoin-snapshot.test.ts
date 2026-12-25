@@ -415,6 +415,14 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FISH_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
+  it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {
+    const before = snapshot(), spot = { identity: 'identity-a', spaceId: 0, tileX: 7, tileY: 9, beside: 'tree_oak', readMicros: 5n };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTreasureSpot: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([spot]), having([{ ...spot, tileX: 8 }])).map(({ table }) => table)).toEqual(['owner:ownTreasureSpot']);
+    const { ownTreasureSpot: _spot, ...older } = before.identities[0]!.tables;
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
   it('keeps every parcel in the post exact over an update, also from a world without a post', () => {
     const before = snapshot(), parcel = { id: 1n, incoming: true, name: 'Ada', itemKind: 'wheat', quantity: 12 };
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownParcels: rows }, 'identity-a') }] });

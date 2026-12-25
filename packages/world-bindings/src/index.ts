@@ -287,6 +287,7 @@ import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
+import UseTreasureMapReducer from "./use_treasure_map_reducer";
 import WorkshopActionReducer from "./workshop_action_reducer";
 
 // Import all procedure arg schemas
@@ -441,6 +442,7 @@ import OwnSurvivalRow from "./own_survival_table";
 import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnTravelRow from "./own_travel_table";
+import OwnTreasureSpotRow from "./own_treasure_spot_table";
 import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
@@ -2008,6 +2010,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTravelRow),
+  ownTreasureSpot: __table({
+    name: 'own_treasure_spot',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnTreasureSpotRow),
   ownVillageGift: __table({
     name: 'own_village_gift',
     indexes: [
@@ -2342,6 +2351,7 @@ const reducersSchema = __reducers(
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
+  __reducerSchema("use_treasure_map", UseTreasureMapReducer),
   __reducerSchema("workshop_action", WorkshopActionReducer),
 );
 

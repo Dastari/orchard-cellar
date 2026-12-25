@@ -13,6 +13,10 @@ describe('what the Pocket Compass points at', () => {
   it('is silent at the place itself and never puts two marks on one spot', () => {
     expect(compassMarks(view({ goals: [place(101, 100), place(130, 90)], home: place(130, 90) }))).toEqual([{ sign: 'quest', x: 30, y: -10 }]);
   });
+  it('points to the cross on a treasure map, in the land it lies in', () => {
+    expect(compassMarks(view({ treasure: place(100, 160), home: place(80, 100) }))).toEqual([{ sign: 'treasure', x: 0, y: 60 }, { sign: 'home', x: -20, y: 0 }]);
+    expect(compassMarks(view({ treasure: place(100, 160, 987_654) }))).toEqual([]); expect(compassMarks(view({ treasure: null }))).toEqual([]);
+  });
   it('says nothing of a goal in a land no door here leads to, nor of a farm in another one', () => {
     expect(compassMarks(view({ goals: [place(5, 5, 987_654)], home: place(5, 5, 987_654) }))).toEqual([]);
   });

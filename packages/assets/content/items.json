@@ -29657,6 +29657,24 @@
     }
   },
   {
+    "id": "item:treasure_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treasure Map",
+    "icon": {
+      "asset": "icon_treasure_map"
+    },
+    "quality": "rare",
+    "maxStack": 16,
+    "tags": [
+      "item.valuable"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:tricorn",
     "kind": "item",
     "schemaVersion": 1,

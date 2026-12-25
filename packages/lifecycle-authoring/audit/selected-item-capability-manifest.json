@@ -10,7 +10,8 @@
   "explicitSelectedKinds": [
     "empty",
     "field_map",
-    "anglers_notebook"
+    "anglers_notebook",
+    "treasure_map"
   ],
   "derivedCapabilityRules": [
     {
@@ -271,6 +272,16 @@
       "classification": "pure-presentation",
       "status": "keep",
       "reason": "Opens the list of the player's own catches without sending a selected-item command."
+    },
+    {
+      "id": "read-treasure-map",
+      "anchor": "selectedUseKind === TREASURE_MAP",
+      "selectedKinds": [
+        "treasure_map"
+      ],
+      "classification": "engine-control",
+      "status": "keep",
+      "reason": "Where the cross lies and who may dig is decided by the world's own action useTreasureMap; the item itself authors nothing."
     }
   ],
   "specializedSurfaces": [

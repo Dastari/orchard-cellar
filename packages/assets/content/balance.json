@@ -497,6 +497,42 @@
     "description": "How many times the first crafted piece of a kind counts for Journeyman experience. Set to 1 to turn off the first-piece bonus."
   },
   {
+    "id": "balance:treasure_farthest_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 140,
+    "unit": "tiles",
+    "description": "A cross on a treasure map lies at most this far from where the map is read."
+  },
+  {
+    "id": "balance:treasure_fresh_minutes",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 60,
+    "unit": "count",
+    "description": "After so many real minutes a treasure map may be read afresh and gets another cross."
+  },
+  {
+    "id": "balance:treasure_nearest_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 40,
+    "unit": "tiles",
+    "description": "A cross on a treasure map lies at least this far from where the map is read."
+  },
+  {
+    "id": "balance:treasure_reach_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 2,
+    "unit": "tiles",
+    "description": "How near to the cross somebody has to stand to dig."
+  },
+  {
     "id": "balance:village_board",
     "kind": "balance",
     "schemaVersion": 1,

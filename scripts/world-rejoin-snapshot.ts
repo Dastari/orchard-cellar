@@ -147,7 +147,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'fish_records';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'fish_records' | 'treasure_maps';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -222,6 +222,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownVillageGift', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'village_gifts' },
   { accessor: 'ownParcels', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'parcels' },
   { accessor: 'ownFishRecords', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'fish_records' },
+  { accessor: 'ownTreasureSpot', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'treasure_maps' },
   { accessor: 'ownChatChannels', categories: ['social'], cardinality: 'at_least_one', identityScoped: false, query: 'caller_view' },
   { accessor: 'visibleChatMessages', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
 ]);
@@ -511,7 +512,7 @@ export function compareWorldRejoinSnapshots(
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'fish_records' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

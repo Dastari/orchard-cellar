@@ -259,6 +259,7 @@ import UnsealSpellPageReducer from "../unseal_spell_page_reducer";
 import UpsertSpellTrailSecretReducer from "../upsert_spell_trail_secret_reducer";
 import UsePortalReducer from "../use_portal_reducer";
 import UseSelectedReducer from "../use_selected_reducer";
+import UseTreasureMapReducer from "../use_treasure_map_reducer";
 import WorkshopActionReducer from "../workshop_action_reducer";
 
 export type AbandonQuestParams = __Infer<typeof AbandonQuestReducer>;
@@ -514,5 +515,6 @@ export type UnsealSpellPageParams = __Infer<typeof UnsealSpellPageReducer>;
 export type UpsertSpellTrailSecretParams = __Infer<typeof UpsertSpellTrailSecretReducer>;
 export type UsePortalParams = __Infer<typeof UsePortalReducer>;
 export type UseSelectedParams = __Infer<typeof UseSelectedReducer>;
+export type UseTreasureMapParams = __Infer<typeof UseTreasureMapReducer>;
 export type WorkshopActionParams = __Infer<typeof WorkshopActionReducer>;
 

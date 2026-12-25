@@ -1532,6 +1532,9 @@ export type OwnTradeSession = __Infer<typeof OwnTradeSession>;
 export const OwnTravel = __t.object("OwnTravel", {});
 export type OwnTravel = __Infer<typeof OwnTravel>;
 
+export const OwnTreasureSpot = __t.object("OwnTreasureSpot", {});
+export type OwnTreasureSpot = __Infer<typeof OwnTreasureSpot>;
+
 export const OwnVillageGift = __t.object("OwnVillageGift", {});
 export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
 
@@ -2755,6 +2758,16 @@ export const TraversalHazardState = __t.object("TraversalHazardState", {
   lastTick: __t.u64(),
 });
 export type TraversalHazardState = __Infer<typeof TraversalHazardState>;
+
+export const TreasureSpot = __t.object("TreasureSpot", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  beside: __t.string(),
+  readMicros: __t.i64(),
+});
+export type TreasureSpot = __Infer<typeof TreasureSpot>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

@@ -44,6 +44,7 @@ export * from './village-gifts.js';
 export * from './parcels.js';
 export * from './fish-kinds.js';
 export * from './rested.js';
+export * from './treasure-maps.js';
 export * from './friends.js';
 export * from './mining.js';
 export * from './fishing.js';
