@@ -3,7 +3,7 @@
   "category": "props",
   "size": [
     38,
-    21
+    22
   ],
   "anchor": [
     18,
@@ -32,7 +32,8 @@
         "..0330SSSSSSSSSSSS0330SSSSSSSSSSSSSSSS",
         "..0330SSSSSSSSSSSS0430SSSSSSSSSSSSSSSS",
         "..0380.SSSSSSSSSSS0440SSSSSSSSSSSSSSS.",
-        "...00....SSSSSSSSS.00.SSSSSSSSSSSSS..."
+        "...00....SSSSSSSSS.00.SSSSSSSSSSSSS...",
+        "......................................"
       ],
       [
         "...00..............00.................",
@@ -55,7 +56,8 @@
         "..0330SSSSSSSSSSSS0330SSSSSSSSSSSSSSSS",
         "..0330SSSSSSSSSSSS0430SSSSSSSSSSSSSSSS",
         "..0380.SSSSSSSSSSS0440SSSSSSSSSSSSSSS.",
-        "...00....SSSSSSSSS.00.SSSSSSSSSSSSS..."
+        "...00....SSSSSSSSS.00.SSSSSSSSSSSSS...",
+        "......................................"
       ],
       [
         "...00.................................",
@@ -78,7 +80,8 @@
         "..0330SSSSSSSSSSSS9cc9SSSSSSSSSSSSSSSS",
         "..0330SSSSSSSSSSS9bbaa9SSSSSSSSSSSSSSS",
         "..0380.SSSSSSSSSS9bbaa9SSSSSSSSSSSSSS.",
-        "...00....SSSSSSSS.9999.SSSSSSSSSSSS..."
+        "...00....SSSSSSSS.9999.SSSSSSSSSSSS...",
+        "......................................"
       ]
     ]
   },
