@@ -39,7 +39,7 @@ function table(primary:string){
     update:(row:Row)=>{rows.set(String(row[primary]),row);return row;}};
   return {rows,id:key,npcId:key,identity:key,insert:(row:Row)=>{if(key.find(row[primary]))throw new Error('duplicate');return key.update(row);},
     by_encounter:{filter:(id:string)=>[...rows.values()].filter(row=>row.encounterId===id)},
-    by_space:{filter:(spaceId:number)=>[...rows.values()].filter(row=>row.spaceId===spaceId)},
+    by_space:{filter:(space:number)=>[...rows.values()].filter(row=>row.spaceId===space)},
     by_chunk:{filter:(scope:readonly number[])=>[...rows.values()].filter(row=>row.spaceId===scope[0]&&row.chunkX===scope[1]&&row.chunkY===scope[2])},
     by_target:{filter:(id:Identity)=>[...rows.values()].filter(row=>(row.targetIdentity as Identity).isEqual(id))}};
 }

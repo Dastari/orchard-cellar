@@ -1,3 +1,2 @@
 - Rocks and big stones now give cover in fights: a wave, a shout along the ground or a flying stone stops at them, and whoever stands behind is safe. What falls from above still finds you.
-- A dome and a mirror now also stop what enemies shoot with their new abilities.
 - At night the warning on the ground before an enemy strikes can be seen faintly through the dark.

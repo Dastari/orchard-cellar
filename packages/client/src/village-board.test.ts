@@ -52,7 +52,7 @@ describe('the notice board in the game', () => {
     expect(page.incoming.map(({ id, caption, ready }) => [id, caption, ready])).toEqual([['1', 'From Ann', true], ['3', 'From Ann, 5 minutes left', false]]);
     expect(page.sent.map(({ id, caption, ready }) => [id, caption, ready])).toEqual([['2', 'To Zoe, 5 minutes left', true], ['4', 'To Zoe, waits for them', true]]);
     expect([page.full, page.postageBronze]).toEqual([false, BigInt(board.fields.post!.postageBronze)]);
-    const { post: _post, ...without } = board.fields; expect(boardParcels(registry, { ...board, fields: without }, { friends: [], parcels: [], cells: [], purseBronze: 0n, nowMicros: NOW })).toBeUndefined();
+    const without = { ...board.fields }; delete without.post; expect(boardParcels(registry, { ...board, fields: without }, { friends: [], parcels: [], cells: [], purseBronze: 0n, nowMicros: NOW })).toBeUndefined();
   });
   it('tells once that a parcel has come, when it is there and not before', () => {
     const news = new ParcelNews(), one = { id: 1n, incoming: true, name: 'Ann', arrivesMicros: NOW }, own = { ...one, id: 2n, incoming: false }, late = { ...one, id: 3n, arrivesMicros: NOW + 1n };
