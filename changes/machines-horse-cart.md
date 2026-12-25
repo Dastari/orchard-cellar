@@ -4,5 +4,5 @@
 - What lies on a cart can be seen from the outside. Only you can open your own cart.
 - Hang up to three carts behind one horse. When one of them is stuck, all of them stop. You can take any cart off again.
 - You can also pull one cart by hand, slowly.
-- Carts wear out on the way. Mend them with planks before they get slow.
+- Carts wear out on the way. Mend them with planks and nails before they get slow.
 - A hitching rail beside your house keeps a horse where you left it.
