@@ -17,7 +17,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     lookout      buoys, the turning light, dolphins, whales, jellyfish: one picture each
  *     adrift       goods are hauled aboard in passing, a wreck is dived empty
  *     workships    the ships of the trades at sea, one picture each (TRAVEL_PHONE=phone or tall for small screens)
- *     serpent      a helmsman and an archer against the sea serpent: it rises, circles, warns, rams, lies dazed and is beaten; one with 150 ms delay
+ *     serpent      (needs `open: true` in the lairs of seas.json) a helmsman and an archer against the sea serpent: it rises, circles, warns, rams, lies dazed and is beaten; one with 150 ms delay
  *     seachart     a voyage, and the chart of it
  */
 const registry = bootstrapContentRegistry(), packet = seaPassages(registry)[0]!, tag = Date.now().toString(36).slice(-4);

@@ -9,7 +9,9 @@ import { hurtSerpent, PEACE, serpentOpen, stepSeaHunt, sweepSeaHunts } from './s
 
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 type Db = Parameters<typeof stepSeaHunt>[0];
-const registry = bootstrapContentRegistry(), sloop = sailingShip('orchard_sloop')!, boat = { id: 100n, kind: 'orchard_sloop' }, archer = Identity.fromString('c'.repeat(64)), sea = seaOf(registry, 0)!, lair = sea.lairs[0]!;
+const shipped = bootstrapContentRegistry();
+/** The hunt is switched off in the data until somebody has beaten it with a real ship; its rules are tested with it switched on. */
+const registry = { ...shipped, seas: new Map([...shipped.seas].map(([id, row]) => [id, { ...row, lairs: row.lairs.map(lair => ({ ...lair, open: true })) }])) } as typeof shipped, sloop = sailingShip('orchard_sloop')!, boat = { id: 100n, kind: 'orchard_sloop' }, archer = Identity.fromString('c'.repeat(64)), sea = seaOf(registry, 0)!, lair = sea.lairs[0]!;
 const water: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) }, land: CollisionMap = { ...water, blocked: new Uint8Array(832 * 832).fill(1) };
 /** The day of the calendar begins at six. */
 const hourTick = (hour: number) => BigInt((hour + 18) % 24) * BigInt(AUTHORITY_TICKS_PER_DAY) / 24n, NIGHT = hourTick(23), NOON = hourTick(12);
@@ -59,3 +61,4 @@ it('gives a sailor who only steers well his reward: after enough misses it drops
   const world = sail(); world.meet(); world.hunts.id.update({ ...world.hunts.all()[0]!, phase: 'dazed', missed: lair.rams, sinceTick: world.tick() } as Row);
   world.go(HUNT_TICKS.dazed + 1, 0); expect(world.hunts.all()[0]).toMatchObject({ phase: 'dive' }); expect(world.drift.all()).toHaveLength(lair.spent); expect(world.npcs.all()).toHaveLength(1); world.go(HUNT_TICKS.dive + 1, 0); expect(world.npcs.all()).toEqual([]);
 });
+it('rises nowhere while its water is switched off', () => { expect(seaOf(shipped, 0)!.lairs).toEqual([]); });
