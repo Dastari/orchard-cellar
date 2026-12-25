@@ -6653,6 +6653,7 @@ const questServices: QuestServices = {
     };
   },
   skillRank: (ctx, identity, skill) => playerSkillRanks(ctx, identity)[skill] ?? 0,
+  trackLevel: (ctx, identity, track) => skillLevelForExperience(ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
   knowsSpell: (ctx, identity, spell) => spellRow(ctx.db, identity, spell.replace('spell:', ''))?.learned === true,
   knowsRecipe: (ctx, identity, recipe) => ctx.db.player_known_recipe.id.find(`${identity.toHexString()}:${recipe.replace('recipe:', '')}`) !== null,
   record: recordPlayerStatistic, raise: raiseSenderBehaviourEvent,
@@ -6698,10 +6699,7 @@ const questServices: QuestServices = {
   setGuildRank: (ctx, identity, guildId, rank, tick, throwOnRefusal) => {
     const registry = contentRegistry(ctx);
     const guild = registry.guilds.get(guildId);
-    const trackExp = guild === undefined
-      ? 0n
-      : ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), guild.skillTrack))?.experience ?? 0n;
-    const skillLevel = skillLevelForExperience(trackExp, runtimeProgression(registry));
+    const skillLevel = guild === undefined ? 0 : questServices.trackLevel(ctx, identity, guild.skillTrack);
     if (advancePlayerGuildRank(ctx, registry, identity, guildId, rank, {
       skillLevel,
       trialQuestDone: (questId) => ctx.db.player_quest.id.find(questRowId(identity, questId.replace(/^quest:/u, '')))?.state === 'turned_in',
