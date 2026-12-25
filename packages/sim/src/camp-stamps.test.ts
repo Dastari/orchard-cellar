@@ -23,14 +23,14 @@ describe('the pieces of a camp', () => {
       const looks = [object, ...(touch?.looks ?? []), ...(coloured ? CAMP_COLOURS.filter((colour) => colour !== 'plain').map((colour) => `${object}_${colour}`) : [])];
       for (const look of looks) {
         const sprite = objects.get(look)?.components.sprite; expect(sprite, `${sign} ${look}`).toBeDefined();
-        expect(sprite!.asset).toBe(asset); expect(frames(asset)[sprite!.animationByState.default!], look).toBeDefined();
+        expect(sprite!.asset).toBe(asset); expect(frames(asset)[sprite!.animationByState!.default!], look).toBeDefined();
       }
     }
   });
   it('a thing stands on the same feet whether it is broken, being mended or whole, so a quest never shuts a way', () => {
     for (const { object, touch } of Object.values(CAMP_SIGNS)) if (touch !== undefined) {
       expect(touch.looks.at(-1)).toBe(object); expect(new Set(touch.looks).size).toBe(touch.looks.length);
-      if (touch.does === 'light') expect(objects.get(object)!.components.sprite!.animationByState.lit, object).toBeDefined(); else expect(touch.looks.length, object).toBeGreaterThan(1);
+      if (touch.does === 'light') expect(objects.get(object)!.components.sprite!.animationByState!.lit, object).toBeDefined(); else expect(touch.looks.length, object).toBeGreaterThan(1);
       expect(new Set(touch.looks.map((look) => JSON.stringify([objects.get(look)!.components.sprite!.asset, objects.get(look)!.components.collision]))).size, object).toBe(1);
     }
   });
