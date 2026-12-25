@@ -9,11 +9,11 @@ const view = (more: Partial<DyeView> = {}): DyeView => ({ registry, worn: [{ ind
 beforeAll(() => { useDyes(registry.dyes); });
 
 it('offers for each worn piece only the parts of cloth and leather, with what they cost and what is missing', async () => {
-  const { pieces, colours } = (await localWardrobe()).wardrobe!, held = (item: string): number => item === 'beetroot' ? 1 : 0;
+  const { pieces, colours } = (await localWardrobe()).wardrobe!, held = (item: string): number => item === 'red_dye' ? 1 : 0;
   const body = dyeModel(view({ held }), pieces, colours).pieces.find(({ slot }) => slot === 'body')!; expect(body.name).toBe('Oilskin Coat');
   const look = wornItemLook('oilskin_coat')![1], made = (look.way ?? (pieces as Record<string, { way?: string }>)[look.piece]!.way)!.split('/');
   expect(body.parts.map(({ part }) => part)).toEqual((['main', 'trim', 'accent', 'lining'] as const).filter((_, index) => /^(cloth|leather)\./.test(made[index]!)));
-  const red = body.parts.flatMap(({ colours: all }) => all).find(({ dye }) => dye === 'red')!; expect([red.cost, red.lacks]).toEqual(['2 Beetroot', '1 Beetroot']);
+  const red = body.parts.flatMap(({ colours: all }) => all).find(({ dye }) => dye === 'red')!; expect([red.cost, red.lacks]).toEqual(['2 Red Dye', '1 Red Dye']);
   // Metal takes no dye: of a helm only its cloth or leather is offered, and nothing of a watch.
   for (const { parts } of dyeModel(view(), pieces, colours).pieces) expect(parts.length).toBeGreaterThan(0);
   expect(dyeModel(view({ worn: [{ index: at('watch'), itemKind: 'brass_watch' }] }), pieces, colours).pieces).toEqual([]);

@@ -20,7 +20,7 @@ describe('the notice board in the game', () => {
     expect(boardModel(registry, board, [order('field', 'beetroot', 0n)], cells, NOW).groups).toEqual([]);
   });
   it('says where the post is, at a board that had it', () => {
-    const { post: _post, ...without } = board.fields; expect(boardModel(registry, board, [], [], NOW).post).toContain('post box'); expect(boardModel(registry, { ...board, fields: without }, [], [], NOW).post).toBeUndefined();
+    const without = { ...board.fields }; delete without.post; expect(boardModel(registry, board, [], [], NOW).post).toContain('post box'); expect(boardModel(registry, { ...board, fields: without }, [], [], NOW).post).toBeUndefined();
   });
   it('says the time that is left in words', () => {
     expect([80n * HOUR, 47n * HOUR, HOUR, HOUR / 2n, 0n].map((left) => boardTimeLeft(NOW + left, NOW))).toEqual(['3 days left', '47 hours left', '1 hour left', '31 minutes left', '1 minute left']);

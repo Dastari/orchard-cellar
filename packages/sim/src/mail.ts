@@ -32,7 +32,7 @@ export const besideMailbox = (mail: Pick<MailFields, 'reachTiles'>, box: { reado
 
 const MOST_LINES = 24;
 /** Controls, marks that turn the direction of the writing, and signs without a width: they could make a letter look like something else. */
-const HIDDEN = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/u;
+const HIDDEN = /[^\P{Cc}\n]|[\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/u;
 /** The words as they are kept: plain, without empty lines at the ends and never more than one in between. Null when they cannot go. */
 export function letterText(text: string, mostCharacters: number): string | null {
   // Far too long to be a letter: not worth reading.

@@ -26,7 +26,7 @@ const model: GameMailModel = { title: 'Post box', coming: 1, purseBronze: 4_000n
     letter('4', 'Mara', { title: 'What is still open', when: '2 days ago', read: true, player: false, text: 'Two nights and a supper.', bill: { bronze: 900n, paid: false } })] };
 function box(change: Partial<GameMailModel> = {}, screen = { width: 640, height: 360 }) {
   const artwork = Object.fromEntries([...post.incoming, ...post.sent, ...post.bag].map(({ itemKind }) => { const { asset } = registry.items.get(`item:${itemKind}`)!.icon; return [itemKind, uiTestAsset(asset, asset.startsWith('icon_') ? 'ui' : 'props')]; }));
-  const yes = () => vi.fn((..._input: unknown[]) => Promise.resolve()), does = { onOpen: yes(), onDrop: yes(), onPay: yes(), onShutOut: yes(), onLetIn: yes(), onFriendsOnly: yes(), onSend: vi.fn((_draft: GameLetterDraft) => Promise.resolve()), onSendParcel: yes(), onTake: yes(), onClose: vi.fn() };
+  const yes = () => vi.fn<(...input: unknown[]) => Promise<void>>(() => Promise.resolve()), does = { onOpen: yes(), onDrop: yes(), onPay: yes(), onShutOut: yes(), onLetIn: yes(), onFriendsOnly: yes(), onSend: vi.fn<(draft: GameLetterDraft) => Promise<void>>(() => Promise.resolve()), onSendParcel: yes(), onTake: yes(), onClose: vi.fn() };
   const made = new GameMail(art, { artwork, contentRegistry: () => registry, ...does }); open.push(made);
   const show = (now: Partial<GameMailModel>) => made.update({ ...model, ...change, ...now }, screen); show({});
   const node = (id: string) => made.root.entries().find(({ element }) => element.id === `mail:${id}`)?.element;
