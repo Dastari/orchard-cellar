@@ -255,6 +255,12 @@ export interface BoardGiftFields {
   readonly things: readonly { readonly object: `object:${string}`; readonly tileX: number; readonly tileY: number }[];
 }
 
+export interface BoardPostFields {
+  readonly postageBronze: number;
+  readonly travelMinutes: number;
+  /** How many parcels of one player may be in the post at the same time. */
+  readonly mostWaiting: number;
+}
 export interface BoardThanksFields { readonly title: string; readonly givenBronze: number }
 
 export interface VillageBoardFields {
@@ -269,6 +275,8 @@ export interface VillageBoardFields {
   /** Titles for what an account has given in all, the smallest first. */
   readonly thanks: readonly BoardThanksFields[];
   readonly leastGiftBronze: number;
+  /** Parcels between friends are left and taken here. */
+  readonly post?: BoardPostFields;
 }
 
 /** The notice board of a village: orders of the day and of the week for what its store is short of. */

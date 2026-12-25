@@ -297,7 +297,7 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
-import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardsHere, coinWords, villageTitle } from './village-board.js';
+import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardParcels, boardsHere, coinWords, ParcelNews, villageTitle } from './village-board.js';
 import type { Identity } from 'spacetimedb';
 import { COMPANY_FAILURES, companyGroups, CompanyNews, type CompanyFacts } from './company.js';
 import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
@@ -1732,20 +1732,32 @@ const villageBoard = new GameVillageBoard(kitArt, { artwork: itemArt, contentReg
     if (boardRead === null) return Promise.resolve();
     const given = network.giveToVillage(boardRead, bronze);
     showResult(given, `You gave ${coinWords(bronze)} to the village`, undefined, BOARD_FAILURES); return given;
+  },
+  onSend: (friendId, { id, itemKind, itemName, quantity }) => {
+    const friend = latestSnapshot.friends.find(({ identity }) => identity.toHexString() === friendId), cell = [...latestSnapshot.playerCells.carried()].find(({ container, index }) => `${container}:${index}` === id);
+    if (boardRead === null || friend === undefined || cell === undefined) return Promise.resolve();
+    const sent = network.sendParcel({ board: boardRead, friend: friend.identity, inventoryContainer: cell.container, inventoryIndex: cell.index, itemKind, quantity });
+    showResult(sent, `The ${itemName} is on its way to ${friend.name}`, undefined, BOARD_FAILURES); return sent;
+  },
+  onTake: (id) => {
+    if (boardRead === null) return Promise.resolve();
+    const taken = network.takeParcel(boardRead, BigInt(id));
+    showResult(taken, 'The parcel is in your bag', undefined, BOARD_FAILURES); return taken;
   } });
 function updateVillageBoard(): void {
   const board = boardRead === null || predicted === null || !boardAvailable() ? undefined : boardsHere(latestSnapshot.content.registry, activeSpaceDefinition.spaceId).find(({ id }) => id === boardRead);
   if (board === undefined || !besideBoardAt(board, predicted!.position)) boardRead = null;
   const [width, height] = touchControlViewport();
-  const { villageWorks: works, villageThanks: thanks, villageGift, wallet } = latestSnapshot;
-  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze: wallet?.balanceBronze ?? 0n }) }, { width, height }, toastTicks > 0 ? toast : null);
+  const { villageWorks: works, villageThanks: thanks, villageGift, wallet, friends, parcels, playerCells } = latestSnapshot, purseBronze = wallet?.balanceBronze ?? 0n, nowMicros = BigInt(Date.now()) * 1_000n;
+  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, playerCells.carried(), nowMicros), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze }),
+    parcels: boardParcels(latestSnapshot.content.registry, board!, { friends, parcels, cells: playerCells.carried(), purseBronze, nowMicros }) }, { width, height }, toastTicks > 0 ? toast : null);
 }
 function boardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;
 }
 const PARTY_SIZE = 5;
 let companyOpen = false;
-const companyNews = new CompanyNews();
+const companyNews = new CompanyNews(), parcelNews = new ParcelNews();
 function companyFacts(): CompanyFacts<Identity> {
   const { identityHex, clock, party, partyInvites, friends, profiles } = latestSnapshot;
   return { me: identityHex ?? '', nowTick: clock?.authorityTick ?? 0n, party, invites: partyInvites, friends,
@@ -1785,13 +1797,16 @@ function updateCompany(): void {
   const [width, height] = touchControlViewport();
   company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height }, toastTicks > 0 ? toast : null);
 }
-/** Once a frame: a line on the screen when somebody new asks something. */
+/** Once a frame: a line on the screen when somebody new asks something, or a parcel has come. */
 function tellCompanyNews(): void {
-  if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && !companyOpen)) return;
+  if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && latestSnapshot.parcels.size === 0 && !companyOpen)) return;
   // It waits while another window covers the screen.
   if (!companyAvailable()) return;
-  const news = companyNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, companyFacts());
+  const session = `${latestSnapshot.identityHex}:${network.sessionGeneration}`, news = companyNews.read(session, companyFacts());
   if (news !== null && !companyOpen) { companyCall = `${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`; setToast(companyCall, 'info', 200); }
+  if (toastTicks > 0) return;
+  const parcel = parcelNews.read(session, latestSnapshot.parcels, BigInt(Date.now()) * 1_000n);
+  if (parcel !== null) setToast(parcel, 'info', 200);
 }
 const onlineRoster = new GameOnlinePlayers(kitArt, {
   onManage: manageOnlinePlayer,

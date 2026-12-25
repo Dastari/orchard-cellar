@@ -690,6 +690,7 @@ import {
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
+import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
 import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 import {
@@ -1711,6 +1712,15 @@ const village_work = table(
 const village_gift = table(
   { name: 'village_gift' },
   { account: t.identity().primaryKey(), totalBronze: t.u64(), rank: t.u8(), rankMicros: t.i64() },
+);
+
+/** A stack on its way from friend to friend, or waiting at the notice board (`parcels.ts`). Both sides are accounts. */
+const parcel = table(
+  { name: 'parcel', indexes: [{ accessor: 'by_sender', algorithm: 'btree', columns: ['sender'] }, { accessor: 'by_recipient', algorithm: 'btree', columns: ['recipient'] }] },
+  {
+    id: t.u64().primaryKey().autoInc(), sender: t.identity(), recipient: t.identity(),
+    itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(), sentMicros: t.i64(), arrivesMicros: t.i64(),
+  },
 );
 
 /** Parties are intentionally small, durable authority records. Mining is the
@@ -3811,6 +3821,7 @@ const spacetimedb = schema({
   board_done,
   village_work,
   village_gift,
+  parcel,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -9121,6 +9132,12 @@ export const ownVillageGift = spacetimedb.view(
   { name: 'own_village_gift', public: true },
   t.option(village_gift.rowType),
   (ctx) => ctx.db.village_gift.account.find(accountOf(ctx.sender)) ?? undefined,
+);
+
+export const ownParcels = spacetimedb.view(
+  { name: 'own_parcels', public: true },
+  t.array(t.row('OwnParcel', { id: t.u64().primaryKey(), incoming: t.bool(), name: t.string(), itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(), arrivesMicros: t.i64() })),
+  (ctx) => ownParcelRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
 );
 
 export const villageThanks = spacetimedb.view(
@@ -24432,6 +24449,47 @@ export const giveToVillage = spacetimedb.reducer({ board: t.string(), amountBron
   }, (code) => { throw new SenderError(code); });
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze });
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', amountBronze, tick);
+});
+
+/** Who may use the post at a notice board now, and where they stand. */
+function requirePostUser(ctx: WorldReducerContext): { readonly spaceId: number; readonly tileX: number; readonly tileY: number } {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null) throw new SenderError('player_not_ready');
+  if (advancePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n).healthCenti <= 0) throw new SenderError('player_not_alive');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  return { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+}
+
+/** A whole stack out of the bag to a friend, left at the notice board. */
+export const sendParcel = spacetimedb.reducer(
+  { board: t.string(), friend: t.identity(), inventoryContainer: t.string(), inventoryIndex: t.u32(), itemKind: t.string(), quantity: t.u16() },
+  (ctx, { board, friend, inventoryContainer, inventoryIndex, itemKind, quantity }) => {
+    const place = requirePostUser(ctx), wallet = ctx.db.player_wallet.identity.find(ctx.sender), inventory = loadPlayerInventory(ctx, ctx.sender);
+    if (wallet === null) throw new SenderError('wallet_not_ready');
+    if ((inventoryContainer !== 'hotbar' && inventoryContainer !== 'backpack')
+      || inventoryIndex >= inventory.containers[inventoryContainer].capacity) throw new SenderError('trade_slot_inaccessible');
+    const source = playerCellOrVacant(ctx.db, ctx.sender, inventoryContainer, inventoryIndex);
+    // What lies there now must be what the player saw when they pressed.
+    if (source.itemKind === 'empty' || source.itemKind !== itemKind || source.quantity !== quantity) throw new SenderError('trade_item_unavailable');
+    if (hasContents(source)) throw new SenderError('container_not_empty');
+    const balanceBronze = sendParcelFor(ctx, contentRegistry(ctx), { board, place, sender: accountOf(ctx.sender), recipient: accountOf(friend), stack: source, balanceBronze: wallet.balanceBronze },
+      (code) => { throw new SenderError(code); });
+    putInventoryCell(ctx, { ...source, itemKind: 'empty', quantity: 0, durability: 0, lit: true });
+    ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze });
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (balanceBronze < wallet.balanceBronze) recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', wallet.balanceBronze - balanceBronze, tick);
+    updateEquippedForIdentity(ctx, ctx.sender, loadPlayerInventory(ctx, ctx.sender).containers);
+    refreshPlayerQuests(ctx, ctx.sender, tick);
+  },
+);
+
+/** Takes a parcel out of the post: one that came, or one sent that nobody has taken yet. */
+export const takeParcel = spacetimedb.reducer({ board: t.string(), id: t.u64() }, (ctx, { board, id }) => {
+  const place = requirePostUser(ctx), row = takeParcelFor(ctx, contentRegistry(ctx), { board, place, account: accountOf(ctx.sender), id }, (code) => { throw new SenderError(code); });
+  insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...row, id: `parcel:${row.id}` }], false, 'parcel_no_room');
+  refreshPlayerQuests(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 });
 
 /** Knowledge and seal consumption commit in the same reducer transaction. */

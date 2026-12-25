@@ -67,6 +67,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   shop_spared: { account: 'account' },
   board_done: { account: 'account' },
   village_gift: { account: 'account' },
+  parcel: { sender: 'account', recipient: 'account' },
 
   // The character.
   player_public: { identity: 'character' },

@@ -41,6 +41,7 @@ export * from './merchant-cart.js';
 export * from './shop-appetite.js';
 export * from './village-board.js';
 export * from './village-gifts.js';
+export * from './parcels.js';
 export * from './friends.js';
 export * from './mining.js';
 export * from './fishing.js';

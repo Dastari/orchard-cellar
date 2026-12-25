@@ -1321,6 +1321,21 @@ export type OwnOpenStationFire = __Infer<typeof OwnOpenStationFire>;
 export const OwnOutdoorRewards = __t.object("OwnOutdoorRewards", {});
 export type OwnOutdoorRewards = __Infer<typeof OwnOutdoorRewards>;
 
+export const OwnParcel = __t.object("OwnParcel", {
+  id: __t.u64(),
+  incoming: __t.bool(),
+  name: __t.string(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+  durability: __t.u16(),
+  lit: __t.bool(),
+  arrivesMicros: __t.i64(),
+});
+export type OwnParcel = __Infer<typeof OwnParcel>;
+
+export const OwnParcels = __t.object("OwnParcels", {});
+export type OwnParcels = __Infer<typeof OwnParcels>;
+
 export const OwnParty = __t.object("OwnParty", {});
 export type OwnParty = __Infer<typeof OwnParty>;
 
@@ -1494,6 +1509,19 @@ export type OwnWallet = __Infer<typeof OwnWallet>;
 
 export const OwnWorkshop = __t.object("OwnWorkshop", {});
 export type OwnWorkshop = __Infer<typeof OwnWorkshop>;
+
+export const Parcel = __t.object("Parcel", {
+  id: __t.u64(),
+  sender: __t.identity(),
+  recipient: __t.identity(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+  durability: __t.u16(),
+  lit: __t.bool(),
+  sentMicros: __t.i64(),
+  arrivesMicros: __t.i64(),
+});
+export type Parcel = __Infer<typeof Parcel>;
 
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),

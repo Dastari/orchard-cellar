@@ -468,6 +468,11 @@
     "description": "The notice board in Willowharbour: what the village asks for each day and each week and what it pays, what it wishes for from everybody together, and how it thanks.",
     "profile": "village_board",
     "fields": {
+      "post": {
+        "postageBronze": 100,
+        "travelMinutes": 10,
+        "mostWaiting": 10
+      },
       "gifts": [
         {
           "id": "roses",

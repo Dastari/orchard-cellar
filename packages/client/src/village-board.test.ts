@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry, TILE_SIZE_FIXED, villageBoards } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { boardGifts, boardInteractions, boardModel, boardTimeLeft, besideBoardAt, coinWords, villageTitle, type BoardOrderRow } from './village-board.js';
+import { boardGifts, boardInteractions, boardModel, boardParcels, boardTimeLeft, besideBoardAt, coinWords, ParcelNews, villageTitle, type BoardOrderRow } from './village-board.js';
 
 const registry = bootstrapContentRegistry(), board = villageBoards(registry)[0]!, HOUR = 3_600_000_000n, NOW = 1_000_000n * HOUR;
 const order = (list: string, itemKind: string, hours: bigint, done = false): BoardOrderRow => ({ id: `${list}/${itemKind}`, list: `village_board/${list}`, itemKind,
@@ -39,6 +39,28 @@ describe('the notice board in the game', () => {
     expect(boardGifts(board, { ...facts, works: gifts.map((gift) => work(gift, 1n, 1n)), own: { totalBronze: 1n, rank: thanks.length } })).toMatchObject({ wish: null, you: { next: null } });
     expect(boardGifts({ ...board, fields: { ...board.fields, gifts: [] } }, facts)).toBeUndefined();
     expect([villageTitle(registry, 1), villageTitle(registry, 0), villageTitle(registry, undefined)]).toEqual([thanks[0]!.title, null, null]);
+  });
+  it('shows friends, parcels with who and when, and only what may be sent', () => {
+    const who = (name: string, state: string) => ({ name, state, identity: { toHexString: () => name.toLowerCase() } });
+    const parcel = (id: bigint, incoming: boolean, name: string, inMinutes: bigint) => ({ id, incoming, name, itemKind: 'corn', quantity: 5, durability: 0, arrivesMicros: NOW + inMinutes * 60_000_000n });
+    const bag = (container: string, index: number, itemKind: string, more = {}) => ({ container, index, itemKind, quantity: 2, durability: 0, contents: undefined, ...more });
+    const page = boardParcels(registry, board, { friends: [who('Zoe', 'friend'), who('Ann', 'friend'), who('Max', 'asked')], purseBronze: 5n, nowMicros: NOW,
+      parcels: [parcel(3n, true, 'Ann', 4n), parcel(1n, true, 'Ann', 0n), parcel(2n, false, 'Zoe', 4n), parcel(4n, false, 'Zoe', -9n)],
+      cells: [bag('backpack', 0, 'corn'), bag('hotbar', 3, 'beetroot'), bag('hearth_stash', 0, 'corn'), bag('backpack', 1, 'corn', { contents: 9n }), bag('backpack', 2, 'corn', { quantity: 0 })] })!;
+    expect(page.friends.map(({ name }) => name)).toEqual(['Ann', 'Zoe']);
+    expect(page.bag.map(({ id, itemName }) => `${id} ${itemName}`)).toEqual(['hotbar:3 Beetroot', 'backpack:0 Corn']);
+    expect(page.incoming.map(({ id, caption, ready }) => [id, caption, ready])).toEqual([['1', 'From Ann', true], ['3', 'From Ann, 5 minutes left', false]]);
+    expect(page.sent.map(({ id, caption, ready }) => [id, caption, ready])).toEqual([['2', 'To Zoe, 5 minutes left', true], ['4', 'To Zoe, waits for them', true]]);
+    expect([page.full, page.postageBronze]).toEqual([false, BigInt(board.fields.post!.postageBronze)]);
+    const { post: _post, ...without } = board.fields; expect(boardParcels(registry, { ...board, fields: without }, { friends: [], parcels: [], cells: [], purseBronze: 0n, nowMicros: NOW })).toBeUndefined();
+  });
+  it('tells once that a parcel has come, when it is there and not before', () => {
+    const news = new ParcelNews(), one = { id: 1n, incoming: true, name: 'Ann', arrivesMicros: NOW }, own = { ...one, id: 2n, incoming: false }, late = { ...one, id: 3n, arrivesMicros: NOW + 1n };
+    expect(news.read('a', [one, own, late], NOW - 1n)).toBeNull();
+    expect(news.read('a', [one, own, late], NOW)).toBe('A parcel from Ann waits at the notice board');
+    expect(news.read('a', [one, own, late], NOW)).toBeNull();
+    expect(news.read('a', [one, own, late], NOW + 1n)).toBe('A parcel from Ann waits at the notice board');
+    expect(news.read('b', [one, own, late], NOW + 1n)).toBe('2 parcels wait for you at the notice board');
   });
   it('says sums of coins as people do', () => {
     expect([1_000n, 10_000n, 100_000n, 10_203n, 0n].map(coinWords)).toEqual(['10 silver', '1 gold', '10 gold', '1 gold 2 silver 3 bronze', '0 bronze']);

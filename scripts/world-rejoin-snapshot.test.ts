@@ -404,6 +404,15 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(previous, having(5n))).toEqual([]);
   });
 
+  it('keeps every parcel in the post exact over an update, also from a world without a post', () => {
+    const before = snapshot(), parcel = { id: 1n, incoming: true, name: 'Ada', itemKind: 'wheat', quantity: 12 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownParcels: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([parcel]), having([parcel]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([parcel]), having([{ ...parcel, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:ownParcels']);
+    const { ownParcels: _parcels, ...older } = before.identities[0]!.tables;
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
   it('accepts the exact exclusion list from before the orders on a notice board', () => {
     expect(createHash('sha256').update(JSON.stringify(PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS)).digest('hex')).toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
     const current = snapshot(), previous = { ...current, exclusions: PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS };

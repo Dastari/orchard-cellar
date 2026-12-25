@@ -229,6 +229,7 @@ import SelectHotbarReducer from "./select_hotbar_reducer";
 import SellMerchantCartReducer from "./sell_merchant_cart_reducer";
 import SellMerchantItemReducer from "./sell_merchant_item_reducer";
 import SendChatMessageReducer from "./send_chat_message_reducer";
+import SendParcelReducer from "./send_parcel_reducer";
 import SendWhisperReducer from "./send_whisper_reducer";
 import SendWorldSpeechReducer from "./send_world_speech_reducer";
 import SetAppearanceReducer from "./set_appearance_reducer";
@@ -269,6 +270,7 @@ import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
+import TakeParcelReducer from "./take_parcel_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
@@ -395,6 +397,7 @@ import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_ce
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
 import OwnOpenStationFireRow from "./own_open_station_fire_table";
 import OwnOutdoorRewardsRow from "./own_outdoor_rewards_table";
+import OwnParcelsRow from "./own_parcels_table";
 import OwnPartyRow from "./own_party_table";
 import OwnPartyInvitesRow from "./own_party_invites_table";
 import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_container_cells_table";
@@ -1694,6 +1697,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnOutdoorRewardsRow),
+  ownParcels: __table({
+    name: 'own_parcels',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnParcelsRow),
   ownParty: __table({
     name: 'own_party',
     indexes: [
@@ -2250,6 +2260,7 @@ const reducersSchema = __reducers(
   __reducerSchema("sell_merchant_cart", SellMerchantCartReducer),
   __reducerSchema("sell_merchant_item", SellMerchantItemReducer),
   __reducerSchema("send_chat_message", SendChatMessageReducer),
+  __reducerSchema("send_parcel", SendParcelReducer),
   __reducerSchema("send_whisper", SendWhisperReducer),
   __reducerSchema("send_world_speech", SendWorldSpeechReducer),
   __reducerSchema("set_appearance", SetAppearanceReducer),
@@ -2290,6 +2301,7 @@ const reducersSchema = __reducers(
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
+  __reducerSchema("take_parcel", TakeParcelReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),

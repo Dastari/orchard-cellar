@@ -51,6 +51,7 @@ import type {
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
+  BoardPostFields,
   BoardListFields,
   BoardThanksFields,
   VillageBoardFields,
@@ -1033,7 +1034,7 @@ function onlyKeys(source: Readonly<Record<string, unknown>>, at: string, keys: r
 
 function parseVillageBoardFields(value: unknown): VillageBoardFields {
   const at = '$.fields', source = record(value, at);
-  onlyKeys(source, at, ['space', 'tileX', 'tileY', 'reachTiles', 'lists', 'gifts', 'thanks', 'leastGiftBronze']);
+  onlyKeys(source, at, ['space', 'tileX', 'tileY', 'reachTiles', 'lists', 'gifts', 'thanks', 'leastGiftBronze', 'post']);
   const lists = array(source.lists, `${at}.lists`).map((entry, index): BoardListFields => {
     const path = `${at}.lists[${index}]`, list = record(entry, path);
     onlyKeys(list, path, ['id', 'npc', 'reason', 'days', 'posted', 'leastPercent', 'mostPercent', 'fullOrders', 'usedOrders', 'choices']);
@@ -1083,7 +1084,12 @@ function parseVillageBoardFields(value: unknown): VillageBoardFields {
   if (thanks.length > 32 || thanks.some(({ givenBronze }, index) => index > 0 && givenBronze <= thanks[index - 1]!.givenBronze)) fail('invalid_type', `${at}.thanks`, 'expected titles from the smallest gift to the largest');
   const space = stringValue(source.space, `${at}.space`);
   if (!space.startsWith('space:')) fail('invalid_type', `${at}.space`, 'expected a space');
-  return Object.freeze({ gifts: Object.freeze(gifts), thanks: Object.freeze(thanks), leastGiftBronze: integer(source.leastGiftBronze ?? 100, `${at}.leastGiftBronze`, 1),
+  const post = source.post === undefined ? undefined : record(source.post, `${at}.post`);
+  if (post !== undefined) onlyKeys(post, `${at}.post`, ['postageBronze', 'travelMinutes', 'mostWaiting']);
+  const letters: BoardPostFields | undefined = post === undefined ? undefined : Object.freeze({
+    postageBronze: integer(post.postageBronze, `${at}.post.postageBronze`, 0, 1_000_000), travelMinutes: integer(post.travelMinutes, `${at}.post.travelMinutes`, 0, 1_440),
+    mostWaiting: integer(post.mostWaiting, `${at}.post.mostWaiting`, 1, 100) });
+  return Object.freeze({ ...(letters === undefined ? {} : { post: letters }), gifts: Object.freeze(gifts), thanks: Object.freeze(thanks), leastGiftBronze: integer(source.leastGiftBronze ?? 100, `${at}.leastGiftBronze`, 1),
     space: space as VillageBoardFields['space'], tileX: integer(source.tileX, `${at}.tileX`, 0, 1_000_000),
     tileY: integer(source.tileY, `${at}.tileY`, 0, 1_000_000), reachTiles: integer(source.reachTiles, `${at}.reachTiles`, 1, 16), lists: Object.freeze(lists) });
 }
