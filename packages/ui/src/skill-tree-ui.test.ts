@@ -156,7 +156,8 @@ describe('finding the way', () => {
     expect(rows).toHaveLength(SKILL_NODE_DEFINITIONS.filter(node => node.track === 'combat' && !node.root).length); f.ui.update(null); f.ui.update(model()); expect(f.find('skills.list')).toBeDefined(); f.press('skills.view'); expect(f.find('skills.road')).toBeDefined();
   });
   it('keeps the trades without skills in sight, but nothing can be chosen there', () => {
-    const f = fixture(); f.ui.selectTrack('explorer'); for (const trade of ['Smithing', 'Leather', 'Tailoring', 'Woodwork', 'Jewels']) { const card = f.ui.root.entries().find(entry => entry.element.id?.startsWith('skills.lane.') && entry.element.label.startsWith(trade))?.element; expect(card?.label, trade).toContain('later'); expect(card!.focusable).toBe(false); }
+    const f = fixture(); f.ui.selectTrack('explorer'); const learnt = new Set(SKILL_NODE_DEFINITIONS.filter(node => node.implemented).map(node => node.specialization as string)); expect(learnt).toContain('leather');
+    for (const trade of ['Smithing', 'Leather', 'Tailoring', 'Woodwork', 'Jewels']) if (learnt.has(trade.toLowerCase())) expect(f.ui.root.entries().some(entry => entry.element.id?.startsWith('skills.lane.') && entry.element.label.startsWith(`${trade}, 0 of `)), trade).toBe(true); else { const card = f.ui.root.entries().find(entry => entry.element.id?.startsWith('skills.lane.') && entry.element.label.startsWith(trade))?.element; expect(card?.label, trade).toContain('later'); expect(card!.focusable).toBe(false); }
   });
   it('shows skills that come later, says what they wait for, and never offers them', () => {
     const f = fixture(800, 500, model(30, { ind_crank: 1, ind_eye: 1 })); f.ui.selectTrack('industry'); f.press('skill:ind_oil'); expect(f.node('skill:ind_oil').props['skillState']).toBe('later');

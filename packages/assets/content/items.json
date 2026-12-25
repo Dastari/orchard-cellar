@@ -16193,7 +16193,7 @@
       "item.crafted",
       "material.metalwork",
       "metal.gold",
-      "jewel.wire"
+      "jewel.filigree"
     ],
     "economy": {
       "buy": null,
@@ -27766,7 +27766,7 @@
       "item.crafted",
       "material.metalwork",
       "metal.silver",
-      "jewel.wire"
+      "jewel.filigree"
     ],
     "economy": {
       "buy": null,

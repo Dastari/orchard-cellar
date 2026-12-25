@@ -1359,7 +1359,7 @@
         "iconAsset": "icon_skill_jewel_wirework",
         "track": "explorer",
         "name": "Wirework",
-        "description": "A 5% chance per rank to draw one more filigree, chain or wire ring.",
+        "description": "A 5% chance per rank to make one more fine chain or wire ring. Filigree takes 15% less time per rank.",
         "position": [
           510,
           -60
@@ -1379,6 +1379,12 @@
             "trade": "jewels",
             "percentPerRank": 5,
             "goods": "jewel.wire"
+          },
+          {
+            "kind": "faster",
+            "trade": "jewels",
+            "percentPerRank": 15,
+            "goods": "jewel.filigree"
           }
         ]
       },
@@ -1646,7 +1652,7 @@
         "iconAsset": "icon_skill_wood_fine_grain",
         "track": "explorer",
         "name": "Fine Grain",
-        "description": "A 15% chance to have one filigree left over from a casket or a cabinet.",
+        "description": "A 15% chance to have one silver filigree left over from a casket or a cabinet.",
         "position": [
           -690,
           420
@@ -1665,7 +1671,7 @@
             "kind": "spare",
             "trade": "woodwork",
             "percentPerRank": 15,
-            "goods": "jewel.wire"
+            "goods": "metal.silver"
           }
         ]
       },
@@ -1891,7 +1897,7 @@
             "kind": "spare",
             "trade": "smithing",
             "percentPerRank": 10,
-            "goods": "jewel.wire"
+            "goods": "jewel.filigree"
           }
         ]
       }
