@@ -295,7 +295,7 @@
       "sightDegrees": 140,
       "hearingPermille": 2600
     },
-    "speedPermille": 800,
+    "speedPermille": 2400,
     "behavior": {
       "engine": "orbit",
       "minimumAttackRangeTiles": 0,
@@ -350,7 +350,7 @@
       "hearingPermille": 1800
     },
     "strong": true,
-    "speedPermille": 600,
+    "speedPermille": 1200,
     "behavior": {
       "engine": "pursue",
       "minimumAttackRangeTiles": 0,
@@ -415,7 +415,7 @@
       "hearingPermille": 800
     },
     "strong": true,
-    "speedPermille": 420,
+    "speedPermille": 700,
     "behavior": {
       "engine": "kite",
       "minimumAttackRangeTiles": 0,
