@@ -596,7 +596,7 @@
     "prop_north_wayside_bound_stone": { "line": 0, "height": 25, "feet": [[-11, -7, 11, 0]] },
     "prop_north_wayside_wheel_lean": { "line": 0, "height": 20, "feet": [[-14, -8, 15, 0]] },
     "prop_north_wayside_stick_row": { "line": 0, "height": 15, "feet": [[-38, -7, 38, 0]] },
-    "prop_north_wayside_mended_basket": { "line": 0, "height": 22, "feet": [[-10, -9, 10, 0]] },
+    "prop_north_wayside_mended_basket": { "line": 0, "height": 14, "feet": [[-7, -7, 7, 0]] },
     "prop_north_wayside_wool_thorn": { "line": 0, "height": 22, "feet": [[-16, -8, 16, 0]], "differs": "The thin twigs give way." },
     "prop_north_wayside_moved_stone": { "line": 0, "height": 40, "feet": [[-14, -8, 5, 0]], "differs": "One walks over the hole." },
     "prop_north_wayside_glitter_heap": { "line": 1, "height": 14, "feet": [[-28, -8, 28, 1]] },
