@@ -103,6 +103,8 @@ function canvasOf({ width, height, data }: Pixels): HTMLCanvasElement {
   markCanvasRevision(canvas);
   return canvas;
 }
+/** Apples have the colours of a flame and do not burn: a piece whose drawing names no colour that shines stays dark in every style. */
+export const ownLight = ({ emissiveFrames }: Pick<LoadedAsset, 'emissiveFrames'>, spans: readonly number[]): readonly number[] => emissiveFrames === undefined ? [] : spans;
 function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAsset {
   const { pixels, spans } = dress(read(asset.image, frame.x, frame.y, frame.width, frame.height), how, 1), image = canvasOf(pixels), { width, height } = pixels;
   deriveArtDetail(image, asset.image, frame, (page, rect) =>
@@ -110,7 +112,7 @@ function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAs
   const box = how.bend === undefined ? undefined : bentBox(how.bend, frame.width, Math.min(frame.height, how.foot)), rest: { -readonly [Key in keyof LoadedAsset]: LoadedAsset[Key] } = { ...asset };
   delete rest.bakedShadow;
   // A bent picture hangs by the point under its middle.
-  return { ...rest, image, anchor: box === undefined ? asset.anchor : [-box.left, -box.top], emissiveFrames: { base: [spans] },
+  return { ...rest, image, anchor: box === undefined ? asset.anchor : [-box.left, -box.top], emissiveFrames: { base: [ownLight(asset, spans)] },
     metadata: { ...asset.metadata, animations: { base: [{ ...frame, x: 0, y: 0, width, height }] }, variants: {}, states: {} } };
 }
 
