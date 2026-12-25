@@ -165,7 +165,7 @@ export async function goDown(stage: Stage, name: string, sword = 'gold_sword', f
   const who = await stage.join(`${name}${tag}`); await who.look(3);
   await who.lever('hotbar', process.env['DELVE_SWORD'] ?? sword, 1, 0); await who.lever('bag', 'iron_pickaxe', 1, 3); await who.lever('skill', 'combat', Number(process.env['DELVE_SKILL'] ?? 60_000));
   if (friendOf !== undefined) await who.lever('party', friendOf.who.identity);
-  await who.lever('space', 'space:delve_lobby', tileX, 4); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
+  await who.lever('space', 'space:delve_lobby', tileX, 8); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
   if (friendOf === undefined) await who.shot(`${name}-lobby`);
   await who.key('KeyE'); await stage.sleep(1500); if (friendOf === undefined) await who.shot(`${name}-entrance`); await stage.sleep(1500); await who.key('KeyE');
   await who.until('below', 'window.__orchardOverworld.snapshot().rogueRun !== null'); await stage.sleep(1200); await who.settled(); return new Delver(stage, who);
@@ -198,7 +198,7 @@ export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
   /** The lobby above the Delve, once everything is loaded: by the way down, and in the middle. */
   async delvelobby(stage) {
     const who = await stage.join(`Lob${tag}`); await who.look(Number(process.env['DELVE_ZOOM'] ?? 2)); await who.lever('space', 'space:delve_lobby', 12, 12); await stage.sleep(12_000); await who.settled(); await who.shot('lobby-middle');
-    await who.lever('space', 'space:delve_lobby', 12, 5); await stage.sleep(4_000); await who.shot('lobby-way-down');
+    await who.lever('space', 'space:delve_lobby', 12, 8); await stage.sleep(4_000); await who.shot('lobby-way-down');
   },
   /** Three friends: they fight together, one goes home by the rope or loses the connection, and the others go on. */
   async delvefriends(stage) {

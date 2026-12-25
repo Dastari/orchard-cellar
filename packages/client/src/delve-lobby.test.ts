@@ -13,8 +13,8 @@ describe('the hall above the Delve', () => {
     const room = delveLobbyRoom(terrain, lobby)!, { decor, elevations, width } = room.layout;
     expect(delveLobbyRoom(terrain, lobby)).toBe(room);
     for (const kind of ['torch', 'glow', 'drip', 'dust', 'bats']) expect(decor.some(one => one.kind === kind), kind).toBe(true);
-    // Torches hang on the rock; everything else lies on the floor, and nothing lies on what one uses.
-    for (const one of decor) expect(elevations[one.tileY * width + one.tileX], JSON.stringify(one)).toBe(one.kind === 'torch' ? 1 : 0);
+    // Torches and what grows there hang on the rock; everything else lies on the floor, and nothing lies on what one uses.
+    for (const one of decor) expect(elevations[one.tileY * width + one.tileX], JSON.stringify(one)).toBe(one.kind === 'torch' || one.kind === 'hanging' ? 1 : 0);
     const used = Object.values(lobby.points);
     for (const one of decor) expect(used.some(point => point.tileX === one.tileX && point.tileY === one.tileY), JSON.stringify(one)).toBe(false);
   });

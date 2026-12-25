@@ -54,7 +54,7 @@ describe('the rooms of a Delve', () => {
       const { blocked, liquid, fixtures, doorTiles, enemySpawns } = generateDelveRoom(seeds[index]!, index, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
       for (const letter of JSON.stringify([[...blocked], [...liquid], fixtures, doorTiles, enemySpawns])) hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619) >>> 0;
     }
-    expect(hash).toBe(314_687_390);
+    expect(hash).toBe(2_607_727_178);
   });
 
   it('decides nothing with functions that browsers round differently', () => {
@@ -101,6 +101,20 @@ describe('the rooms of a Delve', () => {
         expect(blocked[(west.tileY + dy) * SIZE + west.tileX + dx], `${layout.id} ${dx},${dy}`).toBe(own ? 1 : 0);
       }
     }
+  });
+
+  it('hangs things only on flat rock, beside the lights and never where a door opens', () => {
+    let hung = 0;
+    for (const kind of DELVE_ROOM_KINDS) for (const layout of rooms(kind)) for (const one of layout.decor) {
+      if (one.kind !== 'hanging') continue;
+      hung += 1;
+      for (const dx of [-1, 0, 1]) expect(layout.elevations[one.tileY * SIZE + one.tileX + dx], layout.id).toBe(1);
+      expect(layout.elevations[(one.tileY + 1) * SIZE + one.tileX], layout.id).toBe(0);
+      const near = (other: RogueTilePoint): boolean => Math.abs(other.tileX - one.tileX) < 2 && Math.abs(other.tileY - one.tileY) < 2;
+      expect(layout.decor.some((other) => other !== one && (other.kind === 'torch' || other.kind === 'hanging') && near(other)), layout.id).toBe(false);
+      expect(DOORS.some((side) => near({ tileX: layout.doorTiles[side].tileX, tileY: layout.doorTiles[side].tileY - 1 })), layout.id).toBe(false);
+    }
+    expect(hung).toBeGreaterThan(600);
   });
 
   it('finishes every riddle by its own means', () => {

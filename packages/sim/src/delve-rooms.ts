@@ -16,7 +16,7 @@ export type DelveFixtureKind =
   | 'chest' | 'vein' | 'fire' | 'spring' | 'stall' | 'seal'
   /** One great thing on two tiles; only the western one is drawn. */
   | 'monument';
-export type DelveDecorKind = 'torch' | 'glow' | 'drip' | 'bats' | 'bones' | 'pillar' | 'cluster' | 'rubble' | 'dust';
+export type DelveDecorKind = 'torch' | 'glow' | 'drip' | 'bats' | 'bones' | 'hanging' | 'cluster' | 'rubble' | 'dust';
 
 export interface DelveFixture extends RogueTilePoint {
   /** Its place in the list of the room, and in the marks of the run. */
@@ -436,7 +436,7 @@ function monuments(dig: Dig, count: number): void {
   }
 }
 
-function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind): void {
+function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind, doors: readonly RogueTilePoint[]): void {
   const { dice } = dig;
   const walls = dice.shuffled(dig.cells((x, y) => dig.isFloor(x, y) && dig.hidden[at(x, y)] === 0 && !dig.isFloor(x, y - 1) && !dig.isFloor(x, y - 2)
     && !dig.isFloor(x - 1, y - 1) && !dig.isFloor(x + 1, y - 1)));
@@ -448,6 +448,14 @@ function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind): void {
     if (dig.taken.has(at(wall.tileX, wall.tileY)) && !dig.fixtures.every((fixture) => fixture.tileX !== wall.tileX || fixture.tileY !== wall.tileY)) continue;
     lights.push(wall);
     dig.decor.push({ kind: 'torch', tileX: wall.tileX, tileY: wall.tileY - 1, variant: dice.below(4) });
+  }
+  // Between the lights the rock wears what grows or hangs in this ground; never where a door opens.
+  const worn: RogueTilePoint[] = [];
+  for (const wall of walls) {
+    if (worn.length >= 6) break;
+    if ([...lights, ...worn].some((other) => apart(other, wall) < 2) || doors.some((door) => apart(door, wall) < 2) || dig.fixtures.some((fixture) => apart(fixture, wall) < 2)) continue;
+    worn.push(wall);
+    dig.decor.push({ kind: 'hanging', tileX: wall.tileX, tileY: wall.tileY - 1, variant: dice.below(6) });
   }
   const scatter = (what: DelveDecorKind, count: number, test: (x: number, y: number) => boolean): void => {
     for (const spot of dice.shuffled(dig.cells(test)).slice(0, count)) {
@@ -549,7 +557,7 @@ function attempt(seed: number, roomNumber: number, kind: DelveRoomKind, theme: D
   if (kind === 'combat' || kind === 'elite') monuments(dig, dig.dice.between(1, 2));
   else if (kind === 'landing' || kind === 'recovery' || kind === 'shop') monuments(dig, 1);
   if (kind === 'combat' || kind === 'elite' || kind === 'recovery') pools(dig, theme, kind === 'recovery' ? 1 : 3);
-  dress(dig, theme, kind);
+  dress(dig, theme, kind, Object.values(doorTiles));
   const elevations = Int16Array.from(dig.floor, (floor) => floor === 1 ? 0 : 1);
   const blocked = Uint8Array.from(dig.floor, (floor, index) => floor === 1 && dig.liquid[index] !== 2 ? 0 : 1);
   const walked = delveReach(delveBlockedWith(blocked, dig.fixtures, () => false), dig.spawn);

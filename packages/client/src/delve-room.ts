@@ -117,6 +117,7 @@ export class DelveRoomStage {
       switch (decor.kind) {
         // It hangs on the face of the rock above the floor.
         case 'torch': stand(tie, x, (decor.tileY + 1) * 16, at('prop_delve_torch', hue, loop(4, 2.5, decor.variant), x, y - 1)); break;
+        case 'hanging': stand(tie, x, (decor.tileY + 1) * 16, at('prop_delve_hanging', theme, decor.variant % 3, x, y - 1)); break;
         case 'glow': stand(tie, x, y, at('prop_delve_glow', theme, decor.variant % 3, x, y)); break;
         case 'cluster': stand(tie, x, y, at('prop_delve_cluster', theme, decor.variant % 3, x, y)); break;
         case 'rubble': lie(tie, y, at('prop_delve_rubble', theme, decor.variant % 3, x, y)); break;
