@@ -7,3 +7,4 @@
 - When a tool does not reach far enough, the screen now asks you to step closer.
 - While a scene plays, nothing else stands in the picture. The list of quests no longer hides behind the panel of work in Willowharbour.
 - The quest list ends above your tools and can be scrolled, however many quests you follow.
+- Cellar Studio no longer calls people who belong to a quest missing.
