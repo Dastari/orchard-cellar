@@ -9,7 +9,7 @@ import type { StudioFrameApp } from './app.js';
 import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { ContentSession, definitionName, plainName } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
-import { ELSEWHERE, KIND_NAMES, lootChance, movedOffer, OWN_PAGE, percentWords, readFact, RULE_FACTS, RULE_GROUPS, ruleDraftOf, ruleGroupOf, rulePageOf, shownFact, stepOf, withFact, withLootEntry, withMoreLoot, withOffer, withoutLootEntry, withoutOffer, type RuleFact, type RuleGroupId } from './rules-groups.js';
+import { drawingOf, ELSEWHERE, KIND_NAMES, lootChance, movedOffer, OWN_PAGE, percentWords, readFact, RULE_FACTS, RULE_GROUPS, ruleDraftOf, ruleGroupOf, rulePageOf, shownFact, stepOf, withFact, withLootEntry, withMoreLoot, withOffer, withoutLootEntry, withoutOffer, type RuleFact, type RuleGroupId } from './rules-groups.js';
 
 type Definition = SupportedContentDefinition; type Shop = Extract<Definition, { kind: 'shop' }>; type Loot = Extract<Definition, { kind: 'loot' }>;
 /** The list of groups scrolls on a low screen, so its names need the room of the bar beside them. */
@@ -87,7 +87,10 @@ export class RulesScreen implements ContentPage {
   #itemName(id: string): string { return definitionName(this.#sessionOf('item')?.definitions.get(id), id); }
   picture(entry: Definition): UiStudioPictureSource {
     const { pictures } = this.app, art = (name: unknown): UiStudioPictureSource | null => typeof name === 'string' ? () => pictures.frame(name) : null;
-    const item = entry.kind === 'crop' ? entry.harvestItem : entry.kind === 'process' ? entry.outputs[0]?.item : entry.kind === 'shop' ? entry.offers[0]?.item : entry.kind === 'loot' ? entry.groups.flatMap(({ entries }) => entries.flatMap(({ target }) => 'item' in target ? [target.item] : []))[0] : undefined;
+    const drawing = drawingOf(entry); if (drawing) return () => pictures.person(drawing) ?? pictures.frame(drawing);
+    // Ore, stones and plants to pick show what one gets from them.
+    const loot = entry.kind === 'loot' ? entry : entry.kind === 'resource' ? this.#sessionOf('loot')?.definitions.get(entry.loot) : undefined;
+    const item = entry.kind === 'crop' ? entry.harvestItem : entry.kind === 'process' ? entry.outputs[0]?.item : entry.kind === 'shop' ? entry.offers[0]?.item : loot?.kind === 'loot' ? loot.groups.flatMap(({ entries }) => entries.flatMap(({ target }) => 'item' in target ? [target.item] : []))[0] : undefined;
     if (item) return pictures.item(item);
     return art(readFact(entry, 'presentation.asset') ?? readFact(entry, 'components.sprite.asset') ?? readFact(entry, 'visual.asset') ?? readFact(entry, 'iconAsset') ?? readFact(entry, 'icon.asset')) ?? { icon: ruleGroupOf(entry.kind)?.icon ?? 'box' };
   }
