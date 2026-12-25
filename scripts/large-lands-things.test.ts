@@ -19,7 +19,7 @@ const ground = (x: number, y: number): Cell => {
   return { surface: 'grass', biome: 'forest', parts: road ? [land, { slot: 'path:dirt', family: 'green' }] : [land] } as Cell;
 };
 const cells: Record<string, Cell> = {}; for (let y = 0; y < HEIGHT; y += 1) for (let x = 0; x < WIDTH; x += 1) cells[`${x},${y}`] = ground(x, y);
-const map: MapDocumentV3 = { ...parseMapDocumentV3(JSON.stringify({ schemaVersion: 3, id: 'draft', title: 'Draft', width: WIDTH, height: HEIGHT, tileSize: 16, themeId: 'temperate', baseElevation: 0, baseSurface: 'grass', revision: 1, cells: {}, transitions: [], prefabs: [], objects: [], landmarks: [], layers: [], provenance: { kind: 'authored' } })), cells };
+const map: MapDocumentV3 = { ...parseMapDocumentV3(JSON.stringify({ schemaVersion: 3, id: 'draft', title: 'Draft', width: WIDTH, height: HEIGHT, tileSize: 16, themeId: 'orchard_stone', baseElevation: 0, baseSurface: 'grass', baseBiome: 'meadow', defaultCliffFamily: 'stone_1', defaultSurfaceFamily: 'grass_1', revision: 0, cells: {}, transitions: [], stairRuns: [], scenery: [], anchors: [], prefabs: [], objects: [], landmarks: [], layers: [], generatedSuppressions: [], provenance: { kind: 'authored', source: 'offline-editor' } })), cells };
 const boards = Array.from({ length: (EAST - WEST + 1) * 3 }, (_, n) => (ROAD + n % 3) * WIDTH + WEST + Math.floor(n / 3)), picture = () => ({ assetId: 7, revision: 'r' }), box = { left: 0, top: 0 };
 const standing = (pieces: readonly { readonly piece: Parameters<typeof northObjects>[0][number] }[]): MapDocumentV3 => { const { prefabs, objects } = northObjects(pieces.map(({ piece }) => piece), 0, new Map(), picture, 't'); return { ...map, prefabs, objects }; };
 const isWay = (x: number, y: number): boolean => cells[`${x},${y}`]?.parts?.some(({ slot }) => slot.startsWith('path:')) === true;
@@ -51,6 +51,16 @@ describe('the pieces of a crossing', () => {
     expect(bridges.length).toBeGreaterThan(20); expect(pieces.some(({ asset }) => asset.startsWith('prop_north_rapids_s_'))).toBe(true);
     expect(Object.values(after.cells).some((cell) => cell.parts?.some(({ slot }) => slot === 'path:boards'))).toBe(false);
     expect(walkedWithThings(after, bootstrapContentRegistry(), [2, ROAD + 1]).full[(ROAD + 1) * WIDTH + WIDTH - 3]).toBe(1);
+  });
+  it('carry people over the water at every other kind of crossing', () => {
+    for (const id of ['c04', 'c12', 'c17', 'c19']) {
+      const { pieces, bridges, cells: laid } = workAtCrossings(map, box, { [id]: boards }), over = Object.entries(laid).filter(([, cell]) => cell.parts?.some(({ slot }) => slot === 'water') === true).map(([key]) => key.split(',').map(Number) as [number, number]);
+      expect(pieces.length + bridges.length, id).toBeGreaterThan(EAST - WEST); expect(new Set(over.map(([x]) => x)).size, id).toBe(EAST - WEST + 1);
+      // Nothing of the boards is left, and each tile one walks on over the water shows something to walk on.
+      for (let y = ROAD; y < ROAD + 3; y += 1) for (let x = WEST; x <= EAST; x += 1) expect(laid[`${x},${y}`]?.parts?.some(({ slot }) => slot === 'path:boards') ?? true, `${id} at ${x},${y}`).toBe(false);
+      const floor = new Set([...pieces, ...bridges].filter(({ layer }) => layer === 'ground').map(({ tileX, tileY }) => `${tileX},${tileY}`));
+      for (const [x, y] of over) expect([-1, 0, 1].some((dx) => floor.has(`${x + dx},${y}`)) || (id === 'c19' && [-1, 0, 1].some((dx) => floor.has(`${x + dx},${y - 1}`))), `${id} at ${x},${y}`).toBe(true);
+    }
   });
   it('says which crossing has none yet', () => { expect(workAtCrossings(map, box, { c99: boards }).left).toEqual(['crossing c99 has no pieces yet']); });
 });
