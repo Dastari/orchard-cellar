@@ -60,6 +60,16 @@ export function delveTerrain(space: SpaceDefinition, revision: string): Omit<Ter
   };
 }
 
+/** The ground of the hall above the Delve: the quiet cave, a shallow pool in the far corner, and moss. */
+export function delveLobbyGround(layout: { readonly width: number; readonly height: number; readonly elevations: Int16Array }): DelveGround {
+  const { width, height, elevations } = layout, inside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && elevations[y * width + x] === 0;
+  const pool = (x: number, y: number) => inside(x, y) && x >= LOBBY_POOL.left && x <= LOBBY_POOL.right && y >= LOBBY_POOL.top && y <= LOBBY_POOL.bottom;
+  const raw = (x: number, y: number) => inside(x, y) && !pool(x, y) && field(x, y, 7, 3.6) > 0.6, whole = (x: number, y: number) => raw(x, y) && raw(x + 1, y) && raw(x, y + 1) && raw(x + 1, y + 1);
+  const cells = <T extends number>(at: (x: number, y: number) => T): Uint8Array => Uint8Array.from(elevations, (_, index) => at(index % width, Math.floor(index / width)));
+  return { theme: 'cave', liquid: cells((x, y) => pool(x, y) ? 1 : 0), patch: cells((x, y) => whole(x, y) || whole(x - 1, y) || whole(x, y - 1) || whole(x - 1, y - 1) ? 1 : 0) };
+}
+const LOBBY_POOL = { left: 19, right: 21, top: 11, bottom: 13 } as const;
+
 /** Everything that lies on one tile of a Delve, from the bottom up. */
 export function delveGroundLayers(terrain: TerrainArray, ground: DelveGround, x: number, y: number): readonly { readonly asset: string; readonly frame: number; readonly group?: string }[] {
   const { width, height } = terrain, sheet = (part: string) => `tile_delve_${ground.theme}_${part}`;

@@ -31,7 +31,7 @@ import {
 } from '@orchard/sim/spaces';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim/survival-biomes';
 import { terrainPlaneCollisionBytesForElevationGrid } from '@orchard/sim/terrain-plane-collision';
-import { delveTerrain } from './delve-ground.js';
+import { delveLobbyGround, delveTerrain } from './delve-ground.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainIndexAt } from './terrain-index.js';
 
@@ -219,8 +219,8 @@ export function spaceTerrain(
       const length = layout.width * layout.height;
       classification = {
         ...layout, spaceId: space.spaceId, generator: space.generator,
-        defaultCliffFamily: 'dungeon_1', projectionStyle: 'interior', baseDatum: 0,
-        fixedTerrainPlane: 0, rogueTheme: 'dungeon',
+        defaultCliffFamily: 'delve_cave', projectionStyle: 'interior', baseDatum: 0,
+        fixedTerrainPlane: 0, rogueTheme: 'cave', delveGround: delveLobbyGround(layout),
         ...(lobby==null?{}:{hearthLobbyFloorThresholdY:lobby.floorThresholdY}),
         biomes: new Uint8Array(length).fill(Math.max(0, SURVIVAL_BIOMES.indexOf('plains'))),
         horseJumpableTerrain: new Uint8Array(length), terrainTransitions: [],

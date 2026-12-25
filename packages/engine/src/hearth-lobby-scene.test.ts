@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {bootstrapContentRegistry,HEARTH_LOBBY_TORCHES} from '@orchard/sim';
-import {enqueueHearthLobbyFurniture,hearthLobbyPointLights} from './hearth-lobby-scene.js';
+import {delveLobbyLights,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from './hearth-lobby-scene.js';
 import type {OverworldArt} from './overworld-art.js';
 import type {WorldDepthItem} from './renderer.js';
 
@@ -32,6 +32,19 @@ describe('lobby permanent lighting',()=>{
         expect(light.strengthPerMille).toBeLessThanOrEqual(1030);
       }
     }
+  });
+  it('goes down through the shaft in the hall, and keeps the door where a hall has none',()=>{
+    const base=bootstrapContentRegistry(),ties=(registry:typeof base)=>{
+      const queue:WorldDepthItem[]=[];
+      enqueueHearthLobbyFurniture({} as CanvasRenderingContext2D,{} as OverworldArt,registry,0,0,3,(_x,_y,item)=>queue.push(item));
+      return queue.map(item=>item.tie);
+    };
+    expect(ties(base)).toContain('hearth-lobby:delve-shaft');
+    expect(ties(base)).not.toContain('hearth-lobby:door:descent');
+    const space=[...base.spaces.values()].find(row=>row.generator==='delve_lobby')!;
+    const without={...base,spaces:new Map(base.spaces).set(space.id,{...space,hearthLobby:{...space.hearthLobby!,fixtures:space.hearthLobby!.fixtures.filter(row=>row[2]!=='delve_shaft')}})};
+    expect(ties(without)).toContain('hearth-lobby:door:descent');
+    expect(delveLobbyLights(5n,base).length).toBeGreaterThan(delveLobbyLights(5n,without).length);
   });
   it('renders nothing when an authored lobby object edge is unavailable',()=>{
     const base=bootstrapContentRegistry(),objects=new Map(base.objects);
