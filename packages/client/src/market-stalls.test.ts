@@ -2,7 +2,7 @@ import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { DUES_DAY_MICROS as DAY, farmersUnion } from '@orchard/sim/farmers-union';
 import { marketStalls } from '@orchard/sim/market-stalls';
 import { describe, expect, it, vi } from 'vitest';
-import { marketInteractions, marketModel, MarketNews, type MarketFacts, type MarketGoodRow, type MarketStallRow } from './market-stalls.js';
+import { marketInteractions, marketModel, MarketNews, marketSlates, type MarketFacts, type MarketGoodRow, type MarketStallRow } from './market-stalls.js';
 
 const registry = bootstrapContentRegistry(), rules = marketStalls(registry)!, NOW = 1_000n * DAY, [FIRST, SECOND] = rules.stalls;
 const who = (hex: string) => ({ toHexString: () => hex }), space = registry.spaces.get(rules.space)!.spaceId;
@@ -42,6 +42,11 @@ describe('a market stall in the game', () => {
     expect(marketModel(facts({ goods: [good(1n, 'ann'), good(2n, 'ben')] }))!.waiting.map(({ id }) => id)).toEqual(['1']);
     expect(marketModel(facts({ goods: [good(1n, 'ann')], stalls: [lease(FIRST!.id, 'ben', 1)] }))!.waiting).toHaveLength(1);
     expect(marketModel(facts({ goods: [good(1n, 'ann')], stalls: [lease(SECOND!.id, 'ann', 1)] }))!.waiting).toEqual([]);
+  });
+  it('shows from afar which stalls are free and where there is something to buy', () => {
+    const shown = (more: Partial<MarketFacts>) => marketSlates(facts(more)).map(({ stall, open }) => `${stall.id}${open ? ' open' : ''}`), all = rules.stalls.map(({ id }) => id);
+    expect(shown({})).toEqual(all); expect(shown({ spaceId: space + 1 })).toEqual([]);
+    const stalls = [lease(FIRST!.id, 'ben', 1), lease(SECOND!.id, 'ann', 1)]; expect(shown({ stalls, goods: [good(1n, 'ben')] })).toEqual([`${FIRST!.id} open`, ...all.slice(2)]);
   });
   it('tells a seller of each sale once, and nothing of what was sold before they came', () => {
     const news = new MarketNews(), row = (bronze: bigint) => [lease(FIRST!.id, 'ann', 1, bronze), lease(SECOND!.id, 'ben', 1, 999n)];

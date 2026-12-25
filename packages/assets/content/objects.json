@@ -32855,6 +32855,33 @@
     }
   },
   {
+    "id": "object:market_slate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Market Slate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_market_slate",
+        "animationByState": {
+          "default": "free",
+          "open": "open"
+        }
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      }
+    }
+  },
+  {
     "id": "object:masters_cabinet",
     "kind": "object",
     "schemaVersion": 1,
