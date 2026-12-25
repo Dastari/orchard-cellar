@@ -131,7 +131,7 @@ export function blowSource(ability: CombatAbilityFields, cast: AbilityCast, at: 
   return point(at.x - dx * share, at.y - dy * share);
 }
 /** Whether a thing that lies between keeps a blow off. It is no help to stand before it, nor when the blow starts in it. */
-export function standsBehind(thing: CombatPoint & { readonly radius: number }, from: CombatPoint, at: CombatPoint): boolean {
+export function shelteredBy(thing: CombatPoint & { readonly radius: number }, from: CombatPoint, at: CombatPoint): boolean {
   const dx = at.x - from.x, dy = at.y - from.y, length = dx * dx + dy * dy;
   if (length === 0 || Math.hypot(thing.x - from.x, thing.y - from.y) <= thing.radius) return false;
   const share = ((thing.x - from.x) * dx + (thing.y - from.y) * dy) / length;
