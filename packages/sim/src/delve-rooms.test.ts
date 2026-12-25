@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import roomsSource from './delve-rooms.ts?raw';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { DELVE_ROOM_KINDS, DELVE_THEMES, delveReach, delveWallNorth, generateDelveRoom, type DelveRoomKind, type DelveRoomLayout } from './delve-rooms.js';
@@ -60,7 +60,8 @@ describe('the rooms of a Delve', () => {
   });
 
   it('decides nothing with functions that browsers round differently', () => {
-    const source = readFileSync(new URL('./delve-rooms.ts', import.meta.url), 'utf8').replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*/gu, '');
+    const source = roomsSource.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*/gu, '');
+    expect(source).toContain('generateDelveRoom');
     expect(source).not.toMatch(/Math\.(?:atan2?|sin|cos|tan|hypot|pow|exp|log\w*|cbrt|random)|\*\*/u);
   });
 
