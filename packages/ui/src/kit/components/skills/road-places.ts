@@ -124,14 +124,6 @@ export const SKILL_ROAD_PLACES = {
     },
     bend: {
     } },
-  wood: { track: 'explorer', lanes: ['wood'], land: 'way', small: false, width: 1180, height: 410,
-    columns: [[1, 124, 300], [5, 300, 470], [10, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
-    at: {
-      explorer_root: [62, 205, 'b'], wood_carpenter: [212, 205, 'b'], wood_bowyer: [385, 110, 't'], wood_joinery: [555, 296, 'b'],
-      wood_builder: [725, 296, 'b'], wood_staffwright: [897, 118, 't'], wood_fine_grain: [1082, 205, 'b'],
-    },
-    bend: {
-    } },
   leather: { track: 'explorer', lanes: ['leather'], land: 'way', small: false, width: 1180, height: 410,
     columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
     at: {
@@ -147,6 +139,14 @@ export const SKILL_ROAD_PLACES = {
     at: {
       explorer_root: [62, 205, 'b'], tailor_spinner: [212, 205, 'b'], tailor_weaver: [385, 104, 't'], tailor_careful_cut: [555, 300, 'b'],
       tailor_nimble_fingers: [725, 205, 'b'], tailor_silkcraft: [897, 104, 't'], tailor_fine_strings: [897, 316, 'b'], tailor_master_weaver: [1082, 180, 'b'],
+    },
+    bend: {
+    } },
+  wood: { track: 'explorer', lanes: ['wood'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [10, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], wood_carpenter: [212, 205, 'b'], wood_bowyer: [385, 110, 't'], wood_joinery: [555, 296, 'b'],
+      wood_builder: [725, 296, 'b'], wood_staffwright: [897, 118, 't'], wood_fine_grain: [1082, 205, 'b'],
     },
     bend: {
     } },
