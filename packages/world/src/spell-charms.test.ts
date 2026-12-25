@@ -45,7 +45,7 @@ function world(changed: (registry: ContentRegistry) => ContentRegistry = registr
   /** The moment of a spell from the content, aimed so many tiles to the right. */
   const cast = (slug: string, { tiles = 4, tick = 100n, impact = tick, ...more }: { tiles?: number; tick?: bigint; impact?: bigint } & Partial<SpellCast> = {}): SpellMoment => {
     const row = spellBook(registry).spells.get(slug)!, player = people[0]!;
-    const one = { id: 7n, owner: me, spaceId: TOPSIDE_SPACE_ID, chunkX: 0, chunkY: 0, spell: slug, focus: 'moon_staff', x: player.x, y: player.y, aimX: player.x + tiles * T, aimY: player.y,
+    const one = { id: 7n, owner: me, spaceId: TOPSIDE_SPACE_ID, chunkX: 0, chunkY: 0, spell: slug, focus: 'staff_orb', x: player.x, y: player.y, aimX: player.x + tiles * T, aimY: player.y,
       start: 0n, release: impact, impact, expires: impact + 9999n, target: 0n, power: 0, cells: 0, subject: '', ...more } as unknown as SpellCast;
     casts.set(7n, one);
     return { ctx, s, tick, cast: one, player, row, numbers: { ...Object.fromEntries(['slowTicks', 'dries', 'lightsFires', 'undeadOnly', 'pushTiles', 'fallTicks', 'fells'].map(key => [key, 0])), ...row.numbers } as never, practise, onceToday: () => true, onceASeason: () => true } as unknown as SpellMoment;
