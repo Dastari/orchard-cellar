@@ -610,6 +610,9 @@
     "clip": "attack",
     "use": {
       "maxTiles": 14
+    },
+    "elite": {
+      "title": "Stony"
     }
   },
   {
@@ -633,6 +636,9 @@
     "clip": "attack",
     "use": {
       "maxTiles": 14
+    },
+    "elite": {
+      "title": "Horned"
     }
   },
   {
@@ -661,7 +667,13 @@
         "ticks": 40
       }
     },
-    "clip": "attack"
+    "clip": "attack",
+    "elite": {
+      "title": "Frosty",
+      "biomes": [
+        "snow"
+      ]
+    }
   },
   {
     "id": "combat_ability:elite_reflect_shots",
@@ -680,7 +692,10 @@
     "self": {
       "reflectTicks": 60
     },
-    "clip": "attack"
+    "clip": "attack",
+    "elite": {
+      "title": "Mirrored"
+    }
   },
   {
     "id": "combat_ability:elite_enrage",
@@ -703,6 +718,32 @@
       "powerPermille": 1350,
       "powerTicks": 1200
     },
-    "clip": "attack"
+    "clip": "attack",
+    "elite": {
+      "title": "Raging"
+    }
+  },
+  {
+    "id": "combat_ability:elite_stomp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stomp",
+    "form": "ring",
+    "reachTiles": 2.5,
+    "windUpTicks": 24,
+    "activeTicks": 2,
+    "recoveryTicks": 24,
+    "cooldownTicks": 180,
+    "use": {
+      "maxTiles": 2.25
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1.5,
+      "blockable": false
+    },
+    "elite": {
+      "title": "Heavy"
+    }
   }
 ]

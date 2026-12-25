@@ -4,6 +4,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_ITEM_INKS } from '../tokens.js';
 import { paintUiSkin } from './art.js';
 import { paintUiBar } from './parts.js';
+import { paintUiSkull, UI_SKULL_SIZE } from './skull.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
 import { uiGlyphButton } from './window.js';
@@ -43,17 +44,25 @@ export function uiToastCard(options: { readonly title: string; readonly detail?:
 
 export type UiNameplateKind = 'self' | 'player' | 'friend' | 'npc' | 'offline';
 const PLATE_INKS: Readonly<Record<UiNameplateKind, string>> = { self: '#ffffff', player: '#ffffff', friend: UI_ITEM_INKS.equip, npc: UI_ITEM_INKS.flavour, offline: UI_ITEM_INKS.muted };
+/** The level of an enemy, and how it stands to whoever looks at it. */
+export interface UiPlateLevel { readonly value: number; readonly band: 'grey' | 'green' | 'even' | 'orange' | 'red' | 'skull' }
+const LEVEL_INKS: Readonly<Record<UiPlateLevel['band'], string>> = { grey: UI_ITEM_INKS.quality.poor, green: UI_ITEM_INKS.equip, even: UI_ITEM_INKS.body, orange: '#f59a3c', red: UI_ITEM_INKS.unmet, skull: UI_ITEM_INKS.unmet };
+/** How much room the level takes before the name. */
+export const uiPlateLevelWidth = (level: UiPlateLevel | undefined): number => level === undefined ? 0 : level.band === 'skull' ? UI_SKULL_SIZE + 3 : measurePixelText(`${level.value} `);
 /** The classic nameplate: white pixel text on a plain semi-transparent black strip over a character's head
  * (friends in green, NPCs in gold and offline players in grey where the host distinguishes them). */
-export function uiNameplate(options: { readonly id?: string; readonly name: string; readonly kind?: UiNameplateKind; readonly detail?: string }): UiElement {
+export function uiNameplate(options: { readonly id?: string; readonly name: string; readonly kind?: UiNameplateKind; readonly detail?: string; readonly level?: UiPlateLevel }): UiElement {
+  const { level } = options, before = uiPlateLevelWidth(level);
   const kind = options.kind ?? 'player';
   return new UiElement({ id: options.id, kind: 'nameplate', label: options.name, style: { height: uiFixed(options.detail ? 22 : 13), shrink: 0 },
-    measure() { const width = Math.max(measurePixelText(options.name), measurePixelText(options.detail ?? '')) + 8; return { min: { width, height: 13 }, preferred: { width, height: options.detail ? 22 : 13 } }; },
+    measure() { const width = Math.max(measurePixelText(options.name), measurePixelText(options.detail ?? '')) + 8 + before; return { min: { width, height: 13 }, preferred: { width, height: options.detail ? 22 : 13 } }; },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       context.fillStyle = 'rgba(0, 0, 0, 0.6)'; context.fillRect(r.x, r.y, r.width, r.height);
-      const w = measurePixelText(options.name, 1, art.pixel.font);
-      drawPixelText(context, art.pixel, options.name, r.x + Math.floor((r.width - w) / 2), r.y + 3, { color: PLATE_INKS[kind] });
+      const w = measurePixelText(options.name, 1, art.pixel.font) + before, x = r.x + Math.floor((r.width - w) / 2), color = level === undefined ? PLATE_INKS[kind] : LEVEL_INKS[level.band];
+      if (level?.band === 'skull') paintUiSkull(context, x, r.y + 3, color);
+      else if (level !== undefined) drawPixelText(context, art.pixel, String(level.value), x, r.y + 3, { color });
+      drawPixelText(context, art.pixel, options.name, x + before, r.y + 3, { color });
       if (options.detail) { const dw = measurePixelText(options.detail, 1, art.pixel.font); drawPixelText(context, art.pixel, options.detail, r.x + Math.floor((r.width - dw) / 2), r.y + 12, { color: UI_ITEM_INKS.muted }); }
     } });
 }

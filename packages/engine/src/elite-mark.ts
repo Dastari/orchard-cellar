@@ -7,7 +7,7 @@ import { BOSS_EFFECTS, drawBossCell, type BossSheetSource } from './boss-art.js'
 export const ELITE_MARKS = ['stone', 'horn', 'frost', 'mirror', 'rage'] as const;
 export type EliteMark = typeof ELITE_MARKS[number];
 /** By the added ability, without `combat_ability:`. */
-const MARK_OF: Readonly<Record<string, EliteMark>> = { elite_stone_shield: 'stone', elite_call_help: 'horn', elite_frost_trail: 'frost', elite_reflect_shots: 'mirror', elite_enrage: 'rage' };
+const MARK_OF: Readonly<Record<string, EliteMark>> = { elite_stone_shield: 'stone', elite_stomp: 'stone', elite_call_help: 'horn', elite_frost_trail: 'frost', elite_reflect_shots: 'mirror', elite_enrage: 'rage' };
 export const eliteMarkOf = (ability: string): EliteMark | undefined => { const slug = ability.replace(/^combat_ability:/u, ''); return Object.hasOwn(MARK_OF, slug) ? MARK_OF[slug] : undefined; };
 
 /** The ring that fits round feet of this width. */

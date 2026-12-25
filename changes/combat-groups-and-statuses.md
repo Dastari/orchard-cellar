@@ -1,0 +1,2 @@
+- Enemies fight as groups: some come from the side, some keep their distance, some guard their place, and some run to their friends when they are hurt.
+- Enemies can set you on fire, poison, chill, slow, root or frighten you. A small picture beside your Health shows what you have and for how long.

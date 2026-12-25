@@ -1,5 +1,6 @@
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
+import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
@@ -11,6 +12,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
 import { foeMomentOf } from './foe-moment.js';
+import { drawElite, eliteLookOf } from './elite-view.js';
 import { bossPictureOf, bossWorldBounds, drawBossBody, isBossKind } from './boss-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -159,21 +161,23 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ? Math.floor(Math.max(0, Number((snapshot.clock?.authorityTick ?? npc.authorityTick) - npc.authorityTick)) * 8 / AUTHORITY_HZ)
         : horseAnimationFrame + Number(npc.id % 19n);
       const moment = foeMomentOf(snapshot, npc.id, hitAge);
+      const bounds = rogueEnemyWorldBounds(art, npc.kind, activity, x, y, facing, npc.moving, animationFrame, moment);
       if (!defeated) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
-        { kind: 'npc', id: npc.id },
-        rogueEnemyWorldBounds(
-          art, npc.kind, activity, x, y, facing, npc.moving, animationFrame, moment,
-        ),
-        x, y, { halfWidth: 10, height: 24 },
+        { kind: 'npc', id: npc.id }, bounds, x, y, { halfWidth: 10, height: 24 },
       ), x, y));
-      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      const elite = defeated ? null : eliteLookOf(snapshot, npc.id);
+      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,
-        draw: () => drawOverworldRogueEnemy(
-          context, art, npc.kind, activity, x, y, facing, npc.moving,
-          animationFrame, cameraX, cameraY, scale, hitActive, moment,
-        ),
+        draw: () => {
+          const drawEnemy = () => drawOverworldRogueEnemy(
+            context, art, npc.kind, activity, x, y, facing, npc.moving,
+            animationFrame, cameraX, cameraY, scale, hitActive, moment,
+          );
+          if (elite === null) drawEnemy();
+          else drawElite(context, elite, { x, y, width: (bounds?.right ?? x + 10) - (bounds?.left ?? x - 10), height: y - (bounds?.top ?? y - 24) }, renderStarted / 1000, { cameraX, cameraY, zoom: scale }, drawEnemy);
+        },
       }, baseY, 'south', baseY, rogueEnemyShadowBody(art, npc.kind, facing));
       continue;
     }
