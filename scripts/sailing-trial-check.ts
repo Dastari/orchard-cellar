@@ -9,6 +9,7 @@ import {
 } from '@orchard/sim';
 import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
 import { keptOpen, sailingShip, shipClear } from '@orchard/sim/sailing';
+import { pacedShip, travelPace } from '@orchard/sim/travel-pace';
 import { LatencyInjector } from '../packages/client/src/net/netcode.js';
 import { ShipHelm, helmRow, seaWeather } from '../packages/client/src/ship-helm.js';
 import { assembleChunkLiveIslandRuntime, composeChunkIslandCollision } from '../packages/world/src/content/chunk-authority-runtime.js';
