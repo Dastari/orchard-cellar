@@ -41,7 +41,7 @@
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
  *   2. `apply.ts --make-room`, then `native-island-publication.ts`: the new map and its verified chunks, offline.
- *   3. Stages the chunks that changed and calls `publishLiveMapWithChunks` with the revision it read, as Studio does.
+ *   3. Stages the chunks that changed and calls `publishLiveMapInSteps` with the revision it read, as Studio does: the clock of the world does not wait for it.
  *      Where a player, a person or a horse stands on a place that becomes solid, or a boat would lose its water or its shore, it makes the map again
  *      around them, three times at most: a player may be away for weeks, and a horse walks only while somebody is near. Then, and for wild animals,
  *      it waits and looks again, `--tries` times.
@@ -72,7 +72,7 @@ import { STACK_PIECES } from '../cinderwake/stacks.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
 import { boatLine, boatsIn, isBoat, isFreeMount, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { createDayRows } from '../map-change-day-rows.js';
-import { onlySomebodyInTheWay, type WorldRefusal } from '../map-change-refusals.js';
+import { onlySomebodyInTheWay, refusalWords, type WorldRefusal } from '../map-change-refusals.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { FARMERS_UNION_PIECES } from '../main-island/farmers-union.js';
 import { SUNKEN_COURT_PIECES } from '../main-island/sunken-court.js';
@@ -415,9 +415,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       if (mode === 'dry-run') break;
       let refusal = ''; if (!undo) await save(at('publishing.json'), { ...seen, contentHash: predicted.contentHash, revision: predicted.revision, from: seen.revision });
       try {
-        await withTimeout('publish', world.connection.reducers.publishLiveMapWithChunks({ mapId: predicted.mapId, expectedRevision: seen.revision, documentJson: await readFile(join(work, 'candidate-delta.json'), 'utf8'),
+        await withTimeout('publish', world.connection.procedures.publishLiveMapInSteps({ mapId: predicted.mapId, expectedRevision: seen.revision, documentJson: await readFile(join(work, 'candidate-delta.json'), 'utf8'),
           clientMutationId: `${mutation}-r${seen.revision}`, manifestJson: await readFile(join(work, 'candidate-manifest.json'), 'utf8'), contentHash: seen.registryHash, expectedChunkRevision: live.published.shadow!.revision }), 180_000);
-      } catch (error) { refusal = error instanceof Error ? error.message : String(error); }
+      } catch (error) { refusal = refusalWords(error); }
       // A live world does not say why it refused, so look at what is there.
       await refreshLiveMapBase(world); const { mapRow } = now();
       if (mapRow.revision === predicted.revision && mapRow.contentHash === predicted.contentHash) break;
