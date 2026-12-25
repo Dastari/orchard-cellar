@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "fea1aa80ae5e66f0f24f02d7ecd32a22096f6a33a2122fa1df0743cb924df6e6" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "9dcea9dc028ff9ec9d49f40cd00c901ec6492da23452d38368eaa688dc667623" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1528,6 +1528,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:dye_vats",
+    id: "item:dye_vats.place",
+    prompt: "PLACE DYE VATS",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:dye_vats', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -6201,6 +6218,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:date_seed","event":"onUse","id":"item.date-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:dirk","event":"onUse","id":"item:dirk.on_use","prompt":"USE BRONZE DIRK","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:double_axe","event":"onUse","id":"item:double_axe.on_use","prompt":"USE DOUBLE AXE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:dye_vats","event":"onUse","id":"item:dye_vats.place","prompt":"PLACE DYE VATS","triggers":["place"]}),
   Object.freeze({"itemId":"item:farm_sign","event":"onUse","id":"item:farm_sign.place","prompt":"PLACE FARM SIGN","triggers":["place"]}),
   Object.freeze({"itemId":"item:farmhand_hut","event":"onUse","id":"item:farmhand_hut.place","prompt":"PLACE FARMHAND'S HUT","triggers":["place"]}),
   Object.freeze({"itemId":"item:fence","event":"onUse","id":"item:fence.place","prompt":"PLACE FENCE","triggers":["place"]}),

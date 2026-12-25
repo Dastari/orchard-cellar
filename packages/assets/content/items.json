@@ -2110,30 +2110,6 @@
     }
   },
   {
-    "id": "item:burbot",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Burbot",
-    "icon": {
-      "asset": "icon_fish_burbot"
-    },
-    "quality": "uncommon",
-    "maxStack": 32,
-    "tags": [
-      "item.food",
-      "food.raw",
-      "food.fish"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 56
-    },
-    "fish": {
-      "leastGrams": 300,
-      "mostGrams": 6500
-    }
-  },
-  {
     "id": "item:bulwark_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -2368,6 +2344,30 @@
     "equip": {
       "slot": "body",
       "itemLevel": 50
+    }
+  },
+  {
+    "id": "item:burbot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Burbot",
+    "icon": {
+      "asset": "icon_fish_burbot"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 56
+    },
+    "fish": {
+      "leastGrams": 300,
+      "mostGrams": 6500
     }
   },
   {
@@ -5333,6 +5333,45 @@
     }
   },
   {
+    "id": "item:dance_shoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dance Shoes",
+    "icon": {
+      "asset": "icon_wardrobe_dance_shoes"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "dance_shoes.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "dance_shoes.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 93
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 14
+    }
+  },
+  {
     "id": "item:date",
     "kind": "item",
     "schemaVersion": 1,
@@ -5448,45 +5487,6 @@
     "economy": {
       "buy": 120,
       "sell": 1
-    }
-  },
-  {
-    "id": "item:dance_shoes",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Dance Shoes",
-    "icon": {
-      "asset": "icon_wardrobe_dance_shoes"
-    },
-    "quality": "uncommon",
-    "maxStack": 1,
-    "tags": [
-      "item.armor",
-      "gear.feet"
-    ],
-    "modifiers": [
-      {
-        "id": "dance_shoes.armor",
-        "target": "armor",
-        "layer": "flat",
-        "value": 12,
-        "source": "equipment"
-      },
-      {
-        "id": "dance_shoes.wanderer",
-        "target": "sprintVigourCost",
-        "layer": "pctAdd",
-        "value": -300,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 93
-    },
-    "equip": {
-      "slot": "feet",
-      "itemLevel": 14
     }
   },
   {
@@ -5735,6 +5735,25 @@
     }
   },
   {
+    "id": "item:dye_vats",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dye Vats",
+    "icon": {
+      "asset": "item_dye_vats"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.dye_vats"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:eel",
     "kind": "item",
     "schemaVersion": 1,
@@ -5773,25 +5792,6 @@
     "economy": {
       "buy": null,
       "sell": 24
-    }
-  },
-  {
-    "id": "item:dye_vats",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Dye Vats",
-    "icon": {
-      "asset": "item_dye_vats"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "station.dye_vats"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 5
     }
   },
   {
@@ -7326,25 +7326,6 @@
     }
   },
   {
-    "id": "item:fleece",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Fleece",
-    "icon": {
-      "asset": "icon_farm_fleece"
-    },
-    "maxStack": 99,
-    "tags": [
-      "item.resource",
-      "material.raw",
-      "animal.goods"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 110
-    }
-  },
-  {
     "id": "item:flat_cap",
     "kind": "item",
     "schemaVersion": 1,
@@ -7373,6 +7354,25 @@
     "equip": {
       "slot": "head",
       "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:fleece",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fleece",
+    "icon": {
+      "asset": "icon_farm_fleece"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 110
     }
   },
   {
@@ -27891,47 +27891,6 @@
     }
   },
   {
-    "id": "item:old_drains_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: Things for a Cellar",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_old_drains_barrel",
-              "recipe:furniture_old_drains_bench",
-              "recipe:furniture_old_drains_crate",
-              "recipe:furniture_old_drains_lantern",
-              "recipe:furniture_old_drains_niche",
-              "recipe:furniture_old_drains_rope"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
     "id": "item:oil_gloves",
     "kind": "item",
     "schemaVersion": 1,
@@ -28015,6 +27974,47 @@
       "slot": "body",
       "itemLevel": 22
     }
+  },
+  {
+    "id": "item:old_drains_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Things for a Cellar",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_drains_barrel",
+              "recipe:furniture_old_drains_bench",
+              "recipe:furniture_old_drains_crate",
+              "recipe:furniture_old_drains_lantern",
+              "recipe:furniture_old_drains_niche",
+              "recipe:furniture_old_drains_rope"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:old_house_chamber_plans",
@@ -32031,42 +32031,6 @@
     }
   },
   {
-    "id": "item:rice",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Rice",
-    "icon": {
-      "asset": "item_crop_rice"
-    },
-    "maxStack": 99,
-    "tags": [
-      "item.crop",
-      "crop.rice"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 8
-    }
-  },
-  {
-    "id": "item:rice_seeds",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Rice Seeds",
-    "icon": {
-      "asset": "item_rice_seeds"
-    },
-    "maxStack": 99,
-    "tags": [
-      "item.seed",
-      "seed.rice"
-    ],
-    "economy": {
-      "buy": 26,
-      "sell": 6
-    }
-  },
-  {
     "id": "item:reed_pack",
     "kind": "item",
     "schemaVersion": 1,
@@ -32103,6 +32067,42 @@
     "equip": {
       "slot": "cloak",
       "itemLevel": 20
+    }
+  },
+  {
+    "id": "item:rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice",
+    "icon": {
+      "asset": "item_crop_rice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rice"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rice_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice Seeds",
+    "icon": {
+      "asset": "item_rice_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rice"
+    ],
+    "economy": {
+      "buy": 26,
+      "sell": 6
     }
   },
   {

@@ -24274,6 +24274,36 @@
     ]
   },
   {
+    "id": "recipe:nest_box",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "output": {
+      "item": "item:nest_box",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:hay",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:oil_gloves",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -24335,36 +24365,6 @@
         "item:beeswax",
         "item:linen_cloth",
         "item:beeswax"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:nest_box",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "woodwork",
-    "experience": 6,
-    "output": {
-      "item": "item:nest_box",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:plank",
-        "item:hay",
-        "item:plank"
-      ],
-      [
-        "item:plank",
-        "item:plank",
-        "item:plank"
       ]
     ]
   },
