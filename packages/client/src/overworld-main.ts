@@ -1776,6 +1776,8 @@ function updateCompany(): void {
 /** Once a frame: a line on the screen when somebody new asks something. */
 function tellCompanyNews(): void {
   if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && !companyOpen)) return;
+  // It waits while another window covers the screen.
+  if (!companyAvailable()) return;
   const news = companyNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, companyFacts());
   if (news !== null && !companyOpen) setToast(`${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`, 'info', 200);
 }
