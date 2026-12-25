@@ -146,7 +146,7 @@ import { runtimeActivityExperience, skillLevelForExperience, runtimeProgression 
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
-import { benchWorkTerms, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { benchWorkTerms, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
@@ -12365,9 +12365,11 @@ function assertBehaviourTargetReach(
         : objectInteractionMetadata(definition, 'use', target.snapshot.state);
       if (interaction?.reachTiles !== undefined) {
         if (target.snapshot.tile.spaceId !== position.spaceId.toString()
-          || !tileTargetWithinFixedReach(position.x, position.y, {
+          || !placeableWithinTiles(contentRegistry(ctx), {
+            kind: target.snapshot.definitionId.slice('object:'.length), definitionId: target.snapshot.definitionId,
+            stateJson: JSON.stringify(target.snapshot.state), open: target.snapshot.state.open === true,
             tileX: target.snapshot.tile.x, tileY: target.snapshot.tile.y,
-          }, interaction.reachTiles * TILE_SIZE_FIXED)) {
+          }, position, interaction.reachTiles)) {
           throw new SenderError('behaviour_target_out_of_range');
         }
         return;
