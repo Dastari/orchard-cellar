@@ -1,5 +1,6 @@
 import type { RoomFloor, RoomInlay, RoomLongInlay, RoomRoundInlay, RoomShape, RoomWall, RoomWear } from '@orchard/sim/room-plan';
 import { HOME_FLOORS, HOME_INLAYS, HOME_ROUND_INLAYS, HOME_WALLS } from './home-room-patterns.js';
+import { DRAIN_FLOORS, DRAIN_WALLS } from './drain-room-patterns.js';
 import { HOUSE_FLOORS, HOUSE_INLAYS, HOUSE_WALLS } from './room-plan-house-patterns.js';
 import { ASHGUARD_FLOORS, ASHGUARD_INLAYS, ASHGUARD_WALLS } from './room-plan-ashguard-patterns.js';
 import { UNION_FLOORS, UNION_INLAYS, UNION_WALLS } from './room-plan-union-patterns.js';
@@ -93,7 +94,7 @@ export const ROOM_WALL_PATTERNS: Readonly<Record<RoomWall, WallPattern>> = {
   panelled: panelled({ low: 17, seed: 2 }), hall: panelled({ low: 19, seed: 4, panel: 13 }), study: panelled({ low: 17, panel: 12 }),
   passage: panelled({ low: 17, base: .42 }), stone: plinth, crimson_cloth: panelled({ low: 15, panel: 10, cloth: crimson }),
   violet_cloth: panelled({ low: 17, panel: 10, cloth: violet }), teal_cloth: panelled({ low: 17, panel: 10, cloth: teal }),
-  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }), ...HOUSE_WALLS, ...UNION_WALLS, ...ASHGUARD_WALLS, ...HOME_WALLS,
+  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }), ...HOUSE_WALLS, ...UNION_WALLS, ...ASHGUARD_WALLS, ...HOME_WALLS, ...DRAIN_WALLS,
 };
 /** How high the wood of a wall goes; the years leave it alone. */
 const WOOD: Partial<Record<RoomWall, number>> = { panelled: 17, hall: 19, study: 17, passage: 17, crimson_cloth: 15, violet_cloth: 17, teal_cloth: 17, glass: 11, dome: 17 };
@@ -156,6 +157,7 @@ export const ROOM_FLOOR_PATTERNS: Readonly<Record<RoomFloor, (shapes: readonly R
   ...Object.fromEntries(Object.entries(UNION_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof UNION_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(ASHGUARD_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof ASHGUARD_FLOORS, () => FloorPattern>,
   ...Object.fromEntries(Object.entries(HOME_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof HOME_FLOORS, () => FloorPattern>,
+  ...Object.fromEntries(Object.entries(DRAIN_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof DRAIN_FLOORS, () => FloorPattern>,
 };
 
 const crack = ({ points, width, seed }: NonNullable<RoomWear['cracks']>[number]) => (x: number, y: number): number => {
