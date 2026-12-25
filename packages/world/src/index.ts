@@ -951,7 +951,7 @@ import {
   type LegacyFarmRetirementSource,
 } from './legacy-farm-retirement.js';
 import { frameActionHandlerRegistrations } from '@orchard/sim';
-import { collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
+import { biomeWalked, collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
 import { arrived, atHeight, deckParts, heightAt, reachesHull, setDownUp } from './decks.js';
 import {
   claimProcessJobBehaviour,
@@ -31403,12 +31403,12 @@ export const stepWorld = spacetimedb.reducer(
           const movementSpeedPermille = pathfinderSpeedPermille(canSprint && sprintAbility !== null
             ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
             : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
-            : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
+            : biomeWalked(tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)), player, movementCollision));
           const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = haul !== null
             ? haul.step(player, walks ?? 'idle', movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
-              : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
+              : biomeWalked(tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)), player, movementCollision))
             : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
               sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind))

@@ -317,7 +317,7 @@ import {
 import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { deckView } from '@orchard/engine/deck-view';
 import { deckTileKey } from '@orchard/sim/map-decks';
-import { arrivesUp, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
+import { arrivesUp, biomeWalked, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
 import { levelOf } from './painter-level.js';
 import { interpolateFixedPosition, rebaseInterpolationPosition } from './overworld-prediction.js';
 import { LocalProjectileTracker } from './local-projectile-flight.js';
@@ -4051,7 +4051,7 @@ function update(): void {
     const movementSpeedPermille = pathfinderSpeedPermille(sprinting && playerVitals?.sprint != null
       ? Math.min(4_000, playerVitals.sprint.speedPermille + rogueMoveSpeed)
       : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
-      : terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)));
+      : biomeWalked(terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)), predicted, worldCollision));
     // Roots, frost and fear, just as the authority reckons them.
     const pacePermille = walksLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
     const { direction: stepped, permille: stepPermille } = stepWithStatus(mounted ? [] : ownStatuses(network.spellStates(), snapshot.identityHex, activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n),
