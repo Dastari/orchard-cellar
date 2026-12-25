@@ -2,7 +2,7 @@ vi.mock('spacetimedb/server', () => {
   const column: object = new Proxy({}, { get: () => () => column });
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { authorityTickAtDayProgress, bootstrapContentRegistry, honestWorth, lockPin, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
@@ -219,10 +219,10 @@ describe('settling', () => {
 
 const TODAY = Math.floor((1_790_000_000 + 60) / 86_400);
 describe('one who knows about a kind', () => {
-  const kind = law.fences.find(({ trade }) => trade === townGood(law, GOBLET)!.trade)!, known = law.fences as unknown as { npc?: string }[], at = law.fences.indexOf(kind), quay = registry.npcs.get(law.buyer.npc)!.home;
+  const kind = law.fences.find(({ trade }) => trade === townGood(law, GOBLET)!.trade)!, quay = registry.npcs.get(law.buyer.npc)!.home;
   // For this test the smith is the one, on the quay.
-  beforeAll(() => { known[at] = { ...kind, npc: 'npc:willow_smith' }; }); afterAll(() => { known[at] = kind; });
-  const there = (trust: number) => { const it = town({ calendarTick: MIDNIGHT }); it.carry(); it.trusted(trust); it.db.world_npc.held.delete(String(BUYER)); it.person(SMITH, STREET, quay.tileX, quay.tileY, 'down'); it.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5), low: false }); return it; };
+  const met = { ...registry, townLaws: new Map([[law.id, { ...law, fences: [{ ...kind, npc: 'npc:willow_smith' as const }] }]]) };
+  const there = (trust: number) => { const it = town({ calendarTick: MIDNIGHT }); it.carry(); it.trusted(trust); it.services = { ...it.services, registry: () => met }; it.db.world_npc.held.delete(String(BUYER)); it.person(SMITH, STREET, quay.tileX, quay.tileY, 'down'); it.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5), low: false }); return it; };
   it('is nobody at all for a stranger', () => { const it = there(0); expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('out_of_range'); expect(it.db.town_sold.held.size).toBe(0); });
   it('pays by how far the seller is trusted, and has a limit of their own', () => {
     const first = kind.steps[0]!, it = there(first.trust); sellGood(it.ctx, it.services, GOBLET);
