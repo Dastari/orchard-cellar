@@ -9,7 +9,7 @@ import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
-import { drawShip, shipArtOf } from './ship-view.js';
+import { drawShip, shipArtOf, shipLight } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -19,6 +19,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
+  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -30,6 +31,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
     NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase,
+    collectLights, lightVisible, pointLights, projectedLight,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -84,6 +86,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       }, x, y));
       const pose = ship === null ? null : shipPose(npc, facing, false);
       if (pose !== null) shipOnWater(npc, pose, x, y);
+      const lantern = ship === null || pose === null || !collectLights || !worldPointVisible(x, y, lightVisible) ? null : shipLight(ship, pose, x, y);
+      if (lantern !== null) pointLights.push(projectedLight(lantern));
       const boatShaking = ship === null && (boatShakeRemaining?.get(npc.id) ?? 0) > 0;
       const boatShakeX = boatShaking && !reducedMotionPreference.matches ? ((effectPhase ?? 0) < 2 ? -1 : 1) : 0;
       enqueueWorldDepth(x, y, {

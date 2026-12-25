@@ -26,7 +26,7 @@ import { worldPlayerIsOffline } from './player-presence.js';
 import { withFigureGuise, withPlayerArt } from '@orchard/engine/player-figure';
 import { shroudFinish, shroudSolid, shroudStepOf } from '@orchard/engine/shroud';
 import type { CastStance } from './spell-bar.js';
-import { drawShip, shipArtOf } from './ship-view.js';
+import { drawShip, shipArtOf, shipLight } from './ship-view.js';
 import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -248,6 +248,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     // The water at a ship is drawn with the ground, so it has to know of the ship before anything of this frame is drawn.
     const ship = mount === null || runtimeNpcMount(snapshot.content.registry, mount)?.adapter !== 'boat' ? null : shipArtOf(mount.kind), pose = ship === null || mount === null ? null : shipPose(mount, mountFacing, moving);
     if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
+    const lantern = ship === null || pose === null || !collectLights || !worldPointVisible(x, y, lightVisible) ? null : shipLight(ship, pose, x, y);
+    if (lantern !== null) pointLights.push(projectedLight(lantern));
     enqueueWorldDepth(x, footY, {
       footY,
       // On a bench one sits before its back edge, whatever the names of the two say.

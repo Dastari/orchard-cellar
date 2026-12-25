@@ -8,17 +8,17 @@ const old = { facing: 'right', moving: false } as const;
 
 it('draws a ship from its helm, and one that is moved the old way from how it faces', () => {
   const views = new ShipViews(), south = HEADING_TURN / 2;
-  expect(views.pose(boat, helm({ heading: EAST + 4_096, throttle: 2, speed: 90, pilot: {}, anchor: 'falling' }), south, old, true, 3))
-    .toEqual({ heading: 5, sails: 2, side: 'starboard', anchor: 'falling', moving: true, loaded: true, boat: true, seconds: 3 });
-  expect(views.pose(boat, helm({}), south, old, false, 0, false)).toMatchObject({ boat: false });
-  expect(views.pose(boat, null, south, { facing: 'upLeft', moving: true }, false, 0)).toMatchObject({ heading: 14, sails: 2, anchor: 'up', moving: true });
+  expect(views.pose(boat, helm({ heading: EAST + 4_096, throttle: 2, speed: 90, pilot: {}, anchor: 'falling' }), south, old, 1, 3))
+    .toEqual({ heading: 5, sails: 2, side: 'starboard', anchor: 'falling', moving: true, load: 1, net: false, boat: true, seconds: 3 });
+  expect(views.pose(boat, helm({}), south, old, 0, 0, false)).toMatchObject({ boat: false });
+  expect(views.pose(boat, null, south, { facing: 'upLeft', moving: true }, 0, 0)).toMatchObject({ heading: 14, sails: 2, anchor: 'up', moving: true });
   // Somebody sails on with the old keys: what the helm said last no longer counts.
-  expect(views.pose({ ...boat, rider: {} }, helm({ heading: 0, anchor: 'down' }), south, old, false, 0)).toMatchObject({ heading: 4, sails: 0, anchor: 'up' });
-  expect(views.pose(boat, helm({ anchor: 'down', throttle: 0 }), south, old, false, 0)).toMatchObject({ heading: 4, anchor: 'down' });
-  expect(views.pose(boat, helm({ heading: 0 }), south, old, false, 0)).toMatchObject({ heading: 4 });
+  expect(views.pose({ ...boat, rider: {} }, helm({ heading: 0, anchor: 'down' }), south, old, 0, 0)).toMatchObject({ heading: 4, sails: 0, anchor: 'up' });
+  expect(views.pose(boat, helm({ anchor: 'down', throttle: 0 }), south, old, 0, 0)).toMatchObject({ heading: 4, anchor: 'down' });
+  expect(views.pose(boat, helm({ heading: 0 }), south, old, 0, 0)).toMatchObject({ heading: 4 });
 });
 it('swings the sails away from the wind and leaves them alone while it comes from right behind or ahead', () => {
-  const views = new ShipViews(), side = (wind: number, id = 7n) => views.pose({ ...boat, id }, helm({ pilot: {} }), (wind + HEADING_TURN) % HEADING_TURN, old, false, 0).side;
+  const views = new ShipViews(), side = (wind: number, id = 7n) => views.pose({ ...boat, id }, helm({ pilot: {} }), (wind + HEADING_TURN) % HEADING_TURN, old, 0, 0).side;
   expect([side(EAST + 9_000), side(EAST), side(EAST - 500), side(EAST - 9_000), side(EAST + 500), side(EAST + HEADING_TURN / 2), side(EAST, 8n)])
     .toEqual(['starboard', 'starboard', 'starboard', 'port', 'port', 'port', 'starboard']);
 });

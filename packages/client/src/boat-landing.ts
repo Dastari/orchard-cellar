@@ -19,6 +19,9 @@ export const BOAT_FAILURES: FailureWording = [
   ['ship_boat_out', 'Somebody is out in the boat of this ship'], ['crew_is_ashore', 'Its people are ashore and will come back'],
   ['boat_needs_landing', 'Not from here. Launch it at a beach, a flat bank or a dock'],
 ];
+export const PART_FAILURES: FailureWording = [
+  ['ship_part_fitted', 'This ship has one already'], ['ship_of_somebody_else', 'This ship belongs to somebody else'], ['ship_part_no_ship', 'Board your ship first, then fit it from the helm'],
+];
 export const LAUNCH_NEEDS_LANDING = 'Boats go into the water at a beach, a flat bank or a dock', LAUNCH_NEEDS_DOCK = 'A ship goes into the water at a dock', LAUNCH_NEEDS_DOCK_OR_BEACH = 'A ship goes into the water at a dock or a beach';
 export const launchRefusal = (kind: string, ship: Ship | null = sailingShip(kind)): string =>
   ship === null ? LAUNCH_NEEDS_LANDING : ship.landsAt.includes('beach') ? LAUNCH_NEEDS_DOCK_OR_BEACH : LAUNCH_NEEDS_DOCK;

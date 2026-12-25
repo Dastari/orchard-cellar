@@ -28,7 +28,7 @@ import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, OwnSeaKnownRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
+  DelveRecord, FarmPlot, FarmStair, ShipHold, ShipOutfit, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, OwnSeaKnownRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -1285,6 +1285,9 @@ export class OverworldConnection {
   }
   /** How a ship in sight lies and moves; null for one that nobody has sailed yet. */
   shipHelmOf(boatId: bigint): ShipHelmTableRow | null { return this.connection?.db.shipHelm.boatId.find(boatId) ?? null; }
+  /** How full a ship is and what is fitted to it; null for a plain, empty one. */
+  shipOutfitOf(boatId: bigint): ShipOutfit | null { return this.connection?.db.shipOutfit.boatId.find(boatId) ?? null; }
+  fitShipPart(itemKind: string): Promise<void> { return this.reducer(connection => connection.reducers.fitShipPart({ itemKind })); }
   steerShip(boatId: bigint, sequence: number, order: HelmOrder): Promise<void> {
     this.activitySinceHeartbeat = true;
     return this.reducer(connection => connection.reducers.steerShip({ boatId, sequence, ...order }));
@@ -1969,6 +1972,7 @@ export class OverworldConnection {
       tables.ownScene,
       tables.ownRoomsSeen,
       tables.ownSeaKnown,
+      tables.shipOutfit,
       tables.ownGuilds,
       tables.ownPlayerStatistics,
       tables.ownEquipmentPreferences,

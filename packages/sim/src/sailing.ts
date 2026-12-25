@@ -60,6 +60,9 @@ export interface ShipData {
   /** At the waterline. A longer hull turns more slowly by itself. */ readonly hull: { readonly length: number; readonly beam: number };
   /** The kind of rowing boat it carries. Its people go ashore in it wherever there is no dock. A ship without one lands them at beaches too, or they would be caught aboard. */
   readonly boat?: string;
+  /** Places in its hold. */ readonly hold: number;
+  /** It tows a net while it goes on under so much sail: one catch in so many tiles, and in fewer where the fish gather. */
+  readonly net?: { readonly sail: number; readonly tiles: number; readonly groundTiles: number; readonly item: string };
   /** Pixels a second with everything up and no wind. */ readonly speed: number;
   /** From the least to the most, and which of them rests. Sails, or the lever of an engine with a step astern. */
   readonly throttle: readonly { readonly id: string; readonly permille: number }[]; readonly neutral: number;

@@ -2327,6 +2327,13 @@ export const ShipHold = __t.object("ShipHold", {
 });
 export type ShipHold = __Infer<typeof ShipHold>;
 
+export const ShipOutfit = __t.object("ShipOutfit", {
+  boatId: __t.u64(),
+  load: __t.u8(),
+  parts: __t.array(__t.string()),
+});
+export type ShipOutfit = __Infer<typeof ShipOutfit>;
+
 export const ShipmentNotice = __t.object("ShipmentNotice", {
   lotId: __t.string(),
   status: __t.string(),

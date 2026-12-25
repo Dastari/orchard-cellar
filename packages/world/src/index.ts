@@ -92,6 +92,7 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
+import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
   containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
@@ -3883,6 +3884,7 @@ const spacetimedb = schema({
   ship_hold,
   ship_helm,
   ship_boat,
+  ship_outfit,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4959,6 +4961,7 @@ function takeUpShipBoat(ctx: WorldReducerContext, shipId: bigint, authorityTick:
   if (boatId === 'out') return false;
   if (boatId === null) return true;
   moveManifest(ctx.db, boatId, shipId, withSenderErrors(() => stowBoatCargo(ctx.db, boatId, shipId)));
+  showLoad(ctx.db, shipId);
   recoverManifest(ctx.db, boatId, authorityTick);
   forgetOuting(ctx.db, boatId);
   ctx.db.world_npc.id.delete(boatId);
@@ -4999,6 +5002,7 @@ function sinkBoat(
       });
     }
   }
+  loseOutfit(ctx.db, boat.id, (owner, itemKind) => stashOverflow(ctx, owner, { itemKind, quantity: 1 }));
   recoverManifest(ctx.db, boat.id, authorityTick);
   forgetOuting(ctx.db, boat.id);
   ctx.db.ship_helm.boatId.delete(boat.id);
@@ -7665,6 +7669,7 @@ function writeOpenMenuInventory(
     if (cells) {
       checkManifest(ctx.db, hold.owner, hold.boatId, cells);
       writeHold(ctx.db, hold, cells);
+      showLoad(ctx.db, hold.boatId);
     }
   }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
@@ -22004,6 +22009,7 @@ export const stowCarriedContainer = spacetimedb.reducer({ boatId: t.u64() }, (ct
   if (!moved.ok) throw new SenderError(moved.code);
   const cells = withSenderErrors(() => cargoChanges(hold, moved.containers[cargo.id]!, codec));
   if (cells !== null) withSenderErrors(() => writeHold(ctx.db, hold, cells));
+  showLoad(ctx.db, boatId);
   updateEquippedForIdentity(ctx, ctx.sender);
 });
 
@@ -22019,6 +22025,7 @@ export const takeStowedContainer = spacetimedb.reducer({ boatId: t.u64(), place:
     throw new SenderError('container_missing');
   }
   withSenderErrors(() => writeHold(ctx.db, hold, hold.cells.filter(other => other !== cell)));
+  showLoad(ctx.db, boatId);
   unpackIntoArms(ctx, position, cell.contents);
 });
 
@@ -22218,6 +22225,7 @@ function launchBoatAt(
   const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
   forgetOuting(ctx.db, boatId);
+  ctx.db.ship_outfit.boatId.delete(boatId);
   ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity,
     sailingSkills(ctx, position.identity).stowage);
   ctx.db.world_npc.insert({
@@ -24703,7 +24711,7 @@ export const steerShip = spacetimedb.reducer(
   { boatId: t.u64(), sequence: t.u32(), throttle: t.u8(), steer: t.i8(), pole: t.i8(), anchor: t.i8() },
   (ctx, { boatId, sequence, throttle, steer, pole, anchor }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? sailingShip(boat.kind) : null;
+    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? shipOf(ctx.db, boat) : null;
     const position = ctx.db.player_position.identity.find(ctx.sender), clock = ctx.db.world_clock.id.find(0);
     // An order that was on its way while the pilot stepped off is no mistake.
     if (boat === null || ship === null || position === null || clock === null) return;
@@ -24715,6 +24723,13 @@ export const steerShip = spacetimedb.reducer(
       clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
   },
 );
+
+/** Fits a storm sail, a broader rudder and the like to the ship the caller steers. The part is used up. */
+export const fitShipPart = spacetimedb.reducer({ itemKind: t.string() }, (ctx, { itemKind }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if ((itemsWithPlayer(ctx, ctx.sender).get(itemKind) ?? 0) < 1) throw new SenderError('item_missing');
+  removePlayerCarriedItem(ctx, withSenderErrors(() => fitPart(ctx.db, ctx.sender, mountedNpcFor(ctx, ctx.sender), itemKind)), 1, ctx.sender);
+});
 
 function applyMountLifecycle(
   ctx: WorldReducerContext,
@@ -29357,13 +29372,14 @@ export const stepWorld = spacetimedb.reducer(
         && (input.low || input.settleDirection.includes('~')) && !handsOccupiedFor(ctx, row.identity);
       let helm = mannedHelm(ctx.db, mount, row.identity);
       if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
-      const ship = helm === null || mount === null ? null : sailingShip(mount.kind);
-      if (helm !== null && ship !== null) {
+      const ship = helm === null || mount === null ? null : shipOf(ctx.db, mount);
+      if (helm !== null && ship !== null && mount !== null) {
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
         const state = sailHelm(ctx.db, helm, ship, { x: row.x, y: row.y, facing: player.facing, spaceId: row.spaceId }, bare,
           sailingWeather(seaOf(contentRegistry(ctx), row.spaceId), isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', isWindDirectionMode(direction) ? direction : 'auto', calendarTick, skills),
           authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+        haulNet(ctx.db, wildlifeRegistry, mount, state, row, state, calendarTick, authorityTick);
         player = { ...player, position: { x: state.x, y: state.y }, 
           // On a ship that lies still the pilot may look and aim where they like.
           facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };

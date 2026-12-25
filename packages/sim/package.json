@@ -165,6 +165,7 @@
     "./sailing": "./src/sailing.ts",
     "./sailing-skills": "./src/sailing-skills.ts",
     "./sea-chart": "./src/sea-chart.ts",
+    "./ship-parts": "./src/ship-parts.ts",
     "./sea-streams": "./src/sea-streams.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",

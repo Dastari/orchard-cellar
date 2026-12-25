@@ -24,6 +24,14 @@ export interface SeaSwellData {
   /** Thousandths of the highest waves, on a dry day and while it rains or blows. */ readonly fair: number; readonly foul: number;
   readonly line: readonly SeaPoint[];
 }
+const SEASON_NAMES = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type SeaSeason = typeof SEASON_NAMES[number];
+/** Water where the fish gather: in some seasons and at some hours. Gulls circle over it then, and a net fills faster. */
+export interface SeaGroundData {
+  readonly id: string; readonly name: string; readonly at: SeaPoint; /** In tiles. */ readonly radius: number;
+  readonly seasons: readonly SeaSeason[];
+  /** From this hour until that one; past midnight when the second is the smaller. */ readonly from: number; readonly until: number;
+}
 export interface SeaContentDefinition {
   readonly id: SeaDefinitionId;
   readonly kind: 'sea';
@@ -34,6 +42,7 @@ export interface SeaContentDefinition {
   readonly space: SpaceContentDefinitionId;
   readonly streams: readonly SeaStreamData[];
   readonly swells: readonly SeaSwellData[];
+  readonly grounds: readonly SeaGroundData[];
 }
 
 /** Over so many tiles at its edge a stream fades in. */
@@ -63,7 +72,7 @@ function line(value: unknown, path: string): readonly SeaPoint[] {
 }
 
 export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContentDefinition, 'id' | 'kind' | 'schemaVersion' | 'retired' | 'replacement'> {
-  record(source, '$', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'space', 'streams', 'swells']);
+  record(source, '$', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'space', 'streams', 'swells', 'grounds']);
   const { space } = source;
   return {
     name: text(source['name'], '$.name', 48),
@@ -77,6 +86,15 @@ export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContent
       const row = record(value, path, ['id', 'name', 'open', 'halfWidth', 'fade', 'fair', 'foul', 'line']), halfWidth = whole(row['halfWidth'], `${path}.halfWidth`, 2, 512);
       return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), open: flag(row['open'], `${path}.open`), halfWidth, fade: whole(row['fade'], `${path}.fade`, 1, halfWidth),
         fair: whole(row['fair'], `${path}.fair`, 0, 1_000), foul: whole(row['foul'], `${path}.foul`, 0, 1_000), line: line(row['line'], `${path}.line`) };
+    }),
+    grounds: source['grounds'] === undefined ? [] : list(source['grounds'], '$.grounds', (value, path): SeaGroundData => {
+      const row = record(value, path, ['id', 'name', 'at', 'radius', 'seasons', 'from', 'until']), at: unknown = row['at'], seasons: unknown = row['seasons'];
+      const from = whole(row['from'], `${path}.from`, 0, 23), until = whole(row['until'], `${path}.until`, 0, 24);
+      return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32),
+        at: Array.isArray(at) && at.length === 2 ? [whole(at[0], `${path}.at[0]`, -FAR, FAR), whole(at[1], `${path}.at[1]`, -FAR, FAR)] : fail(`${path}.at`, 'expected [x, y]'),
+        radius: whole(row['radius'], `${path}.radius`, 2, 64),
+        seasons: Array.isArray(seasons) && seasons.length > 0 ? SEASON_NAMES.filter(name => seasons.includes(name)).length === seasons.length ? seasons as readonly SeaSeason[] : fail(`${path}.seasons`, 'expected seasons, each once') : fail(`${path}.seasons`, 'expected at least one season'),
+        from, until: from === until ? fail(`${path}.until`, 'is the same as from') : until };
     }),
   };
 }

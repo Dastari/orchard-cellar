@@ -367,9 +367,10 @@ import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, SeaNews, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow } from './ship-helm.js';
 import { headingFacing, headingOf, keptOpen, sailingShip } from '@orchard/sim/sailing';
+import { SHIP_PARTS, fittedShip, shipPartOf, sternLight } from '@orchard/sim/ship-parts';
 import { foulWeather, sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { dockTiles, type Shore } from '@orchard/sim/landing';
-import { BOAT_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
+import { BOAT_FAILURES, PART_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
 import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
 import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
@@ -1201,6 +1202,15 @@ function presentHelm(snapshot: OverworldView, width: number, height: number): vo
   touchControls.setHelm(model);
   gameHelm.update(touchControlsBlocked() ? null : model, { width, height, touch: touchControls.available, preferences: controlPreferences(), hud: overworldUi.hudPlaces,
     others: questTracker.isActive && overworldUi.questTrackerVisible ? [questTracker.currentBounds] : [] });
+}
+/** How full a ship looks. The world says so, except for one that was loaded before it began to. */
+const shipLoad = (snapshot: OverworldView, boatId: bigint): ShipPose['load'] =>
+  Math.min(3, network.shipOutfitOf(boatId)?.load ?? (snapshot.shipHolds?.get(boatId)?.cells.length ? 1 : 0)) as ShipPose['load'];
+/** A part for a ship is used at its helm. */
+function fitPart(snapshot: OverworldView, itemKind: string): void {
+  const ship = localMount(snapshot), part = shipPartOf(itemKind)!, name = liveItemDefinition(snapshot, itemKind)?.displayName ?? sentenceCase(itemKind);
+  if (ship === null || sailingShip(ship.kind) === null) { setToast('Board your ship first, then fit it from the helm', 'failure'); return; }
+  showResult(network.fitShipPart(itemKind), `${name} fitted. The ship ${SHIP_PARTS[part]!.words}`, undefined, PART_FAILURES);
 }
 function useAnchor(): void {
   const down = shipHelm.state?.anchor === 'up', refusal = shipHelm.anchor();
@@ -3403,7 +3413,7 @@ function update(): void {
   }
   const authoritative = network.ownPosition();
   const helmed = network.watchHelm(vessel?.id ?? null), sailed = shipHelm.update(vessel === null ? null : {
-    boatId: vessel.id, kind: vessel.kind, row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
+    boatId: vessel.id, ship: fittedShip(vessel.kind, network.shipOutfitOf(vessel.id)?.parts), row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
     direction: wished, water: bare, keepOpen: keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId), weather: helmWeather(snapshot),
   });
   if (sailed?.state != null && !helmExplained) {
@@ -6317,9 +6327,9 @@ function renderFrame(alpha = 1): void {
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
     shipPose: (boat: Boat, facing: Direction, moving: boolean) => shipViews.pose(boat, boat.id === shipHelm.boat ? shipHelm.state === null ? null : { ...shipHelm.state, pilot: true } : shipRow(boat.id), sea.wind,
-      { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
+      { facing, moving }, shipLoad(snapshot, boat.id), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
       // Hook for drawing the rowing boat on deck: once deck state is published, subtract ships whose boat is out.
-      sailingShip(boat.kind)?.boat != null),
+      sailingShip(boat.kind)?.boat != null, sternLight(network.shipOutfitOf(boat.id)?.parts)),
     shipOnWater: (boat: Boat, pose: ShipPose, x: number, y: number) => { const hull = shipHullOf(boat.kind); if (hull !== null) shipWater.note({ id: String(boat.id), x, y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); },
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
@@ -8490,6 +8500,7 @@ window.addEventListener('keydown', (event) => {
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
     if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
+    if (shipPartOf(selectedUseKind) !== null) { fitPart(snapshot, selectedUseKind); event.preventDefault(); return; }
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
@@ -9350,6 +9361,7 @@ function performWorldPointerAction(
   if (event.button === 0 && worldPointerAvailable && !homesteadBuildMode) {
     const tool = selectedItem(latestSnapshot);
     if (tool === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
+    if (shipPartOf(tool) !== null) { fitPart(latestSnapshot, tool); event.preventDefault(); return; }
     if (tool === 'field_map') {
       readChart(); event.preventDefault(); return;
     }

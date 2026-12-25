@@ -6,7 +6,7 @@ import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 vi.mock('@orchard/engine/overworld-art', async original => ({ ...await original<typeof import('@orchard/engine/overworld-art')>(), horseShadowBody: () => null }));
 
 const rider = { toHexString: () => 'abc' }, registry = bootstrapContentRegistry();
-const pose = { heading: 4, sails: 2, side: 'starboard', anchor: 'up', moving: true, loaded: true, seconds: 0 };
+const pose = { heading: 4, sails: 2, side: 'starboard', anchor: 'up', moving: true, load: 1, seconds: 0 };
 
 /** Queues one player on a mount of this kind, and draws nothing. */
 function ride(kind: string) {

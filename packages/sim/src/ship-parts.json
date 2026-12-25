@@ -1,0 +1,6 @@
+{
+  "storm_sail": { "words": "carries full sail in high waves", "item": "storm_sail", "waves": 500, "stormSail": true },
+  "broad_rudder": { "words": "turns faster", "item": "broad_rudder", "steering": 1200 },
+  "copper_sheathing": { "words": "goes faster", "item": "copper_sheathing", "speed": 1060 },
+  "stern_lantern": { "words": "lights the water at night", "item": "stern_lantern", "light": 7 }
+}

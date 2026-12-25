@@ -113,7 +113,7 @@ describe('drawing it', () => {
     expect(painted(400, 18 * 32)).toBeGreaterThan(500);
   });
   it('takes the place of the water in the sheets', () => {
-    const pose = { heading: 4, sails: 2, side: 'port', anchor: 'up', moving: true, loaded: false, seconds: 0 } as const;
+    const pose = { heading: 4, sails: 2, side: 'port', anchor: 'up', moving: true, load: 0, seconds: 0 } as const;
     expect(shipLayers(SLOOP_ART, pose)).toHaveLength(shipLayers(SLOOP_ART, pose, false).length + 1);
   });
 });
