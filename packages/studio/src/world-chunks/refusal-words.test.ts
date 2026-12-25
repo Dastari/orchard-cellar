@@ -25,5 +25,9 @@ describe('the words for a map that the world does not take', () => {
     expect(mapRefusalWords('developer_mode_disabled')).toContain('switched off');
     expect(mapRefusalWords('access_changed')).toContain('rights changed');
     expect(mapRefusalWords('something_new:3')).toBe('something_new:3');
+    // A refusal of a procedure of the world, as it reaches the client.
+    const from = 'The module instance encountered a fatal error: ';
+    expect(mapRefusalWords(`${from}something_new:3`)).toBe('something_new:3'); expect(mapRefusalWords(`${from}live_map_revision_conflict`)).toContain('somebody else went live first');
+    expect(mapRefusalWords(from + mapChangeRefusal([row(1)]))).toBe(mapRefusalWords(mapChangeRefusal([row(1)])));
   });
 });

@@ -4,8 +4,8 @@ import {
 import { validateRuntimeManifest } from '@orchard/sim/chunk-runtime';
 import type { WorldChunk, WorldChunkManifest } from '@orchard/sim/world-chunk';
 import {
-  assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch,
-  type ChunkLiveIslandRuntime, type LiveIslandCollisionRuntime,
+  assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch, decodedChunk,
+  type ChunkLiveIslandRuntime, type DecodedChunk, type LiveIslandCollisionRuntime,
 } from './chunk-authority-runtime.js';
 
 /**
@@ -124,6 +124,9 @@ interface RuntimeEntry {
   readonly resolution: ChunkRuntimeResolution;
 }
 
+/** Some 60 KB each. With more of them the rest is read when it is needed. */
+const HANDED_IN_CHUNKS = 1024;
+
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -136,8 +139,9 @@ export class ChunkAuthorityDispatcher {
   readonly #worldSize: { readonly width: number; readonly height: number };
   #manifestCache: ManifestEntry | null = null;
   #runtimeCache: RuntimeEntry | null = null;
-  /** Decoded chunks of the resident island: a new publication changes a few of them, and the clock waits for the rest (BUG-228). */
-  readonly #decoded = new Map<string, WorldChunk>();
+  /** Decoded chunks of the resident island and those handed in for the next one, by the hash of their bytes: the clock would wait while they are read
+   * and decoded again (BUG-228). What a hash stands for is the same whatever becomes of a publication, so a refused one leaves nothing wrong here. */
+  readonly #decoded = new Map<string, DecodedChunk>();
   readonly #loggedOnce = new Set<string>();
   readonly #fallbacks: Record<string, number> = {};
   #lastResolution: ChunkAuthorityStatus['lastResolution'] = null;
@@ -315,12 +319,21 @@ export class ChunkAuthorityDispatcher {
     return entry;
   }
 
-    /** Mode `off`: drop the resident chunk runtime (a few field writes, cheap on every call).
-   * Switching back re-assembles once. */
+  /** Forget what was assembled: the publication it came from may have been refused. The next call assembles again, from the rows. */
   release(): void {
     this.#manifestCache = null;
     this.#runtimeCache = null;
+  }
+  /** Mode `off`: keep nothing (cheap on every call). Switching back reads the whole island once. */
+  drop(): void {
+    this.release();
     this.#decoded.clear();
+  }
+
+  /** A chunk was handed in, and is decoded already: remember it for the publication to come. The next assembled island drops what it does not name. */
+  handedIn(chunk: WorldChunk, byteLength: number): void {
+    if (this.#decoded.size >= HANDED_IN_CHUNKS) return;
+    this.#decoded.set(chunk.contentHash, decodedChunk(chunk, byteLength));
   }
 
   #warnOnce(key: string, event: Readonly<Record<string, unknown>>): void {

@@ -271,6 +271,21 @@ describe('chunk authority dispatcher: on', () => {
     expect(d.status().fallbacks).toEqual({});
   });
 
+  it('reads only the chunks it does not know, after a refused publication too, and nothing that was handed in before (BUG-228)', () => {
+    const h = harness(), d = dispatcher(h.logger), warm = dispatcher(h.logger), { manifest, store } = island();
+    const first = d.select(h.source)!; expect(h.reads.blobs).toBe(manifest.chunks.length);
+    // A refusal forgets the island, not what a hash stands for.
+    d.release(); const again = d.select(h.source)!; expect(h.reads.blobs).toBe(manifest.chunks.length);
+    expect(again).not.toBe(first); expect(compareLiveIslandRuntime(again, first).equal).toBe(true); expect(again.ground.blocked).not.toBe(first.ground.blocked);
+    for (const { contentHash } of manifest.chunks) warm.handedIn(decodeWorldChunk(store.get(contentHash)!), store.get(contentHash)!.length);
+    expect(compareLiveIslandRuntime(warm.select(h.source)!, first).equal).toBe(true); expect(h.reads.blobs).toBe(manifest.chunks.length);
+    // What was handed in is only what it is: a manifest that says something else of it is refused as before.
+    const wrong = harness({ manifest: { ...manifest, assetRevision: 'assets-2' } }), other = dispatcher(wrong.logger);
+    for (const bytes of store.values()) other.handedIn(decodeWorldChunk(bytes), bytes.length);
+    expect(other.select(wrong.source)).toBeNull(); expect(other.status().lastResolution).toMatchObject({ ok: false, reason: 'incomplete' });
+    d.drop(); d.select(h.source); expect(h.reads.blobs).toBe(2 * manifest.chunks.length);
+  });
+
   it('refuses a runtime missing the ground terrain fields (no fall-through to base transitions)', () => {
     const base: CollisionMap = { width: WORLD.width, height: WORLD.height, blocked: new Uint8Array(0), terrainMinimumElevation: -3,
       terrainTransitions: [{ lowerTileX: 1, lowerTileY: 1, upperTileX: 1, upperTileY: 2 } as never] };

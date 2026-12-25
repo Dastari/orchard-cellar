@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { terrainPictureHash, terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { CHUNK_STAGE_QUOTA_BYTES, CHUNK_STAGE_TTL_MICROS } from './content/chunk-shadow-runtime.js';
+import { checkedChunk } from './content/checked-chunks.js';
 import { publishedTerrainPictures, readPublishedTerrainPicture, stageTerrainPictures, TERRAIN_PICTURE_BATCH } from './terrain-pictures.js';
 
 type Context = Parameters<typeof stageTerrainPictures>[0];
@@ -20,13 +21,15 @@ function world() {
 const record = (...pictures: readonly Uint8Array[]) => terrainPictureRecord({ squareX: 0, squareY: 0, painter: 'cliffs', version: 1, key: 'k', density: 32, pieces: [],
   images: pictures.map(bytes => ({ hash: terrainPictureHash(bytes), byteLength: bytes.length, width: 512, height: 512 })) } satisfies TerrainPicture, 0);
 
+const chunk = (records: readonly object[], contentHash = 'c') => checkedChunk({ contentHash, spaceId: 0, cx: 0, cy: 0, assetRevision: 'art', records: records as never }, 1);
+
 describe('pictures of painted terrain', () => {
   it('can be read only once a published map names them, and then for good', () => {
     const { db, as, clock, rows } = world(), a = png(1), b = png(2);
     stageTerrainPictures(as('mapper'), [a, b, a]);
     expect(() => readPublishedTerrainPicture(db, terrainPictureHash(a))).toThrow('terrain_picture_not_published');
     const publication = publishedTerrainPictures(db);
-    publication.look({ records: [{ kind: 'objects', ordinal: 0, tileX: 0, tileY: 0, value: null }, record(a)] }); publication.look({ records: [record(a)] });
+    publication.look(chunk([{ kind: 'objects', ordinal: 0, tileX: 0, tileY: 0, value: null }, record(a)])); publication.look(chunk([record(a)]));
     expect(rows.get(terrainPictureHash(a))?.published).toBe(false); // nothing changes before the publication holds
     publication.commit();
     expect(readPublishedTerrainPicture(db, terrainPictureHash(a))).toEqual(a);
@@ -39,11 +42,17 @@ describe('pictures of painted terrain', () => {
   });
   it('refuses a publication that names a picture nobody handed in, or a wrong size', () => {
     const { db, as } = world(), a = png(1);
-    expect(() => publishedTerrainPictures(db).look({ records: [record(a)] })).toThrow('terrain_picture_missing');
+    expect(() => publishedTerrainPictures(db).look(chunk([record(a)]))).toThrow('terrain_picture_missing');
     stageTerrainPictures(as('mapper'), [a]);
     const wrong = { kind: 'terrain.picture', ordinal: 0, tileX: 0, tileY: 0, value: { schema: 2, images: [{ hash: terrainPictureHash(a), byteLength: 9 }] } };
-    expect(() => publishedTerrainPictures(db).look({ records: [wrong] })).toThrow('terrain_picture_record');
-    expect(() => publishedTerrainPictures(db).look({ records: [{ ...wrong, value: { schema: 2 } }] })).toThrow('terrain_picture_record');
+    expect(() => publishedTerrainPictures(db).look(chunk([wrong]))).toThrow('terrain_picture_record');
+    expect(() => publishedTerrainPictures(db).look(chunk([{ ...wrong, value: { schema: 2 } }]))).toThrow('terrain_picture_record');
+  });
+  it('looks again at every chunk but those that are shown now, whose pictures are there for good', () => {
+    const { db } = world(), missing = chunk([record(png(1))], 'shown'), broken = chunk([record(png(1)), { ...record(png(1)), value: null }], 'shown');
+    expect(() => publishedTerrainPictures(db, new Set(['another'])).look(missing)).toThrow('terrain_picture_missing');
+    expect(() => publishedTerrainPictures(db).look(broken)).toThrow('terrain_picture_record');
+    expect(() => publishedTerrainPictures(db, new Set(['shown'])).look(missing)).not.toThrow();
   });
   it('keeps what is handed in again, whatever its age', () => {
     const { as, clock, rows, blobs } = world(), a = png(1);

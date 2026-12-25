@@ -7,7 +7,8 @@ import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
 import { decodeWorldChunk, encodeWorldChunk } from '@orchard/sim/world-chunk';
 import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
 import { manifestCarriesAuthoredDocument } from '@orchard/sim/world-chunk-document';
-import { validateShadowPublication } from '../../../world/src/content/chunk-shadow-runtime.js';
+import { checkedChunk } from '../../../world/src/content/checked-chunks.js';
+import { validateShadowBlob, validateShadowPublication } from '../../../world/src/content/chunk-shadow-runtime.js';
 import type { LiveMapPublicationPhase } from './publication.js';
 import { materializeLiveMapPublication } from './publication-materialize.js';
 import { groundPicture, groundSquares } from '@orchard/engine/map-painting/ground-pictures';
@@ -60,6 +61,6 @@ describe('Studio chunk publication materialisation (static world S7b-3)', () => 
     const grown = generateSurvivalProceduralDecorations(undefined, registry);
     expect(new Map(plants.map(({ id, kind, tileX, tileY }) => [id, `${kind}@${tileX},${tileY}`]))).toEqual(new Map(grown.map(({ id, kind, tileX, tileY }) => [id, `${kind}@${tileX},${tileY}`]))); expect(plants).toHaveLength(grown.length);
     expect(() => validateShadowPublication({ manifestJson: publication.manifestJson, contentHash: publication.registryContentHash, expectedRevision: 0 },
-      { mapRevision: 3, mapHash: expected.contentHash, contentHash: registry.contentHash, shadowRevision: 0 }, hash => blobs.get(hash))).not.toThrow();
+      { mapRevision: 3, mapHash: expected.contentHash, contentHash: registry.contentHash, shadowRevision: 0 }, hash => { const bytes = blobs.get(hash); return bytes && checkedChunk(validateShadowBlob(bytes), bytes.length); })).not.toThrow();
   }, 300_000);
 });

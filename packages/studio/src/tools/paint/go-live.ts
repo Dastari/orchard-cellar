@@ -140,7 +140,7 @@ export class MapGoLive {
         await live.bringBackMap(map.id, now.revision); this.beside = null; this.before = { state: 'asking' };
         session.news = { state: 'ready', title: `Map ${map.revision} is back`, words: `It is live as map ${now.revision + 1}. The one it replaced is kept too.` };
         void live.nameMap?.(now.revision + 1, `Map ${map.revision} brought back`).catch(() => undefined); return 'live';
-      } catch (error: unknown) { this.error = plain(error); return 'failed'; } finally { this.working = null; this.refresh(); }
+      } catch (error: unknown) { this.error = mapRefusalWords(plain(error)); return 'failed'; } finally { this.working = null; this.refresh(); }
     }
     if (!await this.lookAt(map) || this.beside === null) return 'failed'; const { document } = this.beside;
     // An old map without rules for fighting says so, or it could not take back the rules of now.

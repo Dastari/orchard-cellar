@@ -21,8 +21,6 @@ export function chunkHistoryBlobReferences(manifests: Iterable<string>): Set<str
 }
 
 type BlobReader = (hash: string) => Uint8Array | undefined;
-const blobsOf = (manifestJson: string, readBlob: BlobReader): (Uint8Array | undefined)[] =>
-  validateRuntimeManifest(JSON.parse(manifestJson)).chunks.map(({ contentHash }) => readBlob(contentHash));
 
 function rebuildPinnedHistory(revision: ChunkHistoryRevision, manifestJson: string, readBlob: BlobReader): MapDocumentV3 {
   const manifest = validateRuntimeManifest(JSON.parse(manifestJson));
@@ -48,7 +46,8 @@ export function publicationMapHead(source: MapDocumentV3, revision: number) {
       || stored === null || stored.mapId !== mapId || stored.revision !== revision || stored.contentHash !== head.contentHash) {
       throw new Error('chunk_history_head_mismatch');
     }
-    const same = work.once('archive', [head, manifestJson, ...blobsOf(manifestJson, readBlob)],
+    // The manifest names every chunk by the hash of its bytes, and reading one checks that hash.
+    const same = work.once('archive', [head, manifestJson],
       () => JSON.stringify(rebuildPinnedHistory(history, manifestJson, readBlob)) === head.documentJson);
     if (stored.documentJson !== head.documentJson || !same) {
       throw new Error('chunk_history_legacy_document_mismatch');

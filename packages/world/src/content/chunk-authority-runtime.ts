@@ -4,7 +4,7 @@ import {
   type MapDocumentV3,
 } from '@orchard/sim';
 import { validateRuntimeManifest, requireChunkOfHead, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
-import { AuthorityCollisionBuilder, chunkAuthorityMetadata, composeAuthorityCollision } from '@orchard/sim/chunk-collision';
+import { AuthorityCollisionBuilder, chunkAuthorityMetadata, collisionExcerpt, composeAuthorityCollision, type AuthorityCollisionOptions } from '@orchard/sim/chunk-collision';
 import {
   canonicalChunkJson, worldChunkHash, worldChunkHasAuthority, WORLD_CHUNK_SIZE,
   type WorldChunk, type WorldChunkAuthorityResource, type WorldChunkAuthorityResourcePlacement, type WorldChunkManifest,
@@ -246,9 +246,17 @@ export interface AssembleChunkRuntimeOptions {
   readonly shadowRevision?: number;
   /** `world_chunk_shadow.contentHash` (the registry hash at publication). */
   readonly shadowContentHash?: string;
-  /** Chunks of the island before, by content hash. The unchanged ones are not decoded again; the map then holds those of this island. */
-  readonly decoded?: Map<string, WorldChunk>;
+  /** Chunks of the island before, by content hash. The unchanged ones are not read again; the map then holds those of this island. */
+  readonly decoded?: Map<string, DecodedChunk>;
 }
+/** What an island needs of a chunk, in memory of its own, and how long the bytes were that it came from. */
+export interface DecodedChunk { readonly chunk: WorldChunk; readonly byteLength: number }
+/** What the static view needs beside the collision. */
+const ISLAND_PARTS: AuthorityCollisionOptions = {
+  extraChannels: { biomes: { type: 'u8', fill: NO_BIOME } },
+  extraRecordKinds: ['objects', 'landmarks', 'resourcePlacements', 'authority.resource', 'authority.resourcePlacement'],
+};
+export const decodedChunk = (chunk: WorldChunk, byteLength: number): DecodedChunk => ({ chunk: collisionExcerpt(chunk, ISLAND_PARTS), byteLength });
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -274,10 +282,7 @@ export function assembleChunkLiveIslandRuntime(
   const columns = Math.ceil(width / WORLD_CHUNK_SIZE), rows = Math.ceil(height / WORLD_CHUNK_SIZE);
   // The shared generator-free composition (sim chunk-collision), over the whole island,
   // plus the static view's biomes channel and records.
-  const builder = new AuthorityCollisionBuilder(manifest, { originX: 0, originY: 0, width, height }, {
-    extraChannels: { biomes: { type: 'u8', fill: NO_BIOME } },
-    extraRecordKinds: ['objects', 'landmarks', 'resourcePlacements', 'authority.resource', 'authority.resourcePlacement'],
-  });
+  const builder = new AuthorityCollisionBuilder(manifest, { originX: 0, originY: 0, width, height }, ISLAND_PARTS);
   const issues: ChunkRuntimeIssue[] = [];
   const headGrid = new Array<WorldChunkManifest['chunks'][number] | undefined>(rows * columns);
   for (let i = 0; i < manifest.chunks.length; i += 1) {
@@ -287,17 +292,18 @@ export function assembleChunkLiveIslandRuntime(
     }
   }
   let decodedChunks = 0, decodedBytes = 0;
-  const kept = new Map<string, WorldChunk>();
+  const kept = new Map<string, DecodedChunk>();
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
     const head = headGrid[cy * columns + cx];
     if (head === undefined) { issues.push({ kind: 'head_missing', cx, cy }); continue; }
-    const bytes = readBlob(head.contentHash);
-    if (bytes === undefined) { issues.push({ kind: 'blob_missing', cx, cy, detail: head.contentHash }); continue; }
+    // Known by the hash of its bytes, so there is nothing to read: the cost of a new island is that of the chunks that changed.
+    const known = options.decoded?.get(head.contentHash), bytes = known === undefined ? readBlob(head.contentHash) : undefined;
+    if (known === undefined && bytes === undefined) { issues.push({ kind: 'blob_missing', cx, cy, detail: head.contentHash }); continue; }
     let chunk;
     try {
+      if (known !== undefined && known.byteLength !== head.byteLength) throw new Error('chunk_size_or_head_mismatch');
       // add() copies every retained channel before the next readBlob call.
-      const known = bytes.byteLength === head.byteLength ? options.decoded?.get(head.contentHash) : undefined;
-      chunk = known === undefined ? verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow') : requireChunkOfHead(known, manifest, cx, cy);
+      chunk = known === undefined ? verifyRuntimeChunk(bytes!, manifest, cx, cy, readBlob, 'borrow') : requireChunkOfHead(known.chunk, manifest, cx, cy);
     } catch (error) {
       issues.push({ kind: 'blob_invalid', cx, cy, detail: error instanceof Error ? error.message : String(error) });
       continue;
@@ -306,9 +312,9 @@ export function assembleChunkLiveIslandRuntime(
     // Validates every channel shape before writing any cell of this chunk.
     const bad = builder.add(chunk, cx, cy);
     if (bad !== undefined) { issues.push({ kind: 'blob_invalid', cx, cy, detail: `channel ${bad}` }); continue; }
-    if (options.decoded !== undefined) kept.set(head.contentHash, options.decoded.get(head.contentHash) ?? builder.excerpt(chunk));
+    if (options.decoded !== undefined) kept.set(head.contentHash, known ?? decodedChunk(chunk, head.byteLength));
     decodedChunks += 1;
-    decodedBytes += bytes.byteLength;
+    decodedBytes += head.byteLength;
   }
   options.decoded?.clear();
   for (const [hash, chunk] of kept) options.decoded?.set(hash, chunk);
