@@ -750,7 +750,7 @@
     ],
     "runtimeId": "4294966808",
     "actorAsset": "npc_cf_desert_person_01",
-    "displayName": "Cartographer",
+    "displayName": "Travelling Cartographer",
     "home": {
       "spaceId": 0,
       "tileX": 545,
@@ -1044,7 +1044,7 @@
     ],
     "runtimeId": "4294966800",
     "actorAsset": "npc_cf_desert_person_01",
-    "displayName": "Ferryman",
+    "displayName": "River Ferryman",
     "home": {
       "spaceId": 0,
       "tileX": 499,
@@ -2456,7 +2456,7 @@
     ],
     "runtimeId": "4294966804",
     "actorAsset": "npc_cf_desert_person_01",
-    "displayName": "Pedlar",
+    "displayName": "Road Pedlar",
     "home": {
       "spaceId": 0,
       "tileX": 395,
@@ -2901,7 +2901,7 @@
     ],
     "runtimeId": "4294966807",
     "actorAsset": "npc_cf_desert_person_01",
-    "displayName": "Shepherd",
+    "displayName": "Hill Shepherd",
     "home": {
       "spaceId": 0,
       "tileX": 422,
@@ -3599,7 +3599,7 @@
     ],
     "runtimeId": "4294966802",
     "actorAsset": "npc_cf_desert_person_01",
-    "displayName": "Trapper",
+    "displayName": "Wood Trapper",
     "home": {
       "spaceId": 0,
       "tileX": 482,
