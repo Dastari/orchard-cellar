@@ -86,8 +86,9 @@ import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCac
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
-import { markedWatchers, WatchMarks } from './watch-marks.js';
 import { FightVoices, ownLineFirst, personEnemy } from './gameplay-people-fight.js';
+import { plantAt } from '@orchard/sim/hiding-places';
+import { hiddenEye, markedWatchers, WatchCalls, WatchMarks } from './watch-marks.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
@@ -757,7 +758,7 @@ function landRegions(): readonly MapRegion[] {
   return namedLand?.regions ?? [];
 }
 /** What the round map gets from the bag (UI-D6). Both work from there; nobody has to hold them. */
-function carriedInstruments(snapshot: OverworldView): { readonly compass: boolean; readonly fieldMap: boolean } {
+function carriedInstruments(snapshot: OverworldView): ReturnType<typeof mapInstruments> {
   return mapInstruments(reachableCarriedRows(snapshot.content.registry,
     snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
 }
@@ -2311,7 +2312,12 @@ function activeTopsideLandmarks(snapshot: OverworldView) {
 const encounter = new EncounterMusic();
 const musicCombat = new CombatMusicSignal();
 const musicSailing = new SailingMusicSignal();
-const watchMarks = new WatchMarks();
+/** The bush or tall grass at a place outdoors, as the world sees it. */
+function plantUnderfoot(snapshot: OverworldView, foot: { readonly x: number; readonly y: number }): 'bush' | 'tall_grass' | null {
+  const records = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords(snapshot) : null;
+  return records === null ? null : plantAt(records, foot);
+}
+const watchMarks = new WatchMarks(), watchCalls = new WatchCalls();
 const fightVoices = new FightVoices();
 const MUSIC_COMBAT_RADIUS_FIXED = 6 * TILE_SIZE_FIXED;
 let musicStruckEnemy = false;
@@ -3257,7 +3263,7 @@ function update(): void {
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
       biome, ground, season: calendar.season,
-      low: lastLow, climbing, airborne: !climbing && way !== undefined && tick <= way.untilTick,
+      low: lastLow, plant: plantUnderfoot(snapshot, predicted.position), climbing, airborne: !climbing && way !== undefined && tick <= way.untilTick,
       sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
       cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
       indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
@@ -7511,6 +7517,19 @@ function renderFrame(alpha = 1): void {
     if (!inSight(x, y)) continue;
     feedbackEntries.push({ id: `watch:${npc.id}`, kind: 'quest', artwork: asset, label: mark === 'alarm' ? 'Has noticed somebody' : 'Wonders',
       x: anchorOffsetX(x) * worldZoom / uiScale, y: (anchorOffsetY(terrainProjectedWorldYAtFoot(terrain, x, y)) - 34) * worldZoom / uiScale });
+  }
+  const ownRow = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
+  const eye = worldHudHidden || ownRow === undefined ? null : hiddenEye(ownRow, () => carriedInstruments(snapshot).smokedGlass);
+  const eyeAt = eye === null ? undefined : renderedPlayerAnchors.get(snapshot.identityHex!);
+  if (eye !== null && eyeAt !== undefined && art.itemIcons[eye.icon] !== undefined) feedbackEntries.push({ id: 'watch:own', kind: 'quest', artwork: art.itemIcons[eye.icon]!, label: eye.label,
+    x: anchorOffsetX(eyeAt.x) * worldZoom / uiScale, y: (anchorOffsetY(eyeAt.y) - 36) * worldZoom / uiScale });
+  // Those that have words say them; the marks stay for everybody who does not read them.
+  const callsOf = (id: bigint) => { const kind = snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind; return [...snapshot.content.registry.enemies.values()].find(({ runtimeKind }) => runtimeKind === kind)?.calls; };
+  if (!worldHudHidden) for (const call of watchCalls.observe(watchers, seenMarks, callsOf, feedbackNow)) {
+    const display = npcDisplay.get(call.id), x = call.x / FIXED_UNITS_PER_PIXEL, y = call.y / FIXED_UNITS_PER_PIXEL;
+    if (display === undefined || !inSight(x, y)) continue;
+    feedbackSpeech.push({ id: `watch-call:${call.id}`, text: call.text, kind: 'say', direction: 'down', x: anchorOffsetX(x) * worldZoom / uiScale,
+      y: (anchorOffsetY(terrainProjectedWorldYAtFoot(terrain, x, y)) - 10) * worldZoom / uiScale - speechBubbleHeadOffset(worldZoom, uiScale) });
   }
   const hoveredDetectedOre = !worldHudHidden && worldPointer !== null
     && overworldUi.openWindow === null && !chatOverlay.isOpen

@@ -27599,6 +27599,25 @@
     }
   },
   {
+    "id": "item:smoked_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smoked Glass",
+    "icon": {
+      "asset": "icon_utility_smoked_glass"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.smoked_glass"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:snow_boots",
     "kind": "item",
     "schemaVersion": 1,

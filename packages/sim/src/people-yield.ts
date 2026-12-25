@@ -6,8 +6,9 @@ export interface FinishingBlow {
 }
 export const GIVES_UP = 'gives_up';
 
-export function finishingBlow(health: number, maximumHealth: number, blow: number, givesUpBelowPermille?: number): FinishingBlow {
+/** `staggers`: a blow out of nowhere on somebody strong. They stay on their feet after it, so they do not give up either. */
+export function finishingBlow(health: number, maximumHealth: number, blow: number, givesUpBelowPermille?: number, staggers = false): FinishingBlow {
   const taken = Math.min(health, blow), left = health - taken;
-  if (givesUpBelowPermille === undefined || left * 1_000 >= maximumHealth * givesUpBelowPermille) return { applied: taken, gaveUp: false };
+  if (givesUpBelowPermille === undefined || staggers && left > 0 || left * 1_000 >= maximumHealth * givesUpBelowPermille) return { applied: taken, gaveUp: false };
   return { applied: health, gaveUp: true };
 }
