@@ -30,6 +30,13 @@ describe('a status', () => {
     expect(f.give('afraid', 20, 141n)).toBe(false); expect(f.give('rooted', 40, 339n)).toBe(false); expect(f.give('slowed', 40, 141n)).toBe(true);
     expect(f.give('afraid', 20, 340n)).toBe(true); expect(f.has(341n)).toEqual([['afraid', 2]]);
   });
+  it('is shorter and weaker for clothes against it, and only for those', () => {
+    const f = world(), worn = (kind: string, share: Record<string, number>) => { f.rows.clear(); givePlayerStatus({ db: f.db } as never, registry, f.player, { kind, ticks: 100 } as never, { ...f.by(100n), resistBp: against => share[against] ?? 0 }); return f.has(100n)[0]![1] as number; };
+    expect(worn('burning', { heatResist: 5_000 })).toBe(Math.ceil(balance.burning / 2)); expect(f.has(149n)).toHaveLength(1); expect(f.has(150n)).toEqual([]);
+    expect(worn('poisoned', { poisonResist: 9_999 })).toBe(Math.ceil(balance.poisoned / 4)); expect(f.has(124n)).toHaveLength(1); expect(f.has(125n)).toEqual([]);
+    expect(worn('chilled', { heatResist: 5_000, poisonResist: 5_000 })).toBe(balance.chilled); expect(f.has(199n)).toHaveLength(1);
+    worn('rooted', { coldResist: 7_500, heatResist: 7_500, poisonResist: 7_500 }); expect(isRooted(f.db, f.player, 199n)).toBe(true);
+  });
   it('is gone after a knockout', () => { const f = world(); f.give('rooted', 40, 100n); f.give('burning', 40, 100n); clearStatuses(f.db, who); expect(f.rows.size).toBe(0); });
   it('of an enemy gives way to what its row resists, and the great are never held', () => {
     const f = world(), give = (kind: string, more: object = {}) => giveEnemyStatus({ db: f.db } as never, registry, npc, { ...plain, ...more } as never, { kind, ticks: 100 } as never, f.by(100n));

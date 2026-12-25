@@ -1,7 +1,7 @@
 import { Identity } from 'spacetimedb';
 import {
-  flightNumber, holdsFeet, rankOf, statusBalance, STATUS_LEAST_HEALTH_CENTI,
-  type CombatPoint, type CombatStatusKind, type ContentRegistry, type HearthEnemyProfile, type StatusRow,
+  afterResistance, flightNumber, holdsFeet, rankOf, statusBalance, STATUS_LEAST_HEALTH_CENTI,
+  type CombatPoint, type CombatStatusKind, type ContentRegistry, type HearthEnemyProfile, type Resistance, type StatusRow,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
 import { npcSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
@@ -12,7 +12,9 @@ type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 const KINDS = ['burning', 'poisoned', 'chilled', 'slowed', 'rooted', 'afraid'] as const satisfies readonly CombatStatusKind[];
 
 interface Status { readonly kind: CombatStatusKind; readonly ticks: number }
-interface Bringer { readonly from: CombatPoint; /** The whole blow it came with. */ readonly blowCenti: number; readonly owner: Who; readonly tick: bigint }
+interface Bringer { readonly from: CombatPoint; /** The whole blow it came with. */ readonly blowCenti: number; readonly owner: Who; readonly tick: bigint;
+  /** What the player's clothes take off, in basis points. Absent: nothing. */ readonly resistBp?: (against: Resistance) => number }
+const AGAINST: Partial<Readonly<Record<CombatStatusKind, Resistance>>> = { burning: 'heatResist', chilled: 'coldResist', poisoned: 'poisonResist' };
 function amountOf(registry: ContentRegistry, kind: CombatStatusKind, at: CombatPoint, { from, blowCenti }: Bringer): number {
   const balance = statusBalance(registry);
   switch (kind) {
@@ -31,7 +33,7 @@ function put(ctx: Context, subject: string, spaceId: number, kind: CombatStatusK
 /** THE place where a player gets a status. What gear, food and potions take off belongs into `eased`. */
 export function givePlayerStatus(ctx: Context, registry: ContentRegistry, player: CombatPoint & { readonly identity: Who; readonly spaceId: number }, status: Status, by: Bringer): boolean {
   const subject = playerSubject(player.identity), { kind } = status;
-  const { ticks, amount } = eased(status, amountOf(registry, kind, player, by));
+  const { ticks, amount } = eased(status, amountOf(registry, kind, player, by), by);
   if (ticks <= 0) return false;
   if (holdsFeet(kind)) {
     if (spellState(ctx.db, subject, 'steady', by.tick) !== null) return false;
@@ -40,7 +42,11 @@ export function givePlayerStatus(ctx: Context, registry: ContentRegistry, player
   put(ctx, subject, player.spaceId, kind, amount, ticks, by);
   return true;
 }
-const eased = (status: Status, amount: number): { readonly ticks: number; readonly amount: number } => ({ ticks: status.ticks, amount });
+/** Clothes against cold, heat and poison make such a status shorter and weaker by their share. They cannot take it away: 75 % is the most. */
+function eased({ kind, ticks }: Status, amount: number, { resistBp }: Bringer): { readonly ticks: number; readonly amount: number } {
+  const against = AGAINST[kind], share = against === undefined || resistBp === undefined ? 0 : resistBp(against);
+  return share <= 0 ? { ticks, amount } : { ticks: afterResistance(ticks, share), amount: afterResistance(amount, share) };
+}
 
 /** THE place where an enemy gets one. Its row says how much it shrugs off; the great ones are never held. */
 export function giveEnemyStatus(ctx: Context, registry: ContentRegistry, npc: Npc, authored: Pick<HearthEnemyProfile, 'resist' | 'rank' | 'strong' | 'behavior'>, status: Status, by: Bringer): boolean {

@@ -26270,6 +26270,7 @@ function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinitio
       }
     },
     afflict:(victim,status,from,blowCenti)=>{givePlayerStatus(ctx,registry,victim,status,{from,owner:victim.identity,tick,
+      resistBp:against=>resolveModifierTarget(against,0,activePlayerModifiers(ctx,victim.identity,tick)),
       blowCenti:Math.round(blowCenti*levelMeeting(ctx,registry,enemyLevel,victim.identity,tick).taken/1000)});},
     callHelper:(master,enemy,at,target)=>callOutdoorHelper(ctx,definition,policy,collision,master,enemy,at,target,tick)};
 }
