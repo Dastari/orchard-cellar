@@ -177,6 +177,28 @@ describe('outdoor population authority',()=>{
     f.tick(700n,[]);expect(f.camp().phase).toBe('active');expect(f.camp().generation).toBe(1n);
     expect(f.db.outdoor_encounter_contribution.rows.size).toBe(0);
   });
+  it('fights again as soon as everybody is home, although whoever left stays near, and pays nothing for the fight before (BUG-253)',()=>{
+    const f=fixture();f.spawn();f.wake();f.tick(100n);const [first]=f.db.outdoor_enemy_profile.by_encounter.filter('cinder-ash-shore');
+    const body=()=>f.db.world_npc.id.find(first!.npcId)!;
+    f.hurt();f.db.world_npc.id.update({...body(),health:1,x:Number(body().x)+2*f.unit});
+    f.db.outdoor_encounter_contribution.insert({id:'credit',encounterId:'cinder-ash-shore',generation:1n});
+    // Three tiles beyond the edge of the camp.
+    const beside={...f.player,x:687.5*f.unit};
+    for(let tick=101n;tick<=181n;tick++)f.tick(tick,[beside]);
+    expect(f.camp()).toMatchObject({phase:'returning',healthCenti:6600});
+    for(let tick=182n;tick<=300n;tick++)f.tick(tick,[beside]);
+    expect(f.camp()).toMatchObject({phase:'active',generation:1n,healthCenti:7200,activated:false});
+    expect(body()).toMatchObject({health:first!.maximumHealth,x:body().homeX,y:body().homeY});
+    expect(f.db.outdoor_encounter_contribution.rows.size).toBe(0);
+    f.wake();for(let tick=301n;tick<=340n;tick++)f.tick(tick);
+    expect(f.camp().activated).toBe(true);expect(f.db.enemy_attack.rows.size).toBeGreaterThan(0);
+  });
+  it('fills up again only after thirty quiet seconds when nobody has stayed near',()=>{
+    const f=fixture();f.spawn();f.wake();f.tick(100n);f.hurt();
+    for(let tick=101n;tick<=699n;tick++)f.tick(tick,[]);
+    expect(f.camp()).toMatchObject({phase:'returning',healthCenti:6600});
+    f.tick(700n,[]);expect(f.camp()).toMatchObject({phase:'active',generation:1n,healthCenti:7200});
+  });
   it('preserves completed cooldown through a temporary policy conflict and resumes after revalidation',()=>{
     const f=fixture();f.spawn();f.db.outdoor_encounter.id.update({...f.camp(),phase:'completed',healthCenti:0,respawnAfterTick:6000n});
     f.removePolicy();f.tick(40n,[]);expect(f.camp().phase).toBe('completed');

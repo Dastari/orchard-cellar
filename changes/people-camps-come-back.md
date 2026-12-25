@@ -1,0 +1,1 @@
+- Robbers and other camps outdoors who have walked home after a fight can be fought again at once. They no longer stand there untouchable while somebody stays near; they are all back in full Health, as before.
