@@ -1046,7 +1046,7 @@
     "name": "Snowdrift",
     "form": "patch",
     "aim": "self",
-    "reachTiles": 0,
+    "reachTiles": 1,
     "widthTiles": 3,
     "windUpTicks": 20,
     "activeTicks": 6,
