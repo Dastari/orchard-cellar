@@ -24,6 +24,9 @@ const onLower = (x: number, y: number): boolean => x >= CASTLE_WEST && x <= CAST
 /** Height of the ground, or null where it stays as it is: the hill goes on behind the eastern wall. */
 export const castleLevel = (x: number, y: number): number | null => onUpper(x, y) ? 2 : onLower(x, y) ? 1 : x > CASTLE_EAST || y > 368 || x < 84 ? null : 0;
 
+/** The rim of each step, where the rock begins and nobody stands. */
+export const castleRims = (): Tile[] => field([CASTLE_FRAME.minX, CASTLE_FRAME.minY, CASTLE_FRAME.maxX, CASTLE_FRAME.maxY]).filter(([x, y]) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => (castleLevel(x + a!, y + b!) ?? 9) < (castleLevel(x, y) ?? 0)));
+
 const COAST: readonly Tile[] = [[84, 343], [87, 337], [92, 333], [100, 332], [108, 330], [118, 333], [127, 329], [138, 331], [147, 328], [156, 332], [166, 329], [176, 332], [184, 330], [192, 334], [194, 338]];
 const coastAt = (x: number): number => { for (let i = 1; i < COAST.length; i += 1) { const [a, b] = COAST[i - 1]!, [c, d] = COAST[i]!; if (x <= c) return b + (d - b) * Math.max(0, x - a) / (c - a); } return COAST.at(-1)![1]; };
 /** The shore wavers, but no tongue of land or sea is narrower than four tiles. */
@@ -37,9 +40,8 @@ const westShore = (x: number, y: number): boolean => x < 102 && (oval(x, y, 87.4
 /** The lake before the court, with the road through it. The neck and the fall below it are those of today. */
 export const isLake = (x: number, y: number): boolean => {
   if (within(x, y, [139, 356, 141, 359])) return true;
-  if (x > 142 && x < 153 || y > 356 || y < 353) return false;
-  if (x < 143) return oval(x, y, 134.4, 355, 9.4 + 1.2 * noise(x, y, 5, 12), 2.5 + 0.3 * noise(x, y, 5, 13)) || within(x, y, [136, 354, 142, 356]);
-  return oval(x, y, 155.6, 355, 2.9, 2.1);
+  if (x > 142 || y > 356 || y < 353) return false;
+  return oval(x, y, 135.4, 355, 7.4 + 0.8 * noise(x, y, 5, 12), 2.5 + 0.3 * noise(x, y, 5, 13)) || within(x, y, [136, 354, 142, 356]);
 };
 export const NECK: Box = [139, 356, 141, 359];
 
@@ -56,8 +58,8 @@ export function castleWay(x: number, y: number): CastleWay | null {
   // The road to the town, up to the brick street.
   if (within(x, y, [147, 360, 149, 361]) || within(x, y, [148, 362, 150, 378])) return 'village_setts';
   // Garden: a cross of ways round the fountain, and a way along the small houses.
-  if (within(x, y, [172, 349, 174, 356]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 353, 3.6, 2.6) || within(x, y, [161, 349, 162, 360]) || within(x, y, [161, 359, 185, 360])) return 'village_setts';
-  if (within(x, y, [167, 350, 179, 355])) return 'village_mown';
+  if (within(x, y, [172, 349, 174, 354]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 353, 3.6, 2.6) || within(x, y, [159, 349, 161, 350]) || within(x, y, [160, 351, 161, 360]) || within(x, y, [160, 359, 184, 360])) return 'village_setts';
+  if (within(x, y, [167, 350, 179, 354])) return 'village_mown';
   // Training ground: sand for horses and fighters, with the ring in its middle.
   if (oval(x, y, 104.5, 356.6, 11.6 + 0.6 * noise(x, y, 5, 21), 5.4 + 0.3 * noise(x, y, 5, 22))) return 'village_yard';
   return null;
@@ -104,9 +106,11 @@ export const CASTLE_HOUSES: readonly CastleHouse[] = [
   { box: [163, 342, 177, 344], storeys: 2, pitch: 'normal', edge: 'eaves' }, { box: [169, 342, 171, 345], storeys: 2, pitch: 'steep', edge: 'wing' },
   // The stable.
   { box: [117, 355, 125, 357], storeys: 1, pitch: 'normal', edge: 'eaves' }, { box: [120, 355, 122, 358], storeys: 1, pitch: 'steep', edge: 'wing' },
-  // Five small houses.
-  { box: [163, 350, 165, 352], storeys: 2, pitch: 'normal', edge: 'gable' }, { box: [181, 350, 183, 352], storeys: 2, pitch: 'normal', edge: 'gable' },
-  { box: [164, 356, 167, 358], storeys: 1, pitch: 'steep', edge: 'gable' }, { box: [172, 356, 175, 358], storeys: 2, pitch: 'normal', edge: 'gable' }, { box: [180, 356, 183, 358], storeys: 1, pitch: 'steep', edge: 'gable' },
+  // By the gate, on the side of the court: the way up to the rooms over it, where its keepers live.
+  { box: [152, 351, 154, 352], storeys: 1, pitch: 'steep', edge: 'gable' },
+  // Five small houses, one storey each and none straight before another, so that nothing behind them is hidden.
+  { box: [162, 352, 165, 353], storeys: 1, pitch: 'normal', edge: 'gable' }, { box: [181, 352, 184, 353], storeys: 1, pitch: 'normal', edge: 'gable' },
+  { box: [166, 357, 169, 358], storeys: 1, pitch: 'normal', edge: 'gable' }, { box: [171, 357, 174, 358], storeys: 1, pitch: 'normal', edge: 'gable' }, { box: [176, 357, 179, 358], storeys: 1, pitch: 'normal', edge: 'gable' },
 ];
 export interface CastlePart { readonly name: HousePartName; /** Tiles from the left edge of the map; halves are fine. */ readonly x: number; readonly y: number; readonly state?: Readonly<Record<string, string | number>> }
 const part = (name: HousePartName, x: number, y: number, state?: Readonly<Record<string, string | number>>): CastlePart => ({ name, x, y, ...(state === undefined ? {} : { state }) });
@@ -127,16 +131,18 @@ export const CASTLE_PARTS: readonly CastlePart[] = [
   part('steps', 105, 344, { kind: 'broad' }), part('door', 105, 344), part('lamp', 104, 344), part('sign', 105, 344), ...windows([99.2, 101, 102.6, 108, 109.6], 343, [1, 2], (i, storey) => storey === 1 ? 'lit' : i % 2 === 0 ? 'faint' : 'dark'),
   part('dormer', 101, 343, { kind: 'small' }), part('dormer', 109, 343, { kind: 'small', light: 'faint' }), part('chimney', 100, 341, { kind: '3 pots' }), part('chimney', 110, 341, { kind: '2 pots' }),
   part('slit', 113, 343), part('slit', 113, 343, { storey: 2 }), part('window', 113, 343, { kind: 'whole', storey: 4, light: 'bright' }), part('ivy', 97, 343, { kind: '1 storey, leaning left' }),
-  // Right wing: no light, nobody in it.
-  part('door', 170, 345), part('attic', 170, 345), ...windows([164, 166, 168, 172, 174, 176], 344, [1, 2]), part('dormer', 166, 344, { kind: 'small' }), part('dormer', 174, 344, { kind: 'small' }), part('chimney', 164, 342, { kind: '2 pots' }), part('chimney', 176, 342, { kind: '3 pots' }), part('ivy', 163.4, 344, { kind: '3 storeys, leaning right' }), part('ivy', 173.4, 344, { kind: '1 storey, leaning left' }),
+  // Right wing: closed, but two people sleep under its roof.
+  part('door', 170, 345), part('attic', 170, 345), ...windows([164, 166, 168, 172, 174, 176], 344, [1, 2]), part('dormer', 166, 344, { kind: 'small' }), part('dormer', 174, 344, { kind: 'small', light: 'lit' }), part('chimney', 164, 342, { kind: '2 pots' }), part('chimney', 176, 342, { kind: '3 pots' }), part('ivy', 163.4, 344, { kind: '3 storeys, leaning right' }), part('ivy', 173.4, 344, { kind: '1 storey, leaning left' }),
   // Stable.
   part('door', 121, 358), part('lamp', 120, 358), part('window', 118.4, 357, { kind: 'short', light: 'lit' }), part('window', 123.6, 357, { kind: 'short' }), part('chimney', 124.4, 355, { kind: '1 pot' }),
+  // The house at the gate.
+  part('door', 153, 352), part('lamp', 154, 352), part('window', 152, 352, { kind: 'short', light: 'lit' }), part('chimney', 154, 351, { kind: '1 pot' }),
   // Small houses.
-  part('door', 164, 352), part('lamp', 163.2, 352), part('window', 165, 352, { kind: 'short', light: 'lit' }), part('window', 164, 352, { kind: 'whole', storey: 2, light: 'faint' }), part('chimney', 164, 350, { kind: '2 pots' }),
-  part('door', 182, 352), part('window', 181, 352, { kind: 'short' }), part('window', 182, 352, { kind: 'whole', storey: 2, light: 'lit' }), part('chimney', 182, 350, { kind: '1 pot' }), part('ivy', 183, 352, { kind: '1 storey, leaning right' }),
-  part('door', 165, 358), part('window', 166.4, 358, { kind: 'short', light: 'lit' }), part('dormer', 165.6, 358, { kind: 'small' }), part('chimney', 167, 356, { kind: '2 pots' }),
-  part('door', 174, 358), part('lamp', 174.9, 358), part('window', 172.6, 358, { kind: 'whole', light: 'faint' }), ...windows([172.6, 174.2], 358, [2], i => i === 0 ? 'lit' : 'dark'), part('chimney', 173, 356, { kind: '3 pots' }),
-  part('door', 181, 358), part('window', 182.4, 358, { kind: 'short' }), part('dormer', 181.6, 358, { kind: 'small', light: 'faint' }), part('chimney', 180, 356, { kind: '1 pot' }), part('ivy', 183, 358, { kind: '1 storey, leaning right' }),
+  part('door', 163, 353), part('lamp', 162, 353), part('window', 164.4, 353, { kind: 'short', light: 'lit' }), part('dormer', 164, 353, { kind: 'small', light: 'faint' }), part('chimney', 165, 352, { kind: '2 pots' }),
+  part('door', 183, 353), part('window', 181.6, 353, { kind: 'short', light: 'lit' }), part('dormer', 182, 353, { kind: 'small' }), part('chimney', 181, 352, { kind: '1 pot' }), part('ivy', 184, 353, { kind: '1 storey, leaning right' }),
+  part('door', 167, 358), part('window', 168.4, 358, { kind: 'short', light: 'lit' }), part('dormer', 167, 358, { kind: 'small' }), part('chimney', 169, 357, { kind: '2 pots' }),
+  part('door', 173, 358), part('lamp', 174, 358), part('window', 171.6, 358, { kind: 'short', light: 'faint' }), part('chimney', 171, 357, { kind: '3 pots' }),
+  part('door', 177, 358), part('window', 178.4, 358, { kind: 'short' }), part('dormer', 178, 358, { kind: 'small', light: 'faint' }), part('chimney', 176, 357, { kind: '1 pot' }), part('ivy', 179, 358, { kind: '1 storey, leaning right' }),
 ];
 
 // ------------------------------------------------------------------ single things
@@ -157,26 +163,26 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   // Training ground: a ring of low posts, open on four sides, targets, straw men, and what riders and climbers need.
   ...([[102, 353], [103, 353], [106, 353], [107, 353], [100, 354], [109, 354], [99, 355], [110, 355], [99, 357], [110, 357], [100, 358], [109, 358], [102, 359], [103, 359], [106, 359], [107, 359]] as const).map(([x, y]) => at(`${F}low_post`, x, y)),
   at('prop_castle_archery_target', 95, 350), at('prop_castle_archery_target', 97, 350), at('prop_castle_archery_target', 99, 350), at('prop_ashguard_straw_man_1', 110, 350), at('prop_ashguard_straw_man_2', 112, 350), at('prop_ashguard_straw_man_1', 114, 350),
-  at('prop_castle_climbing_wall', 119, 351), at('prop_castle_rope_frame', 119, 354), at('prop_castle_balance_beam', 113, 354), at('prop_castle_weave_posts', 96, 358), at('prop_castle_riding_jump', 114, 358), at('prop_castle_riding_jump', 96, 355), at('prop_ashguard_arms_rack', 93, 350),
+  at('prop_castle_climbing_wall', 119, 351), at('prop_castle_rope_frame', 119, 354), at('prop_castle_balance_beam', 113, 354), at('prop_castle_weave_posts', 96, 358), at('prop_castle_riding_jump_red', 114, 358), at('prop_castle_riding_jump_blue', 96, 355), at('prop_ashguard_arms_rack', 93, 350),
   at('prop_ashguard_brazier', 103, 349, { moves: true }), at('prop_ashguard_brazier', 107, 349, { moves: true }), at('prop_ashguard_yard_bench', 116, 350),
   at('prop_hay_rack', 124, 359), at('prop_yard_hay', 115, 361), at('prop_cf_farm_hay_bale', 118, 359), lamp(98, 350), lamp(119, 350),
   // The garden by the small houses.
-  at('prop_garden_fountain_jug', 173, 354), ...[[168, 350], [178, 350], [168, 355], [178, 355]].map(([x, y]) => at('prop_garden_yew_cone', x!, y!)), ...[[170, 350], [176, 350], [170, 355], [176, 355]].map(([x, y]) => at('prop_garden_yew_ball', x!, y!)),
+  at('prop_garden_fountain_jug', 173, 353), ...[[168, 350], [178, 350], [168, 354], [178, 354]].map(([x, y]) => at('prop_garden_yew_cone', x!, y!)), ...[[171, 350], [175, 350], [170, 354], [176, 354]].map(([x, y]) => at('prop_garden_yew_ball', x!, y!)),
   ...[[169, 351], [171, 351]].map(([x, y]) => at('prop_garden_rose_bush_red', x!, y!)), ...[[175, 351], [177, 351]].map(([x, y]) => at('prop_garden_rose_bush_white', x!, y!)), ...[[169, 354], [177, 354]].map(([x, y], i) => at(i === 0 ? 'prop_garden_rose_bush_white' : 'prop_garden_rose_bush_red', x!, y!)),
-  at('prop_garden_bench', 170, 349), at('prop_garden_bench', 176, 349), at('prop_cf_hearth_well', 169, 358), lamp(163, 348), lamp(180, 349), lamp(170, 361 - 1), lamp(178, 360),
+  at('prop_garden_bench', 170, 349), at('prop_garden_bench', 176, 349), at('prop_cf_hearth_well', 163, 357), lamp(163, 349), lamp(180, 349), lamp(170, 358), lamp(175, 358),
 ];
 /** Trees inside the walls. They are drawn by the map, and nobody fells them. */
 export const CASTLE_TREES: readonly { readonly art: string; readonly at: Tile }[] = [
-  { art: 'tree_cf_birch_young', at: [131, 350] }, { art: 'tree_cf_oak_young', at: [154, 351] }, { art: 'tree_cf_birch_mature', at: [184, 354] }, { art: 'tree_cf_oak_mature', at: [160, 341] }, { art: 'tree_cf_oak_young', at: [93, 361] },
+  { art: 'tree_cf_birch_young', at: [131, 350] }, { art: 'tree_cf_oak_young', at: [151, 356] }, { art: 'tree_cf_birch_mature', at: [183, 357] }, { art: 'tree_cf_oak_mature', at: [160, 341] }, { art: 'tree_cf_oak_young', at: [93, 361] },
 ];
 
 // ------------------------------------------------------------------ doors and goals
 /** Doors: the open tile before each, and the next one, where people come out. */
-export const CASTLE_DOOR: Tile = [138, 343], CASTLE_DOORSTEP: Tile = [138, 344], WING_DOOR: Tile = [105, 345], WING_DOORSTEP: Tile = [105, 346];
+export const CASTLE_DOOR: Tile = [138, 343], CASTLE_DOORSTEP: Tile = [138, 344], WING_DOOR: Tile = [105, 345], WING_DOORSTEP: Tile = [105, 346], GATE_DOOR: Tile = [153, 353], GATE_DOORSTEP: Tile = [153, 354];
 export const CASTLE_GOALS: readonly { readonly at: Tile; readonly what: string }[] = [
   { at: [147, 366], what: 'the road to the town' }, { at: [147, 359], what: 'in the gate' }, { at: [147, 353], what: 'the road through the lake' }, { at: [138, 347], what: 'the middle of the great court' },
   { at: CASTLE_DOOR, what: 'the great door' }, { at: CASTLE_DOORSTEP, what: 'the head of the great stair' }, { at: [120, 341], what: 'in the left covered way' }, { at: [120, 344], what: 'before the left covered way' },
   { at: WING_DOOR, what: 'the door of the left wing' }, { at: WING_DOORSTEP, what: 'the head of the stair to the left wing' }, { at: [104, 357], what: 'in the training ring' }, { at: [97, 353], what: 'before the targets' }, { at: [94, 358], what: 'on the riding track' }, { at: [121, 360], what: 'before the stable' },
-  { at: [160, 344], what: 'in the right covered way' }, { at: [170, 347], what: 'before the right wing' }, { at: [173, 356], what: 'the garden' }, { at: [164, 353], what: 'the first small house' }, { at: [182, 353], what: 'the second small house' }, { at: [165, 359], what: 'the third small house' }, { at: [174, 359], what: 'the fourth small house' }, { at: [181, 359], what: 'the fifth small house' },
-  { at: [110, 339], what: 'behind the left wing' }, { at: [170, 340], what: 'behind the right wing' }, { at: [130, 338], what: 'behind the main house' }, { at: [152, 352], what: 'the place kept free by the lake' }, { at: [140, 333], what: 'the shore behind the castle' },
+  { at: [160, 344], what: 'in the right covered way' }, { at: [170, 347], what: 'before the right wing' }, { at: [170, 353], what: 'the garden' }, { at: [163, 354], what: 'the first small house' }, { at: [183, 354], what: 'the second small house' }, { at: [167, 359], what: 'the third small house' }, { at: [173, 359], what: 'the fourth small house' }, { at: [177, 359], what: 'the fifth small house' },
+  { at: [110, 339], what: 'behind the left wing' }, { at: [170, 340], what: 'behind the right wing' }, { at: [130, 338], what: 'behind the main house' }, { at: GATE_DOOR, what: 'the door of the house at the gate' }, { at: GATE_DOORSTEP, what: 'before the house at the gate' }, { at: [140, 333], what: 'the shore behind the castle' },
 ];

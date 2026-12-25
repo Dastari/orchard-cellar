@@ -20,14 +20,14 @@ import { makeMapChange } from '../map-change-make.js';
 import type { RowTables } from '../map-change-rows.js';
 import { buildSmallPlace, type ArtEntry, type BuiltPlace, type SmallPlace, type Tile } from '../small-place.js';
 import {
-  CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALLS, castleLevel, castleWay, isLake, isNewLand, NECK, OLD_TRAIL,
+  CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALLS, castleLevel, castleRims, castleWay, isLake, isNewLand, NECK, OLD_TRAIL,
 } from './castle-plan.js';
 
 const MARK = 'castle-', LOOK = 'fortress', key = (x: number, y: number): string => `${x},${y}`;
 /** What grew or lay there. It goes; anything else on the ground of the castle is a mistake of the plan. */
 const WILD = /^(?:tree_cf_|nature_|scenery_village_(?:pine|rock)|tile_village_shingle|prop_cf_camp|prop_village_woodpile)/u;
 /** Things one walks through or between. */
-const THROUGH = /_(?:arcade|walk_gate|stair_long|gate_water|wall_shutters|wall_shutters_high|scaffold|riding_jump|rope_frame|weave_posts|climbing_wall|balance_beam)$/u;
+const THROUGH = /_(?:arcade|walk_gate|stair_long|gate_water|wall_shutters|wall_shutters_high|scaffold|riding_jump_red|riding_jump_blue|rope_frame|weave_posts|climbing_wall|balance_beam)$/u;
 const COLLECTION = { id: 'willowharbour-castle', label: 'Willowharbour castle', color: '#8d8478' } as const;
 
 export const CASTLE_PIECES: readonly string[] = [...new Set([...CASTLE_THINGS.map(({ art }) => art), ...CASTLE_WALLS.map(({ art }) => art), ...CASTLE_TREES.map(({ art }) => art)])];
@@ -106,7 +106,7 @@ export function main(words: readonly string[]): void {
   const art = JSON.parse(readFileSync(new URL('../../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: ArtEntry[] };
   const artOf = (name: string) => { const entry = art.assets.find(item => item.name === name); if (entry === undefined) throw new Error(`run \`npm run assets:build\` first: ${name} is missing`); return entry; };
   let built: BuiltCastle | undefined;
-  makeMapChange(words, { island: HEARTH_ISLANDS.willowharbour, survey: { ...CASTLE_FRAME, minX: CASTLE_FRAME.minX - 4, maxY: 392 }, reaches: CASTLE_GOALS.map(({ at }) => at), mayBe: 'ground_border_missing (grass_and_sea)',
+  makeMapChange(words, { island: HEARTH_ISLANDS.willowharbour, survey: { ...CASTLE_FRAME, minX: CASTLE_FRAME.minX - 4, maxY: 392 }, reaches: CASTLE_GOALS.map(({ at }) => at), closes: castleRims, mayBe: 'ground_border_missing (grass_and_sea)',
     change: (map, tables) => (built = buildCastle(map, tables, registry, artOf, art.revision)).document,
     says: () => `the castle: ${built!.ground} tiles of ground, ${built!.walls} tiles of walls, ${built!.houses} tiles of houses with ${built!.parts} doors, windows and chimneys, ${CASTLE_THINGS.length} other things; ${built!.grown.length} drawn trees, plants and rocks and ${built!.gone.length} wild ones went` });
 }
