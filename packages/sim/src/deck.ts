@@ -85,10 +85,11 @@ export function deckAfterStep(from: Vec2Fixed, to: Vec2Fixed, up: boolean, { dec
   return !decks.tiles.has(deckTileKey(fromX, fromY)) && deckEndBetween(decks, fromX, fromY, x, y);
 }
 
+const isUp = (one: Standing, map: CollisionMap): boolean => one.afloat !== true && standsUp(one, one.deck, map);
 /** False only for two of whom one stands on a deck and the other right below that deck. */
 export function sameLevel(a: Standing, b: Standing, map: CollisionMap): boolean {
   if (map.decks === undefined) return true;
-  if ((a.afloat !== true && standsUp(a, a.deck, map)) === (b.afloat !== true && standsUp(b, b.deck, map))) return true;
+  if (isUp(a, map) === isUp(b, map)) return true;
   const over = deckAt(map, ...footTile(a));
   return over === undefined || over !== deckAt(map, ...footTile(b));
 }
@@ -100,7 +101,7 @@ export const hitPasses = (fromUp: boolean, toUp: boolean): boolean => fromUp ===
 /** The map between two people, or null when a deck lies between them. From a deck one looks and shoots over the ground beyond as from a hill. */
 export function mapBetween(a: Standing, b: Standing, map: CollisionMap): CollisionMap | null {
   if (map.decks === undefined) return map;
-  const from = standsUp(a, a.deck, map), to = standsUp(b, b.deck, map);
+  const from = isUp(a, map), to = isUp(b, map);
   return !sameLevel(a, b, map) && !hitPasses(from, to) ? null : collisionOnLevel(map, from || to);
 }
 /** Whether something in flight is at the height of a deck after this step. What was shot up there stays so, and nothing flies below a deck that is
@@ -112,7 +113,7 @@ export function fliesUp(to: Vec2Fixed, up: boolean, map: CollisionMap): boolean 
 }
 /** Whether something in flight at this height meets whoever stands there: below a deck, or on it. */
 export const flightMeets = (up: boolean, target: Standing, map: CollisionMap): boolean =>
-  map.decks === undefined || deckAt(map, ...footTile(target)) === undefined || hitPasses(up, standsUp(target, target.deck, map));
+  map.decks === undefined || deckAt(map, ...footTile(target)) === undefined || hitPasses(up, isUp(target, map));
 
 /** Whether the deck on this tile is too weak for who comes. */
 export const deckTooWeak = ({ decks, weight }: Pick<CollisionMap, 'decks' | 'weight'>, at: Vec2Fixed): boolean => {

@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, LOOK_EVERY_TICKS, shroudStep, skyRadiance, TILE_SIZE_FIXED } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, deckLayer, LOOK_EVERY_TICKS, shroudStep, skyRadiance, TILE_SIZE_FIXED } from '@orchard/sim';
 import { noiseOf, stepGround, watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED;
@@ -11,7 +11,7 @@ const shy = { sightTiles: 6, sightDegrees: 240, hearingPermille: 1_500 };
 const DAY = skyRadiance(authorityTickAtDayProgress(0n, .25));
 
 /** A flat square of grass with the tables the watching reads, and a count of everything it writes. */
-function field({ radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'] } = {}) {
+function field({ radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'], decks = undefined as WatchedPlace['collision']['decks'] } = {}) {
   const writes = vi.fn();
   const table = <Row extends object>(key: (row: Row) => string, rows: Row[] = []) => {
     const held = new Map(rows.map(row => [key(row), row]));
@@ -34,7 +34,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   } } as never;
   const grid = new Uint8Array(32 * 32);
   for (const tile of blocked) grid[tile] = 1;
-  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow' };
+  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid, ...(decks === undefined ? {} : { decks }) }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow' };
   const add = (name: string, x: number, y: number, more: Record<string, unknown> = {}) => {
     const identity = { toString: () => name, toHexString: () => name };
     position.held.set(name, { identity, x: tiles(x), y: tiles(y), chunkX: 0, chunkY: 0, spaceId: 0, moving: false, low: false, shroud: 0,
@@ -53,6 +53,16 @@ function ticksUntilSure(world: ReturnType<typeof field>, limit = 400): number | 
   for (let tick = 0; tick < limit; tick += 1) if (world.tick(BigInt(tick), {})?.mood === 'sure') return tick;
   return null;
 }
+
+describe('a watcher and a deck', () => {
+  const decks = deckLayer([{ id: 'bridge', tileX: 5, tileY: 6, height: 2, rows: Array.from({ length: 8 }, () => '......'), ends: [] }]);
+  const sees = (watcher: boolean, player: boolean): boolean => {
+    const world = field({ decks }); world.add('a', 8, 10, { deck: player });
+    for (let tick = 0; tick < 200; tick += 1) if (world.tick(BigInt(tick), { deck: watcher })?.mood !== 'calm') return true;
+    return false;
+  };
+  it('sees who is on the same level, and nobody through the floor', () => { expect([sees(true, true), sees(false, false), sees(true, false), sees(false, true)]).toEqual([true, true, false, false]); });
+});
 
 describe('the cover of a player', () => {
   it('is none at noon, and grows in the dark, bent low and standing still', () => {

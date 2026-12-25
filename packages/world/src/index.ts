@@ -31364,7 +31364,7 @@ export const stepWorld = spacetimedb.reducer(
         ctx.db.world_projectile.id.update({...projectile,expiresTick:authorityTick});continue;
       }
       const targets = [], up = fliesUp(to, projectile.deck, collision), level = collisionOnLevel(collision, up);
-      const under = (tileX: number, tileY: number) => up && deckAt(level, tileX, tileY) !== undefined;
+      const under = (tileX: number, tileY: number) => up && deckAt(level, tileX, tileY) !== undefined, meets = (at: Standing) => level.decks === undefined || flightMeets(up, asBoatsGo(ctx, at), level);
       const flyingOn = launch.piercedNpcId !== 0n;
       // Hulls precede riders at an overlapping landing point so an arrow can
       // sink an occupied boat instead of being swallowed by the rider hitbox.
@@ -31372,7 +31372,7 @@ export const stepWorld = spacetimedb.reducer(
       const deck = deckUnder(ctx, projectile.owner);
       for (const npc of flyingOn ? [] : npcsBySpace.get(projectile.spaceId) ?? []) {
         if (npc.id === deck || runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
-        if (!flightMeets(up, npc, level)) continue;
+        if (!meets(npc)) continue;
         targets.push({ kind: 'npc', id: npc.id.toString(), ...boatProjectileBounds(npc) });
       }
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
@@ -31382,7 +31382,7 @@ export const stepWorld = spacetimedb.reducer(
         const online = [
           ...ctx.db.connection_presence_v2.by_identity.filter(player.identity),
         ].length > 0;
-        if (!online || !flightMeets(up, player, level)) continue;
+        if (!online || !meets(player)) continue;
         const target = projectilePlayerTarget(ctx, player.identity, projectile.spaceId);
         if (target !== null) targets.push(target);
       }
@@ -31396,7 +31396,7 @@ export const stepWorld = spacetimedb.reducer(
         const validRogueEnemy = rogueProfile !== null
           && rogueRunForIdentity(ctx, projectile.owner)?.id === rogueProfile.runId;
         const validOutdoorEnemy=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null||npc.kind===SERPENT&&serpentOpen(ctx.db,npc);
-        if (npc.health === 0 || (!validWildlife && !validRogueEnemy && !validOutdoorEnemy) || !flightMeets(up, npc, level)) continue;
+        if (npc.health === 0 || (!validWildlife && !validRogueEnemy && !validOutdoorEnemy) || !meets(npc)) continue;
         targets.push({
         kind: 'npc', id: npc.id.toString(),
         left: npc.x - 7 * FIXED_UNITS_PER_PIXEL,
@@ -31424,7 +31424,7 @@ export const stepWorld = spacetimedb.reducer(
       }
       for (const target of combatTargetsBySpace.get(projectile.spaceId) ?? []) {
         if (target.carriedBy !== undefined) continue;
-        if (activeCombatTargetHealth(ctx, target) === null || !flightMeets(up, target, level)) continue;
+        if (activeCombatTargetHealth(ctx, target) === null || !meets(target)) continue;
         targets.push({
           kind: 'combat_target',
           id: target.id.toString(),
