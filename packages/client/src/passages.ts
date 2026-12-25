@@ -96,8 +96,12 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
   }
   return null;
 }
-/** What E is for where such an offer is: aboard nothing else counts, and a notice that the ferry is away stands behind everything else one can do there. */
-export const offerRank = ({ kind }: Pick<PassageOffer, 'kind'>): { readonly exclusive: boolean; readonly last: boolean } => ({ exclusive: kind === 'ashore' || kind === 'under_way', last: kind === 'away' });
+interface Spot { readonly x: number; readonly y: number }
+/** What E is for where such an offer is: aboard nothing else counts. A ferry that lies here goes before friends and goods on the quay, as it soon leaves, but not before a ship one can board that lies nearer. A notice that it is away stands behind everything else. */
+export const offerRank = ({ kind, x, y }: Pick<PassageOffer, 'kind' | 'x' | 'y'>, person: Spot, ships: Iterable<Spot>): { readonly exclusive: boolean; readonly last: boolean } => {
+  const far = (spot: Spot): number => Math.hypot(spot.x - person.x, spot.y - person.y), nearer = (): boolean => [...ships].some(ship => far(ship) < far({ x, y }));
+  return { exclusive: kind === 'ashore' || kind === 'under_way' || kind === 'board' && !nearer(), last: kind === 'away' };
+};
 export const PASSAGE_FAILURES: readonly (readonly [string, string])[] = [
   ['passage_away', 'It has just left'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
   ['crew_no_landing', 'There is no land close enough here'], ['ship_under_way', 'Wait until the ship lies still'], ['crew_no_helmsman', 'Nobody steers this ship'], ['mount_out_of_range', 'The ship is too far away'],

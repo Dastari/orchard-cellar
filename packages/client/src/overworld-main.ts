@@ -5494,7 +5494,11 @@ worldInteractions.register('room-words', snapshot => localMount(snapshot) !== nu
 worldInteractions.register('passage', snapshot => {
   const offer = predicted === null || localMount(snapshot) !== null ? null : passageOffer(snapshot.content.registry, ownPassage(snapshot), predicted.position, activeSpaceDefinition.spaceId, visualTickClock.renderTick);
   if (offer === null) return [];
-  return [{ kind: 'ferry', stableId: 'passage', x: offer.x, y: offer.y, prompt: offer.prompt, ...offerRank(offer), activate: () => {
+  const at = predicted!.position, { registry } = snapshot.content, ships = offer.kind !== 'board' ? [] : [...snapshot.npcs].filter(boat => {
+    const mount = boat.health === 0 || boat.rider !== undefined && crewPlaces(boat.kind) === 0 ? null : runtimeNpcMount(registry, boat);
+    return mount?.adapter === 'boat' && isMountWithinReach(at, boat, mount);
+  });
+  return [{ kind: 'ferry', stableId: 'passage', x: offer.x, y: offer.y, prompt: offer.prompt, ...offerRank(offer, at, ships), activate: () => {
     if (offer.kind === 'board') showResult(network.takePassage(), null, undefined, PASSAGE_FAILURES);
     else if (offer.kind === 'ashore') showResult(network.quitPassage(), 'You step ashore and have your fare back', undefined, PASSAGE_FAILURES);
     else setToast(offer.prompt, 'info', 120);
