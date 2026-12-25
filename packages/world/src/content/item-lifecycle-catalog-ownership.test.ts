@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(38);
-    expect(items).toHaveLength(1047);
-    expect(callbackIds).toHaveLength(260);
-    expect(inertIds).toHaveLength(271);
+    expect(lifecycleSource.revision).toBe(44);
+    expect(items).toHaveLength(1138);
+    expect(callbackIds).toHaveLength(276);
+    expect(inertIds).toHaveLength(318);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1047,
+      bootstrapItemCount: 1138,
       dataGraphItemCount: 192,
       transactionItemCount: 249,
-      lifecycleRevision: 38,
+      lifecycleRevision: 44,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 260,
-      inertItemCount: 271,
+      authoredCallbackCount: 276,
+      inertItemCount: 318,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -200,7 +200,7 @@ it('proves the additional action owners against the actual registry and resolved
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
   expect(actionOwners.dataGraph.itemIds).toHaveLength(192);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(312);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(324);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house and the three island homes teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
   const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];
@@ -231,7 +231,8 @@ it('proves the additional action owners against the actual registry and resolved
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   // Mark and the lodestones work on the memory stones, and nothing else does.
   const stones: string[] = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
-  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', ...stones.sort(), 'item:wisp_scroll']); expect(stones).toHaveLength(7);
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:wayfarer_charms', 'item:thunderhead_book', 'item:lamp_charms', 'item:river_charms', 'item:shelter_charms', 'item:ground_charms', 'item:daybreak_book', 'item:mirror_charms', 'item:starfall_book', ...stones.sort(),
+    'item:warm_breeze_scroll', 'item:fair_wind_scroll', 'item:arrow_shell_scroll', 'item:root_bridge_scroll', 'item:mist_scroll', 'item:wisp_scroll', 'item:lantern_scroll', 'item:mend_scroll', 'item:ward_scroll', 'item:calm_scroll']); expect(stones).toHaveLength(7);
   const { primers, scrolls } = spellBook(built.registry);
   expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
   for (const id of actionOwners.spellTransactions.itemIds) {

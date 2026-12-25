@@ -257,6 +257,20 @@ describe('workshop reducer adapter', () => {
     expect(f.writes).toBe(1);
   });
 
+  it('tells a sorter kinds and groups, keeps them, and refuses anything else', () => {
+    const f = fixture();
+    const cost = bootstrapMachineCatalogue().machines.get('sorter')!.cost;
+    f.bag = { ...f.bag, capacity: cost.length + 1, slots: [...cost.map(({ kind, count }) => ({ itemKind: kind, quantity: count })), null] };
+    f.place('sorter');
+    f.send('pick', { id: 1, pick: ['wood', 'tag:material.ore'] });
+    expect(f.works().machines[0]).toMatchObject({ kind: 'sorter', pick: ['wood', 'tag:material.ore'] });
+    for (const pick of ['wood', [1], ['Wood!'], ['tag:'], ['tag:Ore'], Array.from({ length: 9 }, (_, at) => `kind_${at}`)])
+      expect(() => f.send('pick', { id: 1, pick }), JSON.stringify(pick)).toThrow('sorter');
+    const whole = JSON.parse(f.store.row!.stateJson) as { machines: object[] };
+    f.store.row!.stateJson = JSON.stringify({ ...whole, machines: [{ ...whole.machines[0], pick: ['Wood!'] }] });
+    expect(() => f.send('pick', { id: 1, pick: [] })).toThrow('Invalid saved');
+  });
+
   it('fails closed on invalid JSON, authority injection, malformed stock and corrupt saves', () => {
     const f = fixture();
     for (const json of ['{', 'null', ' '.repeat(513)])
@@ -515,6 +529,8 @@ it('projects empty and saved workshops only to the member owning the current plo
     t: new Proxy({}, { get: () => () => null }),
     spacetimedb: { view: (_name: unknown, _type: unknown, callback: unknown) => callback },
     membershipRejection, productionAuthEnabled: () => production, createWorks, writeWorks,
+    // Everybody here plays as the first character of their account.
+    accountOf: (identity: typeof sender) => identity, sameAccount: (one: typeof sender, other: typeof sender) => one.toHexString() === other.toHexString(),
     homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: sender }),
   };
   const read = new Function(...Object.keys(deps), js + '\nreturn ownWorkshop')(...Object.values(deps));

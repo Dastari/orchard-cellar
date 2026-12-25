@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction } from '@orchard/sim';
 import { HEADING_TURN, sailingShip, startSailing, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
-import { ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, type ShipHelmRow } from './ship-helm.js';
+import { SeaNews, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, type ShipHelmRow } from './ship-helm.js';
 
 const ship = sailingShip('orchard_sloop')!, weather: SailingWeather = { wind: HEADING_TURN / 4, legs: 0, trim: 0 };
 /** Water with land from the 60th column on. */
@@ -15,7 +15,7 @@ function helmsman(first: ShipHelmRow | null = row()) {
   return {
     helm, sent, get order() { return sent.at(-1)?.order; }, set world(next: ShipHelmRow | null) { world = next; },
     hold(direction: Direction | 'idle', steps = 1, mine = world !== null) {
-      for (let step = 0; step < steps; step += 1) helm.update({ boatId: 100n, kind: 'orchard_sloop', row: world, mine, direction, water, keepOpen: [], weather });
+      for (let step = 0; step < steps; step += 1) helm.update({ boatId: 100n, ship: sailingShip('orchard_sloop'), row: world, mine, direction, water, keepOpen: [], weather });
       return helm.state;
     },
   };
@@ -137,7 +137,7 @@ describe('the helm under the keys', () => {
   });
   it('has nothing to do with rowing boats, horses and land', () => {
     const { helm, sent } = helmsman();
-    expect(helm.update({ boatId: 100n, kind: 'boat', row: null, mine: false, direction: 'up', water, keepOpen: [], weather })).toBeNull();
+    expect(helm.update({ boatId: 100n, ship: null, row: null, mine: false, direction: 'up', water, keepOpen: [], weather })).toBeNull();
     expect(helm.update(null)).toBeNull();
     expect(sent).toHaveLength(0);
   });
@@ -166,4 +166,29 @@ it('tells people with a touch screen nothing about keys', () => {
   expect(helmHint(true)).toBe('Drag the tiller to steer, tap the sails');
   expect(helmHint(true)).not.toMatch(/\b[WASD]\b/);
   expect(helmHint(false)).toMatch(/\bW\b.*\bS\b.*\bA\b.*\bD\b/);
+});
+
+describe('what the sea does to a ship, in words', () => {
+  const at = (heading: number, throttle = 2) => ({ ...startSailing(ship, { x: 0, y: 0, heading }), throttle });
+  const calm = { wind: 0, legs: 0, trim: 0 }, stream = (part: number) => ({ ...calm, streams: () => ({ heading: 0, part, gain: 300 }) }), waves = (swell: number) => ({ ...calm, swell: () => swell });
+  it('feels a stream and high waves on deck, without an instrument', () => {
+    const line = (heading: number, weather: Parameters<typeof helmLine>[2]) => helmLine(at(heading), ship, weather, false);
+    expect(line(0, stream(1_000))).toBe('Full sail, with the stream');
+    expect(line(HEADING_TURN / 2, stream(1_000))).toBe('Full sail, wrong way in a stream');
+    expect(line(HEADING_TURN / 4, stream(1_000))).toBe('Full sail, wind from the side');
+    expect(line(0, stream(200))).not.toContain('stream');
+    expect(line(0, waves(900))).toBe('Full sail, waves running high'); expect(line(0, waves(300))).not.toContain('waves');
+  });
+  it('explains a stream once in a visit', () => {
+    const news = new SeaNews(), first = news.tell(at(0), ship, stream(900));
+    expect(first).toContain('wind stream'); expect(news.tell(at(0), ship, stream(900))).toBeNull();
+    news.tell(at(0), ship, calm); expect(news.tell(at(0), ship, stream(900))).toBeNull();
+    news.tell(null, null, calm); expect(news.tell(at(0), ship, stream(900))).toBeNull();
+  });
+  it('says each time that the crew takes in sail, and only then', () => {
+    const news = new SeaNews(), words = 'The waves run too high for full sail. The crew takes it in';
+    expect([news.tell(at(0, 2), ship, waves(100)), news.tell(at(0, 1), ship, waves(900)), news.tell(at(0, 1), ship, waves(900))]).toEqual([null, words, null]);
+    expect([news.tell(at(0, 1), ship, waves(100)), news.tell(at(0, 1), ship, waves(900))]).toEqual([null, null]);
+    expect([news.tell(at(0, 2), ship, waves(100)), news.tell(at(0, 1), ship, waves(900))]).toEqual([null, words]);
+  });
 });

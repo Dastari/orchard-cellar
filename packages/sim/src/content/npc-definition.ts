@@ -11,6 +11,8 @@ export interface NpcVillageOrderContentDefinition {
   readonly title: string;
   readonly item: `item:${string}`;
   readonly quantity: number;
+  /** Only goods with so many stars or more will do. */
+  readonly stars?: number;
   readonly bonusBronze: number;
   readonly sortOrder: number;
 }
@@ -313,6 +315,8 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       const order = object(entry, `$.commerce.villageOrders[${index}]`);
       const quantity = integer(order.quantity, `$.commerce.villageOrders[${index}].quantity`, 1);
       const bonusBronze = integer(order.bonusBronze, `$.commerce.villageOrders[${index}].bonusBronze`);
+      const stars = order.stars === undefined ? undefined : integer(order.stars, `$.commerce.villageOrders[${index}].stars`, 1);
+      if (stars !== undefined && stars > 5) throw new Error(`$.commerce.villageOrders[${index}].stars: there are five stars`);
       if (quantity > 65_535) throw new Error(`$.commerce.villageOrders[${index}].quantity: exceeds bounded order quantity`);
       if (bonusBronze > 4_294_967_295) throw new Error(`$.commerce.villageOrders[${index}].bonusBronze: exceeds bounded bronze bonus`);
       const orderId = string(order.id, `$.commerce.villageOrders[${index}].id`);
@@ -324,6 +328,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
         title: string(order.title, `$.commerce.villageOrders[${index}].title`),
         item: id(order.item, 'item', `$.commerce.villageOrders[${index}].item`),
         quantity,
+        ...(stars === undefined ? {} : { stars }),
         bonusBronze,
         sortOrder: integer(order.sortOrder, `$.commerce.villageOrders[${index}].sortOrder`),
       };

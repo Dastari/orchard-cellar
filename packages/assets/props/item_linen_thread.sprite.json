@@ -1,0 +1,70 @@
+{
+  "name": "item_linen_thread",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......222.......",
+        "......2882......",
+        ".....12cc2......",
+        ".....15431......",
+        "....1504301.....",
+        "....1040031.....",
+        "....1504301.....",
+        "...150044001.31.",
+        "...155400331.11.",
+        "...150044301..31",
+        "..10054000376601",
+        "..155000437edd6.",
+        ".2a7777777eedbb6",
+        ".2aaa99988cdfb6.",
+        "..2aa99988cbbb6.",
+        "..222222222666.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#bfa28e",
+    "1": "#2c1e30",
+    "2": "#260f1c",
+    "3": "#e2cdb0",
+    "4": "#f8ebd0",
+    "5": "#fffaee",
+    "6": "#10163a",
+    "7": "#5a4550",
+    "8": "#86412b",
+    "9": "#b06436",
+    "a": "#f3bb6b",
+    "b": "#4a9fe2",
+    "c": "#331522",
+    "d": "#16204e",
+    "e": "#8fd2fa",
+    "f": "#ffe95e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_linen_thread.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_linen_thread.hd2.png"
+}

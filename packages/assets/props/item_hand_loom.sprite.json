@@ -1,0 +1,71 @@
+{
+  "name": "item_hand_loom",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000........000.",
+        "0225000000005220",
+        "0111111111111110",
+        "022aaaaaaaaaa220",
+        "0514dddddddd4190",
+        "0524bbbbbbbb4290",
+        "0523333333333290",
+        "0526666666666290",
+        "0514777777ee4190",
+        "0514ff8888884190",
+        "0514ff8888884190",
+        "0514777777ee4190",
+        "052g44444444g290",
+        "0523333333333290",
+        "0526cccccccc6290",
+        ".000........000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#a65c3e",
+    "2": "#30162a",
+    "3": "#b06436",
+    "4": "#5a4550",
+    "5": "#eab077",
+    "6": "#86412b",
+    "7": "#ff6a58",
+    "8": "#f8ebd0",
+    "9": "#55272f",
+    "a": "#7d3e34",
+    "b": "#190e1c",
+    "c": "#260f1c",
+    "d": "#2a1726",
+    "e": "#a81c38",
+    "f": "#fffaee",
+    "g": "#f3bb6b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_hand_loom.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_hand_loom.hd2.png"
+}

@@ -1,0 +1,3 @@
+- What you make in a trade can now have up to five stars. Skill in the trade gives up to three: at 3, 6 and 10 ranks. Good materials add the rest, so fine leather makes a finer saddle. The bench shows the stars before you start.
+- Shops pay the same for every star. Some village orders ask for good work with two or three stars.
+- Good work keeps its stars when you put it up at home and take it down again.
