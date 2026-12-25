@@ -1,0 +1,1 @@
+- Coming back to the world takes a few seconds instead of up to twenty, and it no longer flickers between the world and the loading screen.
