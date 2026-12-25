@@ -11,7 +11,8 @@ import { benchRecipes } from './trades.js';
 const registry = bootstrapContentRegistry();
 /** Every station worked by hand, and what is made there. Its powered machine runs on the same tag. */
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
-  bookbinding: ['glue', 'ink', 'ink', 'paper'],
+  bookbinding: ['arrow_shell_scroll', 'calm_scroll', 'fair_wind_scroll', 'glue', 'ground_charms', 'ink', 'ink', 'lamp_charms', 'lantern_scroll', 'mend_scroll', 'mirror_charms',
+    'mist_scroll', 'paper', 'river_charms', 'root_bridge_scroll', 'shelter_charms', 'starfall_book', 'ward_scroll', 'warm_breeze_scroll', 'wayfarer_charms'],
   saw: ['beam', 'cut_stone'],
   mill: ['tannin'], mixer: ['blue_dye', 'red_dye', 'tan_liquor', 'yellow_dye'], flesh: ['clean_hide'], tanning_vat: ['leather', 'soft_leather', 'sole_leather'],
   saddler: ['fine_saddle', 'leather_strip', 'masters_saddle', 'saddle', 'spell_pouch', 'stitched_purse'],

@@ -6,12 +6,12 @@ export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
 import { litHousePicture } from './window-lights.js';
-import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
+import { artSlot, defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
-import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
+import { lazyTreeArt, TREE_ART_NAMES, treeArtName, VINE_ART, VINE_GRAPES } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { receiverColor } from './receiver-frame-source.js';
 import type { RgbColor } from './lighting.js';
@@ -410,12 +410,13 @@ async function loadFruitTreeArt(): Promise<
   Readonly<Record<string, LoadedAsset>>
 > {
   return Object.fromEntries(
-    await Promise.all(
-      FRUIT_TREE_KINDS.map(async (kind) => [
+    await Promise.all([
+      ...FRUIT_TREE_KINDS.map(async (kind) => [
         `tree_${kind}`,
         await loadGeneratedAsset(`tree_cf_${kind}_fruiting`, "summer"),
-      ]),
-    ),
+      ] as const),
+      ...VINE_ART.map(async (name) => [name, await loadGeneratedAsset(name, "summer")] as const),
+    ]),
   );
 }
 
@@ -525,6 +526,7 @@ async function loadItemIconArt(
     [
       ['quest_offer', 'icon_cf_quest_offer'],
       ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
+      ...[0, 1, 2, 3].map(step => [`watch_eye_${step}`, `icon_watch_eye_${step}`]),
     ].map(async ([kind, asset]) => [kind!, await loadGeneratedAsset(asset!, 'summer')] as const),
   );
   return Object.fromEntries([...registryEntries, ...fenceVariants, ...questIcons]);
@@ -1038,6 +1040,7 @@ export function contentArtNames(registry: Pick<ContentRegistry, 'items' | 'crops
     ["fence_vertical", "prop_cf_fence_vertical"], ["fence_corner", "prop_cf_fence_corner"], ["fence_left_end", "prop_cf_fence_left_end"],
     ['quest_offer', 'icon_cf_quest_offer'], ['quest_complete', 'icon_cf_quest_complete'],
     ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
+    ['watch_eye_0', 'icon_watch_eye_0'], ['watch_eye_1', 'icon_watch_eye_1'], ['watch_eye_2', 'icon_watch_eye_2'], ['watch_eye_3', 'icon_watch_eye_3'],
   ] as const) items[kind] = asset;
   const crops: Record<string, string> = {};
   for (const definition of registry.crops.values()) {
@@ -1089,8 +1092,8 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     poiDecorations: lazyAssetRecord({ ...LEGACY_LANDMARK_ASSET_NAMES, fisher_fixed_line: LEGACY_LANDMARK_ASSET_NAMES.camp_fishing_rod }),
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
-    fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
-    fruits: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [kind, `fruit_cf_${kind}`]))),
+    fruitTrees: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]), ...VINE_ART.map(name => [name, name])])),
+    fruits: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS, ...VINE_GRAPES].map(kind => [kind, `fruit_cf_${kind}`]))),
     trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
   };
@@ -1199,7 +1202,7 @@ function stoneFrameSource(source: AssetFrameSource): AssetFrameSource {
   return { image: stoneFrame(source), x: 0, y: 0, width: source.width, height: source.height };
 }
 
-function drawAnchored(
+export function drawAnchored(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
   animation: string,
@@ -3029,10 +3032,10 @@ export function drawNpcPortrait(
       ? npc.npcKind === 'fisherman_fin' ? art.fishermanFinNpc
         : npc.npcKind === 'farmer_bob' ? art.farmerBobNpc : art.merchantNpc
       : (rogueEnemy ?? variants?.[npc.variant % Math.max(1, variants.length)] ??
-        art.missingItem));
+        (npc.npcKind === 'sea_serpent' ? artSlot('sea_serpent_head').loaded : undefined) ?? art.missingItem));
   const preferred = authored !== undefined || npc.npcKind === "merchant" || npc.npcKind === 'farmer_bob'
     || npc.npcKind === 'fisherman_fin' || rogueEnemy !== undefined
-    ? "idle_down" : "idle_side";
+    ? "idle_down" : npc.npcKind === 'sea_serpent' ? 'rear_se' : "idle_side";
   const animation = availableAnimation(asset, preferred);
   const selectedFrame = selectAtlasFrame(asset.metadata, animation, 0);
   if (selectedFrame === null) return;
@@ -3582,6 +3585,8 @@ export function drawOverworldHorse(
   variant = 0,
   activity = "idle",
   holding: ActorHolding = {},
+  /** Draws what lies on the horse, under the rider. */
+  harness?: () => void,
 ): void {
   const flip = horseFlipsForDirection(facing, mounted);
   const frameIndex = horseFrameForDirection(
@@ -3631,6 +3636,7 @@ export function drawOverworldHorse(
     );
   }
   if (!mounted) return;
+  harness?.();
   const look = appearanceLook(appearance);
   if (drawPlayerFigure(context, look, riderPose(look, { facing, ...holding }, frameIndex, wardrobeArt.wardrobe), flip, { x, y, cameraX, cameraY, zoom })) return;
   for (const layer of playerLayersForAppearance(art, appearance, true)) {

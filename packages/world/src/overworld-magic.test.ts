@@ -185,6 +185,9 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     settleProcessorPlaceable: (_ctx: unknown, row: object) => row,
     isAuthoredLandmarkPlaceable: () => false,
     rainFallsIn: () => sky.raining,
+    // The nursery world of these tests has no tall grass and no loose goods; spell-charms.test.ts has both.
+    tallGrassAt: () => false,
+    drawGoods: () => 0,
     moonIsUp: () => sky.moon,
     chargeJars, iceTiles, swimAshore,
     resourcesNear: () => trees,
@@ -570,9 +573,12 @@ it('has the ingredient and its casts of the list for each spell, and leaves the 
     ward: ['moon_powder', 1], root_snare: ['moon_powder', 20], thunderclap: ['storm_glass', 20], chain_lightning: ['storm_glass', 20],
     flame_burst: ['ember_phial', 20], flame_wall: ['ember_phial', 20], daybreak: ['moon_oil', 10],
     thunderhead: ['bottled_storm', 10], ember_storm: ['cinder_heart', 10], harvest_moon: ['full_moon_draught', 1],
+    // The books of charms.
+    root_bridge: ['moon_powder', 5], fair_wind: ['charged_dust', 5], arrow_shell: ['storm_glass', 10], mist_veil: ['moon_powder', 5], stone_skin: ['moon_powder', 10],
+    chain_of_light: ['moon_oil', 20], mirror: ['moon_powder', 10], spirit_friend: ['moon_oil', 5], quake: ['cinder_heart', 20], starfall: ['full_moon_draught', 15],
   });
-  expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'fire', 'hearth_recall', 'kindle', 'mark', 'mend', 'portal',
-    'quicken_growth', 'rain', 'recall', 'spark', 'wisp']);
+  expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'calm', 'fire', 'hanging_lantern', 'hearth_recall', 'kindle', 'lift', 'mark', 'mend', 'portal',
+    'quicken_growth', 'rain', 'recall', 'spark', 'warm_breeze', 'wisp']);
 });
 
 it('hurts nobody in Willowharbour and still lights the way there', () => {
@@ -711,7 +717,7 @@ it('grows a crop one stage a day on wet soil only, and fruit trees at the last r
   expect(f.trees.map(({ growthStage, regrowthProgress, fruitReadyAtTick }) => [growthStage, regrowthProgress, fruitReadyAtTick])).toEqual([[2, 15, 0n], [3, 24, 8_000n]]);
 });
 it('leaves out steps of a slowed enemy evenly', () => {
-  const db = { spell_state: { id: { find: () => ({ amount: 40, until: 1000n }) } } } as never;
+  const db = { spell_state: { id: { find: (id: string) => id.endsWith('|slowed') ? { amount: 40, until: 1000n } : null } } } as never;
   expect(Array.from({ length: 100 }, (_, tick) => Number(enemySteps(db, 5n, BigInt(tick)))).reduce((a, b) => a + b)).toBe(60);
 });
 

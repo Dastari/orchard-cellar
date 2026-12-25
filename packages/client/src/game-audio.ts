@@ -12,6 +12,8 @@ interface Scene {
   readonly biome: string;
   readonly ground?: string;
   readonly low?: boolean;
+  /** The plant one stands in. */
+  readonly plant?: 'bush' | 'tall_grass' | null;
   readonly climbing?: boolean;
   readonly airborne?: boolean;
   readonly sitting?: boolean;
@@ -23,6 +25,8 @@ interface Scene {
   readonly day: number;
   readonly season?: string;
   readonly mount: 'horse' | 'boat' | null;
+  /** Who pulls the cart this player drives. A horse in front of it is heard as one that is ridden. */
+  readonly cart?: 'horse' | 'person' | undefined;
   readonly window: string | null;
   readonly balance: bigint | undefined;
   readonly health?: number | undefined;
@@ -127,6 +131,7 @@ export class GameAudioEvents {
   private nextWorks = 0;
   private nextTrain = 0;
   private machineIndex = 0;
+  private nextCart = 0;
 
   constructor(private readonly emit: (event: WorldSound) => void, private readonly random = Math.random,
     private readonly leaveSpace?: () => void) {}
@@ -228,6 +233,9 @@ export class GameAudioEvents {
         const recording = heldVoice(scene.equipped, scene.itemTags?.(scene.equipped) ?? []);
         this.emit({ action: 'swing', recording, gain: recording === 'wood_hit' ? 0.17 : 0.29 });
       }
+      // In and out both rustle, and the world hears it too. Whoever goes slowly rustles less.
+      if ((old.plant ?? null) !== (scene.plant ?? null) && old.space === scene.space && !scene.mount)
+        this.emit({ action: 'step', recording: 'leaves', gain: scene.low ? 0.34 : 0.6, pitch: (scene.plant ?? old.plant) === 'bush' ? 0.92 : 1.12 });
       if (old.mount !== scene.mount) this.emit({ action: 'step',
         recording: (scene.mount ?? old.mount) === 'horse' ? 'keys' : old.mount === 'boat' ? 'mooring' : 'splash', gain: 0.47 });
     }
@@ -254,6 +262,11 @@ export class GameAudioEvents {
       this.villageDistance = Infinity;
     } else if (last) {
       const moved = Math.hypot(last.x - player.x, last.y - player.y) / TILE_SIZE_FIXED;
+      // Its wheels, for as long as they turn.
+      if (scene.cart && moved > 0 && moved < 1 && now >= this.nextCart) {
+        this.nextCart = now + 2300;
+        this.emit({ action: 'machine', recording: 'cart', gain: 0.34, pitch: scene.cart === 'horse' ? 1 : 0.9 });
+      }
       // Ignore network snaps. Cadence follows travelled distance through changes of gait.
       const ground = scene.cave ? 'stone' : scene.ground ?? (scene.indoor ? 'wood' : scene.biome);
       if (scene.rail || scene.climbing || scene.airborne || scene.mount !== old.mount) this.stride = 0;

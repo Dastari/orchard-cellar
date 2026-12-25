@@ -61,6 +61,23 @@
     "course": "drink"
   },
   {
+    "id": "effect:fair_wind",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fair Wind",
+    "maxStacks": 1,
+    "durationTicks": 3600,
+    "modifiers": [
+      {
+        "id": "effect.fair_wind.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "effect"
+      }
+    ]
+  },
+  {
     "id": "effect:fine_apple_wine",
     "kind": "effect",
     "schemaVersion": 1,
@@ -98,6 +115,24 @@
         "target": "rangedPower",
         "layer": "pctAdd",
         "value": 500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_golden_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine Golden Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_golden_grape_wine.armor",
+        "target": "armor",
+        "layer": "pctAdd",
+        "value": 800,
         "source": "effect"
       }
     ],
@@ -161,6 +196,24 @@
         "target": "toolVigourCost",
         "layer": "pctAdd",
         "value": -1500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_white_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine White Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_white_grape_wine.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1500,
         "source": "effect"
       }
     ],
@@ -401,6 +454,24 @@
     ]
   },
   {
+    "id": "effect:golden_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Golden Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.golden_grape_wine.armor",
+        "target": "armor",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
     "id": "effect:grand_apple_wine",
     "kind": "effect",
     "schemaVersion": 1,
@@ -438,6 +509,24 @@
         "target": "rangedPower",
         "layer": "pctAdd",
         "value": 1400,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:grand_golden_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand Golden Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_golden_grape_wine.armor",
+        "target": "armor",
+        "layer": "pctAdd",
+        "value": 2000,
         "source": "effect"
       }
     ],
@@ -499,6 +588,24 @@
         "target": "toolVigourCost",
         "layer": "pctAdd",
         "value": -3000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:grand_white_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand White Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_white_grape_wine.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 4000,
         "source": "effect"
       }
     ],
@@ -791,6 +898,24 @@
     "course": "drink"
   },
   {
+    "id": "effect:noble_golden_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble Golden Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_golden_grape_wine.armor",
+        "target": "armor",
+        "layer": "pctAdd",
+        "value": 1600,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
     "id": "effect:noble_grape_wine",
     "kind": "effect",
     "schemaVersion": 1,
@@ -846,6 +971,24 @@
         "target": "toolVigourCost",
         "layer": "pctAdd",
         "value": -2500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:noble_white_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble White Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_white_grape_wine.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 3000,
         "source": "effect"
       }
     ],
@@ -950,6 +1093,24 @@
     "course": "drink"
   },
   {
+    "id": "effect:select_golden_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select Golden Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_golden_grape_wine.armor",
+        "target": "armor",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
     "id": "effect:select_grape_wine",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1007,6 +1168,24 @@
         "target": "toolVigourCost",
         "layer": "pctAdd",
         "value": -2000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:select_white_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select White Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_white_grape_wine.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2200,
         "source": "effect"
       }
     ],
@@ -1121,6 +1300,23 @@
     "course": "meal"
   },
   {
+    "id": "effect:warm_breeze",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Warm Breeze",
+    "maxStacks": 1,
+    "durationTicks": 6000,
+    "modifiers": [
+      {
+        "id": "effect.warm_breeze.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ]
+  },
+  {
     "id": "effect:well_rested",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1136,6 +1332,24 @@
         "source": "effect"
       }
     ]
+  },
+  {
+    "id": "effect:white_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "White Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.white_grape_wine.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
   },
   {
     "id": "effect:winded",

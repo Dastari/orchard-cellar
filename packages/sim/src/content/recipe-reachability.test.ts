@@ -36,6 +36,9 @@ function reachableItemsAndStations() {
       const item = object.components.placement?.item;
       if (item === undefined || reachable.has(item)) return true;
     }
+    // A machine of the workshop is paid with goods on the spot.
+    for (const machine of registry.machines.values())
+      if (!machine.retired && machine.engine.type === 'process' && machine.engine.stationTag === tag && (machine.cost ?? []).every(({ item }) => reachable.has(item)) && (machine.item === undefined || reachable.has(machine.item))) return true;
     return false;
   };
   let before: number;

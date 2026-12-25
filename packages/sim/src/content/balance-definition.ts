@@ -215,6 +215,76 @@ export interface ShopWishContentDefinition extends BalanceDefinitionBase {
   readonly fields: ShopWishFields;
 }
 
+export interface BoardOrderChoice {
+  readonly item: `item:${string}`;
+  /** What one player brings for one order. */
+  readonly quantity: number;
+  /** Paid on top of the goods. */
+  readonly bonusBronze: number;
+}
+
+export interface BoardListFields {
+  /** Names the list in stored rows; never change it. */
+  readonly id: string;
+  /** Who takes the goods. */
+  readonly npc: `npc:${string}`;
+  /** Why the village asks, one line for the board. */
+  readonly reason: string;
+  /** How many real days one order hangs: 1 changes at midnight UTC, 7 on Monday. */
+  readonly days: number;
+  /** How many orders of this list hang at the same time. */
+  readonly posted: number;
+  /** What the goods pay in percent of their price in the shops, with a full store and with an empty one. */
+  readonly leastPercent: number;
+  readonly mostPercent: number;
+  /** So many orders fill the store of the village. */
+  readonly fullOrders: number;
+  /** So many orders the village uses up until the board changes. */
+  readonly usedOrders: number;
+  readonly choices: readonly BoardOrderChoice[];
+}
+
+export interface BoardGiftFields {
+  /** Names the wish in stored rows; never change it. */
+  readonly id: string;
+  readonly name: string;
+  /** One line for the board. */
+  readonly reason: string;
+  readonly costBronze: number;
+  /** What then stands in the village, for good. */
+  readonly things: readonly { readonly object: `object:${string}`; readonly tileX: number; readonly tileY: number }[];
+}
+
+export interface BoardPostFields {
+  readonly postageBronze: number;
+  readonly travelMinutes: number;
+  /** How many parcels of one player may be in the post at the same time. */
+  readonly mostWaiting: number;
+}
+export interface BoardThanksFields { readonly title: string; readonly givenBronze: number }
+
+export interface VillageBoardFields {
+  /** Where the board stands and from how far it can be read. */
+  readonly space: `space:${string}`;
+  readonly tileX: number;
+  readonly tileY: number;
+  readonly reachTiles: number;
+  readonly lists: readonly BoardListFields[];
+  /** What the village wishes for, one after the other, paid by all together. */
+  readonly gifts: readonly BoardGiftFields[];
+  /** Titles for what an account has given in all, the smallest first. */
+  readonly thanks: readonly BoardThanksFields[];
+  readonly leastGiftBronze: number;
+  /** Parcels between friends are left and taken here. */
+  readonly post?: BoardPostFields;
+}
+
+/** The notice board of a village: orders of the day and of the week for what its store is short of. */
+export interface VillageBoardContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'village_board';
+  readonly fields: VillageBoardFields;
+}
+
 export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'shop_appetite';
   readonly fields: ShopAppetiteFields;
@@ -229,6 +299,12 @@ export interface FarmStarsFields {
   readonly crop: { readonly soil: number; readonly season: number; readonly water: number; readonly ripe: number; readonly food: number; readonly skill: number };
   /** The most points the fruit of a tree or a vine gets for each thing. Together 100. */
   readonly tree: { readonly soil: number; readonly season: number; readonly food: number; readonly prune: number; readonly skill: number };
+  /** The most points the grapes of a vine get for each thing. Together 100. */
+  readonly vine: { readonly soil: number; readonly slope: number; readonly season: number; readonly food: number; readonly prune: number; readonly skill: number };
+  /** How many years, with the one it was done in, a cut keeps its worth. */
+  readonly pruneYears: number;
+  /** The most stars that goods from a press can have. Feet are gentler and lose none. */
+  readonly pressMostStars: number;
   /** The Farming level that gives all points for skill. */
   readonly fullSkillLevel: number;
   /** How long a crop may be dry without losing points. */
@@ -259,6 +335,7 @@ export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition
+  | VillageBoardContentDefinition
   | CharacterCombatBalanceContentDefinition
   | WorldPolicyBalanceContentDefinition
   | ResidenceConstructionBalanceContentDefinition;

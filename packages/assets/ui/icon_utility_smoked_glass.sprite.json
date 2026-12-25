@@ -1,0 +1,65 @@
+{
+  "name": "icon_utility_smoked_glass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....119118811...",
+        "...19111111181..",
+        "..191..00...181.",
+        "...19117d01181..",
+        "....1c27d2c11...",
+        "...0772222aa0...",
+        "...0755553360...",
+        "..072b55333260..",
+        "..0255b3333420..",
+        "..02553b334420..",
+        "..025333344420..",
+        "..0a3333444460..",
+        "...0233444420...",
+        "...0622222260...",
+        "....00666600....",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#28120f",
+    "1": "#260d1a",
+    "2": "#3a1c18",
+    "3": "#1b2650",
+    "4": "#3d6196",
+    "5": "#294072",
+    "6": "#a26a24",
+    "7": "#fff0ac",
+    "8": "#b85d35",
+    "9": "#f7bd78",
+    "a": "#f2cb5e",
+    "b": "#9cc4dc",
+    "c": "#33121f",
+    "d": "#d49c36"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_smoked_glass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_smoked_glass.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

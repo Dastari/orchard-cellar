@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 38,
-  "bundleSha256": "fc9ecc4cc0c70e0bdce2e5ef871abc3a9a17d8dbe6acd0908f5ce7762e537e53",
+  "revision": 41,
+  "bundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -683,6 +683,15 @@
       ]
     },
     {
+      "itemId": "item:fishing_smack",
+      "event": "onUse",
+      "id": "item:fishing_smack.place",
+      "prompt": "LAUNCH SMACK",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:flamberge",
       "event": "onUse",
       "id": "item:flamberge.on_use",
@@ -910,6 +919,15 @@
       ]
     },
     {
+      "itemId": "item:golden_vine_cutting",
+      "event": "onUse",
+      "id": "item.golden-vine-cutting.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:grape",
       "event": "onUse",
       "id": "item:grape.on_use",
@@ -1106,6 +1124,15 @@
       "event": "onUse",
       "id": "item:hedge.place",
       "prompt": "PLACE HEDGE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:hitching_rail",
+      "event": "onUse",
+      "id": "item:hitching_rail.place",
+      "prompt": "PLACE HITCHING RAIL",
       "triggers": [
         "place"
       ]
@@ -1342,6 +1369,15 @@
       "event": "onUse",
       "id": "item.leek-seeds.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mail_cutter",
+      "event": "onUse",
+      "id": "item:mail_cutter.place",
+      "prompt": "LAUNCH CUTTER",
       "triggers": [
         "place"
       ]
@@ -1779,6 +1815,15 @@
       ]
     },
     {
+      "itemId": "item:pruning_shears",
+      "event": "onUse",
+      "id": "item:pruning_shears.on_use",
+      "prompt": "REPAIR PRUNING SHEARS",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:pumpkin",
       "event": "onUse",
       "id": "item:pumpkin.on_use",
@@ -1847,6 +1892,15 @@
       "itemId": "item:red_pepper_seeds",
       "event": "onUse",
       "id": "item.red-pepper-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:red_vine_cutting",
+      "event": "onUse",
+      "id": "item.red-vine-cutting.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
@@ -2324,6 +2378,24 @@
       ]
     },
     {
+      "itemId": "item:trading_ketch",
+      "event": "onUse",
+      "id": "item:trading_ketch.place",
+      "prompt": "LAUNCH KETCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:treading_tub",
+      "event": "onUse",
+      "id": "item:treading_tub.place",
+      "prompt": "PLACE TREADING TUB",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:treadle_lathe",
       "event": "onUse",
       "id": "item:treadle_lathe.place",
@@ -2438,6 +2510,15 @@
       "itemId": "item:wheat_seeds",
       "event": "onUse",
       "id": "item.wheat-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:white_vine_cutting",
+      "event": "onUse",
+      "id": "item.white-vine-cutting.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"

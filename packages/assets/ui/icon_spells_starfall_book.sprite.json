@@ -1,0 +1,68 @@
+{
+  "name": "icon_spells_starfall_book",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000000..",
+        ".01233333334540.",
+        ".04436533333740.",
+        ".85746443433340.",
+        ".04433494433340.",
+        ".01233349a43340.",
+        ".0123344aaa4b40.",
+        ".01233334a41140.",
+        ".04443334411740.",
+        ".04437777b77740.",
+        ".01211111117740.",
+        ".0cdeeeeeeeee40.",
+        ".00ffffffffff40.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#33344e",
+    "2": "#1e1e34",
+    "3": "#50536c",
+    "4": "#0f0e1e",
+    "5": "#fffbe0",
+    "6": "#ffffff",
+    "7": "#f99c1c",
+    "8": "#3a1018",
+    "9": "#fff9b4",
+    "a": "#fcca24",
+    "b": "#5a1a1c",
+    "c": "#7b8094",
+    "d": "#fff4da",
+    "e": "#6a3a2c",
+    "f": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_starfall_book.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_starfall_book.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

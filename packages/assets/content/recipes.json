@@ -167,6 +167,33 @@
     ]
   },
   {
+    "id": "recipe:arrow_shell_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:arrow_shell_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:storm_glass",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:arrows",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1331,6 +1358,33 @@
     ]
   },
   {
+    "id": "recipe:broad_rudder",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:broad_rudder",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_fittings",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:broadsword",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1552,6 +1606,33 @@
     "inputs": [
       {
         "item": "item:bronze_bar",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:calm_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:calm_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
         "count": 1
       }
     ]
@@ -2485,6 +2566,36 @@
     ]
   },
   {
+    "id": "recipe:copper_sheathing",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:copper_sheathing",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:nails",
+        "item:copper_bar",
+        "item:nails"
+      ],
+      [
+        "item:copper_bar",
+        "item:copper_bar",
+        "item:copper_bar"
+      ],
+      [
+        "item:nails",
+        "item:copper_bar",
+        "item:nails"
+      ]
+    ]
+  },
+  {
     "id": "recipe:copper_shovel",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3119,6 +3230,33 @@
     ]
   },
   {
+    "id": "recipe:dray_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 16,
+    "output": {
+      "item": "item:dray_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beam",
+        "item:rope",
+        "item:beam"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:dungarees",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3222,6 +3360,60 @@
         "item:emerald_piece",
         "item:emerald_piece",
         "item:emerald_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fair_wind_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fair_wind_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:charged_dust",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:farm_cart_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 12,
+    "output": {
+      "item": "item:farm_cart_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:rope",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
       ]
     ]
   },
@@ -3739,6 +3931,36 @@
         null,
         "item:fiber",
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fishing_smack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fishing_smack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:rope",
+        "item:string"
+      ],
+      [
+        "item:plank",
+        "item:boat",
+        "item:string"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
       ]
     ]
   },
@@ -15243,6 +15465,41 @@
     ]
   },
   {
+    "id": "recipe:ground_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ground_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 8
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 18
+      },
+      {
+        "item": "item:cut_emerald",
+        "count": 3
+      }
+    ]
+  },
+  {
     "id": "recipe:growers_notebook",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -16984,6 +17241,33 @@
     ]
   },
   {
+    "id": "recipe:hitching_rail",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "output": {
+      "item": "item:hitching_rail",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wood",
+        "item:wood",
+        "item:wood"
+      ],
+      [
+        "item:wood",
+        "item:rope",
+        "item:wood"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hoe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17828,6 +18112,37 @@
     ]
   },
   {
+    "id": "recipe:lamp_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:lamp_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:lantern",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17884,6 +18199,33 @@
         "item:torch",
         "item:parchment"
       ]
+    ]
+  },
+  {
+    "id": "recipe:lantern_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:lantern_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:ember_essence",
+        "count": 1
+      }
     ]
   },
   {
@@ -18332,6 +18674,36 @@
     ]
   },
   {
+    "id": "recipe:mail_cutter",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mail_cutter",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rope",
+        "item:linen_cloth",
+        "item:linen_cloth"
+      ],
+      [
+        "item:nails",
+        "item:orchard_sloop",
+        "item:nails"
+      ],
+      [
+        "item:copper_bar",
+        "item:plank",
+        "item:copper_bar"
+      ]
+    ]
+  },
+  {
     "id": "recipe:mail_mittens",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18677,6 +19049,33 @@
     ]
   },
   {
+    "id": "recipe:mend_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mend_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:miners_helmet",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18715,6 +19114,68 @@
         "item:leather",
         null
       ]
+    ]
+  },
+  {
+    "id": "recipe:mirror_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mirror_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 8
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 12
+      },
+      {
+        "item": "item:cut_topaz",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:mist_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mist_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:moon_powder",
+        "count": 2
+      }
     ]
   },
   {
@@ -19165,6 +19626,33 @@
     ]
   },
   {
+    "id": "recipe:pedlar_cart_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 16,
+    "output": {
+      "item": "item:pedlar_cart_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:rope",
+        "item:linen_cloth"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:pick_smith",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19389,6 +19877,39 @@
         "item": "item:wood",
         "count": 2
       }
+    ]
+  },
+  {
+    "id": "recipe:pruning_shears",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:pruning_shears",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar",
+        null,
+        "item:iron_bar"
+      ],
+      [
+        null,
+        "item:nails",
+        null
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
     ]
   },
   {
@@ -19775,6 +20296,37 @@
     ]
   },
   {
+    "id": "recipe:river_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:river_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 4
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 4
+      }
+    ]
+  },
+  {
     "id": "recipe:rod_reel",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19807,6 +20359,33 @@
         "item:stick",
         "item:string"
       ]
+    ]
+  },
+  {
+    "id": "recipe:root_bridge_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:root_bridge_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:moon_powder",
+        "count": 2
+      }
     ]
   },
   {
@@ -20285,6 +20864,29 @@
     ]
   },
   {
+    "id": "recipe:sea_chart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sea_chart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:compass",
+        "item:ink"
+      ],
+      [
+        "item:parchment",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
     "id": "recipe:shed",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -20315,6 +20917,41 @@
         null,
         "item:timber_frame"
       ]
+    ]
+  },
+  {
+    "id": "recipe:shelter_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:shelter_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 6
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 8
+      },
+      {
+        "item": "item:silver_filigree",
+        "count": 1
+      }
     ]
   },
   {
@@ -21169,6 +21806,38 @@
     ]
   },
   {
+    "id": "recipe:smoked_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 7,
+    "output": {
+      "item": "item:smoked_glass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:leather",
+        null
+      ],
+      [
+        "item:coal",
+        "item:glass_pane",
+        "item:coal"
+      ],
+      [
+        null,
+        "item:bronze_bar",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:snuff_box",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21705,6 +22374,41 @@
     ]
   },
   {
+    "id": "recipe:starfall_book",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:starfall_book",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 10
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 24
+      },
+      {
+        "item": "item:cut_amethyst",
+        "count": 4
+      }
+    ]
+  },
+  {
     "id": "recipe:steam_box",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21836,6 +22540,36 @@
         "item:steel_bar",
         "item:linen_cloth",
         "item:steel_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:stern_lantern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:stern_lantern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:copper_bar",
+        null
+      ],
+      [
+        "item:glass_pane",
+        "item:lantern",
+        "item:glass_pane"
+      ],
+      [
+        null,
+        "item:copper_bar",
+        null
       ]
     ]
   },
@@ -22153,6 +22887,36 @@
         "item": "item:glass_pane",
         "count": 4
       }
+    ]
+  },
+  {
+    "id": "recipe:storm_sail",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:storm_sail",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rope",
+        "item:rope",
+        "item:rope"
+      ],
+      [
+        "item:linen_cloth",
+        "item:leather",
+        "item:linen_cloth"
+      ],
+      [
+        "item:linen_cloth",
+        "item:leather",
+        "item:linen_cloth"
+      ]
     ]
   },
   {
@@ -22542,6 +23306,36 @@
     ]
   },
   {
+    "id": "recipe:trading_ketch",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:trading_ketch",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:linen_cloth",
+        "item:rope"
+      ],
+      [
+        "item:iron_fittings",
+        "item:orchard_sloop",
+        "item:iron_fittings"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:travellers_pack",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22573,6 +23367,41 @@
         "item:leather",
         "item:chain_links",
         "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:treading_tub",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 9,
+    "output": {
+      "item": "item:treading_tub",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:iron_bar",
+        "item:nails"
       ]
     ]
   },
@@ -22743,6 +23572,70 @@
       {
         "item": "item:wood",
         "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_apple_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:apple",
+      "count": 20
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:apple_crate",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_brick_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:brick",
+      "count": 24
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:brick_crate",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_flour_sack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:flour",
+      "count": 10
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:flour_sack",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_plank_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:plank",
+      "count": 48
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank_crate",
+        "count": 1
       }
     ]
   },
@@ -22975,6 +23868,60 @@
     ]
   },
   {
+    "id": "recipe:ward_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ward_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:warm_breeze_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:warm_breeze_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:ember_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:watch",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -23034,6 +23981,37 @@
         "item:tin_bar",
         null
       ]
+    ]
+  },
+  {
+    "id": "recipe:wayfarer_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:wayfarer_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 2
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
     ]
   },
   {

@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "fc9ecc4cc0c70e0bdce2e5ef871abc3a9a17d8dbe6acd0908f5ce7762e537e53" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1616,6 +1616,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:fishing_smack",
+    id: "item:fishing_smack.place",
+    prompt: "LAUNCH SMACK",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnNpc: { definitionId: 'npc:fishing_smack', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:flamberge",
     id: "item:flamberge.on_use",
     prompt: "USE FLAMBERGE",
@@ -2138,6 +2155,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:golden_vine_cutting",
+    id: "item.golden-vine-cutting.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
+      context.item.consume();
     },
   }),
   defineItemOnUse({
@@ -2671,6 +2700,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (targetTile === undefined) context.block('placement_tile_required');
         else {
           context.emit({ spawnObject: { definitionId: 'object:hedge', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:hitching_rail",
+    id: "item:hitching_rail.place",
+    prompt: "PLACE HITCHING RAIL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:hitching_rail', at: targetTile } });
           context.item.consume();
         }
       }
@@ -3240,6 +3286,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:mail_cutter",
+    id: "item:mail_cutter.place",
+    prompt: "LAUNCH CUTTER",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnNpc: { definitionId: 'npc:mail_cutter', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   defineItemOnUse({
@@ -4038,6 +4101,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       }
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:pruning_shears",
+    id: "item:pruning_shears.on_use",
+    prompt: "REPAIR PRUNING SHEARS",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:pumpkin",
     id: "item:pumpkin.on_use",
@@ -4191,6 +4280,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   ...defineItemOnUseHandlers({
     itemId: "item:red_pepper_seeds",
     id: "item.red-pepper-seeds.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
+      context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:red_vine_cutting",
+    id: "item.red-vine-cutting.on-use",
     prompt: "PLANT SEEDS",
     triggers: ["place"] as const,
     run(context) {
@@ -5372,6 +5473,40 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:trading_ketch",
+    id: "item:trading_ketch.place",
+    prompt: "LAUNCH KETCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnNpc: { definitionId: 'npc:trading_ketch', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:treading_tub",
+    id: "item:treading_tub.place",
+    prompt: "PLACE TREADING TUB",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:treading_tub', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:treadle_lathe",
     id: "item:treadle_lathe.place",
     prompt: "PLACE TREADLE LATHE",
@@ -5645,6 +5780,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:white_vine_cutting",
+    id: "item.white-vine-cutting.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
+      context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:wooden_sword",
     id: "item:wooden_sword.on_use",
     prompt: "USE SWORD",
@@ -5795,6 +5942,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:fireleaf_seeds","event":"onUse","id":"item.fireleaf-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:fishing_handbook","event":"onUse","id":"item:fishing_handbook.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:fishing_rod","event":"onUse","id":"item:fishing_rod.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
+  Object.freeze({"itemId":"item:fishing_smack","event":"onUse","id":"item:fishing_smack.place","prompt":"LAUNCH SMACK","triggers":["place"]}),
   Object.freeze({"itemId":"item:flamberge","event":"onUse","id":"item:flamberge.on_use","prompt":"USE FLAMBERGE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:flanged_mace","event":"onUse","id":"item:flanged_mace.on_use","prompt":"USE FLANGED MACE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:fleshing_beam","event":"onUse","id":"item:fleshing_beam.place","prompt":"PLACE FLESHING BEAM","triggers":["place"]}),
@@ -5819,6 +5967,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:gold_pickaxe","event":"onUse","id":"item:gold_pickaxe.world_tool","prompt":"USE GOLD PICKAXE","triggers":["secondary","useWith","useAt"]}),
   Object.freeze({"itemId":"item:gold_shovel","event":"onUse","id":"item:gold_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:gold_sword","event":"onUse","id":"item:gold_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:golden_vine_cutting","event":"onUse","id":"item.golden-vine-cutting.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:grape","event":"onUse","id":"item:grape.on_use","prompt":"EAT GRAPES","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:grape_seeds","event":"onUse","id":"item.grape-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:graveroot_seeds","event":"onUse","id":"item.graveroot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
@@ -5840,6 +5989,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:hearth_uncommon_bow","event":"onUse","id":"item:hearth_uncommon_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:hearth_uncommon_sword","event":"onUse","id":"item:hearth_uncommon_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hedge","event":"onUse","id":"item:hedge.place","prompt":"PLACE HEDGE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:hitching_rail","event":"onUse","id":"item:hitching_rail.place","prompt":"PLACE HITCHING RAIL","triggers":["place"]}),
   Object.freeze({"itemId":"item:hoe","event":"onUse","id":"item:hoe.on_use","prompt":"USE HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:hoe_claw","event":"onUse","id":"item:hoe_claw.on_use","prompt":"USE CLAW HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:hoe_swan","event":"onUse","id":"item:hoe_swan.on_use","prompt":"USE SWAN HOE","triggers":["secondary","useWith","place"]}),
@@ -5864,6 +6014,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:leather_knife","event":"onUse","id":"item:leather_knife.on_use","prompt":"USE LEATHER KNIFE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:leek","event":"onUse","id":"item:leek.on_use","prompt":"EAT LEEK","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:leek_seeds","event":"onUse","id":"item.leek-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:mail_cutter","event":"onUse","id":"item:mail_cutter.place","prompt":"LAUNCH CUTTER","triggers":["place"]}),
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:mixing_tub","event":"onUse","id":"item:mixing_tub.place","prompt":"PLACE MIXING TUB","triggers":["place"]}),
   Object.freeze({"itemId":"item:moonwort_seeds","event":"onUse","id":"item.moonwort-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
@@ -5911,6 +6062,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:preserved_watermelon","event":"onUse","id":"item:preserved_watermelon.on_use","prompt":"EAT PRESERVED WATERMELON","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:preserved_wheat","event":"onUse","id":"item:preserved_wheat.on_use","prompt":"EAT PRESERVED WHEAT","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:preserved_yellow_pepper","event":"onUse","id":"item:preserved_yellow_pepper.on_use","prompt":"EAT PRESERVED YELLOW PEPPER","triggers":["secondary"]}),
+  Object.freeze({"itemId":"item:pruning_shears","event":"onUse","id":"item:pruning_shears.on_use","prompt":"REPAIR PRUNING SHEARS","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:pumpkin","event":"onUse","id":"item:pumpkin.on_use","prompt":"EAT PUMPKIN","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pumpkin_seeds","event":"onUse","id":"item.pumpkin-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:quench_trough","event":"onUse","id":"item:quench_trough.place","prompt":"PLACE QUENCH TROUGH","triggers":["place"]}),
@@ -5919,6 +6071,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:recurve_bow","event":"onUse","id":"item:recurve_bow.on_use","prompt":"USE RECURVE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:red_pepper","event":"onUse","id":"item:red_pepper.on_use","prompt":"EAT RED PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:red_pepper_seeds","event":"onUse","id":"item.red-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:red_vine_cutting","event":"onUse","id":"item.red-vine-cutting.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:rod_reel","event":"onUse","id":"item:rod_reel.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
   Object.freeze({"itemId":"item:sabre","event":"onUse","id":"item:sabre.on_use","prompt":"USE SABRE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:saddlers_bench","event":"onUse","id":"item:saddlers_bench.place","prompt":"PLACE SADDLER'S BENCH","triggers":["place"]}),
@@ -5968,6 +6121,8 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:tomato_seeds","event":"onUse","id":"item.tomato-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:torch","event":"onUse","id":"item:torch.equipment_use","prompt":"TOGGLE TORCH","triggers":["equipmentUse","worldItemUse"]}),
   Object.freeze({"itemId":"item:torch_cage","event":"onUse","id":"item:torch_cage.equipment_use","prompt":"TOGGLE CAGE TORCH","triggers":["equipmentUse","worldItemUse"]}),
+  Object.freeze({"itemId":"item:trading_ketch","event":"onUse","id":"item:trading_ketch.place","prompt":"LAUNCH KETCH","triggers":["place"]}),
+  Object.freeze({"itemId":"item:treading_tub","event":"onUse","id":"item:treading_tub.place","prompt":"PLACE TREADING TUB","triggers":["place"]}),
   Object.freeze({"itemId":"item:treadle_lathe","event":"onUse","id":"item:treadle_lathe.place","prompt":"PLACE TREADLE LATHE","triggers":["place"]}),
   Object.freeze({"itemId":"item:trident","event":"onUse","id":"item:trident.on_use","prompt":"USE TRIDENT","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:turnip","event":"onUse","id":"item:turnip.on_use","prompt":"EAT TURNIP","triggers":["secondary"]}),
@@ -5981,6 +6136,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:watermelon","event":"onUse","id":"item:watermelon.on_use","prompt":"EAT WATERMELON","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:watermelon_seeds","event":"onUse","id":"item.watermelon-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:wheat_seeds","event":"onUse","id":"item.wheat-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:white_vine_cutting","event":"onUse","id":"item.white-vine-cutting.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:wooden_sword","event":"onUse","id":"item:wooden_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:workbench","event":"onUse","id":"item:workbench.place","prompt":"PLACE WORKBENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:yellow_pepper","event":"onUse","id":"item:yellow_pepper.on_use","prompt":"EAT YELLOW PEPPER","triggers":["secondary"]}),

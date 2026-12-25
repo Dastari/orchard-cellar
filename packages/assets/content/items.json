@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "displayName": "Spark of Aether · Primer",
     "icon": {
-      "asset": "icon_craft_fiber"
+      "asset": "icon_spells_aether_primer"
     },
     "maxStack": 99,
     "tags": [
@@ -183,6 +183,25 @@
     ]
   },
   {
+    "id": "item:apple_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Apples",
+    "icon": {
+      "asset": "item_apple_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 115
+    }
+  },
+  {
     "id": "item:apple_seed",
     "kind": "item",
     "schemaVersion": 1,
@@ -349,6 +368,24 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:arrow_shell_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arrow Shell Scroll",
+    "icon": {
+      "asset": "icon_spells_arrow_shell_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
     }
   },
   {
@@ -675,6 +712,82 @@
       "sell": 8
     },
     "containerSize": "large"
+  },
+  {
+    "id": "item:barrel_of_essence",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Essence",
+    "icon": {
+      "asset": "item_barrel_of_essence"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
+    }
+  },
+  {
+    "id": "item:barrel_of_juice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Juice",
+    "icon": {
+      "asset": "item_barrel_of_juice"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 68
+    }
+  },
+  {
+    "id": "item:barrel_of_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Oil",
+    "icon": {
+      "asset": "item_barrel_of_oil"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:barrel_of_water",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Water",
+    "icon": {
+      "asset": "item_barrel_of_water"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
   },
   {
     "id": "item:basalt",
@@ -1531,6 +1644,25 @@
     }
   },
   {
+    "id": "item:brick_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Bricks",
+    "icon": {
+      "asset": "item_brick_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 84
+    }
+  },
+  {
     "id": "item:brigandine",
     "kind": "item",
     "schemaVersion": 1,
@@ -1580,6 +1712,25 @@
     "economy": {
       "buy": null,
       "sell": 194
+    }
+  },
+  {
+    "id": "item:broad_rudder",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Broad Rudder",
+    "icon": {
+      "asset": "icon_ship_broad_rudder"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1200,
+      "sell": 90
     }
   },
   {
@@ -1945,6 +2096,24 @@
     "economy": {
       "buy": null,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:calm_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Calm Scroll",
+    "icon": {
+      "asset": "icon_spells_calm_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
     }
   },
   {
@@ -3505,6 +3674,25 @@
     }
   },
   {
+    "id": "item:copper_sheathing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Sheathing",
+    "icon": {
+      "asset": "icon_ship_copper_sheathing"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 3200,
+      "sell": 260
+    }
+  },
+  {
     "id": "item:copper_shovel",
     "kind": "item",
     "schemaVersion": 1,
@@ -4233,7 +4421,7 @@
     "schemaVersion": 1,
     "displayName": "The First Light",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_daybreak_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -4374,6 +4562,25 @@
     "economy": {
       "buy": null,
       "sell": 29
+    }
+  },
+  {
+    "id": "item:dray_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dray Frame",
+    "icon": {
+      "asset": "item_dray_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
     }
   },
   {
@@ -4543,6 +4750,43 @@
     "economy": {
       "buy": null,
       "sell": 8
+    }
+  },
+  {
+    "id": "item:fair_wind_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fair Wind Scroll",
+    "icon": {
+      "asset": "icon_spells_fair_wind_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:farm_cart_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Cart Frame",
+    "icon": {
+      "asset": "item_farm_cart_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
     }
   },
   {
@@ -4979,6 +5223,54 @@
     }
   },
   {
+    "id": "item:fine_golden_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Golden Grape Wine",
+    "icon": {
+      "asset": "icon_craft_golden_grape_wine"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE GOLDEN GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_golden_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_golden_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:fine_grape_wine",
     "kind": "item",
     "schemaVersion": 1,
@@ -5161,6 +5453,54 @@
       "buy": null,
       "sell": 182
     }
+  },
+  {
+    "id": "item:fine_white_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine White Grape Wine",
+    "icon": {
+      "asset": "icon_craft_white_grape_wine"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE WHITE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_white_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_white_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:fingerless_gloves",
@@ -5380,6 +5720,27 @@
     }
   },
   {
+    "id": "item:fishing_smack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fishing Smack",
+    "icon": {
+      "asset": "icon_ship_fishing_smack"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 2600,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
     "id": "item:flamberge",
     "kind": "item",
     "schemaVersion": 1,
@@ -5448,7 +5809,7 @@
     "schemaVersion": 1,
     "displayName": "The Standing Flame",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_flame_wall_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -5575,6 +5936,25 @@
     }
   },
   {
+    "id": "item:flour_sack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flour Sack",
+    "icon": {
+      "asset": "item_flour_sack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 186
+    }
+  },
+  {
     "id": "item:flower_garland",
     "kind": "item",
     "schemaVersion": 1,
@@ -5623,6 +6003,24 @@
     "economy": {
       "buy": null,
       "sell": 49
+    }
+  },
+  {
+    "id": "item:fruit_juice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fruit Juice",
+    "icon": {
+      "asset": "item_fruit_juice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
     }
   },
   {
@@ -16462,6 +16860,142 @@
     }
   },
   {
+    "id": "item:golden_grape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Grapes",
+    "icon": {
+      "asset": "icon_craft_golden_grape"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT GOLDEN GRAPES",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "golden_grape"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:golden_grape_must",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Must",
+    "icon": {
+      "asset": "icon_craft_golden_grape_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.cellar",
+      "cellar.must"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:golden_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Grape Wine",
+    "icon": {
+      "asset": "icon_craft_golden_grape_wine"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GOLDEN GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "golden_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "golden_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:golden_vine_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Vine Cutting",
+    "icon": {
+      "asset": "icon_craft_golden_vine_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard",
+      "seed.vine"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:grape",
     "kind": "item",
     "schemaVersion": 1,
@@ -16807,6 +17341,25 @@
     "economy": {
       "buy": null,
       "sell": 394
+    }
+  },
+  {
+    "id": "item:ground_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Ground Awake",
+    "icon": {
+      "asset": "icon_spells_ground_charms"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -20396,6 +20949,42 @@
     }
   },
   {
+    "id": "item:herb_essence",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Herb Essence",
+    "icon": {
+      "asset": "item_herb_essence"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:hitching_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hitching Rail",
+    "icon": {
+      "asset": "item_hitching_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:hoe",
     "kind": "item",
     "schemaVersion": 1,
@@ -21511,6 +22100,24 @@
     }
   },
   {
+    "id": "item:lamp_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lamps and Light Hands",
+    "icon": {
+      "asset": "icon_spells_lamp_charms"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:lantern",
     "kind": "item",
     "schemaVersion": 1,
@@ -21583,6 +22190,24 @@
     "equip": {
       "slot": "off_hand",
       "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:lantern_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Lantern Scroll",
+    "icon": {
+      "asset": "icon_spells_lantern_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
     }
   },
   {
@@ -22104,6 +22729,27 @@
     }
   },
   {
+    "id": "item:mail_cutter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mail Cutter",
+    "icon": {
+      "asset": "icon_ship_mail_cutter"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 7200,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
     "id": "item:mail_mittens",
     "kind": "item",
     "schemaVersion": 1,
@@ -22591,6 +23237,24 @@
     }
   },
   {
+    "id": "item:mend_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mend Scroll",
+    "icon": {
+      "asset": "icon_spells_mend_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:miners_helmet",
     "kind": "item",
     "schemaVersion": 1,
@@ -22619,6 +23283,43 @@
     "equip": {
       "slot": "head",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:mirror_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Light Returned",
+    "icon": {
+      "asset": "icon_spells_mirror_charms"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:mist_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mist Veil Scroll",
+    "icon": {
+      "asset": "icon_spells_mist_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
     }
   },
   {
@@ -23227,7 +23928,7 @@
     "schemaVersion": 1,
     "displayName": "Orchard Sloop",
     "icon": {
-      "asset": "vehicle_cf_boat"
+      "asset": "icon_ship_orchard_sloop"
     },
     "quality": "uncommon",
     "maxStack": 1,
@@ -23871,6 +24572,25 @@
     }
   },
   {
+    "id": "item:pedlar_cart_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pedlar's Cart Frame",
+    "icon": {
+      "asset": "item_pedlar_cart_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
     "id": "item:pick_smith",
     "kind": "item",
     "schemaVersion": 1,
@@ -24131,6 +24851,25 @@
     },
     "fuel": {
       "smelts": 1
+    }
+  },
+  {
+    "id": "item:plank_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Planks",
+    "icon": {
+      "asset": "item_plank_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
     }
   },
   {
@@ -25726,6 +26465,36 @@
     ]
   },
   {
+    "id": "item:pruning_shears",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pruning Shears",
+    "icon": {
+      "asset": "icon_craft_pruning_shears"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "item.crafted",
+      "tool.farming.prune"
+    ],
+    "economy": {
+      "buy": 180,
+      "sell": 24
+    },
+    "durability": {
+      "max": 240,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6
+    }
+  },
+  {
     "id": "item:pumpkin",
     "kind": "item",
     "schemaVersion": 1,
@@ -26383,6 +27152,25 @@
     }
   },
   {
+    "id": "item:red_vine_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Vine Cutting",
+    "icon": {
+      "asset": "icon_craft_red_vine_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard",
+      "seed.vine"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:riding_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -26422,6 +27210,25 @@
     }
   },
   {
+    "id": "item:river_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Roots and Sails",
+    "icon": {
+      "asset": "icon_spells_river_charms"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:rod_reel",
     "kind": "item",
     "schemaVersion": 1,
@@ -26457,6 +27264,24 @@
       "slot": "hand",
       "itemLevel": 14,
       "avatarAction": "fish_cast"
+    }
+  },
+  {
+    "id": "item:root_bridge_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Root Bridge Scroll",
+    "icon": {
+      "asset": "icon_spells_root_bridge_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
     }
   },
   {
@@ -26976,6 +27801,23 @@
     }
   },
   {
+    "id": "item:sea_chart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sea Chart",
+    "icon": {
+      "asset": "icon_craft_sea_chart"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:select_apple_wine",
     "kind": "item",
     "schemaVersion": 1,
@@ -27065,6 +27907,54 @@
             "statistic": {
               "kind": "wine_drunk",
               "subject": "select_cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_golden_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Golden Grape Wine",
+    "icon": {
+      "asset": "icon_craft_golden_grape_wine"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT GOLDEN GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_golden_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_golden_grape_wine"
             }
           }
         ]
@@ -27216,6 +28106,54 @@
     ]
   },
   {
+    "id": "item:select_white_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select White Grape Wine",
+    "icon": {
+      "asset": "icon_craft_white_grape_wine"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT WHITE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_white_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_white_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:shed",
     "kind": "item",
     "schemaVersion": 1,
@@ -27253,6 +28191,25 @@
     "economy": {
       "buy": 16,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:shelter_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Four Walls of Air",
+    "icon": {
+      "asset": "icon_spells_shelter_charms"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -28224,6 +29181,25 @@
     }
   },
   {
+    "id": "item:smoked_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smoked Glass",
+    "icon": {
+      "asset": "icon_utility_smoked_glass"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.smoked_glass"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:snuff_box",
     "kind": "item",
     "schemaVersion": 1,
@@ -28861,6 +29837,25 @@
     }
   },
   {
+    "id": "item:starfall_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "When Stars Fall",
+    "icon": {
+      "asset": "icon_spells_starfall_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:steam_box",
     "kind": "item",
     "schemaVersion": 1,
@@ -28975,6 +29970,25 @@
     "equip": {
       "slot": "body",
       "itemLevel": 20
+    }
+  },
+  {
+    "id": "item:stern_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stern Lantern",
+    "icon": {
+      "asset": "icon_ship_stern_lantern"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1400,
+      "sell": 140
     }
   },
   {
@@ -29348,6 +30362,25 @@
     }
   },
   {
+    "id": "item:storm_sail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Sail",
+    "icon": {
+      "asset": "icon_ship_storm_sail"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1800,
+      "sell": 120
+    }
+  },
+  {
     "id": "item:straw_hat",
     "kind": "item",
     "schemaVersion": 1,
@@ -29513,6 +30546,24 @@
     "economy": {
       "buy": null,
       "sell": 11
+    }
+  },
+  {
+    "id": "item:sunflower_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sunflower Oil",
+    "icon": {
+      "asset": "item_sunflower_oil"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
     }
   },
   {
@@ -29706,7 +30757,7 @@
     "schemaVersion": 1,
     "displayName": "Of Black Clouds",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_thunderhead_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -30417,6 +31468,27 @@
     ]
   },
   {
+    "id": "item:trading_ketch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trading Ketch",
+    "icon": {
+      "asset": "icon_ship_trading_ketch"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 9000,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
     "id": "item:travellers_pack",
     "kind": "item",
     "schemaVersion": 1,
@@ -30438,6 +31510,25 @@
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32
+    }
+  },
+  {
+    "id": "item:treading_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treading Tub",
+    "icon": {
+      "asset": "prop_treading_tub"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.treading"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
     }
   },
   {
@@ -31057,6 +32148,24 @@
     }
   },
   {
+    "id": "item:ward_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ward Scroll",
+    "icon": {
+      "asset": "icon_spells_ward_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:warden_heartstone",
     "kind": "item",
     "schemaVersion": 1,
@@ -31075,6 +32184,24 @@
     "economy": {
       "buy": null,
       "sell": 400
+    }
+  },
+  {
+    "id": "item:warm_breeze_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Warm Breeze Scroll",
+    "icon": {
+      "asset": "icon_spells_warm_breeze_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
     }
   },
   {
@@ -31099,6 +32226,24 @@
     },
     "equip": {
       "slot": "ring"
+    }
+  },
+  {
+    "id": "item:water",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Water",
+    "icon": {
+      "asset": "item_water"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -31208,6 +32353,24 @@
     }
   },
   {
+    "id": "item:wayfarer_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Charms for the Road",
+    "icon": {
+      "asset": "icon_spells_wayfarer_charms"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:weather_glass",
     "kind": "item",
     "schemaVersion": 1,
@@ -31300,6 +32463,142 @@
     }
   },
   {
+    "id": "item:white_grape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Grapes",
+    "icon": {
+      "asset": "icon_craft_white_grape"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT WHITE GRAPES",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "white_grape"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:white_grape_must",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Must",
+    "icon": {
+      "asset": "icon_craft_white_grape_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.cellar",
+      "cellar.must"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:white_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Grape Wine",
+    "icon": {
+      "asset": "icon_craft_white_grape_wine"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK WHITE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "white_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "white_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:white_vine_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Vine Cutting",
+    "icon": {
+      "asset": "icon_craft_white_vine_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard",
+      "seed.vine"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:wire_ring",
     "kind": "item",
     "schemaVersion": 1,
@@ -31325,7 +32624,7 @@
     "schemaVersion": 1,
     "displayName": "Wisp Light Scroll",
     "icon": {
-      "asset": "item_cf_crop_sunflower"
+      "asset": "icon_spells_wisp_scroll"
     },
     "maxStack": 99,
     "tags": [

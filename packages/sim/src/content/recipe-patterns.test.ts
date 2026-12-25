@@ -18,6 +18,12 @@ const SHAPELESS_ALLOWED = new Set([
   // Nor does a gate of 16.
   'recipe:garden_gate',
   'recipe:flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie',
+  // Written and bound at the book binder's bench.
+  'recipe:arrow_shell_scroll', 'recipe:calm_scroll', 'recipe:fair_wind_scroll', 'recipe:lantern_scroll', 'recipe:mend_scroll', 'recipe:mist_scroll',
+  'recipe:root_bridge_scroll', 'recipe:ward_scroll', 'recipe:warm_breeze_scroll', 'recipe:wayfarer_charms', 'recipe:lamp_charms', 'recipe:river_charms',
+  'recipe:shelter_charms', 'recipe:mirror_charms', 'recipe:ground_charms', 'recipe:starfall_book',
+  // Taken out of the crate or sack a machine packed.
+  'recipe:unpack_apple_crate', 'recipe:unpack_brick_crate', 'recipe:unpack_flour_sack', 'recipe:unpack_plank_crate',
 ]);
 /** Deliberate value-adding products and tiny material conversions. Good dishes are meant to earn (Farm-D4): each needs
  * something no shop sells, and the shops get full of them after a few a day (balance:shop_appetite_dishes). */
@@ -36,8 +42,8 @@ function trimmed(pattern: readonly (readonly (string | null)[])[]): string {
 
 describe('crafting patterns', () => {
   it('keeps shapeless recipes to mixing and processing only', () => {
-    // What takes its time at a trade bench has no grid to lay a pattern in.
-    expect(recipes.filter((recipe) => recipe.recipeKind === 'shapeless' && recipe.workSeconds === undefined && recipe.waitSeconds === undefined).map((recipe) => recipe.id).sort())
+    // What takes its time at a trade bench, or blows on the anvil, has no grid to lay a pattern in.
+    expect(recipes.filter((recipe) => recipe.recipeKind === 'shapeless' && recipe.workSeconds === undefined && recipe.waitSeconds === undefined && recipe.blows === undefined).map((recipe) => recipe.id).sort())
       .toEqual([...SHAPELESS_ALLOWED].sort());
   });
 

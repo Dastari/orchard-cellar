@@ -20,7 +20,7 @@ describe('named balance migration', () => {
     expect(legacy).toEqual(definition);
     expect(parseBalanceDefinition(JSON.stringify(legacy))).toEqual(definition);
     expect('values' in legacy).toBe(false);
-    if (!('profile' in legacy) || legacy.profile === 'shop_appetite' || legacy.profile === 'shop_wish' || legacy.profile === 'farm_stars') throw new Error('expected a tuple profile');
+    if (!('profile' in legacy) || legacy.profile === 'shop_appetite' || legacy.profile === 'shop_wish' || legacy.profile === 'farm_stars' || legacy.profile === 'village_board') throw new Error('expected a tuple profile');
     expect(balanceFieldsTuple(legacy.profile, legacy.fields)).toEqual(values);
     expect(() => parseBalanceDefinition({ ...definition, values })).toThrow('never both');
     expect(() => parseBalanceDefinition({ ...definition, fields: { ...legacy.fields, typo: 1 } })).toThrow('unknown balance field');

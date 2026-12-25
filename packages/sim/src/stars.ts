@@ -1,7 +1,9 @@
 import type { FarmStarsContentDefinition } from './content/balance-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { cropGrowthAt, cropSeasonalGrowthBetween, type CropDefinition } from './crops.js';
-import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, SEASONS, type Season } from './time.js';
+import { SEASONS, type Season } from './time.js';
+import { seasonAtCalendarTick, yearAtCalendarTick } from './season-ticks.js';
+export { seasonAtCalendarTick, yearAtCalendarTick };
 
 /** Stars for fruit, dishes and wine (wiki Roadmap/Fine Food and Wine). A farmer earns them with choices, never by luck:
  * the same care always gives the same stars, and the client shows them beforehand with these very functions. Every number
@@ -49,7 +51,7 @@ export function takesStars(registry: StarRegistry, itemKind: string): boolean {
 }
 
 export interface StarPoint {
-  readonly id: 'soil' | 'season' | 'water' | 'ripe' | 'food' | 'prune' | 'skill';
+  readonly id: 'soil' | 'slope' | 'season' | 'water' | 'ripe' | 'food' | 'prune' | 'skill';
   readonly points: number;
   readonly most: number;
 }
@@ -65,15 +67,6 @@ function forecast(rules: FarmStarsContentDefinition['fields'], parts: readonly S
 }
 
 const share = (most: number, part: number): number => Math.floor(most * Math.max(0, Math.min(1, part)) + 1e-9);
-const SEASON_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON), YEAR_TICKS = SEASON_TICKS * BigInt(SEASONS.length);
-
-export function seasonAtCalendarTick(calendarTick: bigint): Season {
-  return SEASONS[Number((calendarTick > 0n ? calendarTick : 0n) % YEAR_TICKS / SEASON_TICKS)]!;
-}
-export function yearAtCalendarTick(calendarTick: bigint): number {
-  return Number((calendarTick > 0n ? calendarTick : 0n) / YEAR_TICKS) + 1;
-}
-
 /** Its own season gives all points, the one before and after it half. */
 function seasonShare(best: Season | undefined, now: Season): number {
   if (best === undefined) return 0;
@@ -154,21 +147,28 @@ export interface TreeStarsInput {
   /** It was cut in its last rest. */
   readonly pruned: boolean;
   readonly farmingLevel: number;
+  /** Only for a vine: whether the ground falls away beside it, so water runs off and the sun comes under the leaves. */
+  readonly slope?: boolean;
 }
 
 /** The stars of the fruit on a tree or a vine, which stands for years: rain waters it, so food and the knife count instead. */
 export function treeStars(registry: Pick<ContentRegistry, 'balances'>, input: TreeStarsInput): StarForecast {
   const rules = farmStars(registry);
   if (rules === null) return { stars: 0, points: 0, parts: [] };
-  const most = rules.tree, loves = rules.loves.find(({ item }) => item === `item:${input.fruitKind}`);
+  const most = input.slope === undefined ? rules.tree : rules.vine, loves = rules.loves.find(({ item }) => item === `item:${input.fruitKind}`);
   return forecast(rules, [
     { id: 'soil', most: most.soil, points: share(most.soil, soilShare(loves, input.land)) },
+    ...(input.slope === undefined ? [] : [{ id: 'slope' as const, most: rules.vine.slope, points: input.slope ? rules.vine.slope : 0 }]),
     { id: 'season', most: most.season, points: share(most.season, seasonShare(loves?.season, seasonAtCalendarTick(input.calendarTick))) },
     { id: 'food', most: most.food, points: input.fed ? most.food : 0 },
     { id: 'prune', most: most.prune, points: input.pruned ? most.prune : 0 },
     { id: 'skill', most: most.skill, points: share(most.skill, input.farmingLevel / rules.fullSkillLevel) },
   ]);
 }
+
+/** Whether the last cut still counts. A tree without a row has the year 0. */
+export const prunedNow = (registry: Pick<ContentRegistry, 'balances'>, prunedYear: number, calendarTick: bigint): boolean =>
+  prunedYear > 0 && yearAtCalendarTick(calendarTick) < prunedYear + (farmStars(registry)?.pruneYears ?? 1);
 
 /** The label of what is made from these goods: the stars of all that can have some, evenly mixed and rounded down. Salt,
  * wood and water say nothing about it. */
@@ -190,7 +190,8 @@ export function stationLabel(
   registry: StarRegistry, outputKind: string, used: readonly { readonly itemKind: string; readonly quantity: number; readonly label?: string }[],
   signed: () => Pick<GoodsLabel, 'year' | 'maker'>,
 ): string | undefined {
-  const label = mixedLabel(registry, outputKind, used), first = used[0];
+  const mixed = mixedLabel(registry, outputKind, used), first = used[0], pressed = itemTags(registry, outputKind).includes('cellar.must');
+  const label = mixed === undefined || !pressed ? mixed : writeLabel({ stars: Math.min(labelStars(mixed), farmStars(registry)!.pressMostStars) });
   if (label === undefined || first === undefined || !itemTags(registry, outputKind).includes('cellar.bottles')) return label;
   if (itemTags(registry, first.itemKind).includes('cellar.bottles')) return first.label;
   return writeLabel({ stars: labelStars(label), ...signed() });

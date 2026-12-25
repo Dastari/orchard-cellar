@@ -1,0 +1,69 @@
+{
+  "name": "icon_craft_white_grape",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3.3...8......",
+        "..355338de833...",
+        ".35555638366933.",
+        "356655998366993.",
+        "366777111777fg3.",
+        "..3c1011011a733.",
+        "..20000000002...",
+        "..210112c40442..",
+        ".21100400a04a2..",
+        "..20c1011040b2..",
+        "...21011044a2...",
+        "...21000000b2...",
+        "....211004a2....",
+        "....210110b.....",
+        ".....211422.....",
+        "......24b2......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c4a1c",
+    "1": "#e4f294",
+    "2": "#1c3018",
+    "3": "#0c2a2c",
+    "4": "#bcd85c",
+    "5": "#d8f090",
+    "6": "#a0d060",
+    "7": "#123c34",
+    "8": "#241022",
+    "9": "#68ac48",
+    "a": "#8cb038",
+    "b": "#567c24",
+    "c": "#fbffd4",
+    "d": "#eab077",
+    "e": "#7d3e34",
+    "f": "#3a8442",
+    "g": "#1d5a38"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_white_grape.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_white_grape.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

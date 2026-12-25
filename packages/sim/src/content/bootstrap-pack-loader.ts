@@ -24,6 +24,8 @@ import resourcesJson from '../../../assets/content/resources.json' with { type: 
 import shopsJson from '../../../assets/content/shops.json' with { type: 'json' };
 import skillTreesJson from '../../../assets/content/skill-trees.json' with { type: 'json' };
 import placesJson from '../../../assets/content/places.json' with { type: 'json' };
+import combatAbilitiesJson from '../../../assets/content/combat-abilities.json' with { type: 'json' };
+import seasJson from '../../../assets/content/seas.json' with { type: 'json' };
 import guildsJson from '../../../assets/content/guilds.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
 import spellTrailsJson from '../../../assets/content/spell-trails.json' with { type: 'json' };
@@ -32,6 +34,7 @@ import spawnsJson from '../../../assets/content/spawns.json' with { type: 'json'
 import statisticsJson from '../../../assets/content/statistics.json' with { type: 'json' };
 import tilesetsJson from '../../../assets/content/tilesets.json' with { type: 'json' };
 import upgradesJson from '../../../assets/content/upgrades.json' with { type: 'json' };
+import zonesJson from '../../../assets/content/zones.json' with { type: 'json' };
 
 import { fillNamesIn } from './name-references.js';
 import {
@@ -44,8 +47,8 @@ const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   progressionJson, balanceGroupsJson, balanceJson, creaturesJson, cropsJson, dialoguesJson,
   effectsJson, enemiesJson, encountersJson, framesJson, gearJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
-  questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
-  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson,
+  questsJson, recipesJson, resourcesJson, seasJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
+  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson, combatAbilitiesJson, zonesJson,
 ]);
 
 let cachedDefinitions: readonly SupportedContentDefinition[] | undefined;

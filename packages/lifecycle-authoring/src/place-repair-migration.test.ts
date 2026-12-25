@@ -27,12 +27,15 @@ describe('authored placement and repair migration', () => {
       ...expected,
       'item:boat',
       'item:orchard_sloop',
+      'item:fishing_smack',
+      'item:mail_cutter',
+      'item:trading_ketch',
       'item:homestead_deed',
     ].sort());
-    expect(handlers).toHaveLength(59);
+    expect(handlers).toHaveLength(64);
     expect(handlers.every(({ triggers }) => triggers?.[0] === 'place')).toBe(true);
     expect(metadata.handlers.filter(({ id }) => id.endsWith('.place')))
-      .toHaveLength(59);
+      .toHaveLength(64);
   });
 
   it('gives every durability-bearing tool and weapon one exact anvil callback', () => {

@@ -1,4 +1,5 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
+import { enemyAbilityReferences } from './enemy-fight-definition.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
 import { goodsRuleAccepts } from '../container-sizes.js';
 import { wholeHolds } from './holds.js';
@@ -24,6 +25,7 @@ import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
+import { zoneDefinitionIssues } from './zone-definition.js';
 import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
@@ -76,6 +78,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_spell_trail_definition',
   'invalid_place_definition',
   'invalid_guild_definition',
+  'invalid_zone_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -260,10 +263,12 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
       : 'profile' in definition && definition.profile === 'shop_appetite' && definition.fields.sparedItem !== undefined
         ? [definition.fields.sparedItem]
         : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items)
-          : 'profile' in definition && definition.profile === 'farm_stars' ? [...definition.fields.loves, ...definition.fields.effects].map(({ item }) => item) : [];
+          : 'profile' in definition && definition.profile === 'farm_stars' ? [...definition.fields.loves, ...definition.fields.effects].map(({ item }) => item)
+          : 'profile' in definition && definition.profile === 'village_board'
+            ? definition.fields.lists.flatMap(({ choices }) => choices.map(({ item }) => item)) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -317,7 +322,7 @@ function validateOutdoorDefinition(
   const invalid = (message: string, path?: string) => errors.push(issue(
     'error', 'invalid_world_definition', message, definition.id, path,
   ));
-  const unresolved = (reference: string, expected: 'enemy' | 'encounter', path: string) => {
+  const unresolved = (reference: string, expected: 'enemy' | 'encounter' | 'combat_ability', path: string) => {
     const target = byId.get(reference);
     if (target?.kind !== expected) errors.push(issue(
       'error', 'unresolved_reference', `${expected} reference does not resolve: ${reference}`,
@@ -350,10 +355,14 @@ function validateOutdoorDefinition(
       ?? definition.behavior.orbitWithinTiles ?? Number.POSITIVE_INFINITY)) {
       invalid('enemy retreat range cannot exceed its hold/orbit range', 'behavior.retreatBelowTiles');
     }
+    enemyAbilityReferences(definition).forEach(([path, id]) => unresolved(id, 'combat_ability', path));
     return errors;
   }
   if (definition.members.length === 0) invalid('encounters require at least one member', 'members');
-  definition.members.forEach((member, index) => unresolved(member.enemy, 'enemy', `members[${index}].enemy`));
+  definition.members.forEach((member, index) => {
+    unresolved(member.enemy, 'enemy', `members[${index}].enemy`);
+    if (member.elite !== undefined) unresolved(member.elite, 'combat_ability', `members[${index}].elite`);
+  });
   if (new Set(definition.roles).size !== definition.roles.length) invalid('encounter roles must be unique', 'roles');
   definition.reward.drops.forEach((drop, index) => {
     if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `reward.drops[${index}].chanceBasisPoints`);
@@ -452,6 +461,13 @@ function validateResourceDefinition(
     if (!definition.tags.includes('resource.fruit_tree') || definition.regrowth?.enabled !== true
       || definition.health.followsGrowthStage !== true || definition.interaction.mode !== 'harvest') {
       invalid('fruitHarvest requires a regrowing harvestable fruit tree', 'fruitHarvest');
+    }
+  }
+  if (definition.vine !== undefined) {
+    if (definition.fruitHarvest === undefined || definition.seedItem === undefined) invalid('a vine needs grapes and a cutting', 'vine');
+    for (const [index, { item }] of definition.vine.posts.entries()) {
+      const post = byId.get(item);
+      if (post?.kind !== 'item' || post.retired === true) invalid('the posts must be made of live items', `vine.posts[${index}].item`);
     }
   }
   const loot = byId.get(definition.loot);
@@ -1747,6 +1763,11 @@ export function validateContentDefinitions(
       }
     });
   }
+  const zones = definitions.filter((definition) => definition.kind === 'zone');
+  for (const zone of zones) if (byId.get(zone.space)?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${zone.space}`, zone.id, 'space'));
+  for (const { id, path, message } of zoneDefinitionIssues(zones, (id) => { const space = byId.get(id); return space?.kind === 'space' ? space.sizeTiles : undefined; })) {
+    errors.push(issue('error', 'invalid_zone_definition', message, id, path));
+  }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'skill_tree') continue;
@@ -1846,6 +1867,26 @@ export function validateContentDefinitions(
       for (const effect of definition.fields.effects.flatMap(({ stars }) => stars)) {
         if (!definitions.some((entry) => entry.id === effect && entry.kind === 'effect' && entry.retired !== true)) {
           errors.push(issue('error', 'unresolved_reference', `${effect} is not an effect`, definition.id, 'fields.effects'));
+        }
+      }
+    }
+    if ('profile' in definition && definition.profile === 'village_board') {
+      for (const [index, gift] of definition.fields.gifts.entries()) for (const [position, { object }] of gift.things.entries()) {
+        if (!definitions.some((entry) => entry.kind === 'object' && entry.id === object && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${object} is not in the world`, definition.id, `fields.gifts[${index}].things[${position}].object`));
+        }
+      }
+      for (const [index, list] of definition.fields.lists.entries()) {
+        const at = `fields.lists[${index}]`;
+        if (!definitions.some((entry) => entry.kind === 'npc' && entry.id === list.npc && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${list.npc} is not in the world`, definition.id, `${at}.npc`));
+        }
+        // An order must never pay for goods somebody carries over from the next shop, or for things that wear out.
+        for (const { item: wanted } of list.choices) {
+          const item = definitions.find((entry): entry is ItemContentDefinition => entry.kind === 'item' && entry.id === wanted);
+          if (item !== undefined && (item.economy.buy !== null || item.economy.sell <= 0 || item.economy.salePremium !== undefined || item.durability !== undefined)) {
+            errors.push(issue('error', 'invalid_economy_price', `${wanted} cannot be ordered: it is for sale, worth nothing or wears out`, definition.id, `${at}.choices`));
+          }
         }
       }
     }
@@ -2063,6 +2104,9 @@ export function validateContentDefinitions(
     }
     if (definition.kind === 'loadout') {
       errors.push(...validateLoadoutDefinition(definition, byId, activeLoadoutRoleOwners));
+    }
+    if (definition.kind === 'combat_ability' && definition.summon !== undefined && byId.get(definition.summon.enemy)?.kind !== 'enemy') {
+      errors.push(issue('error', 'unresolved_reference', `enemy reference does not resolve: ${definition.summon.enemy}`, definition.id, 'summon.enemy'));
     }
     if (definition.kind === 'enemy' || definition.kind === 'encounter') {
       errors.push(...validateOutdoorDefinition(definition, byId));

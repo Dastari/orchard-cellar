@@ -41,12 +41,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Windows', touchEntries: [
     'On small screens, tap You and swipe up to find the purse.',
     'Tap the purse for Inventory or the wrench for Crafting.',
-    'Tap your portrait for Character.',
+    'Tap your portrait for your book: Character, Looks, Skills, Quests and Records are its tabs.',
     'Tap the gear for Skills, Quests, Settings and Help.',
     'Swipe up to read more. Tap the close button to go back.',
   ], entries: [
-    'I: inventory. C: crafting. P: Character. K: Skills. L: Quest Log. O: Expedition Rewards.',
+    'I: inventory. C: crafting. P: Character. K: Skills. L: Quests. O: Expedition Rewards.',
     'Hold Tab to show online players; release it to close the list. The player-list button keeps the list open for interaction.',
+    'U: friends and party. Ask others to be friends, or to play in a party of up to five.',
     'Enter or / opens chat. N: toggle nameplates. Z: hide or restore the interface.',
     'Esc: close the current window, go back, or open the menu when no window is open.',
     'Scroll a page with the wheel or its scrollbar. Page Up and Page Down move by a page; Home and End move to its ends.',
@@ -55,10 +56,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Chat and commands', touchEntries: [
     'Tap the speech bubble to read and write, and again to put chat away. Green means unread messages.',
     'Type a message for general chat. Start with /say for nearby speech or /shout to reach farther.',
-    'Use /w followed by a name and message to whisper. Use /r to reply.',
+    'Use /w followed by a name and message to whisper. Use /r to reply, and /p to talk with your party.',
   ], entries: [
     'Plain messages go to general chat. /say makes a nearby speech bubble; /shout or /yell carries a bubble farther.',
-    '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper.',
+    '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper. /party or /p talks with your party.',
     'Tab completes chat predictions; Up and Down choose between them. Tab used inside chat belongs to chat, not the player list.',
     'The speech-bubble button collapses chat and turns green for unread messages.',
     '/baltop shows the leading player balances privately in your chat.',
@@ -380,7 +381,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Nearby players can trade goods and coins through a trade window. Review both offers before confirming; changing an offer requires confirmation again.',
   ] },
   { title: 'Quests and orders', entries: [
-    'Talk to NPCs to find quests and useful requests. Open your Quest Log to see objectives, progress and rewards.',
+    'Talk to NPCs to find quests and useful requests. Open Quests in your book to see what to do next, where it was given to you and what you get for it.',
     'Select a quest to inspect it, track it on screen or abandon it. Some quests become available after earlier tasks.',
     'Village orders are repeatable requests for useful farm and cellar goods. Deliver the requested goods to the appropriate merchant.',
     'Delivering a variety of goods reaches milestones that can teach special meal patterns. Read your progress and objectives to see what remains.',
@@ -395,16 +396,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'A knockout inside a delve ends the run instead, and restores the vitals you had when you entered.',
   ] },
   { title: 'Skills and equipment', touchEntries: [
-    'Tap the gear, then Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
-    'Tap a skill in the tree or tap List to browse by name.',
-    'Swipe up in the details to check the cost and requirements. Tap Learn to spend points.',
+    'Open your book and tap the star for Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
+    'Drag the tree to look around it and pinch it to come nearer; All shows the whole tree. The magnifying glass finds a skill by a word, and List beside it shows them by name and level.',
+    'Tap a skill to see what it does now and at its next rank. Tap Add a point as often as you like, then Learn.',
     'Tap your portrait to check gear and attributes. The tab with your own face opens Looks, where you change hair, face and clothes.',
   ], entries: [
     'Combat, Magic, Farming, Journeyman and Industry each have their own levels and skill points.',
-    'K opens Skills. Choose a track and read a node\'s effects, prerequisites and cost before learning a rank.',
+    'K opens Skills in your book, and so does a profession on the Character page. Choose a skill to see what it does now and at its next rank, plan your points and then learn them. The number on the star says how many points wait.',
     'P opens Character for equipment, attributes, vitals and experience. Equip gear only in its matching slot. The tab with your own face opens Looks, where you change hair, face and clothes.',
     'Skills and equipment can improve gathering, travel, combat and estate work. Read any preview labels rather than assuming an unavailable effect is active.',
-    'Records and your quest progress show what you have achieved; progression comes from doing things rather than waiting.',
+    'Records shows the medals you have won, bronze, silver and gold, and those you are close to. Progress comes from doing things rather than waiting.',
   ] },
   { title: 'Combat and expeditions', touchEntries: [
     'Tap F to swing a melee weapon. With a bow and arrows, hold on your target and release to shoot.',
@@ -425,8 +426,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
     'A blue slot means too little Mana. A crossed slot means no staff or wand. A grey slot means you have none of the ingredient it needs.',
     'Stronger spells use an ingredient as well as Mana, such as Charged Dust for Frost Shard. One is opened when the spell goes off and lasts for up to 20 casts; the number on the slot counts the casts you have left. A spell that is broken off uses nothing. Hover the slot to read what it needs.',
-    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark need only Mana. In a delve no spell uses an ingredient.',
-    'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
+    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth, Spark, Warm Breeze, Calm, Hanging Lantern and Lifting Hand need only Mana. In a delve no spell uses an ingredient.',
+    'Seven books of charms teach two or three spells each. Make them yourself and read them like the primer: Charms for the Road at Magic 6, Lamps and Light Hands at 10, and so on up to When Stars Fall at 42. They need no skill points.',
+    'Elements meet: cold freezes a wet enemy, lightning stops one for a moment, and fire runs through tall grass. The grass stands again afterwards, and nothing that belongs to anybody burns.',
+    'Press F to read a scroll. It works once and needs no staff, wand or training.',
     'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ], touchEntries: [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
@@ -434,6 +437,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
     'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand, grey means its ingredient is missing. Magic only works outdoors.',
     'Stronger spells use an ingredient as well as Mana. The number on the slot counts the casts you have left. A spell that is broken off uses nothing.',
+    'Seven books of charms teach more spells, from Magic 6 on. Make them and read them like the primer. Cold freezes a wet enemy, lightning stops one, fire runs through tall grass.',
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ] },
   { title: 'Delves', entries: [

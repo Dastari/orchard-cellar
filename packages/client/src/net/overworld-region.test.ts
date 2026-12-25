@@ -51,8 +51,8 @@ describe('overworld regional subscriptions', () => {
   });
 
   it('Architecture/Netcode: uses one indexed query per regional table', () => {
-    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(28);
-    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(28);
+    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(32);
+    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(32);
     expect(regionSubscriptionQueryCount(
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,
@@ -124,7 +124,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(25);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(27);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
     expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);
@@ -204,10 +204,10 @@ describe('overworld regional subscriptions', () => {
   it('Architecture/Netcode: reduces settled 1080p query count from the stage-1 baseline', () => {
     const stage1Baseline = 8 + 15 + 11 * 11 * 8;
     const bounds = subscriptionChunkBounds(20, 20, viewRadiusForViewport(1920, 1080, 1));
-    const stage2Settled = 2 + 5 + 28 + regionSubscriptionQueryCount(bounds);
+    const stage2Settled = 2 + 5 + 30 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
-    // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(63);
+    // that table from ordinary viewport churn. The fights of enemies and the ground they leave are two tables.
+    expect(stage2Settled).toBe(69);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });
