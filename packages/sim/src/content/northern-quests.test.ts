@@ -41,10 +41,10 @@ const LAND = 'space:northern_lands', SIZE = 1_312;
 // The ground comes with another change. Until then a space of its size stands in for it.
 const island = today.find((entry): entry is OfKind<'space'> => entry.kind === 'space' && entry.id === 'space:island')!;
 const ground = { ...island, id: LAND, spaceId: lands[0]!.people[0]!.home.spaceId, sizeTiles: SIZE, portals: [], landmarks: undefined } as unknown as SupportedContentDefinition;
-const all = [...today, ground, ...written], byId = new Map(all.map((entry) => [entry.id, entry]));
+const all = [...today, ground, ...written], byId = new Map<string, SupportedContentDefinition>(all.map((entry) => [entry.id, entry]));
 
 const graphOf = (quest: QuestContentDefinition) => questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }, contentPlaces(byId));
-const combat = ({ reward }: QuestContentDefinition['endings'][number]) => reward.experience.find(({ skill }) => skill === 'combat')?.amount ?? 0;
+const combat = ({ reward }: QuestContentDefinition['endings'][number]) => reward?.experience.find(({ skill }) => skill === 'combat')?.amount ?? 0;
 const least = (quest: QuestContentDefinition) => Math.min(...quest.endings.map(combat));
 
 describe('the lands of the north, before their ground is there', () => {
