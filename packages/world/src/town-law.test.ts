@@ -3,12 +3,12 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, honestWorth, lockPin, onWatch, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { stepRounds, unwatchedPlace } from './people-rounds.js';
 import { present, site } from './resident-route.js';
-import { watchTick, type WatchedPlace } from './watching.js';
+import { roomRadiance, watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED, registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
 const NOON = authorityTickAtDayProgress(0n, .25), MIDNIGHT = authorityTickAtDayProgress(0n, .75), DAY = skyRadiance(NOON);
@@ -19,7 +19,7 @@ const EAST = idOf('npc:town_guard_east'), WEST = idOf('npc:town_guard_west'), SM
 const GOBLET = 'smith_goblet', worth = honestWorth(registry, 'item:gold_goblet');
 
 /** A town without walls: the tables this file uses, one player and the people one puts there. */
-function town({ calendarTick = NOON, purse = 100_000n } = {}) {
+function town({ calendarTick = NOON, purse = 100_000n, furnished = false } = {}) {
   const writes = vi.fn();
   type Row = Record<string, unknown>;
   const text = (value: unknown): string => typeof value === 'bigint' || typeof value === 'number' ? String(value) : (value as object).toString();
@@ -56,13 +56,14 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
     teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
   };
   const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
-  const place: WatchedPlace = { collision: open, radiance: DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
+  // Furnished: the real smithy, with its counter between the smith and whoever buys something.
+  const place: WatchedPlace = { ...furnished ? { collision: roomPlanCollisionForSpace(registry, SMITHY)!, tall: () => roomSightCollision(registry, SMITHY) } : { collision: open }, radiance: furnished ? roomRadiance(registry.spaces.get('space:willow_smith')!.ambient as never) : DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
   let owned: ReadonlySet<bigint> = new Set();
   const step = (count = 1) => { for (let n = 0; n < count; n += 1) {
     tick += 1n; db.world_clock.held.set('0', { id: 0, authorityTick: tick });
     const players = [...db.player_position.held.values()] as never, watch = watchTick(ctx, registry, tick, players, () => place);
     watch.settleCovers();
-    owned = tickTownLaw(ctx, services, { tick, calendarTick, players, watch, ground: () => open, write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
+    owned = tickTownLaw(ctx, services, { tick, calendarTick, players, watch, ground: space => furnished && space === SMITHY ? roomPlanCollisionForSpace(registry, SMITHY) : open, write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
   } };
   const said = () => [...db.world_speech.held.values()].map(({ body }) => body as string), hears = (word: keyof typeof law.words) => said().some(line => law.words[word].includes(line));
   const ask = () => askForGood(ctx, services, GOBLET), take = () => takeGood(ctx, services, GOBLET);
@@ -74,7 +75,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { owns: () => { step(); return [...owned]; }, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -139,6 +140,11 @@ describe('being seen', () => {
     known.person(BigInt([...childrenOf(registry).keys()][0]!), SMITHY, 15, 27, 'up'); known.reach(); known.step(150);
     expect([known.sought(), known.hears('call')]).toEqual([undefined, false]); expect(known.taken()).toMatchObject({ carried: true });
   });
+  it('is seen by the smith at the usual place behind the counter, but not while the smith looks at the forge', () => {
+    const at = registry.npcs.get('npc:willow_smith')!.home!, look = (facing: string) => { const it = town({ furnished: true }); it.stand({ y: tiles(24.5) }); it.person(SMITH, SMITHY, at.tileX, at.tileY, facing); it.reach(); it.step(80); return it; };
+    const ahead = look('down'); expect(ahead.hears('notice')).toBe(true); expect(ahead.taken()).toBeUndefined();
+    const away = look('up'); expect(away.taken()).toMatchObject({ carried: true }); expect(away.name()).toBeUndefined();
+  });
   it('does not happen behind the back of somebody', () => {
     const it = town(); it.person(SMITH, SMITHY, 15, 30, 'down'); it.reach(); it.step(80);
     expect(it.taken()).toMatchObject({ carried: true });
@@ -155,6 +161,17 @@ describe('guards', () => {
     expect(it.hears('hold')).toBe(true);
     expect(it.taken()).toMatchObject({ carried: true });
     expect(Math.hypot((it.guard()['x'] as number) - tiles(15.5), (it.guard()['y'] as number) - tiles(24.6))).toBeLessThan(tiles(2));
+  });
+  it('come close to somebody who stands right at a counter, where the middle of the tile is not free', () => {
+    const it = town({ furnished: true }); it.carry(); it.stand({ y: tiles(24.5) }); it.person(WEST, SMITHY, 16, 26, 'up');
+    it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.5), seenTick: it.now(), besideTick: 0n, guard: 0n });
+    it.step(200); expect(it.sought()).toMatchObject({ stage: 'held', guard: WEST });
+  });
+  it('reach a house at the other end of the town in time, from the round of the other guard', () => {
+    const it = town(); it.carry(); it.person(WEST, 0, 122, 406, 'down');
+    it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), seenTick: it.now(), besideTick: 0n, guard: 0n });
+    let seconds = 0; while (it.sought()?.['stage'] !== 'held' && seconds < 60) { it.step(20); seconds += 1; }
+    expect(it.sought()).toMatchObject({ stage: 'held', guard: WEST }); expect(seconds).toBeLessThan(55);
   });
   it('let somebody go who carries nothing', () => {
     const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 18, 27, 'up'); it.reach(); it.step(150); it.reach();

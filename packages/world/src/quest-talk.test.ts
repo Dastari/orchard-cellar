@@ -7,7 +7,7 @@ import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
 import { joinPlayerGuild } from './guilds.js';
 import { acceptQuest, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
-import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkShown } from './quest-talk.js';
+import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkShown } from './quest-talk.js';
 
 const base = bootstrapContentRegistry();
 /** The letter goes between two people of the game, and asks for wood instead of roses. */
@@ -155,6 +155,13 @@ describe('quest talk in the world', () => {
     passes(at(22), base); expect(update).not.toHaveBeenCalled();
     passes(at(22)); expect(update).toHaveBeenCalledTimes(1); expect(talk.judgedTick).toBe(at(22) - offset); expect(menu()).toEqual(['The Letter']);
     passes(at(23)); expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends when the player has left the game, so that the person goes back to work', () => {
+    const talks = ['here', 'gone', 'also gone'].map((name) => ({ identity: { toHexString: () => name }, npcId: 1n })), rows = new Set(talks);
+    const ctx = { db: { active_dialogue: { iter: () => rows.values(), identity: { delete: (identity: (typeof talks)[number]['identity']) => rows.delete(talks.find((talk) => talk.identity === identity)!) } } } } as unknown as Parameters<typeof endTalksOfTheGone>[0];
+    endTalksOfTheGone(ctx, (identity) => identity === 'here');
+    expect([...rows].map(({ identity }) => identity.toHexString())).toEqual(['here']);
   });
 
   it('can always be left when the quest was changed in the middle of a talk', () => {

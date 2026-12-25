@@ -20,7 +20,8 @@ function reached(spaceId: number, from: { readonly x: number; readonly y: number
 
 it('leaves everybody of the village at least what they could do in their old house, at a place they can walk to', () => {
   for (const plan of residentRoster(registry)) {
-    const old = before.find(({ id }) => id === plan.id)!.sites!, bed = plan.sites!.sleep![0]!, free = reached(bed.spaceId, bed);
+    // Whoever is new in the village had no old house: everything their own house offers has to be within reach.
+    const old = before.find(({ id }) => id === plan.id)?.sites ?? plan.sites!, bed = plan.sites!.sleep![0]!, free = reached(bed.spaceId, bed);
     for (const [activity, places] of Object.entries(old)) {
       // Sleeping, care and shelter are at the bed, which is there for everybody.
       if (places.length <= 1) continue;
