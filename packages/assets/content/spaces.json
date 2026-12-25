@@ -12726,9 +12726,9 @@
           "id": "ellis",
           "shapes": [
             [
-              432,
+              416,
               320,
-              520,
+              504,
               416
             ]
           ],
@@ -12739,7 +12739,7 @@
             {
               "look": "braided_rug",
               "shape": [
-                468,
+                452,
                 366,
                 18
               ]
@@ -12834,7 +12834,7 @@
           "bounds": [
             400,
             370,
-            432,
+            416,
             396
           ],
           "floor": "inn_boards",
@@ -12843,9 +12843,9 @@
             {
               "look": "oak_steps",
               "shape": [
-                402,
+                400,
                 370,
-                430,
+                416,
                 396
               ]
             }
@@ -13202,21 +13202,21 @@
         {
           "object": "object:furniture_farm_bed",
           "at": [
-            504,
+            488,
             352
           ]
         },
         {
           "object": "object:furniture_farm_cupboard",
           "at": [
-            456,
+            440,
             330
           ]
         },
         {
           "object": "object:furniture_old_house_trunk",
           "at": [
-            452,
+            436,
             412
           ],
           "style": "country"
@@ -13224,14 +13224,14 @@
         {
           "object": "object:furniture_farm_nightstand",
           "at": [
-            484,
+            468,
             330
           ]
         },
         {
           "object": "object:furniture_old_house_writing_desk",
           "at": [
-            500,
+            484,
             410
           ],
           "style": "country"
@@ -13239,7 +13239,7 @@
         {
           "object": "object:furniture_old_house_window_attic_pale",
           "at": [
-            483,
+            467,
             321
           ],
           "up": 22
@@ -13247,7 +13247,7 @@
         {
           "object": "object:furniture_old_house_stool",
           "at": [
-            500,
+            484,
             392
           ],
           "style": "country"
@@ -13434,7 +13434,7 @@
         },
         {
           "at": [
-            500,
+            484,
             396
           ],
           "radius": 60,
@@ -13444,7 +13444,7 @@
         },
         {
           "at": [
-            483,
+            467,
             300
           ],
           "radius": 100,
@@ -13454,7 +13454,7 @@
         },
         {
           "at": [
-            484,
+            468,
             322
           ],
           "radius": 90,

@@ -3,7 +3,7 @@ import {HEARTH_INTERIOR_FLOOR_STYLES,hearthInteriorCollision} from '@orchard/sim
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from './hearth-interior-scene.js';
 import type {OverworldArt} from './overworld-art.js';
 import {terrainForSpace} from './terrain.js';
-import {listedHouses} from '../../sim/src/listed-houses.fixture.js';
+import {listedHouses} from '@orchard/sim/listed-houses-fixture';
 
 const {registry:LISTED,interiors:HEARTH_INTERIORS}=listedHouses();
 
