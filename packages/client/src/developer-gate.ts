@@ -22,7 +22,7 @@ export function deskRefusal(error: unknown): string | null {
   return null;
 }
 
-export function editorShortcut(game: Game, load = fetchFrame): Frame {
+export function editorShortcut(game: Game, load = fetchFrame): Frame & { ready(): boolean; open(): void } {
   const listener = new AbortController();
   let frame: Frame | undefined, pending = false;
   function eligible(connection: DbConnection): boolean {
@@ -36,6 +36,8 @@ export function editorShortcut(game: Game, load = fetchFrame): Frame {
     if (!here) return;
     const position = { x: here.x, y: here.y, spaceId: here.spaceId };
     pending = true;
+    // The desk works on what is live; a draft that was tried lies on it as it was.
+    game.tryContent?.(null);
     let admitted = false;
     try {
       await connection.callReducer('begin_developer_map', new Uint8Array());
@@ -57,17 +59,28 @@ export function editorShortcut(game: Game, load = fetchFrame): Frame {
       pending = false;
     }
   }
+  /** The connection on which this player may ask for the desk at all. */
+  const allowed = (): DbConnection | null => {
+    const connection = pending || frame?.active ? null : game.connection();
+    return connection && eligible(connection) ? connection : null;
+  };
+  function ask(connection: DbConnection) {
+    if (game.ready()) void enter(connection);
+    else game.notice('Close what is open and wait until the land is there. Then try again.', 'info');
+  }
   window.addEventListener('keydown', event => {
-    if (event.code !== 'F4' || event.repeat || event.altKey || event.ctrlKey || event.metaKey
-      || event.shiftKey || pending || frame?.active || !game.ready()) return;
-    const connection = game.connection();
-    if (!connection || !eligible(connection)) return;
+    if (event.code !== 'F4' || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const connection = allowed();
+    if (!connection) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    void enter(connection);
+    ask(connection);
   }, { capture: true, signal: listener.signal });
   return {
     get active() { if (frame && !frame.active) frame = undefined; return pending || !!frame; },
     look: () => frame?.look() ?? null,
+    /** The same as F4, for a button of the menu, which stands open while it asks. */
+    ready: () => allowed() !== null,
+    open: () => { const connection = allowed(); if (connection) ask(connection); },
     draw(...args) { frame?.draw(...args); },
     dispose() { listener.abort(); frame?.dispose(); },
   };

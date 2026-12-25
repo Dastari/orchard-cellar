@@ -31,13 +31,18 @@ describe('the embedded map', () => {
     expect(adapter.publishContentChangeSet).toBe(publishContentChangeSet);
   });
 
-  it('keeps a draft across visits only for the current connection', () => {
+  it('keeps a draft across visits only for the same account', () => {
     const connection = {} as DbConnection;
     mapDrafts(connection).setItem('draft', 'garden');
     expect(mapDrafts(connection).getItem('draft')).toBe('garden');
     expect(mapDrafts({} as DbConnection).getItem('draft')).toBeNull();
     mapDrafts(connection).removeItem('draft');
     expect(mapDrafts(connection).getItem('draft')).toBeNull();
+    // The line broke and came back: the same account goes on, another one finds nothing.
+    const by = (hex: string) => ({ identity: { toHexString: () => hex } }) as unknown as DbConnection;
+    mapDrafts(by('a')).setItem('draft', 'orchard');
+    expect(mapDrafts(by('a')).getItem('draft')).toBe('orchard');
+    expect(mapDrafts(by('b')).getItem('draft')).toBeNull();
   });
 
   it('borrows the running subscription, verifies the head, and follows a restore without re-reading unchanged chunks', async () => {

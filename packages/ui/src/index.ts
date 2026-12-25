@@ -66,6 +66,7 @@ export * from './studio/index.js';
 
 export * from './asset-frame-types.js';
 export * from './render-operation-counters.js';
+export { developerDesk } from './developer-desk.js';
 export { renderProtocolAction } from './render-protocol-action.js';
 
 export * from "./outdoor-rewards.js";

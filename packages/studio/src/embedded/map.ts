@@ -8,12 +8,12 @@ import { StudioFrameApp, type GameMapFrame } from '../tools/paint/app.js';
 import { keepDesk, type Desk } from './desk.js';
 import { liveMap, type LiveGame } from './map-live.js';
 
-// A return to play keeps the draft. Closing this connection drops it. Nothing is shared
-// with a different account, another private database or a later visitor to this browser.
-const visits = new WeakMap<LiveGame['connection'], Map<string, string>>();
+// A return to play keeps the draft, and so does a line that broke and came back for the same account on the
+// same page. It lives in memory only: nothing is shared with a different account or a later visitor to this browser.
+const visits = new WeakMap<LiveGame['connection'], Map<string, string>>(), accounts = new Map<string, Map<string, string>>();
 export function mapDrafts(connection: LiveGame['connection']): GameMapFrame['drafts'] {
-  const kept = visits.get(connection) ?? new Map<string, string>();
-  visits.set(connection, kept);
+  const account = connection.identity?.toHexString(), kept = visits.get(connection) ?? (account === undefined ? undefined : accounts.get(account)) ?? new Map<string, string>();
+  visits.set(connection, kept); if (account !== undefined) accounts.set(account, kept);
   return {
     getItem: key => kept.get(key) ?? null,
     setItem: (key, value) => { kept.set(key, value); },
@@ -56,6 +56,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
   const app: StudioFrameApp = new StudioFrameApp(canvas, shell, path => app.wake(path), 1, {
     spatial, kit: first.art, registry: first.registry, hash: first.hash,
     drafts, get at() { return (visit ?? first).at; }, get zoom() { return (visit ?? first).zoom; }, back,
+    tryContent: draft => { app.content?.settle(); return visit?.tryContent?.(draft) ?? false; },
   });
   const { root } = app;
   const close = () => { disposed = true; app.dispose(); shell.disconnect(); author.close(); };

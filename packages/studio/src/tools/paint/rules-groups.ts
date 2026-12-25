@@ -31,8 +31,10 @@ export const ELSEWHERE: readonly { readonly name: string; readonly why: string; 
   { name: 'Trails of spells', kinds: ['spell_trail'], where: 'Studio site, Creatures and rules', why: 'They are drawn over a picture of the spell, which the game does not carry.' },
   { name: 'Guilds', kinds: ['guild'], where: 'Studio site, Creatures and rules', why: 'They belong to several quests at once, and the site shows those side by side.' },
   { name: 'New pictures, sounds and music', where: 'A release', why: 'They are files of the game. Things here can only use the ones it already has.' },
-  { name: 'Time of day and weather', where: 'Menu of the game, Developer', why: 'You want to see them while you play. There you can also turn the clock for your own screen only.' },
+  { name: 'Time of day and weather', where: 'Menu of the game, Developer', why: 'You want to see them while you play. They change for everybody.' },
   { name: 'What players own', where: 'Studio site, Players', why: 'Nothing here touches the bag, the house or the farm of somebody.' },
+  { name: 'New clothes and hair', where: 'Studio site, Player looks', why: 'They are made of pictures, which come with a release.' },
+  { name: 'New things from pieces', where: 'Studio site, Things', why: 'The pieces are put together from pictures the game does not carry. What a thing does and how far it shines can be changed here.' },
   { name: 'Rights and this mode', where: 'Studio site, Who may do what', why: 'Only the owner gives rights and turns Developer Mode on and off.' },
 ];
 

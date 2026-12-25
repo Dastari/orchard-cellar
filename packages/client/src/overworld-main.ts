@@ -27,7 +27,7 @@ import { HoldingMemory } from './gameplay-holding.js';
 import { barKeyStep, BarWheel } from './bar-input.js';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
-import type { SpellBarEntry } from '@orchard/ui';
+import { developerDesk, type SpellBarEntry } from '@orchard/ui';
 import { frozenPaths, spellJumpImpactDelayMs, SpellStage } from './spell-stage.js';
 import { createForgingQuenchAction } from './forging-quench.js';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -493,13 +493,14 @@ const developerGame: DeveloperGame = {
         latestCameraY + y / latestRenderedZoom, latestTargetableEntities);
       return target?.kind === 'npc' ? latestSnapshot.merchants.get(target.id)?.dialogueId : undefined;
     },
-    suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
+    suspend: () => { clearConnectionInput(); releaseDefenseHold(); }, tryContent: draft => network.tryContent(draft),
     notice: (words, kind = 'failure') => setToast(words, kind),
 };
 const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
   && localProfilesEnabled && location.hostname === '127.0.0.1'
   ? (await import('./developer-mode.js')).installDeveloperMode(developerGame)
   : import.meta.env.PROD ? editorShortcut(developerGame) : null;
+if (developerMode && 'ready' in developerMode) Object.assign(developerDesk, { ready: developerMode.ready, open: developerMode.open });
 if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {

@@ -15,13 +15,13 @@ const of = (kind: string) => DEFINITIONS.filter(entry => entry.kind === kind && 
 function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write', scopes: readonly string[] = CONTENT_SCOPES) {
   const publish = vi.fn(async () => undefined), restore = vi.fn(async () => undefined), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
   const make = () => createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: restore }) }), session = () => new ContentSession(make(), () => undefined);
-  const back = vi.fn(), items = session(), people = session(), rules = session();
-  const app = { root, registry, game: { back }, refresh: vi.fn(), go: vi.fn(), backdrop: () => ui.flex({}), controller: { liveAdapter: () => ({ view: () => ({ scopes }), nameOf: (actor: string) => actor === 'a1' ? 'Hetty' : null }) }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined },
+  const back = vi.fn(), tryContent = vi.fn((_draft: { upserts: readonly { id: string }[] }) => true), items = session(), people = session(), rules = session();
+  const app = { root, registry, game: { back, tryContent }, refresh: vi.fn(), go: vi.fn(), backdrop: () => ui.flex({}), controller: { liveAdapter: () => ({ view: () => ({ scopes }), nameOf: (actor: string) => actor === 'a1' ? 'Hetty' : null }) }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined },
     items: { session: items, show: vi.fn() }, talk: { session: people }, people: { show: vi.fn() }, quests: { unready: () => [], show: vi.fn() } };
   const screen = new RulesScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'rules', 'get').mockReturnValue(rules);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); if (!found) throw new Error(`no ${id}`); expect(found.disabled, id).not.toBe(true); (found.props['onPress'] as () => void)(); };
-  return { screen, items, people, rules, publish, restore, show, press, back };
+  return { screen, items, people, rules, publish, restore, show, press, back, tryContent };
 }
 afterEach(() => { vi.useRealTimers(); });
 
@@ -52,6 +52,14 @@ describe('the page of rules', () => {
     people.model.receiveHistory([{ revision: 5n, parentRevision: 4n, contentHash: '', changeSetJson: set(enemy.health + 5), inverseChangeSetJson: set(enemy.health), actor: 'a1', occurredAt: '2026-12-25T03:00:00.000Z', note: 'Stronger' }]);
     press('rules.news.undo'); await vi.waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ revision: 5n, expectedRevision: 5n, note: 'Stronger taken back' }))); people.model.receiveHead(live(enemy.health, 6n)); screen.goLive.arrived(); expect(back).toHaveBeenCalledOnce(); expect(screen.news?.words).toContain('as it was before');
     screen.toggle('before'); expect(show().some(({ props }) => typeof props['words'] === 'string' && props['words'].endsWith('by Hetty'))).toBe(true);
+  });
+  it('finds a name in every group, not only in the one that is open', () => {
+    const { screen, show } = table(), enemy = of('enemy')[0]!; screen.open('shops'); expect(show().some(({ id }) => id === `rules.row.${enemy.id}`)).toBe(false); const field = show().find(({ id }) => id === 'rules.search')!; (field.props['editor'] as { setValue(value: string): void }).setValue(enemy.id); expect(show().some(({ id }) => id === `rules.row.${enemy.id}`)).toBe(true);
+  });
+  it('shows a draft to its author only, and keeps it', () => {
+    const { screen, people, press, publish, tryContent } = table(), enemy = of('enemy')[0]!; screen.show(enemy.id); press('rules.fact.health.more'); screen.toggle('publish'); press('rules.publish.try');
+    expect(tryContent).toHaveBeenCalledOnce(); expect(tryContent.mock.calls[0]![0].upserts).toMatchObject([{ id: enemy.id, kind: 'enemy' }]); expect(publish).not.toHaveBeenCalled(); expect(people.changes).toHaveLength(1); expect(screen.panel).toBeNull();
+    tryContent.mockReturnValueOnce(false); screen.toggle('publish'); press('rules.publish.try'); expect(screen.goLive.error).toContain('cannot show');
   });
   it('takes the form of every fact a moment after the last key, or at once when one leaves', () => {
     vi.useFakeTimers(); const { screen, rules, show } = table(), object = of('object')[0]!; screen.show(object.id); show(); screen.settle(); expect(rules.changes).toEqual([]); expect(screen.show('item:bread')).toBe(false); expect(screen.show('quest:nothing')).toBe(false);

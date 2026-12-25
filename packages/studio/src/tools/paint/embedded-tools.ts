@@ -27,23 +27,26 @@ function waiting(app: StudioFrameApp, id: (typeof jobs)[number]['id']): number {
   return session?.changes.length ?? 0;
 }
 
-/** The Things shortcut opens the same map job, preserving one draft and one undo stack. */
+/** The tools this admin may use, the one that is open, and the way to each. The Things shortcut opens the same map job, preserving one draft and one undo stack. */
+function toolsOf(app: StudioFrameApp) {
+  const { map } = app, current: string = app.screen === 'map' && (map?.thingPage || map?.session.job === 'things') ? 'things' : app.screen;
+  return jobs.filter(job => gameCanOpen(app, job.path) && (map !== null || job.id !== 'things')).map(job => {
+    const many = waiting(app, job.id);
+    return { id: job.id, name: job.label, label: many > 0 ? `${job.label} ${many}` : job.label, chosen: job.id === current, open: () => {
+      if (app.content?.goLive.sending || map?.goLive.sending) return;
+      app.tools = false; app.goTo(job.path);
+      if (job.id === 'things') { map!.job('things'); map!.panel = 'things'; app.refresh(); }
+      else if (job.id === 'map' && current === 'things') { map!.job('look'); app.refresh(); }
+    } };
+  });
+}
 export function gameTools(app: StudioFrameApp): UiElement[] {
-  const { map } = app, current = app.screen === 'map' && (map?.thingPage || map?.session.job === 'things') ? 'things' : app.screen;
-  const allowed = jobs.filter(job => gameCanOpen(app, job.path) && (map !== null || job.id !== 'things'));
-  function choose(id: string) {
-    const job = allowed.find(item => item.id === id);
-    if (!job || app.content?.goLive.sending || map?.goLive.sending) return;
-    app.goTo(job.path);
-    if (id === 'things') { map!.job('things'); map!.panel = 'things'; app.refresh(); }
-    else if (id === 'map' && current === 'things') { map!.job('look'); app.refresh(); }
-  }
-  const named = allowed.map(({ id, label }) => { const many = waiting(app, id); return { id, label: many > 0 ? `${label} ${many}` : label }; });
-  if (app.root.viewport.width < 1040) return [ui.select({
-    id: 'studio.game.tools', label: 'Tool', value: current, layout: { width: uiFixed(88) },
-    options: named.map(({ id, label }) => ({ value: id, label })), onChange: choose,
-  })];
-  return named.map(({ id, label }) => ui.studio.word({
-    id: 'studio.game.' + id, label, chosen: id === current, onPress: () => choose(id),
-  }));
+  const tools = toolsOf(app);
+  if (app.root.viewport.width < 1040) return [ui.studio.word({ id: 'studio.game.tools', label: tools.find(({ chosen }) => chosen)?.label ?? 'Tools', bold: true, after: 'v', chosen: app.tools, onPress: () => { app.tools = !app.tools; app.refresh(); } })];
+  return tools.map(({ id, label, chosen, open }) => ui.studio.word({ id: 'studio.game.' + id, label, chosen, onPress: open }));
+}
+/** On a small screen all of them stand in one window, three beside each other, large enough for a finger. */
+export function gameToolsWindow(app: StudioFrameApp): UiElement {
+  const tools = toolsOf(app), rows = Array.from({ length: Math.ceil(tools.length / 3) }, (_, at) => tools.slice(at * 3, at * 3 + 3));
+  return ui.window({ id: 'studio.game.all', title: 'What to change', frame: 'notice', onClose: () => { app.tools = false; app.refresh(); }, layout: { width: uiFixed(264), gap: 4 }, children: rows.map(row => ui.flex({ direction: 'row', gap: 4, width: 'grow', shrink: 0 }, row.map(({ id, label, chosen, open }) => ui.button({ id: 'studio.game.' + id, label, size: 'lg', tone: chosen ? 'primary' : 'neutral', layout: { width: uiFixed(80) }, onPress: open })))) });
 }

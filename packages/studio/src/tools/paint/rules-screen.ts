@@ -89,9 +89,10 @@ export class RulesScreen implements ContentPage {
     if (item) return pictures.item(item);
     return art(readFact(entry, 'presentation.asset') ?? readFact(entry, 'components.sprite.asset') ?? readFact(entry, 'visual.asset') ?? readFact(entry, 'iconAsset') ?? readFact(entry, 'icon.asset')) ?? { icon: ruleGroupOf(entry.kind)?.icon ?? 'box' };
   }
+  /** What stands in the list. Whoever types a name finds it in every group, not only in the one that is open. */
   #found(): readonly Definition[] {
-    const group = RULE_GROUPS.find(({ id }) => id === this.job)!, words = this.#search.snapshot().value.toLowerCase().split(/\s+/u).filter(Boolean);
-    return group.kinds.flatMap(kind => [...this.#sessionOf(kind)?.definitions.values() ?? []].filter(entry => rulePageOf(entry)?.id === group.id && entry.kind === kind && entry.retired !== true).map(entry => ({ entry, name: this.nameOf(entry) })).filter(({ entry, name }) => words.every(word => `${name} ${entry.id} ${KIND_NAMES[kind] ?? ''} ${entry.kind === 'balance' ? entry.group : ''}`.toLowerCase().includes(word))).sort((a, b) => a.name.localeCompare(b.name)).map(({ entry }) => entry));
+    const words = this.#search.snapshot().value.toLowerCase().split(/\s+/u).filter(Boolean), groups = RULE_GROUPS.filter(({ id }) => words.length > 0 || id === this.job), kinds = [...new Set(groups.flatMap(group => group.kinds))];
+    return kinds.flatMap(kind => [...this.#sessionOf(kind)?.definitions.values() ?? []].filter(entry => entry.kind === kind && entry.retired !== true && groups.some(({ id }) => id === rulePageOf(entry)?.id)).map(entry => ({ entry, name: this.nameOf(entry) })).filter(({ entry, name }) => words.every(word => `${name} ${entry.id} ${KIND_NAMES[kind] ?? ''} ${entry.kind === 'balance' ? entry.group : ''}`.toLowerCase().includes(word))).sort((a, b) => a.name.localeCompare(b.name)).map(({ entry }) => entry));
   }
   /** How many changes wait in one of the three drafts. */
   waiting(): number { return this.rules?.changes.length ?? 0; }
@@ -111,8 +112,8 @@ export class RulesScreen implements ContentPage {
   #window(id: string, title: string, frame: 'window' | 'letter' | 'crate', width: number, body: number, children: UiElement[], onClose?: () => void): UiElement { return ui.window({ id: `rules.${id}`, title, frame, ...(onClose ? { onClose } : {}), layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
   #list(list: readonly Definition[], chosen: Definition | null, width: number, body: number): UiElement {
     const at = Math.max(0, chosen ? list.indexOf(chosen) - SHOWN + 20 : 0), shown = list.slice(at, at + SHOWN), group = RULE_GROUPS.find(({ id }) => id === this.job)!;
-    return this.#window('list', group.name, 'window', width, body, [ui.input({ id: 'rules.search', label: 'Find', placeholder: 'A name or an id', editor: this.#search, layout: wide }),
-      ui.scrollArea({ width: 'grow', height: 'grow' }, [...(shown.length === 0 ? [ui.text('Nothing has that name.')] : shown.map(entry => ui.studio.row({ id: `rules.row.${entry.id}`, label: this.nameOf(entry), words: group.kinds.length > 1 ? entry.kind === 'balance' ? plainName(entry.group) : KIND_NAMES[entry.kind] ?? plainName(entry.kind) : entry.id, picture: this.picture(entry), chosen: entry.id === chosen?.id, ...(this.mayChange(entry.kind) ? {} : { after: 'Look only' }), onPress: () => this.show(entry.id) }))), ...(list.length > shown.length ? [ui.studio.quiet(`${list.length - shown.length} more. Type a part of the name.`, { layout: wide })] : [])])]);
+    return this.#window('list', group.name, 'window', width, body, [ui.input({ id: 'rules.search', label: 'Find', placeholder: 'Any name, in every group', editor: this.#search, layout: wide }),
+      ui.scrollArea({ width: 'grow', height: 'grow' }, [...(shown.length === 0 ? [ui.text('Nothing has that name.')] : shown.map(entry => ui.studio.row({ id: `rules.row.${entry.id}`, label: this.nameOf(entry), words: group.kinds.length > 1 || this.#search.snapshot().value.trim() !== '' ? entry.kind === 'balance' ? plainName(entry.group) : KIND_NAMES[entry.kind] ?? plainName(entry.kind) : entry.id, picture: this.picture(entry), chosen: entry.id === chosen?.id, ...(this.mayChange(entry.kind) ? {} : { after: 'Look only' }), onPress: () => this.show(entry.id) }))), ...(list.length > shown.length ? [ui.studio.quiet(`${list.length - shown.length} more. Type a part of the name.`, { layout: wide })] : [])])]);
   }
   #one(entry: Definition, width: number, body: number): UiElement {
     const { studio } = ui, may = this.mayChange(entry.kind), fault = this.#fault?.id === entry.id ? this.#fault.words : null, choosing = this.#choosing;

@@ -11,9 +11,11 @@ import { gameCanOpen } from '../packages/studio/src/tools/paint/embedded-tools.j
 import type { StudioFrameApp } from '../packages/studio/src/tools/paint/app.js';
 
 const ROWS = bootstrapContentRows().map(({ id, kind, json }) => ({ id, kind, json }));
+let accounts = 0;
 function fixture(more: readonly { id: string; kind: string; json: string }[] = []) {
   const letters = sealQuestRows([...ROWS, ...more], () => undefined), data = letters.rows.map(row => ({ ...row }));
   const hash = contentDefinitionRowsHash(data);
+  const account = `trial-${accounts++}`;
   let revision = 1n;
   const overrides: { scope: string; revokedAt: bigint }[] = [];
   const empty = { iter: () => [] }, unsubscribe = vi.fn();
@@ -24,7 +26,7 @@ function fixture(more: readonly { id: string; kind: string; json: string }[] = [
     subscribe: vi.fn(() => { queueMicrotask(applied); return { isActive: () => true, unsubscribe }; }),
   };
   const connection = {
-    identity: { toHexString: () => 'trial' },
+    identity: { toHexString: () => account },
     subscriptionBuilder: () => subscription,
     db: {
       ownMembership: { iter: () => [{ role: 'admin', blocked: false }] },

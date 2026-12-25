@@ -62,6 +62,11 @@ export class ContentGoLive {
     try { await model.publish(`${this.screen.name}.${crypto.randomUUID()}`, note); this.arrived(); } catch (error: unknown) { this.sending = false; this.#leaves = false; this.#last = null; this.#waits = null; this.error = contentRefusal(error); }
     screen.app.refresh();
   }
+  /** What everybody would have, on this screen only. The draft stays as it is. */
+  try(session: ContentSession): void {
+    try { const { upserts, deletes } = session.model.buildPublishRequest(`${this.screen.name}.try`, 'Try'); if (this.screen.app.game?.tryContent?.({ upserts: JSON.parse(upserts), deletes: JSON.parse(deletes) }) === true) { this.screen.panel = null; return; } this.error = 'The game cannot show this draft.'; } catch (error: unknown) { this.error = contentRefusal(error); }
+    this.screen.app.refresh();
+  }
   /** It is live when the world shows it, not when it was sent. */
   arrived(): void {
     if (this.#waits === null) return; const session = this.#last?.session ?? this.screen.session, state = session?.model.snapshot(); if (!state || state.headRevision === this.#waits || state.dirty) return;
@@ -111,6 +116,7 @@ export function contentPublishWindow(screen: ContentPage, session: ContentSessio
     ui.fact({ icon: good ? 'check' : 'warn', name: good ? 'The world can read it' : `${count(mend, 'thing', 'things')} to mend first`, value: good ? 'Good' : 'Closed', tone: good ? 'good' : 'bad' }), ...stuck.slice(0, 2).map(({ id, name, many: wrong, show }) => ui.studio.row({ id: `${screen.name}.publish.mend.${id}`, label: name, words: `${count(wrong, 'thing', 'things')} would leave a player stuck`, picture: { icon: 'warn' }, after: 'Show', onPress: show })), ...faults.slice(0, 2).map(({ message }) => ui.text(message, { wrap: true, layout: wide }))]),
     ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(state.engineGate === 'requires_update' ? [bad(screen, 'This Studio is older than the world. Load the page again.')] : []),
     ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changeTitle(session, state.diffs), editor: screen.note, layout: wide }), ...(app.game ? [ui.button({ id: `${screen.name}.publish.return`, label: 'Publish and return', icon: state.canPublish && good ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value, true); } })] : []),
+      ...(app.game?.tryContent ? [ui.button({ id: `${screen.name}.publish.try`, label: 'Try it, only I see it', icon: 'right', size: 'md', layout: wide, disabled: !good, onPress: () => goLive.try(session) })] : []),
       ui.button({ id: `${screen.name}.publish.go`, label: app.game ? 'Publish and stay' : 'Go live', icon: state.canPublish && good ? 'check' : 'lock', size: app.game ? 'md' : 'lg', tone: app.game ? 'neutral' : 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
     ui.flex({ direction: 'row', gap: 4, width: 'grow', justify: 'end', shrink: 0 }, [...(many > 0 ? [away] : []), ui.button({ id: `${screen.name}.publish.before`, label: 'Changes before', icon: 'turn', size: 'sm', onPress: () => screen.toggle('before') })])]);
 }

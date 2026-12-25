@@ -44,4 +44,6 @@ export interface MapHost<Connection> extends Pick<TalkHost, 'canvas' | 'art' | '
   readonly zoom: number;
   readonly at: { tileX: number; tileY: number };
   current(): boolean;
+  /** Shows a draft on the screen of whoever wrote it, and lets them play on. False: it cannot be read. */
+  tryContent?(draft: { readonly upserts: readonly ContentDefinitionRow[]; readonly deletes: readonly string[] }): boolean;
 }

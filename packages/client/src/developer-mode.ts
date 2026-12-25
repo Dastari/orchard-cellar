@@ -15,6 +15,8 @@ export interface Game {
   connection(): DbConnection | null;
   view(): OverworldView;
   suspend(): void;
+  /** A draft on this screen only, or null for what is live. */
+  tryContent?(draft: Parameters<NonNullable<MapHost<DbConnection>['tryContent']>>[0] | null): boolean;
   notice(words: string, kind?: 'info' | 'failure'): void;
 }
 
@@ -81,6 +83,11 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
             hash: content.head.contentHash, zoom: game.worldZoom(),
             at: { tileX: Math.floor(here.x / TILE_SIZE_FIXED), tileY: Math.floor(here.y / TILE_SIZE_FIXED) },
             current: () => current() && admin(game.view()), back: () => { void back(); },
+            ...(game.tryContent ? { tryContent: draft => {
+              if (!current() || !game.tryContent!(draft)) return false;
+              void back().then(() => game.notice('You see your draft, nobody else does. Health, speed and what the world counts change when it is live. F4 goes back to it.', 'info'));
+              return true;
+            } } : {}),
           });
           if (current()) editor = tool; else tool.dispose();
           return;

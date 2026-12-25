@@ -11,7 +11,7 @@ function game(write = true) {
 }
 describe('pointing at something of the world', () => {
   it('means whoever stands on the tile, else whose head is there, and a thing before a tree', () => {
-    const npc = at('npc'), tree = at('resource'), chest = at('chest', { tileY: 5 }); expect(markerAt([tree, npc], { tileX: 5, tileY: 6 })).toBe(npc); expect(markerAt([tree, npc], { tileX: 5, tileY: 5 })).toBe(npc); expect(markerAt([tree, npc, chest], { tileX: 5, tileY: 5 })).toBe(chest); expect(markerAt([tree], { tileX: 5, tileY: 5 })).toBeNull(); expect(markerAt([at('player')], { tileX: 5, tileY: 6 })).toBeNull();
+    const npc = at('npc'), tree = at('resource'), chest = at('chest', { tileY: 5 }); expect(markerAt([tree, npc], { tileX: 5, tileY: 6 })).toBe(npc); expect(markerAt([tree, npc], { tileX: 5, tileY: 5 })).toBe(npc); expect(markerAt([tree, npc, chest], { tileX: 5, tileY: 5 })).toBe(chest); expect(markerAt([tree], { tileX: 5, tileY: 5 })).toBeNull(); 
     expect(markerIds({ ...npc, kind: 'sheep', species: 'merino' })[0]).toBe('creature:merino');
   });
   it('offers looks, talk and the shop of a merchant, and opens the page of each', () => {
@@ -20,6 +20,9 @@ describe('pointing at something of the world', () => {
   });
   it('knows where an animal lives and what it leaves behind', () => {
     const { app } = game(), spawn = [...ALL.values()].find(entry => entry.kind === 'spawn' && ALL.has(entry.target))!; if (spawn.kind !== 'spawn') return; const pages = pointedAt(app, at('npc', { species: spawn.target.split(':')[1], kind: 'animal' }))!.pages; expect(pages[0]!.id).toBe(`rule.${spawn.target}`); expect(pages.some(page => page.name === 'Where they live')).toBe(true);
+  });
+  it('says why a player and a farm of a player stay as they are', () => {
+    const { app } = game(); for (const kind of ['player', 'homestead']) { const { pages, why } = pointedAt(app, at(kind))!; expect(pages).toEqual([]); expect(why).toMatch(/Nothing here/u); }
   });
   it('offers nothing to whoever may change nothing, and leaves the ground alone', () => {
     const { app } = game(false), person = [...ALL.values()].find(entry => entry.kind === 'npc')!; expect(pointedAt(app, at('npc', { definitionId: person.id }))?.pages ?? []).toEqual([]); expect(pointedAt(app, at('placeable', { kind: 'nothing_known' }))).toBeNull();

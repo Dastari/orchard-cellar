@@ -3,6 +3,8 @@ import type { UiKitArt } from '../kit/components/art.js';
 import { uiGameMenu, type UiGameMenuElement, type UiGameMenuAction, type UiGameMenuModel } from '../kit/components/game-menu.js';
 import { uiSettings, UI_SETTINGS_TABS, type UiSettingsElement, type UiSettingsModel, type UiSettingsOptions, type UiSettingsTab } from '../kit/components/settings.js';
 import { uiDeveloper, type UiDeveloperElement, type UiDeveloperModel, type UiDeveloperAction } from '../kit/components/developer.js';
+import { uiButton } from '../kit/components/button.js';
+import { developerDesk } from '../developer-desk.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { uiFixed } from '../kit/layout/box.js';
@@ -47,6 +49,7 @@ export class SystemMenus {
   private bounds: UiRect | null = null;
   private settingsTab: UiSettingsTab = 'gameplay';
   private developerTab: 'world' | 'render' = 'world';
+  private desk: UiElement | null = null;
   constructor(art: UiKitArt, private readonly commands: SystemMenuCommands) {
     this.root = new UiRoot({ art, scale: 1, label: 'Game menus' });
   }
@@ -65,7 +68,7 @@ export class SystemMenus {
     if (changed) {
       this.root.input.cancelPointers(); this.root.focus.set(null);
       for (const child of [...this.root.tree.children]) child.dispose();
-      this.window = window; this.view = null; this.bounds = null;
+      this.window = window; this.view = null; this.desk = null; this.bounds = null;
     }
     this.root.resize(model.width, model.height);
     if (window === null) return;
@@ -82,8 +85,10 @@ export class SystemMenus {
         onTab: tab => { if (tab === 'world' || tab === 'render') this.developerTab = tab; },
         onBack: this.commands.back, onAction: action => { if (this.model?.canAdministerWorld) this.commands.action(action); },
         onTime: value => { if (this.model?.canAdministerWorld) this.commands.time(value); } });
+      // Stands in the free corner of the last row, across from Back. The world asks again for the right to it.
+      if (window === 'developer') this.desk = uiButton({ id: 'developer.desk', label: 'Change the world', icon: 'wrench', size: 'sm', tone: 'success', onPress: () => { if (!this.model?.canAdministerWorld || !developerDesk.ready()) return; this.commands.close(); developerDesk.open(); } });
       this.root.mount(new UiElement({ id: 'game.system-host', style: { display: window === 'developer' ? 'stack' : 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
-        props: { singlePointer: true, touchScroll: true }, children: [this.view], pointerMode: 'capture', onPointer: () => true,
+        props: { singlePointer: true, touchScroll: true }, children: [this.view, ...(this.desk ? [this.desk] : [])], pointerMode: 'capture', onPointer: () => true,
         onKeyCapture: event => {
           if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
           if (this.root.focus.current?.props['selectionControl']) return false;
@@ -110,6 +115,7 @@ export class SystemMenus {
     if (window === 'system') (this.view as UiGameMenuElement).updateGameMenu(model);
     else if (window === 'settings') { (this.view as UiSettingsElement).updateSettings(model); (this.view as UiSettingsElement).setSettingsViewport(model.width, model.height); }
     else (this.view as UiDeveloperElement).updateDeveloper(model);
+    this.desk?.setStyle({ visible: developerDesk.ready() });
     const width = Math.max(0, Math.min(model.frame.width, model.width - 8)), height = Math.max(0, Math.min(model.frame.height, model.height - 8));
     const frame = { x: Math.max(0, (model.width - width) / 2), y: Math.max(0, (model.height - height) / 2), width, height };
     if (!this.bounds || Object.keys(frame).some(key => frame[key as keyof UiRect] !== this.bounds![key as keyof UiRect])) {
@@ -117,6 +123,7 @@ export class SystemMenus {
       // The approved menu and settings windows fit their content, centred and capped by the viewport;
       // the developer tools keep the fixed progression frame.
       if (window === 'developer') this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
+      this.desk?.setStyle({ position: 'absolute', inset: { right: uiFixed(model.width - frame.x - frame.width + 14), bottom: uiFixed(model.height - frame.y - frame.height + 10) } });
       else this.view.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)) });
     }
     this.root.arrange();

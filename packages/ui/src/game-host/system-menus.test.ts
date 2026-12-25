@@ -1,3 +1,4 @@
+import { developerDesk } from '../developer-desk.js';
 import { GameFeedback } from './feedback.js';
 import { outdoorRewardsLayout } from '../outdoor-rewards.js';
 import { createCanvas } from '@napi-rs/canvas';
@@ -80,6 +81,12 @@ it('guards admin actions and retires a held command when authority disappears', 
   f.update({ canAdministerWorld: false }); f.runtime.pointer({ type: 'up', point: p, pointerId: 5, button: 0 }); expect(f.handlers.shiftDay).not.toHaveBeenCalled(); expect(f.ui.openWindow).toBe('system');
   f.update({ canAdministerWorld: true }); f.ui.openWindow = 'developer'; press(f.root, 'developer.next-day'); f.runtime.key({ key: 'Enter', repeat: true }); expect(f.handlers.shiftDay).toHaveBeenCalledExactlyOnceWith(1);
   press(f.root, 'developer.pages:tab:render'); press(f.root, 'developer.lighting-effects'); expect(f.handlers.setLightingModel).toHaveBeenCalledWith('unified'); expect(f.handlers.setLightingQuality).toHaveBeenCalledWith('dynamic');
+});
+it('leads into Developer Mode only when it is switched on for this admin', () => {
+  const open = vi.fn(), f = fixture({ canAdministerWorld: true }); f.ui.openWindow = 'developer'; f.root.arrange(); expect(f.root.entries().some(({ element: { id } }) => id === 'developer.desk')).toBe(false);
+  const { ready, open: was } = developerDesk; Object.assign(developerDesk, { ready: () => true, open });
+  try { for (const [width, height] of [[320, 180], [800, 600]]) { f.update({ width, height }); const desk = element(f.root, 'developer.desk'), frame = element(f.root, 'game.developer'); expect(desk.rect.x).toBeGreaterThan(frame.rect.x + 60); expect(desk.rect.x + desk.rect.width).toBeLessThanOrEqual(frame.rect.x + frame.rect.width); expect(desk.rect.y + desk.rect.height).toBeLessThanOrEqual(frame.rect.y + frame.rect.height); }
+    press(f.root, 'developer.desk'); expect(open).toHaveBeenCalledOnce(); expect(f.ui.openWindow).toBeNull(); } finally { Object.assign(developerDesk, { ready, open: was }); }
 });
 it.each(['system', 'settings', 'developer'] as const)('paints only the shared %s composition in compact and wide layouts with reachable controls', window => {
   const f = fixture({ canAdministerWorld: true }); f.ui.openWindow = window;

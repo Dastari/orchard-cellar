@@ -1,4 +1,4 @@
-import { gameCanOpen } from './embedded-tools.js';
+import { gameCanOpen, gameToolsWindow } from './embedded-tools.js';
 import { loadStudioSpatialArt, loadUiKitArt, ui, uiFixed, UiRoot, UI_STUDIO_JOBS, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioConnectionStatus } from '../../shell/connection-status.js';
@@ -11,6 +11,7 @@ import { MapEditorController } from '../map/editor-controller.js';
 import { MapEditorModel } from '../map/model.js';
 import { MapEditorRenderer } from '../map/editor-renderer.js';
 import { liveMapObjectAssetsReady } from '@orchard/engine';
+import type { MapHost } from '@orchard/engine/developer-mode';
 import type { ContentRegistry, MapPoint } from '@orchard/sim';
 import { MapPaintSession } from './session.js';
 import { quietRows } from './belongings.js';
@@ -46,6 +47,8 @@ export interface GameMapFrame {
   readonly zoom: number;
   readonly drafts: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   back(): void;
+  /** Shows a draft on this screen only and goes back to playing. Absent where nobody plays. */
+  readonly tryContent?: MapHost<unknown>['tryContent'];
 }
 
 export class StudioFrameApp {
@@ -85,7 +88,7 @@ export class StudioFrameApp {
   /** Back at the desk after playing. Work that waits on a page is found where it was left; otherwise one sees the land one stands on. */
   sitAgain(): void {
     const { game } = this, page = this.content, stays = page !== null && (page.goLive.sending || (page.session?.changes.length ?? 0) > 0);
-    this.#pointed = null; this.wake(stays ? PATHS[this.screen] : PATHS.map); if (game && this.map) { if (this.map.session.changes.length === 0) this.map.job('look'); this.map.goTo(game.at, game.zoom); }
+    this.#pointed = null; this.tools = false; this.wake(stays ? PATHS[this.screen] : PATHS.map); if (game && this.map) { if (this.map.session.changes.length === 0) this.map.job('look'); this.map.goTo(game.at, game.zoom); }
   }
   /** Leaves the canvas to the old frame. The map waits here with all its undo steps, unless the map editor of before needs the draft. */
   sleep(forOldMap: boolean): void {
@@ -119,7 +122,7 @@ export class StudioFrameApp {
     if (this.map !== null && key === this.#shownKey) { this.root.invalidate(); return; } this.#shownKey = key; this.refresh();
   }
   go(screen: StudioScreen): void {
-    this.map?.session.cancel(); this.finder.close(); this.#pointed = null;
+    this.map?.session.cancel(); this.finder.close(); this.#pointed = null; this.tools = false;
     this.goTo(PATHS[screen]);
   }
   /** Opens a page by its address. The map editor of before works on the same draft, so it waits until a map that is on its way has arrived. */
@@ -156,6 +159,8 @@ export class StudioFrameApp {
     }
     if (focus) { this.root.arrange(); const again = this.root.entries().find(({ element }) => element.id === focus)?.element; if (again) this.root.focus.set(again, this.root.focus.inputSource); }
   }
+  /** The window with all tools, which a small screen of the game has instead of a strip. */
+  tools = false;
   #pointed: Pointed | null = null;
   point(at: Pointed | null): void { if (at === this.#pointed) return; this.#pointed = at; this.refresh(); }
   /** In the game a press on somebody, or on something that lives, asks what of it should change. False: nothing stands there. */
@@ -166,6 +171,7 @@ export class StudioFrameApp {
   /** What went live a while ago from a page that is not open now, with the press that takes it back. */
   #lately(): UiElement[] {
     const pages: readonly ContentPage[] = [this.items, this.talk, this.people, this.quests, this.names, this.roomEditor, this.rules], page = this.game && this.screen === 'map' && !this.map?.panel && !this.map?.thingPage ? pages.find(({ news, goLive }) => news?.state === 'ready' && goLive.undoable) : undefined;
+    if (this.game && this.tools && this.root.viewport.width < 1040) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 300) / 2))), top: uiFixed(30) } }, [gameToolsWindow(this)])];
     if (this.game && this.screen === 'map' && this.#pointed) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(UI_STUDIO_JOBS + 6), top: uiFixed(34) } }, [pointedWindow(this, this.#pointed)])];
     return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...page.news!, words: page.goLive.undoable!.note })])] : [];
   }

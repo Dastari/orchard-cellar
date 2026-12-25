@@ -31,9 +31,10 @@ export class Editor {
     const part = (await this.part(id))!; await this.page.mouse.move(part.x + part.width / 2, part.y + part.height / 2); await this.page.mouse.down(); await this.page.mouse.up(); await this.who.settle(60);
   }
   /** Goes to a tool, also when the strip is short and holds them behind one button. */
-  async tool(id: string, label: string): Promise<void> {
-    if (await this.part(`studio.game.${id}`)) return this.press(`studio.game.${id}`);
-    await this.press('studio.game.tools'); await this.page.keyboard.type(label); await this.page.keyboard.press('Enter'); await this.who.settle(150);
+  async tool(id: string): Promise<void> {
+    await this.who.until('strip', `(${look})?.parts.some(part => part.id === 'studio.game.tools' || part.id === 'studio.game.map')`);
+    if (await this.part('studio.game.tools') && !await this.part('studio.game.map')) await this.press('studio.game.tools');
+    await this.press(`studio.game.${id}`); await this.who.settle(150);
   }
   async type(id: string, words: string): Promise<void> { await this.press(id); await this.page.keyboard.press('Control+a'); await this.page.keyboard.type(words); await this.who.settle(450); }
 }
@@ -52,16 +53,16 @@ const known = (id: string, path: string): string => `JSON.stringify(${JSON.strin
 interface Job { readonly kind: string; readonly id: string; readonly path: string; readonly page: string; readonly change: (ed: Editor) => Promise<void> }
 function jobs(): Job[] {
   const all = bootstrapContentDefinitions(), of = (kind: string, good: (entry: any) => boolean = () => true) => all.find(entry => entry.kind === kind && entry.retired !== true && good(entry)) as any;
-  const rule = (kind: string, group: string, path: string, good?: (entry: any) => boolean): Job => { const { id } = of(kind, good); return { kind, id, path, page: 'rules', change: async ed => { await ed.tool('rules', 'Rules'); await ed.press(`rules.job.${group}`); await ed.type('rules.search', id); await ed.press(`rules.row.${id}`); await ed.press(`rules.fact.${path}.more`); } }; };
+  const rule = (kind: string, group: string, path: string, good?: (entry: any) => boolean): Job => { const { id } = of(kind, good); return { kind, id, path, page: 'rules', change: async ed => { await ed.tool('rules'); await ed.press(`rules.job.${group}`); await ed.type('rules.search', id); await ed.press(`rules.row.${id}`); await ed.press(`rules.fact.${path}.more`); } }; };
   const shop = of('shop', entry => entry.offers.length > 3), offer = shop.offers[0].item, loot = of('loot', entry => entry.groups[0].entries.length > 1), group = loot.groups[0], drop = group.entries[0];
-  const seller = async (ed: Editor) => { await ed.tool('rules', 'Rules'); await ed.press('rules.job.shops'); await ed.type('rules.search', shop.id); await ed.press(`rules.row.${shop.id}`); };
+  const seller = async (ed: Editor) => { await ed.tool('rules'); await ed.press('rules.job.shops'); await ed.type('rules.search', shop.id); await ed.press(`rules.row.${shop.id}`); };
   return [
     { kind: 'item (price)', id: offer, path: 'economy.buy', page: 'rules', change: async ed => { await seller(ed); await ed.press(`rules.price.${offer}.more`); } },
     { kind: 'shop', id: shop.id, path: 'offers', page: 'rules', change: async ed => { await seller(ed); await ed.press(`rules.offer.${shop.offers[1].item}.up`); } },
-    { kind: 'loot', id: loot.id, path: 'groups', page: 'rules', change: async ed => { await ed.tool('rules', 'Rules'); await ed.press('rules.job.loot'); await ed.type('rules.search', loot.id); await ed.press(`rules.row.${loot.id}`); await ed.press(`rules.loot.${group.id}.${drop.id}.weight.more`); } },
-    { kind: 'npc', id: 'npc:farmer_bob', path: 'facing', page: 'people', change: async ed => { await ed.tool('people', 'People'); await ed.press('people.job.place'); const now = JSON.parse(await ed.page.evaluate(known('npc:farmer_bob', 'facing'))) as string | null; await ed.press(`people.facing.${now === 'left' ? 'right' : 'left'}`); } },
-    { kind: 'npc (name)', id: 'npc:farmer_bob', path: 'displayName', page: 'names', change: async ed => { await ed.tool('names', 'Names'); await ed.type('names.search', 'Bob'); await ed.press('names.row.npc:farmer_bob'); await ed.type('names.name', `Bob ${tag}`); } },
-    { kind: 'dialogue', id: all.find(entry => entry.id === 'npc:farmer_bob' && entry.kind === 'npc' && entry.dialogue !== undefined) ? (of('npc', entry => entry.id === 'npc:farmer_bob').dialogue as string) : of('dialogue').id, path: 'nodes', page: 'talk', change: async ed => { await ed.tool('talk', 'Talk'); await ed.type('talk.body', `Good day to you ${tag}.`); } },
+    { kind: 'loot', id: loot.id, path: 'groups', page: 'rules', change: async ed => { await ed.tool('rules'); await ed.press('rules.job.loot'); await ed.type('rules.search', loot.id); await ed.press(`rules.row.${loot.id}`); await ed.press(`rules.loot.${group.id}.${drop.id}.weight.more`); } },
+    { kind: 'npc', id: 'npc:farmer_bob', path: 'facing', page: 'people', change: async ed => { await ed.tool('people'); await ed.press('people.job.place'); const now = JSON.parse(await ed.page.evaluate(known('npc:farmer_bob', 'facing'))) as string | null; await ed.press(`people.facing.${now === 'left' ? 'right' : 'left'}`); } },
+    { kind: 'npc (name)', id: 'npc:farmer_bob', path: 'displayName', page: 'names', change: async ed => { await ed.tool('names'); await ed.type('names.search', 'Bob'); await ed.press('names.row.npc:farmer_bob'); await ed.type('names.name', `Bob ${tag}`); } },
+    { kind: 'dialogue', id: all.find(entry => entry.id === 'npc:farmer_bob' && entry.kind === 'npc' && entry.dialogue !== undefined) ? (of('npc', entry => entry.id === 'npc:farmer_bob').dialogue as string) : of('dialogue').id, path: 'nodes', page: 'talk', change: async ed => { await ed.tool('talk'); await ed.type('talk.body', `Good day to you ${tag}.`); } },
     rule('enemy', 'enemies', 'health'), rule('encounter', 'enemies', 'radiusTiles'), rule('creature', 'animals', 'wanderRadiusTiles'), rule('spawn', 'animals', 'packCount', entry => entry.packCount !== undefined), rule('crop', 'crops', 'harvestQuantity'), rule('resource', 'crops', 'health.initial'), rule('process', 'making', 'ticksPerUnit'), rule('machine', 'making', 'power.need', entry => entry.power?.need !== undefined), rule('upgrade', 'making', 'maximumRank', entry => entry.maximumRank !== undefined),
     rule('object', 'things', 'components.light.radiusTiles', entry => entry.components.light?.radiusTiles !== undefined), rule('spell', 'magic', 'cooldownTicks'), rule('effect', 'growth', 'durationTicks'), rule('balance', 'numbers', 'value', entry => entry.group !== 'travel' && typeof entry.value === 'number'), rule('place', 'places', 'radius'),
   ];
@@ -90,9 +91,20 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
       console.log(JSON.stringify(row)); await writeFile(join(stage.out, `developer-kinds.json`), JSON.stringify(rows, null, 1));
     }
   },
-  /** Points at people and animals beside the character and shows what may be changed. */
-  async point(stage) {
-    const { ed } = await desk(stage); await ed.open(); await ed.who.settle(500); const marks = await ed.page.evaluate(`window.__orchardOverworld.snapshot().npcs.map(npc => ({ kind: npc.kind, name: npc.displayName, x: npc.x, y: npc.y, spaceId: npc.spaceId })).slice(0, 400)`) as readonly { readonly kind: string; readonly name: string; readonly x: number; readonly y: number; readonly spaceId: number }[];
-    console.log(JSON.stringify(marks.slice(0, 8))); await ed.who.shot('developer-point');
+  /** Pictures of the way: the menu, Bob pressed on the land, a page of rules, the window to publish, and the land again. */
+  async pictures(stage) {
+    const { ed } = await desk(stage), bob = await ed.who.until('bob', `(() => { const found = window.__orchardOverworld.snapshot().npcs.find(npc => npc.displayName === 'Farmer Bob' && npc.spaceId === 0); return found && { tileX: Math.floor(found.x / 256), tileY: Math.floor(found.y / 256) }; })()`).catch(() => null) as { readonly tileX: number; readonly tileY: number } | null;
+    console.log(JSON.stringify(bob)); if (bob) await ed.who.to(bob.tileX, bob.tileY + 2); await ed.who.settle(2000); await ed.open(); await ed.who.settle(700); await ed.who.shot('developer-1-land');
+    const land = await ed.part('map.stage'); if (land) for (const down of [64, 96, 48, 32, 80]) { await ed.page.mouse.move(land.x + land.width / 2, land.y + land.height / 2 - down); await ed.page.mouse.down(); await ed.page.mouse.up(); await ed.who.settle(200); if (await ed.part('world.pointed.0')) break; }
+    await ed.who.shot('developer-2-pointed'); if (!await ed.part('studio.game.map')) { await ed.press('studio.game.tools'); await ed.who.shot('developer-3-tools'); }
+    const enemy = jobs().find(({ kind }) => kind === 'enemy')!, shop = jobs().find(({ kind }) => kind === 'item (price)')!; await enemy.change(ed); await ed.who.shot('developer-4-enemy'); await shop.change(ed); await ed.who.shot('developer-5-shop'); await ed.press('studio.publish'); await ed.who.settle(200); await ed.who.shot('developer-6-publish');
+    await ed.press('rules.publish.try'); await ed.who.until('trying', `(${look}) === null`, 30_000); await ed.who.settle(500); await ed.who.shot('developer-7-trying');
+    await ed.open(); await ed.press('studio.publish'); await ed.press('rules.publish.return'); await ed.who.until('back', `(${look}) === null`, 30_000); await ed.open(); await ed.who.settle(300); await ed.who.shot('developer-8-undo'); await ed.press('rules.news.undo'); await ed.who.until('taken back', `(${look})?.parts.some(part => part.id === 'rules.news.good')`); await ed.tool('rules'); await ed.press('studio.live'); await ed.who.settle(300); await ed.who.shot('developer-9-before');
+    await ed.back();
+  },
+  /** The same way with a finger: the button of the menu, the tools, and back. */
+  async phone(stage) {
+    const { ed } = await desk(stage), phone = await stage.join(`Pip${tag}`, 'phone'); void ed; await phone.lever('admin'); await phone.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); await phone.settled(); await phone.page.keyboard.press('Escape'); await phone.settle(400); await phone.shot('developer-phone-menu');
+    const hand = new Editor(phone); await hand.open(); await phone.settle(500); await phone.shot('developer-phone-land'); await hand.tool('rules'); await phone.settle(300); await phone.shot('developer-phone-rules');
   },
 };

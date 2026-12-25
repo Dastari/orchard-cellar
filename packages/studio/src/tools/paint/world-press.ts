@@ -8,20 +8,22 @@ import { everybody } from './people-session.js';
 import { KIND_NAMES } from './rules-groups.js';
 
 /** One thing of the world that somebody pointed at, and the pages that hold something of it. */
-export interface Pointed { readonly id: string; readonly name: string; readonly picture: UiStudioPictureSource; readonly pages: readonly { readonly id: string; readonly name: string; readonly words: string; readonly open: () => void }[] }
-type Marker = Pick<MapEditorLiveMarker, 'id' | 'entityKind' | 'kind' | 'definitionId' | 'species' | 'tileX' | 'tileY'>;
+export interface Pointed { readonly id: string; readonly name: string; readonly picture: UiStudioPictureSource; readonly pages: readonly { readonly id: string; readonly name: string; readonly words: string; readonly open: () => void }[]; /** Why nothing of it can be changed. */ readonly why?: string }
+type Marker = Pick<MapEditorLiveMarker, 'id' | 'entityKind' | 'kind' | 'definitionId' | 'species' | 'tileX' | 'tileY' | 'ownership'>;
 
 /** Every definition that somebody standing or lying there may come from, the surest first. */
 export const markerIds = ({ kind, definitionId, species }: Marker): readonly string[] => [...(definitionId ? [definitionId] : []), ...(species ? [`creature:${species}`] : []), ...['creature', 'enemy', 'object', 'resource'].map(word => `${word}:${kind}`)];
 /** Who is meant by a press on this tile: whoever stands on it, else somebody whose head is there. Things that lie flat come last. */
 export function markerAt<Kind extends Marker>(markers: readonly Kind[], tile: { readonly tileX: number; readonly tileY: number }): Kind | null {
-  const order = ['npc', 'combat-target', 'placeable', 'chest', 'resource'], at = (down: number, kinds: readonly string[]) => markers.filter(marker => kinds.includes(marker.entityKind) && marker.tileX === tile.tileX && marker.tileY === tile.tileY + down).sort((a, b) => order.indexOf(a.entityKind) - order.indexOf(b.entityKind))[0];
-  return at(0, order) ?? at(1, ['npc', 'combat-target']) ?? null;
+  const order = ['npc', 'combat-target', 'player', 'placeable', 'chest', 'resource', 'homestead'], at = (down: number, kinds: readonly string[]) => markers.filter(marker => kinds.includes(marker.entityKind) && marker.tileX === tile.tileX && marker.tileY === tile.tileY + down).sort((a, b) => order.indexOf(a.entityKind) - order.indexOf(b.entityKind))[0];
+  return at(0, order) ?? at(1, ['npc', 'combat-target', 'player']) ?? null;
 }
 const lootOf = (value: unknown): string[] => typeof value === 'string' ? /^loot:/u.test(value) ? [value] : [] : typeof value === 'object' && value !== null ? Object.values(value).flatMap(lootOf) : [];
 
 /** What can be changed about it. Null: nothing that stands on a page of the game. */
 export function pointedAt(app: StudioFrameApp, marker: Marker): Pointed | null {
+  if (marker.entityKind === 'player') return { id: 'player', name: 'A player', picture: { icon: 'lock' }, pages: [], why: 'Nothing here changes a player. To help somebody, open Players on the Studio site.' };
+  if (marker.entityKind === 'homestead') return { id: 'homestead', name: 'Somebody\'s farm', picture: { icon: 'lock' }, pages: [], why: 'It belongs to a player. Nothing here touches it.' };
   const people = app.talk.session, all = people?.definitions; if (!all) return null;
   const find = (id: string): SupportedContentDefinition | undefined => app.rules.rules?.definitions.get(id) ?? all.get(id);
   const rule = (id: string, name: string, words: string): Pointed['pages'] => find(id) && gameCanOpen(app, '/author/rules') ? [{ id: `rule.${id}`, name, words, open: () => { if (app.rules.show(id)) app.go('rules'); } }] : [];
@@ -48,6 +50,6 @@ export function pointedAt(app: StudioFrameApp, marker: Marker): Pointed | null {
 
 /** The little window beside the thing one pressed. */
 export function pointedWindow(app: StudioFrameApp, pointed: Pointed): UiElement {
-  return ui.window({ id: 'world.pointed', title: pointed.name, frame: 'notice', onClose: () => app.point(null), layout: { width: uiFixed(200), gap: 4 }, children: pointed.pages.length === 0 ? [ui.text('Your rights hold no page for this.', { wrap: true, layout: { width: 'grow' } })]
+  return ui.window({ id: 'world.pointed', title: pointed.name, frame: 'notice', onClose: () => app.point(null), layout: { width: uiFixed(200), gap: 4 }, children: pointed.pages.length === 0 ? [ui.text(pointed.why ?? 'Your rights hold no page for this.', { wrap: true, layout: { width: 'grow' } })]
     : pointed.pages.map((page, index) => ui.studio.row({ id: `world.pointed.${index}`, label: page.name, words: page.words, ...(index === 0 ? { picture: pointed.picture } : { picture: { icon: 'right' as const } }), onPress: () => { app.point(null); page.open(); } })) });
 }
