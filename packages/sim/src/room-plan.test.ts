@@ -212,7 +212,7 @@ describe("the Ashguard hall", () => {
 });
 
 describe('the wood lodge', () => {
-  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:wood_lodge')!, { plan } = roomPlanForSpace(registry, 65510)!, map = roomPlanCollisionForSpace(registry, 65510)!;
+  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:wood_lodge')!, { plan } = roomPlanForSpace(registry, space.spaceId)!, map = roomPlanCollisionForSpace(registry, space.spaceId)!;
   const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
   it('has a valid plan and lets a visitor walk into all three rooms and back to the door', () => {
     expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);
