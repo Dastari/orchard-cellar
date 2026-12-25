@@ -57,7 +57,7 @@ it('shows from outside how full the hold is, and keeps what is fitted', () => {
 
 it('leaves the load of a horse cart to the cart', () => {
   const { db } = launch('orchard_sloop'), cart = cartHoldNumber(3n);
-  db.ship_hold.id.update({ ...db.ship_hold.boatId.find(100n)!, boatId: cart, cells: [{ index: 0, itemKind: 'apple', quantity: 1, durability: 0, lit: false, contents: undefined }] });
+  db.ship_hold.id.update({ ...db.ship_hold.boatId.find(100n)!, boatId: cart, cells: [{ index: 0, itemKind: 'apple', quantity: 1, durability: 0, lit: false }] });
   showLoad(db, cart); expect(db.ship_outfit.boatId.find(cart)).toBeNull();
 });
 

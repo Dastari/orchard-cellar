@@ -299,6 +299,7 @@ import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
+import UseTreasureMapReducer from "./use_treasure_map_reducer";
 import WorkshopActionReducer from "./workshop_action_reducer";
 
 // Import all procedure arg schemas
@@ -356,6 +357,7 @@ import EnemyFightRow from "./enemy_fight_table";
 import EnemyPatchRow from "./enemy_patch_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
+import FishBestRow from "./fish_best_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
 import HorseCartRow from "./horse_cart_table";
@@ -394,6 +396,7 @@ import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
+import OwnFishRecordsRow from "./own_fish_records_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
@@ -434,6 +437,7 @@ import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
+import OwnRestRow from "./own_rest_table";
 import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
@@ -456,6 +460,7 @@ import OwnSurvivalRow from "./own_survival_table";
 import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnTravelRow from "./own_travel_table";
+import OwnTreasureSpotRow from "./own_treasure_spot_table";
 import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
@@ -1507,6 +1512,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, ActiveRailwayRow),
+  fishBest: __table({
+    name: 'fish_best',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, FishBestRow),
   liveMapHead: __table({
     name: 'live_map_head',
     indexes: [
@@ -1731,6 +1743,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFilledContainerCellsRow),
+  ownFishRecords: __table({
+    name: 'own_fish_records',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFishRecordsRow),
   ownFishingCast: __table({
     name: 'own_fishing_cast',
     indexes: [
@@ -2011,6 +2030,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnQuestWorldItemsRow),
+  ownRest: __table({
+    name: 'own_rest',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnRestRow),
   ownRogueRewardOffers: __table({
     name: 'own_rogue_reward_offers',
     indexes: [
@@ -2165,6 +2191,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTravelRow),
+  ownTreasureSpot: __table({
+    name: 'own_treasure_spot',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnTreasureSpotRow),
   ownVillageGift: __table({
     name: 'own_village_gift',
     indexes: [
@@ -2511,6 +2544,7 @@ const reducersSchema = __reducers(
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
+  __reducerSchema("use_treasure_map", UseTreasureMapReducer),
   __reducerSchema("workshop_action", WorkshopActionReducer),
 );
 

@@ -1297,6 +1297,42 @@
     "description": "Seconds without a hit given or taken until a player rests again. Chapters in a book are only changed at rest."
   },
   {
+    "id": "balance:rested_extra_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 50,
+    "unit": "count",
+    "description": "What every experience is worth more while somebody is rested."
+  },
+  {
+    "id": "balance:rested_full_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 200,
+    "unit": "count",
+    "description": "The extra experience of a full rest is never less than this."
+  },
+  {
+    "id": "balance:rested_full_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 4,
+    "unit": "count",
+    "description": "The extra experience of a full rest, in percent of all experience a character has."
+  },
+  {
+    "id": "balance:rested_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 12,
+    "unit": "count",
+    "description": "Hours away until a character is fully rested."
+  },
+  {
     "id": "balance:shop_appetite_dishes",
     "kind": "balance",
     "schemaVersion": 1,
@@ -1679,6 +1715,42 @@
     "description": "Ranks in a trade that give its work the second star."
   },
   {
+    "id": "balance:treasure_farthest_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 140,
+    "unit": "tiles",
+    "description": "A cross on a treasure map lies at most this far from where the map is read."
+  },
+  {
+    "id": "balance:treasure_fresh_minutes",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 60,
+    "unit": "count",
+    "description": "After so many real minutes a treasure map may be read afresh and gets another cross."
+  },
+  {
+    "id": "balance:treasure_nearest_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 40,
+    "unit": "tiles",
+    "description": "A cross on a treasure map lies at least this far from where the map is read."
+  },
+  {
+    "id": "balance:treasure_reach_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 2,
+    "unit": "tiles",
+    "description": "How near to the cross somebody has to stand to dig."
+  },
+  {
     "id": "balance:village_board",
     "kind": "balance",
     "schemaVersion": 1,
@@ -1992,6 +2064,21 @@
             {
               "item": "item:raw_fish",
               "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:trout",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:eel",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:pike",
+              "quantity": 4,
               "bonusBronze": 900
             },
             {

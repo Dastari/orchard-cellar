@@ -111,7 +111,7 @@ export const PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownPartyInvites', reason: 'invitations that end by themselves after two minutes' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_FISH_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   { accessor: 'villageWork', reason: 'what everybody has given for a wish of a village; others can add to it at any time, and ownVillageGift remains exact' },
   { accessor: 'villageThanks', reason: 'names and titles of those who gave most; follows the gifts of others too' },
@@ -120,8 +120,18 @@ export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'passageRider', reason: 'a place aboard a ferry or a friend\'s ship; the timetable and the ship move it, playerPosition is covered exactly' },
 ] as const);
 
+export const PRE_RESTED_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_FISH_REJOIN_EXCLUSIONS,
+  { accessor: 'fishBest', reason: 'the heaviest fish of everybody; others can catch a heavier one at any time, and ownFishRecords remains exact' },
+] as const);
+
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_RESTED_REJOIN_EXCLUSIONS,
+  { accessor: 'ownRest', reason: 'the extra experience that waits for somebody who was away; it grows with every hour out of the world' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_RESTED_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -143,7 +153,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'fish_records' | 'treasure_maps';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -221,6 +231,8 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownParty', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'friends' },
   { accessor: 'ownVillageGift', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'village_gifts' },
   { accessor: 'ownParcels', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'parcels' },
+  { accessor: 'ownFishRecords', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'fish_records' },
+  { accessor: 'ownTreasureSpot', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'treasure_maps' },
   { accessor: 'ownChatChannels', categories: ['social'], cardinality: 'at_least_one', identityScoped: false, query: 'caller_view' },
   { accessor: 'visibleChatMessages', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
 ]);
@@ -510,7 +522,7 @@ export function compareWorldRejoinSnapshots(
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'bench_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

@@ -1,0 +1,56 @@
+{
+  "name": "icon_fish_carp",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "............00..",
+        "....00000..00...",
+        "....01111000000.",
+        "...01111210.....",
+        "..02321330......",
+        "..0213330.0.....",
+        ".0033340........",
+        "..0000000.......",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#7a3f2c",
+    "2": "#a37b38",
+    "3": "#c8a154",
+    "4": "#e4c67c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_fish_carp.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_fish_carp.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

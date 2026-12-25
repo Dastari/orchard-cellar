@@ -6,6 +6,7 @@ import {
   PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
+  PRE_FISH_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_CROSSING_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
@@ -287,6 +288,8 @@ describe('world rejoin snapshot normalization', () => {
       'ownBoardOrders',
       'ownPartyInvites',
       'villageWork', 'villageThanks',
+      'fishBest',
+      'ownRest',
       'seaDrift', 'seaHunt', 'passageRider',
     ]);
     const tables = rawTables();
@@ -404,6 +407,22 @@ describe('world rejoin snapshot normalization', () => {
     const { ownVillageGift: _gift, ...older } = before.identities[0]!.tables;
     const previous = parseWorldRejoinSnapshot({ ...before, exclusions: PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] });
     expect(compareWorldRejoinSnapshots(previous, having(5n))).toEqual([]);
+  });
+
+  it('keeps the notebook of an angler exact over an update, also from a world without one', () => {
+    const before = snapshot(), line = { id: 'identity-a/pike', identity: 'identity-a', itemKind: 'pike', caught: 3, heaviestGrams: 4_100 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFishRecords: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([line]), having([{ ...line, heaviestGrams: 4_000 }])).map(({ table }) => table)).toEqual(['owner:ownFishRecords']);
+    const { ownFishRecords: _records, ...older } = before.identities[0]!.tables;
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FISH_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {
+    const before = snapshot(), spot = { identity: 'identity-a', spaceId: 0, tileX: 7, tileY: 9, beside: 'tree_oak', readMicros: 5n };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTreasureSpot: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([spot]), having([{ ...spot, tileX: 8 }])).map(({ table }) => table)).toEqual(['owner:ownTreasureSpot']);
+    const { ownTreasureSpot: _spot, ...older } = before.identities[0]!.tables;
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
   it('keeps every parcel in the post exact over an update, also from a world without a post', () => {

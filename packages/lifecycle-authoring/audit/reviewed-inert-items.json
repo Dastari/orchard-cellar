@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1124,
+    "bootstrapItemCount": 1134,
     "lifecycleRevision": 41,
     "lifecycleBundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
     "authoredCallbackCount": 271,
-    "inertItemCount": 312,
+    "inertItemCount": 322,
     "dataGraphItemCount": 189,
     "transactionItemCount": 249
   },
@@ -166,11 +166,19 @@
       ],
       "reason": "Raw meat and fish are cooking inputs and intentionally have no direct consumption action.",
       "itemIds": [
+        "item:bream",
+        "item:burbot",
+        "item:carp",
+        "item:eel",
+        "item:perch",
+        "item:pike",
         "item:raw_beef",
         "item:raw_chicken",
         "item:raw_fish",
         "item:raw_mutton",
-        "item:raw_pork"
+        "item:raw_pork",
+        "item:sturgeon",
+        "item:trout"
       ]
     },
     {
@@ -314,6 +322,15 @@
       ]
     },
     {
+      "classification": "treasure_map",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and dug up by the world's own action useTreasureMap, which takes the map out of the bag.",
+      "itemIds": [
+        "item:treasure_map"
+      ]
+    },
+    {
       "classification": "inventory-worn-view",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
@@ -326,8 +343,9 @@
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Opens the client map without changing inventory or world state.",
+      "reason": "Opens the client map or a list of the player's own catches without changing inventory or world state.",
       "itemIds": [
+        "item:anglers_notebook",
         "item:field_map",
         "item:sea_chart"
       ]

@@ -95,6 +95,23 @@
     }
   },
   {
+    "id": "item:anglers_notebook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Angler's Notebook",
+    "icon": {
+      "asset": "icon_anglers_notebook"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": 250,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:animal_fat",
     "kind": "item",
     "schemaVersion": 1,
@@ -1594,6 +1611,30 @@
     }
   },
   {
+    "id": "item:bream",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bream",
+    "icon": {
+      "asset": "icon_fish_bream"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "fish": {
+      "leastGrams": 300,
+      "mostGrams": 3200
+    }
+  },
+  {
     "id": "item:breeches",
     "kind": "item",
     "schemaVersion": 1,
@@ -1998,6 +2039,30 @@
     }
   },
   {
+    "id": "item:burbot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Burbot",
+    "icon": {
+      "asset": "icon_fish_burbot"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 56
+    },
+    "fish": {
+      "leastGrams": 300,
+      "mostGrams": 6500
+    }
+  },
+  {
     "id": "item:cabbage",
     "kind": "item",
     "schemaVersion": 1,
@@ -2235,6 +2300,30 @@
     "economy": {
       "buy": null,
       "sell": 18
+    }
+  },
+  {
+    "id": "item:carp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Carp",
+    "icon": {
+      "asset": "icon_fish_carp"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    },
+    "fish": {
+      "leastGrams": 900,
+      "mostGrams": 14000
     }
   },
   {
@@ -4612,6 +4701,30 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:eel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Eel",
+    "icon": {
+      "asset": "icon_fish_eel"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 56
+    },
+    "fish": {
+      "leastGrams": 200,
+      "mostGrams": 3600
     }
   },
   {
@@ -26842,6 +26955,30 @@
     }
   },
   {
+    "id": "item:perch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Perch",
+    "icon": {
+      "asset": "icon_fish_perch"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    },
+    "fish": {
+      "leastGrams": 150,
+      "mostGrams": 1900
+    }
+  },
+  {
     "id": "item:pick_smith",
     "kind": "item",
     "schemaVersion": 1,
@@ -27014,6 +27151,30 @@
       "slot": "hand",
       "avatarAction": "swing_pickaxe",
       "avatarActionAsset": "tool_wood_pickaxe"
+    }
+  },
+  {
+    "id": "item:pike",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pike",
+    "icon": {
+      "asset": "icon_fish_pike"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "fish": {
+      "leastGrams": 700,
+      "mostGrams": 16000
     }
   },
   {
@@ -32867,6 +33028,30 @@
     }
   },
   {
+    "id": "item:sturgeon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sturgeon",
+    "icon": {
+      "asset": "icon_fish_sturgeon"
+    },
+    "quality": "rare",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 400
+    },
+    "fish": {
+      "leastGrams": 4000,
+      "mostGrams": 90000
+    }
+  },
+  {
     "id": "item:sunflower",
     "kind": "item",
     "schemaVersion": 1,
@@ -33941,6 +34126,24 @@
     }
   },
   {
+    "id": "item:treasure_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treasure Map",
+    "icon": {
+      "asset": "icon_treasure_map"
+    },
+    "quality": "rare",
+    "maxStack": 16,
+    "tags": [
+      "item.valuable"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:tricorn",
     "kind": "item",
     "schemaVersion": 1,
@@ -34054,6 +34257,30 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:trout",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trout",
+    "icon": {
+      "asset": "icon_fish_trout"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "fish": {
+      "leastGrams": 250,
+      "mostGrams": 4800
     }
   },
   {

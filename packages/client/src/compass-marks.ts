@@ -35,10 +35,10 @@ export function questGoalPlace(
 export interface CompassView {
   readonly registry: Pick<ContentRegistry, 'spaces'>; readonly here: CompassPlace; readonly outdoors: boolean;
   /** The places of the followed quests, the first one first. */ readonly goals: readonly CompassPlace[];
-  readonly home: CompassPlace | null; readonly doors: Iterable<LiveDoor>;
+  readonly home: CompassPlace | null; /** The cross on a treasure map that is in the bag. */ readonly treasure?: CompassPlace | null; readonly doors: Iterable<LiveDoor>;
 }
-/** What the Pocket Compass points at (UI-D6): the followed quests, one's own farm, and below ground or indoors the way out. */
-export function compassMarks({ registry, here, outdoors, goals, home, doors }: CompassView): readonly UiRoundMapMark[] {
+/** What the Pocket Compass points at (UI-D6): the followed quests, the cross on a treasure map, one's own farm, and below ground or indoors the way out. */
+export function compassMarks({ registry, here, outdoors, goals, home, treasure, doors }: CompassView): readonly UiRoundMapMark[] {
   const live = [...doors], marks: UiRoundMapMark[] = [];
   const point = (sign: UiRoundMapMark['sign'], place: Omit<CompassPlace, 'spaceId'>): void => {
     const x = place.tileX - here.tileX, y = place.tileY - here.tileY;
@@ -51,6 +51,7 @@ export function compassMarks({ registry, here, outdoors, goals, home, doors }: C
     const row = live.find(door => door.fromSpace === here.spaceId && door.toSpace === spaceId); return row ? { tileX: row.fromTileX, tileY: row.fromTileY } : null;
   };
   for (const goal of goals) { const place = goal.spaceId === here.spaceId ? goal : doorTo(goal.spaceId); if (place) point('quest', place); }
+  if (treasure?.spaceId === here.spaceId) point('treasure', treasure);
   if (home?.spaceId === here.spaceId) point('home', home);
   if (!outdoors) {
     const ways = spaceEntrances(registry, here.spaceId, live).filter(door => door.leads === 'outside'), far = (door: { readonly tileX: number; readonly tileY: number }): number => Math.hypot(door.tileX - here.tileX, door.tileY - here.tileY);
