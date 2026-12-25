@@ -11,6 +11,7 @@ function table(key: string) {
   const rows = new Map<string, Row>();
   const by = { find: (id: unknown) => rows.get(String(id)) ?? null, delete: (id: unknown) => rows.delete(String(id)), update: (row: Row) => { rows.set(String(row[key]), row); return row; } };
   return { rows, id: by, npcId: by, identity: by, insert: by.update,
+    by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
     by_target: { filter: (id: Identity) => [...rows.values()].filter(row => (row.targetIdentity as Identity).isEqual(id)) } };
 }
