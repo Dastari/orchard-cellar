@@ -41,8 +41,8 @@ describe('the spells of the books of charms', () => {
   });
 
   it.each(CHARMS.map(effect => effect.id))('%s throws light at the hand and where it lands', id => {
-    // The bridge grows from tile to tile, the others light one place.
-    for (const tick of [3, 14]) { const lights = new SpellLights(), view = at(id, tick); if (id === 'root_bridge') { view.cellCount = 5; view.cells.fill(100); }
+    // The bridge grows from tile to tile and stars fall one by one, the others light one place.
+    for (const tick of [3, id === 'starfall' ? 26 : 14]) { const lights = new SpellLights(), view = at(id, tick); if (id === 'root_bridge' || id === 'starfall') { view.cellCount = 5; view.cells.fill(100); }
       lights.begin(); lights.add(view, shine); expect(lights.count, `tick ${tick}`).toBeGreaterThan(0); }
   });
 });

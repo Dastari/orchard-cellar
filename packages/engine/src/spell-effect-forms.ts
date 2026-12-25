@@ -108,7 +108,7 @@ export function foxArt(id: string, gait: Gait, tones: Tones, steps = 8): SpellAr
     const tx = -14.6, ty = back - 3.6 + wag * .5, tail = Math.min(limb(x, y, -7.4, back - .4, tx + 1.6, ty + 1.2, 1.9, 4), limb(x, y, tx + 1.6, ty + 1.2, tx - 2.2, ty - 5 + wag, 4, 2.6), limb(x, y, tx - 2.2, ty - 5 + wag, tx - 1.4, ty - 9.6 + wag * 1.4, 2.6, .5));
     const d = Math.min(body, skull, ears, tail); if (d > 0 && far > 0) return -1;
     // Its feet and the tip of the tail come apart into sparks.
-    const loose = Math.max(clamp((y + 2.2) / 2.2) * .7, clamp((ty - 5.5 - y) / 4) * (x < -9 ? 1 : 0)); if (loose > 0 && spellNoise(x * 1.1 - frame, y * 1.1 + frame * .7, 61) < loose * .7) return -1;
+    const loose = Math.max(clamp((y + 2.2) / 2.2) * .7, clamp((ty - 5.5 - y) / 4) * (x < -9 ? 1 : 0)); if (loose > 0 && spellNoise(x * 1.1 - frame % steps, y * 1.1 + frame % steps * .7, 61) < loose * .7) return -1;
     if (d > 0) return tones[0] + 1;
     if (Math.hypot(x - headX - 1.5, y - headY + .2) < .95) return tones[1]; if (Math.hypot(x - headX - 6.4, y - headY - 1.8 + drop * 1.3) < .95) return tones[0];
     if (near < -.7 && y < headY - 3) return tones[0] + 2;

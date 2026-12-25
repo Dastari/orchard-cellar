@@ -120,6 +120,9 @@ export const spiritFriend = effect('spirit_friend', SPIRIT, 1, [...gather('frien
 export const quake = effect('quake', SOIL, 120, [...gather('quake', [1, 4], 3.4),
   { kind: 'motes', phase: 'charge', at: 'caster', depth: 'front', count: 26, life: 9, from: 8, radius: [14, 58], squash: .5, hop: 6, tone: [4, 2], size: [1.5, 1], lit: true },
   { kind: 'sprite', phase: 'charge', at: 'caster', depth: 'ground', dy: 2, art: ringArt('quake-warn', 30, [2, 4], 8, 1.2), every: 1.6, from: 14 },
+  // The foot of the staff comes down.
+  { kind: 'sprite', phase: 'release', at: 'caster', dy: 2, depth: 'ground', art: ringArt('quake-stamp', 15, [2, 4], 5, 2), to: 5, lit: true },
+  { kind: 'motes', phase: 'release', at: 'caster', dy: 2, depth: 'front', count: 12, life: 9, burst: true, radius: [3, 18], squash: .5, hop: 7, tone: [4, 2], size: [2, 1], lit: true },
   { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks', 72, 6, [0, 4], 'open', 8), lit: true, to: 7 },
   { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks-close', 72, 6, [0, 4], 'close', 8), lit: true, from: 7, to: 120, fade: 50 },
   { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'behind', art: heaveArt('quake-heave-back', 62, 'back', [0, 4]), lit: true, to: 40 },
