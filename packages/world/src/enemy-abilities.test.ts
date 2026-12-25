@@ -17,7 +17,7 @@ const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTile
 /** One enemy at the middle, one player two tiles to the right of it. */
 function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}, walk = 1_000) {
   const rows = Object.entries(abilities).map(([slug, fields]) => parseContentDefinition('combat_ability', { ...base, id: `combat_ability:${slug}`, ...fields }));
-  const content = bootstrapContentRegistry(), balances = new Map([...content.balances, ['balance:travel_walk_permille', { value: walk }]]);
+  const content = bootstrapContentRegistry(), balances = new Map<string, unknown>([...content.balances, ['balance:travel_walk_permille', { value: walk }]]);
   const registry = { ...content, balances, combatAbilities: new Map(rows.map(row => [row.id, row])) } as unknown as ContentRegistry;
   const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id') };
   const who = (letter: string) => Identity.fromString(letter.repeat(64)), player = { identity: who('a'), x: 2 * T, y: 0, spaceId: 0 };
