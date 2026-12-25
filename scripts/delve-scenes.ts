@@ -195,6 +195,11 @@ export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
     }
     console.log(one.log.join('\n'));
   },
+  /** The lobby above the Delve, once everything is loaded: by the way down, and in the middle. */
+  async delvelobby(stage) {
+    const who = await stage.join(`Lob${tag}`); await who.look(Number(process.env['DELVE_ZOOM'] ?? 2)); await who.lever('space', 'space:delve_lobby', 12, 12); await stage.sleep(12_000); await who.settled(); await who.shot('lobby-middle');
+    await who.lever('space', 'space:delve_lobby', 12, 5); await stage.sleep(4_000); await who.shot('lobby-way-down');
+  },
   /** Three friends: they fight together, one goes home by the rope or loses the connection, and the others go on. */
   async delvefriends(stage) {
     const ann = await goDown(stage, 'Ann'), bo = await goDown(stage, 'Bo', 'gold_sword', ann, 11), cy = await goDown(stage, 'Cy', 'gold_sword', ann, 13), all = [ann, bo, cy];
