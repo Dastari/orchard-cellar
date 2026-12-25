@@ -150,6 +150,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   container: { owner: 'character' },
   ship_helm: { pilot: 'character' },
   ship_boat: { crew: 'character' },
+  horse_team: { person: 'character' },
   account_character: { identity: 'character', account: 'account' },
   account_active_character: { account: 'account', identity: 'character' },
   world_npc: { rider: 'character', panicSource: 'character' },

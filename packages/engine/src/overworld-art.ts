@@ -1202,7 +1202,7 @@ function stoneFrameSource(source: AssetFrameSource): AssetFrameSource {
   return { image: stoneFrame(source), x: 0, y: 0, width: source.width, height: source.height };
 }
 
-function drawAnchored(
+export function drawAnchored(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
   animation: string,
@@ -3585,6 +3585,8 @@ export function drawOverworldHorse(
   variant = 0,
   activity = "idle",
   holding: ActorHolding = {},
+  /** Draws what lies on the horse, under the rider. */
+  harness?: () => void,
 ): void {
   const flip = horseFlipsForDirection(facing, mounted);
   const frameIndex = horseFrameForDirection(
@@ -3634,6 +3636,7 @@ export function drawOverworldHorse(
     );
   }
   if (!mounted) return;
+  harness?.();
   const look = appearanceLook(appearance);
   if (drawPlayerFigure(context, look, riderPose(look, { facing, ...holding }, frameIndex, wardrobeArt.wardrobe), flip, { x, y, cameraX, cameraY, zoom })) return;
   for (const layer of playerLayersForAppearance(art, appearance, true)) {

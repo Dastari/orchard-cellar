@@ -4377,6 +4377,25 @@
     }
   },
   {
+    "id": "item:dray_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dray Frame",
+    "icon": {
+      "asset": "item_dray_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
     "id": "item:dungarees",
     "kind": "item",
     "schemaVersion": 1,
@@ -4543,6 +4562,25 @@
     "economy": {
       "buy": null,
       "sell": 8
+    }
+  },
+  {
+    "id": "item:farm_cart_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Cart Frame",
+    "icon": {
+      "asset": "item_farm_cart_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
     }
   },
   {
@@ -20628,6 +20666,24 @@
     }
   },
   {
+    "id": "item:hitching_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hitching Rail",
+    "icon": {
+      "asset": "item_hitching_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:hoe",
     "kind": "item",
     "schemaVersion": 1,
@@ -24100,6 +24156,25 @@
     "economy": {
       "buy": null,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:pedlar_cart_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pedlar's Cart Frame",
+    "icon": {
+      "asset": "item_pedlar_cart_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
     }
   },
   {

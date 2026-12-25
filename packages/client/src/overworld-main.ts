@@ -377,6 +377,8 @@ import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { dockTiles, type Shore } from '@orchard/sim/landing';
+import { streetlampState } from '@orchard/sim/streetlamp';
+import { CART_FAILURES, cartCollision, CartDriver, cartHoldNumber, cartInteractions, CartViews, enqueueCarts } from './horse-carts.js';
 import { BOAT_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
 import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
 import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
@@ -1169,6 +1171,18 @@ const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
 const steeringChoice = new SteeringChoice();
 const boatLandings = new BoatLandings();
+/** Horse carts: the ones behind this player, the ones of others, and the one whose load is open. */
+const cartDriver = new CartDriver(), cartViews = new CartViews();
+let openedCart: bigint | null = null, saidStuck = 0;
+const cartsNow = () => network.horseCarts(activeSpaceDefinition.spaceId);
+const cartLand = (map: CollisionMap) => cartCollision(cartsNow(), map, activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID, latestSnapshot.clock?.authorityTick ?? 0n);
+/** The chain that this player, or their horse, pulls. */
+function ownTeam(snapshot: OverworldView, rows = cartsNow()) {
+  const mount = localMount(snapshot);
+  if (mount !== null) { const lead = rows.find(row => row.place === 0 && row.horseId === mount.id); return lead === undefined ? null : network.horseTeam(lead.id); }
+  for (const row of rows) if (row.place === 0 && row.pulledBy === 'person') { const team = network.horseTeam(row.id); if (team?.person?.toHexString() === snapshot.identityHex) return team; }
+  return null;
+}
 const shipHelm = new ShipHelm((boatId, sequence, order) => { void network.steerShip(boatId, sequence, order).catch(() => undefined); });
 /** The ship this player steers under sail, or null: on land, in a rowing boat, or with the new steering switched off. */
 function helmedShip(snapshot: OverworldView): WorldNpc | null {
@@ -3427,7 +3441,7 @@ function update(): void {
       sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
       cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
       indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
-      mount: !ride ? null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
+      cart: cartDriver.pulledBy, mount: !ride ? cartDriver.pulledBy === 'horse' ? 'horse' : null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
       window: overworldUi.openWindow, balance: snapshot.wallet?.balanceBronze, chest: snapshot.activeChest?.id,
       health: snapshot.stats?.healthCenti, combat: inCombat,
       fishing: snapshot.fishingCast?.startedTick, cursor: snapshot.inventoryCursor?.itemKind, equipped: selectedItem(snapshot),
@@ -3528,7 +3542,7 @@ function update(): void {
   const direction = vessel === null ? wished : 'idle';
   const mount = localMount(snapshot);
   const mounted = mount !== null;
-  const land = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
+  const land = cartLand(activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision);
   const movement = movementPlanes(snapshot.content.registry, land, boatCollision, snapshot.clock?.authorityTick ?? 0n);
   const medium = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'water' : 'ground';
   const bare = vesselCollision(movement(medium, () => ({
@@ -3549,6 +3563,9 @@ function update(): void {
     lastLow = walksLow;
     network.setMovementIntent(direction, sprintRequested, walksLow);
   }
+  const carts = cartsNow();
+  cartDriver.update(ownTeam(snapshot, carts), carts, predicted, movementCollision, activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID ? () => null
+    : (tileX, tileY) => terrainBiomeAt(renderTerrainFor(snapshot), tileX, tileY));
   const authoritative = network.ownPosition();
   const helmed = network.watchHelm(vessel?.id ?? null), sailed = shipHelm.update(vessel === null ? null : {
     boatId: vessel.id, kind: vessel.kind, row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
@@ -3567,7 +3584,7 @@ function update(): void {
     if (Math.hypot(from.x - to.x, from.y - to.y) > 24 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to, glideSeconds(sailed.corrected));
   }
   if (authoritative !== null && sailed?.state == null) {
-    const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision);
+    const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision, cartDriver.active ? cartDriver : undefined);
     if (reconciliation !== null) {
       if (previous !== null && predicted !== null) {
         previous = { ...previous, position: rebaseInterpolationPosition(
@@ -3604,7 +3621,7 @@ function update(): void {
     const boatPermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
       windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), direction === 'idle' ? null : direction, fairWindPercent(snapshot.content.registry, snapshot.effects, snapshot.clock?.authorityTick ?? 0n)) : 1_000;
     predicted = sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
-      : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
+      : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : cartDriver.active ? cartDriver.step(predicted, direction === 'idle' ? null : direction) : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
       : stepPermille !== 1_000
         ? movePlayerAtSpeedPermille(
@@ -3617,6 +3634,7 @@ function update(): void {
       mounted ? Math.round(mountedSpeed(mount?.kind) * boatPermille) : stepPermille,
     );
   }
+  if (cartDriver.stuck !== undefined && performance.now() - saidStuck > 4_000) { saidStuck = performance.now(); setToast(cartDriver.stuck === 0 ? 'The cart does not fit through here' : 'The last carts do not fit through here', 'info', 120); }
   previousPredicted = previous ?? predicted;
   presentationCorrection.advance(1 / SIM_TICKS_PER_SECOND);
   cameraGlide.advance(1 / SIM_TICKS_PER_SECOND);
@@ -3770,6 +3788,7 @@ function update(): void {
       npcDisplay.set(id, sample);
     }
   }
+  cartViews.tick(carts, renderTick);
   for (const [id, buffer] of projectileBuffers) {
     const sample = buffer.sample(renderTick);
     if (sample !== null) projectileDisplay.set(id, sample);
@@ -4612,6 +4631,13 @@ function carriedPlaceable(snapshot: OverworldView): WorldPlaceable | null {
 }
 
 /** The chest or barrel in the arms, by name, when it goes into a ship or a freight car. */
+/** The load of the cart that was opened, until its window is shut or one walks away. */
+function openedCartHold(snapshot: OverworldView) {
+  if (openedCart === null) return undefined;
+  const row = overworldUi.openWindow !== 'inventory' || predicted === null ? undefined : cartsNow().find(({ id }) => id === openedCart);
+  if (row === undefined || Math.hypot(row.x - predicted!.position.x, row.y - predicted!.position.y) > 5 * TILE_SIZE_FIXED) { openedCart = null; return undefined; }
+  return cargoShown(snapshot.shipHolds?.get(cartHoldNumber(row.id)), snapshot.filledCells);
+}
 function loadInArms(snapshot: OverworldView): string | null {
   const carried = carriedPlaceable(snapshot) ?? (carriedChest(snapshot) === null ? null : { kind: 'chest' });
   return carried !== null && goesAboard(snapshot.content.registry, carried) ? liveItemLabel(snapshot, carried.kind).toLowerCase() : null;
@@ -5347,6 +5373,20 @@ worldInteractions.register('spell-pages', () => spellPageInteractions(network.ow
 }));
 worldInteractions.register('room-words', snapshot => localMount(snapshot) !== null ? [] : roomWords(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, words => setToast(words)));
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
+worldInteractions.register('horse-carts', snapshot => {
+  if (predicted === null || activeSpaceDefinition.environment === 'indoor') return [];
+  const rows = cartsNow(), mount = localMount(snapshot), counts = itemsWithMe(snapshot);
+  return cartInteractions({
+    rows, holds: snapshot.shipHolds, player: { ...predicted.position, facing: predicted.facing }, pulls: ownTeam(snapshot, rows)?.lead ?? null,
+    riding: mount === null ? null : runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse' ? 'horse' : 'other',
+    handsFull: handsOccupied(snapshot), load: loadInArms(snapshot), selected: selectedItem(snapshot), map: cartLand(worldCollision),
+    count: item => counts.get(item) ?? 0, label: item => liveItemLabel(snapshot, item),
+    act: (action, cart, done) => showResult(network.cartAction(action, cart), done, undefined, CART_FAILURES),
+    place: (item, tileX, tileY) => showResult(network.cartAction('place', 0n, item, tileX, tileY), 'Bring the parts, step by step', undefined, CART_FAILURES),
+    open: cart => { openedCart = cart; overworldUi.openWindow = 'inventory'; },
+    stow: boatId => showResult(network.stowCarriedContainer(boatId), 'Loaded onto the cart', undefined, [['container_full', 'The cart is full']]),
+  });
+});
 worldInteractions.register('ship-loading', snapshot => predicted === null || localMount(snapshot) !== null ? [] : shipLoading({
   registry: snapshot.content.registry, npcs: snapshot.npcs, holds: snapshot.shipHolds, player: predicted.position, load: loadInArms(snapshot),
   stow: boatId => showResult(network.stowCarriedContainer(boatId), 'Loaded onto the ship', undefined, [['container_full', 'The hold is full']]),
@@ -6506,7 +6546,10 @@ function renderFrame(alpha = 1): void {
   closingChestId = painterPlaceables.closingChestId;
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
-  enqueueGameplayNpcs(painterContext);
+  const carts = debugEntitiesHidden ? [] : cartsNow(), shafts = new Map(carts.filter(row => row.pulledBy === 'horse').map(row => [row.horseId, row]));
+  const handHauled = new Map(carts.filter(row => row.pulledBy === 'person').flatMap(row => { const hex = network.horseTeam(row.id)?.person?.toHexString(); return hex === undefined ? [] : [[row.id, hex] as const]; }));
+  const haulers = new Set(handHauled.values());
+  enqueueGameplayNpcs({ ...painterContext, inShafts: id => shafts.has(id) });
   const ownRows = [...ownPicture.rows, ...sceneStage.rows];
   if (ownRows.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId, rows: ownRows });
   const nearbySpellPages = network.ownNearbySpellPages();
@@ -6518,7 +6561,25 @@ function renderFrame(alpha = 1): void {
     });
   }
   // While a scene plays, nobody else walks through it.
-  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
+  if (carts.length > 0) {
+    const own = cartDriver.poses(alpha), glide = presentationCorrection.apply({ x: 0, y: 0 }, alpha), dark = streetlampState('{}', calendarTickForSnapshot(snapshot)).lit;
+    const playerAt = (hex: string) => {
+      if (hex === snapshot.identityHex) return renderedLocal === null ? null : { ...renderedLocal, facing: predicted?.facing ?? 'right' };
+      const now = remoteDisplay.get(hex);
+      return now === undefined ? null : { ...interpolateFixedPosition(previousRemoteDisplay.get(hex) ?? now, now, alpha), facing: now.facing };
+    };
+    enqueueCarts(carts, row => { const pose = own.get(row.id); return pose === undefined ? cartViews.pose(row, alpha) : { ...pose, x: pose.x + glide.x, y: pose.y + glide.y }; }, {
+      context, cameraX, cameraY, scale, dark, visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible),
+      enqueue: painter.enqueueWorldDepth, light: (light, y) => { if (inSight(light.worldX, light.worldY)) painter.pointLights.push(painter.projectedLight(light, y)); },
+      puller: lead => {
+        const hand = handHauled.get(lead.id), horse = hand === undefined ? snapshot.npcs.get(lead.horseId) : undefined, rider = hand ?? horse?.rider?.toHexString();
+        const now = horse === undefined ? undefined : npcDisplay.get(horse.id);
+        const at = rider !== undefined ? playerAt(rider) : now === undefined ? null : { ...interpolateFixedPosition(previousNpcDisplay.get(horse!.id) ?? now, now, alpha), facing: now.facing };
+        return at === null ? null : { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL, facing: at.facing as Direction, hand: hand !== undefined };
+      },
+    });
+  }
+  enqueueGameplayPlayers({ ...painterContext, inShafts: (id, mount) => mount === null ? haulers.has(id) : shafts.has(mount), passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
     castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   const {
@@ -7241,7 +7302,7 @@ function renderFrame(alpha = 1): void {
   renderMetrics.recordStage('uiModel', performance.now() - uiModelStartedAt);
   const cargoMount = localMount(snapshot);
   const shipHold = cargoMount && runtimeNpcMount(snapshot.content.registry, cargoMount)?.adapter === 'boat'
-    ? cargoShown(snapshot.shipHolds?.get(cargoMount.id), snapshot.filledCells) : undefined;
+    ? cargoShown(snapshot.shipHolds?.get(cargoMount.id), snapshot.filledCells) : openedCartHold(snapshot);
   shownCargoId = shipHold?.id; shownCargoBoat = shipHold?.boatId;
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();

@@ -8,6 +8,7 @@ import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, ro
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawHorseInShafts } from '@orchard/engine/horse-cart-view';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
@@ -20,7 +21,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
->;
+> & { /** This horse stands between the shafts of a cart. */ readonly inShafts?: (npcId: bigint) => boolean };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayNpcs(input: Inputs): void {
@@ -193,7 +194,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     ), x, y));
     const drawWildlifeActor = (): void => {
       drawWildlifeHitFlash(context, () => hitAge < NPC_HIT_FLASH_MS && !reducedMotionPreference.matches && !readReducedFlashes(), () => {
-      if (horseAdapter) drawOverworldHorse(
+      if (horseAdapter && input.inShafts?.(npc.id) === true) drawHorseInShafts(context, art, { x, y, facing, moving, frame: animationFrame }, profile?.variant ?? 0, { cameraX, cameraY, zoom: scale }, null);
+      else if (horseAdapter) drawOverworldHorse(
         context, art, x, y, facing, moving, animationFrame,
         cameraX, cameraY, scale, false, undefined, profile?.variant ?? 0, npc.wanderDirection,
       );

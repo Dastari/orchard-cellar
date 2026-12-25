@@ -23,7 +23,7 @@ import {
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
 import { DbConnection, tables, type EventContext, type SubscriptionHandle } from '@orchard/world-bindings';
-import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
+import type { HorseCart as HorseCartTableRow, HorseTeam as HorseTeamTableRow, ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
@@ -41,7 +41,7 @@ import { SpyglassWindow, spyglassViewTile } from './spyglass-window.js';
 import {
   LatencyInjector, LocalPredictionBuffer, latencyFromSearch,
   inputRefreshDue,
-  type InputDirection, type ReconciliationResult,
+  type InputDirection, type MovementReplay, type ReconciliationResult,
 } from './netcode.js';
 import {
   LiveContentRegistry,
@@ -1125,7 +1125,7 @@ export class OverworldConnection {
       this.retryArmed = true; this.sendDesiredDirection();
     }
   }
-  reconcile(predicted: PlayerState | null, authoritative: PlayerState, collision: CollisionMap): ReconciliationResult | null {
+  reconcile(predicted: PlayerState | null, authoritative: PlayerState, collision: CollisionMap, replay?: MovementReplay): ReconciliationResult | null {
     const x = Math.floor(authoritative.position.x / TILE_SIZE_FIXED), y = Math.floor(authoritative.position.y / TILE_SIZE_FIXED);
     const cell = collisionCellIndex(collision, x, y);
     if (cell >= 0) this.chunkRuntime?.compare(x, y, (collision.blocked[cell] ?? 1) !== 0);
@@ -1143,7 +1143,7 @@ export class OverworldConnection {
       this.prediction.discardPendingMovement();
       return { player: authoritative, replayDepth: 0, errorFixed: 0, hardSnap: true };
     }
-    const result = this.prediction.reconcile(predicted, authoritative, lastProcessedSequence, collision);
+    const result = this.prediction.reconcile(predicted, authoritative, lastProcessedSequence, collision, replay);
     this.replayDepth = result.replayDepth; this.reconciliationErrorFixed = result.errorFixed;
     return result;
   }
@@ -1309,6 +1309,13 @@ export class OverworldConnection {
         .subscribe([tables.shipHelm.where(row => row.boatId.eq(boatId))]);
     }
     return this.helmRow;
+  }
+  /** The horse carts of a land, as far as one sees. */
+  horseCarts(spaceId: number): HorseCartTableRow[] { return [...this.connection?.db.horseCart.iter() ?? []].filter(row => row.spaceId === spaceId); }
+  horseTeam(lead: bigint): HorseTeamTableRow | null { return this.connection?.db.horseTeam.lead.find(lead) ?? null; }
+  cartAction(action: string, cartId: bigint, item = '', tileX = 0, tileY = 0): Promise<void> {
+    this.activitySinceHeartbeat = true;
+    return this.reducer(connection => connection.reducers.cartAction({ action, cartId, item, tileX, tileY }));
   }
   /** How a ship in sight lies and moves; null for one that nobody has sailed yet. */
   shipHelmOf(boatId: bigint): ShipHelmTableRow | null { return this.connection?.db.shipHelm.boatId.find(boatId) ?? null; }
@@ -2142,6 +2149,7 @@ export class OverworldConnection {
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     // They follow their bearers from chunk to chunk, and there are few of them.
     const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
+    const horseCarts = [tables.horseCart.where((row) => row.spaceId.eq(spaceId)), tables.horseTeam.where((row) => row.spaceId.eq(spaceId))];
     const travelCasts = tables.travelCast
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -2213,7 +2221,7 @@ export class OverworldConnection {
     const coreQueries = rogueInstance
       ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, plantCare, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
+          positions, playerJumps, ...horseCarts, resources, soil, crops, plantCare, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
           ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId)), tables.farmStair.where((row) => row.spaceId.eq(spaceId))] : []),
         ];

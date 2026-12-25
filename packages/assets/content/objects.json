@@ -30720,6 +30720,55 @@
     }
   },
   {
+    "id": "object:hitching_rail",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hitching Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hitching_rail",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:hitching_rail",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:house_old_lamp",
     "kind": "object",
     "schemaVersion": 1,

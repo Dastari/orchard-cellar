@@ -769,6 +769,44 @@ export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
 });
 export type HomesteadUpgrade = __Infer<typeof HomesteadUpgrade>;
 
+export const HorseCart = __t.object("HorseCart", {
+  id: __t.u64(),
+  kind: __t.string(),
+  step: __t.u8(),
+  brought: __t.array(__t.u16()),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  heading: __t.u16(),
+  rolled: __t.i32(),
+  lead: __t.u64(),
+  place: __t.u8(),
+  pulledBy: __t.string(),
+  horseId: __t.u64(),
+  driven: __t.bool(),
+  loadKind: __t.string(),
+  loadLevel: __t.u8(),
+  wear: __t.u32(),
+  authorityTick: __t.u64(),
+});
+export type HorseCart = __Infer<typeof HorseCart>;
+
+export const HorseTeam = __t.object("HorseTeam", {
+  lead: __t.u64(),
+  horseId: __t.u64(),
+  person: __t.option(__t.identity()),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  trail: __t.array(__t.i32()),
+  facing: __t.u8(),
+  since: __t.u16(),
+  behind: __t.array(__t.i32()),
+});
+export type HorseTeam = __Infer<typeof HorseTeam>;
+
 export const HotWork = __t.object("HotWork", {
   identity: __t.identity(),
   recipeId: __t.string(),

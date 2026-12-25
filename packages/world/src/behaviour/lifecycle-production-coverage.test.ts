@@ -102,7 +102,7 @@ describe('lifecycle registration versus production raise coverage', () => {
       useWith: { registrations: 110, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 110, production: 'raised' },
+      place: { registrations: 111, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.

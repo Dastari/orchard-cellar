@@ -110,6 +110,10 @@ import {
   containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
+import {
+  buildCart, carryTeam, cartHold, cartObstacles, cartOfHold, coupleCart, harnessedForAnother, haulOf, hitchCart, horse_cart, horse_team, letOutAbsent, placeCart, pullsCart, repairCart,
+  setDriven, showLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
+} from './horse-carts.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import {
   buildObstacleBuckets,
@@ -4005,6 +4009,7 @@ const spacetimedb = schema({
   ship_hold,
   ship_helm,
   ship_boat,
+  horse_cart, horse_team,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4619,6 +4624,13 @@ function rescueBoxedInPlayer(ctx: WorldReducerContext): void {
   }
 }
 
+/** Whether the carts behind this player have room there. With `write` they go. */
+function cartsFollow(ctx: WorldReducerContext, position: PlayerPositionRow, to: { readonly spaceId: number; readonly x: number; readonly y: number }, write = true): boolean {
+  const mountId = mountedNpcFor(ctx, position.identity)?.id ?? null;
+  return pullsCart(ctx.db, position.identity, mountId) === null
+    || carryTeam(ctx.db, position.identity, mountId, { ...to, facing: parseDirection(position.facing) ?? 'down' }, collisionForSpace(ctx, to.spaceId), write);
+}
+
 function teleportPlayer(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -4627,6 +4639,8 @@ function teleportPlayer(
   nextY: number,
 ): void {
   if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) leaveRailSeat(ctx, position.identity);
+  // The carts come along if there is room for them; else they stay, and the horse goes on without.
+  if (horseAllowedInSpace(ctx, spaceId)) cartsFollow(ctx, position, { spaceId, x: nextX, y: nextY });
   ctx.db.player_seat.identity.delete(position.identity);
   // In the house and the cellar one is still on the farm. Everywhere else the place where one came in is forgotten.
   const entry = ctx.db.farm_entry.identity.find(position.identity);
@@ -4828,6 +4842,9 @@ function usePortalRow(
       });
     }
   }
+  const arrival = { spaceId: portal.toSpace, x: portal.toTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: portal.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET };
+  if (pullsCart(ctx.db, position.identity, mount?.id ?? null) !== null
+    && (!horseAllowedInSpace(ctx, portal.toSpace) || !cartsFollow(ctx, position, arrival, false))) throw new SenderError('cart_no_room_there');
   teleportPlayer(
     ctx,
     position,
@@ -4875,6 +4892,7 @@ export const enterFarm = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { space
   const elevations = liveIslandCollisionRuntime(ctx)?.ground;
   const spot = farmArrival(collisionForSpace(ctx, spaceId), farmPlotOfMarker(home), position, elevations?.elevations?.[feet.tileY * elevations.width + feet.tileX] ?? null);
   if (spot === null) throw new SenderError('farm_no_room');
+  if (!cartsFollow(ctx, position, { spaceId, ...spot }, false)) throw new SenderError('cart_no_room_there');
   teleportPlayer(ctx, position, spaceId, spot.x, spot.y);
   const entry = { identity: ctx.sender, spaceId, x: position.x, y: position.y };
   if (ctx.db.farm_entry.identity.find(ctx.sender) === null) ctx.db.farm_entry.insert(entry);
@@ -4976,6 +4994,7 @@ function collisionForSpace(
   for (const surface of ctx.db.world_surface.by_chunk.filter(spaceId)) {
     obstacles.push(...spaceSurfaceObstacles(registry, surface));
   }
+  obstacles.push(...cartObstacles(ctx.db.horse_cart.by_chunk.filter(spaceId), spaceId === TOPSIDE_SPACE_ID, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n));
   if (!excludeMachines) obstacles.push(...workshopObstacles(ctx.db.workshop.spaceId.find(spaceId), machineCatalogue(registry)));
   const spaceDefinition = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
   obstacles.push(...interiorFixtureObstacles(spaceDefinition?.generator ?? 'debug_flat'));
@@ -5022,6 +5041,12 @@ function riddenShipHold(ctx: WorldReducerContext) {
   const boat = mountedNpcFor(ctx, ctx.sender);
   if (!boat || runtimeNpcMount(contentRegistry(ctx), boat)?.adapter !== 'boat') return null;
   return pilotHold(ctx.db, ctx.sender, boat);
+}
+
+/** The cart whose hold a request names, while its owner stands beside it or rides before it. */
+function cartHoldNamed(ctx: WorldReducerContext, names: readonly string[]) {
+  const name = names.find(container => /^cargo:[0-9]+$/u.test(container));
+  return name === undefined ? null : withSenderErrors(() => cartHold(ctx.db, ctx.sender, ctx.db.player_position.identity.find(ctx.sender), BigInt(name.slice('cargo:'.length))));
 }
 
 function nextBoatNpcId(ctx: WorldReducerContext): bigint {
@@ -7667,7 +7692,7 @@ function loadOpenMenuInventory(
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const inventory = loadPlayerInventory(ctx, ctx.sender, placed?.container === 'hotbar' ? placed.index : undefined);
   const containers: Record<string, ContainerSnapshot> = { ...inventory.containers };
-  const hold = riddenShipHold(ctx);
+  const hold = riddenShipHold(ctx) ?? cartHoldNamed(ctx, named);
   const cargo = hold && withSenderErrors(() => cargoContainer(hold, runtimeStoredStackCodec(contentRegistry(ctx))));
   if (cargo) containers[cargo.id] = cargo;
   let stashResult:OpenMenuInventory['stash'];
@@ -7800,13 +7825,14 @@ function writeOpenMenuInventory(
       (itemKind) => barrelOutputKinds.has(itemKind),
     )) throw new SenderError('barrel_contents_restricted');
   if (menu.cargo) {
-    const hold = riddenShipHold(ctx);
+    const hold = riddenShipHold(ctx) ?? cartHoldNamed(ctx, [menu.cargo.id]);
     const after = containers[menu.cargo.id];
     if (!hold || !after) throw new SenderError('cargo_unavailable');
     const cells = withSenderErrors(() => cargoChanges(hold, after, runtimeStoredStackCodec(contentRegistry(ctx))));
     if (cells) {
       checkManifest(ctx.db, hold.owner, hold.boatId, cells);
       writeHold(ctx.db, hold, cells);
+      showLoad(ctx.db, contentRegistry(ctx), hold, cells);
     }
   }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
@@ -22207,6 +22233,13 @@ function shipBeside(ctx: WorldReducerContext, boatId: bigint) {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (cartOfHold(boatId) !== null) {
+    if (position === null || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
+    if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+    const row = ctx.db.ship_hold.boatId.find(boatId), hold = row === null ? null : withSenderErrors(() => cartHold(ctx.db, ctx.sender, position, row.id));
+    if (hold === null) throw new SenderError('cargo_unavailable');
+    return { hold, position };
+  }
   const boat = ctx.db.world_npc.id.find(boatId);
   const mount = runtimeNpcMount(contentRegistry(ctx), boat);
   if (position === null || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
@@ -22229,7 +22262,7 @@ export const stowCarriedContainer = spacetimedb.reducer({ boatId: t.u64() }, (ct
     { fromContainer: 'arms', fromIndex: 0, toContainers: [cargo.id] }, activeItemContainerContent(ctx));
   if (!moved.ok) throw new SenderError(moved.code);
   const cells = withSenderErrors(() => cargoChanges(hold, moved.containers[cargo.id]!, codec));
-  if (cells !== null) withSenderErrors(() => writeHold(ctx.db, hold, cells));
+  if (cells !== null) { withSenderErrors(() => writeHold(ctx.db, hold, cells)); showLoad(ctx.db, contentRegistry(ctx), hold, cells); }
   updateEquippedForIdentity(ctx, ctx.sender);
 });
 
@@ -22244,7 +22277,9 @@ export const takeStowedContainer = spacetimedb.reducer({ boatId: t.u64(), place:
   if (cell?.contents === undefined || runtimeItemContainerSize(contentRegistry(ctx), cell.itemKind) !== 'large') {
     throw new SenderError('container_missing');
   }
-  withSenderErrors(() => writeHold(ctx.db, hold, hold.cells.filter(other => other !== cell)));
+  const left = hold.cells.filter(other => other !== cell);
+  withSenderErrors(() => writeHold(ctx.db, hold, left));
+  showLoad(ctx.db, contentRegistry(ctx), hold, left);
   unpackIntoArms(ctx, position, cell.contents);
 });
 
@@ -25060,6 +25095,74 @@ export const steerShip = spacetimedb.reducer(
   },
 );
 
+/** Everything a player does with a horse cart, except driving it. `item` and the tile only count for `place`. */
+export const cartAction = spacetimedb.reducer(
+  { action: t.string(), cartId: t.u64(), item: t.string(), tileX: t.i32(), tileY: t.i32() },
+  (ctx, { action, cartId, item, tileX, tileY }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    const position = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick;
+    if (position === null || tick === undefined || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
+    if (!horseAllowedInSpace(ctx, position.spaceId)) throw new SenderError('horses_outdoors_only');
+    const mount = mountedNpcFor(ctx, ctx.sender), rides = mount !== null && runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'horse';
+    const carried = () => carriedPickupContainer(loadPlayerInventory(ctx, ctx.sender));
+    const hands: CartHands = {
+      identity: ctx.sender, position: { x: position.x, y: position.y, spaceId: position.spaceId, facing: parseDirection(position.facing) ?? 'right' },
+      horse: rides ? mount : null,
+      busy: handsOccupiedFor(ctx, ctx.sender) || (mount !== null && !rides) || ctx.db.player_seat.identity.find(ctx.sender) !== null || ctx.db.rail_rider.identity.find(ctx.sender) !== null
+        || pullsCart(ctx.db, ctx.sender, null) !== null,
+      tick, map: collisionForSpace(ctx, position.spaceId),
+      mayBuild: () => requireWorldModificationAuthorized(ctx, position),
+      count: kind => carried().slots.reduce((sum, stack) => sum + (stack?.itemKind === kind ? stack.quantity : 0), 0),
+      take: parts => {
+        const inventory = loadPlayerInventory(ctx, ctx.sender), before = carriedPickupContainer(inventory), slots = [...before.slots];
+        for (const part of parts) {
+          let left = part.count;
+          for (let i = slots.length - 1; i >= 0 && left > 0; i -= 1) {
+            const stack = slots[i];
+            if (stack?.itemKind !== part.item) continue;
+            const used = Math.min(left, stack.quantity);
+            slots[i] = used === stack.quantity ? null : { ...stack, quantity: stack.quantity - used };
+            left -= used;
+          }
+          if (left > 0) throw new SenderError('cart_parts_missing');
+        }
+        writeCarriedPickupContainer(ctx, inventory, before, { ...before, slots });
+        updateEquippedForIdentity(ctx, ctx.sender);
+      },
+      give: stacks => {
+        const inventory = loadPlayerInventory(ctx, ctx.sender), before = carriedPickupContainer(inventory);
+        let after = before;
+        for (const stack of stacks) {
+          const put = insertItemStackPartial(after, stack, activeItemContainerContent(ctx));
+          if (!put.ok || put.insertedQuantity < stack.quantity) throw new SenderError('inventory_full');
+          after = put.container;
+        }
+        writeCarriedPickupContainer(ctx, inventory, before, after);
+        updateEquippedForIdentity(ctx, ctx.sender);
+      },
+      stand: (x, y, facing) => {
+        const at = { x, y, chunkX: chunkAt(x), chunkY: chunkAt(y), facing, moving: false, authorityTick: tick };
+        ctx.db.player_position.identity.update({ ...position, ...at });
+        if (rides) updateWorldNpc(ctx, { ...mount, ...at });
+      },
+    };
+    withSenderErrors(() => {
+      switch (action) {
+        case 'place': placeCart(ctx.db, hands, item, tileX, tileY); return;
+        case 'build': buildCart(ctx.db, hands, cartId); return;
+        case 'hitch': requireCombatActionReady(ctx, ctx.sender, tick); hitchCart(ctx.db, hands, cartId); return;
+        case 'unhitch': unhitchCart(ctx.db, hands, cartId); return;
+        case 'couple': coupleCart(ctx.db, hands, cartId); return;
+        case 'uncouple': uncoupleCart(ctx.db, hands, cartId); return;
+        case 'repair': repairCart(ctx.db, hands, cartId); return;
+        case 'dismantle': takeCartApart(ctx.db, hands, cartId); return;
+        default: throw new Error('cart_action_unknown');
+      }
+    });
+  },
+);
+
 function applyMountLifecycle(
   ctx: WorldReducerContext,
   npcId: bigint,
@@ -25093,6 +25196,8 @@ function applyMountLifecycle(
     }
     if (!isMountWithinReach(position, npc, mount)) throw new SenderError('mount_out_of_range');
     if (!mayBoard(ctx.db, npc.id, ctx.sender)) throw new SenderError('crew_is_ashore');
+    if (withSenderErrors(() => harnessedForAnother(ctx.db, npc.id, ctx.sender))) throw new SenderError('cart_not_yours');
+    if (pullsCart(ctx.db, ctx.sender, null) !== null) throw new SenderError('hands_occupied');
   } else {
     if (currentMount?.id !== npc.id || npc.rider?.isEqual(ctx.sender) !== true) {
       throw new SenderError('mount_not_owned');
@@ -25134,7 +25239,7 @@ function applyMountLifecycle(
   // The rowing boat stays behind on the water, unless it belongs to this ship: then it comes aboard.
   if (action === 'mount' && currentMount !== null) updateWorldNpc(ctx, { ...currentMount, rider: undefined, moving: false, authorityTick: clock.authorityTick });
   if (action === 'mount' && sailingShip(npc.kind) !== null) takeUpShipBoat(ctx, npc.id, clock.authorityTick);
-  updateWorldNpc(ctx, plan.npc);
+  updateWorldNpc(ctx, mount.adapter === 'horse' && action === 'dismount' && railBeside(ctx.db, plan.npc) ? { ...plan.npc, wanderDirection: TIED } : plan.npc);
   ctx.db.player_position.identity.update(plan.player);
   if (lowered !== null) {
     takeUpShipBoat(ctx, npc.id, clock.authorityTick);
@@ -25149,6 +25254,7 @@ function applyMountLifecycle(
     }
   }
   if (mount.adapter === 'horse') {
+    setDriven(ctx.db, npc.id, action === 'mount');
     recordPlayerStatistic(ctx, ctx.sender,
       action === 'mount' ? 'horse_mounts' : 'horse_dismounts', 1n, clock.authorityTick);
   }
@@ -25171,6 +25277,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
   requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
   const horse = mountedNpcFor(ctx, ctx.sender);
   const horseMount = runtimeNpcMount(contentRegistry(ctx), horse);
+  if (pullsCart(ctx.db, ctx.sender, horse?.id ?? null) !== null) throw new SenderError('cart_no_jump');
   const activeJump = ctx.db.player_jump_state.identity.find(ctx.sender);
   if (activeJump !== null && activeJump.untilTick >= clock.authorityTick) {
     throw new SenderError('jump_cooldown');
@@ -29883,6 +29990,7 @@ export const stepWorld = spacetimedb.reducer(
     }
 
     tickStageTiming(telemetryTimingSample, 'movement');
+    letOutAbsent(ctx.db, identity => onlinePlayerByIdentity.has(identity.toHexString()));
     for (const row of onlinePlayers) {
       if (ctx.db.player_seat.identity.find(row.identity) !== null || ctx.db.rail_rider.identity.find(row.identity)) continue;
       const collision = collisionBySpace.get(row.spaceId);
@@ -29897,6 +30005,7 @@ export const stepWorld = spacetimedb.reducer(
       // Ice carries people, but no animals, carts or boats.
       const ice = mounted ? [] : icePaths(ctx.db, row.spaceId, authorityTick), movementCollision = iceCollision(bare, ice), walking = iceCollision(collision, ice);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
+      const haul = haulOf(ctx.db, row, mount?.id ?? null, authorityTick);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
         ctx.timestamp.microsSinceUnixEpoch,
@@ -29907,7 +30016,7 @@ export const stepWorld = spacetimedb.reducer(
       const held = heldInScene(ctx, questServices, row.identity, authorityTick);
       // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
       const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
-        && !triesScene(ctx, row.identity) && !held
+        && !triesScene(ctx, row.identity) && !held && haul === null
         && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
       // Down any wall, up only as far as the skill goes or a rope hangs.
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
@@ -29956,7 +30065,7 @@ export const stepWorld = spacetimedb.reducer(
           input.settleSteps,
           settledThisTick,
         );
-        const hasSprintIntent = !mounted && drained.intents.some((intent) => intent.sprinting);
+        const hasSprintIntent = !mounted && haul === null && drained.intents.some((intent) => intent.sprinting);
         const storedSprintStats = hasSprintIntent
           ? ensurePlayerStats(ctx, row.identity, authorityTick)
           : null;
@@ -30018,7 +30127,10 @@ export const stepWorld = spacetimedb.reducer(
             : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
           const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
-          player = mounted
+          player = haul !== null
+            ? haul.step(player, intent.direction, movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
+              : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
+            : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
               sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind))
             : stepPermille !== 1_000
@@ -30075,6 +30187,7 @@ export const stepWorld = spacetimedb.reducer(
         });
       }
       const moved = player.position.x !== startedX || player.position.y !== startedY;
+      haul?.store();
       if (moved) {
         const distance = BigInt(Math.abs(player.position.x - startedX) + Math.abs(player.position.y - startedY));
         recordPlayerStatistic(
@@ -30747,6 +30860,12 @@ export const stepWorld = spacetimedb.reducer(
         continue;
       }
 
+      // A horse in the shafts waits for whoever drives it.
+      if (npcMount?.adapter === 'horse' && standsInShafts(ctx.db, npc)) {
+        if (npc.moving || npc.wanderDirection !== 'idle') updateWorldNpc(ctx, { ...npc, moving: false, wanderDirection: 'idle', authorityTick });
+        continue;
+      }
+      if (npcMount?.adapter === 'horse' && staysTied(ctx.db, npc, authorityTick)) continue;
       // Empty boats stay where players leave them; they are vehicles, not
       // ambient NPCs, despite sharing the replicated world_npc substrate.
       if (npcMount?.adapter === 'boat') {

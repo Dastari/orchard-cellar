@@ -3112,6 +3112,33 @@
     ]
   },
   {
+    "id": "recipe:dray_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 16,
+    "output": {
+      "item": "item:dray_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beam",
+        "item:rope",
+        "item:beam"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:dungarees",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3215,6 +3242,33 @@
         "item:emerald_piece",
         "item:emerald_piece",
         "item:emerald_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:farm_cart_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 12,
+    "output": {
+      "item": "item:farm_cart_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:rope",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
       ]
     ]
   },
@@ -16978,6 +17032,33 @@
     ]
   },
   {
+    "id": "recipe:hitching_rail",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "output": {
+      "item": "item:hitching_rail",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wood",
+        "item:wood",
+        "item:wood"
+      ],
+      [
+        "item:wood",
+        "item:rope",
+        "item:wood"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hoe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19157,6 +19238,33 @@
       [
         null,
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:pedlar_cart_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 16,
+    "output": {
+      "item": "item:pedlar_cart_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:rope",
+        "item:linen_cloth"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
       ]
     ]
   },

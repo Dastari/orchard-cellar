@@ -115,6 +115,7 @@ import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
+import CartActionReducer from "./cart_action_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
@@ -352,6 +353,8 @@ import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
+import HorseCartRow from "./horse_cart_table";
+import HorseTeamRow from "./horse_team_table";
 import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
@@ -694,6 +697,48 @@ const tablesSchema = __schema({
       { name: 'homestead_layout_space_id_key', constraint: 'unique', columns: ['spaceId'] },
     ],
   }, HomesteadLayoutRow),
+  horseCart: __table({
+    name: 'horse_cart',
+    indexes: [
+      { accessor: 'id', name: 'horse_cart_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_lead', name: 'horse_cart_lead_idx_btree', algorithm: 'btree', columns: [
+        'lead',
+      ] },
+      { accessor: 'by_chunk', name: 'horse_cart_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'horse_cart_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, HorseCartRow),
+  horseTeam: __table({
+    name: 'horse_team',
+    indexes: [
+      { accessor: 'horseId', name: 'horse_team_horse_id_idx_btree', algorithm: 'btree', columns: [
+        'horseId',
+      ] },
+      { accessor: 'lead', name: 'horse_team_lead_idx_btree', algorithm: 'btree', columns: [
+        'lead',
+      ] },
+      { accessor: 'by_person', name: 'horse_team_person_idx_btree', algorithm: 'btree', columns: [
+        'person',
+      ] },
+      { accessor: 'by_chunk', name: 'horse_team_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'horse_team_horse_id_key', constraint: 'unique', columns: ['horseId'] },
+      { name: 'horse_team_lead_key', constraint: 'unique', columns: ['lead'] },
+    ],
+  }, HorseTeamRow),
   magicCast: __table({
     name: 'magic_cast',
     indexes: [
@@ -2214,6 +2259,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
+  __reducerSchema("cart_action", CartActionReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
@@ -2461,6 +2507,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "farm_stair": Omit<typeof tablesSchema.schemaType.tables["farmStair"], "accessorName"> & { readonly accessorName: "farm_stair" };
     /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
     readonly "homestead_layout": Omit<typeof tablesSchema.schemaType.tables["homesteadLayout"], "accessorName"> & { readonly accessorName: "homestead_layout" };
+    /** @deprecated Use `horseCart` instead. This alias will be removed in the next major version. */
+    readonly "horse_cart": Omit<typeof tablesSchema.schemaType.tables["horseCart"], "accessorName"> & { readonly accessorName: "horse_cart" };
+    /** @deprecated Use `horseTeam` instead. This alias will be removed in the next major version. */
+    readonly "horse_team": Omit<typeof tablesSchema.schemaType.tables["horseTeam"], "accessorName"> & { readonly accessorName: "horse_team" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
@@ -2572,6 +2622,8 @@ const tableAccessorAliases = {
   "farm_plot": "farmPlot",
   "farm_stair": "farmStair",
   "homestead_layout": "homesteadLayout",
+  "horse_cart": "horseCart",
+  "horse_team": "horseTeam",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
   "plant_care": "plantCare",
@@ -2657,6 +2709,10 @@ export type Tables = __TablesBase & {
   readonly "farm_stair": __TablesBase["farmStair"];
   /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
   readonly "homestead_layout": __TablesBase["homesteadLayout"];
+  /** @deprecated Use `horseCart` instead. This alias will be removed in the next major version. */
+  readonly "horse_cart": __TablesBase["horseCart"];
+  /** @deprecated Use `horseTeam` instead. This alias will be removed in the next major version. */
+  readonly "horse_team": __TablesBase["horseTeam"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
   readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */

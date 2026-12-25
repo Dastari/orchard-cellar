@@ -77,7 +77,7 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:garden_wall', 'object:old_stone_wall', 'object:hedge', 'object:garden_bench', 'object:garden_bench_side', 'object:garden_urn',
       'object:garden_rose_arch_red', 'object:garden_rose_arch_white', 'object:garden_pavilion',
       'object:garden_gate', 'object:garden_low_wall', 'object:old_stone_low_wall',
-      'object:hearth_streetlamp', 'object:willow_farm_hay_bale',
+      'object:hearth_streetlamp', 'object:hitching_rail', 'object:willow_farm_hay_bale',
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
