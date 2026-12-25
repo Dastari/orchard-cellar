@@ -83,7 +83,8 @@ export interface RunRequest {
   input?: Side;
   output?: Side;
 }
-export const workshopLimit = 128;
+/** The most machines of one workshop. `scripts/measure-works.ts` says what that many cost. */
+export const workshopLimit = 200;
 export type BeltRun = Pick<RunRequest, 'start' | 'end' | 'firstAxis'> & { op: 'belts' };
 
 export type RunPlan =
