@@ -2,3 +2,4 @@
 - An enemy far above you sees you from further away, hits harder and hardly feels your blows. One far below you leaves you alone and teaches you nothing.
 - Entering a land with levels shows its name and levels, with a skull if it is far too much for you.
 - Now and then an ordinary enemy has more Health and a trick of its own. It has a word before its name, and better things on it.
+- When you wake after a knockout, nothing with a level notices you for twenty seconds, unless you strike first.
