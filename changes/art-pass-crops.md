@@ -1,0 +1,3 @@
+- All 25 crops are drawn anew in every age, and each grows in three shapes, so a field no longer looks like a pattern.
+- The little crop signs are new too: weathered boards with the crop painted on them.
+- Leaves turn over and over in the wind, and rain, its splashes, gusts and the shadows of clouds are drawn finer.

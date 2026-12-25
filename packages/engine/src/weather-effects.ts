@@ -105,6 +105,14 @@ export function windLeafEmission(windStrength: number): {
   };
 }
 
+/** A leaf turns over and over as it flies, each from another side; a leaf with one picture stays as it is. */
+export function leafPicture(leaf: LoadedAsset, age: number, start: number): readonly [group: string, picture: number] {
+  const count = leaf.metadata.animations['tumble']?.length ?? 0;
+  if (count === 0) return ['base', 0];
+  const speed = leaf.metadata.animationMeta?.['tumble']?.fps ?? 10;
+  return ['tumble', Math.floor(age * speed + start * count) % count];
+}
+
 export function windDirectionLabel(directionX: number, directionY: number): string {
   const horizontal = Math.abs(directionX) < 0.25 ? '' : directionX > 0 ? 'E' : 'W';
   const vertical = Math.abs(directionY) < 0.25 ? '' : directionY > 0 ? 'S' : 'N';
@@ -327,11 +335,13 @@ export class WeatherEffects {
           - Math.sin(progress * Math.PI) * (7 + weather.wind * 5)
           + progress * progress * 9;
         context.globalAlpha = baseAlpha * opacity;
+        const leaf = this.leafAsset(tree.leafProfile ?? 'oak');
+        const [group, picture] = leafPicture(leaf, age, timeNoise);
         if (drawFrame(
           context,
-          this.leafAsset(tree.leafProfile ?? 'oak'),
-          'base',
-          0,
+          leaf,
+          group,
+          picture,
           (worldX - cameraX) * scale,
           (worldY - cameraY) * scale,
           scale * 0.7,

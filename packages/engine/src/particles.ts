@@ -9,6 +9,8 @@ export type ParticleKind = 'rain_streak' | 'rain_splash';
 export const RAIN_STREAK_VELOCITY = [-140, 280] as const;
 export const RAIN_VISUAL_SCALE = 1.5;
 export const RAIN_REFERENCE_WORLD_ZOOM = 2;
+/** The drops are drawn in solid colours; this lets the land show through them. */
+const RAIN_OPACITY = 0.55;
 
 export interface ParticleSpawn {
   readonly space: ParticleSpace;
@@ -352,7 +354,7 @@ export class RainWeather {
     const screenPositionScale = screenParticleScale(scale, worldZoom);
     const screenSizeScale = rainVisualScale(scale);
     const previousAlpha = context.globalAlpha;
-    context.globalAlpha = previousAlpha * 0.8;
+    context.globalAlpha = previousAlpha * RAIN_OPACITY;
     const draws = this.streaks.draw(
       context,
       cameraX,

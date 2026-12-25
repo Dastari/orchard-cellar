@@ -1,7 +1,6 @@
 {
   "name": "sign_cf_crop_yellow_pepper",
   "category": "props",
-  "bakedShadowColor": "#00000064",
   "size": [
     16,
     16
@@ -13,22 +12,22 @@
   "frames": {
     "base": [
       [
-        ".......33.......",
-        "......3773......",
-        "...3333553333...",
-        "..377777777773..",
-        "..355551122253..",
-        "..355519912553..",
-        "..355198881553..",
-        "..355118861553..",
-        "..355551615553..",
-        "..355551155553..",
-        "..355555555553..",
-        "...3333333333...",
-        "..000035430000..",
-        ".00000354300000.",
-        ".00000033000000.",
-        "..000000000000.."
+        ".......10.......",
+        ".00000021000000.",
+        ".02222220222290.",
+        ".0121110b022220.",
+        ".0211200a022220.",
+        ".02110877502210.",
+        ".00000854403300.",
+        ".02220554401210.",
+        ".02212044021110.",
+        ".01111111116660.",
+        ".00000001100000.",
+        "......0100......",
+        "......0130......",
+        "......0130......",
+        "....SS0130SSSS..",
+        "....SS0130SSSS.."
       ]
     ]
   },
@@ -36,31 +35,24 @@
     "base": "state"
   },
   "sourcePalette": {
-    "0": "#00000064",
-    "1": "#0c2e44",
-    "2": "#265c42",
-    "3": "#3f2832",
-    "4": "#bf6f4a",
-    "5": "#e69c69",
-    "6": "#ed7614",
-    "7": "#f6ca9f",
-    "8": "#ffa214",
-    "9": "#ffc825"
+    "0": "#24120e",
+    "1": "#b98450",
+    "2": "#d8ac74",
+    "3": "#5a3220",
+    "4": "#cc9022",
+    "5": "#eebc3e",
+    "6": "#8c5a34",
+    "7": "#40240a",
+    "8": "#fade7a",
+    "9": "#4a4658",
+    "a": "#7cac5c",
+    "b": "#b0d088",
+    "S": "#00000064"
   },
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Crops.png",
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Crops/Crops.png",
-  "sourceRegions": {
-    "base": [
-      [
-        0,
-        368,
-        16,
-        16
-      ]
-    ]
-  },
+  "importedFrom": "sign_cf_crop_yellow_pepper.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/sign_cf_crop_yellow_pepper.hd2.png",
   "tags": [
     "prop.crop_sign",
     "crop.yellow_pepper"
@@ -69,5 +61,12 @@
     "layer": "object",
     "blocksMovement": false,
     "builderAvailable": false
-  }
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "animationLoop": {
+    "base": true
+  },
+  "bakedShadowColor": "#00000064"
 }

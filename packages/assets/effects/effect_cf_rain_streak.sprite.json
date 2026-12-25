@@ -19,11 +19,11 @@
         "................",
         "................",
         "................",
-        "........0.......",
-        ".......0........",
-        "......0.........",
-        "................",
-        "................",
+        ".........0......",
+        "........1.......",
+        "........1.......",
+        ".......20.......",
+        ".......2........",
         "................",
         "................",
         "................",
@@ -32,12 +32,14 @@
     ]
   },
   "sourcePalette": {
-    "0": "#0cf1ff7d"
+    "0": "#74b4dc",
+    "1": "#a8d8ec",
+    "2": "#e2f6fa"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Weather effects/Rain_Drop.png",
+  "sourcePath": "packages/assets/detail/nature/effect_cf_rain_streak.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Rain_Drop.png",
+  "importedFrom": "effect_cf_rain_streak.hd2.png",
   "tags": [
     "effect.weather",
     "effect.rain"
@@ -45,5 +47,14 @@
   "placement": {
     "layer": "effect",
     "builderAvailable": false
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "animationLoop": {
+    "base": true
   }
 }
