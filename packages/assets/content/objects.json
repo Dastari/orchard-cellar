@@ -8538,6 +8538,910 @@
     }
   },
   {
+    "id": "object:drain_blue_mushrooms",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Mushrooms",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_mushroom_03",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_blue_mushrooms_small",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Mushrooms",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_mushroom_06",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_brown_mushrooms",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Brown Mushrooms",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_mushroom_08",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_chalk_left",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chalk Arrow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_chalk_left",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_chalk_pictures",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chalk Pictures",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_chalk_pictures",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_chalk_right",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chalk Arrow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_chalk_right",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_golden_lilies",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Water Lilies",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_lily_pad_03",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_hand_pump",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hand Pump",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_hand_pump",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_kettle",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Copper Kettle",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_kettle",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_lilies",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Water Lilies",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_lily_pad_02",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_lily_pads",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lily Pads",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_lily_pad_01",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_lost_heap",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Lost Things",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_lost_heap",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_pillar",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_rat_nest",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Nest of Shiny Things",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_rat_nest",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_reeds",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Reeds",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_cattail_01",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_reeds_small",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Reeds",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "nature_cf_cattail_03",
+        "animationByState": {
+          "default": "sway"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_stone_face",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Face",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_stone_face",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_water_marks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Marks of High Water",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_water_marks",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:drain_wheel_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_wheel_blue",
+        "animationByState": {
+          "default": "base",
+          "open": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "interactions": [
+        {
+          "id": "turn",
+          "verb": "use",
+          "prompt": "TURN THE WHEEL",
+          "reachTiles": 1.5,
+          "conditions": [
+            {
+              "state": "open",
+              "equals": false
+            }
+          ],
+          "effects": [
+            {
+              "setState": {
+                "open": true
+              }
+            }
+          ],
+          "priority": 71
+        },
+        {
+          "id": "turn_back",
+          "verb": "use",
+          "prompt": "TURN THE WHEEL BACK",
+          "reachTiles": 1.5,
+          "conditions": [
+            {
+              "state": "open",
+              "equals": true
+            }
+          ],
+          "effects": [
+            {
+              "setState": {
+                "open": false
+              }
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      },
+      "transitions": [
+        {
+          "id": "runs_back",
+          "from": {
+            "open": true
+          },
+          "to": {
+            "open": false
+          },
+          "after": {
+            "ticks": 12000
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:drain_wheel_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_wheel_red",
+        "animationByState": {
+          "default": "base",
+          "open": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "interactions": [
+        {
+          "id": "turn",
+          "verb": "use",
+          "prompt": "TURN THE WHEEL",
+          "reachTiles": 1.5,
+          "conditions": [
+            {
+              "state": "open",
+              "equals": false
+            }
+          ],
+          "effects": [
+            {
+              "setState": {
+                "open": true
+              }
+            }
+          ],
+          "priority": 71
+        },
+        {
+          "id": "turn_back",
+          "verb": "use",
+          "prompt": "TURN THE WHEEL BACK",
+          "reachTiles": 1.5,
+          "conditions": [
+            {
+              "state": "open",
+              "equals": true
+            }
+          ],
+          "effects": [
+            {
+              "setState": {
+                "open": false
+              }
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      },
+      "transitions": [
+        {
+          "id": "runs_back",
+          "from": {
+            "open": true
+          },
+          "to": {
+            "open": false
+          },
+          "after": {
+            "ticks": 12000
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:drain_wheel_yellow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Yellow Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_drain_wheel_yellow",
+        "animationByState": {
+          "default": "base",
+          "open": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "interactions": [
+        {
+          "id": "turn",
+          "verb": "use",
+          "prompt": "TURN THE WHEEL",
+          "reachTiles": 1.5,
+          "conditions": [
+            {
+              "state": "open",
+              "equals": false
+            }
+          ],
+          "effects": [
+            {
+              "setState": {
+                "open": true
+              }
+            }
+          ],
+          "priority": 71
+        },
+        {
+          "id": "turn_back",
+          "verb": "use",
+          "prompt": "TURN THE WHEEL BACK",
+          "reachTiles": 1.5,
+          "conditions": [
+            {
+              "state": "open",
+              "equals": true
+            }
+          ],
+          "effects": [
+            {
+              "setState": {
+                "open": false
+              }
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      },
+      "transitions": [
+        {
+          "id": "runs_back",
+          "from": {
+            "open": true
+          },
+          "to": {
+            "open": false
+          },
+          "after": {
+            "ticks": 12000
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "object:dye_vats",
     "kind": "object",
     "schemaVersion": 1,

@@ -264,15 +264,10 @@ describe('the old drains', () => {
       expect(near.filter(([a, b]) => result.reached(a, b)).length / near.length, entry.id).toBeGreaterThan(0.25);
     }
   });
-  it('is entered from the island and left onto the tile before its door', () => {
-    const portal = (kind: string) => space.portals?.find(({ portalKind }) => portalKind === kind);
-    expect(portal('old_drains_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 203, fromTileY: 401, toTileX: plan.arrival[0], toTileY: plan.arrival[1] });
-    expect(portal('old_drains_exit')).toMatchObject({ fromTileX: plan.exit[0], fromTileY: plan.exit[1], toSpace: 'space:island', toTileX: 203, toTileY: 402 });
-    // The second hatch has a ladder of its own at the other end of the tunnel.
-    const walked = walk(map, ...middle(plan.arrival)), green = portal('old_drains_green_exit')!;
-    expect(portal('old_drains_green_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 162, fromTileY: 396, toTileX: 27, toTileY: 9 });
-    expect(green).toMatchObject({ toSpace: 'space:island', toTileX: 162, toTileY: 397 });
-    expect(walked.reached(...middle([green.fromTileX, green.fromTileY]))).toBe(true);
+  it('is left by both ladders; the ways down now lead to the new tunnels', () => {
+    const walked = walk(map, ...middle(plan.arrival)), exits = space.portals!;
+    expect(exits.map(({ fromTileX, fromTileY, toSpace, toTileX, toTileY }) => [fromTileX, fromTileY, toSpace, toTileX, toTileY])).toEqual([[...plan.exit, 'space:island', 203, 402], [27, 8, 'space:island', 162, 397]]);
+    for (const { fromTileX, fromTileY } of exits) expect(walked.reached(...middle([fromTileX, fromTileY]))).toBe(true);
   });
 });
 
