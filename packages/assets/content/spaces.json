@@ -9943,16 +9943,6 @@
           "height": 56,
           "wall": "hut_boards",
           "floor": "union_planks",
-          "inlays": [
-            {
-              "look": "braided_rug",
-              "shape": [
-                200,
-                362,
-                24
-              ]
-            }
-          ],
           "patches": [
             {
               "floor": "farm_tiles",
@@ -9963,6 +9953,16 @@
                   400,
                   332
                 ]
+              ]
+            }
+          ],
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                200,
+                362,
+                24
               ]
             }
           ]
