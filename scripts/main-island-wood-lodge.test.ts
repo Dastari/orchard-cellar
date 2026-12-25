@@ -1,3 +1,5 @@
+import { chunkMapRecordsReach } from '@orchard/engine/chunk-map-records';
+import { mapRecordsExtent } from '@orchard/engine/map-records-extent';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -33,6 +35,8 @@ describe('the wood lodge map step', () => {
     expect([target.generatedSuppressions.includes('resource-1'), target.generatedSuppressions.includes('resource-2')]).toEqual([true, false]);
     expect(target.cells['531,501']?.parts?.some(({ slot }) => slot === 'forest') ?? false).toBe(false);
     expect(target.cells['540,500']?.parts).toEqual(expect.arrayContaining([{ slot: 'forest', family: 'under' }]));
+    // Nothing tall in front of the table.
+    expect([506, 507, 509].map(y => target.cells[`531,${y}`]?.parts?.map(({ family }) => family))).toEqual([['under'], ['under'], ['under']]);
     const undo = createMapDocumentDelta(target, base);
     expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(target, undo)))).toBe(mapDocumentSemanticHash(base));
   });
@@ -46,6 +50,11 @@ describe('the wood lodge map step', () => {
     }
     expect(WOOD_LODGE_GOALS.filter(({ at }) => !seen.has(at.join(','))).map(({ what }) => what)).toEqual([]);
     expect(seen.has('531,496')).toBe(false);
+  });
+
+  it('reaches no further with its pictures and lights than a window of chunks sees', () => {
+    const document = parse(JSON.stringify(build().document));
+    expect(chunkMapRecordsReach(document.prefabs, registry, 6, mapRecordsExtent(document)).fits).toBe(true);
   });
 
   it('refuses when somebody has settled there, for a fruit tree, on other ground and when it is built twice', () => {

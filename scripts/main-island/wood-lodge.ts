@@ -43,14 +43,16 @@ const box = (x: number, y: number, left: number, top: number, right: number, bot
 export const inGlade = (x: number, y: number): boolean => y >= 493 && (from(x, y, 532, 499.6, 8.6, 6.2) < 1 || box(x, y, 525, 495, 539, 503));
 /** Two tiles wide, below the crowns, from the glade to the strip along the beach. */
 export const isTrail = (x: number, y: number): boolean => !inGlade(x, y) && box(x, y, 539, 500, 541, 501);
+/** South of the glade grow only ferns: a pine there would stand over the table and the straw target. */
+export const isLow = (x: number, y: number): boolean => !inGlade(x, y) && !isTrail(x, y) && box(x, y, 524, 502, 540, 509);
 /** Trees that close the glade towards the beach. */
-const isPlanted = (x: number, y: number): boolean => from(x, y, 533, 500, 10.8, 9.2) < 1 && x <= 541;
+const isPlanted = (x: number, y: number): boolean => !isLow(x, y) && from(x, y, 533, 500, 10.8, 9.2) < 1 && x <= 541;
 /** Bare trodden earth between the trail, the door and the table. */
 const isTrodden = (x: number, y: number): boolean => inGlade(x, y) && (box(x, y, 525, 499, 543, 501) || box(x, y, 529, 502, 534, 504));
 
 export const PLACE: SmallPlace = {
   mark: 'wood-lodge-', name: 'the wood lodge', collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, things: WOOD_LODGE_THINGS,
-  site: (x, y) => inGlade(x, y) || isTrail(x, y), clear: isPlanted,
+  site: (x, y) => inGlade(x, y) || isTrail(x, y), clear: (x, y) => isPlanted(x, y) || isLow(x, y),
 };
 
 export interface BuiltLodge extends BuiltPlace { readonly glade: number; readonly planted: number; readonly lowered: number }
@@ -66,11 +68,11 @@ export function buildWoodLodge(map: MapDocumentV3, tables: RowTables, registry: 
   const { minX, minY, maxX, maxY } = WOOD_LODGE_FRAME;
   for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
     const site = PLACE.site(x, y);
-    if (!site && !isPlanted(x, y)) continue;
+    if (!site && !isPlanted(x, y) && !isLow(x, y)) continue;
     const green = plan.level(x, y) === 0 && plan.ground(x, y) === 'grass';
     if (!green && !site) continue;
     if (!green) throw new Error(`the ground of the wood lodge is not level grass at ${key(x, y)}`);
-    if (inGlade(x, y)) { lay(x, y, null, isTrodden(x, y)); glade += 1; } else if (isTrail(x, y)) lay(x, y, 'under', true); else if (!isTree(ofForest(x, y))) { lay(x, y, 'pine'); planted += 1; }
+    if (inGlade(x, y)) { lay(x, y, null, isTrodden(x, y)); glade += 1; } else if (isTrail(x, y)) lay(x, y, 'under', true); else if (isLow(x, y)) lay(x, y, 'under'); else if (!isTree(ofForest(x, y))) { lay(x, y, 'pine'); planted += 1; }
   }
   // Old giants hide eight rows behind them; close to open ground stand lower trees.
   for (let y = minY; y <= maxY + 4; y += 1) for (let x = minX; x <= maxX; x += 1) if (ofForest(x, y) === 'pine_old' && Array.from({ length: 9 }, (_, up) => [-2, -1, 0, 1, 2].some(a => PLACE.site(x + a, y - up))).some(Boolean)) {
