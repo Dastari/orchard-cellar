@@ -437,7 +437,9 @@ function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind): void {
     }
   };
   const nearWall = (x: number, y: number): boolean => dig.open(x, y) && (!dig.isFloor(x - 1, y) || !dig.isFloor(x + 1, y) || !dig.isFloor(x, y - 1));
-  scatter('glow', dice.between(4, 7), nearWall);
+  // Something glows where one comes in, and all along the walls: a room is dim, never blind.
+  scatter('glow', 2, (x, y) => nearWall(x, y) && apart({ tileX: x, tileY: y }, dig.spawn) <= 4);
+  scatter('glow', dice.between(7, 10), nearWall);
   scatter('cluster', dice.between(2, 4), nearWall);
   scatter('rubble', dice.between(3, 6), (x, y) => dig.open(x, y));
   scatter('bones', kind === 'recovery' || kind === 'landing' ? 0 : dice.between(1, 3), (x, y) => dig.open(x, y));

@@ -241,8 +241,8 @@ export class DelveRoomStage {
         strengthPerMille: Math.round(flicker.strengthPerMille * strength / 1_000), profile: flame ? 'flame' : 'steady' });
     };
     for (const [index, decor] of layout.decor.entries()) {
-      if (decor.kind === 'torch') shine(index + 1, decor.tileX, decor.tileY + 1, 6, 5, colour, true);
-      else if (decor.kind === 'glow') shine(index + 101, decor.tileX, decor.tileY, 4, 2, colour, false, 560);
+      if (decor.kind === 'torch') shine(index + 1, decor.tileX, decor.tileY + 1, 6, 6, colour, true);
+      else if (decor.kind === 'glow') shine(index + 101, decor.tileX, decor.tileY, 4, 3.2, colour, false, 900);
     }
     const beam = delveBeam(layout, marks);
     for (const fixture of layout.fixtures) {
