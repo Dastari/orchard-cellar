@@ -1,0 +1,74 @@
+{
+  "name": "icon_wardrobe_tool_belt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "0000..1111..0000",
+        "2223004456007555",
+        "2288888556888888",
+        "0999aa8656844441",
+        ".b99aa0ccc8ddee1",
+        ".bffffghiigdje11",
+        ".ba4klghiigb9b..",
+        ".bakklghiigb9b..",
+        ".bakklgggg.b9b..",
+        ".bbbbb.....b9b..",
+        "...........b9b..",
+        "...........b9b.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#120f1f",
+    "2": "#e59f68",
+    "3": "#c97345",
+    "4": "#eef0ee",
+    "5": "#4c1d22",
+    "6": "#8b91a1",
+    "7": "#73302a",
+    "8": "#2a0f1a",
+    "9": "#f9c680",
+    "a": "#e99d52",
+    "b": "#260d1a",
+    "c": "#420c26",
+    "d": "#bfc4cb",
+    "e": "#5c6179",
+    "f": "#6b2c26",
+    "g": "#2c081c",
+    "h": "#ffa184",
+    "i": "#dc4a42",
+    "j": "#3a1520",
+    "k": "#cc7638",
+    "l": "#9c4a2e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_tool_belt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_tool_belt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

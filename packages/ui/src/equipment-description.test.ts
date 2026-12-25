@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { equipmentDescriptionLines, equipmentModifierLabel } from './equipment-description.js';
 import type { Modifier } from '@orchard/sim';
+import { EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 const registry=bootstrapContentRegistry();
 describe('equipment inspection',()=>{
   it('previews exact weapon power and effective ranks without mutating custody or training',()=>{
@@ -43,14 +44,23 @@ describe('equipment inspection',()=>{
     expect(line('criticalChance',300)).toBe('+3 points critical chance');
     expect(line('armor',52)).toBe('+0.52 armor');
     expect(line('armorPct',400)).toBe('+4% damage reduction');
+    expect(line('coldResist',900)).toBe('+9% cold resistance');
+  });
+  it('says how many pieces of a set would be worn, and which bonuses then count',()=>{
+    const worn=[{container:'equipment',index:EQUIPMENT_SLOTS.find(slot=>slot.id==='feet')!.index,itemKind:'snow_boots',quantity:1}];
+    const lines=equipmentDescriptionLines(registry,'fur_hood',worn as never,0,{})!;
+    expect(lines).toContain('Winterhide: 2 of 6 worn');
+    expect(lines).toContain('✓ With 2: +8% cold resistance');
+    expect(lines).toContain('With 4: +40 health');
+    expect(equipmentDescriptionLines(registry,'fur_boots',worn as never,0,{})!.join()).not.toContain('worn');
   });
   it('renders every authored equipment modifier exactly as the previous centi formatter did',()=>{
     const legacy=(mod:Modifier)=>{
       const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
       return `${mod.value>=0?'+':''}${Number((mod.value/100).toFixed(2))}${unit} ${mod.target}`;
     };
-    // Attributes are whole points, which the old formatter did not know.
-    const mods=[...registry.items.values()].flatMap(item=>item.modifiers??[]).filter(({target})=>!['str','dex','con','int','wis','cha'].includes(target));
+    // Attributes are whole points, and resistances are percent; the old formatter knew neither.
+    const mods=[...registry.items.values()].flatMap(item=>item.modifiers??[]).filter(({target})=>!['str','dex','con','int','wis','cha','coldResist','heatResist','poisonResist'].includes(target));
     expect(mods.length).toBeGreaterThan(0);
     for (const mod of mods) {
       expect(equipmentModifierLabel(mod).split(' ')[0]).toBe(legacy(mod).split(' ')[0]);

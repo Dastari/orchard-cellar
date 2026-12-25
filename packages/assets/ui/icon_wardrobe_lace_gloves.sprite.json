@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_lace_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        ".....01020......",
+        "..0000102000....",
+        "..02201320210...",
+        "..021014202100..",
+        "..0445444244050.",
+        "..0335552211410.",
+        "..0335552211410.",
+        "..034444444140..",
+        "..04667788940...",
+        "..04aaaaaaa40...",
+        "..bcddeeffffb...",
+        "..bcggegfgfgb...",
+        "..bcddbeffbfb...",
+        "..bbbb.bbb.bb...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#bbb1ae",
+    "2": "#ddd6c9",
+    "3": "#ffffff",
+    "4": "#574e60",
+    "5": "#f3eee0",
+    "6": "#fff0a0",
+    "7": "#ffcb3a",
+    "8": "#f99c1c",
+    "9": "#d9690c",
+    "a": "#6a1a50",
+    "b": "#441038",
+    "c": "#ffeef3",
+    "d": "#ffc8dc",
+    "e": "#f58cbc",
+    "f": "#d8569a",
+    "g": "#a43274"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_lace_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_lace_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

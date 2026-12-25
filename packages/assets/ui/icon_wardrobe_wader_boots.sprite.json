@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_wader_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....000000001001",
+        "...0222222234563",
+        "...0266778834593",
+        "...0266778855590",
+        "...02667788aaab.",
+        "....baaaaaacddb.",
+        "....beeffcacddb.",
+        "....beeffcacddb.",
+        "...bgeeffcacddb.",
+        ".bbggeeffcacddb.",
+        "bggggeeffccaddb.",
+        "bggggeeffccadddb",
+        "baaaaaaaaaaaaaab",
+        "1hhhh4444443iii1",
+        "1jhjj4jj4jj1111.",
+        ".1111111111....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#3e200f",
+    "2": "#cbf28e",
+    "3": "#5e3412",
+    "4": "#f8c84a",
+    "5": "#0c3b40",
+    "6": "#86dc58",
+    "7": "#3cb64a",
+    "8": "#1f8f48",
+    "9": "#13624b",
+    "a": "#14111d",
+    "b": "#0b0913",
+    "c": "#3c3745",
+    "d": "#262230",
+    "e": "#877d8a",
+    "f": "#5b5464",
+    "g": "#c0b6b8",
+    "h": "#fff08c",
+    "i": "#d6962a",
+    "j": "#9c6216"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wader_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wader_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

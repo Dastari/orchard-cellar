@@ -145,6 +145,7 @@ import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropFriendReducer from "./drop_friend_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
+import DyeClothesReducer from "./dye_clothes_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
 import EndDeveloperModeReducer from "./end_developer_mode_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
@@ -2366,6 +2367,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_friend", DropFriendReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
+  __reducerSchema("dye_clothes", DyeClothesReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
   __reducerSchema("end_developer_mode", EndDeveloperModeReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),

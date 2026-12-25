@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_feast_shawl",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...000....000...",
+        "..011200003220..",
+        "..011245543220..",
+        ".01112244332220.",
+        ".06713244352870.",
+        "091113abca522210",
+        "099113acda522110",
+        "06b1183445822b70",
+        "06b1783435882b70",
+        "0991183335822110",
+        "0611123335322270",
+        "000772843e388000",
+        "...00c800ec00...",
+        ".....00..00.....",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#d0a0ec",
+    "2": "#a068cc",
+    "3": "#7341a4",
+    "4": "#2a1448",
+    "5": "#4a2678",
+    "6": "#fffbd2",
+    "7": "#fff08c",
+    "8": "#f8c84a",
+    "9": "#f2dcfd",
+    "a": "#5e3412",
+    "b": "#ffffff",
+    "c": "#ddd6c9",
+    "d": "#bbb1ae",
+    "e": "#d6962a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_feast_shawl.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_feast_shawl.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

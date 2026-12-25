@@ -119,6 +119,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -237,6 +307,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
               "min": 1,
               "max": 1
             }
@@ -413,6 +553,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "crystal_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_cuirass",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_cuirass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_gauntlets",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_gauntlets",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_greaves",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_greaves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_sabatons",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_sabatons",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_mantle",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_mantle",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -531,6 +741,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "crystal_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_cuirass",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_cuirass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_gauntlets",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_gauntlets",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_greaves",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_greaves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_sabatons",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_sabatons",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_mantle",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_mantle",
               "min": 1,
               "max": 1
             }
@@ -766,6 +1046,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -884,6 +1234,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "souwester",
+            "weight": 1,
+            "target": {
+              "item": "item:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oil_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:oil_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "swamp_waders",
+            "weight": 1,
+            "target": {
+              "item": "item:swamp_waders",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 1,
+            "target": {
+              "item": "item:reed_pack",
               "min": 1,
               "max": 1
             }
@@ -1069,6 +1489,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bulwark_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_plate",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_plate",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_fists",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_fists",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_legs",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_legs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "war_cape",
+            "weight": 1,
+            "target": {
+              "item": "item:war_cape",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -1187,6 +1677,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bulwark_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_plate",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_plate",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_fists",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_fists",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_legs",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_legs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:bulwark_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "war_cape",
+            "weight": 1,
+            "target": {
+              "item": "item:war_cape",
               "min": 1,
               "max": 1
             }
@@ -1372,6 +1932,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fur_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_parka",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_parka",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_mitts",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_mitts",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hide_trousers",
+            "weight": 1,
+            "target": {
+              "item": "item:hide_trousers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snow_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:snow_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wolf_pelt",
+            "weight": 1,
+            "target": {
+              "item": "item:wolf_pelt",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -1490,6 +2120,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fur_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_parka",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_parka",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_mitts",
+            "weight": 1,
+            "target": {
+              "item": "item:fur_mitts",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hide_trousers",
+            "weight": 1,
+            "target": {
+              "item": "item:hide_trousers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snow_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:snow_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wolf_pelt",
+            "weight": 1,
+            "target": {
+              "item": "item:wolf_pelt",
               "min": 1,
               "max": 1
             }
@@ -1666,6 +2366,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "ranger_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "archer_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:archer_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_leggings",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_leggings",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "leaf_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:leaf_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -1784,6 +2554,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "ranger_hood",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_coat",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "archer_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:archer_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_leggings",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_leggings",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:ranger_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "leaf_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:leaf_cloak",
               "min": 1,
               "max": 1
             }
@@ -1969,6 +2809,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -2087,6 +2997,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_caps",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
               "min": 1,
               "max": 1
             }
@@ -2293,6 +3273,76 @@
             }
           }
         ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 15
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -2411,6 +3461,76 @@
             "weight": 1,
             "target": {
               "item": "item:delve_chart_sands",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "clothes",
+        "rollTag": "delve.clothes",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.clothes.rare",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale_helm",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dune_hauberk",
+            "weight": 1,
+            "target": {
+              "item": "item:dune_hauberk",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scale_gloves",
+            "weight": 1,
+            "target": {
+              "item": "item:scale_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 1,
+            "target": {
+              "item": "item:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "curled_boots",
+            "weight": 1,
+            "target": {
+              "item": "item:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sand_cloak",
+            "weight": 1,
+            "target": {
+              "item": "item:sand_cloak",
               "min": 1,
               "max": 1
             }

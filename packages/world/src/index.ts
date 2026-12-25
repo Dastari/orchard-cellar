@@ -84,6 +84,7 @@ import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, de
 import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
@@ -3990,7 +3991,7 @@ const spacetimedb = schema({
   plant_care,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
-  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
+  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -21785,6 +21786,20 @@ export const makeAtStation = spacetimedb.reducer(
   },
 );
 
+const dyeing: DyeServices = {
+  registry: contentRegistry,
+  stationNear: (ctx, station) => craftingStationNear(ctx, contentRegistry(ctx), station, activeWorldPolicyBalance(ctx).craftingStationReachTiles),
+  worn: (ctx, slot) => loadPlayerInventory(ctx, ctx.sender).containers.equipment?.slots[slot]?.itemKind,
+  carry: (ctx, change) => { const { carried, keep } = goodsForBench(ctx); keep(change(carried)); },
+  show: ctx => updateEquippedForIdentity(ctx, ctx.sender),
+};
+/** Dye Vats: one part of one worn piece takes a colour, or is washed back to what it was. */
+export const dyeClothes = spacetimedb.reducer({ slot: t.string(), part: t.string(), dye: t.string() }, (ctx, bath) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  dyeWorn(dyeing, ctx, bath);
+});
+
 const hotWork: HotWorkDependencies = {
   now: (ctx) => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
   recipe: (ctx, recipeId) => {
@@ -24390,7 +24405,7 @@ function updateEquippedForIdentity(
   if (survival === null || position === null) return;
   const inventory = containers ?? loadPlayerInventory(ctx, identity).containers;
   const appearance = ctx.db.player_appearance.identity.find(identity);
-  const gear = visibleGear(inventory.equipment, activeItemContainerContent(ctx));
+  const gear = visibleGear(inventory.equipment, activeItemContainerContent(ctx), dyesOf(ctx, identity));
   if (appearance && appearance.visibleGear !== gear) {
     ctx.db.player_appearance.identity.update({ ...appearance, visibleGear: gear });
   }
@@ -26959,6 +26974,7 @@ function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinitio
       }
     },
     afflict:(victim,status,from,blowCenti)=>{givePlayerStatus(ctx,registry,victim,status,{from,owner:victim.identity,tick,
+      resistBp:against=>resolveModifierTarget(against,0,activePlayerModifiers(ctx,victim.identity,tick)),
       blowCenti:Math.round(blowCenti*levelMeeting(ctx,registry,enemyLevel,victim.identity,tick).taken/1000)});},
     callHelper:(master,enemy,at,target)=>callOutdoorHelper(ctx,definition,policy,collision,master,enemy,at,target,tick)};
 }

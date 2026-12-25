@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_sand_cloak",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0....0.....",
+        ".000010000200...",
+        ".0344122212560..",
+        "03147126622160..",
+        ".01111622262160.",
+        ".03252126622610.",
+        ".05252288116210.",
+        ".05252289821110.",
+        ".05252299826560.",
+        ".05252899826560.",
+        "03abbb8998bbbb60",
+        "0aab22289826bbb0",
+        "035bbbb88bbbb660",
+        "0aabccbbcbbbbb00",
+        "0aa0..00.00b00..",
+        ".00........0...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#574e60",
+    "2": "#f3eee0",
+    "3": "#ffffff",
+    "4": "#fbe08c",
+    "5": "#bbb1ae",
+    "6": "#ddd6c9",
+    "7": "#c57a2b",
+    "8": "#5a3012",
+    "9": "#cc9428",
+    "a": "#ffa184",
+    "b": "#dc4a42",
+    "c": "#3c1e14"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sand_cloak.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sand_cloak.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

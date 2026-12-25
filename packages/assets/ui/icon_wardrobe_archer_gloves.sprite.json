@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_archer_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        ".....01020......",
+        "..0003132000....",
+        "..02231420210...",
+        "..024314202100..",
+        "..0444444244050.",
+        "..0335552211410.",
+        ".67444444444410.",
+        ".6777788888840..",
+        "..04449994440...",
+        "..03444444110...",
+        "..0334a4b4110...",
+        "..03244444110...",
+        "..033aa4bb110...",
+        "..033aa4bb110...",
+        "..00000000000..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#73302a",
+    "2": "#a04c36",
+    "3": "#e59f68",
+    "4": "#2a0f1a",
+    "5": "#c97345",
+    "6": "#2c1a18",
+    "7": "#fffbcc",
+    "8": "#d4ac40",
+    "9": "#0c3b40",
+    "a": "#cbf28e",
+    "b": "#3cb64a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_archer_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_archer_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

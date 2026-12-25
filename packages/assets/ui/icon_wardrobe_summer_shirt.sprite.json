@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_summer_shirt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00..00.....",
+        "....12211331....",
+        "...1452553561...",
+        "..17897557ab71..",
+        ".1454c5235d65e1.",
+        ".19789cf3dab7g1.",
+        "194f899f7aabfeg1",
+        "1hhf4cceedd6f331",
+        "111h899ggaab3111",
+        "...1899ggaab1...",
+        "...14cceedd61...",
+        "...1899ggaab1...",
+        "...14cceedd61...",
+        "...1899ggaab1...",
+        "...1111111111...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#332c3e",
+    "2": "#ffa184",
+    "3": "#dc4a42",
+    "4": "#ffffff",
+    "5": "#574e60",
+    "6": "#8a8088",
+    "7": "#16204e",
+    "8": "#d6f3ff",
+    "9": "#8fd2fa",
+    "a": "#2b70bf",
+    "b": "#214488",
+    "c": "#f3eee0",
+    "d": "#bbb1ae",
+    "e": "#ddd6c9",
+    "f": "#420c26",
+    "g": "#4a9fe2",
+    "h": "#f56c55"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_summer_shirt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_summer_shirt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

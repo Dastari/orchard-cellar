@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_dance_shoes",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......000000000.",
+        ".....0111112340.",
+        ".....0151116340.",
+        ".....0156326340.",
+        ".....0156326340.",
+        ".....0156326340.",
+        ".....0156326340.",
+        ".....0156336327.",
+        "....812266922aa7",
+        "...71aa22999aaa7",
+        "..7bcddc9999caa7",
+        "77bbcccc9999ccc7",
+        "7aaaaaaa9ccccaa7",
+        "77777aaacaa7aaa7",
+        ".....7777aa7777.",
+        "........7777...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ffffff",
+    "2": "#574e60",
+    "3": "#bbb1ae",
+    "4": "#8a8088",
+    "5": "#f3eee0",
+    "6": "#ddd6c9",
+    "7": "#0b0913",
+    "8": "#1c1b36",
+    "9": "#3c3745",
+    "a": "#262230",
+    "b": "#5b5464",
+    "c": "#14111d",
+    "d": "#abbcd6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_dance_shoes.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_dance_shoes.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
