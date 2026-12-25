@@ -4,7 +4,7 @@
  * strip: five moments of each. best: one moment of each, side by side. faces: gathering and release in all facings.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createCanvas, type Canvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage, type Canvas } from '@napi-rs/canvas';
 import { SPELL_EFFECTS, SPELL_STATE_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
 import { writeStrikes } from '@orchard/sim/pixel-magic';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
@@ -15,6 +15,13 @@ const [art, places, out, kind, wanted, light = 'night'] = process.argv.slice(2) 
 const place = await loadPlace(places, 'farm', light === 'day' ? DAY : { r: NIGHT.r + 6, g: NIGHT.g + 6, b: NIGHT.b + 8 });
 const sword = await creature(art, 'enemy_cf_skeleton_swordman'), bow = await creature(art, 'enemy_cf_skeleton_bowman'), sheep = await creature(art, 'wildlife_cf_sheep_01');
 type Spot = { x: number; y: number };
+/** A cold campfire for Kindle, with its flame of the game once it is lit. */
+const pit = await loadImage(new URL('../../assets/detail/machines/prop_cf_campfire.hd2.png', import.meta.url).pathname);
+const campfire = (at: Spot, lit: number): Actor => ({ id: 'pit', ...at, facing: 'down', paint: (context, actor, tick, { x, y, scale }) => { const frame = tick < lit ? 0 : 1 + Math.floor(tick / 3) % (pit.width / 50 - 1);
+  context.drawImage(pit as never, frame * 50, 0, 50, 68, Math.round((actor.x - 12 - x) * scale), Math.round((actor.y - 31 - y) * scale), 25 * scale, 34 * scale); } });
+/** Whole tiles by which a scene moves in the place: to the field, or to the water. */
+const MOVED: Record<string, Spot> = { quicken_growth: { x: 112, y: -32 }, ice_path: { x: 240, y: -32 }, root_bridge: { x: 240, y: -32 } };
+const across = (id: string, count = 5): string => Array.from({ length: count }, (_, i) => `${Math.floor((M.x + MOVED[id]!.x) / 16) + 2 + i}:${Math.floor((M.y + MOVED[id]!.y) / 16)}`).join(',');
 interface Act { readonly name: string; readonly length: number; readonly ticks: readonly number[]; readonly set: () => { actors: Actor[]; cast: Partial<CastPlan> & { aim: Spot }; states?: LabState[]; me?: Spot; subject?: string; follow?: (tick: number, row: Spot & { cells: number }) => Spot & { cells: number; target?: string } } }
 const M: Spot = { x: 140, y: 172 }, near = (dx: number, dy = 0): Spot => ({ x: M.x + dx, y: M.y + dy });
 const foe = (id: string, at: Spot, paint = sword, flip = true): Actor => ({ id, ...at, facing: 'left', target: true, paint: (context, actor, tick, camera) => paint(context, actor.x, actor.y, Math.floor(tick / 4) % 6, camera, { flip }) });
@@ -28,13 +35,13 @@ const storm = (...falls: [number, number, number][]): string => writeStrikes(fal
 const pack = (): Actor[] => [foe('2', near(48, -8)), foe('3', near(78, 12), bow), foe('4', near(100, -14))];
 const old: Record<string, Act> = Object.fromEntries([
   one('fire', 'Firebolt', [4, 9, 13, 17, 34], 70, near(70, 0)), one('flame_burst', 'Flame Burst', [9, 15, 19, 25, 50], 90, near(62, 0), { flight: 5 }), one('flame_wall', 'Wall of Fire', [9, 15, 20, 50, 126], 150, near(56, 0), { flight: 2, lasts: 100 }),
-  one('ember_storm', 'Ember Storm', [14, 30, 42, 60, 94], 130, near(68, 0), { flight: 5, lasts: 90 }, [], pack(), storm([5, 48, -8], [16, 78, 12], [27, 100, -14], [38, 60, 16], [49, 84, -4])), one('kindle', 'Kindle', [4, 9, 12, 18, 30], 50, near(40, 0), {}, [], []),
+  one('ember_storm', 'Ember Storm', [14, 30, 42, 60, 94], 130, near(68, 0), { flight: 5, lasts: 90 }, [], pack(), storm([5, 48, -8], [16, 78, 12], [27, 100, -14], [38, 60, 16], [49, 84, -4])), one('kindle', 'Kindle', [4, 9, 12, 18, 30], 50, near(40, 0), {}, [], [campfire(near(40, 6), 12 + S)]),
   one('spark', 'Spark', [3, 5, 7, 10, 20], 40, near(66, 0), { flight: 1 }), one('thunderclap', 'Thunderclap', [3, 5, 8, 12, 30], 60, M, { flight: 0 }, ['2', '3'].map(id => on(id, 'felled', 6, 26)), [foe('2', near(34, -10)), foe('3', near(-28, 12), sword, false)]),
   one('charge', 'Charge', [10, 22, 32, 38, 52], 70, near(48, 0), { flight: 1 }, [], []), one('chain_lightning', 'Chain Lightning', [9, 13, 16, 20, 30], 50, near(48, -8), { flight: 1, target: '2' }, [], pack(), '2,3,4'),
   one('thunderhead', 'Storm Call', [12, 30, 46, 66, 100], 130, near(72, -2), { flight: 1, lasts: 100 }, [], pack(), storm([14, 48, -8], [32, 78, 12], [50, 100, -14], [68, 62, 8])),
   one('rain', 'Summon Rain', [4, 12, 24, 40, 60], 90, near(60, 0), { cells: 511 }, [], []), one('frost_shard', 'Frost Shard', [4, 10, 14, 24, 60], 90, near(70, 0), {}, [on('2', 'slowed', 13, 70)]),
-  one('root_snare', 'Root Snare', [9, 15, 22, 50, 88], 110, near(62, 0), { flight: 1 }, [on('2', 'held', 14, 86)]), one('ice_path', 'Path of Ice', [9, 16, 26, 60, 122], 140, near(60, 0), { flight: 1, lasts: 100 }, [], [], [2, 3, 4, 5, 6, 7].map(x => `${Math.floor(M.x / 16) + x}:${Math.floor(M.y / 16)}`).join(',')),
-  one('quicken_growth', 'Quicken Growth', [12, 21, 28, 40, 64], 90, near(48, 0), { flight: 1 }, [], []), one('harvest_moon', 'Harvest Moon', [40, 74, 86, 110, 150], 190, near(50, 0), { flight: 4, lasts: 90 }, [], []),
+  one('root_snare', 'Root Snare', [9, 15, 22, 50, 88], 110, near(62, 0), { flight: 1 }, [on('2', 'held', 14, 86)]), one('ice_path', 'Path of Ice', [9, 16, 26, 60, 122], 140, near(60, 0), { flight: 1, lasts: 100 }, [], [], across('ice_path')),
+  one('quicken_growth', 'Quicken Growth', [12, 21, 28, 40, 64], 90, near(48, 0), { flight: 1, cells: 511 }, [], []), one('harvest_moon', 'Harvest Moon', [40, 74, 86, 110, 150], 190, near(50, 0), { flight: 4, lasts: 90 }, [], []),
   one('wisp', 'Wisp Light', [4, 8, 14, 40, 70], 90, M, { flight: 0, lasts: 80 }, [], []), one('mend', 'Mend', [9, 14, 20, 34, 54], 80, near(48, 2), { flight: 4 }, [], [friend('b', near(48, 2), 'hair_2_black')]),
   one('ward', 'Ward', [4, 8, 20, 41, 82], 100, M, { flight: 0 }, [on('me', 'warded', 6, 80, [40])], []), one('daybreak', 'Daybreak', [9, 14, 20, 32, 60], 90, near(50, 0), { flight: 1 }),
   one('blink', 'Blink', [1, 3, 6, 10, 16], 30, near(64, 0), { flight: 5 }, [], []), one('mark', 'Mark a Memory Stone', [16, 40, 58, 64, 80], 110, M, { flight: 0 }, [], []),
@@ -45,7 +52,7 @@ const acts: Record<string, Act> = { ...old,
   calm: { name: 'Calm', length: 110, ticks: [14, 26, 36, 52, 80], set: () => ({ actors: [{ ...foe('2', near(62, 2), sheep) }], cast: { aim: near(62, 2), flight: 4 }, states: [{ subject: 'npc:2', kind: 'calmed', from: 24, to: 100 }] }) },
   hanging_lantern: { name: 'Hanging Lantern', length: 90, ticks: [8, 14, 19, 30, 60], set: () => ({ actors: [], cast: { aim: near(50, -4), lasts: 60 } }) },
   lift: { name: 'Lifting Hand', length: 80, ticks: [12, 24, 30, 40, 60], set: () => ({ actors: [foe('2', near(60, 2))], cast: { aim: near(60, 2), flight: 4, lasts: 24 }, states: [{ subject: 'npc:2', kind: 'lifted', from: 24, to: 66 }] }) },
-  root_bridge: { name: 'Root Bridge', length: 130, ticks: [22, 40, 50, 60, 116], set: () => ({ actors: [], cast: { aim: near(60, 0), flight: 1, lasts: 74 }, subject: [2, 3, 4, 5, 6, 7].map(x => `${Math.floor(M.x / 16) + x}:${Math.floor(M.y / 16)}`).join(',') }) },
+  root_bridge: { name: 'Root Bridge', length: 130, ticks: [22, 40, 50, 60, 116], set: () => ({ actors: [], cast: { aim: near(60, 0), flight: 1, lasts: 74 }, subject: across('root_bridge') }) },
   fair_wind: { name: 'Fair Wind', length: 120, ticks: [20, 38, 48, 64, 90], set: () => ({ actors: [friend('b', near(34, 10), 'hair_2_black')], cast: { aim: M, flight: 1 } }) },
   arrow_shell: { name: 'Arrow Shell', length: 110, ticks: [12, 21, 28, 50, 96], set: () => ({ actors: [foe('2', near(86, -4), bow)], cast: { aim: near(6, 2), lasts: 70 } }) },
   mist_veil: { name: 'Mist Veil', length: 120, ticks: [16, 28, 34, 60, 90], set: () => ({ actors: [friend('b', near(38, -2), 'hair_2_black')], cast: { aim: near(26, -2), lasts: 80 } }) },
@@ -64,10 +71,10 @@ const acts: Record<string, Act> = { ...old,
 const W = 208, H = 128, VIEW = { x: M.x - 66, y: M.y - 86, width: W, height: H };
 const every = Object.keys(acts), fresh = every.filter(id => !Object.hasOwn(old, id)), list = wanted === 'all' ? every : wanted === 'old' ? Object.keys(old) : wanted === 'new' ? fresh : wanted.split(',');
 async function scene(id: string, facing: Actor['facing'] = 'right'): Promise<(tick: number, scale?: number) => Canvas> {
-  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), me: Actor = { id: 'me', ...M, facing, held: cast.focus ?? 'moon_staff' }, spell = cast.spell ?? id;
-  const all = [me, ...actors]; await ready(all);
-  const stage = new Scene(place, all, [{ id: 77, owner: 'me', spell, start: S, from: M, charge: charge(spell), lasts: 32, focus: 'moon_staff', ...cast, ...(subject === undefined ? {} : { subject }), ...(follow ? { follow } : {}) }], SPELL_EFFECTS);
-  stage.states = states; return (tick, scale = 2) => stage.draw(tick, VIEW, scale);
+  const act = acts[id]!, { actors, cast, states = [], subject, follow } = act.set(), by = MOVED[id] ?? { x: 0, y: 0 }, move = <T extends Spot>(spot: T): T => ({ ...spot, x: spot.x + by.x, y: spot.y + by.y }), view = { ...VIEW, x: Math.min(VIEW.x + by.x, place.width - W), y: VIEW.y + by.y }, me: Actor = { id: 'me', ...move(M), facing, held: cast.focus ?? 'moon_staff' }, spell = cast.spell ?? id;
+  const all = [me, ...actors.map(move)]; await ready(all);
+  const stage = new Scene(place, all, [{ id: 77, owner: 'me', spell, start: S, from: move(M), charge: charge(spell), lasts: 32, focus: 'moon_staff', ...cast, aim: move(cast.aim), ...(subject === undefined ? {} : { subject }), ...(follow ? { follow } : {}) }], SPELL_EFFECTS);
+  stage.states = states; return (tick, scale = 2) => stage.draw(tick, view, scale);
 }
 void SPELL_STATE_EFFECTS; void U;
 mkdirSync(out, { recursive: true });
