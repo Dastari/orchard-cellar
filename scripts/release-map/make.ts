@@ -17,7 +17,7 @@ import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, c
 import { islandDoorTiles, wayBackFrom } from '../map-change-make.js';
 import type { RowTables } from '../map-change-rows.js';
 import { CHANGES } from '../willowharbour-village/publish.js';
-import { mergeLanes, words as wordsOf, type Delta } from './merge.js';
+import { hiddenTreesStay, mergeLanes, words as wordsOf, type Delta } from './merge.js';
 import { quietRows } from './quiet-rows.js';
 import { LANES, leftOutSteps, type ReleaseStep } from './steps.js';
 
@@ -57,16 +57,18 @@ const lanes = await Promise.allSettled(LANES.map(async ({ island, steps }) => {
   return { name: island, made, delta: createMapDocumentDelta(base, parse(documentJson)) };
 }));
 const failed = lanes.flatMap(lane => lane.status === 'rejected' ? [lane.reason instanceof Error ? lane.reason.message : String(lane.reason)] : []); if (failed.length > 0) throw new Error(failed.join('; '));
-const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces));
+const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = hiddenTreesStay(base, mergeLanes(base, done, parse)), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces));
 
 for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parse(applyMapDocumentDelta(base, delta))) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
 
 // Everything a step placed or changed stands in the finished map as the step left it, unless a later step of the same island changed it again.
+// A hidden tree has no place of its own any more (`hiddenTreesStay`).
+const hidden = new Set(target.generatedSuppressions.map(name => name.replace(/^resource-/u, 'resourcePlacements ')));
 const finished = parse(JSON.stringify(target)), empty: MapDocumentV3 = { ...finished, cells: {}, objects: [], prefabs: [], resourcePlacements: [], generatedSuppressions: [], transitions: [], stairRuns: [] }, there = wordsOf(createMapDocumentDelta(empty, finished));
 const checked = done.flatMap(({ made }) => made.map(({ step, seconds, says, delta: mine }, nth) => {
   const later = new Set(made.slice(nth + 1).flatMap(one => [...wordsOf(one.delta).keys()])), all = [...wordsOf(mine)].filter(([word]) => /^(?:cells|objects|prefabs|resourcePlacements|generatedSuppressions|transitions|stairRuns) /u.test(word)), again = all.filter(([word]) => later.has(word)).length;
-  const missing = all.filter(([word, value]) => !later.has(word) && (value === 'null' ? there.has(word) : there.get(word) !== value)).map(([word]) => word);
+  const missing = all.filter(([word, value]) => !later.has(word) && !hidden.has(word) && (value === 'null' ? there.has(word) : there.get(word) !== value)).map(([word]) => word);
   if (missing.length > 0) throw new Error(`${step}: ${missing.length} of ${all.length} things are not in the finished map as the step left them, such as ${missing.slice(0, 8).join('; ')}`);
   const objects = Object.entries((mine.collections?.objects ?? {}) as Record<string, unknown>);
   return { step, seconds, says, tiles: Object.keys(mine.collections?.cells ?? {}).length, placed: objects.filter(([, value]) => value !== null).length, taken: objects.filter(([, value]) => value === null).length, trees: Object.keys(mine.collections?.resourcePlacements ?? {}).length, changedAgain: again };

@@ -69,6 +69,7 @@ import { STACK_PIECES } from '../cinderwake/stacks.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
 import { boatLine, boatsIn, isBoat, isFreeMount, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { createDayRows } from '../map-change-day-rows.js';
+import { onlySomebodyInTheWay, type WorldRefusal } from '../map-change-refusals.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { FARMERS_UNION_PIECES } from '../main-island/farmers-union.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
@@ -308,6 +309,8 @@ export async function main(argv: readonly string[]): Promise<void> {
 
     const known = new Set(live.published.heads.map(head => head.contentHash)); let changed: string[] = [];
     const wait = async (attempt: number, why: string) => { if (attempt >= options.tries) throw new Error(`gave up after ${attempt} tries: ${why}`); say(`${why}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); };
+    /** What the world would say no to, as far as anybody but the world can know (scripts/map-change-refusals.ts). */
+    const refusedByWorld = async () => { await must('scripts/map-change-refusals.ts', '--before', join(work, 'live-state.json'), '--delta', join(work, 'candidate-delta.json'), '--rows', at('rows.json'), '--out', join(work, 'refusals.json')); return readJson<WorldRefusal[]>(join(work, 'refusals.json')); };
     /** Makes the map around what players own right now, then its chunks, and stages the ones the world lacks. */
     const make = async () => {
       if (undo) {
@@ -318,6 +321,8 @@ export async function main(argv: readonly string[]): Promise<void> {
         say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
         say((await must('scripts/resident-ways.ts', '--before', join(work, 'live-state.json'), join(work, 'candidate-map.json'))).trim()); // Bed, work, meals: a wall in the way of a resident stops the step (BUG-205).
       }
+      const no = (await refusedByWorld()).filter(({ person }) => person !== true);
+      if (no.length > 0) throw new Error(`the world would refuse this map: ${no.slice(0, 8).map(({ code, why }) => `${code} (${why})`).join('; ')}`);
       await must('scripts/native-island-publication.ts', work);
       const manifestJson = await readFile(join(work, 'candidate-manifest.json'), 'utf8'), manifest = JSON.parse(manifestJson) as { chunks: { contentHash: string }[] };
       say(manifestRoom(manifestJson));
@@ -390,7 +395,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       if (mapRow.revision !== seen.revision) throw new Error(`somebody else published map revision ${mapRow.revision} in between; nothing of this one is in it`);
       // The world looks for itself (packages/world/src/map-change-check.ts). Whoever only stands in the way walks on; anything else needs a decision.
       const harmed = readMapChangeRefusal(refusal), onlyWalkers = harmed !== null && harmed.rows.length === harmed.total && harmed.rows.every(walksOn);
-      if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked') && !onlyWalkers) throw new Error(harmed !== null ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
+      // Making the map again helps only against somebody on their way; whatever else it is would still be there afterwards.
+      let passing = onlyWalkers; if (refusal.includes('map_resource_')) { await rows(); const found = await refusedByWorld(); passing = onlySomebodyInTheWay(refusal, found); if (!passing) say(found.map(({ code, why }) => `${code} (${why})`).join('; ') || 'nothing here explains the refusal'); }
+      if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !passing) throw new Error(harmed !== null ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
       if (refusal.includes('destination_blocked') && made <= 3) { say(`somebody stands where a tree should go (${refusal}); making the map again`); await again(); attempt--; continue; }
       await wait(attempt, `the world refused (${refusal || 'no reason'})`);
     }
