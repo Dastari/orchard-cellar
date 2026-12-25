@@ -31990,6 +31990,760 @@
     }
   },
   {
+    "id": "object:hub_bath",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bath House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_bath",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          160,
+          80
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_beams",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stack of Beams",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_beams",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_beams_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stack of Beams, Empty",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_beams",
+        "animationByState": {
+          "default": "empty"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_beams_half",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stack of Beams, Half",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_beams",
+        "animationByState": {
+          "default": "half"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_bothy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Field Stone House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_bothy",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_crooked_house",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crooked House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_crooked_house",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -26
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_horn_post",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Horn on a Post",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_horn_post",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_pit_head",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pit Head",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_pit_head",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_round_wagon_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Wagon, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_round_wagon",
+        "animationByState": {
+          "default": "blue",
+          "lit": "blue_on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_round_wagon_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Wagon, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_round_wagon",
+        "animationByState": {
+          "default": "red",
+          "lit": "red_on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_round_wagon_yellow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Wagon, Yellow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_round_wagon",
+        "animationByState": {
+          "default": "yellow",
+          "lit": "yellow_on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_scrap",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Old Iron",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_scrap",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_scrap_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Old Iron, Gone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_scrap",
+        "animationByState": {
+          "default": "empty"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_stone_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Stone Hut",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_stone_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_weir_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Weir Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_weir_gate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_weir_gate_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Weir Gate, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_weir_gate",
+        "animationByState": {
+          "default": "open"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:hub_weir_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hut on Posts",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.hub",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hub_weir_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_bell_frame",
     "kind": "object",
     "schemaVersion": 1,

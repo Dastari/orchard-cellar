@@ -1,0 +1,2 @@
+- Nine places of the northern woods and the high moor have a layout: a timber yard, charcoal piles, a crooked house, a weir, a rope lift, a house of shepherds, a silver mine, a halt of wagons and a stone hut with a counter. They are not on a map yet.
+- New things to build them from: a bath house, a pit head, a field stone house, a crooked house, a round stone hut, round wagons in three colours, a weir gate and its hut, a horn on a post, a stack of beams and a heap of old iron.
