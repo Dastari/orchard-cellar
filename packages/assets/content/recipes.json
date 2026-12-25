@@ -19062,6 +19062,146 @@
     ]
   },
   {
+    "id": "recipe:orb_ember",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 45,
+    "output": {
+      "item": "item:orb_ember",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:ember_essence",
+        "item:emberglass",
+        "item:ember_essence"
+      ],
+      [
+        "item:emberglass",
+        "item:cut_topaz",
+        "item:emberglass"
+      ],
+      [
+        null,
+        "item:iron_bar",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:orb_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 20,
+    "output": {
+      "item": "item:orb_glass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:glass_pane",
+        null
+      ],
+      [
+        "item:glass_pane",
+        "item:arcane_essence",
+        "item:glass_pane"
+      ],
+      [
+        null,
+        "item:copper_bar",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:orb_moon",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 105,
+    "output": {
+      "item": "item:orb_moon",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:moon_powder",
+        "item:cut_amethyst",
+        "item:moon_powder"
+      ],
+      [
+        "item:glass_pane",
+        "item:full_moon_draught",
+        "item:glass_pane"
+      ],
+      [
+        null,
+        "item:gold_filigree",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:orb_storm",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 75,
+    "output": {
+      "item": "item:orb_storm",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:charged_dust",
+        "item:storm_glass",
+        "item:charged_dust"
+      ],
+      [
+        "item:storm_glass",
+        "item:cut_sapphire",
+        "item:storm_glass"
+      ],
+      [
+        null,
+        "item:silver_filigree",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:orchard_sloop",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21798,6 +21938,41 @@
     ]
   },
   {
+    "id": "recipe:staff_brazier",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 100,
+    "output": {
+      "item": "item:staff_brazier",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:steel_bar",
+        "item:cinder_heart",
+        "item:steel_bar"
+      ],
+      [
+        null,
+        "item:ashwood",
+        null
+      ],
+      [
+        null,
+        "item:ashwood",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:staff_crook",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21860,316 +22035,6 @@
       [
         null,
         "item:ashwood",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:wand_ember",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 65,
-    "output": {
-      "item": "item:wand_ember",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:ember_essence",
-        "item:cut_topaz",
-        "item:ember_essence"
-      ],
-      [
-        null,
-        "item:coal",
-        null
-      ],
-      [
-        null,
-        "item:ashwood",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:staff_brazier",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "woodwork",
-    "experience": 100,
-    "output": {
-      "item": "item:staff_brazier",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:steel_bar",
-        "item:cinder_heart",
-        "item:steel_bar"
-      ],
-      [
-        null,
-        "item:ashwood",
-        null
-      ],
-      [
-        null,
-        "item:ashwood",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:wand_moon",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 105,
-    "output": {
-      "item": "item:wand_moon",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:silver_filigree",
-        "item:full_moon_draught",
-        "item:silver_filigree"
-      ],
-      [
-        null,
-        "item:silver_bar",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:staff_storm",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "woodwork",
-    "experience": 110,
-    "output": {
-      "item": "item:staff_storm",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:silver_filigree",
-        "item:bottled_storm",
-        "item:silver_filigree"
-      ],
-      [
-        "item:steel_bar",
-        "item:ashwood",
-        "item:steel_bar"
-      ],
-      [
-        null,
-        "item:ashwood",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:staff_star",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 125,
-    "output": {
-      "item": "item:staff_star",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:cut_amethyst",
-        "item:full_moon_draught",
-        "item:cut_amethyst"
-      ],
-      [
-        "item:gold_filigree",
-        "item:ashwood",
-        "item:gold_filigree"
-      ],
-      [
-        "item:moon_powder",
-        "item:ashwood",
-        "item:moon_powder"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:orb_glass",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 20,
-    "output": {
-      "item": "item:orb_glass",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        null,
-        "item:glass_pane",
-        null
-      ],
-      [
-        "item:glass_pane",
-        "item:arcane_essence",
-        "item:glass_pane"
-      ],
-      [
-        null,
-        "item:copper_bar",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:orb_ember",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 45,
-    "output": {
-      "item": "item:orb_ember",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:ember_essence",
-        "item:emberglass",
-        "item:ember_essence"
-      ],
-      [
-        "item:emberglass",
-        "item:cut_topaz",
-        "item:emberglass"
-      ],
-      [
-        null,
-        "item:iron_bar",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:orb_storm",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 75,
-    "output": {
-      "item": "item:orb_storm",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:charged_dust",
-        "item:storm_glass",
-        "item:charged_dust"
-      ],
-      [
-        "item:storm_glass",
-        "item:cut_sapphire",
-        "item:storm_glass"
-      ],
-      [
-        null,
-        "item:silver_filigree",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:orb_moon",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "jewels",
-    "experience": 105,
-    "output": {
-      "item": "item:orb_moon",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:moon_powder",
-        "item:cut_amethyst",
-        "item:moon_powder"
-      ],
-      [
-        "item:glass_pane",
-        "item:full_moon_draught",
-        "item:glass_pane"
-      ],
-      [
-        null,
-        "item:gold_filigree",
         null
       ]
     ]
@@ -22240,6 +22105,76 @@
       [
         null,
         "item:wood",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:staff_star",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 125,
+    "output": {
+      "item": "item:staff_star",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_amethyst",
+        "item:full_moon_draught",
+        "item:cut_amethyst"
+      ],
+      [
+        "item:gold_filigree",
+        "item:ashwood",
+        "item:gold_filigree"
+      ],
+      [
+        "item:moon_powder",
+        "item:ashwood",
+        "item:moon_powder"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:staff_storm",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 110,
+    "output": {
+      "item": "item:staff_storm",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_filigree",
+        "item:bottled_storm",
+        "item:silver_filigree"
+      ],
+      [
+        "item:steel_bar",
+        "item:ashwood",
+        "item:steel_bar"
+      ],
+      [
+        null,
+        "item:ashwood",
         null
       ]
     ]
@@ -23476,6 +23411,71 @@
       ],
       [
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:wand_ember",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 65,
+    "output": {
+      "item": "item:wand_ember",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:ember_essence",
+        "item:cut_topaz",
+        "item:ember_essence"
+      ],
+      [
+        null,
+        "item:coal",
+        null
+      ],
+      [
+        null,
+        "item:ashwood",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:wand_moon",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 105,
+    "output": {
+      "item": "item:wand_moon",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_filigree",
+        "item:full_moon_draught",
+        "item:silver_filigree"
+      ],
+      [
+        null,
+        "item:silver_bar",
+        null
       ]
     ]
   },
