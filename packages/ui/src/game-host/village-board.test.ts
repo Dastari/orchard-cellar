@@ -105,6 +105,8 @@ describe('the page with gifts to the village', () => {
     const { made, node, press, screen } = page(); expect(node(giftButtonId(1_000n))).toBeUndefined();
     press('village-board:page:gifts'); expect(node(giftButtonId(1_000n))).toBeDefined();
     expect(made.root.focus.current?.id).toBe('village-board:page:gifts');
+    // Side by side over the whole width, for a finger as well as for the keys.
+    for (const id of ['village-board:page:orders', 'village-board:page:gifts', giftButtonId(1_000n)]) expect(node(id)!.rect.width).toBeGreaterThan(48);
     // It opens with the orders again.
     made.update(null, screen); made.update({ title: 'Notice board', groups: [], gifts }, screen); expect(node(giftButtonId(1_000n))).toBeUndefined();
     made.update({ title: 'Notice board', groups: [] }, screen); expect(node('village-board:page:gifts')).toBeUndefined();

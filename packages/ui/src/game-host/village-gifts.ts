@@ -33,7 +33,7 @@ export function villageGiftRows(gifts: GameBoardGifts, state: { readonly asked: 
     line(gifts.amounts.map(({ bronze, label }) => {
       const asks = state.asked === bronze;
       return uiButton({ id: giftButtonId(bronze), size: 'sm', tone: asks ? 'success' : 'neutral', label: asks ? 'Sure?' : label, ariaLabel: `${asks ? 'Sure? ' : ''}Give ${label} to the village`,
-        disabled: state.waiting || gifts.purseBronze < bronze, layout: { grow: 1, width: uiFixed(0) }, onPress: () => press(bronze) });
+        disabled: state.waiting || gifts.purseBronze < bronze, layout: { width: 'grow' }, onPress: () => press(bronze) });
     })),
     line([uiText(you.title === null ? 'You have given' : `${you.title}. You have given`, { overflow: 'ellipsis', layout: { grow: 1, shrink: 1, minWidth: uiFixed(0) } }), uiCurrency({ bronze: you.totalBronze })]),
     ...(you.next === null ? [] : [line([uiText(`${you.next.title} from`, { overflow: 'ellipsis', layout: { grow: 1, shrink: 1, minWidth: uiFixed(0) } }), uiCurrency({ bronze: you.next.givenBronze })])]),
