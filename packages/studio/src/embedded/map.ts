@@ -92,8 +92,9 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
         const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.viewport.height * root.scale : 1;
         root.wheel({ point: point(event), deltaX: event.deltaX * unit / root.scale, deltaY: event.deltaY * unit / root.scale });
       },
-      look: () => ({ page: app.screen, settled: app.settled, parts: root.entries().flatMap(({ element: { id, label, rect } }) => id ? [{ id, label,
-        x: rect.x * root.scale, y: rect.y * root.scale, width: rect.width * root.scale, height: rect.height * root.scale }] : []) }),
+      // A page that was just built has no places yet.
+      look: () => { root.arrange(); return { page: app.screen, settled: app.settled, parts: root.entries().flatMap(({ element: { id, label, rect } }) => id ? [{ id, label,
+        x: rect.x * root.scale, y: rect.y * root.scale, width: rect.width * root.scale, height: rect.height * root.scale }] : []) }; },
       draw(context, width, height, scale) {
         if (author.failed() || !author.valid()) { host.back(); return; }
         live.sync();

@@ -79,7 +79,7 @@ describe('developer authoring', () => {
   });
 
   it('refuses to send anything while the character plays', async () => {
-    const { game, overrides } = fixture(); let sits = true; const parked = { ...game, current: () => sits }, live = liveMap(parked, () => {}, await openAuthoring(parked, mapDrafts(game.connection))); live.adapter.connect();
+    const { game } = fixture(); let sits = true; const parked = { ...game, current: () => sits }, live = liveMap(parked, () => {}, await openAuthoring(parked, mapDrafts(game.connection))); live.adapter.connect();
     await live.adapter.publishContentChangeSet!({} as never); sits = false; await expect(live.adapter.publishContentChangeSet!({} as never)).rejects.toThrow('not_connected'); await expect(live.adapter.restoreContentRevision!({} as never)).rejects.toThrow('not_connected'); sits = true; await live.adapter.publishContentChangeSet!({} as never); expect(game.connection.reducers.publishContentChangeSet).toHaveBeenCalledTimes(2);
   });
 
