@@ -2,7 +2,7 @@ import {
   LIVE_ISLAND_MAP_ID, mapDocumentUsesSurvivalIslandBase, SURVIVAL_WORLD_SIZE, TOPSIDE_SPACE_ID, type MapDocumentV3,
 } from '@orchard/sim';
 import { validateRuntimeManifest } from '@orchard/sim/chunk-runtime';
-import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
+import type { WorldChunk, WorldChunkManifest } from '@orchard/sim/world-chunk';
 import {
   assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch,
   type ChunkLiveIslandRuntime, type LiveIslandCollisionRuntime,
@@ -136,6 +136,8 @@ export class ChunkAuthorityDispatcher {
   readonly #worldSize: { readonly width: number; readonly height: number };
   #manifestCache: ManifestEntry | null = null;
   #runtimeCache: RuntimeEntry | null = null;
+  /** Decoded chunks of the resident island: a new publication changes a few of them, and the clock waits for the rest (BUG-228). */
+  readonly #decoded = new Map<string, WorldChunk>();
   readonly #loggedOnce = new Set<string>();
   readonly #fallbacks: Record<string, number> = {};
   #lastResolution: ChunkAuthorityStatus['lastResolution'] = null;
@@ -299,7 +301,7 @@ export class ChunkAuthorityDispatcher {
       try {
         // chunk_authority_metadata_missing (and any blob-independent validation) throws here.
         const runtime = assembleChunkLiveIslandRuntime(manifest, source.readBlob,
-          { contentHash: registryContentHash }, { shadowRevision: shadow.revision, shadowContentHash: shadow.contentHash });
+          { contentHash: registryContentHash }, { shadowRevision: shadow.revision, shadowContentHash: shadow.contentHash, decoded: this.#decoded });
         entry = { key, resolution: { ok: true, runtime } };
         this.#logger.info({ event: 'chunk_authority_assembled', key: runtime.key, complete: runtime.complete, stale: runtime.stale,
           issues: runtime.issues.length, ...runtime.stats });
@@ -318,6 +320,7 @@ export class ChunkAuthorityDispatcher {
   release(): void {
     this.#manifestCache = null;
     this.#runtimeCache = null;
+    this.#decoded.clear();
   }
 
   #warnOnce(key: string, event: Readonly<Record<string, unknown>>): void {

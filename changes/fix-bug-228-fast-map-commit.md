@@ -1,0 +1,2 @@
+- Publishing a map, or bringing a former one back, no longer makes the whole world stand still for several seconds. Everybody can keep walking meanwhile.
+- When a map cannot be published because a painted forest was changed, the map editor now says so within seconds, before it lays out and paints the island.

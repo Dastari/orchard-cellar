@@ -45,7 +45,7 @@ describe('the embedded map', () => {
     let shadow = { revision: 2, manifestJson: first.manifestJson };
     const empty = { iter: () => [] }, read = vi.fn(async () => new Response(null, { status: 404 }));
     vi.stubGlobal('fetch', read);
-    const bringBackLiveMap = vi.fn(async () => { shadow = { revision: 3, manifestJson: second.manifestJson }; });
+    const bringBackLiveMapInSteps = vi.fn(async () => { shadow = { revision: 3, manifestJson: second.manifestJson }; });
     const subscribe = vi.fn(), disconnect = vi.fn();
     const connection = {
       identity: { toHexString: () => 'trial' }, subscriptionBuilder: subscribe, disconnect,
@@ -54,8 +54,8 @@ describe('the embedded map', () => {
         playerPublic: empty, playerAppearance: empty, worldWildlifeProfile: empty, worldPlaceable: empty,
         worldCombatTarget: empty, worldResource: empty, worldSurface: empty, worldNpc: empty, playerPosition: empty, homestead: empty,
       },
-      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash) },
-      reducers: { bringBackLiveMap },
+      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash), bringBackLiveMapInSteps },
+      reducers: {},
     } as unknown as DbConnection;
     const { adapter, sync } = liveMap({ connection, role: 'admin', hash: 'catalogue', current: () => true }, () => {});
     adapter.connect();
@@ -63,7 +63,7 @@ describe('the embedded map', () => {
     await adapter.bringBackMap!('5', 7);
     sync(); sync();
     await vi.waitFor(() => expect(adapter.view().mapDocument?.contentHash).toBe(second.head.contentHash));
-    expect(bringBackLiveMap).toHaveBeenCalledWith(expect.objectContaining({ revisionId: 5n, expectedRevision: 7 }));
+    expect(bringBackLiveMapInSteps).toHaveBeenCalledWith(expect.objectContaining({ revisionId: 5n, expectedRevision: 7 }));
     expect(read).toHaveBeenCalledTimes(1);
     expect(read.mock.calls[0]).toEqual([expect.stringMatching(/^\/world\/0\//u), expect.anything()]);
     adapter.disconnect();
@@ -93,8 +93,8 @@ describe('the embedded map', () => {
     const reducers = {
       stageTerrainPictures: vi.fn(async () => { calls.push('pictures'); }),
       stageWorldChunkBlob: vi.fn(async () => { calls.push('blob'); }),
-      publishLiveMapWithChunks: vi.fn(async () => { calls.push('commit'); }),
     };
+    const publishLiveMapInSteps = vi.fn(async () => { calls.push('commit'); });
     const connection = {
       identity: { toHexString: () => 'trial' }, subscriptionBuilder: vi.fn(), disconnect: vi.fn(),
       db: {
@@ -104,7 +104,7 @@ describe('the embedded map', () => {
         playerPublic: empty, playerAppearance: empty, worldWildlifeProfile: empty, worldPlaceable: empty,
         worldCombatTarget: empty, worldResource: empty, worldSurface: empty, worldNpc: empty, playerPosition: empty, homestead: empty,
       },
-      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash) },
+      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash), publishLiveMapInSteps },
       reducers,
     } as unknown as DbConnection;
     const mockPort = (): LiveMapPublicationPort => ({
@@ -144,7 +144,7 @@ describe('the embedded map', () => {
     });
     await expect(adapter.publishMap!({ id: 'live-island' } as never, '{"delta":2}', 7)).rejects.toThrow('revision_conflict');
     expect(calls).toEqual(['pictures']);
-    expect(reducers.publishLiveMapWithChunks).toHaveBeenCalledTimes(1);
+    expect(publishLiveMapInSteps).toHaveBeenCalledTimes(1);
 
     // Permission revoked mid-upload: F4 stops before staging blobs or committing.
     shadow = { ...shadow, revision: 2 };
@@ -155,7 +155,7 @@ describe('the embedded map', () => {
     });
     await expect(adapter.publishMap!({ id: 'live-island' } as never, '{"delta":3}', 7)).rejects.toThrow('access_changed');
     expect(calls).toEqual(['pictures']);
-    expect(reducers.publishLiveMapWithChunks).toHaveBeenCalledTimes(1);
+    expect(publishLiveMapInSteps).toHaveBeenCalledTimes(1);
 
     // Release publisher (`scripts/willowharbour-village/publish.ts`) checks manifestRoom and stops on a mid-run F4 publish.
     const releasePublish = readFileSync(new URL('./willowharbour-village/publish.ts', import.meta.url), 'utf8');

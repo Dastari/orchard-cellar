@@ -207,6 +207,13 @@ export class AuthorityCollisionBuilder {
     return undefined;
   }
 
+  /** Only what `add` reads of a chunk, in memory of its own: for whoever wants to add it again to another island. */
+  excerpt({ schema, mediumSchema, authoritySchema, spaceId, cx, cy, assetRevision, contentHash, arrays, records }: WorldChunk): WorldChunk {
+    return { schema, spaceId, cx, cy, assetRevision, contentHash, assetIds: [], atlasPackIds: [],
+      ...(mediumSchema === undefined ? {} : { mediumSchema }), ...(authoritySchema === undefined ? {} : { authoritySchema }),
+      arrays: Object.fromEntries(Object.keys(this.arrays).map(name => [name, arrays[name]!.slice()])), records: records.filter(({ kind }) => this.#wanted.has(kind)) };
+  }
+
   /** One kind's record values in stream order, checked per `order`. */
   records<T>(kind: string): T[] {
     const list = this.#records.get(kind) ?? [];

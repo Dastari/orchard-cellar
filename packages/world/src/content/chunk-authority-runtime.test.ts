@@ -76,6 +76,27 @@ describe('assembleChunkLiveIslandRuntime', () => {
     expect(runtime.staticView.biomeAt(99, 0)).toBe('forest');
   });
 
+  it('decodes only the chunks that changed since the island before, and gives the same island as from nothing (BUG-228)', () => {
+    const first = island(), next = island(cx => cx === 0 ? defaultRecords(0) : [obstacle(1, 'base', 1, 80, 'decoration:2'), resourceRecord(0)]);
+    const [same, changed] = next.manifest.chunks.map(({ contentHash }) => contentHash) as [string, string];
+    expect(first.manifest.chunks[0]!.contentHash).toBe(same); expect(first.manifest.chunks[1]!.contentHash).not.toBe(changed);
+    const decoded = new Map(), before = assembleChunkLiveIslandRuntime(first.manifest, first.readBlob, registry, { decoded });
+    // Bytes that would not decode: the unchanged chunk is only asked for.
+    const after = assembleChunkLiveIslandRuntime(next.manifest, hash => hash === same ? new Uint8Array(next.readBlob(hash)!.length) : next.readBlob(hash), registry, { decoded });
+    expect(after.issues).toEqual([]); expect([...decoded.keys()]).toEqual([same, changed]);
+    expect(compareLiveIslandRuntime(after, assembleChunkLiveIslandRuntime(next.manifest, next.readBlob, registry)).equal).toBe(true);
+    expect(compareLiveIslandRuntime(before, assembleChunkLiveIslandRuntime(first.manifest, first.readBlob, registry)).equal).toBe(true);
+    // Nothing of the island that still serves is shared: each has its own memory.
+    after.ground.elevations!.fill(9); (after.ground.blocked as Uint8Array).fill(1); after.ground.terrainPlaneBlocked!.fill(1);
+    expect(compareLiveIslandRuntime(before, assembleChunkLiveIslandRuntime(first.manifest, first.readBlob, registry, { decoded: new Map(decoded) })).equal).toBe(true);
+    // Every other refusal stays: a chunk that is gone, one of another length, one at another place or of other art.
+    const issues = (manifest: WorldChunkManifest, readBlob = next.readBlob) => [new Map(decoded), new Map()].map(known => assembleChunkLiveIslandRuntime(manifest, readBlob, registry, { decoded: known }).issues);
+    const swapped = { ...next.manifest, chunks: next.manifest.chunks.map((head, index, all) => ({ ...all[1 - index]!, cx: head.cx })) };
+    for (const [known, cold] of [issues(next.manifest, () => undefined), issues(next.manifest, hash => next.readBlob(hash)!.subarray(1)), issues(swapped), issues({ ...next.manifest, assetRevision: 'assets-2' })]) {
+      expect(cold!.length).toBeGreaterThan(0); expect(known).toEqual(cold);
+    }
+  });
+
   it('assembles whole-island channels, ordered obstacle groups, suppression, combat and the static view', () => {
     const { manifest, readBlob } = island();
     const runtime = assembleChunkLiveIslandRuntime(manifest, readBlob, registry, { shadowRevision: 4 });

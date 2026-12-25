@@ -3,11 +3,11 @@ import {
   type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapBiomeId, type MapRegion,
   type MapDocumentV3,
 } from '@orchard/sim';
-import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
+import { validateRuntimeManifest, requireChunkOfHead, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
 import { AuthorityCollisionBuilder, chunkAuthorityMetadata, composeAuthorityCollision } from '@orchard/sim/chunk-collision';
 import {
   canonicalChunkJson, worldChunkHash, worldChunkHasAuthority, WORLD_CHUNK_SIZE,
-  type WorldChunkAuthorityResource, type WorldChunkAuthorityResourcePlacement, type WorldChunkManifest,
+  type WorldChunk, type WorldChunkAuthorityResource, type WorldChunkAuthorityResourcePlacement, type WorldChunkManifest,
 } from '@orchard/sim/world-chunk';
 
 /**
@@ -246,6 +246,8 @@ export interface AssembleChunkRuntimeOptions {
   readonly shadowRevision?: number;
   /** `world_chunk_shadow.contentHash` (the registry hash at publication). */
   readonly shadowContentHash?: string;
+  /** Chunks of the island before, by content hash. The unchanged ones are not decoded again; the map then holds those of this island. */
+  readonly decoded?: Map<string, WorldChunk>;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -285,6 +287,7 @@ export function assembleChunkLiveIslandRuntime(
     }
   }
   let decodedChunks = 0, decodedBytes = 0;
+  const kept = new Map<string, WorldChunk>();
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
     const head = headGrid[cy * columns + cx];
     if (head === undefined) { issues.push({ kind: 'head_missing', cx, cy }); continue; }
@@ -293,7 +296,8 @@ export function assembleChunkLiveIslandRuntime(
     let chunk;
     try {
       // add() copies every retained channel before the next readBlob call.
-      chunk = verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow');
+      const known = bytes.byteLength === head.byteLength ? options.decoded?.get(head.contentHash) : undefined;
+      chunk = known === undefined ? verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow') : requireChunkOfHead(known, manifest, cx, cy);
     } catch (error) {
       issues.push({ kind: 'blob_invalid', cx, cy, detail: error instanceof Error ? error.message : String(error) });
       continue;
@@ -302,9 +306,12 @@ export function assembleChunkLiveIslandRuntime(
     // Validates every channel shape before writing any cell of this chunk.
     const bad = builder.add(chunk, cx, cy);
     if (bad !== undefined) { issues.push({ kind: 'blob_invalid', cx, cy, detail: `channel ${bad}` }); continue; }
+    if (options.decoded !== undefined) kept.set(head.contentHash, options.decoded.get(head.contentHash) ?? builder.excerpt(chunk));
     decodedChunks += 1;
     decodedBytes += bytes.byteLength;
   }
+  options.decoded?.clear();
+  for (const [hash, chunk] of kept) options.decoded?.set(hash, chunk);
   const complete = issues.length === 0;
   const composition = builder.compose(complete ? 'exact' : 'none', false);
   const { ground, water } = composition;
