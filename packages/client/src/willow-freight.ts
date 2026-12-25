@@ -5,6 +5,7 @@ import {
 } from "@orchard/sim/living/freight";
 import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, tileTargetBounds, type CollisionMap } from "@orchard/sim";
 import { paintCart } from "@orchard/ui/willow-cart-render";
+import type { WorldInteraction } from "./world-interactions.js";
 import bramble from "../../assets/characters/horse_cf_bramble.sprite.json";
 
 export function nearWillowCart(spaceId: number, position?: { x: number; y: number }) {
@@ -12,11 +13,16 @@ export function nearWillowCart(spaceId: number, position?: { x: number; y: numbe
     Math.hypot(position.x / TILE_SIZE_FIXED - 109.5, position.y / TILE_SIZE_FIXED - 445.5) <= 2;
 }
 
+/** Giving apples to the cart is an action like any other: the key, or the button of the thumb. It never takes the key from a person or a door. */
+export function willowCartInteractions(free: boolean, donate: () => void): WorldInteraction<never>[] {
+  return free ? [{ kind: "willow-cart", stableId: "willow-cart", x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED, last: true, prompt: "[E] Donate 2 apples", activate: donate }] : [];
+}
+
 type Row = { motion: string; item: string; quantity: number };
 const donationHints = {
   keyboard: "Bramble  [Shift+J] Donate 2 apples",
   touch: "Bramble  Approach to donate",
-  "touch-ready": "Bramble  Tap Donate 2 apples",
+  "touch-ready": "Bramble  Donate 2 apples",
 };
 
 export function freightView(row: Row | null, hint: keyof typeof donationHints = "keyboard") {

@@ -35,6 +35,7 @@ import { EquipmentTooltipDwell, equipmentTooltipRect } from './equipment-tooltip
 import type { HearthDangerNotice } from '@orchard/sim';
 import {FerryMenu} from './ferry-menu.js';
 import type {HearthFerryDock} from '@orchard/sim';
+import { GameSmallWindows } from './game-host/small-windows.js';
 import {OutdoorRewards,type OutdoorRewardEntry} from './outdoor-rewards.js';
 import { equipmentDescriptionLines, goodsNote } from './equipment-description.js';
 import { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus } from './world-backend-setting.js';
@@ -1554,6 +1555,22 @@ export class OverworldUi {
   }
   disposeRetainedBench(): void { this.tradeBench?.dispose(); this.tradeBench = null; }
 
+  /** The board of a ferry dock and the rewards that wait to be taken. */
+  private smallWindows: GameSmallWindows | null = null;
+  get retainedSmallActive(): boolean { return this.smallWindows?.active === true; }
+  enableRetainedSmall(art: UiKitArt): UiRoot {
+    this.smallWindows ??= new GameSmallWindows(art, { artwork: this.ensureRetainedArtwork(), contentRegistry: () => this.model.contentRegistry,
+      onSail: (index) => { this.ferryMenu.depart(index); this.syncRetainedSmall(); }, onCollect: (id) => { this.outdoorRewards.collect(id); this.syncRetainedSmall(); },
+      onClose: () => { this.openWindow = null; }, key: (code) => this.handleKeyDown(code, false) });
+    this.syncRetainedSmall(); return this.smallWindows.root;
+  }
+  private syncRetainedSmall(): void {
+    const window = this.openWindowValue;
+    this.smallWindows?.update(window === 'ferry' ? { ferry: this.ferryMenu.model() } : window === 'outdoor-rewards' ? { rewards: this.outdoorRewards.model() } : {},
+      { width: this.model.width, height: this.model.height, touch: this.model.touchControls === true });
+  }
+  disposeRetainedSmall(): void { this.smallWindows?.dispose(); this.smallWindows = null; }
+
   enableRetainedCharacter(art: UiKitArt): { readonly character: UiRoot; readonly statistics: UiRoot; readonly skills: UiRoot } {
     const navigation = this.bookNavigation();
     if (!this.characterScreen || !this.statisticsScreen || !this.skillTree) {
@@ -2148,10 +2165,9 @@ export class OverworldUi {
     this.root = widget('root', 'overworld.ui.root');
     this.windowRibbon = new Ribbon(skin.banner, fonts);
     this.zoneRibbon = new Ribbon(skin.banner, fonts);
-    this.ferryMenu=new FerryMenu(skin,fonts,(from,to)=>this.callbacks.travelHearthFerry?.(from,to)??Promise.reject(new Error('ferry_unavailable')),
+    this.ferryMenu=new FerryMenu((from,to)=>this.callbacks.travelHearthFerry?.(from,to)??Promise.reject(new Error('ferry_unavailable')),
       ()=>{if(this.openWindowValue==='ferry')this.openWindow=null;},()=>this.model.contentRegistry);
-    this.outdoorRewards=new OutdoorRewards(skin,fonts,id=>this.callbacks.claimOutdoorReward?.(id)??Promise.reject(new Error('reward_unavailable')),
-      (context,rect,kind)=>this.drawInventoryItem(context,rect,kind,1));
+    this.outdoorRewards=new OutdoorRewards(id=>this.callbacks.claimOutdoorReward?.(id)??Promise.reject(new Error('reward_unavailable')));
     this.inventoryScrollBar = new ScrollBar(skin);
     this.craftingRecipeScrollBar = new ScrollBar(skin, {
       showWhenDisabled: true,
@@ -2986,7 +3002,7 @@ export class OverworldUi {
       return true;
     }
     if(this.openWindowValue==='ferry'&&this.ferryMenu.key(code))return true;
-    if(this.openWindowValue==='outdoor-rewards'&&this.outdoorRewards.handleKeyDown(code,this.layout.progressionWindow))return true;
+    if(this.openWindowValue==='outdoor-rewards'&&this.outdoorRewards.handleKeyDown(code))return true;
     if (!this.systemMenus && this.openWindowValue === 'settings' && (code === 'ArrowUp' || code === 'ArrowDown')) {
       const current = SETTINGS_TABS.indexOf(this.settingsTab);
       const delta = code === 'ArrowUp' ? -1 : 1;
@@ -3070,14 +3086,13 @@ export class OverworldUi {
   }
 
   pointerMove(point: UiPoint, _modifiers: { readonly shift?: boolean } = {}): void {
-    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive || this.retainedSmallActive) && !this.blockingUpdatePromptVisible) {
       this.systemCursorMove(point);
       return;
     }
     void _modifiers;
     this.systemCursorMove(point);
     if (this.blockingUpdatePromptVisible) return;
-    if(this.openWindowValue==='outdoor-rewards')this.outdoorRewards.pointerMove(point,this.layout.progressionWindow);
     if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'furnace'
       || this.openWindowValue === 'cooking' || this.openWindowValue === 'press'
       || this.openWindowValue === 'fermentation')
@@ -3125,7 +3140,7 @@ export class OverworldUi {
     readonly shift?: boolean;
     readonly pointerType?: string;
   } = {}): boolean {
-    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive || this.retainedSmallActive) && !this.blockingUpdatePromptVisible) {
       this.systemCursorDown(point);
       return true;
     }
@@ -3185,10 +3200,6 @@ export class OverworldUi {
     }
     if (!this.gameHud && this.openWindowValue === null && this.model.targetVitals !== undefined
       && containsPoint(this.layout.targetVitals, point)) return true;
-    if(this.openWindowValue==='ferry'&&!containsPoint(this.closeNode.bounds,point)
-      &&this.ferryMenu.pointerDown(point,button,this.layout.progressionWindow))return true;
-    if(this.openWindowValue==='outdoor-rewards'&&!containsPoint(this.closeNode.bounds,point)
-      &&this.outdoorRewards.pointerDown(point,button,this.layout.progressionWindow,modifiers.pointerType))return true;
     if (this.openWindowValue === 'crafting' && button === 0 && containsPoint(this.layout.craftingResult, point)) {
       const recipeId = this.currentRecipeId();
       if (recipeId !== null && !this.currentRecipeLocked()) {
@@ -3241,7 +3252,7 @@ export class OverworldUi {
   }
 
   pointerUp(point: UiPoint, button: number, modifiers: { readonly shift?: boolean } = {}): boolean {
-    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive || this.retainedSmallActive) && !this.blockingUpdatePromptVisible) {
       return true;
     }
     this.inventoryTouchStart = null;
@@ -3265,7 +3276,6 @@ export class OverworldUi {
       this.selectCraftingRecipe(recipeId);
       return true;
     }
-    if(this.openWindowValue==='outdoor-rewards'&&this.outdoorRewards.pointerUp())return true;
     if (this.inventoryScrollBar.pointerUp()) return true;
     if (this.craftingRecipeScrollBar.pointerUp()) return true;
     if (this.slotGestures.finish(point, modifiers.shift === true, containsPoint(this.activeWindowRect(), point))) return true;
@@ -3292,7 +3302,6 @@ export class OverworldUi {
     this.sfxSlider.pointerLeave();
     this.ambienceSlider.pointerLeave();
     this.interfaceSlider.pointerLeave();
-    this.outdoorRewards.pointerLeave();
     this.inventoryScrollBar.pointerLeave();
     this.craftingRecipeScrollBar.pointerLeave();
     this.pendingTouchRecipeId = null;
@@ -3300,8 +3309,7 @@ export class OverworldUi {
 
   wheel(point: UiPoint, deltaX: number, deltaY: number): boolean {
     if (this.blockingUpdatePromptVisible) return true;
-    if(this.openWindowValue==='outdoor-rewards'&&this.outdoorRewards.wheel(point,deltaY,this.layout.progressionWindow))return true;
-    if (this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) return true;
+    if (this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive || this.retainedSmallActive) return true;
     if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'furnace'
       || this.openWindowValue === 'cooking' || this.openWindowValue === 'press'
       || this.openWindowValue === 'fermentation')
@@ -3802,7 +3810,8 @@ export class OverworldUi {
     this.contained('character', () => this.syncRetainedCharacter());
     this.contained('system', () => this.syncRetainedSystem());
     this.contained('bench', () => this.syncRetainedBench());
-    if (this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) { this.windowNode.visible = false; this.closeNode.visible = false; }
+    this.contained('small', () => this.syncRetainedSmall());
+    if (this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive || this.retainedSmallActive) { this.windowNode.visible = false; this.closeNode.visible = false; }
     else this.closeNode.visible = true;
     if (this.retainedInventoryActive) {
       if (this.inventoryFilterInput) { this.inventoryFilterInput.hidden = true; this.inventoryFilterInput.blur(); }
@@ -4367,6 +4376,7 @@ export class OverworldUi {
     if (window === 'statistics') { this.contained('statistics', () => this.statisticsScreen?.draw(context)); return; }
     if (this.retainedSystemActive) { this.contained('system', () => this.systemMenus!.draw(context)); return; }
     if (window === 'bench') { this.contained('bench', () => this.tradeBench?.draw(context)); return; }
+    if (window === 'ferry' || window === 'outdoor-rewards') { this.contained('small', () => this.smallWindows?.draw(context)); return; }
     if (window === 'quests') { this.contained('quests', () => this.questLog?.draw(context)); return; }
     if (this.retainedInventoryActive) {
       this.contained('inventory', () => this.retainedMenus!.draw(context));
@@ -4393,8 +4403,6 @@ export class OverworldUi {
           : window === 'cooking' ? 'Cooking Fire'
           : window === 'press' ? 'Fruit Press'
           : window === 'fermentation' ? 'Fermentation Cask'
-          : window === 'ferry' ? 'Island ferry'
-          : window === 'outdoor-rewards' ? 'Expedition rewards'
           : window === 'settings' ? 'Settings'
             : window === 'developer' ? 'Developer tools' : SYSTEM_MENU_TITLE);
     this.windowRibbon.draw(context, title, rect.x + rect.width / 2, rect.y - 5);
@@ -4402,9 +4410,7 @@ export class OverworldUi {
       tone: 'red', shape: 'square', size: 'small', glyph: 'cross',
       hovered: containsPoint(this.closeNode.bounds, this.pointer), hoverOutline: 'white',
     });
-    if(window==='outdoor-rewards')this.outdoorRewards.draw(context,rect);
-    else if(window==='ferry')this.ferryMenu.draw(context,rect);
-    else if (window === 'settings') this.drawSettings(context);
+    if (window === 'settings') this.drawSettings(context);
     else if (window === 'developer') this.drawDeveloper(context);
     else this.drawSystemMenu(context);
   }

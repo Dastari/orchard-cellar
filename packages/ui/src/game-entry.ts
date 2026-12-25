@@ -18,6 +18,7 @@ export { GameCompany, type GameCompanyAction, type GameCompanyGroup, type GameCo
 export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 export { GameWorkBoard, type UiWorkBoardModel, type UiWorkTab } from './game-host/work-board.js';
 export type { UiWorkAction, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } from './kit/components/work-board.js';
+export { GameFieldMap, type UiFieldMapModel, type UiFieldMapName } from './game-host/field-map.js';
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
