@@ -892,8 +892,8 @@
         136
       ],
       "arrival": [
-        26,
-        7
+        25,
+        8
       ],
       "exit": [
         25,
@@ -1269,7 +1269,7 @@
         {
           "object": "object:furniture_old_house_stair_down",
           "at": [
-            406,
+            408,
             99
           ]
         },
@@ -1394,7 +1394,28 @@
         }
       ]
     },
-    "portals": []
+    "portals": [
+      {
+        "runtimeId": "4294966418",
+        "portalKind": "castle_ashguard_beds_enter",
+        "fromSpace": "space:castle_ashguard_wing",
+        "fromTileX": 25,
+        "fromTileY": 6,
+        "toSpace": "space:castle_ashguard_beds",
+        "toTileX": 25,
+        "toTileY": 8
+      },
+      {
+        "runtimeId": "4294966419",
+        "portalKind": "castle_ashguard_beds_exit",
+        "fromSpace": "space:castle_ashguard_beds",
+        "fromTileX": 25,
+        "fromTileY": 7,
+        "toSpace": "space:castle_ashguard_wing",
+        "toTileX": 25,
+        "toTileY": 7
+      }
+    ]
   },
   {
     "id": "space:castle_ashguard_wing",
@@ -2149,7 +2170,7 @@
         {
           "object": "object:furniture_old_house_stair_up",
           "at": [
-            410,
+            408,
             99
           ],
           "words": "The stair to the beds and to the watch tower. The Ashguard keep it to themselves."
@@ -2640,16 +2661,17 @@
           "words": "Upstairs one goes by invitation."
         },
         {
+          "object": "object:furniture_old_house_stair_up",
+          "at": [
+            280,
+            107
+          ],
+          "words": "The stair to the guest rooms."
+        },
+        {
           "object": "object:furniture_old_house_settle",
           "at": [
             174,
-            107
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_bust",
-          "at": [
-            300,
             107
           ]
         },
@@ -2678,8 +2700,8 @@
         {
           "object": "object:furniture_tower_candelabrum",
           "at": [
-            286,
-            118
+            304,
+            120
           ]
         },
         {
@@ -2908,8 +2930,8 @@
         },
         {
           "at": [
-            286,
-            96
+            304,
+            98
           ],
           "radius": 58,
           "light": "warm",
@@ -5280,8 +5302,8 @@
         136
       ],
       "arrival": [
-        15,
-        7
+        14,
+        8
       ],
       "exit": [
         14,
@@ -6357,7 +6379,28 @@
         }
       ]
     },
-    "portals": []
+    "portals": [
+      {
+        "runtimeId": "4294966416",
+        "portalKind": "castle_guests_enter",
+        "fromSpace": "space:castle_back_rooms",
+        "fromTileX": 17,
+        "fromTileY": 7,
+        "toSpace": "space:castle_guests",
+        "toTileX": 14,
+        "toTileY": 8
+      },
+      {
+        "runtimeId": "4294966417",
+        "portalKind": "castle_guests_exit",
+        "fromSpace": "space:castle_guests",
+        "fromTileX": 14,
+        "fromTileY": 7,
+        "toSpace": "space:castle_back_rooms",
+        "toTileX": 17,
+        "toTileY": 8
+      }
+    ]
   },
   {
     "id": "space:castle_right_wing",
@@ -6687,8 +6730,8 @@
         136
       ],
       "arrival": [
-        14,
-        7
+        13,
+        8
       ],
       "exit": [
         13,
@@ -6928,7 +6971,7 @@
         {
           "object": "object:furniture_old_house_stair_down",
           "at": [
-            222,
+            216,
             107
           ]
         },
@@ -7551,7 +7594,28 @@
         }
       ]
     },
-    "portals": []
+    "portals": [
+      {
+        "runtimeId": "4294966414",
+        "portalKind": "castle_upper_enter",
+        "fromSpace": "space:castle_back_rooms",
+        "fromTileX": 14,
+        "fromTileY": 9,
+        "toSpace": "space:castle_upper",
+        "toTileX": 13,
+        "toTileY": 8
+      },
+      {
+        "runtimeId": "4294966415",
+        "portalKind": "castle_upper_exit",
+        "fromSpace": "space:castle_upper",
+        "fromTileX": 13,
+        "fromTileY": 7,
+        "toSpace": "space:castle_back_rooms",
+        "toTileX": 14,
+        "toTileY": 10
+      }
+    ]
   },
   {
     "id": "space:country_house_dining",
