@@ -1,7 +1,7 @@
 import { measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiOffset, type UiStyle } from '../layout/box.js';
-import { uiNameplate } from './feedback-game.js';
+import { uiNameplate, uiPlateLevelWidth, type UiPlateLevel } from './feedback-game.js';
 
 export interface UiNameplateLabel {
   readonly id?: string;
@@ -11,6 +11,8 @@ export interface UiNameplateLabel {
   readonly offline?: boolean;
   /** The local player's own plate stays nearest to its character when plates stack. */
   readonly own?: boolean;
+  /** Of an enemy: its level or a skull before the name, and the colour of both. */
+  readonly level?: UiPlateLevel;
 }
 export interface UiNameplatesOptions { readonly labels?: readonly UiNameplateLabel[]; readonly layout?: UiStyle }
 
@@ -106,13 +108,13 @@ export function uiNameplates(options: UiNameplatesOptions = {}): UiElement {
         if (visible.has(id)) return;
         visible.add(id);
         const text = `${label.text}${label.offline ? ' [offline]' : ''}`;
-        const key = `${label.offline ?? false}:${text}`;
+        const { level } = label, key = `${label.offline ?? false}:${level?.value ?? ''}:${level?.band ?? ''}:${text}`;
         let entry = nodes.get(id);
         if (entry?.text !== key) {
           entry?.node.dispose();
           const displayName = formatNameplateText(label);
-          const width = measurePixelText(displayName) + 8;
-          const node = uiNameplate({ id: `nameplate:${id}`, name: displayName, kind: label.offline ? 'offline' : 'player' });
+          const node = uiNameplate({ id: `nameplate:${id}`, name: displayName, kind: label.offline ? 'offline' : 'player', ...(level === undefined ? {} : { level }) });
+          const width = measurePixelText(displayName) + 8 + uiPlateLevelWidth(level);
           node.setStyle({ position: 'absolute', glide: true, anchor: { target: 'top_left', self: 'bottom', constrain: false } });
           node.label = text;
           element.append(node); entry = { text: key, width, node }; nodes.set(id, entry);

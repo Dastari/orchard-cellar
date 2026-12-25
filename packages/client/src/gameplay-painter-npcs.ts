@@ -3,6 +3,7 @@ import { drawLivingPerson, personLife } from './gameplay-people-life.js';
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { drawFightingPerson, fightOver, personEnemy } from './gameplay-people-fight.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
+import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
@@ -178,7 +179,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ),
         x, y, { halfWidth: 10, height: 24 },
       ), x, y));
-      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,

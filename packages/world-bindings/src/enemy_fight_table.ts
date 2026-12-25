@@ -31,4 +31,5 @@ export default __t.row({
   spaceId: __t.u16().name("space_id"),
   chunkX: __t.i16().name("chunk_x"),
   chunkY: __t.i16().name("chunk_y"),
+  fleeUntil: __t.u64().name("flee_until"),
 });

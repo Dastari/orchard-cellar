@@ -25,7 +25,7 @@ function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProf
   db.outdoor_enemy_profile.insert({ npcId: 5n, encounterId: 'camp', maximumHealth: 100, damageCenti: 1000, nextAttackTick: 0n, role: 'base' });
   db.outdoor_encounter.insert({ id: 'camp', healthCenti: 5000, maximumHealthCenti: 10_000 });
   const authored = { abilities: rows.map(row => row.id), behavior: { engine: 'pursue', repositionTicks: 0, minimumAttackRangeTiles: 0 }, ...enemy } as unknown as HearthEnemyProfile;
-  const struck: { damage: number; blockable: boolean; tick: bigint }[] = [], shoved: number[] = [], called: string[] = [], walls = { at: Infinity }, dodges = { now: false };
+  const struck: { damage: number; blockable: boolean; tick: bigint }[] = [], shoved: number[] = [], called: string[] = [], afflicted: unknown[] = [], walls = { at: Infinity }, dodges = { now: false };
   const players = () => [...db.player_position.rows.values()] as never;
   const ground = (tick: bigint): FightGround => ({
     ctx: { db } as never, registry, tick, encounterId: 'camp', elevation: 0, players: players(),
@@ -33,6 +33,7 @@ function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProf
     moveNpc: npc => { db.world_npc.id.update(npc as Row); },
     strike: (_victim, blow) => { if (dodges.now) return false; struck.push({ damage: blow.damageCenti, blockable: blow.blockable, tick }); return true; },
     shove: (_victim, _from, tiles) => { shoved.push(tiles); },
+    afflict: (_victim, status, _from, blow) => { afflicted.push([status.kind, status.ticks, blow]); },
     callHelper: (_master, kind) => {
       const id = 10n + BigInt(called.push(kind));
       db.world_npc.insert({ id, health: 10, x: 0, y: 0 }); db.outdoor_enemy_profile.insert({ npcId: id, encounterId: 'camp', maximumHealth: 10, role: 'called' });
@@ -51,7 +52,7 @@ function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProf
     return turn;
   };
   const run = (from: number, to: number) => { for (let tick = from; tick <= to; tick++) step(BigInt(tick)); };
-  return { db, rows, struck, shoved, called, walls, dodges, step, run, attack, state, npc: () => npc() as Row, player, who, ctx: { db } as never };
+  return { db, rows, struck, shoved, called, afflicted, walls, dodges, step, run, attack, state, npc: () => npc() as Row, player, who, ctx: { db } as never };
 }
 
 describe('an enemy plays its abilities', () => {
@@ -105,6 +106,14 @@ describe('an enemy plays its abilities', () => {
     expect(f.struck.map(({ tick, damage }) => [tick, damage])).toEqual([[132n, 200], [152n, 200]]);
     expect(f.db.enemy_patch.rows.size).toBe(0);
   });
+  it('leaves its status on whom it touched, and so does the ground it leaves', () => {
+    const sting = fight({ sting: { form: 'arc', degrees: 90, hit: { damagePermille: 500, status: { kind: 'poisoned', ticks: 60 } } } });
+    sting.run(100, 130); expect(sting.afflicted).toEqual([['poisoned', 60, 1000]]);
+    const quick = fight({ sting: { form: 'arc', degrees: 90, hit: { damagePermille: 500, status: { kind: 'poisoned', ticks: 60 } } } });
+    quick.dodges.now = true; quick.run(100, 130); expect(quick.afflicted).toEqual([]);
+    const frost = fight({ frost: { form: 'patch', widthTiles: 1, patch: { ground: 'frost', ticks: 40, everyTicks: 20, damagePermille: 200, status: { kind: 'chilled', ticks: 30 } } } });
+    frost.run(100, 200); expect(frost.afflicted).toEqual([['chilled', 30, 1000]]);
+  });
   it('heals itself and the Health of its camp by the same', () => {
     const f = fight({ mend: { form: 'self', windUpTicks: 5, self: { healPermille: 200 }, use: { healthBelowPermille: 600 } } });
     expect(f.step(100n)).toBe('waits');
@@ -143,6 +152,16 @@ describe('a boss goes through its phases', () => {
     expect(fightTakes(f.ctx, 5n, 10, began + 29n, false)).toBe(0); expect(fightTakes(f.ctx, 5n, 10, began + 30n, false)).toBe(10);
     f.run(115, Number(began) + 30); expect(f.attack()?.ability).toBe('b');
     f.run(Number(began) + 31, Number(began) + 60); expect(f.attack()?.ability).toBe('a');
+  });
+  it('gets up first when it lay still until now, and cannot be hit while it does', () => {
+    const f = fight({ a: blow }, { phases: [{ name: 'One', abilities: ['combat_ability:a'], enterClip: 'rise', cueTicks: 30 }] as unknown as NonNullable<HearthEnemyProfile['phases']> });
+    f.run(100, 129); expect(f.attack()).toBeNull(); expect(f.npc().wanderDirection).toBe('phase_1'); expect(fightTakes(f.ctx, 5n, 10, 129n, false)).toBe(0);
+    f.step(130n); expect(f.attack()?.ability).toBe('a'); expect(fightTakes(f.ctx, 5n, 10, 130n, false)).toBe(10);
+  });
+  it('may take less in a phase, and takes as much as anybody while it stands open', () => {
+    const f = fight({ a: { ...blow, opening: { when: 'always', ticks: 40, damageTakenPermille: 1000 } } });
+    f.step(100n); expect(fightTakes(f.ctx, 5n, 10, 100n, false, 500)).toBe(5);
+    f.run(101, 113); expect(fightTakes(f.ctx, 5n, 10, 114n, false, 500)).toBe(10);
   });
   it('may walk in another way', () => {
     const authored = { behavior: { engine: 'pursue', minimumAttackRangeTiles: 0, repositionTicks: 0 } } as HearthEnemyProfile;

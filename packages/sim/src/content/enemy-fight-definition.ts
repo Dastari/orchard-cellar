@@ -9,11 +9,11 @@ export interface EnemyFightFields {
   readonly phases?: readonly EnemyPhase[];
   /** `common` when it is left out. */
   readonly rank?: EnemyRank;
+  /** Its own level, wherever it stands. Left out: that of its camp or its zone. */
+  readonly level?: number;
   readonly group?: EnemyGroup;
   /** Permille taken off a status; 1000 is immune. */
   readonly resist?: Partial<Readonly<Record<CombatStatusKind, number>>>;
-  /** Happens where it falls. */
-  readonly onDeath?: CombatAbilityDefinitionId;
 }
 export const ENEMY_RANKS = ['common', 'strong', 'elite', 'boss'] as const;
 export type EnemyRank = typeof ENEMY_RANKS[number];
@@ -33,6 +33,8 @@ export interface EnemyPhase {
   /** The first thing it does in this phase. */
   readonly opens?: CombatAbilityDefinitionId;
   readonly speedPermille?: number;
+  /** What of a blow comes through in this phase, but not while it stands open. */
+  readonly takenPermille?: number;
   readonly movement?: PhaseMovement;
   readonly enterClip?: string;
   /** How long the change lasts, 20 when it is left out. It cannot be hit meanwhile. */
@@ -72,6 +74,7 @@ function parsePhase(value: unknown, index: number): EnemyPhase {
     abilities: parseAbilityIds(abilities, `${path}.abilities`),
     ...(opens === undefined ? {} : { opens: parseAbilityIds([opens], `${path}.opens`)[0]! }),
     ...row.maybe('speedPermille', key => row.whole(key, 1, 10_000)), ...row.maybe('movement', key => row.one(key, PHASE_MOVEMENTS)),
+    ...row.maybe('takenPermille', key => row.whole(key, 100, 3_000)),
     ...row.maybe('enterClip', key => row.text(key, SLUG, 'snake_case name')), ...row.maybe('cueTicks', key => row.whole(key, 10, 200)),
   };
   row.end();
@@ -82,19 +85,24 @@ function parsePhase(value: unknown, index: number): EnemyPhase {
 }
 
 export function parseEnemyFightFields(source: Record<string, unknown>): EnemyFightFields {
-  const row = StrictReader.of(source, '$'), { abilities, phases, onDeath } = source;
+  const row = StrictReader.of(source, '$'), { abilities, phases } = source;
   if (phases !== undefined && (!Array.isArray(phases) || phases.length < 1 || phases.length > 8)) refuse('$.phases', 'expected 1 to 8 phases');
   return {
     ...(abilities === undefined ? {} : { abilities: parseAbilityIds(abilities, '$.abilities') }),
     ...(phases === undefined ? {} : { phases: Object.freeze((phases as unknown[]).map(parsePhase)) }),
-    ...row.maybe('rank', key => row.one(key, ENEMY_RANKS)),
+    ...row.maybe('rank', key => row.one(key, ENEMY_RANKS)), ...row.maybe('level', key => row.whole(key, 1, 100)),
     ...row.maybe('group', key => row.part(key, group => ({
       ...group.maybe('callTiles', name => group.number(name, 0, 24)), ...group.maybe('role', name => group.one(name, GROUP_ROLES)),
       ...group.maybe('keepTiles', name => group.number(name, 0.5, 16)), ...group.maybe('fleeBelowPermille', name => group.whole(name, 1, 999)),
     }))),
     ...row.maybe('resist', key => row.part(key, resist => Object.assign({}, ...COMBAT_STATUS_KINDS.map(kind => resist.maybe(kind, name => resist.whole(name, 0, 1_000)))) as Partial<Record<CombatStatusKind, number>>)),
-    ...(onDeath === undefined ? {} : { onDeath: parseAbilityIds([onDeath], '$.onDeath')[0]! }),
   };
+}
+/** `[lowest, highest]` of a camp. */
+export function parseCampLevels(value: unknown): readonly [number, number] {
+  const [lowest, highest] = Array.isArray(value) && value.length === 2 ? value as unknown[] : refuse('$.levels', 'expected the lowest and the highest level');
+  return typeof lowest === 'number' && typeof highest === 'number' && Number.isInteger(lowest) && Number.isInteger(highest) && lowest >= 1 && highest <= 100 && lowest <= highest
+    ? [lowest, highest] : refuse('$.levels', 'expected whole levels from 1 to 100, the lowest first');
 }
 export function parseArena(value: unknown): EncounterArena {
   const row = StrictReader.of(value, '$.arena');
@@ -115,6 +123,5 @@ export function enemyAbilityReferences(enemy: EnemyFightFields): readonly (reado
       ...phase.abilities.map((id, index) => [`phases[${at}].abilities[${index}]`, id] as const),
       ...(phase.opens === undefined ? [] : [[`phases[${at}].opens`, phase.opens] as const]),
     ]),
-    ...(enemy.onDeath === undefined ? [] : [['onDeath', enemy.onDeath] as const]),
   ];
 }
