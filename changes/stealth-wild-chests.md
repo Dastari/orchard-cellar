@@ -1,0 +1,2 @@
+- Seven locked chests stand in quiet corners of the islands: an old camp, a ruin, a moor, a hill, a lagoon, under the giant trees and beside a wreck. They belong to nobody, so nobody minds who opens them.
+- You need a Tension Iron and a Hook Pick, and you do not have to walk low. What is inside is honestly yours. Each chest fills again for you every day.

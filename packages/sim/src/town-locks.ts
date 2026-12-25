@@ -4,6 +4,8 @@ import { AUTHORITY_HZ } from './net-timing.js';
 
 export const HOOK_PICK = 'hook_pick', TENSION_IRON = 'tension_iron';
 export const townLock = (law: TownLawDefinition, id: string): TownLock | null => law.locked.find(lock => lock.id === id) ?? null;
+/** A chest in the wild. It belongs to nobody, so nobody minds who opens it. */
+export const wildChest = (lock: Pick<TownLock, 'loot'> | null): boolean => lock?.loot !== undefined;
 /** What lies behind a lock. */
 export const lockedGoods = (law: TownLawDefinition, id: string): readonly TownGood[] => law.goods.filter(({ inside }) => inside === id);
 /** The key that hangs somewhere for it, if somebody has it under their coat. */
