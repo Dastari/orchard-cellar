@@ -3731,7 +3731,7 @@ function update(): void {
     if (carried !== null) presentationCorrection.clear();
     predicted = carried !== null ? { ...predicted, position: { x: Math.round(carried.x), y: Math.round(carried.y) }, facing: carried.facing, moving: false }
       : sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
-      : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : cartDriver.active ? cartDriver.step(predicted, direction === 'idle' ? null : direction) : mounted
+      : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : cartDriver.active ? cartDriver.step(predicted, stepped) : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
       : stepPermille !== 1_000
         ? movePlayerAtSpeedPermille(

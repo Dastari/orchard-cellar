@@ -30258,7 +30258,7 @@ export const stepWorld = spacetimedb.reducer(
           const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = haul !== null
-            ? haul.step(player, intent.direction, movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
+            ? haul.step(player, walks ?? 'idle', movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
               : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
             : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
