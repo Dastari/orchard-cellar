@@ -2,7 +2,7 @@
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
   "revision": 42,
-  "bundleSha256": "b0f4ead5cab116a090f16da3253095a84f3b51980b5967b31d2638b215eb9ca6",
+  "bundleSha256": "08971f32086019b90f7941cb9ed2f2cfc8512f8226aaae6ffee2b808a52df8ff",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -2149,6 +2149,15 @@
       ]
     },
     {
+      "itemId": "item:staff_brazier",
+      "event": "onUse",
+      "id": "item:staff_brazier.repair_at_anvil",
+      "prompt": "REPAIR BRAZIER STAFF",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:staff_crook",
       "event": "onUse",
       "id": "item:staff_crook.repair_at_anvil",
@@ -2180,6 +2189,24 @@
       "event": "onUse",
       "id": "item:staff_ringed.repair_at_anvil",
       "prompt": "REPAIR RINGED STAFF",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:staff_star",
+      "event": "onUse",
+      "id": "item:staff_star.repair_at_anvil",
+      "prompt": "REPAIR STAR STAFF",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:staff_storm",
+      "event": "onUse",
+      "id": "item:staff_storm.repair_at_anvil",
+      "prompt": "REPAIR STORM STAFF",
       "triggers": [
         "useWith"
       ]
@@ -2455,6 +2482,24 @@
       "event": "onUse",
       "id": "item:wand_crystal.repair_at_anvil",
       "prompt": "REPAIR CRYSTAL WAND",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:wand_ember",
+      "event": "onUse",
+      "id": "item:wand_ember.repair_at_anvil",
+      "prompt": "REPAIR EMBER WAND",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:wand_moon",
+      "event": "onUse",
+      "id": "item:wand_moon.repair_at_anvil",
+      "prompt": "REPAIR MOON WAND",
       "triggers": [
         "useWith"
       ]
