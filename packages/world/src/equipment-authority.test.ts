@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { crewShip } from '@orchard/sim/sea-passage';
 import { visibleGear } from './resident-projection.js';
 import * as blowState from './blow-state.js';
 import {CURRENT_PROTOCOL,PLAYER_CELL_HELPER_NAMES,currentContainerLayout,legacySlotCellTable,playerCellDependencies} from './player-cells.fixture.js';
@@ -86,7 +87,7 @@ function fixture(ranks:Record<string,number>={}) {
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
     'carriedAmmunitionRows','cellsInReach','goodsInPouches','takeFromPouches','spendAmmunition','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
-    ...sim,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
+    ...sim,crewShip,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]}),
@@ -399,13 +400,13 @@ describe('authoritative player defenses',()=>{
     f.ctx.db.player_seat.identity.delete();f.api.applyWeaponBlow(f.ctx,'cancel','');
     expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');expect(f.state.strokes).toEqual([]);
   });
-  it('leaps with a great axe, but not while roots hold the feet',()=>{
-    const swing=(rooted:boolean)=>{
-      const f=fixture({weapon_arts:1}),leap=sim.weaponBlows(sim.bootstrapContentRegistry(),'double_axe')!.special;f.state.rooted=rooted;expect(leap.leap).toBeGreaterThan(0);
+  it('leaps with a great axe, but not while roots hold the feet, nor off the deck of a ship',()=>{
+    const swing=(rooted:boolean,aboard=false)=>{
+      const f=fixture({weapon_arts:1}),leap=sim.weaponBlows(sim.bootstrapContentRegistry(),'double_axe')!.special;f.state.rooted=rooted;if(aboard)Object.assign(f.ctx.db,{passage_rider:{identity:{find:()=>({passage:'ship:1'})}}});expect(leap.leap).toBeGreaterThan(0);
       f.inventory.set(33,{...f.inventory.get(33)!,itemKind:'double_axe'});f.api.applyWeaponBlow(f.ctx,'begin','special');f.clock.authorityTick=100n+BigInt(leap.windup);f.api.applyWeaponBlow(f.ctx,'fire','special');
       const from=(f.state.strokes[0] as {from:{x:number;y:number}}).from,at=f.position.identity.find()!;return Math.hypot(from.x-at.x,from.y-at.y);
     };
-    expect(swing(false)).toBeGreaterThan(0);expect(swing(true)).toBe(0);
+    expect(swing(false)).toBeGreaterThan(0);expect(swing(true)).toBe(0);expect(swing(false,true)).toBe(0);
   });
   it('leaves no arm for a shield while the weapon in the hand is struck with both',()=>{
     const f=fixture(),held=(itemKind:string)=>f.inventory.set(33,{...f.inventory.get(33)!,itemKind});

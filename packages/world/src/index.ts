@@ -27981,7 +27981,9 @@ function applyWeaponBlow(ctx: WorldReducerContext, phase: string, asked: string)
   // Who sat down or climbs since the arm went back strikes no longer.
   if (ready.first && ready.row.move !== 'push') requireCombatActionReady(ctx, ctx.sender, tick);
   const { row, blow, first } = ready, modifiers = activePlayerModifiers(ctx, ctx.sender, tick, slot.itemKind);
-  const landing = blow.leap === undefined || !first || isRooted(ctx.db, position, tick) ? position : leapLanding(ctx, position, blow.leap);
+  // Roots hold the feet, and nobody leaps off a deck.
+  const stays = isRooted(ctx.db, position, tick) || (ctx.db.passage_rider?.identity.find(ctx.sender) ?? null) !== null;
+  const landing = blow.leap === undefined || !first || stays ? position : leapLanding(ctx, position, blow.leap);
   if (landing !== position) startLeap(ctx, position, landing, tick);
   noteStrike(ctx.db, row, blow, Math.max(1, resolveModifierTarget('swingSpeed', blow.recovery, modifiers, activeCharacterCombatBalance(ctx))), tick);
   const from = { x: landing.x, y: landing.y }, base = row.move === 'push' ? shieldGuard(registry, shield)?.push.baseDamageCenti : undefined;
