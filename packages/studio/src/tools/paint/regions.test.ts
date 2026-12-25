@@ -1,4 +1,4 @@
-import { createEmptyMapDocument, mapRegionAt, mapRegionRows, migrateMapDocumentV2, normalizeMapDocumentV3, type MapDocumentV3, type MapRegion } from '@orchard/sim';
+import { createEmptyMapDocument, mapPrivateRegionAt, mapRegionAt, mapRegionRows, migrateMapDocumentV2, normalizeMapDocumentV3, type MapDocumentV3, type MapRegion } from '@orchard/sim';
 import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { describe, expect, it, vi } from 'vitest';
 import type { MapEditorController } from '../map/editor-controller.js';
@@ -38,6 +38,12 @@ describe('the regions tool', () => {
     t.hand.shape = 'box'; t.stroke([4, 22], [9, 26]); expect(t.at(9, 26)).toBe('south-down'); t.hand.startNaming(null); expect(name(t, 'South Hill')).toBe(true); expect(t.at(4, 22)).toBe('south-down'); expect(t.hand.region!.name).toBe('South Hill');
     t.hand.choose('west'); t.press('map.region.merge'); expect(regionShelf(t.screen)).toEqual([]); t.hand.choose('south-down'); expect(t.at(4, 22)).toBe('west');
     t.press('map.region.away'); expect(t.at(4, 22)).toBe('west'); t.press('map.region.away'); expect(t.at(4, 22)).toBeNull(); expect(t.hand.region).toBeUndefined(); t.session.undo(); expect(t.at(4, 22)).toBe('west');
+  });
+  it('paints a private area over a region, lifts it onto a deck and puts it down again', () => {
+    const t = table(), there = (deck = false) => mapPrivateRegionAt(t.session.document.regions ?? [], 5, 5, deck)?.id ?? null; t.press('map.region.new'); t.press('map.region.kind.private'); expect(name(t, 'Castle Wall')).toBe(true);
+    t.hand.shape = 'box'; t.stroke([4, 4], [6, 6]); expect([there(), t.at(5, 5)]).toEqual(['castle-wall', 'west']); t.press('map.region.deck'); expect([there(), there(true)]).toEqual([null, 'castle-wall']);
+    t.stroke([5, 5], [7, 7]); expect(mapPrivateRegionAt(t.session.document.regions!, 7, 7, true)?.id).toBe('castle-wall'); t.press('map.region.ground'); expect([there(), there(true)]).toEqual(['castle-wall', null]);
+    t.hand.choose('castle-wall'); t.hand.shape = 'rub'; t.hand.choose('castle-wall'); t.stroke([4, 4], [6, 6]); expect([there(), t.at(5, 5)]).toEqual([null, 'west']);
   });
   it('starts on a map that has no names yet', () => { const t = table([]); expect(t.show().has('map.region.new')).toBe(true); t.press('map.region.new'); expect(name(t, 'First Shore')).toBe(true); t.stroke([1, 1], [3, 1]); expect(t.at(2, 1)).toBe('first-shore'); });
   it('keeps every button on the screen, from a small one to a large one', () => {

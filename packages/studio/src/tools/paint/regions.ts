@@ -1,15 +1,15 @@
-import { mapRegionAt, normalizeMapDocumentV3, terrainBrush, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind } from '@orchard/sim';
+import { mapPrivateRegionAt, mapRegionAt, normalizeMapDocumentV3, settleMapRegions, terrainBrush, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind } from '@orchard/sim';
 import { CanvasTextEditor } from '@orchard/ui/studio';
 import { drawPaintRegions, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import { REGION_COLOURS } from '../map/spatial-colours.js';
-import { eraseRegions, landWithoutRegion, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
+import { eraseRegions, landWithoutRegion, levelOf, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
 import { paintBox, paintLine, type MapPaintSession } from './session.js';
 
 export const REGION_SHAPES = [
   { id: 'brush', name: 'Brush', key: 'b' }, { id: 'line', name: 'Line', key: 'l' }, { id: 'box', name: 'Box', key: 'r' }, { id: 'fill', name: 'Fill', key: 'f' }, { id: 'pick', name: 'Pick', key: 'i' }, { id: 'rub', name: 'Rub out', key: 'e' },
 ] as const;
 export type RegionShape = typeof REGION_SHAPES[number]['id'];
-export const KIND_WORDS: Readonly<Record<MapRegionKind, string>> = { island: 'Island', region: 'Region', place: 'Place' };
+export const KIND_WORDS: Readonly<Record<MapRegionKind, string>> = { island: 'Island', region: 'Region', place: 'Place', private: 'Private' };
 
 /** The hand that gives the land its names. The map screen lends it the session, and with it undo, compare and publish. */
 export class RegionHand {
@@ -20,7 +20,8 @@ export class RegionHand {
 
   get regions(): readonly MapRegion[] { return regionsOf(this.session.document); }
   get region(): MapRegion | undefined { return this.regions.find(({ id }) => id === this.chosen); }
-  get level(): RegionLevel { return this.region?.kind === 'place' ? 'place' : 'region'; }
+  get level(): RegionLevel { return (this.region && levelOf(this.region)) ?? 'region'; }
+  #at(tile: MapPoint, level?: RegionLevel): MapRegion | null { return level === 'private' || level === 'raised' ? mapPrivateRegionAt(this.regions, tile.tileX, tile.tileY, level === 'raised') : mapRegionAt(this.regions, tile.tileX, tile.tileY, level); }
   get busy(): boolean { return this.#stroke !== null; }
   cancel(): void { this.#stroke = null; }
   /** Leaves the tool or a half-done question. */
@@ -39,11 +40,17 @@ export class RegionHand {
     const parentId = regionParent(regions, this.region, naming.kind); if (naming.kind === 'place' && parentId === undefined) { naming.fault = 'Choose the region it lies in first.'; this.refresh(); return false; }
     const used = new Set(regions.map(({ color }) => color)), color = REGION_COLOURS.find(entry => !used.has(entry)) ?? REGION_COLOURS[regions.length % REGION_COLOURS.length]!, id = regionId(regions, name);
     this.#keep([...regions, { id, name, kind: naming.kind, ...(parentId === undefined ? {} : { parentId }), ...(naming.kind === 'island' ? {} : { color }), rows: [] }], `new ${naming.kind} ${name}`); this.rest(); this.chosen = id; this.shape = 'brush';
-    session.news = { state: 'ready', title: `${name} is on the list`, words: naming.kind === 'island' ? 'New regions belong to it while it is chosen.' : 'Now paint where it lies.' }; this.refresh(); return true;
+    session.news = { state: 'ready', title: `${name} is on the list`, words: naming.kind === 'island' ? 'New regions belong to it while it is chosen.' : naming.kind === 'private' ? 'Paint where it lies. Who may be there, and when, is in World tables under Private areas.' : 'Now paint where it lies.' }; this.refresh(); return true;
   }
   remove(): void {
     const { region, regions } = this; if (!region) return; if (!this.sure) { this.sure = true; this.refresh(); return; }
     this.#keep(removeRegion(regions, region.id), `taking away ${region.name || 'an island'}`, region); this.rest(); this.chosen = null; this.refresh();
+  }
+  /** A private area is on the ground, or up on the deck over it. */
+  lift(up: boolean): void {
+    const { region, regions } = this; if (region?.kind !== 'private' || (region.deck === true) === up) return;
+    const { deck: _, ...rest } = region, next: MapRegion = up ? { ...rest, deck: true } : rest;
+    this.#keep(settleMapRegions(regions.map(other => other === region ? next : other), new Set([region.id])), `${region.name} ${up ? 'on the deck' : 'on the ground'}`, region); this.refresh();
   }
   merge(from: string): void {
     const { region, session } = this, other = this.regions.find(({ id }) => id === from); this.merging = false; if (!region || !other) return;
@@ -59,7 +66,7 @@ export class RegionHand {
   // ---------- the hand on the map ----------
   press(tile: MapPoint, pick = false): void {
     const { session, region, level, shape } = this, document = session.document; session.news = null; this.sure = false;
-    if (pick || shape === 'pick' || this.merging) { const there = mapRegionAt(this.regions, tile.tileX, tile.tileY, this.merging ? level : undefined); if (there && this.merging) this.merge(there.id); else if (there) { if (this.chosen !== there.id) this.choose(there.id); this.shape = 'brush'; } else session.news = { state: 'needs', title: 'This land has no name yet' }; this.refresh(); return; }
+    if (pick || shape === 'pick' || this.merging) { const there = this.#at(tile, this.merging || level === 'private' || level === 'raised' ? level : undefined); if (there && this.merging) this.merge(there.id); else if (there) { if (this.chosen !== there.id) this.choose(there.id); this.shape = 'brush'; } else session.news = { state: 'needs', title: 'This land has no name yet' }; this.refresh(); return; }
     if (shape !== 'rub' && (!region || region.kind === 'island')) { session.news = { state: 'needs', title: 'Choose a region first', words: region ? 'An island is only a name. Its regions hold the land.' : 'Press one in the list, or make a new one.' }; this.refresh(); return; }
     if (shape === 'fill') { const tiles = regionFill(document, tile, level); if (tiles) this.#paint(tiles, level, tile); else session.news = { state: 'refused', title: 'That is too much for one go', words: `Fill stops at ${REGION_FILL_LIMIT} tiles. Close the edge with a line first.` }; this.refresh(); return; }
     this.#stroke = { level, tiles: new Set(), start: tile, last: tile, shown: regionOwners(document)[level].slice(), ink: shape === 'rub' ? 0 : this.regions.findIndex(({ id }) => id === region!.id) + 1 }; this.#add([tile]);
@@ -87,6 +94,7 @@ export class RegionHand {
     const regions = regionsOf(document), grids = regionOwners(document), colors = regions.map(({ color }) => color), stroke = quiet ? null : this.#stroke, chosen = quiet ? 0 : regions.findIndex(({ id }) => id === this.chosen) + 1, { width, height } = document;
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'region' ? stroke.shown : grids.region, colors, chosen });
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'place' ? stroke.shown : grids.place, colors, chosen });
+    for (const layer of ['private', 'raised'] as const) drawPaintRegions(context, view, { width, height, owner: stroke?.level === layer ? stroke.shown : grids[layer], colors, chosen });
     if (quiet || this.session.hover === null || this.shape === 'pick' || this.merging) return;
     drawPaintTiles(context, view, this.shape === 'fill' ? [this.session.hover] : terrainBrush(this.session.hover, this.session.size), this.shape === 'rub' ? 'bad' : 'hand');
   }
