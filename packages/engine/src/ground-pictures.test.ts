@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { groundGlowAt, groundPictureArrived, groundPictureAt, groundPicturesOn, groundPicturesVersion, PaintedGroundSquare, setGroundPictures, terrainPictureKey, waterUnder, type GroundPictureStore } from './ground-pictures.js';
 import type { TerrainArray } from './terrain-array.js';
@@ -25,6 +25,9 @@ describe('painted ground of a square', () => {
     expect(groundPictureAt(terrain, 2, 3)).toBeNull();
     setGroundPictures(store(image));
     expect(groundPictureAt(terrain, 2, 3)).toBeInstanceOf(PaintedGroundSquare);
+    // The store hears which square it is for, so that it can bring the nearest first.
+    const asked = vi.fn(() => image); setGroundPictures({ image: asked }); groundPictureAt(terrain, 2, 3);
+    expect(asked).toHaveBeenCalledWith(picture.images[0]!.hash, { squareX: 2, squareY: 3 });
   });
 
   it('draws each tile from its place in the packed picture, sharp at two pixels and averaged at one', () => {

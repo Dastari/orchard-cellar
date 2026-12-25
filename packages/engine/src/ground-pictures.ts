@@ -10,9 +10,10 @@ import { denseCanvas } from './world-detail.js';
  * cache bakes it into its chunk in place of the ground tiles: water below, then the picture, then paths, fields and paving as before. Raised ground
  * lifts the same baked tiles. Without a picture, or while it is on its way, the square shows its tiles.
  */
+export type PictureSquare = Pick<TerrainPicture, 'squareX' | 'squareY'>;
 export interface GroundPictureStore {
-  /** The picture with this name; asking for it starts loading it. Null when it cannot be had: the square then keeps its tiles. */
-  image(hash: string): CanvasImageSource | 'pending' | null;
+  /** The picture with this name; asking for it starts loading it. Null when it cannot be had: the square then keeps its tiles. `square` tells where on the map it lies. */
+  image(hash: string, square?: PictureSquare): CanvasImageSource | 'pending' | null;
 }
 /** Painters whose picture shows the whole ground of a square. */
 const GROUND_PAINTERS: ReadonlySet<string> = new Set(['ground', 'land']);
@@ -60,12 +61,13 @@ export function seaPictureAt(terrain: Pick<TerrainArray, 'seaPictures'>, squareX
 }
 
 /** The images of a picture once all of them are here; null when one cannot be had or pictures are off. */
-export function pictureImages(picture: Pick<TerrainPicture, 'images'>): readonly CanvasImageSource[] | 'pending' | null {
+export function pictureImages(picture: Pick<TerrainPicture, 'images'> & Partial<PictureSquare>): readonly CanvasImageSource[] | 'pending' | null {
   const here = brought.get(picture);
   if (here !== undefined) return here;
   if (store === null) return null;
   // Every picture is asked for at once, so that the second does not wait for the first.
-  const images = picture.images.map(({ hash }) => store!.image(hash));
+  const { squareX, squareY } = picture, square = squareX === undefined || squareY === undefined ? undefined : { squareX, squareY };
+  const images = picture.images.map(({ hash }) => store!.image(hash, square));
   if (images.includes(null)) return null;
   return images.includes('pending') ? 'pending' : images as CanvasImageSource[];
 }

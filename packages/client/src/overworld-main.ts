@@ -370,7 +370,7 @@ import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { dockTiles, type Shore } from '@orchard/sim/landing';
 import { BOAT_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
 import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
-import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
+import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures, type PlayerTile } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
 if (canvasElement === null) throw new Error('Missing overworld canvas');
@@ -481,7 +481,9 @@ startSeaPictures(seaPicturesWanted(import.meta.env.VITE_SEA_PICTURES, localStora
 const picturesWanted = groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage);
 /** The land of a farm is painted here, by workers that start with the first farm. */
 const farmPictures = new FarmPictures(farmPaintWorker, farmPaintHands(navigator.hardwareConcurrency)), farmArrival = new FarmArrival();
-startGroundPictures(picturesWanted, hash => network.readTerrainPicture(hash), farmPictures);
+/** Where the player stands on the map with painted ground; set once there is a player and a place. The ground there is loaded first. */
+let playerTile: () => PlayerTile | null = () => null;
+startGroundPictures(picturesWanted, hash => network.readTerrainPicture(hash), farmPictures, () => playerTile());
 function returnToCamp(arrival: CampArrival): void {
   rememberPlaying(false);
   saveGatewayHandoff(canvas);
@@ -955,6 +957,7 @@ let authoredLightFrameKey = '';
 const initialSpaceDefinition = clientSpaceDefinition(latestSnapshot.content.registry, TOPSIDE_SPACE_ID);
 if (initialSpaceDefinition === undefined) throw new Error('topside_space_definition_missing');
 let activeSpaceDefinition: SpaceDefinition = initialSpaceDefinition;
+playerTile = () => predicted === null || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID ? null : { tileX: predicted.position.x / TILE_SIZE_FIXED, tileY: predicted.position.y / TILE_SIZE_FIXED };
 let observedSpacePresentationKey = spacePresentationKey(activeSpaceDefinition);
 let observedSpaceId = TOPSIDE_SPACE_ID;
 let portalTransitionStartedAtMs = -1;
