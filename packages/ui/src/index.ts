@@ -24,6 +24,7 @@ export * from './currency-display.js';
 export * from './item-slot.js';
 export * from './help-book.js';
 export * from './quest-log.js';
+export { agoWords } from './kit/components/book/words.js';
 export * from './bounded-stepper.js';
 export * from './canvas-text-input.js';
 export * from './character-name-prompt.js';

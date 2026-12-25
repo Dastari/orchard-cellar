@@ -15,6 +15,13 @@ export function levelInCamp(registry: ContentRegistry, camp: HearthEncounterDefi
   const levels = camp.levels ?? zoneAt(registry, spaceId, camp.tileX, camp.tileY)?.levels;
   return levels === undefined ? 0 : campMemberLevel(levels, rankOf(enemy), camp.id, slot);
 }
+/** How far away everybody must be before a camp fills up again. Without levels: as far as the camp says. */
+const RETURNS = new WeakMap<HearthEncounterDefinition, number | null>();
+export function campReturnTiles(registry: ContentRegistry, camp: HearthEncounterDefinition, spaceId: number, usual: number): number {
+  let tiles = RETURNS.get(camp);
+  if (tiles === undefined) RETURNS.set(camp, tiles = camp.levels === undefined && zoneAt(registry, spaceId, camp.tileX, camp.tileY) === null ? null : levelBalance(registry).returnTiles);
+  return tiles ?? usual;
+}
 /** What makes a member of a camp an elite: what its place in the camp says, or chance where the camp stands in a zone. Only
  * ordinary ones; who is strong already stays as it is. */
 export function eliteInCamp(registry: ContentRegistry, camp: HearthEncounterDefinition, enemy: Leveled, slot: number, life: { readonly spaceId: number; readonly generation: bigint; readonly seed: number }): CombatAbilityContentDefinition | null {

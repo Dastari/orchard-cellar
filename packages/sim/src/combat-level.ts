@@ -25,17 +25,19 @@ export interface LevelBalance {
   readonly takenLess: number; readonly takenLeast: number;
   /** What is left of the drops of an enemy that is grey, in permille. */
   readonly greyDrops: number;
+  /** A beaten camp comes back when nobody is this near, in tiles: out of sight, and not so far that a busy land stays empty. */
+  readonly returnTiles: number;
 }
 const USUAL: LevelBalance = {
   healthGrowth: 400, damageGrowth: 200, gearReach: 5, evenAbove: 2, evenBelow: 3, far: 10, dealtLess: 60, dealtLeast: 100, takenMore: 60, takenMost: 2500,
-  noticeMore: 60, noticeMost: 1600, experienceMore: 50, experienceMost: 1300, takenLess: 50, takenLeast: 300, greyDrops: 100,
+  noticeMore: 60, noticeMost: 1600, experienceMore: 50, experienceMost: 1300, takenLess: 50, takenLeast: 300, greyDrops: 100, returnTiles: 48,
 };
 /** The rows `balance:level_*`, by the field they fill. */
 export const LEVEL_BALANCE_ROWS: Readonly<Record<keyof LevelBalance, string>> = {
   healthGrowth: 'level_health_growth', damageGrowth: 'level_damage_growth', gearReach: 'level_gear_reach', evenAbove: 'level_even_above', evenBelow: 'level_even_below',
   far: 'level_far', dealtLess: 'level_dealt_less', dealtLeast: 'level_dealt_least', takenMore: 'level_taken_more', takenMost: 'level_taken_most',
   noticeMore: 'level_notice_more', noticeMost: 'level_notice_most', experienceMore: 'level_experience_more', experienceMost: 'level_experience_most',
-  takenLess: 'level_taken_less', takenLeast: 'level_taken_least', greyDrops: 'level_grey_drops',
+  takenLess: 'level_taken_less', takenLeast: 'level_taken_least', greyDrops: 'level_grey_drops', returnTiles: 'level_return_tiles',
 };
 const known = new WeakMap<object, LevelBalance>();
 export function levelBalance(registry: Pick<ContentRegistry, 'balances'>): LevelBalance {
