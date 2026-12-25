@@ -9,16 +9,13 @@ import { join, resolve } from 'node:path';
 import { authoredMapObstacles, bootstrapContentRegistry, collisionMapForCompiledMapDocument, compileMapDocument, parseMapDocumentV3, serializeMapDocumentV3, terrainDocumentForMapV3, TILE_SIZE_FIXED, type MapDocumentV3, type MapObjectInstance } from '@orchard/sim';
 import { bridgePrefab, bridgePrefabId } from '@orchard/sim/bridge-prefabs';
 import { northObjects } from '@orchard/sim/north-prefabs';
-import type { WildLand } from '@orchard/sim/north-wild';
 import { stableAssetId } from '../../packages/tools/src/assets/asset-id.js';
 import { createTileWalker } from '../../packages/sim/src/map-change.js';
 import { sightsAt } from './sights.js';
 import { workAtCrossings } from './crossings.js';
-import { fillRing, readPlan, type Box } from './plan.js';
+import { readPlan, wildOfZones, type Box } from './plan.js';
 import { lyingInBends, wildOnLand, type WildKeep } from './wild.js';
 
-/** Which wild belongs to a zone. A zone that is not here gets only its crossings. */
-const WILD: Readonly<Record<string, WildLand>> = { 'zone:tall_wood': 'wood', 'zone:high_moor': 'moor' };
 
 /** Tiles one gets to on foot from `start`, with everything that stands on the map in the way. */
 export function walkedWithThings(document: MapDocumentV3, registry: ReturnType<typeof bootstrapContentRegistry>, start: readonly [number, number]): { readonly bare: Uint8Array; readonly full: Uint8Array } {
@@ -40,7 +37,7 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const { revision } = JSON.parse(readFileSync('packages/assets/generated/asset-registry.json', 'utf8')) as { revision: string }, picture = (asset: string) => ({ assetId: stableAssetId(asset), revision });
 
   const work = workAtCrossings(bare, box, draft.crossings), ground: MapDocumentV3 = { ...bare, cells: { ...bare.cells, ...work.cells } };
-  const land = new Array<WildLand | null>(width * height).fill(null); for (const { id, areas } of plan.zones) if (draft.zones.includes(id) && WILD[id] !== undefined) for (const ring of areas) fillRing(ring, box, (index) => { land[index] = WILD[id]!; });
+  const land = wildOfZones(plan, draft.zones, box);
   const local = (x: number, y: number, radius: number): WildKeep => ({ tileX: Math.round(x) - box.left, tileY: Math.round(y) - box.top, radius });
   interface HubZone { readonly zone: string; readonly hubs: readonly { readonly at: readonly [number, number]; readonly radius: number }[]; readonly areas: readonly { readonly id: string; readonly at: readonly [number, number] }[] }
   const hubZones = option('hubs') === undefined ? [] : (JSON.parse(readFileSync(option('hubs')!, 'utf8')) as { zones: readonly HubZone[] }).zones, tiles = option('keep') === undefined ? [] : JSON.parse(readFileSync(option('keep')!, 'utf8')) as readonly (readonly [number, number])[];

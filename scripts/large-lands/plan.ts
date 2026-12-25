@@ -1,5 +1,6 @@
 /** The plan of a land as its planner writes it (`zones.json`, and one file with the bends and ways of a zone), and small tools to put lines and shapes on a field of tiles. */
 import { readFileSync } from 'node:fs';
+import type { WildLand } from '@orchard/sim/north-wild';
 
 export type Corner = readonly [x: number, y: number];
 export interface PlanZone {
@@ -86,4 +87,13 @@ export function keepWide(mask: Uint8Array, size: number, { width, height }: Pick
     if (full) for (let j = Math.max(0, y); j < Math.min(height, y + size); j += 1) for (let i = Math.max(0, x); i < Math.min(width, x + size); i += 1) kept[j * width + i] = 1;
   }
   return kept;
+}
+
+/** Which wild (`wild.ts`) belongs to a zone. One that is not here has none yet: other trees grow there. */
+const WILD_OF: Readonly<Record<string, WildLand>> = { 'zone:tall_wood': 'wood', 'zone:high_moor': 'moor' };
+/** The wild of every tile of a box, for the zones of a draft. */
+export function wildOfZones(plan: LandPlan, zoneIds: readonly string[], box: Box): readonly (WildLand | null)[] {
+  const land = new Array<WildLand | null>(box.width * box.height).fill(null);
+  for (const { id, areas } of plan.zones) { const own = WILD_OF[id]; if (own !== undefined && zoneIds.includes(id)) for (const ring of areas) fillRing(ring, box, (index) => { land[index] = own; }); }
+  return land;
 }
