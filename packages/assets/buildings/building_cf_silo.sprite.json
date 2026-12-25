@@ -100,7 +100,7 @@
     "1": "#7c2430",
     "2": "#a63d3c",
     "3": "#7da48a",
-    "4": "#c9644f",
+    "4": "#c66652",
     "5": "#a05e3e",
     "6": "#b0c8a6",
     "7": "#34635a",
@@ -159,11 +159,11 @@
   "frameKinds": {
     "base": "state"
   },
-  "animationFps": {
-    "base": 1
-  },
   "animationLoop": {
     "base": true
+  },
+  "animationFps": {
+    "base": 1
   },
   "bakedShadowColor": "#00000064"
 }
