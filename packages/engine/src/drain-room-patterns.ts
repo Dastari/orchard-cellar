@@ -1,4 +1,5 @@
 import type { RoomFloor, RoomWall } from '@orchard/sim/room-plan';
+import { DRAIN_QUARTER_FLOORS, DRAIN_QUARTER_TRIMS, DRAIN_QUARTER_WALLS } from './drain-quarter-patterns.js';
 import { hash, mod, noise, ramp, tone, type Colour, type FloorPattern, type Ramp, type WallPattern } from './room-plan-tones.js';
 
 /** The tunnel of the old drains: brick in courses with stone ribs, moss where it is wet, and paving with a channel, ported from its drawing. */
@@ -23,7 +24,7 @@ const tunnel: WallPattern = ({ u, v }) => {
   const shade = bricks(u, v) - (v > 36 ? (v - 36) * 0.022 : 0), wet = 7 + noise(u * 0.1, 1, 4) * 8;
   return v < wet && noise(u * 0.4, v * 0.5, 7) > 0.42 ? tone(moss, shade * 0.7) : tone(brick, shade);
 };
-export const DRAIN_WALLS = { drain_brick: tunnel } as const satisfies Partial<Record<RoomWall, WallPattern>>;
+export const DRAIN_WALLS = { drain_brick: tunnel, ...DRAIN_QUARTER_WALLS } as const satisfies Partial<Record<RoomWall, WallPattern>>;
 
 /** The channel in pixels of the space of the old drains: along it from the first row to the last, and a side channel that comes from the wall. */
 export const DRAIN_CHANNEL = { top: 171, bottom: 218, left: 336, right: 374 } as const;
@@ -44,7 +45,9 @@ const channel: FloorPattern = (x, y, foot) => {
   if (lip < 4.6) return tone(damp, lip < 0.7 ? 0.16 : lip > 4 ? 0.3 : 0.76);
   return foot < 3 ? tone(damp, 0.2) : paving(x, y);
 };
-export const DRAIN_FLOORS = { drain_paving: channel } as const satisfies Partial<Record<RoomFloor, FloorPattern>>;
+export const DRAIN_FLOORS = { drain_paving: channel, ...DRAIN_QUARTER_FLOORS } as const satisfies Partial<Record<RoomFloor, FloorPattern>>;
 
 /** Cut walls are of the damp stone. */
 export const drainTrim = (look: RoomWall | RoomFloor): Ramp | undefined => (look.startsWith('drain_') ? damp : undefined);
+/** What the bed and the edge of water in a floor are made of. */
+export const drainStone = (look: RoomFloor): Ramp | undefined => DRAIN_QUARTER_TRIMS[look];

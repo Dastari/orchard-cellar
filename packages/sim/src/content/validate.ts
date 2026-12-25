@@ -740,6 +740,12 @@ function validateWorldDefinition(
       invalid('a room_plan space needs a plan, and only it may have one', 'roomPlan');
     } else if (definition.roomPlan !== undefined) {
       for (const problem of roomPlanProblems(definition.roomPlan, definition.sizeTiles)) invalid(problem, 'roomPlan');
+      // The wheel is what everybody turns, so it stands there from the start, as a thing with a state of its own.
+      const placed = new Map((definition.landmarks ?? []).flatMap(({ decorations }) => decorations.flatMap(entry => entry.kind !== 'point' || entry.placeable === undefined ? [] : [[entry.placeable.runtimeId, entry.placeable.object] as const])));
+      definition.roomPlan.sluices?.forEach(({ wheel }, index) => {
+        const object = placed.get(wheel), thing = object === undefined ? undefined : byId.get(object);
+        if (thing?.kind !== 'object' || thing.components.states?.['open'] === undefined) invalid(`${wheel} is no wheel of this place that can be turned`, `roomPlan.sluices[${index}].wheel`);
+      });
       definition.roomPlan.things?.forEach(({ object }, index) => {
         const thing = byId.get(object);
         if (thing?.kind !== 'object' || thing.retired === true) invalid(`${object} is not an object`, `roomPlan.things[${index}].object`);
