@@ -1723,7 +1723,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1717": {"type":"object","fields":{"iron":{"schema":"s1718"},"brass":{"schema":"s1718"},"steel":{"schema":"s1718"}}},
     "s1718": {"type":"object","fields":{"pins":{"schema":"s9"},"riseTenths":{"schema":"s9"},"bandPermille":{"schema":"s9"}}},
     "s1719": {"type":"array","items":"s1720"},
-    "s1720": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"lock":{"schema":"s1721"},"space":{"schema":"s441"},"x":{"schema":"s9","help":"Pixels of the room: the foot of the furniture."},"y":{"schema":"s9"},"owner":{"schema":"s628"}}},
+    "s1720": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"lock":{"schema":"s1721"},"space":{"schema":"s441"},"x":{"schema":"s9","help":"Pixels of the room: the foot of the furniture."},"y":{"schema":"s9"},"owner":{"schema":"s628","optional":true,"help":"Whose it is. Without somebody it stands in the wild, needs `loot`, and nobody minds."},"loot":{"schema":"s433","optional":true,"help":"What a chest in the wild holds, for each player once a day. It is honestly theirs."}}},
     "s1721": {"type":"union","options":["s1515","s1722","s1723"]},
     "s1722": {"type":"literal","value":"brass"},
     "s1723": {"type":"literal","value":"steel"},
