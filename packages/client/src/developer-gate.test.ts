@@ -16,7 +16,7 @@ function fixture(role = 'admin') {
     view: () => ({ membership: member, identityHex: 'a', players: new Map([['a', here]]) }),
     ready: () => settled, connection: () => connection, suspend, notice, tryContent,
   } as unknown as Game;
-  const start = vi.fn(() => ({ active: true, draw: vi.fn(), dispose: vi.fn() }));
+  const start = vi.fn(() => ({ active: true, look: () => null, draw: vi.fn(), dispose: vi.fn() }));
   const load = vi.fn(async () => ({ start }));
   const frame = editorShortcut(game, load);
   const press = (code = 'F4') => keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));

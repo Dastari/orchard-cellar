@@ -500,7 +500,7 @@ const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE
   && localProfilesEnabled && location.hostname === '127.0.0.1'
   ? (await import('./developer-mode.js')).installDeveloperMode(developerGame)
   : import.meta.env.PROD ? editorShortcut(developerGame) : null;
-if (developerMode && 'ready' in developerMode) Object.assign(developerDesk, { ready: developerMode.ready, open: developerMode.open });
+if (developerMode && 'open' in developerMode && 'ready' in developerMode) Object.assign(developerDesk, { ready: developerMode.ready, open: developerMode.open });
 if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
