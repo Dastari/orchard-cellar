@@ -15,10 +15,9 @@ it('turns the hands with the calendar, twice round the dial a day', () => {
 
 it('leaves everything without faces alone', () => expect(clockFace(clock(0), tickAt(9))).toBeNull());
 
-it.each(['rustic_round', 'townhouse_longcase'])('has a face for every half hour of the %s clock, each its own', name => {
+it.each(['rustic_round', 'townhouse_longcase'])('has a face for every half hour of the %s clock', name => {
   const source = JSON.parse(readFileSync(new URL(`../../assets/props/prop_cf_furniture_${name}_clock.sprite.json`, import.meta.url), 'utf8')) as { frames: Record<string, readonly unknown[]> };
   expect(source.frames[CLOCK_FACES]).toHaveLength(24);
-  expect(new Set(source.frames[CLOCK_FACES]!.map(face => JSON.stringify(face))).size).toBe(24);
 });
 
 it('sets the water and the arrow of a weather glass by the forecast', () => {

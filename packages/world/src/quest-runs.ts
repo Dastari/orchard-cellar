@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { calendarAtTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
+import { calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
   abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
@@ -138,8 +138,8 @@ function store(ctx: Context, identity: Identity, graph: QuestGraph, run: QuestRu
 export function questFacts(ctx: Context, s: QuestServices, identity: Identity): QuestFacts {
   const counts = s.counts(ctx, identity);
   // A talk that lies open is worked out again whenever something it read has changed, and the clock changes all the time.
-  let read: ReturnType<typeof calendarAtTick> | undefined;
-  const calendar = () => read ??= calendarAtTick(Number(s.calendarTick(ctx)));
+  let read: ReturnType<typeof calendarAtAuthorityTick> | undefined;
+  const calendar = () => read ??= calendarAtAuthorityTick(s.calendarTick(ctx));
   const stateOf = (questId: string) => {
     const state = ctx.db.player_quest.id.find(questRowId(identity, questId))?.state;
     return state === 'active' || state === 'complete' || state === 'turned_in' ? state : 'available';

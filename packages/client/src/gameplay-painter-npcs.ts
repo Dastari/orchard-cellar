@@ -1,4 +1,5 @@
-import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { drawSeatedResident, drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { onTheirFeet, residentSeating } from './resident-seats.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
@@ -14,7 +15,11 @@ import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
 import { BEFORE_CREW } from './passages.js';
 import { SERPENT } from './sea-serpent-view.js';
+import { foeMomentOf } from './foe-moment.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+
+/** How much higher than the foot of the seat somebody who sits seems to stand, for their name and for the cursor. */
+const SEATED_LIFT = 4;
 
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'snapshot' | 'npcDisplay' | 'previousNpcDisplay' | 'alpha' | 'renderStarted' | 'npcHitFeedback' |
@@ -43,6 +48,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const visibleMaxXFixed = visible.right * FIXED_UNITS_PER_PIXEL;
     const visibleMinYFixed = visible.top * FIXED_UNITS_PER_PIXEL;
     const visibleMaxYFixed = (visible.bottom + 3) * FIXED_UNITS_PER_PIXEL;
+    const seating = residentSeating(snapshot.content.registry, snapshot.npcs);
     for (const npc of snapshot.npcs) {
     if (npc.rider !== undefined) continue;
     // Below the ground or gone from sight in its fight.
@@ -82,7 +88,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const facing = (display?.facing ?? npc.facing) as Direction;
     const questMarker = questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
-      questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: questMarker });
+      const over = seating.get(npc.id) ?? { x, foot: y };
+      questMarkerAnchors.push({ x: over.x, y: projectedWorldY(x, over.foot), kind: questMarker });
     }
     // The sea serpent is drawn by sea-serpent-view.ts, along the way it swam.
     if (npc.kind === SERPENT) {
@@ -128,18 +135,20 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         : horseAnimationFrame + Number(npc.id % 19n);
       // A resident in bed is drawn, named and targeted on the pillow; anywhere else they lie on the floor.
       const pillow = sleeping ? residentPillow(snapshot.content.registry, npc.spaceId, x, baseY) : null;
-      const top = pillow?.y ?? y;
+      const wanted = npcLook(definition, gesture), seat = wanted === undefined ? undefined : seating.get(npc.id);
+      const look = wanted && !seat ? onTheirFeet(snapshot.content.registry, npc.spaceId, wanted) : wanted;
+      const top = pillow?.y ?? (seat ? seat.foot - SEATED_LIFT : y), middle = seat?.x ?? x;
       if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },
         merchantWorldBounds(
-          art, x, top, facing, moving, fishermanActionFrame,
+          art, middle, top, facing, moving, fishermanActionFrame,
           authoredKind, npc.wanderDirection, fishingCycle,
         ),
-        x, top, { halfWidth: 9, height: 24 },
+        middle, top, { halfWidth: 9, height: 24 },
       ), x, y));
-      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, top), name: npc.displayName });
-      const look = npcLook(definition, gesture);
+      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x: middle, y: projectedWorldY(x, top), name: npc.displayName });
       const drawMerchant = () => {
+        if (seat && drawSeatedResident(context, look, seat, fishermanActionFrame, cameraX, cameraY, scale)) return;
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
         if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
@@ -148,13 +157,14 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
-      enqueueWorldDepth(x, y, {
-        footY: y,
+      const ground = seat?.foot ?? baseY, depth = seat?.depth ?? y;
+      enqueueWorldDepth(middle, depth, {
+        footY: depth,
         tie: `merchant:${npc.id}`,
         draw: () => frameLightingModel === 'unified'
-          ? drawSouthFacingReceiver(x, baseY, drawMerchant)
+          ? drawSouthFacingReceiver(middle, ground, drawMerchant)
           : drawMerchant(),
-      }, baseY, 'south', humanoidShadowContactY(baseY));
+      }, ground, 'south', humanoidShadowContactY(ground));
       continue;
     }
     if (rogueEnemyProfile !== undefined) {
@@ -163,10 +173,11 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       const animationFrame = defeated
         ? Math.floor(Math.max(0, Number((snapshot.clock?.authorityTick ?? npc.authorityTick) - npc.authorityTick)) * 8 / AUTHORITY_HZ)
         : horseAnimationFrame + Number(npc.id % 19n);
+      const moment = foeMomentOf(snapshot, npc.id, hitAge);
       if (!defeated) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },
         rogueEnemyWorldBounds(
-          art, npc.kind, activity, x, y, facing, npc.moving, animationFrame,
+          art, npc.kind, activity, x, y, facing, npc.moving, animationFrame, moment,
         ),
         x, y, { halfWidth: 10, height: 24 },
       ), x, y));
@@ -176,14 +187,16 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         tie: `rogue-enemy:${npc.id}`,
         draw: () => drawOverworldRogueEnemy(
           context, art, npc.kind, activity, x, y, facing, npc.moving,
-          animationFrame, cameraX, cameraY, scale, hitActive,
+          animationFrame, cameraX, cameraY, scale, hitActive, moment,
         ),
       }, baseY, 'south', baseY, rogueEnemyShadowBody(art, npc.kind, facing));
       continue;
     }
     const profile = wildlifeProfile(snapshot, npc.id);
-    const presentation = profile === null
+    const usual = profile === null
       ? null : runtimeCreaturePresentation(snapshot.content.registry, profile.species);
+    const presentation = usual === null || profile?.family === undefined ? usual : { ...usual, assetFamily: profile.family };
+    if (npc.wanderDirection === 'inside_barn') continue;
     const horseAdapter = definition?.mount?.adapter === 'horse' || presentation?.renderer === 'horse';
     if (!horseAdapter && presentation === null) continue;
     if (presentation?.hiddenActivities.includes(npc.wanderDirection) === true) continue;

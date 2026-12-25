@@ -1,0 +1,5 @@
+- Cows, pigs, sheep, hens and the cock are drawn anew: real coats for every breed, wool that curls, legs that walk without sliding.
+- Farm animals now start when something frightens them, run away in a gallop with flapping wings or a lifted tail, lie down to rest facing any way, and show it when they are hit.
+- Hens, geese, ducks and swans turn their back to you when they walk away.
+- Geese, ducks, swans, frogs, mice, snails, camels, scarabs, vultures and capybaras are drawn anew as well.
+- Geese swim on the water instead of standing on it, frogs hop instead of croaking along, mice and snails no longer walk backwards, a vulture flies towards you and away from you, and snails creep into their shell to sleep.

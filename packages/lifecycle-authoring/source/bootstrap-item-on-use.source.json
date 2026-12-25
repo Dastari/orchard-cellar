@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 41,
+  "revision": 42,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -1077,6 +1077,16 @@
       "source": "if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });\nelse if (context.event.type === 'useWith') {\n  const target = context.snapshot.target;\n  if (target === undefined || !('entityType' in target)) context.pass();\n  else if (target.definitionId === 'object:anvil') {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  } else if (target.definitionId === 'object:chest') {\n    context.emit({ worldTool: { action: 'target' } });\n  } else context.emit({ worldTool: { action: 'target' } });\n} else context.pass();"
     },
     {
+      "itemId": "item:hay_rack",
+      "id": "item:hay_rack.place",
+      "event": "onUse",
+      "prompt": "PLACE HAY RACK",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:hay_rack', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:hearth_common_bow",
       "id": "item:hearth_common_bow.on_use",
       "event": "onUse",
@@ -1501,6 +1511,16 @@
         "useWith"
       ],
       "source": "if (context.event.type === 'secondary') {\n  context.emit({ worldTool: { action: 'swing' } });\n} else if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
+    },
+    {
+      "itemId": "item:nest_box",
+      "id": "item:nest_box.place",
+      "event": "onUse",
+      "prompt": "PLACE NEST BOX",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:nest_box', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:old_stone_low_wall",
@@ -2011,6 +2031,16 @@
         "place"
       ],
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:shed', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:sheep_shears",
+      "id": "item:sheep_shears.on_use",
+      "event": "onUse",
+      "prompt": "REPAIR SHEEP SHEARS",
+      "triggers": [
+        "useWith"
+      ],
+      "source": "if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
     },
     {
       "itemId": "item:short_sword",

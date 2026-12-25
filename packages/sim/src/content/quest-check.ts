@@ -6,7 +6,7 @@ import { placeArea } from './place-definition.js';
 import { questAwayIssues } from './quest-away.js';
 import { questContentEffects, questContentGoals, questContentTalks, type QuestContentDefinition } from './quest-definition.js';
 import { questOwnIssues } from './quest-own.js';
-import { isQuestOwn } from './quest-shown.js';
+import { isQuestOwn, isQuestOwnNpcId } from './quest-shown.js';
 import type { ContentValidationIssue } from './validate.js';
 
 type Content = ReadonlyMap<string, SupportedContentDefinition>;
@@ -23,7 +23,8 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
     has: (kind, id) => {
       // The content has no list of these yet.
       if (kind === 'skill') return true;
-      if (kind === 'npc') return people.has(id);
+      // The people a quest brings along are looked at with the quest (questOwnIssues).
+      if (kind === 'npc') return people.has(id) || isQuestOwnNpcId(BigInt(id));
       if (kind === 'guild') return byId.get(id)?.kind === 'guild';
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
     },

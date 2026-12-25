@@ -1,0 +1,4 @@
+- Three new beasts for the high ground: Moor Wolves that leap and howl to spur on the pack, the Tusker that charges in a straight line and is stunned for a moment when it runs into something, and the Crag Hurler that throws stones from afar and slams the ground when you come close.
+- Three for the tall woods: the Web Spider throws a web that holds you and pounces, the Bark Walker sends roots along the ground and looks like a stump when it sleeps, and the Wild Stag runs you down unless a tree stops it.
+- Three for the shore: the Shore Crab with its claw and its foam, Angry Bees, and an Old Boar that is a fight for several people. It lies down when it has had enough.
+- Each one shows what it is about to do, sleeps, and drops something a trade uses.

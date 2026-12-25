@@ -1,0 +1,1 @@
+- Treasure maps: now and then one hangs on the line of somebody who fishes. Read it (F or click) and it tells you under which tree the cross is; a compass points there too. Take a shovel along.

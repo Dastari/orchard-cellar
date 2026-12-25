@@ -55,6 +55,8 @@ export interface NpcInteractionModel {
         readonly state: string;
     }[];
     readonly questTalk?: NpcQuestTalk | null;
+    /** This person has jobs to give away. */
+    readonly hasWork?: boolean;
     readonly touchControls?: boolean;
     readonly contentRegistry?: ContentRegistry;
 }
@@ -87,6 +89,8 @@ export function npcInteractionFrame(model: NpcInteractionModel): FrameContentDef
 export interface NpcInteractionCallbacks {
     readonly unlockHearthLegendaryRecipe?: (offer: HearthSealOffer) => Promise<void>;
     readonly fulfillVillageOrder?: (offer: VillageOrderOffer) => Promise<void>;
+    /** Opens the board with the jobs of the person one speaks with. */
+    readonly openWork?: () => void;
     readonly chooseDialogueOption: (choiceId: string) => void;
     readonly closeDialogue: () => void;
     /** Sorts the player's backpack (the merchant's Sell pane offers the same sort as every inventory pane). */
@@ -526,7 +530,7 @@ export class NpcInteractionUi {
         } });
     }
     private chooseChoice(id: string): void { if (!this.allDialogueChoices().some(choice => choice.id === id))
-        return; if (id === '__village_orders') {
+        return; if (id === '__work') { this.callbacks.openWork?.(); return; } if (id === '__village_orders') {
         this.ordersOpen = true;
         this.refresh();
     }
@@ -715,7 +719,7 @@ export class NpcInteractionUi {
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         return node?.mode === 'dialogue'
-            ? [...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })), ...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
+            ? [...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })), ...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...(this.model.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []), ...node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
             : [];
     }
 }

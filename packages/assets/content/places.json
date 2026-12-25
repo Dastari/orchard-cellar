@@ -56,6 +56,20 @@
     "shown": "always"
   },
   {
+    "id": "place:first_steps",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The road at the camp",
+    "words": "The open ground right in front of {first:npc:marlow}. New characters step into the world here, so there is somebody to speak to.",
+    "space": "space:island",
+    "at": {
+      "tileX": 340,
+      "tileY": 363
+    },
+    "radius": 3,
+    "shown": "never"
+  },
+  {
     "id": "place:half_buried_stone",
     "kind": "place",
     "schemaVersion": 1,

@@ -1,12 +1,15 @@
 import {describe,it,expect} from 'vitest';
-import {bootstrapContentRegistry,HEARTH_INTERIORS,HEARTH_INTERIOR_FLOOR_STYLES,hearthInteriorCollision} from '@orchard/sim';
+import {HEARTH_INTERIOR_FLOOR_STYLES,hearthInteriorCollision} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from './hearth-interior-scene.js';
 import type {OverworldArt} from './overworld-art.js';
 import {terrainForSpace} from './terrain.js';
+import {listedHouses} from '@orchard/sim/listed-houses-fixture';
+
+const {registry:LISTED,interiors:HEARTH_INTERIORS}=listedHouses();
 
 describe('village interior terrain parity',()=>{
   it('lights each service interior with authored emitters and lifts the showroom lamp with its table',()=>{
-    const registry=bootstrapContentRegistry();
+    const registry=LISTED;
     const art={itemIcons:Object.fromEntries(HEARTH_INTERIORS.flatMap(room=>room.furniture.map(item=>[item.kind,{}])))} as unknown as OverworldArt;
     for(const room of HEARTH_INTERIORS){
       const lights=hearthInteriorPointLights(room.spaceId,registry,art,42n);
@@ -28,7 +31,7 @@ describe('village interior terrain parity',()=>{
     const interior=HEARTH_INTERIORS.find(room=>room.kind==='furnisher')!;
     const art={itemIcons:Object.fromEntries(interior.furniture.map(item=>[item.kind,{}]))} as unknown as OverworldArt;
     const rows:{tie:string|number;phase:string|undefined;receiver:string|undefined}[]=[];
-    enqueueHearthInteriorFurniture({} as CanvasRenderingContext2D,art,bootstrapContentRegistry(),interior.spaceId,0,0,1,(_x,_y,item,_sample,receiver)=>{
+    enqueueHearthInteriorFurniture({} as CanvasRenderingContext2D,art,LISTED,interior.spaceId,0,0,1,(_x,_y,item,_sample,receiver)=>{
       rows.push({tie:item.tie,phase:item.depthPhase,receiver});
     });
     const rugs=rows.filter(row=>row.phase==='surface');
@@ -39,8 +42,8 @@ describe('village interior terrain parity',()=>{
   });
   it.each(HEARTH_INTERIORS)('$kind renders the same floor footprint as authority collision',interior=>{
     const terrain=terrainForSpace({spaceId:interior.spaceId,name:interior.name,sizeTiles:32,generator:'village_interior',
-      environment:'indoor',ambient:{r:194,g:158,b:122},weather:false,audioBed:'homestead'},1,1);
-    const collision=hearthInteriorCollision(interior.spaceId);
+      environment:'indoor',ambient:{r:194,g:158,b:122},weather:false,audioBed:'homestead'},1,1,LISTED);
+    const collision=hearthInteriorCollision(LISTED,interior.spaceId)!;
     expect(terrain.blocked).toEqual(collision.blocked);
     expect(terrain.elevations).toEqual(collision.elevations);
     expect(terrain.width).toBe(collision.width);expect(terrain.height).toBe(collision.height);
@@ -48,7 +51,7 @@ describe('village interior terrain parity',()=>{
 });
 
 it('paints authored room materials without making walls into floor or changing collision',()=>{
-  const registry=bootstrapContentRegistry();
+  const registry=LISTED;
   for(const room of HEARTH_INTERIORS){
     const definition=[...registry.spaces.values()].find(space=>space.spaceId===room.spaceId)!;
     const terrain=terrainForSpace(definition,1,1,registry);

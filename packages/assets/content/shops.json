@@ -111,6 +111,21 @@
         "item": "item:pruning_shears"
       },
       {
+        "item": "item:lamb"
+      },
+      {
+        "item": "item:calf"
+      },
+      {
+        "item": "item:chick"
+      },
+      {
+        "item": "item:sheep_shears"
+      },
+      {
+        "item": "item:hay"
+      },
+      {
         "item": "item:fireleaf_seeds"
       },
       {
@@ -149,6 +164,9 @@
       },
       {
         "item": "item:fishing_rod"
+      },
+      {
+        "item": "item:anglers_notebook"
       },
       {
         "item": "item:bow"
@@ -789,6 +807,33 @@
       },
       {
         "item": "item:shore_hut_plans"
+      },
+      {
+        "item": "item:sunken_court_plans"
+      },
+      {
+        "item": "item:wood_lodge_plans"
+      },
+      {
+        "item": "item:old_drains_plans"
+      },
+      {
+        "item": "item:inn_plans"
+      },
+      {
+        "item": "item:smithy_plans"
+      },
+      {
+        "item": "item:store_plans"
+      },
+      {
+        "item": "item:joiner_plans"
+      },
+      {
+        "item": "item:loom_plans"
+      },
+      {
+        "item": "item:yard_plans"
       }
     ],
     "currency": {

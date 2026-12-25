@@ -1,0 +1,4 @@
+- The field map lies open in a frame like every other window. The coast is inked, names and buttons use the game's own letters, and two fingers draw it nearer.
+- The board at a ferry dock shows every shore with what waits there, and a button to sail.
+- Expedition rewards are all in sight at once, each with its goods and its own button. You no longer page through them.
+- Donating apples to Bramble's cart is an action like any other, so it works with the button of the thumb.

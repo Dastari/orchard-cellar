@@ -158,13 +158,15 @@ describe('the sign over a person', () => {
   const registry = bootstrapContentRegistry(), facts = new QuestPlayer().facts, none = { state: () => undefined, run: () => null, facts };
 
   it('is the one the game always showed for the old quests', () => {
-    const quests = [...registry.quests.values()].filter(({ retired }) => retired !== true).map((quest) => questGraphFromContent(quest, (id) => BigInt(registry.npcs.get(id as 'npc:x')!.runtimeId)));
+    // The old quests are offered in the talk of a person. One with an offer of its own can move its sign to somebody else.
+    const old = [...registry.quests].filter(([, { retired, offer }]) => retired !== true && offer === undefined), then = { ...registry, quests: new Map(old) } as typeof registry; expect(old).toHaveLength(10);
+    const quests = old.map(([, quest]) => quest).map((quest) => questGraphFromContent(quest, (id) => BigInt(registry.npcs.get(id as 'npc:x')!.runtimeId)));
     const people = new Set([...registry.npcs.values()].map(({ runtimeId }) => BigInt(runtimeId)));
     const taken: Record<string, string>[] = [{}, ...quests.flatMap(({ id }) => ['active', 'complete', 'turned_in'].map((state) => ({ [id]: state }))), Object.fromEntries(quests.map(({ id }) => [id, 'turned_in']))];
     for (const states of taken) for (const npcId of people) {
       const mine = quests.filter(({ giverNpcId }) => giverNpcId === npcId);
       const before = mine.some(({ id }) => states[id] === 'complete') ? 'complete' : mine.some(({ id, prerequisiteQuestIds = [] }) => states[id] === undefined && prerequisiteQuestIds.every((other) => states[other] === 'turned_in')) ? 'offer' : null;
-      expect(questSignOver(registry, npcId, { ...none, state: (id) => states[id] })).toBe(before);
+      expect(questSignOver(then, npcId, { ...none, state: (id) => states[id] })).toBe(before);
     }
   });
 

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import { quayArt } from "./cinderwake-quay-art.js";
 import {
@@ -21,7 +21,23 @@ it("ships reproducible native frames with a common anchor and valid palette", ()
         ".json",
       import.meta.url,
     );
-    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(art);
+    const kept = JSON.parse(readFileSync(path, "utf8"));
+    // A piece drawn anew has pixels of its own. It lies where the first drawing lay.
+    if (/\.hd[24]\.png$/.test(kept.sourcePath)) {
+      expect(
+        existsSync(new URL("../" + kept.sourcePath, import.meta.url)),
+      ).toBe(true);
+      for (const key of [
+        "name",
+        "category",
+        "size",
+        "anchor",
+        "collision",
+        "placement",
+        "approved",
+      ] as const)
+        expect(kept[key], key).toEqual((art as Record<string, unknown>)[key]);
+    } else expect(kept).toEqual(art);
     for (const frame of art.frames.base) {
       expect(frame.length).toEqual(art.size[1]);
       for (const row of frame) expect(row).toHaveLength(art.size[0]!);

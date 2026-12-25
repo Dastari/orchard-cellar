@@ -13,6 +13,10 @@ describe('what the Pocket Compass points at', () => {
   it('is silent at the place itself and never puts two marks on one spot', () => {
     expect(compassMarks(view({ goals: [place(101, 100), place(130, 90)], home: place(130, 90) }))).toEqual([{ sign: 'quest', x: 30, y: -10 }]);
   });
+  it('points to the cross on a treasure map, in the land it lies in', () => {
+    expect(compassMarks(view({ treasure: place(100, 160), home: place(80, 100) }))).toEqual([{ sign: 'treasure', x: 0, y: 60 }, { sign: 'home', x: -20, y: 0 }]);
+    expect(compassMarks(view({ treasure: place(100, 160, 987_654) }))).toEqual([]); expect(compassMarks(view({ treasure: null }))).toEqual([]);
+  });
   it('says nothing of a goal in a land no door here leads to, nor of a farm in another one', () => {
     expect(compassMarks(view({ goals: [place(5, 5, 987_654)], home: place(5, 5, 987_654) }))).toEqual([]);
   });
@@ -33,6 +37,11 @@ describe('where a quest wants its player', () => {
     // Gone for this player: not even their house is a place to look.
     const [somebody] = [...registry.npcs.values()].filter(({ home, retired }) => home && !retired), asks = { ...quest, giverNpcId: BigInt(somebody!.runtimeId) };
     expect(questGoalPlace(registry, asks, true, () => true, () => undefined)).not.toBeNull(); expect(questGoalPlace(registry, asks, true, () => true, () => null)).toBeNull();
+  });
+  it('points to the person who waits for news once nothing else is left to do, whoever gave the quest', () => {
+    const [giver, waits] = [...registry.npcs.values()].filter(({ home, retired }) => home && !retired), asks = { ...quest, giverNpcId: BigInt(giver!.runtimeId) };
+    const at = (complete: boolean, done: (index: number) => boolean) => questGoalPlace(registry, asks, complete, done, () => undefined, waits!.id as `npc:${string}`);
+    expect(at(true, () => true)).toEqual(waits!.home); expect(at(false, () => true)).toEqual(waits!.home); expect(at(false, () => false)).toEqual(place(9, 8));
   });
   it('finds a person far away at the home the content gives them', () => {
     const known = [...registry.npcs.values()].find(row => row.retired !== true && row.home && row.runtimeId)!;

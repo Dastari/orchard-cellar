@@ -72,7 +72,7 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:lantern', 'object:ore_mortar', 'object:quench_trough', 'object:treadle_lathe', 'object:steam_box', 'object:joiners_bench', 'object:tailors_table', 'object:spinning_wheel', 'object:sieve', 'object:jewellers_bench', 'object:hand_loom', 'object:tanning_vat', 'object:quern', 'object:mixing_tub', 'object:fleshing_beam', 'object:saddlers_bench', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
       'object:standing_torch', 'object:workbench',
       // For the farm.
-      'object:treading_tub',
+      'object:treading_tub', 'object:hay_rack', 'object:nest_box',
       // What players build in a garden.
       'object:garden_wall', 'object:old_stone_wall', 'object:hedge', 'object:garden_bench', 'object:garden_bench_side', 'object:garden_urn',
       'object:garden_rose_arch_red', 'object:garden_rose_arch_white', 'object:garden_pavilion',
@@ -85,9 +85,9 @@ describe('bootstrap authored object behaviour parity', () => {
     // and the 4 painted rowing boats that lie on the slant.
     // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 41 of Marlow's camp, Bob's farm and Fin's dock, the 37 of Cinderwake and the 33 of its harbour,
     // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, the 2 wall lamps of
-    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union and the 52 of the Ashguard hall have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard)_/u.test(id));
-    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52);
+    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall, the 185 of the high lands, the 15 of the old drains, the 13 of the sunken court and the 10 of the wood lodge have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|north|old_drains|sunken_court|wood_lodge)_/u.test(id));
+    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 185 + 15 + 13 + 10);
     expect(scenery).toHaveLength(77 + 4 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);

@@ -122,6 +122,21 @@ export function shapeHolds(shape: AbilityShape, at: CombatPoint): boolean {
   const share = length === 0 ? 0 : Math.max(0, Math.min(1, ((at.x - shape.from.x) * dx + (at.y - shape.from.y) * dy) / length));
   return Math.hypot(at.x - shape.from.x - share * dx, at.y - shape.from.y - share * dy) <= shape.half;
 }
+/** Where a blow comes from for somebody at `at`. A line or a wave runs beside itself over its whole width, so they are
+ * safe behind what lies before them, not before its middle. */
+export function blowSource(ability: CombatAbilityFields, cast: AbilityCast, at: CombatPoint): CombatPoint {
+  const origin = originOf(cast), dx = cast.targetX - origin.x, dy = cast.targetY - origin.y, length = dx * dx + dy * dy;
+  if (ability.form !== 'line' && ability.form !== 'shot' || length === 0) return origin;
+  const share = Math.max(0, ((at.x - origin.x) * dx + (at.y - origin.y) * dy) / length);
+  return point(at.x - dx * share, at.y - dy * share);
+}
+/** Whether a thing that lies between keeps a blow off. It is no help to stand before it, nor when the blow starts in it. */
+export function shelteredBy(thing: CombatPoint & { readonly radius: number }, from: CombatPoint, at: CombatPoint): boolean {
+  const dx = at.x - from.x, dy = at.y - from.y, length = dx * dx + dy * dy;
+  if (length === 0 || Math.hypot(thing.x - from.x, thing.y - from.y) <= thing.radius) return false;
+  const share = ((thing.x - from.x) * dx + (thing.y - from.y) * dy) / length;
+  return share > 0 && share <= 1 && Math.hypot(from.x + dx * share - thing.x, from.y + dy * share - thing.y) <= thing.radius;
+}
 /** How full the warning of an area is, 0 to 1. It is full a moment before the blow. */
 export function warningFill(area: AbilityArea, cast: AbilityCast, tick: bigint): number {
   return Math.max(0, Math.min(1, Number(tick - cast.startedTick) / Math.max(1, area.from - WARNING_LEAD_TICKS)));

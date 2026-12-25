@@ -1,13 +1,13 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1124,
-    "lifecycleRevision": 41,
-    "lifecycleBundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
-    "authoredCallbackCount": 271,
-    "inertItemCount": 312,
-    "dataGraphItemCount": 189,
-    "transactionItemCount": 249
+    "bootstrapItemCount": 1259,
+    "lifecycleRevision": 42,
+    "lifecycleBundleSha256": "1d289f2ef17ac05902130761a3f4714ca9cb93dc5e4efb8578318f35f89a6056",
+    "authoredCallbackCount": 274,
+    "inertItemCount": 328,
+    "dataGraphItemCount": 201,
+    "transactionItemCount": 456
   },
   "reattestation": {
     "date": "2026-12-25",
@@ -159,6 +159,20 @@
       ]
     },
     {
+      "classification": "farm_animals_and_goods",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Young animals move into a barn or coop, hay goes into a rack and eggs and fleece into recipes; the building, the rack and the recipe own those actions.",
+      "itemIds": [
+        "item:calf",
+        "item:chick",
+        "item:egg",
+        "item:fleece",
+        "item:hay",
+        "item:lamb"
+      ]
+    },
+    {
       "classification": "raw_food_without_consumption_semantics",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [
@@ -166,11 +180,19 @@
       ],
       "reason": "Raw meat and fish are cooking inputs and intentionally have no direct consumption action.",
       "itemIds": [
+        "item:bream",
+        "item:burbot",
+        "item:carp",
+        "item:eel",
+        "item:perch",
+        "item:pike",
         "item:raw_beef",
         "item:raw_chicken",
         "item:raw_fish",
         "item:raw_mutton",
-        "item:raw_pork"
+        "item:raw_pork",
+        "item:sturgeon",
+        "item:trout"
       ]
     },
     {
@@ -314,6 +336,15 @@
       ]
     },
     {
+      "classification": "treasure_map",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and dug up by the world's own action useTreasureMap, which takes the map out of the bag.",
+      "itemIds": [
+        "item:treasure_map"
+      ]
+    },
+    {
       "classification": "inventory-worn-view",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
@@ -326,8 +357,9 @@
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Opens the client map without changing inventory or world state.",
+      "reason": "Opens the client map or a list of the player's own catches without changing inventory or world state.",
       "itemIds": [
+        "item:anglers_notebook",
         "item:field_map",
         "item:sea_chart"
       ]

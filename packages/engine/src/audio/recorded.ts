@@ -79,9 +79,9 @@ export function soundFor(event: WorldSound): Recording {
       return 'cloth';
     case 'hurt': case 'alert': case 'idle':
       if (/snail|butterfly/.test(kind)) return 'leaves';
-      if (/bee|wasp|fly|beetle|insect/.test(kind)) return 'insect';
-      if (/camel|cow$|pig|capybara/.test(kind)) return 'grunt';
-      if (/horse|pony/.test(kind)) return 'bough';
+      if (/bee|wasp|fly|beetle|insect|spider|crab|scorpion/.test(kind)) return 'insect';
+      if (/camel|cow$|pig|capybara|stag/.test(kind)) return 'grunt';
+      if (/horse|pony|bark_walker/.test(kind)) return 'bough';
       if (/chicken|rooster|duck|goose|swan|vulture/.test(kind)) return 'call';
       if (/scarab/.test(kind)) return 'insect';
       if (/skeleton|skull/.test(kind)) return 'keys';
@@ -93,8 +93,8 @@ export function soundFor(event: WorldSound): Recording {
       if (/wolf|wraith/.test(kind)) return 'howl';
       if (/bird|gull|crow|owl|bat/.test(kind)) return 'call';
       if (/rat|mouse|rabbit|chick|hen|slime|frog/.test(kind)) return 'small';
-      if (/bear|boar|guardian|warden|drake|ogre/.test(kind)) return 'roar';
-      if (/boat|sloop|fish/.test(kind)) return 'splash';
+      if (/bear|boar|tusker|hurler|guardian|warden|drake|ogre/.test(kind)) return 'roar';
+      if (/boat|sloop|fish|leech|bog_crawler/.test(kind)) return 'splash';
       return event.action === 'idle' ? 'cloth' : 'grunt';
     case 'machine': {
       const key = kind.replace(/^machine:/u, '');

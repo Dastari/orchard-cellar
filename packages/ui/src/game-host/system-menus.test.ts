@@ -1,8 +1,7 @@
 import { GameFeedback } from './feedback.js';
-import { outdoorRewardsLayout } from '../outdoor-rewards.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { OverworldUi, overworldUiLayout, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
+import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
 import type { UiSkin } from '../skin.js';
 import type { PixelUi } from '../pixel-ui.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
@@ -248,8 +247,11 @@ it('opens pending rewards from the touch HUD and collects through the existing r
   f.runtime.pointer({ ...input, type: 'up' });
   expect(f.ui.openWindow).toBe('outdoor-rewards');
   expect(f.handlers.claimOutdoorReward).not.toHaveBeenCalled();
-  const { collect } = outdoorRewardsLayout(overworldUiLayout(width, height).progressionWindow);
-  f.ui.pointerDown({ x: collect.x + 4, y: collect.y + 4 }, 0, { pointerType: 'touch' });
+  const rewards = f.ui.enableRetainedSmall(art);
+  f.runtime.register({ id: 'small-windows', root: rewards, priority: 500, active: () => f.ui.retainedSmallActive, blocking: () => true });
+  // The window is drawn twice as large where there is room: a finger comes down in pixels of the screen.
+  const at = point(rewards, 'rewards.collect.receipt'), take = { point: { x: at.x * rewards.zoom, y: at.y * rewards.zoom }, pointerId: 2, pointerType: 'touch', button: 0 };
+  f.runtime.pointer({ ...take, type: 'down' }); f.runtime.pointer({ ...take, type: 'up' });
   await Promise.resolve();
   expect(f.handlers.claimOutdoorReward).toHaveBeenCalledExactlyOnceWith('receipt');
   f.ui.openWindow = null;

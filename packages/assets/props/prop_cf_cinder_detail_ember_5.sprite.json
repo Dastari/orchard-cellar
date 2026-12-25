@@ -14,17 +14,17 @@
       [
         "................",
         "................",
-        "....00..........",
-        "....010.00......",
-        "..00020030000...",
-        "..01100310420...",
-        "...022011050....",
-        "...0423100000...",
-        ".000043104220...",
-        ".024041244506...",
-        ".605401255066...",
-        "..6666666666....",
-        "...66666666.....",
+        "..0.10..0.......",
+        ".11000.01000....",
+        ".0220100101000..",
+        "..0202000121010.",
+        "..0222001101120.",
+        "...02000200110..",
+        "..010020000000..",
+        "..0030500202020.",
+        "...S0040000300S.",
+        "...SSS0SSS40SS..",
+        ".....SSSSS......",
         "................",
         "................",
         "................"
@@ -32,26 +32,16 @@
     ]
   },
   "sourcePalette": {
-    "0": "#1a131bff",
-    "1": "#f79617ff",
-    "2": "#fb6b1dff",
-    "3": "#f9c22bff",
-    "4": "#e83b3bff",
-    "5": "#ae2334ff",
-    "6": "#00000028"
+    "0": "#3c0c18",
+    "1": "#fff0ae",
+    "2": "#fbcd6b",
+    "3": "#e4681e",
+    "4": "#ffe078",
+    "5": "#eea358",
+    "S": "#00000064"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/volcano/Volcano_Props/Volcano_Plants.png",
-  "importedFrom": "Volcano_Plants.png",
-  "sourceRegions": {
-    "base": [
-      [
-        64,
-        48,
-        16,
-        16
-      ]
-    ]
-  },
+  "sourcePath": "packages/assets/detail/structures/prop_cf_cinder_detail_ember_5.hd2.png",
+  "importedFrom": "prop_cf_cinder_detail_ember_5.hd2.png",
   "frameKinds": {
     "base": "variant"
   },
@@ -61,7 +51,6 @@
     "scenery.cinderwake",
     "native.manual-placement"
   ],
-  "bakedShadowColor": "#00000028",
   "placement": {
     "layer": "object",
     "footprint": [
@@ -71,5 +60,12 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "approved": true
+  "approved": true,
+  "animationLoop": {
+    "base": true
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "bakedShadowColor": "#00000064"
 }

@@ -122,7 +122,7 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
     expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime)');
     expect(tick).not.toContain('compiledLiveIslandRuntime(ctx)');
     const compact = setup.replace(/\s+/gu, ' ');
-    expect(compact).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null');
+    expect(compact).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId)');
     expect(compact).toContain('collisionForSpace(ctx, spaceId, undefined, { resources, chests, combatTargets, chunkScope: new Set(chunkScope.keys()), }, liveMapRuntime)');
     expect(compact).toContain('waterCollisionForSpace( ctx, spaceId, liveMapRuntime, new Set(chunkScope.keys()), collision, )');
   });

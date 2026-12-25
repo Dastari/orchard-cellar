@@ -248,6 +248,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'loadout': return definition.entries.map(({ item }) => item);
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
+    case 'enemy': return (definition.drops ?? []).map(({ item }) => item);
     case 'spell': return [
       ...(definition.price.items ?? []).map(({ item }) => item),
       ...(definition.price.ingredient === undefined ? [] : [definition.price.ingredient.item]),
@@ -268,7 +269,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
             ? definition.fields.lists.flatMap(({ choices }) => choices.map(({ item }) => item)) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
+    case 'balance_group': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -355,10 +356,17 @@ function validateOutdoorDefinition(
       ?? definition.behavior.orbitWithinTiles ?? Number.POSITIVE_INFINITY)) {
       invalid('enemy retreat range cannot exceed its hold/orbit range', 'behavior.retreatBelowTiles');
     }
+    definition.drops?.forEach((drop, index) => {
+      if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `drops[${index}].chanceBasisPoints`);
+    });
     enemyAbilityReferences(definition).forEach(([path, id]) => unresolved(id, 'combat_ability', path));
     return errors;
   }
   if (definition.members.length === 0) invalid('encounters require at least one member', 'members');
+  if (definition.spaceId !== undefined && definition.spaceId !== 0) {
+    const land = [...byId.values()].find((other) => other.kind === 'space' && other.spaceId === definition.spaceId && other.retired !== true);
+    if (land?.kind !== 'space' || land.generator !== 'land' || land.knockoutPlaces === undefined) invalid('a camp outside the island stands on a land with knockout places', 'spaceId');
+  }
   definition.members.forEach((member, index) => {
     unresolved(member.enemy, 'enemy', `members[${index}].enemy`);
     if (member.elite !== undefined) unresolved(member.elite, 'combat_ability', `members[${index}].elite`);
@@ -406,6 +414,9 @@ function validateLoadoutDefinition(
       definition.id, 'replacement',
     ));
   }
+  if (definition.start !== undefined && byId.get(definition.start)?.kind !== 'place') errors.push(issue(
+    'error', 'unresolved_reference', `new characters start at a place that does not resolve: ${definition.start}`, definition.id, 'start',
+  ));
   if (definition.retired !== true) {
     const owner = activeRoleOwners.get(definition.role);
     if (owner !== undefined && owner !== definition.id) errors.push(issue(
@@ -585,6 +596,13 @@ function validateWorldDefinition(
   } else if (definition.kind === 'creature') {
     if (definition.loot !== undefined) unresolved(definition.loot, 'loot', 'loot');
     if (definition.husbandry?.produce !== undefined) unresolved(definition.husbandry.produce, 'item', 'husbandry.produce');
+    if (definition.livestock !== undefined) {
+      const { young, variants, gives } = definition.livestock;
+      unresolved(young, 'item', 'livestock.young');
+      unresolved(gives.item, 'item', 'livestock.gives.item');
+      if (gives.tool !== undefined) unresolved(gives.tool, 'item', 'livestock.gives.tool');
+      if (variants.some((variant) => variant >= definition.variants)) invalid('the grown animal has no such variant', 'livestock.variants');
+    }
     if (definition.behavior?.trailingPackMember !== undefined) {
       unresolved(definition.behavior.trailingPackMember, 'creature', 'behavior.trailingPackMember');
       if (definition.behavior.trailingPackMember === definition.id) {
@@ -624,6 +642,17 @@ function validateWorldDefinition(
     if (typeof definition.ambient !== 'string'
       && [definition.ambient.r, definition.ambient.g, definition.ambient.b].some((channel) => channel > 255)) {
       invalid('ambient RGB channels must be between 0 and 255', 'ambient');
+    }
+    if (definition.generator === 'land' && (definition.spaceId === 0 || definition.spaceId >= 10_000 || definition.environment !== 'outdoor'
+      || definition.sizeTiles % 64 !== 0 || definition.sizeTiles > 2_048)) {
+      invalid('a land is an outdoor space below 10,000 of whole 64-tile chunks, at most 2,048 tiles wide', 'generator');
+    }
+    if (definition.seaJoin !== undefined && (definition.generator !== 'land' || definition.seaJoin[0] === definition.spaceId)) {
+      invalid('only a land joins its sea to that of another space', 'seaJoin');
+    }
+    if (definition.knockoutPlaces !== undefined && (definition.generator !== 'land' || definition.knockoutPlaces.length === 0
+      || definition.knockoutPlaces.some(([tileX, tileY, radius = 0]) => radius > 64 || [tileX, tileY].some((tile) => tile < 5 || tile >= definition.sizeTiles - 5)))) {
+      invalid('only a land has knockout places, at least one, and all of them inside it', 'knockoutPlaces');
     }
     definition.ferry?.forEach(([, , thresholdX, thresholdY, arrivalX, arrivalY, , flags], index) => {
       if ([thresholdX, thresholdY, arrivalX, arrivalY]
@@ -1854,12 +1883,16 @@ export function validateContentDefinitions(
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
-  let farmStarsOwner: string | undefined;
+  let farmStarsOwner: string | undefined, livestockOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
       entry.kind === 'npc' && entry.id === definition.fields.npc && entry.retired !== true))) {
       errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
+    }
+    if ('profile' in definition && definition.profile === 'farm_livestock') {
+      if (livestockOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the animals of a farm are already in ${livestockOwner}`, definition.id, 'profile'));
+      else livestockOwner = definition.id;
     }
     if ('profile' in definition && definition.profile === 'farm_stars') {
       if (farmStarsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `stars are already in ${farmStarsOwner}`, definition.id, 'profile'));

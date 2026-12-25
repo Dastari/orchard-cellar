@@ -51,6 +51,8 @@ const PUBLIC_TABLES = [
   'spyglass_look',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
   'delve_wins',
+  // A farm's animals as every visitor sees them: kind, age, how well kept and when they last gave. Never whose they are.
+  'farm_animal',
 ];
 
 interface DeclaredTable { readonly name: string; readonly visibility: 'public' | 'private' | 'unclear' }

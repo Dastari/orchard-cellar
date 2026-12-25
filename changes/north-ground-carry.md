@@ -1,0 +1,2 @@
+- A larger land can now lie beside the island, on the same sea: whoever sails over the line between them sees no line.
+- Camps of enemies, places to wake after a defeat, climbing and horses work on such a land as on the island. Its camps sleep while nobody is there.

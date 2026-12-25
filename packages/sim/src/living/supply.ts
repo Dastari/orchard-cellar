@@ -88,6 +88,7 @@ export function supplyGraph(registry: ContentRegistry) {
   }
   for (const creature of registry.creatures.values()) {
     if (!creature.retired && creature.husbandry?.produce) source(creature.husbandry.produce, 'animal', creature.id);
+    if (!creature.retired && creature.livestock) source(creature.livestock.gives.item, 'animal', creature.id);
   }
   for (const e of registry.encounters.values()) {
     if (!e.retired) for (const drop of e.reward.drops) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', e.id);

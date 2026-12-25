@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import dialoguesJson from '../../../assets/content/dialogues.json' with { type: 'json' };
 import questsJson from '../../../assets/content/quests.json' with { type: 'json' };
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
-import { parseQuestDefinition } from '../content/quest-definition.js';
+import { parseQuestDefinition, questContentTalks } from '../content/quest-definition.js';
 import { validateContentDefinitions } from '../content/validate.js';
 import { supplyGraph } from '../living/supply.js';
 import { questGraph } from '../quests.js';
@@ -28,8 +28,11 @@ describe('every quest in the game', () => {
   });
 
   it.each(quests.map(({ id }) => id))('%s can be taken, handed in and got everything for', (id) => {
-    const mine = answers.filter(({ quest }) => quest === id).map(({ action }) => action);
-    expect(mine).toContain('accept'); expect(mine).toContain('turn_in');
+    const mine = answers.filter(({ quest }) => quest === id).map(({ action }) => action), quest = registry.quests.get(id)!;
+    // A person's own talk takes a quest and hands it in, or the quest brings its own talks for both.
+    if (quest.offer === undefined) expect(mine).toContain('accept');
+    const handsIn = quest.stages.filter(({ lines }) => lines.some(({ trigger }) => trigger.kind === 'handIn'));
+    if (!handsIn.every((stage) => questContentTalks(quest).some(({ talk, stage: at }) => at === stage.id && talk.pages.some(({ answers: said = [] }) => said.some(({ pulls }) => pulls?.kind === 'handIn'))))) expect(mine).toContain('turn_in');
     const reachable = new Set(supplyGraph(registry).items.filter(({ sources: from, producedBy }) => from.length + producedBy.length > 0).map((item) => item.id));
     const graph = questGraph(registry, registry.quests.get(id)!);
     // A thing the quest itself hands out does not have to be found anywhere else.

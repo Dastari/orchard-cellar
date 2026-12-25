@@ -75,8 +75,8 @@ it('takes a manifest up to the one shared limit and refuses one character more',
  expect(publish(1024*1024+1)).toEqual(manifest); // The map of 0.108 was the first one above the old limit.
  expect(publish(CHUNK_MANIFEST_MAX_LENGTH)).toEqual(manifest);
  expect(()=>publish(CHUNK_MANIFEST_MAX_LENGTH+1)).toThrow('chunk_manifest_too_large');
- // Both reducers ask the shared constant, no number of their own.
+ // All three reducers, also the one of a land, ask the shared constant, no number of their own.
  const index=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
- expect(index.match(/manifestJson\.length > CHUNK_MANIFEST_MAX_LENGTH/gu)).toHaveLength(2);
+ expect(index.match(/manifestJson\.length > CHUNK_MANIFEST_MAX_LENGTH/gu)).toHaveLength(3);
  expect(index).not.toMatch(/manifestJson\.length > \d/u);
 });

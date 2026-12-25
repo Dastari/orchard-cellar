@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LoadedAsset } from '@orchard/ui';
 import { artStyleMap } from './art-styles.js';
-import { bendPixels, bentBox, dress, placedPicture, shiningSpans, stylePixels, type Pixels } from './dressed-art.js';
+import { bendPixels, bentBox, dress, ownLight, placedPicture, shiningSpans, stylePixels, type Pixels } from './dressed-art.js';
 
 const picture = (width: number, height: number, colour: (x: number, y: number) => number): Pixels => {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -73,6 +73,10 @@ describe('dressed pictures', () => {
       const at = Array.from({ length: pixels.width * pixels.height }, (_, k) => k).find(k => pixels.data[k * 4 + 3] === 255)!;
       for (const [channel, shift] of [16, 8, 0].entries()) expect(Math.abs(pixels.data[at * 4 + channel]! - (flat >> shift & 255) * (wizards.data[at * 4]! / (colour >> 16))), style).toBeLessThan(2);
     }
+  });
+  it('leaves apples dark that have the colours of a flame, for only a drawing that names its light has one', () => {
+    expect(ownLight({}, [0, 0, 1])).toEqual([]);
+    expect(ownLight({ emissiveFrames: { base: [[0, 0, 1]] } }, [0, 0, 1])).toEqual([0, 0, 1]);
   });
   it('turns colours, lets shadows be and keeps light at full tone', () => {
     const lit = picture(2, 1, x => x === 0 ? 0xffa214 : 0x808080), bent = bendPixels(picture(9, 1, () => 0xffa214), { radius: 40, offset: 25, middleY: 0 }, 1);

@@ -1,0 +1,1 @@
+- Rested: who was away learns half as much again for a while. After twelve hours away the rest is full. It never runs out by itself, and nobody learns less than before.

@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "1d289f2ef17ac05902130761a3f4714ca9cb93dc5e4efb8578318f35f89a6056" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -2359,6 +2359,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:hay_rack",
+    id: "item:hay_rack.place",
+    prompt: "PLACE HAY RACK",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:hay_rack', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:hearth_common_bow",
     id: "item:hearth_common_bow.on_use",
     prompt: "USE BOW",
@@ -3372,6 +3389,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:nest_box",
+    id: "item:nest_box.place",
+    prompt: "PLACE NEST BOX",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:nest_box', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -4440,6 +4474,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:sheep_shears",
+    id: "item:sheep_shears.on_use",
+    prompt: "REPAIR SHEEP SHEARS",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -5978,6 +6038,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:hammer","event":"onUse","id":"item:hammer.repair_at_anvil","prompt":"REPAIR IRON HAMMER (5 COPPER)","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:hand_loom","event":"onUse","id":"item:hand_loom.place","prompt":"PLACE HAND LOOM","triggers":["place"]}),
   Object.freeze({"itemId":"item:hatchet","event":"onUse","id":"item:hatchet.world_tool","prompt":"USE COPPER HATCHET","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:hay_rack","event":"onUse","id":"item:hay_rack.place","prompt":"PLACE HAY RACK","triggers":["place"]}),
   Object.freeze({"itemId":"item:hearth_common_bow","event":"onUse","id":"item:hearth_common_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:hearth_common_sword","event":"onUse","id":"item:hearth_common_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hearth_epic_bow","event":"onUse","id":"item:hearth_epic_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
@@ -6019,6 +6080,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:mixing_tub","event":"onUse","id":"item:mixing_tub.place","prompt":"PLACE MIXING TUB","triggers":["place"]}),
   Object.freeze({"itemId":"item:moonwort_seeds","event":"onUse","id":"item.moonwort-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:morning_star","event":"onUse","id":"item:morning_star.on_use","prompt":"USE MORNING STAR","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:nest_box","event":"onUse","id":"item:nest_box.place","prompt":"PLACE NEST BOX","triggers":["place"]}),
   Object.freeze({"itemId":"item:old_stone_low_wall","event":"onUse","id":"item:old_stone_low_wall.place","prompt":"PLACE LOW OLD STONE WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:old_stone_wall","event":"onUse","id":"item:old_stone_wall.place","prompt":"PLACE TALL OLD STONE WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:onion","event":"onUse","id":"item:onion.on_use","prompt":"EAT ONION","triggers":["secondary"]}),
@@ -6078,6 +6140,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:sawbench","event":"onUse","id":"item:sawbench.place","prompt":"PLACE SAWBENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:scythe","event":"onUse","id":"item:scythe.on_use","prompt":"USE SCYTHE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:shed","event":"onUse","id":"item:shed.place","prompt":"PLACE ESTATE SHED","triggers":["place"]}),
+  Object.freeze({"itemId":"item:sheep_shears","event":"onUse","id":"item:sheep_shears.on_use","prompt":"REPAIR SHEEP SHEARS","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:short_sword","event":"onUse","id":"item:short_sword.on_use","prompt":"USE BRONZE SHORT SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:shovel","event":"onUse","id":"item:shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:shovel_round","event":"onUse","id":"item:shovel_round.on_use","prompt":"USE ROUND SHOVEL","triggers":["useWith","place"]}),

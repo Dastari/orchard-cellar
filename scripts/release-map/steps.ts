@@ -6,8 +6,9 @@ import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
-  // Bob's farm and Fin's dock take their own plants away, and their woods follow them. The Farmers' Union and the country house take the plants on their ground away.
-  { island: 'the main island', place: MAIN_PLACE, steps: ['bob-farm', 'fin-dock', 'place-woods', 'farmers-union', 'country-house'] },
+  // Bob's farm and Fin's dock take their own plants away, and their woods follow them. The Farmers' Union, the country house, the sunken court and the wood lodge take the plants on their ground away.
+  { island: 'the main island', place: MAIN_PLACE, steps: ['bob-farm', 'fin-dock', 'place-woods', 'farmers-union', 'country-house', 'sunken-court', 'wood-lodge'] },
+  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['old-drains'] },
   { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-ashguard'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];

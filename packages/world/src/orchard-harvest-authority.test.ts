@@ -38,7 +38,7 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => Object.assign(resource, row) } },
   } };
   const actions = load(['MINING_DROP_RESERVATION_TICKS', 'pickOrchardFruit', 'dropHangingFruit', 'shakeFruit', 'gatherWorldResource', 'applyHarvestResourceLifecycle', 'selectedInventorySlot'], {
-    ...sim, ...playerCellDependencies, SenderError: Error, nextActionStartedTick, contentRegistry: () => registry,
+    ...sim, ...playerCellDependencies, SenderError: Error, nextActionStartedTick, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => registry,
     t: { u64: noop }, spacetimedb: { reducer: (_schema: unknown, reducer: unknown) => reducer },
     requireAuthorizedSender: () => { if (!switches.authorized) throw new Error('unauthorized'); },
     requireWorldModificationAuthorized: () => { if (!switches.modify) throw new Error('homestead_owner_required'); },

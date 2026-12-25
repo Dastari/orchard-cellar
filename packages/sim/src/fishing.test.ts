@@ -4,6 +4,7 @@ import { bootstrapContentRows } from './content/bootstrap-registry.js';
 import { buildContentRegistry } from './content/registry.js';
 
 const loots = buildContentRegistry(bootstrapContentRows()).registry.loots;
+const BESIDE: ReadonlySet<string> = new Set(['treasure_map', ...loots.get('loot:fishing_pool')!.groups.find(({ id }) => id === 'kind')!.entries.flatMap(({ target }) => 'item' in target ? [target.item.slice('item:'.length)] : [])]);
 
 describe('fishing catch resolution', () => {
   it('is deterministic for the same authority seed', () => {
@@ -22,7 +23,8 @@ describe('fishing catch resolution', () => {
   it('only adds weighted treasure to rare catches', () => {
     for (let worldSeed = 0; worldSeed < 500; worldSeed += 1) {
       const result = resolveFishingLoot(loots, [worldSeed, 'player', 7, 3, 'fishing.catch'], 10, 3);
-      expect(result.drops).toHaveLength(result.quality === 'rare' ? 2 : 1);
+      // The fish of the seasons and the treasure maps are groups of their own beside this (fish-kinds.test.ts, treasure-maps.test.ts).
+      expect(result.drops.filter(({ itemKind }) => !BESIDE.has(itemKind))).toHaveLength(result.quality === 'rare' ? 2 : 1);
     }
   });
 });
