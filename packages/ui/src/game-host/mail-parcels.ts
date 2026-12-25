@@ -58,7 +58,7 @@ export function mailParcelRows(parcels: GameMailParcels, choice: GameParcelChoic
     ...(parcels.incoming.length === 0 ? [] : [header('For you'), ...parcels.incoming.map(parcel('Take'))]),
     ...(parcels.sent.length === 0 ? [] : [header('Sent by you'), ...parcels.sent.map(parcel('Take back'))]),
     header('Send something'),
-    ...(!parcels.sends ? [words('Parcels go out from the post box in the village and at the quay.')]
+    ...(!parcels.sends ? [words('Parcels go out from a post box: on the village square and at the landings.')]
       : parcels.friends.length === 0 ? [words('Parcels go to friends. Ask somebody to be your friend first.')]
       : parcels.full ? [words('No more of your parcels fit into the post. Wait until one is taken.')]
       : parcels.bag.length === 0 ? [words('You carry nothing that can be sent.')] : [

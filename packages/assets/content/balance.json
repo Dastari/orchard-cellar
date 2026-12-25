@@ -1523,8 +1523,8 @@
         {
           "object": "object:village_post_box",
           "space": "space:island",
-          "tileX": 172,
-          "tileY": 396
+          "tileX": 175,
+          "tileY": 398
         },
         {
           "object": "object:village_post_box",
