@@ -25,7 +25,7 @@ function walk(hub: typeof HUB_NAMES[number]) {
 it('every thing of a hub is an object of the game with a picture, in each of its looks', () => {
   for (const [name, { object, asset, touch, coloured }] of Object.entries(HUB_THINGS) as [string, HubThing][]) for (const id of [object, ...(touch?.looks ?? []), ...(coloured ? [`${object}_blue`] : [])]) {
     const sprite = objects.get(id)?.components.sprite; expect(sprite?.asset, `${name} ${id}`).toBe(asset);
-    if (!asset.startsWith('building_')) expect(frames(asset)[sprite!.animationByState.default!], id).toBeDefined();
+    if (!asset.startsWith('building_')) expect(frames(asset)[sprite!.animationByState!.default!], id).toBeDefined();
   }
 });
 
