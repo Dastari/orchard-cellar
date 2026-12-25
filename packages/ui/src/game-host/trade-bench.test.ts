@@ -6,6 +6,7 @@ import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_TRA
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
+import { vatPlaceViews } from './bench-work.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
 
 const registry = bootstrapContentRegistry(), DESKTOP = { width: 640, height: 400, touch: false }, PHONE = { width: 390, height: 780, touch: true };
@@ -61,6 +62,22 @@ describe('what a trade bench offers', () => {
     expect(sword).toMatchObject({ pieces: 1, experience: 105, firstBonus: 70, firstPieceFactor: 3 });
     const dishes = tradeBenchPieces(facts([], { station: 'oven', title: 'Bread Oven' }));
     for (const dish of dishes) expect(dish.tradeBook).toBeUndefined();
+  });
+});
+
+describe('stars on the work of a trade', () => {
+  const master = Object.fromEntries([...registry.skillTrees.values()].flatMap((tree) => tree.nodes).filter((node) => node.specialization === 'leather').map((node) => [node.id, node.maxRank]));
+  const goods = [['leather', 4], ['buckle', 2], ['wool_cloth', 1], ['beam', 1]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number, ...(itemKind === 'beam' || itemKind === 'buckle' ? {} : { label: '3' }) }));
+  const saddle = (ranks: Readonly<Record<string, number>>, carried = goods) => tradeBenchPieces(facts(carried, { station: 'saddler', title: 'Saddler\u2019s Bench', ranks })).find(({ id }) => id === 'saddle')!;
+  it('are shown before the work begins', () => {
+    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).gives).toContain('5 of 5 stars');
+    expect(saddle({}).gives).toContain('2 of 5 stars');
+    const plain = saddle({}, goods.map(({ itemKind, quantity }) => ({ itemKind, quantity })));
+    expect(plain.output.label).toBeUndefined(); expect(plain.gives.some((line) => line.includes('stars'))).toBe(false);
+  });
+  it('are shown on a hide in the vat', () => {
+    const views = (ranks: Readonly<Record<string, number>>) => vatPlaceViews(registry, 'tanning_vat', ranks, [{ since: 1_000, liquor: 4 }, { since: 0, liquor: 0 }], 1_000n + 72_000n);
+    expect(views(master)[0]).toMatchObject({ name: 'Sole Leather', stack: { label: '3' } }); expect(views({})[0]!.stack!.label).toBeUndefined(); expect(views(master)[1]!.stack).toBeNull();
   });
 });
 

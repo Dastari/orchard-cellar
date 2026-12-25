@@ -1,6 +1,7 @@
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { benchWorkTerms, lastGrade, soakedGrade, soakGrades, type SoakPlace } from '@orchard/sim/bench-work';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
+import { madeLabel } from '@orchard/sim/trade-stars';
 import type { LoadedAsset } from '../assets.js';
 import { uiButton } from '../kit/components/button.js';
 import { uiSlot } from '../kit/components/inventory.js';
@@ -72,7 +73,8 @@ export function vatPlaceViews(registry: ContentRegistry, station: string, ranks:
     const grade = soakedGrade(grades, place, now), last = lastGrade(grades, place), gone = now - place.since;
     const raw = Object.keys(grades[0]?.recipe.kind === 'shapeless' ? grades[0].recipe.inputs : {})[0] ?? 'clean_hide';
     const next = grades.find(({ ticks, liquor }) => liquor <= place.liquor && ticks > gone);
-    const stack: ItemStack = grade === null ? { itemKind: raw, quantity: 1 } : { ...grade.recipe.output };
+    const label = grade === null ? undefined : madeLabel(registry, grade.recipe, [], ranks);
+    const stack: ItemStack = grade === null ? { itemKind: raw, quantity: 1 } : { ...grade.recipe.output, ...(label === undefined ? {} : { label }) };
     const from = grade?.ticks ?? 0;
     return { name: nameOf(registry, stack.itemKind), stack,
       line: next === undefined || last === grade ? 'Ready' : `${nameOf(registry, next.recipe.output.itemKind)} in ${spanText((next.ticks - gone) / AUTHORITY_HZ)}`,

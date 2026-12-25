@@ -11,7 +11,7 @@ import { BLOW_TICKS, BRIGHT_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, bl
 import { benchWorkTerms, LIQUOR_TAG, SOAKED_TAG, type BenchWorkTerms, type SoakPlace } from '@orchard/sim/bench-work';
 import { benchNeeds, benchPieces, benchRecipes, makePiece, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
-import { takesStars } from '@orchard/sim/stars';
+import { labelStars, STARS_MAXIMUM, takesStars } from '@orchard/sim/stars';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import {
@@ -90,6 +90,7 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
         ...(item?.combat === undefined ? [] : [`Damage ${item.combat.baseDamageCenti / 100}`]),
         ...(item?.modifiers ?? []).map(equipmentModifierLabel),
         ...(dish ?? []),
+        ...(label === undefined || dish !== undefined ? [] : [`${labelStars(label)} of ${STARS_MAXIMUM} stars`]),
         ...(item?.durability === undefined ? [] : [`Lasts ${item.durability.max} uses`]),
       ],
       quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),
