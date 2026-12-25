@@ -18,9 +18,11 @@ export function bookText(context: Context, art: UiKitArt, words: string, x: numb
   drawPixelText(context, art.pixel, shown, align === 'right' ? x - width : align === 'center' ? Math.round((x - width / 2) * 2) / 2 : x, y, { font, color });
   return width;
 }
+const pointsWords = (points: number): string => points > 99 ? '99+' : String(points);
+export const pointsMarkWidth = (points: number, words = pointsWords(points)): number => Math.max(9, measurePixelText(words, 1, 'body') + 5);
 /** The green mark for points that wait, with its right edge at `right`. Returns its width. */
-export function paintPointsMark(context: Context, art: UiKitArt, right: number, y: number, points: number, words = points > 99 ? '99+' : String(points)): number {
-  const width = Math.max(9, measurePixelText(words, 1, 'body') + 5), x = right - width;
+export function paintPointsMark(context: Context, art: UiKitArt, right: number, y: number, points: number, words = pointsWords(points)): number {
+  const width = pointsMarkWidth(points, words), x = right - width;
   // Letters such as the p of "to spend" hang below the line: the mark is taller for them.
   const height = /[gjpqy]/u.test(words) ? 12 : 10;
   context.fillStyle = '#0a2028'; context.fillRect(x, y, width, height); context.fillStyle = '#1f7a45'; context.fillRect(x + 1, y + 1, width - 2, height - 2); context.fillStyle = '#a8e56c'; context.fillRect(x + 1, y + 1, width - 2, .5);

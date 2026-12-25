@@ -10,7 +10,7 @@ import { measurePixelText } from '../../pixel-ui.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiBookHost, type BookLeaves, type UiBookHostElement } from './book/host.js';
 import { bookMirror } from './book/mirror.js';
-import { BOOK_BAD, BOOK_GOOD, BOOK_PAPER, bookText, paintEffectTile, paintLeader, paintPointsMark } from './book/paint.js';
+import { BOOK_BAD, BOOK_GOOD, BOOK_PAPER, bookText, paintEffectTile, paintLeader, paintPointsMark, pointsMarkWidth } from './book/paint.js';
 import { bookButton, bookHeading, bookPlace, bookScroll, bookScrollWidth, bookSpot } from './book/parts.js';
 import { lastsShort, lastsWords } from './book/words.js';
 import { uiGameBookPage, type UiGameBookNavigation, type UiGameBookPage } from './character-book.js';
@@ -96,6 +96,8 @@ export function uiCharacter(options: UiCharacterOptions): UiCharacterElement {
       return bookSpot(`character.attribute.${id}`, delta ? `${name} ${value}: ${base} base, ${delta > 0 ? '+' : ''}${delta} from equipment` : `${name} ${value}`, { x: x + Math.floor(index / rows) * (cell + 14), y: y + 14 + index % rows * step, width: cell, height: 10 }, (context, art) => {
         let right = cell - bookText(context, art, String(value), cell, 0, { font: 'bold', align: 'right' }) - 3; if (delta) right -= bookText(context, art, delta > 0 ? `+${delta}` : String(delta), right, 0, { color: delta > 0 ? BOOK_GOOD : BOOK_BAD, align: 'right' }) + 3;
         paintLeader(context, bookText(context, art, name, 0, 0, { room: right - 3 }) + 3, right - 1, 6); }); })]; };
+  /** What stands behind the bar in the widest row, so that all bars end at one place. */
+  const behindBars = (): number => Math.max(...professionsOf(model).map(({ level, points }) => measurePixelText(`Level ${level}`, 1, 'body') + 5 + (points > 0 ? pointsMarkWidth(points) + 3 : 0)));
   const professions = (x: number, y: number, w: number, step: number): readonly SkillPart[] => [bookHeading('character.professions', x, y, w, 'Professions', { icon: 'tools' }), ...professionsOf(model).map(({ track, name, level, share, points, full }, index) => {
     const words = `Level ${level}${full ? ', full' : ''}`, picture = step > 30 ? 28 : Math.min(18, step - 1);
     return bookSpot(`character.profession.${track}`, `${name}, level ${level}${full ? ', full' : ''}${points > 0 ? `, ${points} ${points === 1 ? 'point' : 'points'} to spend` : ''}`, { x, y: y + 13 + index * step, width: w, height: step }, (context, art, state) => {
@@ -103,8 +105,8 @@ export function uiCharacter(options: UiCharacterOptions): UiCharacterElement {
       context.save(); context.translate(0, middle - picture / 2); context.scale(.5, .5); paintArtBox(context, 0, 0, picture * 2, picture * 2, '#140a12', '#140a12', '#140a12'); paintSkillPicture(context, options.skillIcons?.()?.[rootOf(track)], 2, 2, picture * 2 - 4); context.restore();
       paintUiKitIcon(context, art, 'right', w - 9, Math.floor(middle) - 5, state.hovered || state.focused ? BOOK_PAPER.accent : BOOK_PAPER.muted);
       if (step >= 18) { const top = Math.round(middle - 9); let at = right; bookText(context, art, name, left, top, { font: 'bold' }); at -= bookText(context, art, words, at, top, { color: BOOK_PAPER.muted, align: 'right' }) + 6; if (points > 0) paintPointsMark(context, art, at, top - 1, points, `${points} to spend`); paintUiBar(context, art, { x: left, y: top + 12, width: right - left, height: 5 }, share, 'power'); return; }
-      bookText(context, art, name, left, middle - 4.5, { font: 'bold' }); let at = right; if (points > 0) at -= paintPointsMark(context, art, at, middle - 5.5, points) + 3; at -= bookText(context, art, `Level ${level}`, at, middle - 4.5, { color: BOOK_PAPER.muted, align: 'right' }) + 5;
-      const from = left + measurePixelText('Journeyman', 1, 'bold') + 5; if (at - from > 12) paintUiBar(context, art, { x: from, y: middle - 2.5, width: at - from, height: 5 }, share, 'power');
+      bookText(context, art, name, left, middle - 4.5, { font: 'bold' }); let at = right; if (points > 0) at -= paintPointsMark(context, art, at, middle - 5.5, points) + 3; bookText(context, art, `Level ${level}`, at, middle - 4.5, { color: BOOK_PAPER.muted, align: 'right' });
+      const from = left + measurePixelText('Journeyman', 1, 'bold') + 5, long = right - behindBars() - from; if (long > 12) paintUiBar(context, art, { x: from, y: middle - 2.5, width: long, height: 5 }, share, 'power');
     }, { press: () => options.onOpenSkills?.(track), group: 'character.professions' }); })];
   /** `names`: a picture, the name and the time; else only the picture and the time. */
   const effects = (x: number, y: number, w: number, names: boolean): { readonly parts: readonly SkillPart[]; readonly high: number } => {
