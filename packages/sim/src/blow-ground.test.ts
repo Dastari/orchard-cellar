@@ -32,6 +32,12 @@ describe('the ground a blow gets to', () => {
     expect([at(27, 20), at(27, 20.5), at(27, 19.5)].map(place => inside(ground, place))).toEqual([false, false, false]);
     expect([at(23, 20), at(27, 21.5), at(27, 18.5), at(19, 20)].map(place => inside(ground, place))).toEqual([true, true, true, true]);
   });
+  it('a wave runs over an edge one step high and ends at one of two, as every shot does', () => {
+    const wave = row(forms.shot), over = commitAbility(wave, 1n, 100n, origin, at(28, 20)), rises = (steps: number): CollisionMap => ({ ...open, elevations: Uint8Array.from({ length: 1600 }, (_, cell) => cell % 40 >= 25 ? steps : 0) });
+    expect(groundReached(wave, over, [], rises(1))).toBeNull();
+    const ground = groundReached(wave, over, [], rises(2))!;
+    expect([inside(ground, at(24.5, 20)), inside(ground, at(26, 20)), inside(ground, at(26, 22))]).toEqual([true, false, false]);
+  });
   // What is shown as safe must be safe: everywhere, for every form, behind stones and walls, straight and aslant.
   for (const [name, fields] of Object.entries(forms)) for (const aim of [at(28, 20), at(27, 23)]) for (const [what, things, land] of [['a stone', [stone], open], ['a wall', [], walled]] as const) {
     it(`never shows a ${name} shorter than it is behind ${what}, aimed at ${aim.x / T},${aim.y / T}`, () => {
