@@ -9076,7 +9076,7 @@
         {
           "object": "object:furniture_sunken_court_candlestick",
           "at": [
-            239,
+            244,
             216
           ],
           "up": 16
@@ -9084,7 +9084,7 @@
         {
           "object": "object:furniture_sunken_court_stool",
           "at": [
-            235,
+            231,
             228
           ]
         },
@@ -9098,7 +9098,7 @@
         {
           "object": "object:furniture_sunken_court_stool",
           "at": [
-            277,
+            281,
             228
           ]
         },
@@ -9120,7 +9120,7 @@
           "object": "object:furniture_sunken_court_linen_bench",
           "at": [
             192,
-            268
+            276
           ]
         },
         {
@@ -9162,14 +9162,14 @@
           "object": "object:furniture_sunken_court_urn_red",
           "at": [
             165,
-            272
+            277
           ]
         },
         {
           "object": "object:furniture_sunken_court_urn",
           "at": [
             220,
-            273
+            277
           ]
         },
         {
@@ -9190,7 +9190,7 @@
       "lamps": [
         {
           "at": [
-            239,
+            244,
             193
           ],
           "radius": 62,
@@ -9200,7 +9200,7 @@
         },
         {
           "at": [
-            239,
+            244,
             193
           ],
           "radius": 56,
