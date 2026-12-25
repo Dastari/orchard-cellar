@@ -1357,7 +1357,7 @@
         "iconAsset": "icon_skill_jewel_wirework",
         "track": "explorer",
         "name": "Wirework",
-        "description": "A 5% chance per rank to draw one more filigree, chain or wire ring.",
+        "description": "A 5% chance per rank to make one more fine chain or wire ring. Filigree takes 15% less time per rank.",
         "position": [
           510,
           -60
@@ -1377,6 +1377,12 @@
             "trade": "jewels",
             "percentPerRank": 5,
             "goods": "jewel.wire"
+          },
+          {
+            "kind": "faster",
+            "trade": "jewels",
+            "percentPerRank": 15,
+            "goods": "jewel.filigree"
           }
         ]
       },

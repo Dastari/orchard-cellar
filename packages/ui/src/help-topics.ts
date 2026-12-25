@@ -171,7 +171,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Shake fourteen heaps of sand in a Sieve, and a piece of ruby stays behind.',
     'Cut stones and draw gold and silver into filigree at a Jeweller\u2019s Bench. A ruby cut a second time with ruby dust becomes a Brilliant Ruby.',
     'Wire Rings are for beginners. The Fine Brooch and the Master\u2019s Jewelled Egg are for those who have learnt the trade.',
-    'Jewel skills in the Journeyman tree make cutting quicker, give more filigree and chain, and save cut stones.',
+    'Jewel skills in the Journeyman tree make cutting and filigree quicker, give more chains and rings, and save cut stones.',
   ], illustrations: [{ itemKind: 'jewellers_bench', caption: 'Jeweller\u2019s Bench: cuts stones.' }, { itemKind: 'sieve', caption: 'Sieve: finds ruby in sand.' }] },
   { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
     'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
