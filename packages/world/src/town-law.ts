@@ -40,7 +40,7 @@ export const town_guard = table({ name: 'town_guard' }, {
   goal: t.string(), path: t.array(t.i32()), retryTick: t.u64(), waitTick: t.u64(), misses: t.u8(),
 });
 /** All that a player learns about it, and only about themselves. */
-export const ownTownLawRow = t.row('OwnTownLaw', {
+export const ownTownLawRow = t.row('TownLawView', {
   takenGoods: t.array(t.string()), takenDays: t.array(t.u32()), carriedGoods: t.array(t.string()),
   handGood: t.string(), handStage: t.string(), handSinceTick: t.u64(), handDueTick: t.u64(),
   soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(),
