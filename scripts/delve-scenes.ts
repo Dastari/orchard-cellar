@@ -77,7 +77,9 @@ export class Delver {
       const away = Math.hypot(near.x - seen.x, near.y - seen.y) / TILE;
       if (away > 1.5) { const x = Math.floor(near.x / TILE), y = Math.floor((near.y - FEET) / TILE); await this.step(seen, (a, b) => Math.abs(a - x) + Math.abs(b - y) <= 1); await this.stage.sleep(60); continue; }
       await this.still(); const zoom: number = await page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');
-      await page.mouse.move(width / 2 + (near.x - seen.x) / 16 * zoom, height / 2 + (near.y - seen.y) / 16 * zoom - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
+      // The camera stops at the edge of the room, so nobody stands in the middle of the screen there.
+      const on = (at: number, me: number, screen: number): number => { const view = screen / zoom, room = SIZE * 16; return (at / 16 - (room <= view ? (room - view) / 2 : Math.min(room - view, Math.max(0, me / 16 - view / 2)))) * zoom; };
+      await page.mouse.move(on(near.x, seen.x, width), on(near.y, seen.y, height) - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
     }
     await this.still();
   }

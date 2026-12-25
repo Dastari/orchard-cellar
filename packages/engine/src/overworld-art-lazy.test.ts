@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { WORLD_ART_ASSET_NAMES } from './overworld-art.js';
+import { activeRogueEnemyPools, bootstrapContentRegistry } from '@orchard/sim';
+import { ROGUE_ENEMY_ACTORS, WORLD_ART_ASSET_NAMES } from './overworld-art.js';
 
 /** Static world S6: world art loads by need from the packs the chunks name, and other art the first
  * time it is needed; only the UI and the player's body load at startup. These pin the factory to that. */
@@ -19,6 +20,12 @@ describe('overworld art startup (static world S6)', () => {
       expect(factory, bank).not.toContain(bank);
     }
     expect(factory).toContain('return withLazyWorldArt(withLazyGameplayArt(art, registry));');
+  });
+
+  it('has a body for every enemy a ground of the Delve sends', () => {
+    const drawn = new Set<string>(ROGUE_ENEMY_ACTORS.map(([kind]) => kind)), pools = activeRogueEnemyPools(bootstrapContentRegistry())!;
+    expect(pools.size).toBeGreaterThanOrEqual(8);
+    for (const [ground, pool] of pools) for (const enemy of pool) expect(drawn.has(enemy.kind), `${ground}: ${enemy.kind}`).toBe(true);
   });
 
   it('names world assets only', () => {
