@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
     tags: ['**']
+  # Drafts wait: a run starts when the pull request is ready for review.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 # Supersede only earlier revisions of this PR. Keep every main, tag and
@@ -28,6 +30,7 @@ env:
 
 jobs:
   static:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,6 +50,7 @@ jobs:
   # Static world S6 (step 5): the game client bundle carries no island generator, map compiler or
   # whole-map document code. Mandatory: the bundle audit lists every legacy module the build included.
   client-bundle:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -66,6 +70,7 @@ jobs:
 
   # packages/sim with coverage: the thresholds of vitest.config.ts are enforced here.
   test-sim:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -82,6 +87,7 @@ jobs:
 
   # Everything else. scripts/test-timings.json balances the shards.
   test:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -103,7 +109,7 @@ jobs:
   # Single status name kept for the release tooling and coordinators.
   check:
     needs: [static, client-bundle, test-sim, test]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
       - name: All CI jobs passed

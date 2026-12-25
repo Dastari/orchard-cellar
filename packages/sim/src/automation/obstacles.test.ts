@@ -16,7 +16,7 @@ describe('machines on the ground', () => {
     for (const { kind, engine, facings, span } of machines.machines.values()) for (const direction of facings) {
       const boxes = machineObstacles([at(kind, 5, 5, direction)], machines);
       // A sorter and an arm carry goods like a belt, but stand up.
-      const flat = !span && (engine.type === 'belt' && !engine.sorts && !engine.grabs || kind === 'shaft' || kind === 'pipe');
+      const flat = span?.kind === 'bridge' || !span && (engine.type === 'belt' && !engine.sorts && !engine.grabs || kind === 'shaft' || kind === 'pipe');
       expect(boxes.length > 0, kind).toBe(!flat);
       // The feet stay on the tiles the machine has: nobody is stopped beside it.
       const tiles = footprint({ ...at(kind, 5, 5, direction), spaceId: 1 }, machines);

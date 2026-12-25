@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
-import { TREE_ART_NAMES, treeArtName, treeVariantFrame } from './tree-art.js';
+import { TREE_ART_NAMES, treeArtName, treeVariantFrame, VINE_ART } from './tree-art.js';
 
 interface Sprite { readonly size: readonly [number, number]; readonly anchor: readonly [number, number]; readonly frames: Readonly<Record<string, readonly (readonly string[])[]>>; readonly sourcePalette: Readonly<Record<string, string>> }
 const path = (name: string): URL => new URL(`../../assets/${name.startsWith('resource_') ? 'props' : 'trees'}/${name}.sprite.json`, import.meta.url);
@@ -14,7 +14,7 @@ const loaded = (name: string): LoadedAsset => {
 
 describe('trees at every stage', () => {
   it('gives every kind that can be chopped its own picture for each stage and each stump', () => {
-    const trees = [...bootstrapContentRegistry().resources.values()].filter(({ visual }) => visual.kind === 'tree');
+    const trees = [...bootstrapContentRegistry().resources.values()].filter(({ visual, vine }) => visual.kind === 'tree' && vine === undefined);
     expect(trees.length).toBeGreaterThanOrEqual(12);
     for (const { runtimeKind, visual } of trees) {
       expect(visual.states, runtimeKind).toEqual({
@@ -25,6 +25,15 @@ describe('trees at every stage', () => {
       if (runtimeKind !== 'tree') expect(visual.states!.small![0]).toContain(runtimeKind.replace('tree_', ''));
     }
     for (const name of TREE_ART_NAMES) expect(existsSync(path(name)), name).toBe(true);
+  });
+
+  it('shows a vine as one drawing with every look of the year, whatever its stage', () => {
+    const vines = [...bootstrapContentRegistry().resources.values()].filter(({ vine }) => vine !== undefined);
+    expect(vines.map(({ runtimeKind }) => runtimeKind).sort()).toEqual([...VINE_ART].sort());
+    for (const { runtimeKind, visual } of vines) {
+      expect(existsSync(new URL(`../../assets/props/${runtimeKind}.sprite.json`, import.meta.url)), runtimeKind).toBe(true);
+      expect(new Set(Object.values(visual.states!).map(([asset]) => asset)), runtimeKind).toEqual(new Set([visual.asset])); expect(visual.asset).toBe(runtimeKind);
+    }
   });
 
   it('stands every stage of a kind on one foot, over the ground that it blocks', () => {
