@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_aether_primer",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000001..",
+        ".02344444445650.",
+        ".02344444444550.",
+        ".02344554544450.",
+        ".02344575544450.",
+        ".02344457854450.",
+        ".02344558885550.",
+        ".02344445852250.",
+        ".02344445522250.",
+        ".02344444522950.",
+        ".02322222229950.",
+        ".0abccccccccc50.",
+        ".00dddddddddd50.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#260d1a",
+    "2": "#1f8f48",
+    "3": "#13624b",
+    "4": "#3cb64a",
+    "5": "#0c3b40",
+    "6": "#f7bd78",
+    "7": "#f2fffc",
+    "8": "#52dcea",
+    "9": "#b85d35",
+    "a": "#86dc58",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_aether_primer.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_aether_primer.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "icon_spells_root_bridge_scroll",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".01111111111110.",
+        "0223444444443220",
+        "0553666666663550",
+        ".01333333333310.",
+        "..174438834491..",
+        "..1773833a3491..",
+        "..173888aab391..",
+        "..1738833bb391..",
+        "..17384444b391..",
+        "..173344443391..",
+        ".01333333333310.",
+        "0223444444443220",
+        "0553666666663550",
+        ".01111111111110.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260a18",
+    "1": "#45242a",
+    "2": "#df7d4c",
+    "3": "#6a3a2c",
+    "4": "#f8e2b8",
+    "5": "#963530",
+    "6": "#d2a26c",
+    "7": "#fff4da",
+    "8": "#f0ac68",
+    "9": "#ecc994",
+    "a": "#a95838",
+    "b": "#7c372c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_root_bridge_scroll.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_root_bridge_scroll.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

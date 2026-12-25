@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_magic_fire_warm_breeze",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000001122333222",
+        "0000414115535556",
+        "1111171771888896",
+        "1111111171888899",
+        "11111a41a1111b96",
+        "11114a7714777496",
+        "1111111117117a16",
+        "cc1dd11114111a41",
+        "ccceef1114444a41",
+        "111ddd411747771d",
+        "1aa77a7777a41dfe",
+        "cccc141111cccded",
+        "ggggggghihggghdg",
+        "iiiiiiiiiiiiiiii",
+        "jkkkkkkkkkkkkkkk",
+        "jjjjjjjjjjjjjjjk"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#98402c",
+    "1": "#5a1c1c",
+    "2": "#dc8b48",
+    "3": "#f8c66d",
+    "4": "#d8782a",
+    "5": "#e5a25a",
+    "6": "#ab5d3d",
+    "7": "#f8b048",
+    "8": "#eac077",
+    "9": "#c18052",
+    "a": "#fffbe0",
+    "b": "#f6cb7a",
+    "c": "#2a1024",
+    "d": "#12241c",
+    "e": "#40a442",
+    "f": "#d4f27c",
+    "g": "#1a0c1c",
+    "h": "#d8a848",
+    "i": "#4c5a34",
+    "j": "#1a1a2c",
+    "k": "#2c3434"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_fire_warm_breeze.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_fire_warm_breeze.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

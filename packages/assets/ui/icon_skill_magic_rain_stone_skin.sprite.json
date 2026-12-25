@@ -1,0 +1,66 @@
+{
+  "name": "icon_skill_magic_rain_stone_skin",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0122011111111130",
+        "0124511625511510",
+        "0024552272882111",
+        "30221292a2b28811",
+        "2972289292a2b723",
+        "2b42289292828b20",
+        "002628a2b282aa20",
+        "005c622222222250",
+        "351c28777b84a213",
+        "012928b7bbaaa211",
+        "0244422222aaa511",
+        "24ad4a284a220551",
+        "777dddda225109b2",
+        "7744bbaa20302442",
+        "d444baa200300223",
+        "d4aaad2200330000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120e20",
+    "1": "#241a34",
+    "2": "#0c0818",
+    "3": "#4a3a37",
+    "4": "#4c506e",
+    "5": "#574346",
+    "6": "#40304c",
+    "7": "#acb2c8",
+    "8": "#ffffff",
+    "9": "#dfe4ee",
+    "a": "#2c2e48",
+    "b": "#787e9c",
+    "c": "#6c5357",
+    "d": "#17182a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_rain_stone_skin.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_rain_stone_skin.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

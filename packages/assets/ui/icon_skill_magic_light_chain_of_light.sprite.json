@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_light_chain_of_light",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000111111121100",
+        "0011113411121100",
+        "0010554645220100",
+        "0010546764522000",
+        "0004467876442000",
+        "0024467776442200",
+        "0022944644452200",
+        "00224446444844a0",
+        "00224484b44466aa",
+        "0a44444cc9467764",
+        "ad6644c225467764",
+        "46776452225e6644",
+        "4677644222554444",
+        "a466433222253344",
+        "aa44331111221104",
+        "1a44000000000000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#070a1e",
+    "1": "#0e1738",
+    "2": "#182a54",
+    "3": "#484544",
+    "4": "#4a2010",
+    "5": "#4f5459",
+    "6": "#f0b840",
+    "7": "#fff6c0",
+    "8": "#ffffff",
+    "9": "#5a6b70",
+    "a": "#433b30",
+    "b": "#698988",
+    "c": "#264872",
+    "d": "#837143",
+    "e": "#8c815e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_light_chain_of_light.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_light_chain_of_light.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

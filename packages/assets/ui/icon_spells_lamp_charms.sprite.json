@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_lamp_charms",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000001..",
+        ".02344444445650.",
+        ".02344455544550.",
+        ".02344457544450.",
+        ".02344457754450.",
+        ".02344455854450.",
+        ".02344455554250.",
+        ".02344588852250.",
+        ".02344555552250.",
+        ".02344444222950.",
+        ".02322222229950.",
+        ".0abccccccccc50.",
+        ".00dddddddddd50.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3e200f",
+    "1": "#241016",
+    "2": "#d6962a",
+    "3": "#9c6216",
+    "4": "#f8c84a",
+    "5": "#5e3412",
+    "6": "#fff5cf",
+    "7": "#c99570",
+    "8": "#7a4a3c",
+    "9": "#c57a2b",
+    "a": "#fff08c",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_lamp_charms.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_lamp_charms.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

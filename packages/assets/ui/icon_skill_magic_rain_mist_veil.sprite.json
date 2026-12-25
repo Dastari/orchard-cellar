@@ -1,0 +1,66 @@
+{
+  "name": "icon_skill_magic_rain_mist_veil",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0122223333322112",
+        "2123333333332112",
+        "2122334444322112",
+        "3133345561422112",
+        "2133345441432712",
+        "2133894444173713",
+        "21aa454444143713",
+        "81a8966446113113",
+        "31777777661b4717",
+        "88cc868888888333",
+        "d114666633333318",
+        "7777777777777777",
+        "c77ddddc1111411c",
+        "aaadddddaaaaaadd",
+        "777777777777aaaa",
+        "c1466111cc77cccc"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#141c34",
+    "1": "#1a2840",
+    "2": "#24344c",
+    "3": "#3c5468",
+    "4": "#060814",
+    "5": "#465880",
+    "6": "#2c385c",
+    "7": "#b8d0d0",
+    "8": "#5c7c8c",
+    "9": "#6c88a4",
+    "a": "#e4f0ec",
+    "b": "#0c1024",
+    "c": "#88a8b0",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_rain_mist_veil.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_rain_mist_veil.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

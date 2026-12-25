@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_river_charms",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000001..",
+        ".02344444445650.",
+        ".05544455544550.",
+        ".16754588854450.",
+        ".05545885895450.",
+        ".02345888999550.",
+        ".02345855599550.",
+        ".02358544459550.",
+        ".15555444425550.",
+        ".15544444222750.",
+        ".02322222227750.",
+        ".0abccccccccc50.",
+        ".00dddddddddd50.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2434",
+    "1": "#241016",
+    "2": "#23908a",
+    "3": "#16606a",
+    "4": "#4cbfa6",
+    "5": "#0f3a4a",
+    "6": "#fff5cf",
+    "7": "#c57a2b",
+    "8": "#fff0c4",
+    "9": "#d9ac6d",
+    "a": "#98e8c4",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_river_charms.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_river_charms.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

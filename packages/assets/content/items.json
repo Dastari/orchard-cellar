@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "displayName": "Spark of Aether · Primer",
     "icon": {
-      "asset": "icon_craft_fiber"
+      "asset": "icon_spells_aether_primer"
     },
     "maxStack": 99,
     "tags": [
@@ -3994,7 +3994,7 @@
     "schemaVersion": 1,
     "displayName": "The First Light",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_daybreak_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -5084,7 +5084,7 @@
     "schemaVersion": 1,
     "displayName": "The Standing Flame",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_flame_wall_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -28738,7 +28738,7 @@
     "schemaVersion": 1,
     "displayName": "Of Black Clouds",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_thunderhead_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -30407,7 +30407,7 @@
     "schemaVersion": 1,
     "displayName": "Wisp Light Scroll",
     "icon": {
-      "asset": "item_cf_crop_sunflower"
+      "asset": "icon_spells_wisp_scroll"
     },
     "maxStack": 99,
     "tags": [

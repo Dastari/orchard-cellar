@@ -1,0 +1,65 @@
+{
+  "name": "icon_spells_shelter_charms",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000000..",
+        ".01233333334540.",
+        ".04433333333440.",
+        ".65743334333340.",
+        ".04433445443340.",
+        ".01234545484340.",
+        ".01234444444440.",
+        ".01234444444440.",
+        ".04443333311140.",
+        ".04433333111740.",
+        ".01211111117740.",
+        ".09abbbbbbbbb40.",
+        ".00cccccccccc40.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#10163a",
+    "1": "#2b70bf",
+    "2": "#214488",
+    "3": "#4a9fe2",
+    "4": "#16204e",
+    "5": "#ffffff",
+    "6": "#1c1b36",
+    "7": "#abbcd6",
+    "8": "#7cd0ff",
+    "9": "#8fd2fa",
+    "a": "#fff4da",
+    "b": "#6a3a2c",
+    "c": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_shelter_charms.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_shelter_charms.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
