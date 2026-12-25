@@ -23,7 +23,8 @@ import {
   CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALLS, castleLevel, castleRims, castleWay, isLake, isNewLand, NECK, OLD_TRAIL,
 } from './castle-plan.js';
 
-const MARK = 'castle-', LOOK = 'fortress', key = (x: number, y: number): string => `${x},${y}`;
+/** Things of one row are drawn in the order of their names, and what hangs on a house comes after "painted-house". */
+const MARK = 'willow-castle-', LOOK = 'fortress', key = (x: number, y: number): string => `${x},${y}`;
 /** What grew or lay there. It goes; anything else on the ground of the castle is a mistake of the plan. */
 const WILD = /^(?:tree_cf_|nature_|scenery_village_(?:pine|rock)|tile_village_shingle|prop_cf_camp|prop_village_woodpile)/u;
 /** Things one walks through or between. */
@@ -51,6 +52,8 @@ export function castleGround(base: MapDocumentV3): MapDocumentV3 {
   const far = (x: number, y: number) => [-2, -1, 0, 1, 2].every(dx => [-2, -1, 0, 1, 2].every(dy => !sea(map, x + dx, y + dy)));
   map = paint(map, meadow, (x, y) => at(map, x, y)?.biome === 'beach' && (inside(x, y) || y < 346 && far(x, y)));
   map = paint(map, { kind: 'water', biome: 'freshwater' }, (x, y) => isLake(x, y) && !neck(x, y));
+  // The setts take the place of the trail; what is left of it beside them grows over.
+  map = paint(map, meadow, (x, y) => x >= 145 && x <= 151 && y >= 345 && y <= 378 && at(map, x, y)?.parts?.some(one => 'family' in one && one.family === 'village_trail') === true);
   for (const family of ['village_mown', 'village_yard', 'village_worn', 'village_setts'] as const) map = paint(map, { kind: 'path', family }, (x, y) => castleWay(x, y) === family);
   const stairs = CASTLE_STAIRS.flatMap(({ from, to, lower, level }) => Array.from({ length: to - from + 1 }, (_, i): TerrainTransition => ({ contourLevel: level, kind: 'slope', direction: 'up', lowerTileX: from + i, lowerTileY: lower, upperTileX: from + i, upperTileY: lower - 1 })));
   // The fall below the lake stays the one of today: it stands on the map as a thing, so its water is not painted as a fall again.

@@ -16,7 +16,7 @@ export const CASTLE_FRAME = { minX: 82, minY: 326, maxX: 200, maxY: 380 } as con
 
 // ------------------------------------------------------------------ ground
 /** Last row of the lower and of the upper step of the hill, for each column. */
-const lowerEnd = (x: number): number => x <= 117 ? 364 : x <= 123 ? 362 : x <= 157 ? 359 : 361;
+const lowerEnd = (x: number): number => x <= 117 ? 364 : x <= 123 ? 362 : x <= 157 ? 359 : 363;
 const upperEnd = (x: number): number => x <= 121 ? 346 : 344;
 export const CASTLE_WEST = 89, CASTLE_EAST = 187;
 const onUpper = (x: number, y: number): boolean => x >= 95 && x <= 156 && y >= 335 && y <= upperEnd(x);
@@ -58,7 +58,7 @@ export function castleWay(x: number, y: number): CastleWay | null {
   // The road to the town, up to the brick street.
   if (within(x, y, [147, 360, 149, 361]) || within(x, y, [148, 362, 150, 378])) return 'village_setts';
   // Garden: a cross of ways round the fountain, and a way along the small houses.
-  if (within(x, y, [172, 349, 174, 354]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 353, 3.6, 2.6) || within(x, y, [159, 349, 161, 350]) || within(x, y, [160, 351, 161, 360]) || within(x, y, [160, 359, 184, 360])) return 'village_setts';
+  if (within(x, y, [172, 349, 174, 354]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 352.4, 3.6, 2.6) || within(x, y, [159, 349, 161, 350]) || within(x, y, [160, 351, 161, 361]) || within(x, y, [160, 359, 184, 361])) return 'village_setts';
   if (within(x, y, [167, 350, 179, 354])) return 'village_mown';
   // Training ground: sand for horses and fighters, with the ring in its middle.
   if (oval(x, y, 104.5, 356.6, 11.6 + 0.6 * noise(x, y, 5, 21), 5.4 + 0.3 * noise(x, y, 5, 22))) return 'village_yard';
@@ -78,7 +78,7 @@ export const CASTLE_WALLS: readonly Joined[] = [
   // The wall over the sea: a way on top, with a stair at each end.
   { art: `${F}walk`, tiles: field([97, 336, 154, 337]).filter(([x, y]) => !(y === 337 && [99, 100, 153, 154].includes(x))) },
   { art: `${F}walk_open`, tiles: [[99, 337], [100, 337], [153, 337], [154, 337]] },
-  { art: `${F}wall`, tiles: [...row(338, 159, 184), ...column(91, 346, 362), ...column(186, 341, 359), ...row(364, 93, 114), ...row(362, 118, 122), [117, 363], [117, 362], ...column(123, 360, 362), ...row(359, 123, 134), ...row(361, 159, 184)] },
+  { art: `${F}wall`, tiles: [...row(338, 159, 184), ...column(91, 346, 362), ...column(186, 341, 361), ...row(364, 93, 114), ...row(362, 118, 122), [117, 363], [117, 362], ...column(123, 360, 362), ...row(359, 123, 134), ...column(158, 360, 361), ...row(363, 160, 184)] },
   // The front by the gate: a way on top that goes on over the gate, and comes down beside the small houses.
   { art: `${F}walk`, tiles: [...field([142, 358, 145, 359]), ...field([150, 358, 157, 359]), ...field([156, 353, 157, 357])] },
   { art: `${F}walk_open`, tiles: field([158, 353, 159, 354]) },
@@ -99,11 +99,11 @@ export interface CastleHouse { readonly box: Box; readonly storeys: number; read
 export const CASTLE_HOUSES: readonly CastleHouse[] = [
   // The main house: hall, keep, living rooms, chapel.
   { box: [126, 339, 134, 341], storeys: 2, pitch: 'steep', edge: 'eaves' }, { box: [142, 339, 149, 341], storeys: 3, pitch: 'normal', edge: 'eaves' },
-  { box: [135, 339, 141, 342], storeys: 4, pitch: 'normal', edge: 'tower' }, { box: [149, 339, 153, 342], storeys: 2, pitch: 'steep', edge: 'wing' },
+  { box: [135, 339, 141, 342], storeys: 4, pitch: 'normal', edge: 'tower' }, { box: [149, 339, 153, 342], storeys: 2, pitch: 'normal', edge: 'wing' },
   // The left wing, with its watch tower.
-  { box: [97, 341, 111, 343], storeys: 2, pitch: 'normal', edge: 'eaves' }, { box: [104, 341, 106, 344], storeys: 2, pitch: 'steep', edge: 'wing' }, { box: [112, 340, 114, 343], storeys: 4, pitch: 'normal', edge: 'tower' },
+  { box: [97, 341, 111, 343], storeys: 2, pitch: 'normal', edge: 'eaves' }, { box: [104, 341, 106, 344], storeys: 2, pitch: 'normal', edge: 'wing' }, { box: [112, 340, 114, 343], storeys: 4, pitch: 'normal', edge: 'tower' },
   // The right wing.
-  { box: [163, 342, 177, 344], storeys: 2, pitch: 'normal', edge: 'eaves' }, { box: [169, 342, 171, 345], storeys: 2, pitch: 'steep', edge: 'wing' },
+  { box: [163, 342, 177, 344], storeys: 2, pitch: 'normal', edge: 'eaves' }, { box: [169, 342, 171, 345], storeys: 2, pitch: 'normal', edge: 'wing' },
   // The stable.
   { box: [117, 355, 125, 357], storeys: 1, pitch: 'normal', edge: 'eaves' }, { box: [120, 355, 122, 358], storeys: 1, pitch: 'steep', edge: 'wing' },
   // By the gate, on the side of the court: the way up to the rooms over it, where its keepers live.
@@ -126,7 +126,7 @@ export const CASTLE_PARTS: readonly CastlePart[] = [
   ...windows([143, 144.4, 145.8, 147.2], 341, [1, 2], (i, storey) => (i + storey) % 3 === 0 ? 'lit' : (i + storey) % 3 === 1 ? 'faint' : 'dark'), ...windows([143, 144.4, 145.8, 147.2], 341, [3], i => i === 1 ? 'lit' : 'dark', 'short'),
   part('dormer', 143.7, 341, { kind: 'large', light: 'faint' }), part('dormer', 146.5, 341, { kind: 'small' }), part('chimney', 143, 339, { kind: '4 pots' }), part('chimney', 146, 339, { kind: '3 pots' }),
   // Chapel.
-  part('tall', 151, 342, { light: 'lit' }), part('slim', 149.9, 342, { raise: 10, light: 'lit' }), part('slim', 152.1, 342, { raise: 10, light: 'lit' }), part('attic', 151, 342, { raise: 6 }), part('ivy', 153, 342, { kind: '1 storey, leaning right' }),
+  part('tall', 151, 342, { light: 'lit' }), part('slim', 149.9, 342, { raise: 10, light: 'lit' }), part('slim', 152.1, 342, { raise: 10, light: 'lit' }), part('attic', 151, 342, { raise: -30 }), part('ivy', 153, 342, { kind: '1 storey, leaning right' }),
   // Left wing.
   part('steps', 105, 344, { kind: 'broad' }), part('door', 105, 344), part('lamp', 104, 344), part('sign', 105, 344), ...windows([99.2, 101, 102.6, 108, 109.6], 343, [1, 2], (i, storey) => storey === 1 ? 'lit' : i % 2 === 0 ? 'faint' : 'dark'),
   part('dormer', 101, 343, { kind: 'small' }), part('dormer', 109, 343, { kind: 'small', light: 'faint' }), part('chimney', 100, 341, { kind: '3 pots' }), part('chimney', 110, 341, { kind: '2 pots' }),
@@ -134,15 +134,15 @@ export const CASTLE_PARTS: readonly CastlePart[] = [
   // Right wing: closed, but two people sleep under its roof.
   part('door', 170, 345), part('attic', 170, 345), ...windows([164, 166, 168, 172, 174, 176], 344, [1, 2]), part('dormer', 166, 344, { kind: 'small' }), part('dormer', 174, 344, { kind: 'small', light: 'lit' }), part('chimney', 164, 342, { kind: '2 pots' }), part('chimney', 176, 342, { kind: '3 pots' }), part('ivy', 163.4, 344, { kind: '3 storeys, leaning right' }), part('ivy', 173.4, 344, { kind: '1 storey, leaning left' }),
   // Stable.
-  part('door', 121, 358), part('lamp', 120, 358), part('window', 118.4, 357, { kind: 'short', light: 'lit' }), part('window', 123.6, 357, { kind: 'short' }), part('chimney', 124.4, 355, { kind: '1 pot' }),
+  part('door', 121, 358), part('lamp', 120, 358), part('window', 118.4, 357, { kind: 'short', light: 'lit' }), part('window', 123.6, 357, { kind: 'short' }), part('chimney', 124.4, 355, { kind: '1 pot', raise: -34 }),
   // The house at the gate.
-  part('door', 153, 352), part('lamp', 154, 352), part('window', 152, 352, { kind: 'short', light: 'lit' }), part('chimney', 154, 351, { kind: '1 pot' }),
+  part('door', 153, 352), part('lamp', 154, 352), part('window', 152, 352, { kind: 'short', light: 'lit' }), part('chimney', 153.8, 352, { kind: '1 pot', raise: -26 }),
   // Small houses.
-  part('door', 163, 353), part('lamp', 162, 353), part('window', 164.4, 353, { kind: 'short', light: 'lit' }), part('dormer', 164, 353, { kind: 'small', light: 'faint' }), part('chimney', 165, 352, { kind: '2 pots' }),
-  part('door', 183, 353), part('window', 181.6, 353, { kind: 'short', light: 'lit' }), part('dormer', 182, 353, { kind: 'small' }), part('chimney', 181, 352, { kind: '1 pot' }), part('ivy', 184, 353, { kind: '1 storey, leaning right' }),
-  part('door', 167, 358), part('window', 168.4, 358, { kind: 'short', light: 'lit' }), part('dormer', 167, 358, { kind: 'small' }), part('chimney', 169, 357, { kind: '2 pots' }),
-  part('door', 173, 358), part('lamp', 174, 358), part('window', 171.6, 358, { kind: 'short', light: 'faint' }), part('chimney', 171, 357, { kind: '3 pots' }),
-  part('door', 177, 358), part('window', 178.4, 358, { kind: 'short' }), part('dormer', 178, 358, { kind: 'small', light: 'faint' }), part('chimney', 176, 357, { kind: '1 pot' }), part('ivy', 179, 358, { kind: '1 storey, leaning right' }),
+  part('door', 163, 353), part('lamp', 162, 353), part('window', 164.4, 353, { kind: 'short', light: 'lit' }), part('dormer', 164, 353, { kind: 'small', light: 'faint' }), part('chimney', 164.6, 353, { kind: '2 pots', raise: -30 }),
+  part('door', 183, 353), part('window', 181.6, 353, { kind: 'short', light: 'lit' }), part('dormer', 182, 353, { kind: 'small' }), part('chimney', 181.4, 353, { kind: '1 pot', raise: -30 }), part('ivy', 184, 353, { kind: '1 storey, leaning right' }),
+  part('door', 167, 358), part('window', 168.4, 358, { kind: 'short', light: 'lit' }), part('dormer', 167, 358, { kind: 'small' }), part('chimney', 168.6, 358, { kind: '2 pots', raise: -30 }),
+  part('door', 173, 358), part('lamp', 174, 358), part('window', 171.6, 358, { kind: 'short', light: 'faint' }), part('chimney', 171.4, 358, { kind: '2 pots', raise: -30 }),
+  part('door', 177, 358), part('window', 178.4, 358, { kind: 'short' }), part('dormer', 178, 358, { kind: 'small', light: 'faint' }), part('chimney', 176.4, 358, { kind: '1 pot', raise: -30 }), part('ivy', 179, 358, { kind: '1 storey, leaning right' }),
 ];
 
 // ------------------------------------------------------------------ single things
@@ -150,7 +150,7 @@ const at = (art: string, x: number, y: number, more: Partial<PlacedThing> = {}):
 export const CASTLE_THINGS: readonly PlacedThing[] = [
   // Towers, from the north-west round to the north-east.
   at(`${F}tower_cone`, 96, 338), at(`${F}tower_round`, 156, 338), at(`${F}tower_cone`, 91, 345), at(`${F}tower_wide`, 91, 364), at(`${F}tower_cone`, 116, 364), at(`${F}tower_cone`, 136, 359),
-  at(`${F}tower_round`, 157, 361), at(`${F}tower_cone`, 186, 361), at(`${F}tower_wide`, 186, 340),
+  at(`${F}tower_round`, 158, 363), at(`${F}tower_cone`, 186, 363), at(`${F}tower_wide`, 186, 340),
   // The main house and the wings.
   at(`${F}tower_cone`, 126, 342), at(`${F}tower_slim`, 135, 343), at(`${F}tower_slim`, 141, 343), at(`${F}tower_slim`, 97, 344), at(`${F}tower_round`, 178, 345),
   ...[116, 118, 120, 122, 124].map(x => at(`${F}arcade`, x, 342)), ...[158, 160, 162].map(x => at(`${F}arcade`, x, 344)),
@@ -165,9 +165,9 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   at('prop_castle_archery_target', 95, 350), at('prop_castle_archery_target', 97, 350), at('prop_castle_archery_target', 99, 350), at('prop_ashguard_straw_man_1', 110, 350), at('prop_ashguard_straw_man_2', 112, 350), at('prop_ashguard_straw_man_1', 114, 350),
   at('prop_castle_climbing_wall', 119, 351), at('prop_castle_rope_frame', 119, 354), at('prop_castle_balance_beam', 113, 354), at('prop_castle_weave_posts', 96, 358), at('prop_castle_riding_jump_red', 114, 358), at('prop_castle_riding_jump_blue', 96, 355), at('prop_ashguard_arms_rack', 93, 350),
   at('prop_ashguard_brazier', 103, 349, { moves: true }), at('prop_ashguard_brazier', 107, 349, { moves: true }), at('prop_ashguard_yard_bench', 116, 350),
-  at('prop_hay_rack', 124, 359), at('prop_yard_hay', 115, 361), at('prop_cf_farm_hay_bale', 118, 359), lamp(98, 350), lamp(119, 350),
+  at('prop_hay_rack', 124, 359), at('prop_yard_hay', 115, 361), at('prop_cf_farm_hay_bale', 118, 359), lamp(101, 350), lamp(119, 350),
   // The garden by the small houses.
-  at('prop_garden_fountain_jug', 173, 353), ...[[168, 350], [178, 350], [168, 354], [178, 354]].map(([x, y]) => at('prop_garden_yew_cone', x!, y!)), ...[[171, 350], [175, 350], [170, 354], [176, 354]].map(([x, y]) => at('prop_garden_yew_ball', x!, y!)),
+  at('prop_garden_fountain_jug', 173, 352), ...[[168, 350], [178, 350], [168, 354], [178, 354]].map(([x, y]) => at('prop_garden_yew_cone', x!, y!)), ...[[171, 350], [175, 350], [170, 354], [176, 354]].map(([x, y]) => at('prop_garden_yew_ball', x!, y!)),
   ...[[169, 351], [171, 351]].map(([x, y]) => at('prop_garden_rose_bush_red', x!, y!)), ...[[175, 351], [177, 351]].map(([x, y]) => at('prop_garden_rose_bush_white', x!, y!)), ...[[169, 354], [177, 354]].map(([x, y], i) => at(i === 0 ? 'prop_garden_rose_bush_white' : 'prop_garden_rose_bush_red', x!, y!)),
   at('prop_garden_bench', 170, 349), at('prop_garden_bench', 176, 349), at('prop_cf_hearth_well', 163, 357), lamp(163, 349), lamp(180, 349), lamp(170, 358), lamp(175, 358),
 ];
