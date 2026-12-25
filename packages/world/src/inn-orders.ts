@@ -570,7 +570,7 @@ export function advanceEconomy(
   s.economy!.lastTick = tick;
   workInputs(s, registry, tick, cmd);
   wholesale(s, tick);
-  if (cmd.farm) workFarm(s, registry, tick, cmd.farm);
+  if (cmd.farm) workFarm(s, registry, tick, cmd.farm, cmd.day);
   if (cmd.kitchen) {
     kitchenShift(s, cmd.kitchen);
     workTea(s, registry, tick);

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { calendarAt, changedPace, dayMinutesOf, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
+import { calendarAt, calendarStepsBetween, changedPace, dayMinutesOf, leadBefore, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
 import { celestialLightingAtTick } from './celestial-lighting.js';
 import { cropDefinition, cropGrowingTimeBetween, cropGrowthAt, cropSeasonalGrowthBetween, moonIsUpAt, realTicksUntilMoonlit, ticksUntilMoonlit } from './crops.js';
 import { objectEnvironmentIntervals } from './object-lifecycle-environment.js';
@@ -96,3 +96,12 @@ it('knows the rain and the season of every moment that has gone by, for what gro
   expect(objectEnvironmentIntervals(epochs, 10n, 500_000n, {}, 5_000, [])).toEqual(objectEnvironmentIntervals(epochs, 10n, 500_000n, {}, 5_000));
 });
 it('asks nothing for no time', () => expect(realTicksWhile(changedPace(LEAD, 9n, 190), 20n, 20n, tick => tick)).toBe(0n));
+it('counts the steps the calendar took by itself, across changes and without a turned clock, and keeps the marks of real time', () => {
+  const lead = changedPace(changedPace(LEAD, 1_000n, 230), 6_000n, 46), turned = [...lead, { atTick: 7_000n, calendarTick: 5n, dayMinutes: 460 }];
+  expect(calendarStepsBetween(LEAD, 10n, 990n)).toBe(980n); expect(calendarStepsBetween(lead, 10n, 990n)).toBe(980n);
+  expect(calendarStepsBetween(lead, 900n, 6_100n)).toBe(100n + 1_000n + 100n); expect(calendarStepsBetween(lead, 900n, 6_100n)).toBe(calendarAt(lead, 6_100n) - calendarAt(lead, 900n));
+  expect(calendarStepsBetween(turned, 6_900n, 7_100n)).toBe(100n + 10n); expect(calendarStepsBetween(turned, 7_100n, 7_100n)).toBe(0n);
+  let sum = 0n; for (let tick = 0n; tick < 8_000n; tick += 1n) { const step = calendarStepsBetween(turned, tick, tick + 1n); expect(step === 0n || step === 1n).toBe(true); sum += step; }
+  expect(sum).toBe(calendarStepsBetween(turned, 0n, 8_000n));
+  for (const one of [LEAD, lead, turned]) expect(leadBefore(one)).toBe(LEAD);
+});

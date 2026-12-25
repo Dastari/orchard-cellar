@@ -11,8 +11,9 @@ export interface CalendarPace { readonly atTick: bigint; readonly calendarTick: 
 export type CalendarLead = bigint | readonly CalendarPace[];
 
 export const DAY_MINUTES = 46;
-/** What the owner may choose. Shorter than this nobody gets through a day's work; longer, and most people never see a night. */
-export const DAY_MINUTES_LIMITS = { least: 20, most: 720 } as const;
+/** What the owner may choose. Never shorter than the day of before: then the calendar takes at most one step for each step of
+ * the clock, and the villagers' pay, which counts them one by one, misses none. Longer, and most people never see a night. */
+export const DAY_MINUTES_LIMITS = { least: 46, most: 720 } as const;
 
 const DAY = BigInt(AUTHORITY_TICKS_PER_DAY), REAL_TICKS_PER_MINUTE = 1_200n;
 const down = (value: bigint, by: bigint) => value >= 0n ? value / by : -((-value + by - 1n) / by);
@@ -33,6 +34,23 @@ export const dayMinutesOf = (lead: CalendarLead): number => typeof lead === 'big
 /** So many real ticks, as steps of a calendar that keeps the pace of now; at least one for any time at all. */
 export const calendarTicksIn = (lead: CalendarLead, realTicks: bigint): bigint =>
   typeof lead === 'bigint' ? realTicks : up(realTicks * DAY, real(lead.at(-1)!));
+
+/** What the calendar was ahead before anybody changed the length. With it a mark can go on to count real quarters of an hour,
+ * at the same moments as before. */
+export const leadBefore = (lead: CalendarLead): bigint => typeof lead === 'bigint' ? lead : lead[0]!.calendarTick - lead[0]!.atTick;
+
+/** Steps the calendar took by itself between two moments. A clock that somebody turned counts for nothing: whoever lives by
+ * the calendar neither grows hungry nor earns by that. */
+export function calendarStepsBetween(lead: CalendarLead, from: bigint, to: bigint): bigint {
+  if (to <= from) return 0n;
+  if (typeof lead === 'bigint') return to - from;
+  let sum = 0n;
+  for (const [index, pace] of lead.entries()) {
+    const start = index === 0 || from > pace.atTick ? from : pace.atTick, next = lead[index + 1]?.atTick ?? to, end = next < to ? next : to;
+    if (end > start) sum += along(pace, end) - along(pace, start);
+  }
+  return sum;
+}
 
 /** The rows after the length changes at this tick. The first change also writes down how the calendar ran before it. */
 export function changedPace(lead: CalendarLead, tick: bigint, dayMinutes: number): readonly CalendarPace[] {

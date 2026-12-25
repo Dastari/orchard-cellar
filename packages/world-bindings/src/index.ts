@@ -283,6 +283,7 @@ import SetTownPinReducer from "./set_town_pin_reducer";
 import SetTradeAcceptedReducer from "./set_trade_accepted_reducer";
 import SetTradeOfferBronzeReducer from "./set_trade_offer_bronze_reducer";
 import SetTradeOfferItemReducer from "./set_trade_offer_item_reducer";
+import SetWorldDayMinutesReducer from "./set_world_day_minutes_reducer";
 import SetWorldTimeReducer from "./set_world_time_reducer";
 import SetWorldWeatherReducer from "./set_world_weather_reducer";
 import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
@@ -384,6 +385,7 @@ import ActiveFarmSkillNodesRow from "./active_farm_skill_nodes_table";
 import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
 import ActiveRailwayRow from "./active_railway_table";
+import CalendarPaceRow from "./calendar_pace_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ClimbingRopeRow from "./climbing_rope_table";
 import ContentDefinitionRow from "./content_definition_table";
@@ -570,6 +572,17 @@ import WorldWindRow from "./world_wind_table";
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
+  calendarPace: __table({
+    name: 'calendar_pace',
+    indexes: [
+      { accessor: 'atTick', name: 'calendar_pace_at_tick_idx_btree', algorithm: 'btree', columns: [
+        'atTick',
+      ] },
+    ],
+    constraints: [
+      { name: 'calendar_pace_at_tick_key', constraint: 'unique', columns: ['atTick'] },
+    ],
+  }, CalendarPaceRow),
   cellarExcavation: __table({
     name: 'cellar_excavation',
     indexes: [
@@ -2697,6 +2710,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_trade_accepted", SetTradeAcceptedReducer),
   __reducerSchema("set_trade_offer_bronze", SetTradeOfferBronzeReducer),
   __reducerSchema("set_trade_offer_item", SetTradeOfferItemReducer),
+  __reducerSchema("set_world_day_minutes", SetWorldDayMinutesReducer),
   __reducerSchema("set_world_time", SetWorldTimeReducer),
   __reducerSchema("set_world_weather", SetWorldWeatherReducer),
   __reducerSchema("set_world_wind_direction", SetWorldWindDirectionReducer),
@@ -2798,6 +2812,8 @@ const proceduresSchema = __procedures(
 
 type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "tables"> & {
   tables: typeof tablesSchema.schemaType.tables & {
+    /** @deprecated Use `calendarPace` instead. This alias will be removed in the next major version. */
+    readonly "calendar_pace": Omit<typeof tablesSchema.schemaType.tables["calendarPace"], "accessorName"> & { readonly accessorName: "calendar_pace" };
     /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
     readonly "cellar_excavation": Omit<typeof tablesSchema.schemaType.tables["cellarExcavation"], "accessorName"> & { readonly accessorName: "cellar_excavation" };
     /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
@@ -2938,6 +2954,7 @@ const REMOTE_MODULE = {
 >;
 
 const tableAccessorAliases = {
+  "calendar_pace": "calendarPace",
   "cellar_excavation": "cellarExcavation",
   "climbing_rope": "climbingRope",
   "content_definition": "contentDefinition",
@@ -3021,6 +3038,8 @@ export type DbView = __DbConnectionImpl<typeof REMOTE_MODULE>["db"];
 
 type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
+  /** @deprecated Use `calendarPace` instead. This alias will be removed in the next major version. */
+  readonly "calendar_pace": __TablesBase["calendarPace"];
   /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
   readonly "cellar_excavation": __TablesBase["cellarExcavation"];
   /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */

@@ -107,7 +107,7 @@ export interface GameplayPainterInputs {
   readonly cropDefinitionForSnapshot: (snapshot: Pick<OverworldView, "homesteadUpgrades" | "content">, cropKind: string) => import("@orchard/sim").CropDefinition | null;
   readonly renderAuthorityTick: bigint;
   readonly cropAutomaticallyWateredForSnapshot: (snapshot: Pick<OverworldView, "placeables" | "content">, spaceId: number, tileX: number, tileY: number) => boolean;
-  readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => bigint;
+  readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => import("@orchard/sim/calendar-pace").CalendarLead;
   readonly cropGreenhouseProtectedForSnapshot: (snapshot: Pick<OverworldView, "homesteads" | "placeables" | "content">, spaceId: number) => boolean;
   readonly liveItemContentDefinition: (snapshot: OverworldView, itemKind: string) => import("@orchard/sim").ItemContentDefinition | null;
   readonly projectileDisplay: Map<bigint, SampledProjectile>;

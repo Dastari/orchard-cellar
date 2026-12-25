@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { DayLengthLook } from './day-length-look.js';
 
 const DAY = 55_200n, MINUTE = 1_200n;
-const at = (authorityTick: bigint, offset = 900n) => ({ authorityTick, calendarTick: authorityTick + offset });
+const at = (authorityTick: bigint, offset = 900n) => ({ authorityTick, calendarTick: authorityTick + offset, lead: offset });
 
 it('is the calendar of the world until somebody looks, and again after one press', () => {
   const look = new DayLengthLook();

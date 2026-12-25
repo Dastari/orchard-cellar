@@ -3139,7 +3139,7 @@ const farmingLevelNow = (snapshot: OverworldView): number => skillLevelForExperi
 function treeForecast(snapshot: OverworldView, tree: WorldResource): StarForecast | null {
   const rules = farmStars(snapshot.content.registry), fruit = runtimeResourceDefinition(snapshot.content.registry, tree)?.fruitHarvest, tick = snapshot.clock?.authorityTick;
   if (rules === null || fruit === undefined || tick === undefined || !readsStars(snapshot)) return null;
-  const care = network.plantCare(tree.id), calendarTick = tick + cropCalendarOffsetForSnapshot(snapshot);
+  const care = network.plantCare(tree.id), calendarTick = calendarTickForSnapshot(snapshot);
   return treeStars(snapshot.content.registry, { fruitKind: fruit.item.slice('item:'.length), land: landKindHere(tree.tileX, tree.tileY),
     ...(isVine(snapshot.content.registry, tree) ? { slope: vineOnSlope(landLevelHere, tree.tileX, tree.tileY) } : {}), calendarTick, fed: care !== undefined && care !== null && tick < care.fedAtTick + BigInt(rules.treeFoodTicks) && care.fedAtTick > 0n,
     pruned: care !== undefined && care !== null && prunedNow(snapshot.content.registry, care.prunedYear, calendarTick), farmingLevel: farmingLevelNow(snapshot) });
@@ -3156,7 +3156,7 @@ function tendPlant({ tree, care }: { readonly tree: WorldResource; readonly care
 }
 function plantToTendPrompt(snapshot: OverworldView): string | null {
   const plant = plantToTend(snapshot), tick = snapshot.clock?.authorityTick ?? 0n;
-  return plant === null ? null : plantCarePrompt(snapshot.content.registry, plant.care, plant.tree, network.plantCare(plant.tree.id) ?? null, tick, tick + cropCalendarOffsetForSnapshot(snapshot));
+  return plant === null ? null : plantCarePrompt(snapshot.content.registry, plant.care, plant.tree, network.plantCare(plant.tree.id) ?? null, tick, calendarTickForSnapshot(snapshot));
 }
 
 let farmNextDoor = NO_FARM_NEIGHBOURS;
@@ -5322,7 +5322,7 @@ function localMount(snapshot: OverworldView): WorldNpc | null {
 /** Whether somebody is in a boat: then no bridge is under them, only over them. */
 const rowsABoat = (snapshot: OverworldView, id: string | null): boolean => id !== null && [...snapshot.npcs].some(npc => npc.rider?.toHexString() === id && runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat');
 const NO_EGGS: ReadonlyMap<bigint, number> = new Map();
-const calendarTickNow = (snapshot: OverworldView): bigint => (snapshot.clock?.authorityTick ?? 0n) + cropCalendarOffsetForSnapshot(snapshot);
+const calendarTickNow = calendarTickForSnapshot;
 /** What an animal looks like. One of a farm has a `family` of pictures while it is young or shorn, and `farm` set: nobody hunts it. */
 function wildlifeProfile(snapshot: OverworldView, npcId: bigint): { readonly species: string; readonly variant: number; readonly family?: string; readonly farm?: true } | null {
   const farmAnimal = network.farmAnimal(npcId);

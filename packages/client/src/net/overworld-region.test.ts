@@ -191,7 +191,7 @@ describe('overworld regional subscriptions', () => {
     expect(connect).toContain('this.subscribeTimeState(connection, identity)');
     expect(connect).not.toContain('this.subscribeGlobals(connection, identity)');
     expect(connect).not.toContain('this.subscribeSelf(connection, identity)');
-    expect(time).toContain('.subscribe([tables.worldClock, tables.worldEnvironment])');
+    expect(time).toContain('.subscribe([tables.worldClock, tables.worldEnvironment, tables.calendarPace])');
     expect(time).toContain('if (!this.hasTimeState(connection))');
     expect(time).toContain('this.scheduleTimeStateRecovery(connection, identity)');
     expect(time).toContain('this.subscribeGlobals(connection, identity)');

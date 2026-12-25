@@ -184,13 +184,15 @@ export function wholesale(s: InnState, tick: number) {
 
 export interface EconomyAttendance {
   reeling?: boolean;
+  /** The day the farm's jobs are counted for. */
+  day?: number;
   payroll?: ShiftSample;
   farm?: { household: string; learned: boolean };
   kitchen?: string;
   carrier?: { household: string; site: 'landing' | 'farm' | 'kitchen' };
 }
 
-/** Three farm jobs in a slow working day keeps output per real hour steady (World-D4). */
+/** Three farm jobs in a day of the calendar: the village eats by the calendar too, and the farm's purse pays each job (World-D4). */
 export const FARM_JOBS_PER_DAY = 3;
 
 export function workFarm(
@@ -198,9 +200,9 @@ export function workFarm(
   registry: ContentRegistry,
   tick: number,
   worker: NonNullable<EconomyAttendance['farm']>,
+  today = Math.floor(tick / day),
 ) {
   const e = s.economy!;
-  const today = Math.floor(tick / day);
   const doneToday = e.shifts.farm === today ? (e.shifts.farmJobs ?? FARM_JOBS_PER_DAY) : 0;
   if (doneToday >= FARM_JOBS_PER_DAY || farmAccount(s).bronze < 12) return;
   const production = farmProduction(registry);
