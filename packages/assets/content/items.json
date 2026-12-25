@@ -303,7 +303,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1580
+      "baseDamageCenti": 1580,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -707,7 +708,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1780
+      "baseDamageCenti": 1780,
+      "kind": "weapon_kind:axe"
     },
     "economy": {
       "buy": null,
@@ -1120,7 +1122,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1250
+      "baseDamageCenti": 1250,
+      "kind": "weapon_kind:bow"
     },
     "economy": {
       "buy": 300,
@@ -1166,7 +1169,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1540
+      "baseDamageCenti": 1540,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [
       {
@@ -1221,7 +1225,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1520
+      "baseDamageCenti": 1520,
+      "kind": "weapon_kind:long_bow"
     },
     "economy": {
       "buy": null,
@@ -1267,7 +1272,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1300
+      "baseDamageCenti": 1300,
+      "kind": "weapon_kind:short_bow"
     },
     "economy": {
       "buy": null,
@@ -1314,7 +1320,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1700
+      "baseDamageCenti": 1700,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [
       {
@@ -1495,7 +1502,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1710
+      "baseDamageCenti": 1710,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -1652,7 +1660,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1210
+      "baseDamageCenti": 1210,
+      "kind": "weapon_kind:staff"
     },
     "economy": {
       "buy": null,
@@ -2498,7 +2507,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1150
+      "baseDamageCenti": 1150,
+      "kind": "weapon_kind:mace"
     },
     "economy": {
       "buy": null,
@@ -3104,7 +3114,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1325
+      "baseDamageCenti": 1325,
+      "kind": "weapon_kind:bow"
     },
     "economy": {
       "buy": null,
@@ -3372,7 +3383,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1450
+      "baseDamageCenti": 1450,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -3500,7 +3512,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2480
+      "baseDamageCenti": 2480,
+      "kind": "weapon_kind:great_axe"
     },
     "modifiers": [
       {
@@ -3556,7 +3569,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1960
+      "baseDamageCenti": 1960,
+      "kind": "weapon_kind:crossbow"
     },
     "modifiers": [
       {
@@ -3611,7 +3625,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1570
+      "baseDamageCenti": 1570,
+      "kind": "weapon_kind:crossbow"
     },
     "economy": {
       "buy": null,
@@ -4043,7 +4058,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1050
+      "baseDamageCenti": 1050,
+      "kind": "weapon_kind:dagger"
     },
     "economy": {
       "buy": null,
@@ -4089,7 +4105,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2400
+      "baseDamageCenti": 2400,
+      "kind": "weapon_kind:great_axe"
     },
     "economy": {
       "buy": null,
@@ -5032,7 +5049,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2630
+      "baseDamageCenti": 2630,
+      "kind": "weapon_kind:great_sword"
     },
     "modifiers": [
       {
@@ -5112,7 +5130,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1790
+      "baseDamageCenti": 1790,
+      "kind": "weapon_kind:mace"
     },
     "economy": {
       "buy": null,
@@ -5331,7 +5350,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1240
+      "baseDamageCenti": 1240,
+      "kind": "weapon_kind:mace"
     },
     "economy": {
       "buy": null,
@@ -15783,7 +15803,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1500
+      "baseDamageCenti": 1500,
+      "kind": "weapon_kind:bow"
     },
     "economy": {
       "buy": null,
@@ -16047,7 +16068,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1750
+      "baseDamageCenti": 1750,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -16492,7 +16514,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2530
+      "baseDamageCenti": 2530,
+      "kind": "weapon_kind:halberd"
     },
     "economy": {
       "buy": null,
@@ -16774,7 +16797,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1550
+      "baseDamageCenti": 1550,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [],
     "economy": {
@@ -17136,6 +17160,9 @@
         "source": "equipment"
       }
     ],
+    "shield": {
+      "kind": "weapon_kind:round_shield"
+    },
     "economy": {
       "buy": 350,
       "sell": 170
@@ -17198,7 +17225,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1850
+      "baseDamageCenti": 1850,
+      "kind": "weapon_kind:sword"
     },
     "modifiers": [],
     "economy": {
@@ -17361,7 +17389,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1900
+      "baseDamageCenti": 1900,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [
       {
@@ -17781,6 +17810,9 @@
         "source": "equipment"
       }
     ],
+    "shield": {
+      "kind": "weapon_kind:round_shield"
+    },
     "economy": {
       "buy": null,
       "sell": 535
@@ -17846,7 +17878,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2250
+      "baseDamageCenti": 2250,
+      "kind": "weapon_kind:sword"
     },
     "modifiers": [
       {
@@ -18121,7 +18154,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 2050
+      "baseDamageCenti": 2050,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [
       {
@@ -18351,6 +18385,9 @@
         "source": "equipment"
       }
     ],
+    "shield": {
+      "kind": "weapon_kind:round_shield"
+    },
     "economy": {
       "buy": null,
       "sell": 725
@@ -18378,7 +18415,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2400
+      "baseDamageCenti": 2400,
+      "kind": "weapon_kind:sword"
     },
     "modifiers": [
       {
@@ -18583,7 +18621,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1750
+      "baseDamageCenti": 1750,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [
       {
@@ -19003,6 +19042,9 @@
         "source": "equipment"
       }
     ],
+    "shield": {
+      "kind": "weapon_kind:round_shield"
+    },
     "economy": {
       "buy": null,
       "sell": 385
@@ -19068,7 +19110,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 2050
+      "baseDamageCenti": 2050,
+      "kind": "weapon_kind:sword"
     },
     "modifiers": [
       {
@@ -19240,7 +19283,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1650
+      "baseDamageCenti": 1650,
+      "kind": "weapon_kind:bow"
     },
     "modifiers": [
       {
@@ -19655,6 +19699,9 @@
         "source": "equipment"
       }
     ],
+    "shield": {
+      "kind": "weapon_kind:round_shield"
+    },
     "economy": {
       "buy": null,
       "sell": 195
@@ -19719,7 +19766,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1950
+      "baseDamageCenti": 1950,
+      "kind": "weapon_kind:sword"
     },
     "modifiers": [
       {
@@ -20349,7 +20397,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1510
+      "baseDamageCenti": 1510,
+      "kind": "weapon_kind:spear"
     },
     "economy": {
       "buy": null,
@@ -20499,7 +20548,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1400
+      "baseDamageCenti": 1400,
+      "kind": "weapon_kind:bow"
     },
     "economy": {
       "buy": null,
@@ -20962,7 +21012,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1340
+      "baseDamageCenti": 1340,
+      "kind": "weapon_kind:dagger"
     },
     "modifiers": [
       {
@@ -21017,7 +21068,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1130
+      "baseDamageCenti": 1130,
+      "kind": "weapon_kind:mace"
     },
     "economy": {
       "buy": null,
@@ -21138,7 +21190,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1650
+      "baseDamageCenti": 1650,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -21264,7 +21317,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1070
+      "baseDamageCenti": 1070,
+      "kind": "weapon_kind:dagger"
     },
     "economy": {
       "buy": null,
@@ -22105,7 +22159,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1990
+      "baseDamageCenti": 1990,
+      "kind": "weapon_kind:mace"
     },
     "economy": {
       "buy": null,
@@ -22858,7 +22913,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1180
+      "baseDamageCenti": 1180,
+      "kind": "weapon_kind:dagger"
     },
     "economy": {
       "buy": null,
@@ -23430,7 +23486,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1270
+      "baseDamageCenti": 1270,
+      "kind": "weapon_kind:spear"
     },
     "economy": {
       "buy": null,
@@ -25354,7 +25411,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1720
+      "baseDamageCenti": 1720,
+      "kind": "weapon_kind:thin_sword"
     },
     "modifiers": [
       {
@@ -25523,7 +25581,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1490
+      "baseDamageCenti": 1490,
+      "kind": "weapon_kind:short_bow"
     },
     "economy": {
       "buy": null,
@@ -25876,7 +25935,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1690
+      "baseDamageCenti": 1690,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -26197,7 +26257,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1940
+      "baseDamageCenti": 1940,
+      "kind": "weapon_kind:halberd"
     },
     "economy": {
       "buy": null,
@@ -26638,7 +26699,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1490
+      "baseDamageCenti": 1490,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -26940,7 +27002,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 1450
+      "baseDamageCenti": 1450,
+      "kind": "weapon_kind:bow"
     },
     "economy": {
       "buy": null,
@@ -27247,7 +27310,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1700
+      "baseDamageCenti": 1700,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": null,
@@ -27351,7 +27415,8 @@
     ],
     "combat": {
       "attackKind": "ranged",
-      "baseDamageCenti": 940
+      "baseDamageCenti": 940,
+      "kind": "weapon_kind:sling"
     },
     "economy": {
       "buy": null,
@@ -28140,7 +28205,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1220
+      "baseDamageCenti": 1220,
+      "kind": "weapon_kind:dagger"
     },
     "economy": {
       "buy": null,
@@ -28406,7 +28472,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1300
+      "baseDamageCenti": 1300,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": 120,
@@ -28419,7 +28486,7 @@
     },
     "vigour": {
       "costCenti": 4000,
-      "minimumSwingTicks": 8
+      "minimumSwingTicks": 7
     },
     "tool": {
       "tier": 0,
@@ -28657,7 +28724,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1600
+      "baseDamageCenti": 1600,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": 500,
@@ -28827,7 +28895,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1700
+      "baseDamageCenti": 1700,
+      "kind": "weapon_kind:axe"
     },
     "economy": {
       "buy": null,
@@ -29526,7 +29595,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1620
+      "baseDamageCenti": 1620,
+      "kind": "weapon_kind:spear"
     },
     "economy": {
       "buy": null,
@@ -29997,7 +30067,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1970
+      "baseDamageCenti": 1970,
+      "kind": "weapon_kind:mace"
     },
     "economy": {
       "buy": null,
@@ -30363,7 +30434,8 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1100
+      "baseDamageCenti": 1100,
+      "kind": "weapon_kind:sword"
     },
     "economy": {
       "buy": 60,
