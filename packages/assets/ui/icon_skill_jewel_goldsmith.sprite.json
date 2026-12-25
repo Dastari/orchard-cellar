@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_jewel_goldsmith",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000000000000",
+        "0000111111000000",
+        "0001111110111009",
+        "0111114402011b90",
+        "111444403320b910",
+        "1144446073320110",
+        "1144665607332110",
+        "1144568880733210",
+        "1445055508073010",
+        "144c5500c0070110",
+        "110dd000aa044110",
+        "1000000000000000",
+        "1133333222222200",
+        "0113333222222000",
+        "0010333222220000",
+        "0000333222220000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0c18",
+    "1": "#381a20",
+    "2": "#50669a",
+    "3": "#b4cbe2",
+    "4": "#612e28",
+    "5": "#ffe890",
+    "6": "#90492c",
+    "7": "#ffffff",
+    "8": "#c0753a",
+    "9": "#aa5e34",
+    "a": "#ffce40",
+    "b": "#fbd08c",
+    "c": "#fff6b0",
+    "d": "#fffce0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    48,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.jewel_goldsmith",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "item_fine_brooch",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0990......",
+        "....00366300....",
+        "...0821332840...",
+        "..081112112140..",
+        ".08123333331240.",
+        ".0221bbb7772110.",
+        "986237755aa32869",
+        "06c223755a3226c0",
+        ".01112755a21220.",
+        ".08211255112140.",
+        "..041213311140..",
+        "...0442331440...",
+        "....0036d300....",
+        "......0990......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#7c8bb4",
+    "2": "#f2f8fa",
+    "3": "#2a2a4c",
+    "4": "#abbcd6",
+    "5": "#1c8cf0",
+    "6": "#f6f3ee",
+    "7": "#9be9ff",
+    "8": "#ffffff",
+    "9": "#2f2a48",
+    "a": "#2459d0",
+    "b": "#f0fdff",
+    "c": "#7c7698",
+    "d": "#dbd8de"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fine_brooch.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fine_brooch.hd2.png"
+}

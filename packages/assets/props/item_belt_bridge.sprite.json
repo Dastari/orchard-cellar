@@ -1,0 +1,73 @@
+{
+  "name": "item_belt_bridge",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...1333333331...",
+        "...1402002061...",
+        "...140bb88061...",
+        "...1400bi0061...",
+        "...1e000000e1...",
+        "..1a0a000aa0a1..",
+        "11a2928922b29a11",
+        "1b222899228999b1",
+        "1826444444446921",
+        "1866e777777e6681",
+        "16h14777777a5h61",
+        "1gc1400000065fg1",
+        "5fc1402222065cc5",
+        "5fc140bb88065dc5",
+        "5dd1400000065dd5",
+        ".55133333333155."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#110f1e",
+    "1": "#260f1c",
+    "2": "#4b4862",
+    "3": "#0b0916",
+    "4": "#b06436",
+    "5": "#160916",
+    "6": "#f3bb6b",
+    "7": "#190e1c",
+    "8": "#ffcb3a",
+    "9": "#201d33",
+    "a": "#d68d49",
+    "b": "#fffbe0",
+    "c": "#763f38",
+    "d": "#8b91a1",
+    "e": "#331522",
+    "f": "#bd7d58",
+    "g": "#1e0d1c",
+    "h": "#5a2726",
+    "i": "#33304a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_belt_bridge.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_belt_bridge.hd2.png"
+}

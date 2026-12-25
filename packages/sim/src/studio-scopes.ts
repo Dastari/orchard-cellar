@@ -11,7 +11,7 @@ export const CONTENT_KIND_SCOPE: Readonly<Record<SupportedContentKind, StudioSco
   progression: 'loot_progression', frame: 'frames', loot: 'loot_progression', npc: 'actors', dialogue: 'narrative', quest: 'narrative', guild: 'narrative',
   world_rules: 'world_rules', land_rules: 'world_rules', balance: 'world_rules', balance_group: 'world_rules', crop: 'world_rules',
   creature: 'actors', spawn: 'actors', enemy: 'actors', encounter: 'actors', combat_ability: 'actors',
-  space: 'map', place: 'map', zone: 'map', skill_tree: 'loot_progression', effect: 'loot_progression',
+  space: 'map', place: 'map', zone: 'map', sea: 'map', skill_tree: 'loot_progression', effect: 'loot_progression',
   statistic: 'loot_progression', upgrade: 'loot_progression', loadout: 'items_economy', gear: 'items_economy',
 };
 export const CONTENT_SCOPES = [...new Set(Object.values(CONTENT_KIND_SCOPE))];

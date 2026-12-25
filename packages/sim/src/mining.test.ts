@@ -50,10 +50,18 @@ describe('repeatable mining loop', () => {
         yieldsProduced: seed, producedOre: false,
       }, [seed, 'rock']);
       expect(result.drops[0]).toEqual({ itemKind: 'pebble', quantity: 1 });
-      // Coal is an independent bonus and does not count as ore.
-      const coal = result.drops.filter(({ itemKind }) => itemKind === 'coal').length;
-      expect(result.drops).toHaveLength((result.producedOre ? 2 : 1) + coal);
+      // Coal and spider silk are independent bonuses and do not count as ore.
+      const others = result.drops.filter(({ itemKind }) => itemKind === 'coal' || itemKind === 'spider_silk').length;
+      expect(result.drops).toHaveLength((result.producedOre ? 2 : 1) + others);
     }
+  });
+
+  it('finds spider silk in one large rock of five, whatever else the rock holds', () => {
+    let silk = 0;
+    for (let seed = 0; seed < 1_000; seed += 1) silk += resolveMiningLoot(loots, {
+      kind: 'rock_large', nodeClass: 'rock', richnessRemaining: 3, maximumRichness: 3, yieldsProduced: 0, producedOre: false,
+    }, [seed, 'webs']).drops.filter(({ itemKind }) => itemKind === 'spider_silk').length;
+    expect(silk).toBeGreaterThan(150); expect(silk).toBeLessThan(250);
   });
 
   it('gives Mother Lode one fragment on the first payout of a rich pure vein', () => {
