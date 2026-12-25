@@ -11,12 +11,15 @@ export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
   AUTHORITY_HZ,
   AUTHORITY_TICKS_PER_DAY as day,
+  besideWalkers,
   FIRST_HOMESTEAD_SPACE_ID,
   FIXED_UNITS_PER_PIXEL as pixel,
   dayProgressAtClockTime,
   runtimeLandmarkCampfirePlans,
   SURVIVAL_CHUNK_TILES,
   positionCollides,
+  SIM_STEPS_PER_AUTHORITY_TICK,
+  travelPace,
   TILE_SIZE_FIXED as tile,
   type CollisionMap,
   type ContentRegistry,
@@ -338,6 +341,9 @@ export function residentCue(state: State) {
   };
 }
 
+/** Townspeople walk as fast as a player who walks. */
+export const residentStride = (registry: ContentRegistry): number => besideWalkers(travelPace(registry), SIM_STEPS_PER_AUTHORITY_TICK * pixel);
+
 export function residentStep(
   plan: Plan,
   npc: Actor,
@@ -647,7 +653,7 @@ export function residentStep(
     }
   }
   const waypoint = state.path[0];
-  const next = waypoint && walk(map, npc, waypoint);
+  const next = waypoint && walk(map, npc, waypoint, hooks.stride);
   if (!next || !waypoint) {
     state.path = [];
     state.retry = tick + 60;
@@ -728,6 +734,7 @@ export function tickResidents(
 ) {
   const owned = new Set<bigint>();
   let planned = false;
+  hooks = { stride: residentStride(registry), ...hooks };
   const roster = residentRoster(registry, hooks.cover);
   if (roster.length < villageHomes.length) {
     for (const role of villageHomes.map(([id]) => id.replace(/^npc:(willow_)?/, '')))

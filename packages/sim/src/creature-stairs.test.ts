@@ -4,6 +4,7 @@ import { stepNpcTowardPoint, type WanderingNpcState } from './npc.js';
 import { FIXED_UNITS_PER_PIXEL as UNIT, TILE_SIZE_FIXED as TILE, type CollisionMap, type PlayerState } from './state.js';
 import { expandStairRun } from './terrain-elevation.js';
 import { terrainPlaneCollisionBytesForElevationGrid } from './terrain-plane-collision.js';
+import { USUAL_TRAVEL_PACE } from './travel-pace.js';
 import { stepFollowingWildlife, stepPanickedWildlife, type AmbientWildlifeState } from './wildlife.js';
 
 /** The stair stands on ground where sheep live, for animals that ask whether they do: X and Y are its corner of the map. */
@@ -30,7 +31,7 @@ const animal = (position: { x: number; y: number }): AmbientWildlifeState => ({ 
 const walkers = (down: boolean): Readonly<Record<string, Step>> => ({
   player: (position, _, map) => movePlayer({ position, facing: 'up', moving: true, location: 'overworld' } as unknown as PlayerState, down ? 'down' : 'up', map).position,
   enemy: (position, tick, collision) => stepNpcTowardPoint(npc(position, down), goal(down), tick, collision, 0).position,
-  'animal that follows its friend': (position, authorityTick, collision) => stepFollowingWildlife(animal(position), { authorityTick, collision, friend: { x: position.x, y: position.y + (down ? 3 : -3) * TILE } }).position,
+  'animal that follows its friend': (position, authorityTick, collision) => stepFollowingWildlife(animal(position), { authorityTick, collision, friend: { x: position.x, y: position.y + (down ? 3 : -3) * TILE }, pace: USUAL_TRAVEL_PACE }).position,
 });
 
 describe('creatures on stairs', () => {

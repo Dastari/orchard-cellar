@@ -1,4 +1,5 @@
 import { bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
+import { USUAL_TRAVEL_PACE } from '@orchard/sim/travel-pace';
 import { CART_REPAIR, CARTS_OWNED, cartRing, cartSpec } from '@orchard/sim/horse-cart';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -42,7 +43,7 @@ function made(tileX: number, tileY: number, kind = 'farm', owner = ann): bigint 
 const before = (id: bigint) => { at = { ...at, x: cart(id).x + 1.6 * T, y: cart(id).y + 70, facing: 'right' }; };
 function ride(direction: Direction, steps: number, mount: bigint | null = HORSE, identity = ann, over: CollisionMap = map): void {
   for (let i = 0; i < steps; i += 1) {
-    const haul = haulOf(db, { identity, ...at }, mount, 1n);
+    const haul = haulOf(db, { identity, ...at }, mount, 1n, USUAL_TRAVEL_PACE);
     const player: PlayerState = { position: { x: at.x, y: at.y }, facing: at.facing, moving: false, location: 'estate' };
     const next = haul === null ? player : haul.step(player, direction, over, 'dirt_terrace');
     at = { ...at, x: next.position.x, y: next.position.y, facing: next.facing };

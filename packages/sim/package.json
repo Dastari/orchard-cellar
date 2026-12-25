@@ -74,6 +74,7 @@
     "./tile-light": "./src/tile-light.ts",
     "./hiding-places": "./src/hiding-places.ts",
     "./watching": "./src/watching.ts",
+    "./travel-pace": "./src/travel-pace.ts",
     "./state": "./src/state.ts",
     "./cell-flags": "./src/cell-flags.ts",
     "./survival-dimensions": "./src/survival-dimensions.ts",

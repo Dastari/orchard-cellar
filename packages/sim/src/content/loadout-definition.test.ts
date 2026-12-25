@@ -18,7 +18,7 @@ describe('loadout content definitions', () => {
     expect([definition.appearance.hairColours, definition.appearance.skins, definition.appearance.eyes, definition.appearance.beards].map(list => list?.length)).toEqual([10, 6, 10, 7]);
     expect(definition.abilities).toContainEqual(expect.objectContaining({
       id: 'ability:sprint', adapter: 'sprint', speedPermille: 1_250,
-      vigourDrainCentiPerSecond: 1_000,
+      vigourDrainCentiPerSecond: 875,
     }));
   });
 

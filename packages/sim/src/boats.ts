@@ -1,8 +1,7 @@
 import { collisionTileIsBlocked, positionCollides } from './movement.js';
-import { SHIP_DATA, facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
+import { facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
 import {
   FIXED_UNITS_PER_PIXEL,
-  SIM_TICKS_PER_SECOND,
   TILE_SIZE_FIXED,
   type CollisionMap,
   type Direction,
@@ -151,12 +150,4 @@ export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kin
 export function vesselCollision(map: CollisionMap, kind: string | undefined): CollisionMap {
   const ship = sailingShip(kind ?? '');
   return ship === null ? map : { ...map, clearance: (to, from) => shipStep(shipReach(ship), to, from, map) };
-}
-
-/** Pixels a step for a boat steered the old way; a ship by its own data. */
-export function mountedSpeed(kind: string | undefined): number {
-  const ship = SHIP_DATA[kind ?? ''];
-  if (ship !== undefined) return ship.speed / SIM_TICKS_PER_SECOND;
-  if (kind === 'boat') return 1.4;
-  return 2;
 }

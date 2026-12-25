@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, blowSource, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, shelteredBy, statelessRoll,
+  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, blowSource, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, shelteredBy, statelessRoll, travelPace, warningTicks,
   TILE_SIZE_FIXED as T, type AbilityCast, type AbilityStatus, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -185,9 +185,11 @@ export function takeTurn(ground: FightGround, npc: Npc, profile: Profile, author
     friendHealthWithin: (tiles: number) => Math.min(1000, ...friendsWithin(ground, npc, tiles).filter(friend => friend.npc.id !== npc.id)
       .map(friend => Math.ceil(friend.npc.health * 1000 / friend.profile.maximumHealth))),
   };
-  const chosen = opening.find(ability => mayBegin(ground, npc, target, ability))
+  const picked = opening.find(ability => mayBegin(ground, npc, target, ability))
     ?? chooseAbility((phase?.abilities ?? authored.abilities ?? []).flatMap(known).filter(possible), situation, below => statelessRoll(['enemy_ability', npc.id, tick], below));
-  if (chosen === null) return 'waits';
+  if (picked === null) return 'waits';
+  // The rows are timed for a pace of a thousand. Whoever walks more slowly is warned for longer, so that the way out of it stays as easy.
+  const chosen: Ability = { ...picked, windUpTicks: warningTicks(travelPace(registry), picked.windUpTicks) };
   const cast = commitAbility(chosen, tick, tick, npc, target), slug = slugOf(chosen);
   const keep = fight.resting.map((id, index) => [id, fight.restUntil[index]!] as const).filter(([id, until]) => id !== slug && until > tick);
   fight = { ...fight, resting: [...keep.map(([id]) => id), slug], restUntil: [...keep.map(([, until]) => until), tick + BigInt(chosen.cooldownTicks)] };

@@ -26,6 +26,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { clockFace, forecastFace } from '@orchard/engine/clock-faces';
 import { insidePicture, litHousePicture, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
+import { travelPace } from '@orchard/sim/travel-pace';
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
@@ -381,7 +382,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         : drawOverworldHive(context, art, hive.kind, hive.variant, x, y, cameraX, cameraY, scale),
     });
   }
-  const horseAnimationFrame = Math.floor(performance.now() / 125);
+  // Eight pictures a second at a pace of a thousand; the feet of townspeople and horses keep step with the way they make.
+  const horseAnimationFrame = Math.floor(performance.now() * travelPace(snapshot.content.registry).walk / 125_000);
   return { horseAnimationFrame, animatedOpenChestId, closingChestId, chestAnimationStartedAtMs };
 }
 
