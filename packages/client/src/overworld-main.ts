@@ -179,6 +179,7 @@ import { resetSpriteLightMasks } from '@orchard/engine/light-occlusion';
 import { ClosingEntityWindows, entityWindowKey, escapeClosesSurface } from './escape-precedence.js';
 import { GamepadPaging } from './gamepad-paging.js';
 import { madeItemKinds } from '@orchard/sim/trades';
+import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
@@ -4885,7 +4886,10 @@ function targetAnvilRepairReady(
 /** The hearth that keeps this character's metal hot: the nearest one, until the metal is dark. */
 function burningHearth(snapshot: OverworldView, tick: bigint): bigint | null {
   const row = network.hotWork, player = network.ownPosition();
-  if (row === null || player === null || row.pumps === 0 && metalHeat({ brightTick: row.brightTick ?? null }, tick).heat === 'dark') return null;
+  if (row === null || player === null) return null;
+  const { registry } = snapshot.content, recipe = registry.compiled.recipes[row.recipeId];
+  const bright = recipe === undefined ? undefined : benchWorkTerms(registry, recipe, trainedSkillRanks(snapshot)).brightTicks;
+  if (row.pumps === 0 && metalHeat({ brightTick: row.brightTick ?? null }, tick, bright).heat === 'dark') return null;
   const away = (hearth: { readonly tileX: number; readonly tileY: number }): number => Math.hypot(hearth.tileX - player.x / TILE_SIZE_FIXED, hearth.tileY - player.y / TILE_SIZE_FIXED);
   let nearest: WorldPlaceable | null = null;
   for (const hearth of snapshot.placeables) {
