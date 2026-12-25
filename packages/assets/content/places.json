@@ -41,6 +41,71 @@
     "shown": "never"
   },
   {
+    "id": "place:drains_first_lamp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The first lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 100,
+      "tileY": 45
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_quay_ladder",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The ladder under the quay",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 104,
+      "tileY": 45
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_second_lamp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The second lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 95,
+      "tileY": 50
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_third_lamp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The third lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 88,
+      "tileY": 50
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_too_far",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Behind the third lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 80,
+      "tileY": 48
+    },
+    "radius": 4,
+    "shown": "never"
+  },
+  {
     "id": "place:farmers_union",
     "kind": "place",
     "schemaVersion": 1,

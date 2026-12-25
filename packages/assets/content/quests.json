@@ -7517,6 +7517,304 @@
     ]
   },
   {
+    "id": "quest:the_third_lamp",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Third Lamp",
+    "summary": "{first:npc:child_pauwel} has a dare for you: three lamps, and not four.",
+    "giver": "npc:child_pauwel",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_pauwel",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉32458a72c41d20d4.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉32458a72c41d20d4.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉32458a72c41d20d4.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉32458a72c41d20d4.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉32458a72c41d20d4.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉32458a72c41d20d4.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉32458a72c41d20d4.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉32458a72c41d20d4.7"
+        },
+        {
+          "id": "no",
+          "body": "✉32458a72c41d20d4.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉32458a72c41d20d4.9",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "The first lamp",
+            "kind": "location",
+            "place": "place:drains_first_lamp"
+          },
+          {
+            "id": "g2",
+            "label": "The second lamp",
+            "kind": "location",
+            "place": "place:drains_second_lamp"
+          },
+          {
+            "id": "g3",
+            "label": "The third lamp",
+            "kind": "location",
+            "place": "place:drains_third_lamp"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:child_pauwel",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉32458a72c41d20d4.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s4",
+            "trigger": {
+              "kind": "when"
+            },
+            "conditions": [
+              {
+                "inPlace": "place:drains_too_far"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "say",
+                "body": "✉32458a72c41d20d4.11",
+                "tone": "thought",
+                "durationTicks": 100
+              }
+            ]
+          },
+          {
+            "id": "l2",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉32458a72c41d20d4.12",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Back to the ladder",
+            "kind": "location",
+            "place": "place:drains_quay_ladder"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:child_pauwel",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉32458a72c41d20d4.13"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "when"
+            },
+            "conditions": [
+              {
+                "inPlace": "place:drains_too_far"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "say",
+                "body": "✉32458a72c41d20d4.14",
+                "tone": "thought",
+                "durationTicks": 100
+              }
+            ]
+          },
+          {
+            "id": "l4",
+            "to": "s3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉32458a72c41d20d4.15",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_pauwel",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉32458a72c41d20d4.16",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉32458a72c41d20d4.17",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉32458a72c41d20d4.18"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉32458a72c41d20d4.19",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:child_pauwel",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉32458a72c41d20d4.20",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉32458a72c41d20d4.21",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l6",
+            "to": "s1",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉32458a72c41d20d4.22",
+        "text": "✉32458a72c41d20d4.23",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
     "id": "quest:three_taps",
     "kind": "quest",
     "schemaVersion": 1,
@@ -8939,11 +9237,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉2fb468383cd33579.0",
+          "body": "✉ca39bc9e7c24be84.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉2fb468383cd33579.1",
+              "label": "✉ca39bc9e7c24be84.1",
               "to": "ok",
               "tone": "accept",
               "pulls": {
@@ -8952,12 +9250,12 @@
             },
             {
               "id": "a2",
-              "label": "✉2fb468383cd33579.2",
+              "label": "✉ca39bc9e7c24be84.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉2fb468383cd33579.3",
+              "label": "✉ca39bc9e7c24be84.3",
               "to": "no",
               "tone": "decline"
             }
@@ -8965,11 +9263,11 @@
         },
         {
           "id": "p2",
-          "body": "✉2fb468383cd33579.4",
+          "body": "✉ca39bc9e7c24be84.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉2fb468383cd33579.5",
+              "label": "✉ca39bc9e7c24be84.5",
               "to": "ok",
               "tone": "accept",
               "pulls": {
@@ -8978,7 +9276,7 @@
             },
             {
               "id": "a2",
-              "label": "✉2fb468383cd33579.6",
+              "label": "✉ca39bc9e7c24be84.6",
               "to": "no",
               "tone": "decline"
             }
@@ -8986,11 +9284,11 @@
         },
         {
           "id": "ok",
-          "body": "✉2fb468383cd33579.7"
+          "body": "✉ca39bc9e7c24be84.7"
         },
         {
           "id": "no",
-          "body": "✉2fb468383cd33579.8"
+          "body": "✉ca39bc9e7c24be84.8"
         }
       ]
     },
@@ -8998,7 +9296,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉2fb468383cd33579.9",
+        "text": "✉ca39bc9e7c24be84.9",
         "goals": [
           {
             "id": "g1",
@@ -9019,12 +9317,12 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉2fb468383cd33579.10"
+                "body": "✉ca39bc9e7c24be84.10"
               }
             ]
           }
         ],
-        "shows": "✉2fb468383cd33579.11",
+        "shows": "✉ca39bc9e7c24be84.11",
         "lines": [
           {
             "id": "l1",
@@ -9037,7 +9335,7 @@
       },
       {
         "id": "s2",
-        "text": "✉2fb468383cd33579.12",
+        "text": "✉ca39bc9e7c24be84.12",
         "goals": [],
         "talks": [
           {
@@ -9046,13 +9344,13 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉2fb468383cd33579.13"
+                "body": "✉ca39bc9e7c24be84.13"
               }
             ]
           }
         ],
-        "shows": "✉2fb468383cd33579.14",
-        "scene": "✉2fb468383cd33579.15",
+        "shows": "✉ca39bc9e7c24be84.14",
+        "scene": "✉ca39bc9e7c24be84.15",
         "lines": [
           {
             "id": "l2",
@@ -9074,7 +9372,7 @@
       },
       {
         "id": "s3",
-        "text": "✉2fb468383cd33579.16",
+        "text": "✉ca39bc9e7c24be84.16",
         "goals": [
           {
             "id": "g1",
@@ -9095,7 +9393,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉2fb468383cd33579.17"
+                "body": "✉ca39bc9e7c24be84.17"
               }
             ]
           },
@@ -9105,12 +9403,12 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉2fb468383cd33579.18"
+                "body": "✉ca39bc9e7c24be84.18"
               }
             ]
           }
         ],
-        "shows": "✉2fb468383cd33579.19",
+        "shows": "✉ca39bc9e7c24be84.19",
         "lines": [
           {
             "id": "l4",
@@ -9123,7 +9421,7 @@
       },
       {
         "id": "s4",
-        "text": "✉2fb468383cd33579.20",
+        "text": "✉ca39bc9e7c24be84.20",
         "goals": [],
         "talks": [
           {
@@ -9132,11 +9430,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉2fb468383cd33579.21",
+                "body": "✉ca39bc9e7c24be84.21",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉2fb468383cd33579.22",
+                    "label": "✉ca39bc9e7c24be84.22",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -9144,7 +9442,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉2fb468383cd33579.23",
+                    "label": "✉ca39bc9e7c24be84.23",
                     "to": "p3",
                     "pulls": {
                       "kind": "handIn"
@@ -9154,11 +9452,11 @@
               },
               {
                 "id": "p2",
-                "body": "✉2fb468383cd33579.24"
+                "body": "✉ca39bc9e7c24be84.24"
               },
               {
                 "id": "p3",
-                "body": "✉2fb468383cd33579.25"
+                "body": "✉ca39bc9e7c24be84.25"
               }
             ]
           }
@@ -9177,8 +9475,8 @@
     "endings": [
       {
         "id": "a",
-        "title": "✉2fb468383cd33579.26",
-        "text": "✉2fb468383cd33579.27",
+        "title": "✉ca39bc9e7c24be84.26",
+        "text": "✉ca39bc9e7c24be84.27",
         "outcome": "success",
         "reward": {
           "bronze": 0,
