@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContainerSnapshot } from '../item-containers.js';
 import {
-  GAUGE_OVER, STEP_TICKS, WIND_HOLDS_TICKS, bootstrapMachineCatalogue, command, createWorks, nextWind, run, windStrength,
+  GAUGE_OVER, STEP_TICKS, WIND_HOLDS_TICKS, bootstrapMachineCatalogue, command, createWorks, nextWind, roomFor, run, windStrength,
   type Direction, type Machine, type Site, type Works,
 } from './index.js';
 import { writeWorks as storedWorks } from './stored.js';
@@ -217,6 +217,33 @@ describe('liquids', () => {
     s.run(4000);
     expect(held(s.at(tank), 'water')).toBe(80);
     expect(s.at(pump).state).toBe('output_full');
+  });
+  it('bring a boiler its water where no water is near, one for every piece of coal', () => {
+    const s = shop('-1/0', '-2/1'), pump = s.put('water_pump', 0, 0);
+    s.put('waterwheel', -1, 1); s.put('power_joint', 0, 1, 'north'); s.put('pipe', 1, 0); s.put('pipe', 2, 0);
+    const boiler = s.put('boiler', 3, 0), engine = s.put('steam_engine', 4, 0), mill = s.put('mill', 5, 0); s.put('bin', 6, 0);
+    s.feed(boiler, 'coal', 3); s.feed(mill, 'wood', 32);
+    s.run(1);
+    expect(s.at(boiler).state).toBe('no_water');
+    s.run(100);
+    expect(s.at(boiler)).toMatchObject({ state: 'working', input: [{ kind: 'water', count: 8 }], fuel: [{ kind: 'coal', count: 2 }] });
+    expect(s.at(engine).state).toBe('working');
+    expect(s.at(mill).progress + s.at(mill).output.length).toBeGreaterThan(0);
+    s.send({ op: 'stop', id: pump });
+    s.edit(boiler, { input: [{ kind: 'water', count: 1 }], burning: { kind: 'coal', left: 9000 } });
+    exact(s.works, 400);
+    s.run(10);
+    expect(s.at(boiler)).toMatchObject({ state: 'working', input: [], fuel: [{ kind: 'coal', count: 1 }] });
+    s.edit(boiler, { burning: null });
+    s.run(1);
+    expect(s.at(boiler)).toMatchObject({ state: 'no_water', fuel: [{ kind: 'coal', count: 1 }] });
+  });
+  it('are left alone by a boiler that stands beside water, and it takes no other liquid', () => {
+    const s = shop('0/1'), boiler = s.put('boiler', 0, 0); s.put('steam_engine', 1, 0); const mill = s.put('mill', 2, 0);
+    s.feed(boiler, 'coal', 1); s.feed(mill, 'wood', 32); s.edit(boiler, { input: [{ kind: 'water', count: 3 }] });
+    s.run(5);
+    expect(s.at(boiler)).toMatchObject({ state: 'working', input: [{ kind: 'water', count: 3 }] });
+    expect([roomFor(s.at(boiler), 'water', machines), roomFor(s.at(boiler), 'fruit_juice', machines)]).toEqual([{ store: 'input', count: 5 }, null]);
   });
   it('are seen in a pipe for as long as the pump works, and rest in a tank without a warning', () => {
     const s = shop('-1/0', '-2/1');

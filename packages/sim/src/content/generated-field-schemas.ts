@@ -1686,7 +1686,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1680": {"type":"literal","value":"pump"},
     "s1681": {"type":"object","fields":{"type":{"schema":"s1682","help":"Joins the liquid ports beside it, and those beside every pipe it touches. A line of more than `longest` pipes carries nothing."},"longest":{"schema":"s9"}}},
     "s1682": {"type":"literal","value":"pipe"},
-    "s1683": {"type":"object","fields":{"type":{"schema":"s1684","help":"Burns fuel beside water and drives the steam engine in front of it."}}},
+    "s1683": {"type":"object","fields":{"type":{"schema":"s1684","help":"Burns fuel beside water and drives the steam engine in front of it."},"boils":{"schema":"s70","optional":true,"help":"What it may also get through a pipe, when no water is beside it. One of it boils away with every piece of fuel."}}},
     "s1684": {"type":"literal","value":"boiler"},
     "s1685": {"type":"object","fields":{"type":{"schema":"s1686","help":"Turned by the boiler behind it."},"gives":{"schema":"s9"}}},
     "s1686": {"type":"literal","value":"steam_engine"},

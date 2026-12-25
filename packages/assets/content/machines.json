@@ -369,7 +369,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Boiler",
-    "description": "Burns coal beside water and drives a steam engine",
+    "description": "Burns coal beside water, or with water from a pipe, and drives a steam engine",
     "order": 30,
     "cost": [
       {
@@ -416,6 +416,27 @@
         "y": 0,
         "flow": "in",
         "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
       }
     ],
     "stores": [
@@ -423,10 +444,16 @@
         "role": "fuel",
         "medium": "item",
         "room": 32
+      },
+      {
+        "role": "input",
+        "medium": "liquid",
+        "room": 8
       }
     ],
     "engine": {
-      "type": "boiler"
+      "type": "boiler",
+      "boils": "item:water"
     },
     "fuel": {
       "accepts": [

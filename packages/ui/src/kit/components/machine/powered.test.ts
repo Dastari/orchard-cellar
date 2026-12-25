@@ -28,6 +28,11 @@ describe('powered machine windows', () => {
     const facts = UI_LAB_WORKS.sawmill[sample](), model = uiPoweredMachineModel(facts);
     expect(facts.view.state).toBe(state); expect(model.status.state).toBe(strip); expect(model.status.action?.id).toBe(action);
   });
+  it('says what a boiler has got through its pipe', () => {
+    const card = (facts: ReturnType<typeof UI_LAB_WORKS.boiler.piped>) => uiPoweredMachineModel(facts).cards.flatMap(({ parts }) => parts).find(part => part.kind === 'supply' && part.name === 'Water from the pipe');
+    expect(card(UI_LAB_WORKS.boiler.piped())).toMatchObject({ icon: 'drop', note: 'One boils away with every coal.' });
+    expect(card(UI_LAB_WORKS.boiler.working())).toBeUndefined();
+  });
   it('asks for coal where the boiler has none, and says what the engine has left', () => {
     expect(uiPoweredMachineModel(UI_LAB_WORKS.boiler['out-of-coal']()).status).toMatchObject({ title: 'Out of coal', action: { id: 'fuel' } });
     const { view, ...facts } = UI_LAB_WORKS.engine.working(), model = uiPoweredMachineModel({ ...facts, view });

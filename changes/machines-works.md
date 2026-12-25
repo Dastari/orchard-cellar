@@ -5,5 +5,6 @@
 - Belts may cross: a belt bridge goes over another belt, a shaft or a pipe.
 - The crane arm takes goods from one machine and puts them into the next.
 - Water runs through pipes: pump it out of a stream, keep it in a tank and fill barrels with it. The juice press and the essence still give juice, oil and essence.
+- A boiler no longer has to stand by the river: lead a water pipe to it.
 - Every machine shows from the outside when it is full, has no power or stands still.
 - A workshop may have up to 200 machines.
