@@ -68,6 +68,8 @@ const acts: Record<string, Act> = { ...old,
   jolt: { name: 'Lightning in wet', length: 60, ticks: [2, 12, 16, 22, 34], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'spark', aim: near(60, 0), flight: 0 }, states: [{ subject: 'npc:2', kind: 'wet', from: -30, to: 90 }, { subject: 'npc:2', kind: 'jolted', from: 10, to: 30 }] }) },
   grass_fire: { name: 'Fire in tall grass', length: 120, ticks: [8, 18, 24, 60, 100], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'firebolt', aim: near(60, 0) }, states: [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => ({ subject: `grass:1:${Math.floor((M.x + 60) / 16) + x}:${Math.floor(M.y / 16) + y}`, kind: 'burning', from: 15 + Math.abs(x) * 2 + Math.abs(y), to: 95 }))) }) },
 };
+/** Which of its five moments shows a spell best. */
+const HERO: Record<string, number> = { flame_wall: 3, quicken_growth: 3, harvest_moon: 3, quake: 3, spirit_friend: 3, mend: 3, mist_veil: 3, charge: 2 };
 const W = 208, H = 128, VIEW = { x: M.x - 66, y: M.y - 86, width: W, height: H };
 const every = Object.keys(acts), fresh = every.filter(id => !Object.hasOwn(old, id)), list = wanted === 'all' ? every : wanted === 'old' ? Object.keys(old) : wanted === 'new' ? fresh : wanted.split(',');
 async function scene(id: string, facing: Actor['facing'] = 'right'): Promise<(tick: number, scale?: number) => Canvas> {
@@ -85,7 +87,7 @@ if (kind === 'film') {
   const faces = ['down', 'right', 'up', 'left'] as const, cols = kind === 'best' ? 5 : 8, cut = kind === 'best' ? { x: 24, y: 0, width: 156, height: 124 } : { x: 34, y: 34, width: 64, height: 72 }, zoom = kind === 'best' ? 1 : 1.5, w = cut.width * 2 * zoom, h = cut.height * 2 * zoom;
   const sheet = createCanvas(cols * (w + 4), Math.ceil(list.length / (kind === 'best' ? cols : 1)) * (h + 22)), g = sheet.getContext('2d'); g.fillStyle = '#12100f'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = '13px "DejaVu Sans"'; g.imageSmoothingEnabled = false;
   const put = (canvas: Canvas, col: number, row: number, text: string): void => { g.drawImage(canvas, cut.x * 2, cut.y * 2, cut.width * 2, cut.height * 2, col * (w + 4), row * (h + 22) + 20, w, h); g.fillStyle = '#ffe2a8'; g.fillText(text, col * (w + 4) + 4, row * (h + 22) + 15); };
-  for (const [n, id] of list.entries()) if (kind === 'best') { const act = acts[id]!, draw = await scene(id), hero = act.ticks[2]!; let canvas = draw(0); for (let tick = 1; tick <= hero; tick += 1) canvas = draw(tick); put(canvas, n % cols, Math.floor(n / cols), act.name); }
+  for (const [n, id] of list.entries()) if (kind === 'best') { const act = acts[id]!, draw = await scene(id), hero = act.ticks[HERO[id] ?? 2]!; let canvas = draw(0); for (let tick = 1; tick <= hero; tick += 1) canvas = draw(tick); put(canvas, n % cols, Math.floor(n / cols), act.name); }
     else for (const [f, facing] of faces.entries()) { const draw = await scene(id, facing), end = S + charge(id); for (let tick = 0; tick <= end + 2; tick += 1) { const canvas = draw(tick); if (tick === end - 2) put(canvas, f * 2, n, `${acts[id]!.name}, ${facing}`); if (tick === end + 2) put(canvas, f * 2 + 1, n, 'released'); } }
   writeFileSync(`${out}/${kind}-${light}-${wanted.replaceAll(',', '-').slice(0, 40)}.png`, sheet.toBuffer('image/png'));
 } else {
