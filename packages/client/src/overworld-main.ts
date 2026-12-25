@@ -6414,11 +6414,11 @@ function renderFrame(alpha = 1): void {
       draw:()=>drawFoeMissile(context,art,{...missile,y:missile.y-projectionAt(missile.x,missile.y)},cameraX,cameraY,scale)});
   }
   for(const patch of snapshot.enemyPatches??[]) {
-    const ground=snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch?.ground;
-    if(ground===undefined||patch.spaceId!==activeSpaceDefinition.spaceId||!inSight(patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL))continue;
+    const authored=snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch;
+    if(authored===undefined||patch.spaceId!==activeSpaceDefinition.spaceId||!inSight(patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL))continue;
     worldDepthItems.push({footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:patch.elevation,depthPhase:'surface',
       mapY:terrainLyingMapY(terrain,patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL),tie:`combat-ground:${patch.id}`,
-      draw:()=>drawEnemyPatch(context,ground,patch,renderAuthorityTick,fightGroundView)});
+      draw:()=>drawEnemyPatch(context,authored.ground,patch,renderAuthorityTick,fightGroundView,authored.shelter)});
   }
   enqueueBossBlows(snapshot,{context,cameraX,cameraY,scale,spaceId:activeSpaceDefinition.spaceId,tick:renderAuthorityTick,groundFootY:(terrain.worldHeight??terrain.height)*16+16,projectionAt,visible:inSight},worldDepthItems);
   bossSounds.update(snapshot,renderAuthorityTick);
