@@ -16885,312 +16885,6 @@
     ]
   },
   {
-    "id": "recipe:furniture_yard_cabbages",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_cabbages",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:cabbage",
-        "item:cabbage",
-        "item:cabbage"
-      ],
-      [
-        "item:fiber",
-        "item:fiber",
-        "item:fiber"
-      ],
-      [
-        "item:plank",
-        "item:clay",
-        "item:plank"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_feed",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_feed",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:wheat",
-        "item:iron_plate",
-        "item:wheat"
-      ],
-      [
-        "item:plank",
-        "item:plank",
-        "item:plank"
-      ],
-      [
-        "item:wood",
-        "item:fiber",
-        "item:wood"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_flowers",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_flowers",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:sunflower",
-        "item:fiber",
-        "item:sunflower"
-      ],
-      [
-        "item:fiber",
-        "item:stick",
-        "item:fiber"
-      ],
-      [
-        "item:plank",
-        "item:clay",
-        "item:plank"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_garden_tools",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_garden_tools",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:plank",
-        "item:plank",
-        "item:plank"
-      ],
-      [
-        "item:iron_plate",
-        "item:iron_rod",
-        "item:iron_plate"
-      ],
-      [
-        "item:stick",
-        "item:stick",
-        "item:stick"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_harness",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_harness",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:plank",
-        "item:plank",
-        "item:plank"
-      ],
-      [
-        "item:leather",
-        "item:iron_rod",
-        "item:leather"
-      ],
-      [
-        "item:string",
-        "item:leather",
-        "item:string"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_hay",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_hay",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        null,
-        "item:wheat",
-        "item:iron_rod"
-      ],
-      [
-        "item:wheat",
-        "item:wheat",
-        "item:wheat"
-      ],
-      [
-        "item:fiber",
-        "item:fiber",
-        "item:fiber"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_lemon",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_lemon",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:fiber",
-        "item:sunflower",
-        "item:fiber"
-      ],
-      [
-        "item:fiber",
-        "item:stick",
-        "item:fiber"
-      ],
-      [
-        "item:plank",
-        "item:iron_rod",
-        "item:plank"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_potting_bench",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_potting_bench",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:clay",
-        "item:fiber",
-        "item:clay"
-      ],
-      [
-        "item:plank",
-        "item:plank",
-        "item:plank"
-      ],
-      [
-        "item:wood",
-        "item:iron_plate",
-        "item:wood"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_yard_tomatoes",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": true,
-    "output": {
-      "item": "item:furniture_yard_tomatoes",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:yard_plans"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:stick",
-        "item:stick",
-        "item:stick"
-      ],
-      [
-        "item:tomato",
-        "item:fiber",
-        "item:tomato"
-      ],
-      [
-        "item:plank",
-        "item:clay",
-        "item:plank"
-      ]
-    ]
-  },
-  {
     "id": "recipe:furniture_wood_lodge_arrow_chest",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18148,6 +17842,312 @@
       [
         "item:plank",
         null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_cabbages",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_cabbages",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cabbage",
+        "item:cabbage",
+        "item:cabbage"
+      ],
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ],
+      [
+        "item:plank",
+        "item:clay",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_feed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_feed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wheat",
+        "item:iron_plate",
+        "item:wheat"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:wood",
+        "item:fiber",
+        "item:wood"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_flowers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_flowers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:sunflower",
+        "item:fiber",
+        "item:sunflower"
+      ],
+      [
+        "item:fiber",
+        "item:stick",
+        "item:fiber"
+      ],
+      [
+        "item:plank",
+        "item:clay",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_garden_tools",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_garden_tools",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_plate",
+        "item:iron_rod",
+        "item:iron_plate"
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_harness",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_harness",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:leather",
+        "item:iron_rod",
+        "item:leather"
+      ],
+      [
+        "item:string",
+        "item:leather",
+        "item:string"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_hay",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_hay",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:wheat",
+        "item:iron_rod"
+      ],
+      [
+        "item:wheat",
+        "item:wheat",
+        "item:wheat"
+      ],
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_lemon",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_lemon",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:sunflower",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:stick",
+        "item:fiber"
+      ],
+      [
+        "item:plank",
+        "item:iron_rod",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_potting_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_potting_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:clay",
+        "item:fiber",
+        "item:clay"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:wood",
+        "item:iron_plate",
+        "item:wood"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_yard_tomatoes",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_yard_tomatoes",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:yard_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:tomato",
+        "item:fiber",
+        "item:tomato"
+      ],
+      [
+        "item:plank",
+        "item:clay",
         "item:plank"
       ]
     ]

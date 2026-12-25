@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1134,
-    "lifecycleRevision": 41,
-    "lifecycleBundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
-    "authoredCallbackCount": 271,
-    "inertItemCount": 322,
-    "dataGraphItemCount": 189,
+    "bootstrapItemCount": 1259,
+    "lifecycleRevision": 42,
+    "lifecycleBundleSha256": "1d289f2ef17ac05902130761a3f4714ca9cb93dc5e4efb8578318f35f89a6056",
+    "authoredCallbackCount": 274,
+    "inertItemCount": 328,
+    "dataGraphItemCount": 201,
     "transactionItemCount": 249
   },
   "reattestation": {
