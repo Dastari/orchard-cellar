@@ -455,5 +455,248 @@
       "poisoned": 1000,
       "burning": 400
     }
+  },
+  {
+    "id": "enemy:river_giant",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "river_giant",
+    "displayName": "The River Giant",
+    "npcKind": "river_giant",
+    "health": 1100,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "speedPermille": 560,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "rank": "boss",
+    "phases": [
+      {
+        "name": "Calm Water",
+        "abilities": [
+          "combat_ability:giant_throw",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_sweep"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 56
+      },
+      {
+        "name": "High Water",
+        "enter": {
+          "healthBelowPermille": 600
+        },
+        "opens": "combat_ability:giant_wave",
+        "abilities": [
+          "combat_ability:giant_throw_three",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_sweep",
+          "combat_ability:giant_wave"
+        ],
+        "enterClip": "phase",
+        "cueTicks": 40
+      },
+      {
+        "name": "The Weir Breaks",
+        "enter": {
+          "healthBelowPermille": 250
+        },
+        "opens": "combat_ability:giant_stamp",
+        "abilities": [
+          "combat_ability:giant_stamp",
+          "combat_ability:giant_wave",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_throw_three"
+        ],
+        "speedPermille": 680,
+        "enterClip": "phase",
+        "cueTicks": 40
+      }
+    ],
+    "resist": {
+      "chilled": 500,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:parasol_queen",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "parasol_queen",
+    "displayName": "The Parasol Queen",
+    "npcKind": "parasol_queen",
+    "health": 1150,
+    "damageCenti": 1500,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "speedPermille": 520,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "rank": "boss",
+    "phases": [
+      {
+        "name": "Closed",
+        "abilities": [
+          "combat_ability:queen_spin",
+          "combat_ability:queen_roots",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_sink"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 50
+      },
+      {
+        "name": "Open",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "opens": "combat_ability:queen_call",
+        "abilities": [
+          "combat_ability:queen_breath",
+          "combat_ability:queen_roots",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_call",
+          "combat_ability:queen_spin"
+        ],
+        "movement": "keep_away",
+        "enterClip": "phase",
+        "cueTicks": 40
+      },
+      {
+        "name": "Torn",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "opens": "combat_ability:queen_sink",
+        "abilities": [
+          "combat_ability:queen_sink",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_breath"
+        ],
+        "movement": "hold",
+        "enterClip": "torn",
+        "cueTicks": 40
+      }
+    ],
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:rime_stag",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "rime_stag",
+    "displayName": "The Rime Stag",
+    "npcKind": "rime_stag",
+    "health": 1250,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "speedPermille": 900,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "rank": "boss",
+    "phases": [
+      {
+        "name": "The Proud One",
+        "abilities": [
+          "combat_ability:stag_charge",
+          "combat_ability:stag_sweep",
+          "combat_ability:stag_stamp"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 50
+      },
+      {
+        "name": "Snow Falls",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "opens": "combat_ability:stag_icicles",
+        "abilities": [
+          "combat_ability:stag_icicles",
+          "combat_ability:stag_charge",
+          "combat_ability:stag_stamp",
+          "combat_ability:stag_sweep"
+        ],
+        "movement": "circle",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "Last Winter",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "opens": "combat_ability:stag_leap",
+        "abilities": [
+          "combat_ability:stag_leap",
+          "combat_ability:stag_charge",
+          "combat_ability:stag_icicles",
+          "combat_ability:stag_stamp"
+        ],
+        "speedPermille": 1050,
+        "enterClip": "phase",
+        "cueTicks": 36
+      }
+    ],
+    "resist": {
+      "chilled": 1000,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:sporeling",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "sporeling",
+    "displayName": "Sporeling",
+    "npcKind": "sporeling",
+    "health": 22,
+    "damageCenti": 500,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 6,
+    "speedPermille": 620,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 14
+    },
+    "abilities": [
+      "combat_ability:sporeling_puff"
+    ]
   }
 ]

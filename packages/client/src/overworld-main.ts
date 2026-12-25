@@ -121,6 +121,8 @@ import { roomWords } from './room-words.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
 import { drawAbilityWarning, drawEnemyPatch } from '@orchard/engine/ability-telegraph';
+import { enqueueBossBlows, isBossKind } from './boss-view.js';
+import { BossHud, bossPlateOf } from './boss-hud.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
 import { prepareGameplayPainter } from './gameplay-painter-setup.js';
@@ -1801,6 +1803,7 @@ function retainedUiAvailable(): boolean {
 retainedUi.register({ id: 'character-name', priority: 1000, root: characterNamePrompt.root,
   active: () => retainedUiAvailable() && characterNamePrompt.isActive, blocking: () => true });
 const overlayRoots = overworldUi.enableRetainedOverlays(kitArt);
+const bossHud = new BossHud(kitArt);
 const delve: DelveGate = new DelveGate({
   art: kitArt,
   open: () => !interfaceHidden && worldClientReady() && !overworldUi.blockingUpdatePromptVisible,
@@ -4702,7 +4705,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     targetId: targetKey(target),
     displayName,
     ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
-      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
+      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true || isBossKind(npc.kind) } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -6401,6 +6404,7 @@ function renderFrame(alpha = 1): void {
       mapY:terrainLyingMapY(terrain,patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL),tie:`combat-ground:${patch.id}`,
       draw:()=>drawEnemyPatch(context,ground,patch,renderAuthorityTick,fightGroundView)});
   }
+  enqueueBossBlows(snapshot,{context,cameraX,cameraY,scale,spaceId:activeSpaceDefinition.spaceId,tick:renderAuthorityTick,groundFootY:(terrain.worldHeight??terrain.height)*16+16,projectionAt,visible:inSight},worldDepthItems);
   for(const profile of snapshot.outdoorEnemyProfiles??[]) {
     if(profile.spaceId!==activeSpaceDefinition.spaceId)continue;
     const npc=snapshot.npcs.get(profile.npcId);
@@ -7755,6 +7759,8 @@ function renderFrame(alpha = 1): void {
     if (!sceneHudHidden) gameHelm.draw(uiContext);
     if (far !== null && !sceneHudHidden && playerVitals !== null) drawSpyglassHealth(uiContext, 8, 8, playerVitals.health, playerVitals.maxHealth);
     delve.drawRun(uiContext);
+    bossHud.draw(uiContext, sceneHudHidden || far !== null || predicted === null ? null : bossPlateOf(snapshot, { ...predicted.position, spaceId: activeSpaceDefinition.spaceId }, bossHud.shown), feedbackNow,
+      { width: uiWidth, height: uiHeight, map: overworldUi.hudPlaces?.map ?? null, effects: overworldUi.hudPlaces?.effects ?? null });
     if (far === null && !sceneHudHidden) questTracker.draw(uiContext);
     drawChatAndDeed(uiContext, far !== null || sceneHudHidden, chatOverlay.isOpen,
       (context) => chatOverlay.draw(context),

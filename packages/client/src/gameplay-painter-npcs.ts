@@ -11,6 +11,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
 import { foeMomentOf } from './foe-moment.js';
+import { bossPictureOf, bossWorldBounds, drawBossBody, isBossKind } from './boss-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -43,7 +44,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     // Below the ground or gone from sight in its fight.
     if ((snapshot.enemyFights?.get(npc.id)?.hiddenUntil ?? 0n) > (snapshot.clock?.authorityTick ?? 0n)) continue;
     const display = npcDisplay.get(npc.id);
-    if (unitAlpha) {
+    // A boss reaches six tiles over its feet: it is there as long as the snapshot holds it.
+    if (unitAlpha && !isBossKind(npc.kind)) {
       if (display === undefined) {
         if (npc.x < visibleMinXFixed || npc.x > visibleMaxXFixed
           || npc.y < visibleMinYFixed || npc.y > visibleMaxYFixed) continue;
@@ -141,6 +143,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           ? drawSouthFacingReceiver(x, baseY, drawMerchant)
           : drawMerchant(),
       }, baseY, 'south', humanoidShadowContactY(baseY));
+      continue;
+    }
+    const boss = rogueEnemyProfile === undefined ? null : bossPictureOf(snapshot, npc, facing, npc.moving, renderStarted, hitAge);
+    if (boss !== null) {
+      if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds({ kind: 'npc', id: npc.id }, bossWorldBounds(boss, x, baseY), x, baseY, { halfWidth: 30, height: 96 }), x, baseY));
+      enqueueWorldDepth(x, baseY, { footY: baseY, tie: `boss:${npc.id}`,
+        draw: () => drawBossBody(context, boss, npc.id, { x, y: baseY, cameraX, cameraY, scale }) }, baseY, 'south', baseY);
       continue;
     }
     if (rogueEnemyProfile !== undefined) {

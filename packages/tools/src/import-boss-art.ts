@@ -17,7 +17,7 @@ import { decodePng, encodePng } from './assets/png.js';
 import { reduceCell } from './wardrobe/reduce.js';
 
 /** What the game calls the drawings. */
-const NAMES: Readonly<Record<string, string>> = { stag: 'rime_stag', queen: 'parasol_queen', giant: 'river_giant', wyrm: 'crystal_wyrm', bird: 'storm_bird', ruin: 'walking_ruin', fx: 'effects' };
+const NAMES: Readonly<Record<string, string>> = { stag: 'rime_stag', queen: 'parasol_queen', giant: 'river_giant', wyrm: 'crystal_wyrm', bird: 'storm_bird', ruin: 'walking_ruin', fx: 'effects', portraits: 'portraits', sporeling: 'little_sporeling' };
 interface Baked {
   readonly sheets: readonly { readonly name: string; readonly size: readonly [number, number] }[];
   readonly cells: readonly (readonly number[])[];
