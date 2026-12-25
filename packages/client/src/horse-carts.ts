@@ -194,7 +194,7 @@ export function cartInteractions(host: CartHost): WorldInteraction<never>[] {
     if (!built(row)) {
       const needs = (spec.steps[row.step]?.parts ?? []).map(({ item, count }, i) => ({ item, count: count - (row.brought[i] ?? 0) })).filter(({ count }) => count > 0);
       const has = needs.some(({ item }) => host.count(item) > 0), step = `${spec.steps[row.step]?.name ?? ''} (${row.step + 1} of ${spec.steps.length})`;
-      offer(`${row.id}:build`, row, 2.2 * TILE_SIZE_FIXED, `${has ? '[E] Put in' : 'Still needed'}: ${parts(needs, host.label)}. ${step}`, () => { if (has) host.act('build', row.id, null); });
+      offer(`${row.id}:build`, row, 3 * TILE_SIZE_FIXED, `${has ? '[E] Put in' : 'Still needed'}: ${parts(needs, host.label)}. ${step}`, () => { if (has) host.act('build', row.id, null); });
       continue;
     }
     if (host.load !== null) { if (mine) offer(`${row.id}:stow`, row, 2.4 * TILE_SIZE_FIXED, `[E] Load ${host.load}`, () => host.stow(cartHoldNumber(row.id))); continue; }
