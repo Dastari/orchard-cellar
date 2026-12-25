@@ -16210,7 +16210,7 @@
       "item.crafted",
       "material.metalwork",
       "metal.gold",
-      "jewel.wire",
+      "jewel.filigree",
       "stars.trade"
     ],
     "economy": {
@@ -27812,7 +27812,7 @@
       "item.crafted",
       "material.metalwork",
       "metal.silver",
-      "jewel.wire",
+      "jewel.filigree",
       "stars.trade"
     ],
     "economy": {
