@@ -1731,7 +1731,7 @@ function updateVillageBoard(): void {
   const board = boardRead === null || predicted === null || !boardAvailable() ? undefined : boardsHere(latestSnapshot.content.registry, activeSpaceDefinition.spaceId).find(({ id }) => id === boardRead);
   if (board === undefined || !besideBoardAt(board, predicted!.position)) boardRead = null;
   const [width, height] = touchControlViewport();
-  villageBoard.update(boardRead === null ? null : boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), { width, height });
+  villageBoard.update(boardRead === null ? null : boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), { width, height }, toastTicks > 0 ? toast : null);
 }
 function boardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;

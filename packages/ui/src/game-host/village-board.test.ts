@@ -59,6 +59,13 @@ describe('the window of the notice board', () => {
     expect(made.root.focus.current?.id).toBe('village-board');
   });
 
+  it('says at its foot what the game says, because it lies over the place for that, and nothing moves', () => {
+    const { made, screen } = board(), at = (id: string) => made.root.entries().find(({ element }) => element.id === id)?.element, before = { ...at('village-board')!.rect };
+    expect(at('village-board:said:text')).toBeUndefined();
+    made.update(model, screen, 'You do not have enough'); expect(at('village-board:said:text')?.props['text']).toBe('You do not have enough');
+    expect({ ...at('village-board')!.rect }).toEqual(before);
+    made.update(model, screen, null); expect(at('village-board:said:text')).toBeUndefined();
+  });
   it('closes with Escape and with its cross, and fits a phone', () => {
     const { made, close } = board(undefined, { width: 320, height: 240 });
     const window = made.root.entries().find(({ element }) => element.id === 'village-board')!.element.rect;
