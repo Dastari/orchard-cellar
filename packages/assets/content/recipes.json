@@ -71,6 +71,33 @@
     ]
   },
   {
+    "id": "recipe:anglers_notebook",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:anglers_notebook",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:paper",
+        "count": 2
+      },
+      {
+        "item": "item:string",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:anvil",
     "kind": "recipe",
     "schemaVersion": 1,

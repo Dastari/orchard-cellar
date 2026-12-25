@@ -254,6 +254,126 @@
     "adapter": "campfire_cooking"
   },
   {
+    "id": "process:cook_bream",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:bream",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_burbot",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:burbot",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_carp",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:carp",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_eel",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:eel",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
     "id": "process:cook_fish",
     "kind": "process",
     "schemaVersion": 1,
@@ -270,6 +390,126 @@
       {
         "item": "item:cooked_fish",
         "count": 1
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_perch",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:perch",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_pike",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:pike",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_sturgeon",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:sturgeon",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_trout",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:trout",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
       }
     ],
     "ticksPerUnit": 800,

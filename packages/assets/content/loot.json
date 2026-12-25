@@ -275,6 +275,281 @@
             }
           }
         ]
+      },
+      {
+        "id": "kind",
+        "rollTag": "fishing.kind",
+        "conditions": [
+          {
+            "context": {
+              "key": "luck",
+              "operator": "gte",
+              "value": 1
+            }
+          },
+          {
+            "rareRoll": {
+              "seedTag": "fishing.kind_bites",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bream_always",
+            "weight": 40,
+            "target": {
+              "item": "item:bream",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "perch_spring",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "spring"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:perch",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "perch_summer",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "summer"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:perch",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "trout_rain",
+            "weight": 90,
+            "conditions": [
+              {
+                "context": {
+                  "key": "rain",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:trout",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "carp_summer",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "summer"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:carp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "eel_summer",
+            "weight": 70,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "summer"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:eel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "eel_autumn",
+            "weight": 70,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "autumn"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:eel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pike_autumn",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "autumn"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:pike",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pike_winter",
+            "weight": 60,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "winter"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": false
+                }
+              }
+            ],
+            "target": {
+              "item": "item:pike",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "burbot_winter",
+            "weight": 80,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "winter"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:burbot",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sturgeon_spring",
+            "weight": 10,
+            "conditions": [
+              {
+                "context": {
+                  "key": "season",
+                  "operator": "eq",
+                  "value": "spring"
+                }
+              },
+              {
+                "context": {
+                  "key": "night",
+                  "operator": "eq",
+                  "value": true
+                }
+              }
+            ],
+            "target": {
+              "item": "item:sturgeon",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },

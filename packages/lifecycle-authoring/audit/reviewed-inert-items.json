@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1016,
+    "bootstrapItemCount": 1025,
     "lifecycleRevision": 34,
     "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
     "authoredCallbackCount": 250,
-    "inertItemCount": 261,
+    "inertItemCount": 270,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
@@ -144,11 +144,19 @@
       ],
       "reason": "Raw meat and fish are cooking inputs and intentionally have no direct consumption action.",
       "itemIds": [
+        "item:bream",
+        "item:burbot",
+        "item:carp",
+        "item:eel",
+        "item:perch",
+        "item:pike",
         "item:raw_beef",
         "item:raw_chicken",
         "item:raw_fish",
         "item:raw_mutton",
-        "item:raw_pork"
+        "item:raw_pork",
+        "item:sturgeon",
+        "item:trout"
       ]
     },
     {
@@ -295,8 +303,9 @@
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Opens the client map without changing inventory or world state.",
+      "reason": "Opens the client map or a list of the player's own catches without changing inventory or world state.",
       "itemIds": [
+        "item:anglers_notebook",
         "item:field_map"
       ]
     },

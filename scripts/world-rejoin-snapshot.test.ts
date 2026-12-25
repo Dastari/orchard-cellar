@@ -404,6 +404,14 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(previous, having(5n))).toEqual([]);
   });
 
+  it('keeps the notebook of an angler exact over an update, also from a world without one', () => {
+    const before = snapshot(), line = { id: 'identity-a/pike', identity: 'identity-a', itemKind: 'pike', caught: 3, heaviestGrams: 4_100 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFishRecords: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([line]), having([{ ...line, heaviestGrams: 4_000 }])).map(({ table }) => table)).toEqual(['owner:ownFishRecords']);
+    const { ownFishRecords: _records, ...older } = before.identities[0]!.tables;
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
   it('keeps every parcel in the post exact over an update, also from a world without a post', () => {
     const before = snapshot(), parcel = { id: 1n, incoming: true, name: 'Ada', itemKind: 'wheat', quantity: 12 };
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownParcels: rows }, 'identity-a') }] });

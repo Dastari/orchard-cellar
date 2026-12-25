@@ -377,6 +377,7 @@ import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
+import OwnFishRecordsRow from "./own_fish_records_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
@@ -1557,6 +1558,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFilledContainerCellsRow),
+  ownFishRecords: __table({
+    name: 'own_fish_records',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFishRecordsRow),
   ownFishingCast: __table({
     name: 'own_fishing_cast',
     indexes: [

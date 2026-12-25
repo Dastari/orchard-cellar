@@ -9,7 +9,8 @@
   ],
   "explicitSelectedKinds": [
     "empty",
-    "field_map"
+    "field_map",
+    "anglers_notebook"
   ],
   "derivedCapabilityRules": [
     {
@@ -260,6 +261,16 @@
       "classification": "pure-presentation",
       "status": "keep",
       "reason": "Opens the local exploration view without sending a selected-item command."
+    },
+    {
+      "id": "open-anglers-notebook",
+      "anchor": "selectedUseKind === ANGLERS_NOTEBOOK",
+      "selectedKinds": [
+        "anglers_notebook"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Opens the list of the player's own catches without sending a selected-item command."
     }
   ],
   "specializedSurfaces": [

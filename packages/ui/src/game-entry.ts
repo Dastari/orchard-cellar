@@ -11,6 +11,7 @@ export { uiFixed, uiOffset } from './kit/layout/box.js';
 export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManagementRequest } from './game-host/online-players.js';
 
 export { GameVillageBoard, type GameBoardGroup, type GameBoardModel, type GameBoardRow } from './game-host/village-board.js';
+export { GameFishBook, type GameFishBookRow } from './game-host/fish-book.js';
 export type { GameBoardGifts } from './game-host/village-gifts.js';
 export type { GameBoardParcels, GameParcel, GameParcelStack } from './game-host/village-parcels.js';
 export { GameCompany, type GameCompanyAction, type GameCompanyGroup, type GameCompanyRow } from './game-host/company.js';

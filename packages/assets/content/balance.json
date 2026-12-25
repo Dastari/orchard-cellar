@@ -777,6 +777,21 @@
               "bonusBronze": 900
             },
             {
+              "item": "item:trout",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:eel",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:pike",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
               "item": "item:raw_beef",
               "quantity": 8,
               "bonusBronze": 900

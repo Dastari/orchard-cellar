@@ -245,6 +245,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     readonly costCenti: number;
     readonly minimumSwingTicks: number;
   };
+  /** A fish with a weight: every catch is weighed between the two (wiki Systems/Fishing). */
+  readonly fish?: { readonly leastGrams: number; readonly mostGrams: number };
   readonly food?: {
     readonly restoreCenti: number;
     readonly cookedFrom?: ItemDefinitionId;
@@ -680,6 +682,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   const durability = source.durability === undefined ? undefined : record(source.durability, '$.durability');
   const vigour = source.vigour === undefined ? undefined : record(source.vigour, '$.vigour');
   const food = source.food === undefined ? undefined : record(source.food, '$.food');
+  const fish = source.fish === undefined ? undefined : record(source.fish, '$.fish'), leastGrams = fish === undefined ? 0 : integer(fish.leastGrams, '$.fish.leastGrams', 1, 1_000_000);
   const fuel = source.fuel === undefined ? undefined : record(source.fuel, '$.fuel');
   const tool = source.tool === undefined ? undefined : record(source.tool, '$.tool');
   const swing = tool?.swing === undefined ? undefined : record(tool.swing, '$.tool.swing');
@@ -790,6 +793,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       costCenti: integer(vigour.costCenti, '$.vigour.costCenti'),
       minimumSwingTicks: integer(vigour.minimumSwingTicks, '$.vigour.minimumSwingTicks', 1),
     } }),
+    ...(fish === undefined ? {} : { fish: { leastGrams, mostGrams: integer(fish.mostGrams, '$.fish.mostGrams', leastGrams, 1_000_000) } }),
     ...(food === undefined ? {} : { food: {
       restoreCenti: integer(food.restoreCenti, '$.food.restoreCenti'),
       ...(food.cookedFrom === undefined ? {} : { cookedFrom: itemId(food.cookedFrom, '$.food.cookedFrom') }),

@@ -595,6 +595,17 @@ export const FarmStair = __t.object("FarmStair", {
 });
 export type FarmStair = __Infer<typeof FarmStair>;
 
+export const FishRecord = __t.object("FishRecord", {
+  id: __t.string(),
+  identity: __t.identity(),
+  itemKind: __t.string(),
+  caught: __t.u32(),
+  heaviestGrams: __t.u32(),
+  lastGrams: __t.u32(),
+  firstMicros: __t.i64(),
+});
+export type FishRecord = __Infer<typeof FishRecord>;
+
 export const FishingCast = __t.object("FishingCast", {
   identity: __t.identity(),
   poolId: __t.u64(),
@@ -1208,6 +1219,9 @@ export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
 
 export const OwnFilledContainerCells = __t.object("OwnFilledContainerCells", {});
 export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
+
+export const OwnFishRecords = __t.object("OwnFishRecords", {});
+export type OwnFishRecords = __Infer<typeof OwnFishRecords>;
 
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;

@@ -690,6 +690,7 @@ import {
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
+import { fishingHour, weighCatch } from './fish-records.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
 import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
@@ -1745,6 +1746,12 @@ const player_party_member = table(
     partyId: t.u64(),
     joinedTick: t.u64(),
   },
+);
+
+/** What a character has caught of each fish with a weight (`fish-records.ts`). */
+const fish_record = table(
+  { name: 'fish_record', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
+  { id: t.string().primaryKey(), identity: t.identity(), itemKind: t.string(), caught: t.u32(), heaviestGrams: t.u32(), lastGrams: t.u32(), firstMicros: t.i64() },
 );
 
 /** Two people who are friends, or a question that waits for its answer (`friends.ts`). They are accounts, not characters. */
@@ -3822,6 +3829,7 @@ const spacetimedb = schema({
   village_work,
   village_gift,
   parcel,
+  fish_record,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -9138,6 +9146,12 @@ export const ownParcels = spacetimedb.view(
   { name: 'own_parcels', public: true },
   t.array(t.row('OwnParcel', { id: t.u64().primaryKey(), incoming: t.bool(), name: t.string(), itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(), arrivesMicros: t.i64() })),
   (ctx) => ownParcelRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
+);
+
+export const ownFishRecords = spacetimedb.view(
+  { name: 'own_fish_records', public: true },
+  t.array(fish_record.rowType),
+  (ctx) => [...ctx.db.fish_record.by_identity.filter(ctx.sender)],
 );
 
 export const villageThanks = spacetimedb.view(
@@ -27935,14 +27949,10 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
     modifiers,
   );
   const worldSeed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
-  const catchResult = resolveFishingLoot(contentRegistry(ctx).loots, [
-    worldSeed,
-    ctx.sender.toHexString(),
-    pool.id,
-    pool.richness,
-    'fishing.catch',
-  ], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler), ...catchBonusModifiers(modifiers)],
-  poolDefinition.loot, characterBalance);
+  // A pool keeps its number when it comes back elsewhere: without the count of its lives every catch there would be the last one again.
+  const catchSeed = [worldSeed, ctx.sender.toHexString(), pool.id, pool.activationOrdinal, pool.richness, 'fishing.catch'];
+  const catchResult = resolveFishingLoot(contentRegistry(ctx).loots, [...catchSeed], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler), ...catchBonusModifiers(modifiers)],
+  poolDefinition.loot, characterBalance, fishingHour(ctx, cropCalendarTick(ctx)));
   const fishCaught = runtimeTaggedLootTotals(registry, catchResult.drops, 'food.fish');
   if (fishCaught === null) throw new SenderError('loot_item_definition_missing');
   ctx.db.fishing_cast.identity.delete(ctx.sender);
@@ -27956,6 +27966,7 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
     reservedUntilTick: clock.authorityTick + MINING_DROP_RESERVATION_TICKS,
     recordItemsObtained: true,
   }, lootAuthorityDependencies);
+  weighCatch(ctx, registry, ctx.sender, catchResult.drops, catchSeed);
   for (const fish of fishCaught) recordPlayerStatistic(
     ctx, ctx.sender, 'fish_caught', BigInt(fish.quantity), clock.authorityTick, fish.subjectKind,
   );
