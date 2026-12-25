@@ -652,7 +652,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:harbour_seal | inert: valuable | — | economy.sell=320; maxStack=10; schemaVersion=1 |
 | item:hatchet | callback | secondary, useWith | durability.max=220; durability.repairCost=5; economy.sell=211; equip.itemLevel=3; maxStack=1; schemaVersion=1; tool.reachTiles=1; tool.swing.arcDegrees=90; tool.swing.baseDamageCenti=800; tool.swing.rangeFixed=384; tool.swingTicks=8; tool.tier=0; vigour.costCenti=4750; vigour.minimumSwingTicks=8 |
 | item:hay | inert: farm_animals_and_goods | — | economy.buy=9; economy.sell=2; maxStack=99; schemaVersion=1 |
-| item:hay_rack | callback | place | economy.sell=24; maxStack=4; schemaVersion=1 |
+| item:hay_rack | callback | place | economy.sell=9; maxStack=4; schemaVersion=1 |
 | item:hearth_angler_pendant | inert: hearth_equipment_passives | — | economy.sell=215; maxStack=1; modifiers.0.value=500; schemaVersion=1 |
 | item:hearth_angler_pendant_plan | data graph | secondary | economy.buy=350; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:hearth_common_body | inert: hearth_equipment_passives | — | economy.buy=480; economy.sell=125; maxStack=1; modifiers.0.value=40; schemaVersion=1 |
@@ -809,7 +809,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:must | inert: cellar_intermediate | — | economy.sell=12; maxStack=99; schemaVersion=1 |
 | item:nails | inert: crafting_material | — | economy.sell=2; maxStack=99; schemaVersion=1 |
 | item:necklace | inert: prototype_gear | — | economy.buy=2000; economy.sell=800; maxStack=1; schemaVersion=1 |
-| item:nest_box | callback | place | economy.sell=18; maxStack=8; schemaVersion=1 |
+| item:nest_box | callback | place | economy.sell=7; maxStack=8; schemaVersion=1 |
 | item:old_house_chamber_plans | data graph | secondary | economy.buy=700; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:old_house_room_plans | data graph | secondary | economy.buy=900; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:old_house_wall_plans | data graph | secondary | economy.buy=500; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
@@ -922,7 +922,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:select_pear_wine | data graph | secondary | economy.sell=7500; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:select_white_grape_wine | data graph | secondary | economy.sell=7500; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:shed | callback | place | economy.sell=32; maxStack=1; schemaVersion=1 |
-| item:sheep_shears | callback | useWith | durability.max=200; durability.repairCost=1; economy.buy=160; economy.sell=22; maxStack=1; schemaVersion=1 |
+| item:sheep_shears | callback | useWith | durability.max=200; durability.repairCost=5; economy.buy=160; economy.sell=22; maxStack=1; schemaVersion=1; tool.reachTiles=2; tool.swingTicks=6; tool.tier=0 |
 | item:shell | inert: crafting_material_pending_source | — | economy.buy=16; economy.sell=3; maxStack=99; schemaVersion=1 |
 | item:shield | inert: prototype_gear | — | economy.buy=2100; economy.sell=840; maxStack=1; schemaVersion=1 |
 | item:ship_in_a_bottle | inert: valuable | — | economy.sell=380; maxStack=10; schemaVersion=1 |
