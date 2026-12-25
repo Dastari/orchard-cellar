@@ -1671,33 +1671,6 @@
     ]
   },
   {
-    "id": "recipe:calm_scroll",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "output": {
-      "item": "item:calm_scroll",
-      "count": 3
-    },
-    "stationRequirement": {
-      "objectTag": "station.bookbinding"
-    },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:paper",
-        "count": 3
-      },
-      {
-        "item": "item:ink",
-        "count": 1
-      },
-      {
-        "item": "item:arcane_essence",
-        "count": 1
-      }
-    ]
-  },
-  {
     "id": "recipe:bulwark_boots",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1895,6 +1868,33 @@
         "item:cut_ruby",
         "item:iron_plate"
       ]
+    ]
+  },
+  {
+    "id": "recipe:calm_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:calm_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
     ]
   },
   {
@@ -3401,6 +3401,41 @@
     ]
   },
   {
+    "id": "recipe:curled_boots",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 65,
+    "output": {
+      "item": "item:curled_boots",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        null,
+        "item:leather"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
+      ],
+      [
+        "item:leather",
+        "item:bronze_bar",
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:curtains",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3454,41 +3489,6 @@
         "item": "item:feather",
         "count": 2
       }
-    ]
-  },
-  {
-    "id": "recipe:curled_boots",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "leather",
-    "experience": 65,
-    "output": {
-      "item": "item:curled_boots",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:linen_cloth",
-        null,
-        "item:leather"
-      ],
-      [
-        "item:leather",
-        null,
-        "item:leather"
-      ],
-      [
-        "item:leather",
-        "item:bronze_bar",
-        "item:leather"
-      ]
     ]
   },
   {
@@ -4872,36 +4872,6 @@
     ]
   },
   {
-    "id": "recipe:fleshing_beam",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "output": {
-      "item": "item:fleshing_beam",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:wood",
-        null,
-        "item:wood"
-      ],
-      [
-        "item:stick",
-        "item:stick",
-        "item:stick"
-      ],
-      [
-        "item:stick",
-        null,
-        null
-      ]
-    ]
-  },
-  {
     "id": "recipe:flat_cap",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -4928,6 +4898,36 @@
         "item:wool_cloth",
         "item:string",
         "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fleshing_beam",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fleshing_beam",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wood",
+        null,
+        "item:wood"
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        null,
+        null
       ]
     ]
   },
@@ -18324,33 +18324,6 @@
     ]
   },
   {
-    "id": "recipe:hitching_rail",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "woodwork",
-    "experience": 6,
-    "output": {
-      "item": "item:hitching_rail",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:wood",
-        "item:wood",
-        "item:wood"
-      ],
-      [
-        "item:wood",
-        "item:rope",
-        "item:wood"
-      ]
-    ]
-  },
-  {
     "id": "recipe:hide_trousers",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18382,6 +18355,33 @@
         "item:leather",
         null,
         "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:hitching_rail",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "output": {
+      "item": "item:hitching_rail",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wood",
+        "item:wood",
+        "item:wood"
+      ],
+      [
+        "item:wood",
+        "item:rope",
+        "item:wood"
       ]
     ]
   },
@@ -21305,6 +21305,36 @@
     ]
   },
   {
+    "id": "recipe:plumed_beret",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 50,
+    "output": {
+      "item": "item:plumed_beret",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:feather",
+        "item:silver_filigree"
+      ],
+      [
+        "item:wool_cloth",
+        "item:wool_cloth",
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
     "id": "recipe:pole_shaft",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21356,36 +21386,6 @@
         "item:stick",
         null,
         "item:stick"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:plumed_beret",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "tailoring",
-    "experience": 50,
-    "output": {
-      "item": "item:plumed_beret",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:feather",
-        "item:feather",
-        "item:silver_filigree"
-      ],
-      [
-        "item:wool_cloth",
-        "item:wool_cloth",
-        "item:wool_cloth"
       ]
     ]
   },

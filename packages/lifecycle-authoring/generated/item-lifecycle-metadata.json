@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 41,
-  "bundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
+  "revision": 42,
+  "bundleSha256": "b0f4ead5cab116a090f16da3253095a84f3b51980b5967b31d2638b215eb9ca6",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -625,6 +625,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:dye_vats",
+      "event": "onUse",
+      "id": "item:dye_vats.place",
+      "prompt": "PLACE DYE VATS",
+      "triggers": [
+        "place"
       ]
     },
     {
