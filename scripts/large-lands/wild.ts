@@ -4,7 +4,7 @@
  * The same draft always gives the same things, and by place, not by a running dice: a change in one corner leaves the rest as it was.
  */
 import { WILD_MIX, WILD_PIECES, wildChoice, wildPieces, type WildLand } from '@orchard/sim/north-wild';
-import type { NorthPiece } from '@orchard/sim/north-set';
+import { JOINED_ROW_LOOKS, ROW_LOOKS, rowPieceAt, type NorthPiece, type RowLook } from '@orchard/sim/north-set';
 import type { MapDocumentV3 } from '@orchard/sim';
 import { distanceTo, noiseField } from './plan.js';
 
@@ -25,37 +25,20 @@ const PLANTING: Readonly<Record<WildLand, Planting>> = {
 };
 /** A place that stays free of everything that stops people, and of trees that hide it. */
 export interface WildKeep { readonly tileX: number; readonly tileY: number; readonly radius: number }
-/** A thing of the wild that has its place already, like the giants that close a bend. */
-export interface WildLaid { readonly asset: string; readonly tileX: number; readonly tileY: number }
 export interface WildThing { readonly piece: NorthPiece; readonly elevation: number }
 
-/** What lies in the bends that are neither rock nor wood (`PIECES` of draft.ts): their tiles are closed already, and the things show it. Long trunks where a row is long enough, then what fits. */
-export function lyingInBends({ cells }: MapDocumentV3): readonly WildLaid[] {
-  const SHORT: Readonly<Record<string, readonly string[]>> = {
-    log: ['prop_north_boulder_wood_low', 'prop_north_boulder_wood_tall', 'prop_north_stump_giant', 'prop_north_boulder_wood_mid'], root: ['prop_north_stump_giant', 'prop_north_boulder_wood_tall', 'prop_north_boulder_wood_low'],
-    thorn: ['prop_north_thorn', 'prop_north_gorse', 'prop_north_boulder_moor_low', 'prop_north_gorse'], heather: ['prop_north_gorse', 'prop_north_boulder_moor_mid', 'prop_north_gorse', 'prop_north_boulder_moor_tall', 'prop_north_boulder_moor_low'] };
-  const look = new Map<string, string>(), laid: WildLaid[] = [], done = new Set<string>(); for (const [key, cell] of Object.entries(cells)) if (cell.collisionReason !== undefined && cell.collisionReason in SHORT) look.set(key, cell.collisionReason);
-  const at = [...look.keys()].map((key) => key.split(',').map(Number) as [number, number]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const cover = (x: number, y: number, half: number): void => { for (let dy = -1; dy <= 0; dy += 1) for (let dx = -half; dx <= half; dx += 1) done.add(`${x + dx},${y + dy}`); };
-  // From the south row up, so that what lies in front covers what lies behind.
-  for (const [x, y] of [...at].reverse()) {
-    const own = look.get(`${x},${y}`)!, room = (half: number, from = x): boolean => { for (let dx = -half; dx <= half; dx += 1) if (!look.has(`${from + dx},${y}`) || done.has(`${from + dx},${y}`)) return false; return true; };
-    if (done.has(`${x},${y}`)) continue;
-    const way = (from: number, to: number): boolean => { for (let dx = from; dx <= to; dx += 1) for (const dy of [-1, 0, 1]) if (cells[`${x + dx},${y + dy}`]?.parts?.some(({ slot }) => slot.startsWith('path:')) === true) return true; return false; };
-    // By a way only a thin stem: a wide foot would reach onto it.
-    if (way(-3, 2)) { laid.push({ asset: own === 'log' || own === 'root' ? 'prop_north_tree_redwood' : 'prop_north_thorn', tileX: x, tileY: y }); cover(x, y, 0); continue; }
-    const turn = laid.length; if (!way(-6, -4) && (own === 'log' || own === 'root') && turn % 5 < 3) {
-      // A trunk may reach over the end of its row, but not over an edge or water.
-      const level = cells[`${x},${y}`]!.elevation ?? 0, middle = [x - 2, x - 1, x].find((from) => { let own = 0; for (let dx = -2; dx <= 2; dx += 1) { const key = `${from + dx},${y}`, cell = cells[key]; if (done.has(key) || cell === undefined || cell.surface === 'water' || (cell.elevation ?? 0) !== level || (cells[`${from + dx},${y + 1}`]?.elevation ?? 0) !== level) return false; if (look.has(key)) own += 1; } return own >= 3; });
-      if (middle !== undefined) { laid.push({ asset: 'prop_north_trunk', tileX: middle, tileY: y }); cover(middle, y, 2); continue; }
-    }
-    const list = SHORT[own]!, middle = room(1, x - 1) ? x - 1 : x; laid.push({ asset: list[turn % list.length]!, tileX: middle, tileY: y }); cover(middle, y, 1);
-  }
-  return laid;
+const ROWS: ReadonlySet<string> = new Set([...ROW_LOOKS, ...JOINED_ROW_LOOKS]);
+/** What closes the bends that are neither rock nor wood (`PIECES` of draft.ts): their tiles are closed already, and a piece on each of them shows why. */
+export function rowsInBends({ cells }: MapDocumentV3): readonly WildThing[] {
+  return Object.entries(cells).flatMap(([key, { collisionReason: look, elevation = 0 }]) => {
+    if (look === undefined || !ROWS.has(look)) return [];
+    const [x, y] = key.split(',').map(Number) as [number, number], piece = rowPieceAt(look as RowLook, (tileX, tileY) => cells[`${tileX},${tileY}`]?.collisionReason === look, x, y);
+    return piece === null ? [] : [{ piece, elevation }];
+  });
 }
 
 /** `landOf` says to which land a tile belongs, or null where another lane places the things. Tiles are those of the document. */
-export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tileY: number) => WildLand | null, keep: readonly WildKeep[], laid: readonly WildLaid[] = [], seed = 1225): readonly WildThing[] {
+export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tileY: number) => WildLand | null, keep: readonly WildKeep[], seed = 1225): readonly WildThing[] {
   const { width, height, cells } = document, size = width * height, noise = noiseField(seed + 77), LAND = 1, WAY = 2, WATER = 3, WOOD = 4;
   const kind = new Uint8Array(size), level = new Int16Array(size);
   for (const [key, cell] of Object.entries(cells)) {
@@ -79,8 +62,6 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
   /** Nothing else stands within its reach. */
   const alone = (x: number, y: number, reach: number): boolean => { for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) for (const n of near.get(square(x + i * 8, y + j * 8)) ?? []) { const other = found[n]!; if (Math.hypot(other.tileX - x, other.tileY - y) < (reach < 1.7 ? Math.min(1.7, Math.max(reach, other.reach)) : Math.max(reach, other.reach))) return false; } return true; };
   const put = (asset: string, tileX: number, tileY: number, reach: number): void => { const at = square(tileX, tileY); near.set(at, [...near.get(at) ?? [], found.length]); found.push({ asset, tileX, tileY, reach }); };
-
-  for (const { asset, tileX, tileY } of laid) put(asset, tileX, tileY, 1);
 
   // Large pieces first: one in each square of the land at the most open spot of a few, and not the same as its neighbours have.
   const single: { asset: string; tileX: number; tileY: number }[] = [];

@@ -7,7 +7,7 @@ import { placedInLand } from './large-lands/land-chunks.js';
 import { sightsAt } from './large-lands/sights.js';
 import { walkedWithThings } from './large-lands/stand.js';
 import { thingsOnLand } from './large-lands/things.js';
-import { lyingInBends, wildOnLand } from './large-lands/wild.js';
+import { rowsInBends, wildOnLand } from './large-lands/wild.js';
 
 /** A meadow with a road from west to east, a river from north to south whose boards carry the road, and a bend of trunks beside it. */
 const WIDTH = 96, HEIGHT = 64, ROAD = 30, WEST = 44, EAST = 54;
@@ -25,9 +25,9 @@ const standing = (pieces: readonly { readonly piece: Parameters<typeof northObje
 const isWay = (x: number, y: number): boolean => cells[`${x},${y}`]?.parts?.some(({ slot }) => slot.startsWith('path:')) === true;
 
 describe('the wild of a land', () => {
-  const lying = lyingInBends(map), keep = [{ tileX: 70, tileY: 14, radius: 9 }], wild = wildOnLand(map, (x) => x < WEST ? 'wood' : 'moor', keep, lying), solid = wild.filter(({ piece }) => piece.solid);
+  const rows = rowsInBends(map), keep = [{ tileX: 70, tileY: 14, radius: 9 }], wild = wildOnLand(map, (x) => x < WEST ? 'wood' : 'moor', keep), solid = wild.filter(({ piece }) => piece.solid);
   it('is the same for the same ground, and grows on both sides as each land has it', () => {
-    expect(wildOnLand(map, (x) => x < WEST ? 'wood' : 'moor', keep, lying)).toEqual(wild);
+    expect(wildOnLand(map, (x) => x < WEST ? 'wood' : 'moor', keep)).toEqual(wild);
     const kinds = (west: boolean): Set<string> => new Set(wild.filter(({ piece: { tileX } }) => tileX < WEST === west).map(({ piece: { asset } }) => asset));
     expect([...kinds(true)]).toEqual(expect.arrayContaining(['prop_north_fern', 'prop_north_tree_redwood'])); expect(kinds(true).has('prop_north_heather')).toBe(false); expect([...kinds(false)]).toEqual(expect.arrayContaining(['prop_north_heather']));
   });
@@ -36,7 +36,8 @@ describe('the wild of a land', () => {
     for (const { piece: { tileX, tileY } } of solid) expect(Math.hypot(tileX - 70, tileY - 14)).toBeGreaterThanOrEqual(9);
   });
   it('shows on every closed tile of a bend why nobody gets through', () => {
-    for (let x = 10; x <= 24; x += 1) expect(solid.some(({ piece }) => Math.abs(piece.tileX - x) <= (piece.asset === 'prop_north_trunk' ? 2 : 1) && Math.abs(piece.tileY - 45) <= 1), `tile ${x}`).toBe(true);
+    expect(rows.map(({ piece: { tileX, tileY } }) => `${tileX},${tileY}`)).toEqual(Array.from({ length: 15 }, (_, n) => `${10 + n},45`));
+    for (const [n, { piece }] of rows.entries()) { expect(piece).toMatchObject({ asset: 'prop_north_row_log', solid: true }); if (n > 0) expect(piece.visual).not.toEqual(rows[n - 1]!.piece.visual); }
   });
   it('does not show the same large piece twice on one screen, and turns to another drawing first', () => {
     const large = wild.filter(({ piece: { asset } }) => !(asset in WILD_PIECES)); expect(large.length).toBeGreaterThan(1);

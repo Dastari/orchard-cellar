@@ -14,7 +14,7 @@ import { createTileWalker } from '../../packages/sim/src/map-change.js';
 import { sightsAt } from './sights.js';
 import { workAtCrossings } from './crossings.js';
 import { readPlan, wildOfZones, type Box } from './plan.js';
-import { lyingInBends, wildOnLand, type WildKeep } from './wild.js';
+import { rowsInBends, wildOnLand, type WildKeep } from './wild.js';
 
 
 /** Tiles one gets to on foot from `start`, with everything that stands on the map in the way. */
@@ -50,13 +50,13 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const keep = [...hubZones.flatMap(({ hubs, areas }) => [...hubs.map(({ at: [x, y], radius }) => local(x, y, radius + 4)), ...areas.map(({ at: [x, y] }) => local(x, y, 6.5))]), ...plan.places.map(({ at: [x, y] }) => local(x, y, 5)), ...tiles.map(([x, y]) => local(x, y, 2.6)),
     ...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY, asset }) => local(tileX, tileY, asset.endsWith('root_cave') || asset.endsWith('toll_arch') ? 6 : 3)),
     ...sights.pieces.map(({ piece: { tileX, tileY, asset } }): WildKeep => ({ tileX, tileY, radius: reachOf(asset) }))].filter(inside);
-  const lying = lyingInBends(ground), wild = wildOnLand(ground, (x, y) => land[y * width + x] ?? null, keep, lying);
+  const rows = rowsInBends(ground), wild = wildOnLand(ground, (x, y) => land[y * width + x] ?? null, keep);
 
   // Everything becomes an object; a piece takes the height of its tile.
   const known = new Map(ground.prefabs.map((prefab) => [prefab.id, prefab.revision])), prefabs = [...ground.prefabs], objects: MapObjectInstance[] = [...ground.objects], levels = new Map<number, { piece: (typeof wild)[number]['piece'] }[]>();
   const height_ = (x: number, y: number): number => ground.cells[`${x},${y}`]?.elevation ?? 0;
   for (const piece of work.pieces.map((one) => ({ ...one, tileX: one.tileX - box.left, tileY: one.tileY - box.top }))) { const at = height_(piece.tileX, piece.tileY); levels.set(at, [...levels.get(at) ?? [], { piece }]); }
-  for (const { piece, elevation } of [...sights.pieces, ...wild]) { const own = levels.get(elevation); if (own === undefined) levels.set(elevation, [{ piece }]); else own.push({ piece }); }
+  for (const { piece, elevation } of [...sights.pieces, ...rows, ...wild]) { const own = levels.get(elevation); if (own === undefined) levels.set(elevation, [{ piece }]); else own.push({ piece }); }
   for (const [elevation, own] of [...levels].sort(([a], [b]) => a - b)) { const made = northObjects(own.map(({ piece }) => piece), elevation, known, picture, `l${elevation}`); for (const prefab of made.prefabs) { prefabs.push(prefab); known.set(prefab.id, prefab.revision); } objects.push(...made.objects); }
   work.bridges.forEach((piece, index) => {
     const id = bridgePrefabId(piece); if (!known.has(id)) { const prefab = bridgePrefab(piece, picture); prefabs.push(prefab); known.set(id, prefab.revision); }
@@ -72,6 +72,6 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   for (const [id, own] of Object.entries(draft.crossings)) if (!own.some((index) => after[index] === 1)) faults.push(`${id} is shut`);
   let lost = 0, open = 0; for (let index = 0; index < before.length; index += 1) if (before[index] === 1) { open += 1; if (after[index] !== 1) lost += 1; const cell = ground.cells[`${index % width},${Math.floor(index / width)}`]; if (after[index] !== 1 && cell?.parts?.some(({ slot }) => slot.startsWith('path:')) === true && !work.pieces.some(({ tileX, tileY, solid }) => solid && Math.hypot(tileX - box.left - index % width, tileY - box.top - Math.floor(index / width)) < 3)) faults.push(`the way at ${index % width + box.left},${Math.floor(index / width) + box.top} is shut${objects.filter((one) => one.layer !== 'ground' && Math.hypot(one.tileX - index % width, one.tileY - Math.floor(index / width)) < 3.2).map((one) => ` ${one.prefabId}`).join()}`); }
   const count = new Map<string, number>(); for (const { piece: { asset } } of wild) { const name = asset.replace('prop_north_', ''); count.set(name, (count.get(name) ?? 0) + 1); }
-  console.log(JSON.stringify({ objects: objects.length, prefabs: prefabs.length, lying: lying.length, wild: wild.length - lying.length, crossings: work.pieces.length, bridge: work.bridges.length, open, taken: lost, sights: sights.pieces.length, left: [...work.left, ...sights.left], things: Object.fromEntries([...count].sort((a, b) => b[1] - a[1])) }));
+  console.log(JSON.stringify({ objects: objects.length, prefabs: prefabs.length, rows: rows.length, wild: wild.length, crossings: work.pieces.length, bridge: work.bridges.length, open, taken: lost, sights: sights.pieces.length, left: [...work.left, ...sights.left], things: Object.fromEntries([...count].sort((a, b) => b[1] - a[1])) }));
   for (const fault of faults.slice(0, 20)) console.log(`FAULT ${fault}`); if (faults.length > 20) console.log(`… and ${faults.length - 20} more`); process.exitCode = faults.length > 0 ? 3 : 0;
 }
