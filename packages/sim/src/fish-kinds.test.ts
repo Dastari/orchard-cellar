@@ -9,9 +9,9 @@ import { SIM_STEPS_PER_AUTHORITY_TICK } from './net-timing.js';
 const registry = bootstrapContentRegistry(), kinds = fishKinds(registry), CATCHES = 3_000;
 const kindIds = new Set(kinds.map(({ item }) => item.id.slice('item:'.length)));
 /** What many catches of one player bring at one time. */
-const fished = (hour: FishingHour | undefined, dexterity = 10) => {
+const fished = (hour: FishingHour, dexterity = 10, loots = registry.loots) => {
   const found = new Map<string, number>();
-  for (let cast = 0; cast < CATCHES; cast += 1) for (const { itemKind, quantity } of resolveFishingLoot(registry.loots, [7, 'ann', cast, 'fishing.catch'], dexterity, 3, [], undefined, undefined, hour).drops) found.set(itemKind, (found.get(itemKind) ?? 0) + quantity);
+  for (let cast = 0; cast < CATCHES; cast += 1) for (const { itemKind, quantity } of resolveFishingLoot(loots, [7, 'ann', cast, 'fishing.catch'], dexterity, 3, [], undefined, undefined, hour).drops) found.set(itemKind, (found.get(itemKind) ?? 0) + quantity);
   return found;
 };
 const caught = (hour: FishingHour, dexterity?: number) => [...fished(hour, dexterity).keys()].filter((kind) => kindIds.has(kind)).sort();
@@ -29,7 +29,9 @@ describe('fish of the seasons', () => {
     for (const [index, found] of seasons.entries()) expect([...found]).not.toEqual([...seasons[(index + 1) % 4]!]);
   });
   it('come beside the plain fish: nobody catches less than before', () => {
-    const before = fished(undefined), now = fished({ season: 'spring', night: false, rain: false });
+    const pool = registry.loots.get('loot:fishing_pool')!, hour: FishingHour = { season: 'spring', night: false, rain: false };
+    const before = fished(hour, 10, new Map([...registry.loots, [pool.id, { ...pool, groups: pool.groups.filter(({ id }) => id !== 'kind' && id !== 'map') }]])), now = fished(hour);
+    expect(before.size).toBeGreaterThan(1);
     expect([...before.keys()].filter((kind) => kindIds.has(kind))).toEqual([]);
     for (const [kind, count] of before) expect(now.get(kind), kind).toBe(count);
   });
