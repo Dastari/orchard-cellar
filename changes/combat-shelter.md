@@ -1,2 +1,3 @@
 - Rocks and big stones now give cover in fights: a wave, a shout along the ground or a flying stone stops at them, and whoever stands behind is safe. What falls from above still finds you.
 - At night the warning on the ground before an enemy strikes can be seen faintly through the dark.
+- The warning on the ground now ends where the blow ends: behind a rock or a big stone the ground stays free, so you see where you are safe.

@@ -131,6 +131,7 @@ import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { roomWords } from './room-words.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
+import { WarningCover } from './warning-cover.js';
 import { drawAbilityWarning, drawEnemyPatch, warningOverDark } from '@orchard/engine/ability-telegraph';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
@@ -1001,6 +1002,7 @@ let furnishingStatus: string | undefined;
 let constructionStatus: HomesteadBuildPaletteModel['constructionStatus'];
 const constructionRequests=new HearthConstructionRequest();
 let boatCollision: CollisionMap = INITIAL_COLLISION;
+const warningCover = new WarningCover();
 let projectileCollision: CollisionMap = projectileTraversalCollision(worldCollision, boatCollision);
 let lightOcclusion: LightOcclusionMap | undefined;
 let baseLightOcclusion: LightOcclusionMap | undefined;
@@ -6783,12 +6785,16 @@ function renderFrame(alpha = 1): void {
     }
   }
   const fightGroundView={cameraX,cameraY,scale,projectY:(x:number,y:number)=>y-projectionAt(x,y)},fightSigns:(()=>void)[]=[];
+  const shelters=(snapshot.enemyPatches??[]).filter(patch=>patch.spaceId===activeSpaceDefinition.spaceId&&patch.until>renderAuthorityTick
+    &&snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch?.shelter===true);
+  warningCover.keep(new Set((snapshot.enemyAttacks??[]).map(({npcId})=>String(npcId))));
   for(const attack of snapshot.enemyAttacks??[]) {
     if(attack.spaceId!==activeSpaceDefinition.spaceId || (sight && !snapshot.npcs.get(attack.npcId)))continue;
     const ability=attack.ability?snapshot.content.registry.combatAbilities.get(`combat_ability:${attack.ability}`):undefined;
     if(attack.ability&&ability===undefined)continue;
     const draw=()=>ability===undefined?drawEnemyAttackTelegraph(context,{...attack,pattern:attack.pattern as EnemyAttackPattern},renderAuthorityTick,
-      cameraX,cameraY,scale,(x,y)=>y-projectionAt(x,y)):drawAbilityWarning(context,ability,attack,renderAuthorityTick,fightGroundView);
+      cameraX,cameraY,scale,(x,y)=>y-projectionAt(x,y)):drawAbilityWarning(context,ability,attack,renderAuthorityTick,fightGroundView,
+        warningCover.reached(String(attack.npcId),ability,attack,shelters,projectileCollision));
     fightSigns.push(draw);
     worldDepthItems.push({
       // All caps on this elevation draw first; floor intent stays beneath actors.
