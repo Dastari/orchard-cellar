@@ -51,6 +51,12 @@ export function bossWorldBounds(boss: { readonly art: BossArt; readonly picture:
   return { left: x + middle - half, top: y + Math.max(top, -150), right: x + middle + half, bottom: y + Math.min(8, top + height) };
 }
 
+/** How high the head of a boss stands over its foot place, in world pixels: from its standing picture, which reaches far above the body that can be hit. */
+export function bossStandsHigh(kind: string): number {
+  const art = bossArtOf(kind);
+  return art === undefined ? 0 : -bossBounds(art, { clip: 'idle_down', frame: 0, flip: false }).top;
+}
+
 /** Other kinds of ground have only their colour. */
 const GROUND_CLIP: Readonly<Partial<Record<PatchGround, string>>> = { frost: 'frost_patch', spores: 'spore_patch', water: 'water_patch', rubble: 'rubble_patch', fire: 'fire_patch' };
 export interface BlowScene {

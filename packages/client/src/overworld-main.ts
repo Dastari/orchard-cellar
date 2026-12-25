@@ -133,7 +133,7 @@ import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
 import { drawAbilityWarning, drawEnemyPatch } from '@orchard/engine/ability-telegraph';
 import { BossSounds } from './boss-sounds.js';
-import { enqueueBossBlows, isBossKind } from './boss-view.js';
+import { bossStandsHigh, enqueueBossBlows, isBossKind } from './boss-view.js';
 import { BossHud, bossPlateOf } from './boss-hud.js';
 import { BossLean, bossLeanTo } from './boss-camera.js';
 import { foeMissilesOf } from './foe-moment.js';
@@ -6496,7 +6496,7 @@ function renderFrame(alpha = 1): void {
   const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
   const greatFoe = bossHud.shown === null || calmMotion || sceneCam !== null || far !== null ? undefined : snapshot.npcs.get(bossHud.shown);
   const lean = bossLean.next(bossLeanTo(greatFoe === undefined ? null : { x: greatFoe.x / FIXED_UNITS_PER_PIXEL, y: greatFoe.y / FIXED_UNITS_PER_PIXEL,
-    high: (snapshot.content.registry.enemies.get(`enemy:${greatFoe.kind}`)?.body?.highTiles ?? 0) * 16 }, { x: localX, y: localY }, { width: viewportWidth, height: viewportHeight }), renderStarted);
+    high: bossStandsHigh(greatFoe.kind) }, { x: localX, y: localY }, { width: viewportWidth, height: viewportHeight }), renderStarted);
   const cameraX = snapGameplayCamera(
     lightingPreview?.cameraX ?? (far && far.x - viewportWidth / 2) ?? cameraAxisOffset((sceneCam?.x ?? localX) + lean.x + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
   );
