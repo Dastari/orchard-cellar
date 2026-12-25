@@ -48,7 +48,7 @@ describe('Studio chunk publication (static world S7b-3)', () => {
     expect(head).toContain('const head = liveMapHeadSource(source, revision);');
     expect(head).toContain('return { ...head, verifyArchive };');
     const reducer = index.slice(index.indexOf('export const publishLiveMapWithChunks'), index.indexOf('export const adminMoveHomestead ='));
-    expect(reducer).toContain('const blobs = blobsOfPublication(ctx, work);');
+    expect(reducer).toContain('const blobs = blobsOfPublication(ctx);');
     expect(reducer).toContain('requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs), work);');
     expect(reducer).toContain('commitLiveMapSnapshot(ctx, prepared.document, input.expectedRevision, input.clientMutationId, {');
     expect(reducer).toContain('afterHead: commitChunks, publicationBlobs: blobs, readHead: prepared.readHead');

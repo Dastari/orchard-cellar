@@ -66,7 +66,7 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
   const tables: Record<string, MemoryTable> = {
     live_map_document: memoryTable('mapId'), world_chunk_shadow: memoryTable('mapId', {}, ['spaceId']), world_chunk_blob: memoryTable('contentHash'), world_chunk_checked: memoryTable('contentHash'), world_chunk_blob_stage: memoryTable('contentHash'),
     world_chunk_head: memoryTable('id', { by_space: row => row['spaceId'] }), live_map_revision: memoryTable('id', { by_map: row => row['mapId'] }), live_map_chunk_revision: memoryTable('id'),
-    content_head: memoryTable('packId'), content_definition: memoryTable('id'), world_chest: memoryTable('id', { by_chunk: row => row['spaceId'] }), audit: memoryTable('id'),
+    terrain_picture: memoryTable('contentHash'), content_head: memoryTable('packId'), content_definition: memoryTable('id'), world_chest: memoryTable('id', { by_chunk: row => row['spaceId'] }), audit: memoryTable('id'),
   };
   const db = new Proxy(tables, { get: (_, name: string) => tables[name] ?? NOTHING }), allow = { publish: true };
   const tx = { db, sender: 'somebody', timestamp: { microsSinceUnixEpoch: 0n }, databaseIdentity: 'world' };
@@ -82,7 +82,7 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
   const start = () => {
     const dispatcher = new ChunkAuthorityDispatcher({ worldSize: { width: SIZE, height: SIZE }, logger: { info: () => undefined, warn: () => undefined, time: () => undefined, timeEnd: () => undefined } });
     const dependencies: Record<string, unknown> = { ...sim, ...shadowRuntime, ...checkedChunks, ...history, ...publication, ...mapCheck, ...chunkRuntime, planLiveMapEntityStates, planLiveMapResourceMoves, publishedTerrainPictures, publicationBlobReader, WorkAhead, SenderError,
-      chunkAuthorityDispatcher: dispatcher, LIVE_CONTENT_PACK_ID: 'live', LIVE_ISLAND_MAP_ID: 'live-island', TOPSIDE_SPACE_ID: 0, STREETLAMP_DEFINITION: 'none', accountOnly: (run: unknown) => run, mapPublicationInput: {}, mapRestoreInput: {}, t: { unit: () => null },
+      chunkAuthorityDispatcher: dispatcher, LIVE_CONTENT_PACK_ID: 'live', LIVE_ISLAND_MAP_ID: 'live-island', TOPSIDE_SPACE_ID: 0, STREETLAMP_DEFINITION: 'none', accountOnly: (run: unknown) => run, mapPublicationInput: {}, mapRestoreInput: {}, t: { unit: () => null, u64: () => null, string: () => null },
       verifiedChunkHistoryDocument: (...all: Parameters<typeof history.verifiedChunkHistoryDocument>) => { putTogether.push(open); return history.verifiedChunkHistoryDocument(...all); },
       spacetimedb: { reducer: (_input: unknown, run: (value: typeof tx, input: unknown) => void) => (input: unknown) => transaction(value => run(value, input)), procedure: (_input: unknown, _answer: unknown, run: (value: typeof ctx, input: unknown) => unknown) => (input: unknown) => { transactions = 0; return run(ctx, input); } },
       requireLiveMapPublisher: () => { if (!allow.publish) throw new SenderError('studio_scope_required:map'); },
