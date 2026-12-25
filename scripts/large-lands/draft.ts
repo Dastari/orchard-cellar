@@ -20,6 +20,13 @@ export const STRIP = 26, SHUT = 6;
 const CLEAR = 5, STRAIGHT = 8;
 /** Bends that stand for a hill with a flat top, not for a line. */
 const HILLS: ReadonlySet<string> = new Set(['low cliff', 'hill']);
+/** Where a line crosses a row, at the place nearest to a column. */
+function nearestCrossing(line: readonly Corner[], row: number, column: number): number | null {
+  let best: number | null = null;
+  for (let n = 1; n < line.length; n += 1) { const [ax, ay] = line[n - 1]!, [bx, by] = line[n]!; if (ay === by || (ay - row) * (by - row) > 0) continue; const x = ax + (bx - ax) * (row - ay) / (by - ay); if (best === null || Math.abs(x - column) < Math.abs(best - column)) best = x; }
+  return best;
+}
+
 /** Bends with a look of their own: the ground stays flat and closed there, and pieces are laid on it. Every other row is a step of rock. */
 export const PIECES: ReadonlySet<string> = new Set(['log', 'root', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice']);
 const SEA = 0, LAND = 1, RIVER = 2;
@@ -90,6 +97,11 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
         if (above > next && flat(wholeAt(x, y - 7)) > next && flat(wholeAt(x, y + 6)) <= next) {
           const from = x - Math.floor(wide / 2); falls.push({ from, to: from + wide - 1, y }); straight.push({ x, y, half: wide + 3, high: above, low: next }); now.level = above; now.banks = true;
           for (let row = y - 6; row <= y + 4; row += 1) for (let column = from; column < from + wide; column += 1) { const i = at(column, row); if (i >= 0) water[i] = row < y ? above : next; }
+          // A river that comes in or goes on at a slant is led over to the straight piece of water at the fall.
+          for (const [row, surface] of [[y - 6, above], [y + 5 - wide, next]] as const) {
+            const meet = nearestCrossing(line, row < y ? y - 7 : y + 5, x); if (meet === null) continue;
+            for (let down = Math.max(row, row < y ? row : y + 2); down < row + wide && (down < y - 1 || down > y + 1); down += 1) for (let column = Math.min(from, Math.round(meet) - (wide >> 1)); column < Math.max(from + wide, Math.round(meet) + (wide >> 1)); column += 1) { const i = at(column, down); if (i >= 0 && kind[i] !== SEA) water[i] = surface; }
+          }
         }
         now.line.push([x, y]); now = { line: [[x, y]], level: next, banks: false }; stretches.push(now);
       }

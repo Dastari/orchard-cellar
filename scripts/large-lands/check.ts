@@ -56,7 +56,7 @@ export function checkDraft(plan: LandPlan, zoneIds: readonly string[], { documen
   const atSea = (i: number): boolean => { for (let dy = -5; dy <= 5; dy += 1) for (let dx = -5; dx <= 5; dx += 1) if (document.cells[`${i % width + dx},${Math.floor(i / width) + dy}`] === undefined) return true; return false; };
   for (const { id, width: wide, line } of plan.rivers) {
     const own = new Set<number>(), done = new Set<string>(); alongLine(line, wide / 2 + 1, box, (i) => { if (water[i]! >= 0) own.add(i); });
-    for (const i of own) for (let dy = -5; dy <= 5; dy += 1) for (let dx = -5; dx <= 5; dx += 1) {
+    for (const i of own) for (let dy = -10; dy <= 10; dy += 1) for (let dx = -10; dx <= 10; dx += 1) {
       const x = i % width + dx, y = Math.floor(i / width) + dy, other = x >= 0 && x < width && y >= 0 && y < height ? water[y * width + x]! : -1, pair = `${water[i]!},${other}`;
       if (other <= water[i]! || done.has(pair) || !own.has(y * width + x) || atSea(i)) continue; done.add(pair); say('broken', `${id} breaks off`, [i % width, Math.floor(i / width)]);
     }
