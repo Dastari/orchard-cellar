@@ -55,6 +55,7 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
       const back = await ed.back(); await stage.sleep(300); const again = await ed.open(false); await ed.back();
       return { name, presses, 'desk before the rows': tooEarly, 'rows held at the release': asked, 'opens by itself, ms after the release': itself, back, 'ms with the rows here': again.page };
     };
+    // The world keeps somebody whose line broke for half a minute, and lets nobody to the desk who is there twice. F4 says so.
     const reloaded = async (): Promise<Record<string, unknown>> => {
       const who = await stage.join(`Again${tag}`), ed = new Editor(who); await who.lever('admin'); await who.until('may edit', mayEdit); await who.settle(3000);
       await who.page.reload({ waitUntil: 'domcontentloaded' }); await who.page.waitForFunction(`${seen} && ${mayEdit}`, undefined, { timeout: 60_000, polling: 'raf' });
@@ -72,9 +73,9 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
     const head = (): any => [...(connection.db as any).contentHead.iter()].find((row: any) => row.packId === 'live');
     const item = bootstrapContentDefinitions().find(entry => entry.kind === 'item' && (entry as any).economy?.buy > 0 && (entry as any).retired !== true) as any;
     const start = Number(head().revision); let price = item.economy.buy as number, going = true, worst = 0;
-    const publish = async (): Promise<void> => {
-      price += 1; const sent = Date.now(), next = { ...item, economy: { ...item.economy, buy: price } };
-      await connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: head().revision, clientMutationId: `content-rows-${start}-${price}`, upserts: JSON.stringify([{ id: item.id, kind: 'item', json: JSON.stringify(next) }]), deletes: '[]', note: 'A price, for a look' });
+    const publish = async (to = price + 1): Promise<void> => {
+      price = to; const sent = Date.now(), next = { ...item, economy: { ...item.economy, buy: price } };
+      await connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: head().revision, clientMutationId: `content-rows-${head().revision}-${price}`, upserts: JSON.stringify([{ id: item.id, kind: 'item', json: JSON.stringify(next) }]), deletes: '[]', note: 'A price, for a look' });
       worst = Math.max(worst, Date.now() - sent);
     };
     await publish(); console.log(`one publish: ${worst} ms`);
@@ -99,6 +100,8 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
       await one.until('the last price', `(() => { const now = ${known}; return now.revision === ${last} && now.price === ${price} && now.status === 'ready' && now.playing; })()`, 20_000);
       all.push({ name: one.name, ...await one.page.evaluate(known) });
     }
+    // The world goes back to the content the game itself carries, which nobody has to ask for.
+    await publish(item.economy.buy as number);
     const told = { published: last - start, 'slowest publish': worst, came, 'at the end': all };
     console.log(JSON.stringify({ published: told.published, 'slowest publish': worst, 'at the end': all })); await writeFile(join(stage.out, 'content-publishing.json'), JSON.stringify(told, null, 1));
   },
