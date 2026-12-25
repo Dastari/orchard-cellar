@@ -12,9 +12,10 @@ export interface TownGood {
   readonly id: string;
   readonly item: `item:${string}`;
   readonly space: `space:${string}`;
-  readonly tileX: number;
-  readonly tileY: number;
-  /** Pixels between the foot of the furniture and the top of it, where the thing stands. */
+  /** Pixels of the room: the middle of the thing, and the foot of the furniture it stands on. */
+  readonly x: number;
+  readonly y: number;
+  /** So many pixels above that foot it stands. */
   readonly up: number;
   readonly size: TownGoodSize;
   readonly owner: `npc:${string}`;
@@ -155,10 +156,10 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay']);
   const words = record(source['words'], 'words', TOWN_WORDS);
   const goods = list(source['goods'], 'goods').map((entry, index): TownGood => {
-    const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'tileX', 'tileY', 'up', 'size', 'owner']), id = text(good['id'], `${path}.id`, 40);
+    const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'x', 'y', 'up', 'size', 'owner']), id = text(good['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
-    return { id, item: reference(good['item'], `${path}.item`, 'item'), space: reference(good['space'], `${path}.space`, 'space'), tileX: whole(good, path, 'tileX', 0, 255), tileY: whole(good, path, 'tileY', 0, 255),
-      up: whole(good, path, 'up', 0, 48), size: TOWN_GOOD_SIZES.find(size => size === good['size']) ?? fail(`${path}.size`, `expected ${TOWN_GOOD_SIZES.join(', ')}`), owner: reference(good['owner'], `${path}.owner`, 'npc') };
+    return { id, item: reference(good['item'], `${path}.item`, 'item'), space: reference(good['space'], `${path}.space`, 'space'), x: whole(good, path, 'x', 0, 4_095), y: whole(good, path, 'y', 0, 4_095),
+      up: whole(good, path, 'up', 0, 64), size: TOWN_GOOD_SIZES.find(size => size === good['size']) ?? fail(`${path}.size`, `expected ${TOWN_GOOD_SIZES.join(', ')}`), owner: reference(good['owner'], `${path}.owner`, 'npc') };
   });
   if (new Set(goods.map(({ id }) => id)).size !== goods.length) fail('goods', 'every thing needs a name of its own');
   return {

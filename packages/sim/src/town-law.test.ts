@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   askedAnswer, askedPrice, bootstrapContentRegistry, buyerGives, clearingCosts, dearerPermille, GOOD_NAME, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices,
+  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -10,18 +10,18 @@ const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, MINUTE 
 describe('the things of the town', () => {
   const rooms = [...new Set(law.goods.map(({ space }) => space))].map(space => ({ space, spaceId: registry.spaces.get(space)!.spaceId }));
   it.each(rooms)('stand on the furniture of $space and can be reached', ({ space, spaceId }) => {
-    const room = runtimeHearthInteriorForSpace(registry, spaceId)!, placed = hearthInteriorNativePlacements(registry, room), ground = hearthInteriorCollision(registry, spaceId)!;
+    const plan = roomPlanForSpace(registry, spaceId), room = plan === null ? runtimeHearthInteriorForSpace(registry, spaceId) : null, ground = plan === null ? hearthInteriorCollision(registry, spaceId)! : roomPlanCollisionForSpace(registry, spaceId)!;
+    const placed = room === null ? [] : hearthInteriorNativePlacements(registry, room), tables = placed.filter(({ shape }) => shape.tabletopSurface !== undefined);
     for (const good of law.goods.filter(one => one.space === space)) {
-      const table = placed.find(({ tileX, tileY, shape }) => {
-        const top = shape.tabletopSurface; if (top === undefined) return false;
-        const left = tileX - Math.floor((shape.width - 1) / 2) + top.insetLeft, up = tileY - shape.height + 1 + top.insetTop;
-        return good.tileX >= left && good.tileX < left + top.width && good.tileY >= up && good.tileY < up + top.height;
-      });
-      expect(table, `${good.id} stands on nothing`).toBeDefined();
-      expect(placed.some(({ supportId, tileX, tileY }) => supportId !== undefined && tileX === good.tileX && tileY === good.tileY), `${good.id} stands in something`).toBe(false);
-      const anchor = hearthFurniturePresentationAnchor({ id: 'good', tileX: good.tileX, tileY: good.tileY, shape: { id: 'good', layer: 'tabletop', width: 1, height: 1 }, supportId: table!.id } as never, placed)!;
-      expect(good.up, `${good.id} floats`).toBe((good.tileY + 1) * 16 - anchor.y);
-      const near = Array.from({ length: 49 }, (_, at) => ({ x: (good.tileX - 3 + at % 7 + .5) * TILE_SIZE_FIXED, y: (good.tileY - 3 + Math.floor(at / 7) + .5) * TILE_SIZE_FIXED }));
+      if (plan !== null) expect(plan.plan.things.some(({ at: [x, y] }) => y === good.y && Math.abs(x - good.x) < 32), `${good.id} stands on nothing`).toBe(true);
+      else {
+        // A thing of the town stands exactly where furniture of a player would stand on this table, on a free place.
+        const spots = tables.flatMap(table => { const top = table.shape.tabletopSurface!, left = table.tileX - Math.floor((table.shape.width - 1) / 2) + top.insetLeft, first = table.tileY - table.shape.height + 1 + top.insetTop, foot = hearthFurniturePresentationAnchor(table, placed)!;
+          return Array.from({ length: top.width * top.height }, (_, at) => ({ tileX: left + at % top.width, tileY: first + Math.floor(at / top.width) })).filter(({ tileX, tileY }) => !placed.some(other => other.supportId === table.id && other.tileX === tileX && other.tileY === tileY)).map(tile => {
+            const at = hearthFurniturePresentationAnchor({ id: 'good', ...tile, shape: { id: 'good', layer: 'tabletop', width: 1, height: 1 }, supportId: table.id } as never, placed)!; return [Math.round(at.x), Math.round(foot.y), Math.round(foot.y - at.y)].join(); }); });
+        expect(spots, `${good.id} stands on nothing`).toContain([good.x, good.y, good.up].join());
+      }
+      const near = Array.from({ length: 49 }, (_, at) => ({ x: (good.x / 16 - 3 + at % 7) * TILE_SIZE_FIXED, y: (good.y / 16 - 3 + Math.floor(at / 7)) * TILE_SIZE_FIXED }));
       expect(near.some(at => reachesGood(at, good) && !positionCollides(at, ground)), `${good.id} cannot be reached`).toBe(true);
     }
   });

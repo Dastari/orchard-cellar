@@ -10,11 +10,11 @@ export const townGood = (law: TownLawDefinition, id: string): TownGood | null =>
 /** What an honest maker gets for it. */
 export const honestWorth = (registry: Pick<ContentRegistry, 'items'>, item: string): number => registry.items.get(item as `item:${string}`)?.economy.sell ?? 0;
 
-/** How near one has to stand, measured from the middle of the tile it stands on. */
-export const TAKING_REACH_FIXED = Math.round(1.75 * TILE_SIZE_FIXED);
+/** How near one has to stand to the foot of the furniture. */
+export const TAKING_REACH_FIXED = Math.round(1.6 * TILE_SIZE_FIXED);
 /** Where a thing stands, as somebody who reaches for it feels it. */
-export const goodPoint = (good: Pick<TownGood, 'tileX' | 'tileY'>): Vec2Fixed => ({ x: (good.tileX + .5) * TILE_SIZE_FIXED, y: (good.tileY + .75) * TILE_SIZE_FIXED });
-export const reachesGood = (from: Vec2Fixed, good: Pick<TownGood, 'tileX' | 'tileY'>): boolean => {
+export const goodPoint = (good: Pick<TownGood, 'x' | 'y'>): Vec2Fixed => ({ x: good.x * FIXED_UNITS_PER_PIXEL, y: good.y * FIXED_UNITS_PER_PIXEL });
+export const reachesGood = (from: Vec2Fixed, good: Pick<TownGood, 'x' | 'y'>): boolean => {
   const at = goodPoint(good);
   return (from.x - at.x) ** 2 + (from.y - at.y) ** 2 <= TAKING_REACH_FIXED ** 2;
 };

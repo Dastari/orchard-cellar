@@ -1,0 +1,6 @@
+- Some things in the shops and the inn of Willowharbour now belong to somebody. Walk low beside a silver goblet or a clock and you can look at it, and then take it. It always takes two presses, and it is only offered while you walk low.
+- What you take goes under your coat, not into your bag. Whoever sees you tells you to put it back the first time. The next time they call a guard.
+- Two guards walk rounds through the town with lanterns. They never strike. They speak with you first: give the things back, pay, or sit in the watch room for two minutes. If you say nothing, the things go back and it costs nothing.
+- For a while the owner asks a little more of you. It is always forgotten again.
+- On the quay, somebody buys such things at night and does not ask where they are from. They pay half, and less after a lot on one day. For a price you can keep one thing a day openly.
+- Nothing of another player can ever be taken.

@@ -1647,6 +1647,14 @@ export class OverworldConnection {
   jumpHorse(): Promise<void> { return this.reducer((c) => c.reducers.jumpHorse({})); }
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
+  ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
+  askForTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.askForTownGood({ good })); }
+  takeTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.takeTownGood({ good })); }
+  letGoOfTownGood(): Promise<void> { return this.reducer((c) => c.reducers.letGoOfTownGood({})); }
+  putTownGoodBack(good: string): Promise<void> { return this.reducer((c) => c.reducers.putTownGoodBack({ good })); }
+  settleWithTownGuard(way: string): Promise<void> { return this.reducer((c) => c.reducers.settleWithTownGuard({ way })); }
+  sellTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.sellTownGood({ good })); }
+  clearTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.clearTownGood({ good })); }
   hangClimbingRope(): Promise<void> { return this.reducer((c) => c.reducers.hangClimbingRope({})); }
   takeClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeClimbingRope({ rope })); }
   sendChatMessage(channelId: bigint, body: string): Promise<void> {
@@ -1967,6 +1975,7 @@ export class OverworldConnection {
       tables.ownShown,
       tables.ownScene,
       tables.ownRoomsSeen,
+      tables.ownTownLaw,
       tables.ownGuilds,
       tables.ownPlayerStatistics,
       tables.ownEquipmentPreferences,
