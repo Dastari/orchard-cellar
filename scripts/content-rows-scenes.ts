@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- definitions are read by path, playwright is loaded at runtime */
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { bootstrapContentDefinitions } from '../packages/sim/src/index.js';
@@ -113,5 +113,21 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
     await publish(item.economy.buy as number);
     const told = { published: last - start, 'slowest publish': worst, came, 'at the end': all };
     console.log(JSON.stringify({ published: told.published, 'slowest publish': worst, 'at the end': all })); await writeFile(join(stage.out, 'content-publishing.json'), JSON.stringify(told, null, 1));
+  },
+
+  /** All of the content in one publication, which is what a world without any of it would get: how long the one step takes and what the host needs for it. `TRAVEL_HOST_PID`: the process of the host. */
+  async whole(stage) {
+    const { connection } = stage.owner.world, pid = process.env['TRAVEL_HOST_PID'], told: Record<string, unknown>[] = [];
+    const memory = async (): Promise<Record<string, number>> => pid === undefined ? {} : Object.fromEntries([...(await readFile(`/proc/${pid}/status`, 'utf8')).matchAll(/^(VmRSS|VmHWM):\s+(\d+) kB/gmu)].map(([, name, kb]) => [name === 'VmRSS' ? 'MB now' : 'MB at most', Math.round(Number(kb) / 1024)]));
+    await new Promise<void>((done, fail) => { connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(new Error('content_head'))).subscribe(['SELECT * FROM content_head']); });
+    const head = (): any => [...(connection.db as any).contentHead.iter()].find((row: any) => row.packId === 'live'), all = bootstrapContentDefinitions();
+    const publish = async (count: number, note: string): Promise<void> => {
+      const upserts = JSON.stringify(all.slice(0, count).map(row => ({ id: row.id, kind: row.kind, json: JSON.stringify(row) }))), before = await memory(), begun = performance.now();
+      await connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: head().revision, clientMutationId: `content-whole-${head().revision}-${count}`, upserts, deletes: '[]', note });
+      const row = { note, definitions: count, 'MB sent': Math.round(upserts.length / 1e5) / 10, ms: Math.round(performance.now() - begun), before, after: await memory() }; told.push(row); console.log(JSON.stringify(row));
+    };
+    // The world writes every row it is sent, also one that is as before: so the content stays what it is.
+    for (const round of [1, 2, 3]) for (const count of [500, 2000, all.length]) await publish(count, `round ${round}`);
+    await writeFile(join(stage.out, 'content-whole.json'), JSON.stringify(told, null, 1));
   },
 };

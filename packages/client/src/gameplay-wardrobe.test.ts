@@ -53,9 +53,12 @@ it('uses every drawing of the wardrobe for some item or villager, except the few
   const looks = [...villagers.values()].flatMap(({ work, doing }) => [work, ...doing.values()]).map(({ figure }) => figure), ofVillagers = new Set(looks.flatMap(({ worn = {} }) => Object.values(worn).map(({ piece }) => piece)));
   // People of the roads and those who rob them wear what their row says.
   const registry = bootstrapContentRegistry(), ofPeople = new Set([...registry.npcs.values(), ...registry.enemies.values()].flatMap(row => 'outfit' in row && row.outfit ? Object.values(row.outfit.wears ?? {}).map(worn => worn?.piece) : []));
+  ofPeople.add('cloak_bedroll'); // of everybody who sleeps outdoors (gameplay-people-life.ts)
   expect(Object.entries(wardrobe!.pieces).filter(([piece, { people }]) => people ? !ofVillagers.has(piece) || pieces.has(piece) : !pieces.has(piece) && !ofPeople.has(piece))).toEqual([]);
   expect(new Set(looks.flatMap(({ task }) => task ?? []))).toEqual(new Set(Object.keys(wardrobe!.tasks)));
-  expect(Object.keys(wardrobe!.held).filter(design => !designs.has(design)).sort()).toEqual(['basket_fruit', 'book_quill', 'bucket_milk', 'butterfly_net']);
+  // The same for what they hold: their weapon, and the tool of their work.
+  for (const row of [...registry.npcs.values(), ...registry.enemies.values()]) for (const thing of ['outfit' in row ? row.outfit?.holds : undefined, 'work' in row ? row.work?.tool : undefined]) if (thing) designs.add(thing.piece);
+  expect(Object.keys(wardrobe!.held).filter(design => !designs.has(design)).sort()).toEqual(['bucket_milk', 'butterfly_net']);
   expect(Object.keys(wardrobe!.quivers).filter(quiver => !kinds.includes(quiver))).toEqual([]);
 });
 it('shows a quiver on the back, of the owner and of others', () => {

@@ -7,7 +7,7 @@ import { Greetings, personRemark, skyOf, type RemarkWorld } from './gameplay-peo
 
 const wardrobe = await new WardrobeArt(await repositoryWardrobe()).load();
 const TOOL: Partial<Record<string, string>> = { hammer: 'hammer_forge', stir: 'camp_ladle', write: 'field_book', cast: 'rod_cane', practise: 'bow_long', dig: 'pick_mattock', chop: 'hammer_forge', fork: 'pitchfork', carry: 'basket_fruit' };
-const person = (act: string): NpcContentDefinition => ({ id: 'npc:test', outfit: { looks: {}, wears: { head: { piece: 'wool_hat' }, cloak: { piece: 'pedlar_pack' } }, holds: { piece: 'staff_root' } },
+const person = (act: string): NpcContentDefinition => ({ id: 'npc:test', outfit: { looks: {}, wears: { head: { piece: 'head_wool_hat' }, cloak: { piece: 'cloak_pedlar_pack' } }, holds: { piece: 'staff_root' } },
   rounds: [], work: { act, tool: { piece: TOOL[act] ?? 'staff_root' } } }) as never;
 const moment = { activity: 'work', facing: 'down', moving: false, clock: 0 } as const;
 
@@ -27,10 +27,14 @@ describe('what people with an outfit do all day', () => {
   });
   it('sleeps in a bedroll, sits lower, and keeps the pack on while walking', () => {
     const at = (activity: string, moving = false) => personLife(person('carry'), { ...moment, activity, moving }, wardrobe)!;
-    expect(at('sleep').look.worn!.cloak!.piece).toBe('bedroll'); expect(at('sleep').look.worn!.head).toBeUndefined(); expect(at('sleep').frame.motion.task).toBe('lie');
+    expect(at('sleep').look.worn!.cloak!.piece).toBe('cloak_bedroll'); expect(at('sleep').look.worn!.head).toBeUndefined(); expect(at('sleep').frame.motion.task).toBe('lie');
     expect(at('sit').frame).toMatchObject({ lower: 8, motion: { task: 'sit' } }); expect(at('sit').look.held).toBeUndefined();
-    expect(at('walking', true).look.worn!.cloak!.piece).toBe('pedlar_pack');
-    for (const act of PERSON_ACTS) expect(at(act)).not.toBeNull();
+    expect(at('walking', true).look.worn!.cloak!.piece).toBe('cloak_pedlar_pack');
+    for (const act of PERSON_ACTS) {
+      expect(at(act)).not.toBeNull();
+      // A name the wardrobe does not know would be left out of the picture without a word.
+      for (const [slot, worn] of Object.entries(at(act).look.worn ?? {})) expect(wardrobe.pieces[worn.piece]?.slot, `${act} ${worn.piece}`).toBe(slot);
+    }
   });
   it('leaves the villagers their own drawings', () => { expect(personLife({ id: 'npc:bob' } as never, moment, wardrobe)).toBeNull(); });
 });

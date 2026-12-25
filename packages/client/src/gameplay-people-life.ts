@@ -66,7 +66,7 @@ const looks = new WeakMap<NpcContentDefinition, Readonly<Record<LifeFrame['wears
 function wornFor(definition: NpcContentDefinition, outfit: NpcOutfitContentDefinition): Readonly<Record<LifeFrame['wears'], WardrobeLook>> {
   let known = looks.get(definition);
   if (known === undefined) {
-    const own = outfitLook(outfit), { held, ...bare } = own, tool = definition.work?.tool, asleep = { looks: outfit.looks, wears: { cloak: { piece: 'bedroll' } } };
+    const own = outfitLook(outfit), { held, ...bare } = own, tool = definition.work?.tool, asleep = { looks: outfit.looks, wears: { cloak: { piece: 'cloak_bedroll' } } };
     void held;
     known = { own, bare, night: outfitLook(asleep), work: tool === undefined ? own : outfitLook({ ...outfit, holds: tool }) };
     looks.set(definition, known);
