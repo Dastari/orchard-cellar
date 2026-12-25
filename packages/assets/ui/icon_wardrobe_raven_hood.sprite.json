@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_raven_hood",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "000...0000...000",
+        "0110002222000310",
+        "0312124455267180",
+        ".021994455aa620.",
+        ".012bbb45bbb280.",
+        ".0c2bdb45bdb280.",
+        ".0c29b4455ba280.",
+        ".0ce794455a7ef0.",
+        ".0cegg4aa5ggef0.",
+        ".0chgggaaggg3f0.",
+        ".0chgggaaggg3f0.",
+        ".0chgggaaggg3f0.",
+        ".066ggggggggff0.",
+        "..06hgggggg3f0..",
+        "...06hhgg33f0...",
+        "....00000000...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#b3b8c4",
+    "2": "#0f0e1e",
+    "3": "#a068cc",
+    "4": "#e6cda4",
+    "5": "#c3a17c",
+    "6": "#50536c",
+    "7": "#2a1448",
+    "8": "#33344e",
+    "9": "#fff3d6",
+    "a": "#977059",
+    "b": "#3b2230",
+    "c": "#7b8094",
+    "d": "#98e8c4",
+    "e": "#4a2678",
+    "f": "#1e1e34",
+    "g": "#0f3a4a",
+    "h": "#f2dcfd"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_hood.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_hood.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

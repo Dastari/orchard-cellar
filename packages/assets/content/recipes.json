@@ -30095,6 +30095,206 @@
     ]
   },
   {
+    "id": "recipe:raven_boots",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 93,
+    "output": {
+      "item": "item:raven_boots",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        null,
+        "item:feather"
+      ],
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ],
+      [
+        "item:bone",
+        null,
+        "item:bone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_cape",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 105,
+    "output": {
+      "item": "item:raven_cape",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:cut_amethyst",
+        "item:feather"
+      ],
+      [
+        "item:feather",
+        "item:spider_silk",
+        "item:feather"
+      ],
+      [
+        "item:feather",
+        "item:feather",
+        "item:feather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_gloves",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 87,
+    "output": {
+      "item": "item:raven_gloves",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bone",
+        "item:spider_silk",
+        "item:bone"
+      ],
+      [
+        "item:wool_cloth",
+        null,
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_hood",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 92,
+    "output": {
+      "item": "item:raven_hood",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:bone",
+        "item:feather"
+      ],
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_robe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 107,
+    "output": {
+      "item": "item:raven_robe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:amethyst_piece",
+        "item:feather"
+      ],
+      [
+        "item:bone",
+        "item:spider_silk",
+        "item:bone"
+      ],
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_wraps",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 95,
+    "output": {
+      "item": "item:raven_wraps",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ],
+      [
+        "item:wool_cloth",
+        null,
+        "item:wool_cloth"
+      ],
+      [
+        "item:feather",
+        null,
+        "item:feather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:recurve_bow",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -33323,6 +33523,211 @@
       ],
       [
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_gloves",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 97,
+    "output": {
+      "item": "item:star_gloves",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:silk_thread",
+        null,
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_hat",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 105,
+    "output": {
+      "item": "item:star_hat",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:cut_sapphire",
+        null
+      ],
+      [
+        "item:gold_filigree",
+        "item:silk_thread",
+        "item:gold_filigree"
+      ],
+      [
+        "item:silk_thread",
+        "item:wool_cloth",
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_mantle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 115,
+    "output": {
+      "item": "item:star_mantle",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:charged_dust",
+        "item:cut_sapphire",
+        "item:charged_dust"
+      ],
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:silk_thread",
+        "item:wool_cloth",
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_robe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 117,
+    "output": {
+      "item": "item:star_robe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silk_thread",
+        "item:cut_amethyst",
+        "item:silk_thread"
+      ],
+      [
+        "item:gold_filigree",
+        "item:silk_thread",
+        "item:gold_filigree"
+      ],
+      [
+        "item:silk_thread",
+        "item:wool_cloth",
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_slippers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 103,
+    "output": {
+      "item": "item:star_slippers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        null,
+        "item:feather"
+      ],
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_trousers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 105,
+    "output": {
+      "item": "item:star_trousers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:silk_thread",
+        null,
+        "item:silk_thread"
+      ],
+      [
+        "item:charged_dust",
+        null,
+        "item:charged_dust"
       ]
     ]
   },
