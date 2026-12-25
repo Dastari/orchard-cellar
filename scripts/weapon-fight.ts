@@ -1,9 +1,9 @@
 /**
  * Fights with every kind of weapon in the disposable world of `travel-world.sh`, never anywhere else, and films it. The state directory is the one of that world, with a target.json.
  *   npx tsx scripts/weapon-fight.ts <state directory> <weapon[:x,y] ...>
- * Each weapon: give it, stand at x,y (by default a meadow with a practice dummy), light, second, heavy, special. Pictures and a film go to <state>/film.
+ * Each weapon: give it, stand at x,y (by default a meadow with a practice dummy), light, second, heavy, special. Stills go to <state>/film, every frame with its time and what was done when to <state>/film/<WEAPON_FILM>.
  */
-import { globSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Identity } from 'spacetimedb';
@@ -27,9 +27,16 @@ async function order(what: string, run: (common: { reason: string; clientMutatio
 /* eslint-disable @typescript-eslint/no-explicit-any -- playwright-core comes from outside the workspace */
 const { chromium } = await import(join(globSync(join(homedir(), '.npm/_npx/*/node_modules/playwright-core'))[0]!, 'index.mjs')) as any;
 const size = { width: 800, height: 450 }, browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
-const context = await browser.newContext({ viewport: size, serviceWorkers: 'block', recordVideo: { dir: film, size } });
+const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
 await context.addInitScript(`globalThis.__name = value => value; globalThis.__s4gChunkAuthority = 'on'; globalThis.__s4gGateFix = true; sessionStorage.setItem('orchard:camp:in-world', '1');`);
 const page = await context.newPage(), errors: string[] = []; page.on('pageerror', (error: Error) => errors.push(error.message));
+// The frames as the browser shows them; a film program is not needed.
+const reel = join(film, process.env.WEAPON_FILM ?? 'fight'), marks: { readonly at: number; readonly what: string }[] = []; mkdirSync(reel, { recursive: true });
+const eye = await context.newCDPSession(page); let rolling = false;
+eye.on('Page.screencastFrame', ({ data, sessionId, metadata }: { data: string; sessionId: number; metadata: { timestamp: number } }) => {
+  if (rolling) writeFileSync(join(reel, `${Math.round(metadata.timestamp * 1000)}.png`), Buffer.from(data, 'base64')); void eye.send('Page.screencastFrameAck', { sessionId });
+});
+const mark = (what: string): void => { marks.push({ at: Date.now(), what }); writeFileSync(join(reel, 'marks.json'), JSON.stringify(marks)); };
 await page.goto(`${target.client}/?slot=weapons`, { waitUntil: 'domcontentloaded' });
 const until = async <T>(what: string, read: () => Promise<T | null | false>, ms = 60_000): Promise<T> => { const end = Date.now() + ms; for (;;) { const value = await read(); if (value) return value; if (Date.now() > end) { await page.screenshot({ path: join(film, 'timeout.png') }); throw new Error(`waited for ${what}; ${errors.slice(0, 3).join(' | ')}`); } await sleep(300); } };
 const me = await until('the world', async () => await page.evaluate(`(() => { const o = window.__orchardOverworld, s = o?.snapshot(); return s && o.predictedPosition() && [...(s.players ?? [])].length ? s.identityHex : null; })()`) as string | null, 120_000), identity = Identity.fromString(me);
@@ -44,6 +51,7 @@ const token = await page.evaluate(`Object.entries(localStorage).filter(([key]) =
 for (const one of token) try { const self = await connectWorld(target as never, one); if (self.identityHex === me) { for (const nodeId of ['combat_root', 'blade_training', 'battle_conditioning', 'weapon_arts']) await self.connection.reducers.purchaseSkillNode({ nodeId }).catch((error: unknown) => { console.log(nodeId, String(error)); }); learned = true; } self.connection.disconnect(); } catch (error) { console.log('token', String(error)); }
 console.log('weapon arts', learned);
 await page.evaluate(`window.__orchardOverworld.setInterfaceHidden(${process.env.WEAPON_SHOW_UI ? 'false' : 'true'})`);
+await eye.send('Page.startScreencast', { format: 'png', maxWidth: size.width, maxHeight: size.height, everyNthFrame: 1 }); rolling = true;
 let stood = '';
 for (const plan of plans) {
   const [weapon, at = '172,402'] = plan.split(':') as [string, string?], [x, y] = at.split(',').map(Number) as [number, number], ranged = /bow|knife|sling/.test(weapon);
@@ -53,7 +61,8 @@ for (const plan of plans) {
   const slot = await until(`${weapon} in the hotbar`, async () => await page.evaluate(`(() => { const cell = [...window.__orchardOverworld.snapshot().playerCells].find(c => c.container === 'hotbar' && c.itemKind === '${weapon}' && c.quantity > 0); return cell ? String(cell.index ?? cell.slot) : null; })()`) as string | null, 8000).catch(() => null);
   if (slot === null) { console.log(weapon, 'is not in the hotbar'); continue; }
   await page.evaluate(`window.__orchardOverworld.selectHotbar(${slot})`); await sleep(900); await page.keyboard.press('ArrowRight'); await sleep(200);
-  const shot = async (name: string): Promise<void> => { await page.screenshot({ path: join(film, `${weapon}-${name}.png`) }); };
+  mark(weapon);
+  const shot = async (name: string): Promise<void> => { mark(`${weapon} ${name}`); await page.screenshot({ path: join(film, `${weapon}-${name}.png`) }); };
   if (ranged) {
     for (const special of [false, true]) { await page.mouse.move(560, 215); await page.mouse.down(); await sleep(300); if (special) await page.keyboard.press('KeyY'); await sleep(1900); await shot(special ? 'special-drawn' : 'drawn'); await page.mouse.up(); await shot(special ? 'special-shot' : 'shot'); await sleep(900); }
   } else {
@@ -63,5 +72,5 @@ for (const plan of plans) {
   }
   console.log(weapon, await page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(); return JSON.stringify({ vigour: s.stats?.vigourCenti, health: s.stats?.healthCenti, targets: [...(s.combatTargets?.values?.() ?? [])].slice(0, 3).map(t => ({ kind: t.kind ?? t.targetKind, health: t.healthCenti ?? t.health })) }); })()`));
 }
-const path = await page.video()?.path() as string | undefined; await context.close(); await browser.close(); if (path) renameSync(path, join(film, `${process.env.WEAPON_FILM ?? 'fight'}.webm`));
+mark('end'); await eye.send('Page.stopScreencast'); await context.close(); await browser.close();
 writeFileSync(join(film, 'errors.json'), JSON.stringify(errors, null, 1)); console.log('page errors', errors.length, errors.slice(0, 3)); owner.close(); process.exit(0);
