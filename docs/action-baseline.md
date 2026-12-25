@@ -975,7 +975,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:must | inert: cellar_intermediate | — | economy.sell=12; maxStack=99; schemaVersion=1 |
 | item:nails | inert: crafting_material | — | economy.sell=2; maxStack=99; schemaVersion=1 |
 | item:necklace | inert: prototype_gear | — | economy.buy=2000; economy.sell=800; maxStack=1; schemaVersion=1 |
-| item:nest_box | callback | place | economy.sell=7; maxStack=8; schemaVersion=1 |
+| item:nest_box | callback | place | economy.sell=5; maxStack=8; schemaVersion=1 |
 | item:old_drains_plans | data graph | secondary | economy.buy=450; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:old_house_chamber_plans | data graph | secondary | economy.buy=700; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:old_house_room_plans | data graph | secondary | economy.buy=900; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
