@@ -75,9 +75,9 @@ describe('the lands of the north, before their ground is there', () => {
 
   it('the South Shore: everybody says what they want and why they tell you, and has something new to say after a quest of the land', () => {
     const { people, quests, entries } = lands[0]!, texts = new Set<string>();
-    for (const { id, interaction } of people) {
-      const dialogue = entries.find((entry): entry is OfKind<'dialogue'> => entry.kind === 'dialogue' && entry.id === `dialogue:${id.slice(4)}`)!, node = (name: string) => dialogue.nodes.find((entry) => entry.id === name);
-      expect(JSON.stringify(interaction), id).toContain(dialogue.id);
+    for (const { id, dialogue: spoken } of people) {
+      const dialogue = entries.find((entry): entry is OfKind<'dialogue'> => entry.kind === 'dialogue' && entry.id === spoken)!, node = (name: string) => dialogue.nodes.find((entry) => entry.id === name);
+      expect(dialogue, id).toBeDefined();
       const greeting = node('greeting')!, wish = greeting.choices.find(({ id: choice }) => choice === 'wish')!, since = greeting.choices.find(({ id: choice }) => choice === 'since')!;
       expect(node('wish')!.choices.some(({ nextNodeId }) => nextNodeId === 'why'), id).toBe(true); expect(wish.quest, id).toBeUndefined();
       expect(since.quest?.requires, id).toBe('turned_in'); expect(quests.map(({ id: quest }) => quest as string), id).toContain(since.quest?.quest);
