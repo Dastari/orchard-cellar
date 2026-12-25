@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST_BEHIND, Beasts } from './gameplay-people-beast.js';
+import { BEAST_BEHIND, Beasts, DOG_BEHIND, LIES_AFTER_MS } from './gameplay-people-beast.js';
 
 const walk = (beasts: Beasts, way: readonly (readonly [number, number])[], from = 0) => way.map(([x, y], index) => beasts.follow('pedlar', { x, y, facing: 'right' }, from + index * 50));
 const line = (x0: number, y0: number, dx: number, dy: number, count: number) => Array.from({ length: count }, (_, index) => [x0 + dx * index, y0 + dy * index] as const);
@@ -19,6 +19,11 @@ describe('the animal of somebody who travels', () => {
     const beasts = new Beasts(); walk(beasts, line(0, 0, 2, 0, 30));
     expect(beasts.follow('pedlar', { x: 58, y: 0, facing: 'right' }, 10_000).moving).toBe(false);
     expect(beasts.follow('pedlar', { x: 900, y: 300, facing: 'left' }, 10_050)).toMatchObject({ x: 900 + BEAST_BEHIND, moving: false });
+  });
+  it('keeps a dog at the heel, and says how long it has stood', () => {
+    const beasts = new Beasts(); for (const [index, [x, y]] of line(0, 0, 2, 0, 30).entries()) beasts.follow('shepherd', { x, y, facing: 'right' }, index * 50, DOG_BEHIND);
+    const rests = beasts.follow('shepherd', { x: 58, y: 0, facing: 'right' }, 1_450 + LIES_AFTER_MS, DOG_BEHIND);
+    expect(rests.x).toBeCloseTo(58 - DOG_BEHIND, 0); expect(rests.moving).toBe(false); expect(rests.still).toBeGreaterThanOrEqual(LIES_AFTER_MS);
   });
   it('forgets whoever has gone', () => {
     const beasts = new Beasts(); walk(beasts, line(0, 0, 2, 0, 30)); beasts.keep(new Set());

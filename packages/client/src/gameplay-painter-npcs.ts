@@ -1,4 +1,4 @@
-import { drawBeast, peopleBeasts } from './gameplay-people-beast.js';
+import { BEAST_BEHIND, DOG_BEHIND, drawBeast, peopleBeasts } from './gameplay-people-beast.js';
 import { drawLivingPerson, personLife } from './gameplay-people-life.js';
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { drawFightingPerson, fightOver, personEnemy } from './gameplay-people-fight.js';
@@ -147,10 +147,10 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           : drawMerchant(),
       }, baseY, 'south', humanoidShadowContactY(baseY));
       if (definition.beast) {
-        const { beast } = definition, spot = peopleBeasts.follow(String(npc.id), { x, y: baseY, facing }, renderStarted);
+        const { beast } = definition, spot = peopleBeasts.follow(String(npc.id), { x, y: baseY, facing }, renderStarted, beast.kind === 'dog' ? DOG_BEHIND : BEAST_BEHIND);
         const drawIt = () => drawBeast(context, art, beast, spot, horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale);
         enqueueWorldDepth(spot.x, spot.y, { footY: spot.y, tie: `beast:${npc.id}`, draw: () => frameLightingModel === 'unified' ? drawSouthFacingReceiver(spot.x, spot.y, drawIt) : drawIt() },
-          spot.y, 'south', spot.y, horseShadowBody(art, beast.coat, spot.facing));
+          spot.y, 'south', spot.y, beast.kind === 'dog' ? undefined : horseShadowBody(art, beast.coat, spot.facing));
       }
       continue;
     }

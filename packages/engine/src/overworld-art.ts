@@ -944,6 +944,7 @@ export const GAMEPLAY_ART_ASSET_NAMES = {
   horse: 'horse_cf_bramble',
   mountedHorse: 'horse_cf_bramble_mounted',
   horsePack: 'horse_pack',
+  sheepdog: 'sheepdog',
   merchantNpc: 'npc_cf_bartender_bruno',
   farmerBobNpc: 'npc_cf_farmer_bob',
   fishermanFinNpc: 'npc_cf_fisherman_fin',
@@ -3653,6 +3654,12 @@ export function drawOverworldHorse(
 /** The load on a horse that stands or walks beside its owner; drawn right after it, with the same clock. */
 export function drawHorsePack(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, moving: boolean, animationFrame: number, cameraX: number, cameraY: number, zoom: number): void {
   drawAnchored(context, art.horsePack, `${moving ? "walk" : "idle"}_${wildlifeDirection(facing)}`, moving ? animationFrame : 0, x, y, cameraX, cameraY, zoom, horseFlipsForDirection(facing, false));
+}
+
+/** A dog at somebody's heel. */
+export function drawSheepdog(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, act: 'idle' | 'walk' | 'lie', clock: number, cameraX: number, cameraY: number, zoom: number): void {
+  const animation = `${act}_${facing.startsWith('up') ? 'up' : facing.startsWith('down') ? 'down' : 'right'}`;
+  drawAnchored(context, art.sheepdog, animation, groupFrame(art.sheepdog, animation, clock), x, y, cameraX, cameraY, zoom, facing.includes('eft'));
 }
 
 export function horseWorldBounds(

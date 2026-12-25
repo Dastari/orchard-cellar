@@ -3068,6 +3068,9 @@
     "work": {
       "act": "feed"
     },
+    "beast": {
+      "kind": "dog"
+    },
     "remarks": [
       {
         "say": "Walk around them, not through them. They take it personally."
@@ -3107,6 +3110,9 @@
       {
         "say": "Lambs. Do not smile at them, you will never leave.",
         "season": "spring"
+      },
+      {
+        "say": "He is older than the flock. He counts by lying down."
       },
       {
         "say": "You keep a field, I hear. Then you know what weather is.",

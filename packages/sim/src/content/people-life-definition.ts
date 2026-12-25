@@ -48,8 +48,9 @@ export interface PersonRemark {
 }
 /** An animal that goes with somebody wherever they go. Only shown: it is nobody's, and nobody can take or hurt it. */
 export interface PersonBeast {
-  readonly kind: 'horse';
-  /** One of the five coats of the horses. */
+  /** A dog walks at the heel, and lies down whenever its owner stands still. */
+  readonly kind: 'horse' | 'dog';
+  /** One of the five coats of the horses. A dog has only one. */
   readonly coat: number;
   /** Carries baskets and blankets. */
   readonly pack: boolean;
@@ -126,7 +127,7 @@ export function parsePersonLifeFields(source: Source): PersonLifeFields {
   const beast = source.beast === undefined ? undefined : record(source.beast, '$.beast', ['kind', 'coat', 'pack']);
   if (beast?.pack !== undefined && typeof beast.pack !== 'boolean') throw new Error('$.beast.pack: expected true or false');
   return {
-    ...(beast === undefined ? {} : { beast: { kind: oneOf(beast.kind, '$.beast.kind', ['horse'] as const), coat: beast.coat === undefined ? 0 : whole(beast.coat, '$.beast.coat', 0, 4), pack: beast.pack === true } }),
+    ...(beast === undefined ? {} : { beast: { kind: oneOf(beast.kind, '$.beast.kind', ['horse', 'dog'] as const), coat: beast.coat === undefined ? 0 : whole(beast.coat, '$.beast.coat', 0, 4), pack: beast.pack === true } }),
     ...(source.things === undefined ? {} : { things: parseCampThings(source.things) }),
     ...(rounds === undefined ? {} : { rounds }),
     ...(work === undefined ? {} : { work: { act: oneOf(work.act, '$.work.act', PERSON_WORK),
