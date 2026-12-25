@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "9ca8ae30c8646c27f98fd8441406fbca499db8002061220b8d15881962dde94e" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -3305,6 +3305,74 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       }
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:mailbox",
+    id: "item:mailbox.place",
+    prompt: "PLACE MAILBOX",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:mailbox', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:mailbox_blue",
+    id: "item:mailbox_blue.place",
+    prompt: "PLACE BLUE MAILBOX",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:mailbox_blue', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:mailbox_green",
+    id: "item:mailbox_green.place",
+    prompt: "PLACE GREEN MAILBOX",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:mailbox_green', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:mailbox_red",
+    id: "item:mailbox_red.place",
+    prompt: "PLACE RED MAILBOX",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:mailbox_red', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
   defineItemOnUse({
     itemId: "item:marlow_book",
     id: "item:marlow_book.on_use",
@@ -6015,6 +6083,10 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:leek","event":"onUse","id":"item:leek.on_use","prompt":"EAT LEEK","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:leek_seeds","event":"onUse","id":"item.leek-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:mail_cutter","event":"onUse","id":"item:mail_cutter.place","prompt":"LAUNCH CUTTER","triggers":["place"]}),
+  Object.freeze({"itemId":"item:mailbox","event":"onUse","id":"item:mailbox.place","prompt":"PLACE MAILBOX","triggers":["place"]}),
+  Object.freeze({"itemId":"item:mailbox_blue","event":"onUse","id":"item:mailbox_blue.place","prompt":"PLACE BLUE MAILBOX","triggers":["place"]}),
+  Object.freeze({"itemId":"item:mailbox_green","event":"onUse","id":"item:mailbox_green.place","prompt":"PLACE GREEN MAILBOX","triggers":["place"]}),
+  Object.freeze({"itemId":"item:mailbox_red","event":"onUse","id":"item:mailbox_red.place","prompt":"PLACE RED MAILBOX","triggers":["place"]}),
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:mixing_tub","event":"onUse","id":"item:mixing_tub.place","prompt":"PLACE MIXING TUB","triggers":["place"]}),
   Object.freeze({"itemId":"item:moonwort_seeds","event":"onUse","id":"item.moonwort-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),

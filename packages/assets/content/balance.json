@@ -1257,6 +1257,53 @@
     "description": "The most the blows of an enemy far above do to a player, in thousandths."
   },
   {
+    "id": "balance:mail",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The mail: what a letter costs and how long it takes, how many fit, where the post boxes of the places stand, and the letters the people of the world write.",
+    "profile": "mail",
+    "fields": {
+      "stampBronze": 20,
+      "minutes": 10,
+      "expressBronze": 500,
+      "expressMinutes": 1,
+      "mostPerDay": 20,
+      "mostUnread": 3,
+      "mostKept": 60,
+      "mostCharacters": 600,
+      "reachTiles": 2,
+      "boxes": [
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 172,
+          "tileY": 396
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 206,
+          "tileY": 395
+        }
+      ],
+      "letters": [
+        {
+          "id": "order_brought",
+          "from": "npc:willow_storekeeper",
+          "title": "Thank you",
+          "text": "{goods}, and all of it in time. I had not dared to count on it. The coins you have already; this is only to say that people noticed.\n\nThere will be a new list next week."
+        },
+        {
+          "id": "wish_done",
+          "from": "npc:willow_innkeeper",
+          "title": "It is done",
+          "text": "{wish}: paid for to the last coin and put up this morning. Come and look at it when you are next in the village.\n\nWe could not have done it without you."
+        }
+      ]
+    }
+  },
+  {
     "id": "balance:mist_reveal_ticks",
     "kind": "balance",
     "schemaVersion": 1,

@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 41,
-  "bundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
+  "revision": 42,
+  "bundleSha256": "9ca8ae30c8646c27f98fd8441406fbca499db8002061220b8d15881962dde94e",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -1378,6 +1378,42 @@
       "event": "onUse",
       "id": "item:mail_cutter.place",
       "prompt": "LAUNCH CUTTER",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox",
+      "event": "onUse",
+      "id": "item:mailbox.place",
+      "prompt": "PLACE MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox_blue",
+      "event": "onUse",
+      "id": "item:mailbox_blue.place",
+      "prompt": "PLACE BLUE MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox_green",
+      "event": "onUse",
+      "id": "item:mailbox_green.place",
+      "prompt": "PLACE GREEN MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox_red",
+      "event": "onUse",
+      "id": "item:mailbox_red.place",
+      "prompt": "PLACE RED MAILBOX",
       "triggers": [
         "place"
       ]

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TILE_SIZE_FIXED, villageBoards } from '@orchard/sim';
+import { mailFields, TILE_SIZE_FIXED, villageBoards } from '@orchard/sim';
 import { ownParcelRows } from './parcels.js';
 import type { MemoryTable } from './memory-table.fixture.js';
 import { alice, bob, registry, storageWorld, type Who } from './storage-world.fixture.js';
@@ -17,7 +17,7 @@ function village() {
   }
   w.db.player_friend.insert({ id: 1n, asker: bob, asked: alice, sinceMicros: 1n });
   w.give(alice, 'hotbar', 2, { itemKind: 'leek', quantity: 24 });
-  const send = (change: object = {}) => w.call(alice, 'sendParcel', { board: board.id, friend: bob, inventoryContainer: 'hotbar', inventoryIndex: 2, itemKind: 'leek', quantity: 24, ...change });
+  const send = (change: object = {}) => w.call(alice, 'sendParcel', { board: board.id, friend: bob, inventoryContainer: 'hotbar', inventoryIndex: 2, itemKind: 'leek', quantity: 24, express: false, ...change });
   const take = (who: Who, id: unknown = w.db.parcel.all()[0]!['id'], change: object = {}) => w.call(who, 'takeParcel', { board: board.id, id, ...change });
   const purse = (who: Who) => byIdentity(w.db.player_wallet).find(who)!['balanceBronze'];
   /** The clock of the fixture stands still at 1: a parcel arrives by being sent long ago. */
@@ -63,6 +63,18 @@ describe('the post at the notice board', () => {
     send(); arrive(); const after = w.goods();
     for (const container of ['hotbar', 'backpack'] as const) for (let index = 0; index < 60; index += 1) w.give(bob, container, index, { itemKind: 'wood', quantity: 1, durability: index });
     const full = w.goods(); expect(() => take(bob)).toThrow('parcel_no_room'); expect(w.goods()).toEqual(full); expect(full.length).toBeGreaterThan(after.length); expect(w.db.parcel.all()).toHaveLength(1);
+  });
+  it('goes by express for a good deal more, and is there sooner', () => {
+    const { w, send, purse } = village(), mail = mailFields(registry)!, price = BigInt(post.postageBronze + mail.expressBronze); send({ express: true });
+    expect(w.db.parcel.all()).toMatchObject([{ arrivesMicros: 1n + BigInt(mail.expressMinutes) * 60_000_000n }]); expect(purse(alice)).toBe(1_000n - price);
+    const poor = village(), wallet = byIdentity(poor.w.db.player_wallet); wallet.update({ ...wallet.find(alice)!, balanceBronze: price - 1n });
+    expect(() => poor.send({ express: true })).toThrow('insufficient_funds'); expect(poor.w.db.parcel.all()).toEqual([]); poor.send(); expect(poor.w.db.parcel.all()).toHaveLength(1);
+  });
+  it('goes in at a post box and comes out at any mailbox', () => {
+    const { w, send, take, arrive } = village(), { tileX, tileY } = board.fields; w.placed(501n, 'village_post_box', { tileX, tileY }); w.placed(502n, 'mailbox_red', { tileX, tileY });
+    expect(() => send({ board: 'mailbox:502' })).toThrow('parcel_only_at_post'); send({ board: 'mailbox:501' }); arrive();
+    take(bob, undefined, { board: 'mailbox:502' }); expect(w.db.parcel.all()).toEqual([]);
+    for (const wrong of ['mailbox:40', 'mailbox:77', 'mailbox:x', 'mailbox:99999999999999999999']) expect(() => take(bob, 1n, { board: wrong }), wrong).toThrow('mailbox_out_of_reach');
   });
   it('takes no filled bag and nothing that may not change hands', () => {
     const { w, send } = village(); w.give(alice, 'hotbar', 0, w.filled('quiver_hunter', 1n, [{ itemKind: 'arrow', quantity: 20 }]));

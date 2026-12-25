@@ -21098,6 +21098,78 @@
     }
   },
   {
+    "id": "item:mailbox",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_plain"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_blue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_blue"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_green",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_green"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
     "id": "item:hoe",
     "kind": "item",
     "schemaVersion": 1,

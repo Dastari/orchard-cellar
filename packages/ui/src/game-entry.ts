@@ -13,7 +13,8 @@ export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManage
 export { GameVillageBoard, type GameBoardGroup, type GameBoardModel, type GameBoardRow } from './game-host/village-board.js';
 export { GameFishBook, type GameFishBookRow } from './game-host/fish-book.js';
 export type { GameBoardGifts } from './game-host/village-gifts.js';
-export type { GameBoardParcels, GameParcel, GameParcelStack } from './game-host/village-parcels.js';
+export type { GameMailExpress, GameMailParcels, GameParcel, GameParcelStack } from './game-host/mail-parcels.js';
+export { GameMail, type GameLetter, type GameLetterDraft, type GameMailModel, type GameMailOptions } from './game-host/mail.js';
 export { GameCompany, type GameCompanyAction, type GameCompanyGroup, type GameCompanyRow } from './game-host/company.js';
 export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
