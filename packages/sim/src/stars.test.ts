@@ -31,7 +31,8 @@ describe('the label', () => {
 
   it('keeps goods with other stars apart, and plain ones together with those from before', () => {
     const wheatStack = { itemKind: 'wheat', quantity: 1 };
-    expect(itemStacksCompatible(wheatStack, { ...wheatStack, label: undefined })).toBe(true);
+    // A row of the database says `undefined` where a stack leaves the field out.
+    expect(itemStacksCompatible(wheatStack, { ...wheatStack, label: undefined } as unknown as typeof wheatStack)).toBe(true);
     expect(itemStacksCompatible({ ...wheatStack, label: '3' }, { ...wheatStack, label: '3' })).toBe(true);
     expect(itemStacksCompatible({ ...wheatStack, label: '3' }, wheatStack)).toBe(false);
     expect(itemStacksCompatible({ ...wheatStack, label: '3' }, { ...wheatStack, label: '4' })).toBe(false);
