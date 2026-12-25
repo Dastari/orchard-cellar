@@ -1,0 +1,62 @@
+{
+  "name": "icon_lock_brass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......3333......",
+        ".....366553.....",
+        "....36665555....",
+        "...366....553...",
+        "...3631111355...",
+        "...3a772277a5...",
+        "...1742222001...",
+        "...1442992000...",
+        "..174428890001..",
+        "..174428890001..",
+        "..174428820001..",
+        "...1442889000...",
+        "...1042992001...",
+        "....10022001....",
+        "......1001......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#a26a24",
+    "1": "#28120f",
+    "2": "#d49c36",
+    "3": "#15152b",
+    "4": "#f2cb5e",
+    "5": "#7f98c0",
+    "6": "#ffffff",
+    "7": "#fff0ac",
+    "8": "#190e1c",
+    "9": "#3a1c18",
+    "a": "#1d2140"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_lock_brass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_lock_brass.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

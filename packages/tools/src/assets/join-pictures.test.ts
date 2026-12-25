@@ -25,8 +25,8 @@ it.each(['wood_fence', 'wood_small_fence', 'white_fence', 'stone_fence', 'stone_
   };
   // The body of a hedge comes close to the edge by itself, so each join is compared with the same one without that arm.
   for (const [side, column] of [[EAST, 7], [WEST, -8]] as const) for (const mask of MASKS.filter(value => (value & side) !== 0)) {
-    // The pier of the old stone wall is as wide as its tile, joined or not.
-    if (family.startsWith('old_stone_wall_pier')) expect(reach(mask, column), `join ${mask}`).toBeGreaterThanOrEqual(reach(mask ^ side, column));
+    // The pier of a thick stone wall is as wide as its tile, joined or not.
+    if (/^(old_stone|fortress|palace)(_high)?_wall_pier/u.test(family)) expect(reach(mask, column), `join ${mask}`).toBeGreaterThanOrEqual(reach(mask ^ side, column));
     else expect(reach(mask, column), `join ${mask}`).toBeGreaterThan(reach(mask ^ side, column));
   }
 });
@@ -77,6 +77,16 @@ it.each(Object.entries(WALLS))('%s meets its neighbour at the edge of the tile a
     expect(Math.abs(Math.min(...eastEdge) - shift - (Math.min(...westEdge) + shift)), `${mask}`).toBeLessThanOrEqual(1);
     for (const family of families) for (const other of JOIN_MASKS) for (const [side, column, edge] of [[east, 7, eastEdge], [west, -8, westEdge]] as const) {
       if ((other & side) === 0) continue;
+      if (/^(fortress|palace)_.*_broken$/u.test(family)) {
+        // The ruin of a stone wall is lower than the wall. It has no gap under its broken edge but the ground before the stones that fell, and stands on the same foot.
+        for (const frame of pictures(family, other)) {
+          const drawn = heights(sheets.get(family)!, frame, column), foot = Math.max(...drawn);
+          const sameSide = other & (side === east ? 2 | NORTH_EAST | SOUTH_EAST : 8 | NORTH_WEST | SOUTH_WEST);
+          if (sameSide === side) expect(drawn.length, `${family} ${other}`).toBeGreaterThan(foot - Math.min(...drawn) - 5);
+          if ((other & SOUTH) === 0 && sameSide === side) expect(Math.abs(foot - Math.max(...edge)), `${family} ${other}`).toBeLessThanOrEqual(10);
+        }
+        continue;
+      }
       const missing = pictures(family, other).filter(frame => { const drawn = new Set(heights(sheets.get(family)!, frame, column)); return edge.some(y => !drawn.has(y) && ((other & SOUTH) === 0 || y < -FOOT)); });
       expect(missing, `${family} ${other}`).toEqual([]);
     }

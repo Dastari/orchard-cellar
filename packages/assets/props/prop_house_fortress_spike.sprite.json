@@ -1,0 +1,70 @@
+{
+  "name": "prop_house_fortress_spike",
+  "category": "props",
+  "size": [
+    6,
+    22
+  ],
+  "anchor": [
+    3,
+    20
+  ],
+  "frames": {
+    "base": [
+      [
+        "......",
+        "..40..",
+        ".0320.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        ".0120.",
+        "044410",
+        "043310",
+        "033310",
+        "033160",
+        ".0160.",
+        ".0550.",
+        ".0120.",
+        "..30..",
+        "......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#0c0c18",
+    "1": "#7a8290",
+    "2": "#363a48",
+    "3": "#a9b0b6",
+    "4": "#dfe2de",
+    "5": "#10111e",
+    "6": "#535968"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_fortress_spike.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_fortress_spike.hd2.png"
+}

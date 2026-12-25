@@ -1,0 +1,70 @@
+{
+  "name": "prop_house_palace_sign",
+  "category": "props",
+  "size": [
+    14,
+    23
+  ],
+  "anchor": [
+    7,
+    22
+  ],
+  "frames": {
+    "base": [
+      [
+        "......11......",
+        "....112211....",
+        "...12222331...",
+        "..1223333331..",
+        ".123300003351.",
+        ".130200200031.",
+        "12302202002301",
+        "13000204020051",
+        "13022444400031",
+        "13000444422031",
+        ".100224400001.",
+        ".132202020031.",
+        "..1000200201..",
+        "...13000031...",
+        "....113311....",
+        "......11......",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#c9b596",
+    "1": "#261f2c",
+    "2": "#fbf5e2",
+    "3": "#f0e5c8",
+    "4": "#f2cb5e",
+    "5": "#e2d2b0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_palace_sign.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_palace_sign.hd2.png"
+}

@@ -1,0 +1,71 @@
+{
+  "name": "prop_house_fortress_sign",
+  "category": "props",
+  "size": [
+    12,
+    24
+  ],
+  "anchor": [
+    6,
+    23
+  ],
+  "frames": {
+    "base": [
+      [
+        ".1111111111.",
+        "150000000001",
+        "100003300001",
+        "140002200001",
+        "100002200001",
+        "100002200001",
+        "100002200001",
+        "122222222221",
+        "122222222221",
+        "100002200001",
+        "100002200001",
+        ".1000220001.",
+        ".1000220001.",
+        "..10022001..",
+        "...102201...",
+        "...102201...",
+        "....1111....",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#9b9483",
+    "1": "#16131c",
+    "2": "#5f5956",
+    "3": "#7e776c",
+    "4": "#b7af98",
+    "5": "#d2caae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_fortress_sign.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_fortress_sign.hd2.png"
+}

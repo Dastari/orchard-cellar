@@ -50,6 +50,7 @@ const FILE_BY_KIND = {
   weapon_kind: 'weapon-kinds.json',
   place: 'places.json',
   land_rules: 'land-rules.json',
+  town_law: 'town-law.json',
   guild: 'guilds.json',
   gear_set: 'gear-sets.json',
   dye: 'dyes.json',

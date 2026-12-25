@@ -1304,6 +1304,7 @@
     "actorAsset": "npc_cf_fisherman_fin",
     "displayName": "Fisherman Fin",
     "shortName": "Fin",
+    "familyName": "Profett",
     "home": {
       "spaceId": 0,
       "tileX": 409,
@@ -3026,6 +3027,56 @@
     ]
   },
   {
+    "id": "npc:quay_night_buyer",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966903",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Night Buyer",
+    "home": {
+      "spaceId": 0,
+      "tileX": 214,
+      "tileY": 400
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "quay_night_buyer",
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "grey",
+        "beard": "goatee"
+      },
+      "wears": {
+        "cloak": {
+          "piece": "cloak_hooded_cloak",
+          "way": "cloth.charcoal/cloth.brown/metal.iron/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:shepherd",
     "kind": "npc",
     "schemaVersion": 1,
@@ -3546,9 +3597,9 @@
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Lantern Guard",
     "home": {
-      "spaceId": 0,
-      "tileX": 157,
-      "tileY": 408
+      "spaceId": 65520,
+      "tileX": 16,
+      "tileY": 25
     },
     "facing": "down",
     "ai": {
@@ -3644,9 +3695,9 @@
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Night Guard",
     "home": {
-      "spaceId": 0,
-      "tileX": 143,
-      "tileY": 420
+      "spaceId": 65525,
+      "tileX": 17,
+      "tileY": 25
     },
     "facing": "down",
     "ai": {
@@ -4016,6 +4067,7 @@
     "runtimeId": "4294966936",
     "actorAsset": "npc_cf_witch",
     "displayName": "Iona",
+    "familyName": "Helmers",
     "home": {
       "spaceId": 65525,
       "tileX": 16,
@@ -4063,6 +4115,7 @@
     "runtimeId": "4294966933",
     "actorAsset": "npc_cf_lumberjack_jack",
     "displayName": "Rowan",
+    "familyName": "Fry",
     "home": {
       "spaceId": 65522,
       "tileX": 16,
@@ -4118,6 +4171,7 @@
     "runtimeId": "4294966931",
     "actorAsset": "npc_cf_chef_chloe",
     "displayName": "Nell",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 65520,
       "tileX": 17,
@@ -4171,6 +4225,7 @@
     "runtimeId": "4294966934",
     "actorAsset": "npc_cf_desert_person_03",
     "displayName": "Ada",
+    "familyName": "Morgen",
     "home": {
       "spaceId": 65523,
       "tileX": 17,
@@ -4225,6 +4280,7 @@
     "runtimeId": "4294966937",
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Pip",
+    "familyName": "Eriksen",
     "home": {
       "spaceId": 0,
       "tileX": 207,
@@ -4258,6 +4314,7 @@
     "runtimeId": "4294966930",
     "actorAsset": "npc_cf_bartender_katy",
     "displayName": "Mara",
+    "familyName": "Versluijs",
     "home": {
       "spaceId": 65520,
       "tileX": 13,
@@ -4320,6 +4377,7 @@
     "runtimeId": "4294966941",
     "actorAsset": "npc_cf_desert_trader_02",
     "displayName": "Otto",
+    "familyName": "Bruijning",
     "home": {
       "spaceId": 0,
       "tileX": 128,
@@ -4344,6 +4402,7 @@
     "runtimeId": "4294966938",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Fern",
+    "familyName": "Calloway",
     "home": {
       "spaceId": 0,
       "tileX": 125,
@@ -4416,6 +4475,7 @@
     "runtimeId": "4294966935",
     "actorAsset": "npc_cf_miner_mike",
     "displayName": "Bram",
+    "familyName": "Leman",
     "home": {
       "spaceId": 65524,
       "tileX": 16,
@@ -4464,6 +4524,7 @@
     "runtimeId": "4294966932",
     "actorAsset": "npc_cf_desert_trader_01",
     "displayName": "Tavi",
+    "familyName": "Morgen",
     "home": {
       "spaceId": 65521,
       "tileX": 15,

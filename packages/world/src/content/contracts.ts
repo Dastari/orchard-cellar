@@ -13,8 +13,8 @@ import {
 export { CONTENT_ENGINE_VERSION } from './version.js';
 
 export const LIVE_CONTENT_PACK_ID = 'live';
-/** The whole pack of the game (4,847 definitions in December 2026) fits in one publication. Measured with `travel-world.sh play whole`. */
-export const MAX_CONTENT_UPSERTS_PER_PUBLISH = 6_000;
+/** The whole pack of the game (5,012 definitions in December 2026) fits in one publication. Measured with `travel-world.sh play whole`. */
+export const MAX_CONTENT_UPSERTS_PER_PUBLISH = 8_000;
 export const MAX_CONTENT_DELETES_PER_PUBLISH = 2_000;
 export const MAX_CONTENT_NOTE_CHARACTERS = 500;
 export const CONTENT_MUTATION_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$/u;

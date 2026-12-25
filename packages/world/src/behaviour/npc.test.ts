@@ -36,12 +36,14 @@ describe('authored NPC authority plans', () => {
   });
 
   it('puts everybody with an outfit where their row says, with their talk', () => {
-    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(17);
+    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(18);
     for (const definition of people) {
       const row = authoredNpcRowPlan(definition, 0n);
       expect(row, definition.id).toMatchObject({ id: BigInt(definition.runtimeId), displayName: definition.displayName, spaceId: definition.home.spaceId });
       expect([Math.floor(row.x / 256), Math.floor(row.y / 256)], definition.id).toEqual([definition.home.tileX, definition.home.tileY]);
-      expect(authoredNpcProfilePlan(definition)?.dialogueId, definition.id).toBeTruthy();
+      // The buyer of the night has a window of the town law and no talk; the law moves them and the two guards hour by hour.
+      if (definition.id === 'npc:quay_night_buyer') expect(authoredNpcProfilePlan(definition)).toBeNull();
+      else expect(authoredNpcProfilePlan(definition)?.dialogueId, definition.id).toBeTruthy();
     }
   });
 

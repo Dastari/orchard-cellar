@@ -17,6 +17,8 @@ export interface NamedThing {
   readonly name: string;
   /** What people call somebody whose name has more than one word. */
   readonly short?: string;
+  /** The name of their family, for a person who has one. */
+  readonly family?: string;
   /** The ids whose names are inside this one, such as the farmer in the name of the farm. */
   readonly follows: readonly string[];
 }
@@ -40,8 +42,8 @@ export function namedThings(definitions: Definitions, regions: readonly NamedReg
   const found: NamedThing[] = regions.filter(({ name }) => name !== '').map(({ id, name }) => ({ id: `region:${id}`, group: 'regions', kind: 'region', name, follows: [] }));
   for (const entry of definitions.values()) {
     const group = nameGroup(entry), written = writtenName(entry); if (group === null || written === undefined) continue;
-    const short = (entry as { readonly shortName?: string }).shortName;
-    found.push({ id: entry.id, group, kind: entry.kind, name: fillNames(written, definitions), ...(short === undefined ? {} : { short }), follows: readNameReferences(written).map(({ id }) => id) });
+    const { shortName: short, familyName: family } = entry as { readonly shortName?: string; readonly familyName?: string };
+    found.push({ id: entry.id, group, kind: entry.kind, name: fillNames(written, definitions), ...(short === undefined ? {} : { short }), ...(family === undefined ? {} : { family }), follows: readNameReferences(written).map(({ id }) => id) });
   }
   const order = new Map(NAME_GROUPS.map((group, at) => [group, at]));
   return found.sort((a, b) => order.get(a.group)! - order.get(b.group)! || a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
@@ -99,6 +101,13 @@ export function withOtherName<T extends SupportedContentDefinition>(entry: T, na
   const field = ['displayName', 'name', 'title'].find((key) => typeof (entry as unknown as Record<string, unknown>)[key] === 'string');
   return field === undefined ? entry : { ...entry, [field]: name };
 }
+/** Everybody of a family with another family name, and nobody else: a family has one name. Empty for somebody without one. */
+export function withOtherFamilyName(definitions: Definitions, id: string, name: string): readonly SupportedContentDefinition[] {
+  const own = definitions.get(id), family = own?.kind === 'npc' ? own.familyName : undefined; if (family === undefined) return [];
+  return [...definitions.values()].flatMap((entry) => entry.kind === 'npc' && entry.familyName === family ? [{ ...entry, familyName: name }] : []);
+}
+/** A full name has to fit in the frame of whoever is selected. */
+export const FAMILY_NAME_LONGEST = 16;
 export const NAME_LONGEST = 48;
 /** Why this cannot be a name at all, in plain words, or null. */
 export function nameFault(name: string, longest = NAME_LONGEST): string | null {
@@ -153,13 +162,15 @@ function byPlainName(things: readonly NamedThing[]): ReadonlyMap<string, readonl
 
 export interface NameWarning { readonly kind: 'blocked' | 'doubled' | 'similar'; readonly words: string; /** The other one, when there is one. */ readonly other?: string }
 /** What to think about before this becomes the name. None of it forbids the name. */
-export function nameWarnings(things: readonly NamedThing[], own: Pick<NamedThing, 'id' | 'group' | 'kind'> & Partial<Pick<NamedThing, 'follows'>>, name: string): readonly NameWarning[] {
+export function nameWarnings(things: readonly NamedThing[], own: Pick<NamedThing, 'id' | 'group' | 'kind'> & Partial<Pick<NamedThing, 'follows' | 'family'>>, name: string): readonly NameWarning[] {
   const warnings: NameWarning[] = [], same = plain(name.trim()), worn = (own.follows?.length ?? 0) > 0 ? null : wornOut(name, own.group);
   if (worn !== null) warnings.push({ kind: 'blocked', words: `${worn[0]!.toUpperCase()}${worn.slice(1)} is on the list of worn-out names.` });
   // Things are many and often of one family; there only the very same name is a mistake. The boat one carries and the boat on the water are one thing.
   const doubled = byPlainName(things).get(same)?.find((other) => other.id !== own.id && (own.group === 'items' ? other.kind === own.kind : other.group !== 'items'));
   if (doubled) warnings.push({ kind: 'doubled', words: 'This name is taken already.', other: doubled.id });
   if (own.group !== 'people') return warnings;
+  const family = own.family === undefined ? null : wordsIn(own.family).find((word) => SURNAMES.has(word) || NAMES.has(word)) ?? null;
+  if (family !== null) warnings.push({ kind: 'blocked', words: `${family[0]!.toUpperCase()}${family.slice(1)} is on the list of worn-out names.` });
   const called = wordsIn(name).filter((word) => !TITLES.test(word));
   for (const other of things) {
     if (other.id === own.id || other.group !== 'people' || plain(other.name) === same) continue;

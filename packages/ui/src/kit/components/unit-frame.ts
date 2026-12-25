@@ -15,6 +15,7 @@ export * from './unit-frame-parts.js';
  * one row, `small` is for phones and narrow windows. */
 export type UiUnitSize = 'full' | 'small';
 export const UI_UNIT_HEIGHT: Readonly<Record<UiUnitSize, number>> = { full: 50, small: 37 };
+const UI_MEDAL: Readonly<Record<UiUnitSize, number>> = { full: 24.5, small: 18 };
 const FULL_WIDTH = 146, SMALL_PLAYER = 86, SMALL_WIDTH = { min: 100, max: 127 };
 /** A name still reads on this much. */
 export const UI_UNIT_MIN_WIDTH = 84;
@@ -109,7 +110,7 @@ function paintBowl(context: CanvasRenderingContext2D, { x, y, width }: UiRect, s
 interface Places { readonly medal: Medal; readonly bowl: UiRect; readonly name: UiRect; readonly health: UiRect; readonly mana: UiRect; readonly edge: number }
 /** Where each part lies in a frame of this size: the painter, the tips and the focus all read it here. */
 function places(r: UiRect, mirrored: boolean): Places {
-  const small = r.height < UI_UNIT_HEIGHT.full, radius = small ? 18 : 24.5, cx = mirrored ? r.x + r.width - radius - .5 : r.x + radius + .5, cy = r.y + r.height - radius - .5, hole = radius - 5;
+  const small = r.height < UI_UNIT_HEIGHT.full, radius = small ? UI_MEDAL.small : UI_MEDAL.full, cx = mirrored ? r.x + r.width - radius - .5 : r.x + radius + .5, cy = r.y + r.height - radius - .5, hole = radius - 5;
   const left = radius * 2 - 2, room = r.width - left, at = (from: number, width: number) => mirrored ? r.x + r.width - from - width : r.x + from;
   const barY = r.y + (small ? 10.5 : 14), tall = small ? 10 : 12, short = small ? 14 : 20, bowl = small ? 11 : 14;
   return { medal: { cx, cy, radius, hole: { x: cx - hole, y: cy - hole, width: hole * 2, height: hole * 2 } },
@@ -118,17 +119,28 @@ function places(r: UiRect, mirrored: boolean): Places {
     mana: { x: at(left, room - short), y: barY + tall, width: room - short, height: small ? 5 : 7 }, edge: at(left + 5, 0) };
 }
 const words = (value: UiUnitAmount, long: boolean): string => long ? `${Math.ceil(value.now)} / ${Math.round(value.full)}` : String(Math.ceil(value.now));
+/** The name of a person in one row, or first name and family name below each other where a narrow frame has no room for both. */
+export function uiUnitNameRows({ name, kind }: Pick<UiUnitModel, 'name' | 'kind'>, room: number): readonly [name: string, below?: string] {
+  const at = name.lastIndexOf(' ');
+  return kind !== 'person' || at < 0 || measurePixelText(name) <= room ? [name] : [name.slice(0, at), name.slice(at + 1)];
+}
+/** How much of a name one row of a frame holds. */
+export const uiUnitNameRoom = (width: number, small: boolean, signs = 8): number => width - (small ? UI_MEDAL.small * 2 + 3 : UI_MEDAL.full * 2 + 4 + signs);
 /** Everything below the portrait: name, bars, the medal and its ground. */
 function paintUnder(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, model: UiUnitModel, mirrored: boolean, low: number, lost: number): void {
   uiPixelGrid(context); const at = places(r, mirrored), small = r.height < UI_UNIT_HEIGHT.full, sign = small ? null : uiUnitSignOf(model), signs = sign ? 8 : 0, nameY = r.y + (small ? 1 : 4);
   if (sign) paintUiUnitSign(context, sign, mirrored ? at.edge - 6 : at.edge, nameY);
-  paintUiUnitWords(context, art, model.name, mirrored ? at.edge - signs : at.edge + signs, nameY, at.name.width - (small ? 5 : 6) - signs, { right: mirrored, font: small ? 'body' : 'bold', color: KINDS[model.kind].name });
+  const nameRoom = uiUnitNameRoom(r.width, small, signs), [name, below] = uiUnitNameRows(model, nameRoom);
+  paintUiUnitWords(context, art, name, mirrored ? at.edge - signs : at.edge + signs, nameY, nameRoom, { right: mirrored, font: small ? 'body' : 'bold', color: KINDS[model.kind].name });
   if (model.health) {
     paintUiUnitBar(context, at.health, uiUnitShare(model.health), 'health', { mirrored, lost, lit: low, point: small ? 4 : 5 });
     paintUiUnitNumber(context, art, at.health, words(model.health, !small), { font: low ? 'bold' : 'body', color: low ? '#ffe9a8' : '#fffaf0' });
   }
   if (model.mana) paintUiUnitBar(context, at.mana, uiUnitShare(model.mana), 'mana', { mirrored, point: 3 });
-  if (model.doing) paintUiUnitWords(context, art, model.doing, at.edge, model.health ? at.health.y + at.health.height + (small ? 3 : 4) : at.health.y + 1, at.name.width - 6, { right: mirrored, color: '#ffe8c4' });
+  // The family name takes the line of what somebody is. Without a bar there is room for that one more.
+  const line = model.health ? at.health.y + at.health.height + (small ? 3 : 4) : at.health.y + 1;
+  if (below) paintUiUnitWords(context, art, below, at.edge, line, at.name.width - 5, { right: mirrored, color: KINDS[model.kind].name });
+  if (model.doing && !(below && model.health)) paintUiUnitWords(context, art, model.doing, at.edge, below ? line + 10 : line, at.name.width - 6, { right: mirrored, color: '#ffe8c4' });
   paintMedal(context, at.medal, model, low);
 }
 /** What lies over the portrait: the bowl of hunger and, at low health, a red breath and a cracked heart. */

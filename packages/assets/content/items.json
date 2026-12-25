@@ -8784,6 +8784,24 @@
     }
   },
   {
+    "id": "item:found_keys",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ring of Keys",
+    "icon": {
+      "asset": "icon_utility_found_keys"
+    },
+    "maxStack": 1,
+    "tags": [
+      "utility.found_keys",
+      "trade.unsellable"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:frost_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -26814,6 +26832,24 @@
     }
   },
   {
+    "id": "item:hook_pick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hook Pick",
+    "icon": {
+      "asset": "icon_utility_hook_pick"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.crafted",
+      "utility.lock_pick"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 40
+    }
+  },
+  {
     "id": "item:hot_pepper",
     "kind": "item",
     "schemaVersion": 1,
@@ -41551,6 +41587,25 @@
     "economy": {
       "buy": null,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:tension_iron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tension Iron",
+    "icon": {
+      "asset": "icon_utility_tension_iron"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.tension_iron"
+    ],
+    "economy": {
+      "buy": 200,
+      "sell": 40
     }
   },
   {

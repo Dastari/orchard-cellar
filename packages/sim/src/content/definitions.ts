@@ -11,6 +11,7 @@ import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrai
 import { parseWeaponKindFields, type WeaponKindContentDefinition, type WeaponKindDefinitionId } from './weapon-kind-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
+import { parseTownLawDefinition, type TownLawDefinition, type TownLawDefinitionId } from './town-law-definition.js';
 import { parseLandRulesDefinition, type LandRulesContentDefinition, type LandRulesDefinitionId } from './land-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';
 import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js';
@@ -124,7 +125,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'weapon_kind', 'place', 'land_rules', 'guild', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'weapon_kind', 'place', 'land_rules', 'guild', 'town_law', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -169,6 +170,7 @@ export type ContentDefinitionId =
   | PlaceDefinitionId
   | LandRulesDefinitionId
   | GuildDefinitionId
+  | TownLawDefinitionId
   | GearSetDefinitionId
   | DyeDefinitionId
   | CombatAbilityDefinitionId
@@ -511,6 +513,7 @@ export type SupportedContentDefinition =
   | PlaceContentDefinition
   | LandRulesContentDefinition
   | GuildContentDefinition
+  | TownLawDefinition
   | GearSetContentDefinition
   | DyeContentDefinition
   | CombatAbilityContentDefinition
@@ -1768,6 +1771,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'weapon_kind': return parseWeaponKindDefinition(json);
     case 'place': return parsePlaceDefinition(json);
     case 'land_rules': return parseLandRulesDefinition(json);
+    case 'town_law': return parseTownLawDefinition(json);
     case 'guild': return parseGuildDefinition(json);
     case 'gear_set': return parseGearSetDefinition(json);
     case 'dye': return parseDyeDefinition(json);
