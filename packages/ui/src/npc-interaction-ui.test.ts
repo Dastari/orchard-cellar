@@ -6,6 +6,7 @@ import { drawPixelText } from './pixel-ui.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
 import { beforeAll, afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, buildContentRegistry, bootstrapContentRows, dialogueDefinition, dialogueNode, villageOrderQuote, itemDefinition } from '@orchard/sim';
+import { QUIET_GREETINGS } from '@orchard/sim/living/quiet-greetings';
 import type { OverworldUiItemArt } from './overworld-ui.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -443,6 +444,12 @@ describe('what a person says for a quest', () => {
         expect(words()).toContain('Sample: have you heard?'); expect(words()).not.toContain('you again'); expect(choices()).toEqual(expect.arrayContaining(['offer', 'trade', 'island', 'goodbye']));
         ui.update({ ...model, questTalk: { ...talk, standIn: 'Sample Helper' } });
         expect(words()).toContain('Sample Helper'); expect(choices()).toEqual(expect.arrayContaining(['offer', 'goodbye'])); expect(choices()).not.toContain('trade'); expect(choices()).not.toContain('island');
+    });
+    it('has no welcome for somebody whom they ask for a quiet moment, and keeps the answers', () => {
+        const words = (socialGreeting: string) => { const { ui } = fixture({ nodeId: 'greeting', socialGreeting }); return { said: node(ui, 'dialogue.speech').label ?? '', choices: ui.root.entries().filter(({ element }) => element.id.startsWith('dialogue:')).length }; };
+        const plain = words(''), friendly = words('Good day to you.');
+        expect(friendly.said).toBe(`Good day to you. ${plain.said}`);
+        for (const greeting of Object.values(QUIET_GREETINGS)) expect(words(greeting)).toEqual({ said: greeting, choices: friendly.choices });
     });
     it('can be ended when nobody asks for an answer', () => {
         const { ui, callbacks } = fixture({ nodeId: 'quest/letter/at_bram/gone', questTalk: { nodeId: 'quest/letter/at_bram/gone', menu: [], page: { speaker: 'Bram', body: 'Thank you.', answers: [] } } });

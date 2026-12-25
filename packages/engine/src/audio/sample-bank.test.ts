@@ -71,6 +71,7 @@ it('asks for a sample of its own release', async () => {
 it('accounts for every audio asset and every referenced zone', () => {
   const manifest = JSON.parse(readFileSync(new URL('samples.json', music), 'utf8')) as Record<string, string>[];
   const recordings = JSON.parse(readFileSync(new URL('sfx/recordings/rights.json', assets), 'utf8')) as Record<string, string>[];
+  const phrases = JSON.parse(readFileSync(new URL('soundplan/rights.json', music), 'utf8')) as { files: string[] };
   const musicRecordings = JSON.parse(readFileSync(new URL('recordings/rights.json', music), 'utf8')) as Record<string, string>[];
   const recordedManifest = JSON.parse(readFileSync(new URL('recordings/manifest.json', music), 'utf8')) as RecordedMusicManifest;
   const credits = JSON.parse(readFileSync(new URL('guardians/credits.json', music), 'utf8')) as {
@@ -81,6 +82,7 @@ it('accounts for every audio asset and every referenced zone', () => {
   expect(files.sort()).toEqual(manifest.map(row => 'music/' + row['file'])
     .concat(recordings.map(row => 'sfx/recordings/' + row['file']),
       musicRecordings.map(row => 'music/recordings/' + row['file']),
+      phrases.files.map(file => 'music/soundplan/' + file),
       prints).sort());
   for (const row of [...manifest, ...recordings]) {
     for (const field of ['file', 'source', 'author', 'licenceUrl', 'checked', 'changes']) expect(row[field]).toBeTruthy();
