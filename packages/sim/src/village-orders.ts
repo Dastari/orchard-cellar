@@ -53,6 +53,31 @@ function goodEnough(containers:Readonly<Record<string,ContainerSnapshot>>,itemKi
       slots:box.slots.map((stack,index)=>{const before=containers[id]?.slots[index];return aside(before)?before!:stack;})}]))};
 }
 
+/** Takes the goods of an order out of the bags, or says why they cannot be taken. `stars`: goods with fewer stay where they are. */
+export function planOrderGoods(registry:ContentRegistry,containers:Readonly<Record<string,ContainerSnapshot>>,itemKind:string,quantity:number,stars=0){
+  const fail=(code:string)=>({ok:false as const,code});
+  for(const id of ['hotbar','backpack'] as const){
+    const container=containers[id];
+    if(!container||container.id!==id||!Number.isSafeInteger(container.capacity)||container.capacity<0
+      ||container.capacity>container.slots.length)return fail('order_inventory_invalid');
+    for(const [index,stack] of container.slots.entries()){
+      if(stack===null)continue;
+      if(index>=container.capacity)return fail('order_inventory_invalid');
+      if(stack.itemKind!==itemKind)continue;
+      if(!Number.isSafeInteger(stack.quantity)||stack.quantity<=0||(stack.durability??0)!==0
+        ||slotIsTakeOnly(container,index))return fail('order_inventory_invalid');
+    }
+  }
+  const good=goodEnough(containers,itemKind,stars);
+  const sale=planMerchantSale(good.containers,[{itemKind,quantity}],{
+    economyFor:kind=>runtimeItemEconomy(registry,kind),maxStackFor:kind=>runtimeMaxStack(registry,kind),
+    initialDurabilityFor:kind=>runtimeDurabilityDefinition(registry,kind)?.maximum??null,
+    hasTag:(kind,tag)=>runtimeItemHasTag(registry,kind,tag),inventoryCapacityFor:kind=>runtimeItemInventoryCapacity(registry,kind),
+  },containers.backpack!.capacity);
+  if(!sale.ok)return fail(sale.code==='sale_quantity_missing'&&good.short?'order_stars_missing':sale.code);
+  return {ok:true as const,containers:good.restore(sale.containers)};
+}
+
 /** Pure pre-commit plan. Authority must admit the NPC, load current owner-only
  * receipt/inventory/wallet/content and atomically commit all returned changes. */
 export function planVillageOrderDelivery(input:{readonly registry:ContentRegistry;readonly expectedContentHash:string;
@@ -66,25 +91,8 @@ export function planVillageOrderDelivery(input:{readonly registry:ContentRegistr
   if(!quote)return fail('order_unavailable');
   if(quote.totalBronze!==input.expectedTotalBronze)return fail('order_quote_changed');
   if(input.balanceBronze<0n||input.balanceBronze>U64_MAX-quote.totalBronze)return fail('wallet_full');
-  for(const id of ['hotbar','backpack'] as const){
-    const container=input.containers[id];
-    if(!container||container.id!==id||!Number.isSafeInteger(container.capacity)||container.capacity<0
-      ||container.capacity>container.slots.length)return fail('order_inventory_invalid');
-    for(const [index,stack] of container.slots.entries()){
-      if(stack===null)continue;
-      if(index>=container.capacity)return fail('order_inventory_invalid');
-      if(stack.itemKind!==quote.itemKind)continue;
-      if(!Number.isSafeInteger(stack.quantity)||stack.quantity<=0||(stack.durability??0)!==0
-        ||slotIsTakeOnly(container,index))return fail('order_inventory_invalid');
-    }
-  }
-  const registry=input.registry,good=goodEnough(input.containers,quote.itemKind,quote.stars??0);
-  const sale=planMerchantSale(good.containers,[{itemKind:quote.itemKind,quantity:quote.quantity}],{
-    economyFor:kind=>runtimeItemEconomy(registry,kind),maxStackFor:kind=>runtimeMaxStack(registry,kind),
-    initialDurabilityFor:kind=>runtimeDurabilityDefinition(registry,kind)?.maximum??null,
-    hasTag:(kind,tag)=>runtimeItemHasTag(registry,kind,tag),inventoryCapacityFor:kind=>runtimeItemInventoryCapacity(registry,kind),
-  },input.containers.backpack!.capacity);
-  if(!sale.ok)return fail(sale.code==='sale_quantity_missing'&&good.short?'order_stars_missing':sale.code);
-  return {ok:true as const,quote,containers:good.restore(sale.containers),nextRevision:input.currentRevision+1n,
+  const goods=planOrderGoods(input.registry,input.containers,quote.itemKind,quote.quantity,quote.stars??0);
+  if(!goods.ok)return goods;
+  return {ok:true as const,quote,containers:goods.containers,nextRevision:input.currentRevision+1n,
     nextBalanceBronze:input.balanceBronze+quote.totalBronze};
 }

@@ -104,10 +104,12 @@ import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_r
 import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
+import AskFriendReducer from "./ask_friend_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
 import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
 import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
+import BringVillageOrderReducer from "./bring_village_order_reducer";
 import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
@@ -132,12 +134,14 @@ import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
 import CreatePartyReducer from "./create_party_reducer";
+import DeclinePartyInviteReducer from "./decline_party_invite_reducer";
 import DeclineTradeReducer from "./decline_trade_reducer";
 import DeleteCharacterReducer from "./delete_character_reducer";
 import DeleteSpellTrailSecretReducer from "./delete_spell_trail_secret_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
 import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
+import DropFriendReducer from "./drop_friend_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
@@ -150,6 +154,7 @@ import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
+import GiveToVillageReducer from "./give_to_village_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
@@ -225,6 +230,7 @@ import SelectHotbarReducer from "./select_hotbar_reducer";
 import SellMerchantCartReducer from "./sell_merchant_cart_reducer";
 import SellMerchantItemReducer from "./sell_merchant_item_reducer";
 import SendChatMessageReducer from "./send_chat_message_reducer";
+import SendParcelReducer from "./send_parcel_reducer";
 import SendWhisperReducer from "./send_whisper_reducer";
 import SendWorldSpeechReducer from "./send_world_speech_reducer";
 import SetAppearanceReducer from "./set_appearance_reducer";
@@ -268,6 +274,7 @@ import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
 import TakeHideReducer from "./take_hide_reducer";
+import TakeParcelReducer from "./take_parcel_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
@@ -359,6 +366,7 @@ import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_repo
 import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnBenchWorkRow from "./own_bench_work_table";
+import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
@@ -379,6 +387,7 @@ import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
+import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
 import OwnGuildsRow from "./own_guilds_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
@@ -397,6 +406,9 @@ import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_ce
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
 import OwnOpenStationFireRow from "./own_open_station_fire_table";
 import OwnOutdoorRewardsRow from "./own_outdoor_rewards_table";
+import OwnParcelsRow from "./own_parcels_table";
+import OwnPartyRow from "./own_party_table";
+import OwnPartyInvitesRow from "./own_party_invites_table";
 import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_container_cells_table";
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
 import OwnPlacedPlaceableSlotsRow from "./own_placed_placeable_slots_table";
@@ -435,6 +447,7 @@ import OwnSurvivalRow from "./own_survival_table";
 import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnTravelRow from "./own_travel_table";
+import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
@@ -456,6 +469,8 @@ import StudioSpellTrailSecretsRow from "./studio_spell_trail_secrets_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
+import VillageThanksRow from "./village_thanks_table";
+import VillageWorkRow from "./village_work_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
 import VisitedMachineRow from "./visited_machine_table";
@@ -962,6 +977,17 @@ const tablesSchema = __schema({
       { name: 'travel_portal_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, TravelPortalRow),
+  villageWork: __table({
+    name: 'village_work',
+    indexes: [
+      { accessor: 'id', name: 'village_work_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'village_work_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, VillageWorkRow),
   willowCart: __table({
     name: 'willow_cart',
     indexes: [
@@ -1459,6 +1485,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnBenchWorkRow),
+  ownBoardOrders: __table({
+    name: 'own_board_orders',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnBoardOrdersRow),
   ownBookbindingJobs: __table({
     name: 'own_bookbinding_jobs',
     indexes: [
@@ -1599,6 +1632,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFishingCastRow),
+  ownFriends: __table({
+    name: 'own_friends',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFriendsRow),
   ownGrimoire: __table({
     name: 'own_grimoire',
     indexes: [
@@ -1725,6 +1765,27 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnOutdoorRewardsRow),
+  ownParcels: __table({
+    name: 'own_parcels',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnParcelsRow),
+  ownParty: __table({
+    name: 'own_party',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPartyRow),
+  ownPartyInvites: __table({
+    name: 'own_party_invites',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPartyInvitesRow),
   ownPlacedPlaceableContainerCells: __table({
     name: 'own_placed_placeable_container_cells',
     indexes: [
@@ -1991,6 +2052,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTravelRow),
+  ownVillageGift: __table({
+    name: 'own_village_gift',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnVillageGiftRow),
   ownVillageOrders: __table({
     name: 'own_village_orders',
     indexes: [
@@ -2026,6 +2094,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, StudioSpellTrailSecretsRow),
+  villageThanks: __table({
+    name: 'village_thanks',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VillageThanksRow),
   visibleChatMessages: __table({
     name: 'visible_chat_messages',
     indexes: [
@@ -2128,10 +2203,12 @@ const reducersSchema = __reducers(
   __reducerSchema("answer_scene", AnswerSceneReducer),
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
+  __reducerSchema("ask_friend", AskFriendReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
   __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),
   __reducerSchema("begin_developer_mode", BeginDeveloperModeReducer),
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
+  __reducerSchema("bring_village_order", BringVillageOrderReducer),
   __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
@@ -2156,12 +2233,14 @@ const reducersSchema = __reducers(
   __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),
   __reducerSchema("create_party", CreatePartyReducer),
+  __reducerSchema("decline_party_invite", DeclinePartyInviteReducer),
   __reducerSchema("decline_trade", DeclineTradeReducer),
   __reducerSchema("delete_character", DeleteCharacterReducer),
   __reducerSchema("delete_spell_trail_secret", DeleteSpellTrailSecretReducer),
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
   __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
+  __reducerSchema("drop_friend", DropFriendReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
@@ -2174,6 +2253,7 @@ const reducersSchema = __reducers(
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
+  __reducerSchema("give_to_village", GiveToVillageReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
   __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
@@ -2249,6 +2329,7 @@ const reducersSchema = __reducers(
   __reducerSchema("sell_merchant_cart", SellMerchantCartReducer),
   __reducerSchema("sell_merchant_item", SellMerchantItemReducer),
   __reducerSchema("send_chat_message", SendChatMessageReducer),
+  __reducerSchema("send_parcel", SendParcelReducer),
   __reducerSchema("send_whisper", SendWhisperReducer),
   __reducerSchema("send_world_speech", SendWorldSpeechReducer),
   __reducerSchema("set_appearance", SetAppearanceReducer),
@@ -2292,6 +2373,7 @@ const reducersSchema = __reducers(
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
   __reducerSchema("take_hide", TakeHideReducer),
+  __reducerSchema("take_parcel", TakeParcelReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
@@ -2415,6 +2497,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "travel_passage": Omit<typeof tablesSchema.schemaType.tables["travelPassage"], "accessorName"> & { readonly accessorName: "travel_passage" };
     /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
     readonly "travel_portal": Omit<typeof tablesSchema.schemaType.tables["travelPortal"], "accessorName"> & { readonly accessorName: "travel_portal" };
+    /** @deprecated Use `villageWork` instead. This alias will be removed in the next major version. */
+    readonly "village_work": Omit<typeof tablesSchema.schemaType.tables["villageWork"], "accessorName"> & { readonly accessorName: "village_work" };
     /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
     readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
@@ -2506,6 +2590,7 @@ const tableAccessorAliases = {
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "travel_portal": "travelPortal",
+  "village_work": "villageWork",
   "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
@@ -2608,6 +2693,8 @@ export type Tables = __TablesBase & {
   readonly "travel_passage": __TablesBase["travelPassage"];
   /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
   readonly "travel_portal": __TablesBase["travelPortal"];
+  /** @deprecated Use `villageWork` instead. This alias will be removed in the next major version. */
+  readonly "village_work": __TablesBase["villageWork"];
   /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
   readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */

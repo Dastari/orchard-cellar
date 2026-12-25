@@ -1059,6 +1059,33 @@
     }
   },
   {
+    "id": "balance:friend_asks_open",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 10,
+    "unit": "count",
+    "description": "Most questions to become friends one player can have waiting."
+  },
+  {
+    "id": "balance:friend_refused_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 24,
+    "unit": "count",
+    "description": "Hours before somebody who said no can be asked again."
+  },
+  {
+    "id": "balance:friends_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 60,
+    "unit": "count",
+    "description": "Most friends one player can have."
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,
@@ -1650,6 +1677,514 @@
     "value": 6,
     "unit": "count",
     "description": "Ranks in a trade that give its work the second star."
+  },
+  {
+    "id": "balance:village_board",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The notice board in Willowharbour: what the village asks for each day and each week and what it pays, what it wishes for from everybody together, and how it thanks.",
+    "profile": "village_board",
+    "fields": {
+      "post": {
+        "postageBronze": 100,
+        "travelMinutes": 10,
+        "mostWaiting": 10
+      },
+      "gifts": [
+        {
+          "id": "roses",
+          "name": "Roses by the Steps",
+          "reason": "Four rose bushes for the way up to the tower.",
+          "costBronze": 150000,
+          "things": [
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 177,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 177,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 182,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 182,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "birdbath",
+          "name": "A Birdbath",
+          "reason": "The small birds have nowhere to bathe.",
+          "costBronze": 400000,
+          "things": [
+            {
+              "object": "object:village_birdbath",
+              "tileX": 179,
+              "tileY": 403
+            }
+          ]
+        },
+        {
+          "id": "yews",
+          "name": "Clipped Yews",
+          "reason": "Green all winter, and somebody has to clip them.",
+          "costBronze": 900000,
+          "things": [
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 176,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 182,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 175,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 184,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "flower_cart",
+          "name": "A Flower Cart",
+          "reason": "A cart full of flowers for the market.",
+          "costBronze": 1800000,
+          "things": [
+            {
+              "object": "object:village_flower_cart",
+              "tileX": 179,
+              "tileY": 398
+            }
+          ]
+        },
+        {
+          "id": "flag_mast",
+          "name": "A Flag Mast",
+          "reason": "So that ships see from far that somebody is at home.",
+          "costBronze": 3500000,
+          "things": [
+            {
+              "object": "object:willow_mast",
+              "tileX": 181,
+              "tileY": 407
+            }
+          ]
+        }
+      ],
+      "thanks": [
+        {
+          "title": "Friend of the Village",
+          "givenBronze": 50000
+        },
+        {
+          "title": "Good Neighbour",
+          "givenBronze": 250000
+        },
+        {
+          "title": "Patron of the Village",
+          "givenBronze": 1000000
+        },
+        {
+          "title": "Benefactor of the Village",
+          "givenBronze": 5000000
+        }
+      ],
+      "leastGiftBronze": 100,
+      "space": "space:island",
+      "tileX": 176,
+      "tileY": 394,
+      "reachTiles": 2,
+      "lists": [
+        {
+          "id": "field",
+          "npc": "npc:willow_storekeeper",
+          "reason": "The vegetable stalls are half empty.",
+          "days": 1,
+          "posted": 2,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:beetroot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:corn",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cucumber",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:garlic",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:green_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:hot_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:leek",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:onion",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:turnip",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:yellow_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:carrot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:sunflower",
+              "quantity": 16,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:pumpkin",
+              "quantity": 12,
+              "bonusBronze": 700
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 12,
+              "bonusBronze": 700
+            }
+          ]
+        },
+        {
+          "id": "pantry",
+          "npc": "npc:willow_cook",
+          "reason": "The kitchen wants jars on its shelves.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:preserved_beetroot",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cabbage",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_corn",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cucumber",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_garlic",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_green_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_hot_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_leek",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_onion",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_turnip",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_yellow_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_strawberry",
+              "quantity": 12,
+              "bonusBronze": 1200
+            }
+          ]
+        },
+        {
+          "id": "spit",
+          "npc": "npc:willow_innkeeper",
+          "reason": "More guests than supper at the inn.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:raw_fish",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_beef",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_chicken",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_mutton",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_pork",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "smithy",
+          "npc": "npc:willow_smith",
+          "reason": "The forge has more work than metal.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:copper_bar",
+              "quantity": 6,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bronze_bar",
+              "quantity": 6,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:iron_bar",
+              "quantity": 4,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:nails",
+              "quantity": 60,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bolts",
+              "quantity": 30,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "yard",
+          "npc": "npc:willow_carpenter",
+          "reason": "Roofs and fences wait for these.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:beam",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:rope",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:brick",
+              "quantity": 48,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 32,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:leather",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:linen_cloth",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "feast",
+          "npc": "npc:willow_innkeeper",
+          "reason": "A long table is laid at the end of the week.",
+          "days": 7,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 4,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:pumpkin",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 80,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:corn",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:beetroot",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 48,
+              "bonusBronze": 7000
+            }
+          ]
+        },
+        {
+          "id": "works",
+          "npc": "npc:willow_carpenter",
+          "reason": "The village mends its walls this week.",
+          "days": 7,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 4,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:brick",
+              "quantity": 192,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 128,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:beam",
+              "quantity": 96,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:iron_plate",
+              "quantity": 12,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 96,
+              "bonusBronze": 6500
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "balance:workshop_away_hours",

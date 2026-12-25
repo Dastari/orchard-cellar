@@ -127,6 +127,7 @@
     "./vines": "./src/vines.ts",
     "./trade-stars": "./src/trade-stars.ts",
     "./village-orders": "./src/village-orders.ts",
+    "./village-board": "./src/village-board.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",

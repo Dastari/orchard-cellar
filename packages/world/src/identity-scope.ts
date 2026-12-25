@@ -65,6 +65,9 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   // All characters of a person sell to the same shops.
   shop_hunger: { account: 'account' },
   shop_spared: { account: 'account' },
+  board_done: { account: 'account' },
+  village_gift: { account: 'account' },
+  parcel: { sender: 'account', recipient: 'account' },
 
   // The character.
   player_public: { identity: 'character' },
@@ -161,6 +164,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_party: { leader: 'character' },
   player_party_member: { identity: 'character' },
   player_party_invite: { inviter: 'character', invitee: 'character' },
+  // Friends are people: whichever character they play.
+  player_friend: { asker: 'account', asked: 'account' },
   rogue_run: { owner: 'character' },
   rogue_run_member: { identity: 'character' },
   delve_record: { identity: 'character' },
