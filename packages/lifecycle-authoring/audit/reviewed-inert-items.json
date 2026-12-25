@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 955,
+    "bootstrapItemCount": 1016,
     "lifecycleRevision": 34,
     "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
     "authoredCallbackCount": 250,
-    "inertItemCount": 237,
-    "dataGraphItemCount": 178,
+    "inertItemCount": 261,
+    "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
   "reattestation": {
@@ -396,6 +396,38 @@
       "itemIds": [
         "item:field_grimoire",
         "item:spell_pouch"
+      ]
+    },
+    {
+      "classification": "valuable",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Fine things are carried, kept and sold. They have no direct item action.",
+      "itemIds": [
+        "item:blue_vase",
+        "item:brass_candlestick",
+        "item:crystal_decanter",
+        "item:fat_purse",
+        "item:gold_goblet",
+        "item:harbour_seal",
+        "item:house_signet",
+        "item:jade_owl",
+        "item:jewel_box",
+        "item:mantel_clock",
+        "item:marble_bust",
+        "item:oval_portrait",
+        "item:pearl_string",
+        "item:red_ledger",
+        "item:ruby_ring",
+        "item:sapphire_brooch",
+        "item:ship_in_a_bottle",
+        "item:silver_branch_light",
+        "item:silver_cutlery",
+        "item:silver_goblet",
+        "item:silver_mirror",
+        "item:silver_teapot",
+        "item:small_sea_painting",
+        "item:snuff_box"
       ]
     }
   ]

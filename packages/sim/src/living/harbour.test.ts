@@ -64,7 +64,10 @@ describe('a person\'s day and outfit', () => {
     expect(written.day).toEqual(day); expect(written.outfit).toEqual(outfit);
     expect(parseNpcDefinition(JSON.stringify(written))).toEqual(written);
     expect(parseNpcDefinition(smith)).toEqual(smith);
-    expect([...registry.npcs.values()].every((person) => !('day' in person) && !('outfit' in person))).toBe(true);
+    const authored = [...registry.npcs.values()];
+    expect(authored.every((person) => !('outfit' in person))).toBe(true);
+    // Three people of the main island have a bed of their own; nobody else's day is written down.
+    expect(authored.filter((person) => 'day' in person).map((person) => person.id as string).sort()).toEqual(['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow']);
   });
   it.each([
     [{ hours: { from: 5, to: 12 } }], [{ hours: { from: 8, to: 23 } }], [{ hours: { from: 12, to: 13 } }], [{ hours: { from: 8, to: 12, rest: 12 } }], [{ hours: { from: 8.5, to: 12 } }],

@@ -1,8 +1,9 @@
-import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape } from '@orchard/sim/room-plan';
+import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, roomWallHeight, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape } from '@orchard/sim/room-plan';
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
 import { houseBrass, houseTrim, onTileGrid } from './room-plan-house-patterns.js';
+import { homeTrim, rimPiece } from './home-room-patterns.js';
 import { ashguardTrim } from './room-plan-ashguard-patterns.js';
 import { unionBrass, unionTrim } from './room-plan-union-patterns.js';
 import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
@@ -48,7 +49,7 @@ type Look = (x: number, y: number, foot: number) => Colour;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]] as const;
 /** The floor of a room or a doorway with everything let into it. */
 function floorOf(floor: FloorPattern, inlays: readonly InlayPattern[], room?: RoomPlanRoom): Look {
-  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? unionBrass(look) ?? ashguardTrim(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
+  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? unionBrass(look) ?? ashguardTrim(look) ?? homeTrim(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
   return (x, y, foot) => {
     for (const inlay of inlays) { const colour = inlay(x, y); if (colour !== null) return colour; }
     for (const patch of patches) if (roomHolds(patch, x, y)) {
@@ -82,7 +83,7 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     if (roomHolds(room, x, y)) kind[at] = FLOOR; else if (beside.some(next => roomHolds(next, x, y))) other[at] = 1;
   }
   const open = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && (kind[j * W + i] === FLOOR || other[j * W + i] === 1);
-  const rim = houseTrim(room.wall) ?? unionTrim(room.wall) ?? ashguardTrim(room.wall) ?? stone, sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
+  const rim = houseTrim(room.wall) ?? unionTrim(room.wall) ?? ashguardTrim(room.wall) ?? homeTrim(room.wall) ?? stone, piece = rimPiece(room.wall), sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
   /** Whether floor begins `step` pixels to the side behind an upright edge; the wall there shows its top, not its face. */
   const upright = (i: number, j: number): boolean => uprights.length > 0 && [1, -1].some(way => {
     for (let step = 1; step <= RIM; step++) if (open(i + way * step, j)) {
@@ -100,12 +101,13 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
   };
   for (let i = 0; i < W; i++) {
     let foot = -1, through = 0;
+    const tall = Math.round(roomWallHeight(room, (gx + i + .5) / DENSITY) * DENSITY);
     for (let j = H - 1; j >= 0; j--) {
       const at = j * W + i;
       if (kind[at] === FLOOR) { foot = j; through = 0; }
       // Floor of another room: the wall behind it is that room's, except where a passage only cuts into the edge of a round one.
       else if (other[at] === 1) { through++; if (through > RIM * 2 || (foot >= 0 && kind[at + W] === FACE)) foot = -1; }
-      else if (foot >= 0 && foot - j <= rise) {
+      else if (foot >= 0 && foot - j <= tall) {
         let above = false;
         for (let up = 1; up <= RIM && !above; up++) above = open(i, j - up);
         if (!above && (!upright(i, j) || narrow(i, j, open))) { kind[at] = FACE; below[at] = foot; }
@@ -138,7 +140,7 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
       let top = 0;
       while (top < 9 && kind[at - top * W] === FACE) top++;
       const v = (below[at]! - j - .5) / DENSITY;
-      put(i, j, wall({ u, v, n, height: top < 9 ? Math.min(height, v + top / DENSITY - .25) : height }));
+      put(i, j, wall({ u, v, n, height: top < 9 ? Math.min(height, v + top / DENSITY - .25) : roomWallHeight(room, x) }));
       continue;
     }
     if (other[at] === 1) continue;
@@ -170,7 +172,7 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     const middle = shape.length !== 3 ? null : top && ny < shape[1] - height ? shape[1] - height : !top && ny > shape[1] ? shape[1] : null;
     const run = shape.length === 3 && middle !== null ? Math.atan2(nx - shape[0], middle - ny) * shape[2]
       : Math.abs(bi - i) > Math.abs(bj - j) ? ny : nx;
-    const q = mod(run + 400, 8.5), id = Math.floor((run + 400) / 8.5), lit = j < bj || i < bi;
+    const q = mod(run + 400, piece), id = Math.floor((run + 400) / piece), lit = j < bj || i < bi;
     let t = .7 + (hash(id, 1, 8) - .5) * .16;
     if (distance <= 1.01) t = .1; else if (distance < 2.3) t = lit ? .5 : .88; else if (distance / RIM > .88) t = lit ? .95 : .4;
     if (q < .5) t = Math.min(t, .3); else if (q < 1 && distance > 1.1) t += .1;
@@ -187,7 +189,7 @@ function postColour(trim: readonly Colour[], across: number, down: number): Colo
   return tone(trim, down < 3.6 ? .2 : across < 1.4 ? .84 : across < 3 ? .6 : .4);
 }
 function doorColour(door: RoomPlanDoor, floor: Look, x: number, y: number): Colour | null {
-  const trim = houseTrim(door.floor) ?? unionTrim(door.floor) ?? ashguardTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? unionBrass(door.floor) ?? ashguardTrim(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
+  const trim = houseTrim(door.floor) ?? unionTrim(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? unionBrass(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
   if (door.posts === 'side') {
     if (post < 4.4 && y > top - POST && y < top + .6) return postColour(trim, post, y - top + POST);
     if (y < top || y > bottom) return null;

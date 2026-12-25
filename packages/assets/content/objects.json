@@ -8485,6 +8485,1160 @@
     }
   },
   {
+    "id": "object:furniture_camp_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Handles",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_barrel"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_barrel",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_bookshelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crates of Books",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_bookshelf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_bookshelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_chair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Folding Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_chair"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_chair",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_cupboard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Travelling Trunk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_cupboard"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_cupboard",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trader's Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        23,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_flap_left",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rolled Tent Flap (Left)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_flap_left"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        8,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_flap_right",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rolled Tent Flap (Right)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_flap_right"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        8,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_goods",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crates of Goods",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_goods"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_goods",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        17,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_pole",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tent Pole with Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_pole"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_pole",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_tool_line",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tools on a Line",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_tool_line"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_tool_line",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_tool_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rack of Tools",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_tool_rack"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_tool_rack",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        20,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_camp_writing_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Folding Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_camp_writing_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_camp_writing_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        17,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed with a Patchwork Quilt",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_chair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_chair"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_chair",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_chair_up",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Chair (Facing Away)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_chair_up"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_chair_up",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_churns",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Milk Churns",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_churns"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_churns",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Worktop",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        24,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_cupboard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Linen Cupboard",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_cupboard"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_cupboard",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        18,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_hearth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Hearth",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_hearth"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_hearth",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        23,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_nightstand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Night Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_nightstand"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_nightstand",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_pegs",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pegs with a Hat and an Apron",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_pegs"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_pegs",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_sink",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Sink",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_sink"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_sink",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_farm_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farmhouse Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_farm_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_farm_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_apple_trays",
     "kind": "object",
     "schemaVersion": 1,
@@ -18060,6 +19214,531 @@
           1,
           12
         ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fisher's Bunk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_cupboard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fisher's Locker",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_cupboard"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_cupboard",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        11,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Table with a Chart",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_fish",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Smoked Fish on a Line",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_fish"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_fish",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_net",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Net on the Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_net"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_net",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        20
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_oilskin",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Oilskin on a Peg",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_oilskin"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_oilskin",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_pots",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crab Pots",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_pots"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_pots",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_rods",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stand with Fishing Rods",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_rods"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_rods",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_stool",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Keg Stool",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_stool"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_stool",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_stove",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Iron Stove",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_stove"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_stove",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_shore_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_shore_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_shore_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
       ]
     }
   },
@@ -34239,6 +35918,40 @@
     }
   },
   {
+    "id": "object:village_rowboat_black_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Black Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_black_slant",
+        "animationByState": {
+          "default": "down_right"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:village_rowboat_blue",
     "kind": "object",
     "schemaVersion": 1,
@@ -34273,6 +35986,74 @@
     }
   },
   {
+    "id": "object:village_rowboat_blue_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_blue_slant",
+        "animationByState": {
+          "default": "down_right"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:village_rowboat_green_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_green_slant",
+        "animationByState": {
+          "default": "down_right"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:village_rowboat_red",
     "kind": "object",
     "schemaVersion": 1,
@@ -34288,6 +36069,40 @@
         "asset": "prop_village_rowboat_red",
         "animationByState": {
           "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:village_rowboat_red_slant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Rowing Boat, Slanting",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_village_rowboat_red_slant",
+        "animationByState": {
+          "default": "down_right"
         }
       },
       "collision": {

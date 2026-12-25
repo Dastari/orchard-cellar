@@ -25,17 +25,21 @@ const assetRevision = (manifestJson: string): unknown => {
   try { return (JSON.parse(manifestJson) as { assetRevision?: unknown } | null)?.assetRevision; } catch { return undefined; }
 };
 
-/** Newest first, without the map that is live. */
-export function previousMaps(db: Pick<WorldReducerContext['db'], 'live_map_document' | 'live_map_revision' | 'live_map_chunk_revision' | 'live_map_words' | 'world_chunk_shadow' | 'player_public'>,
-  contentHash: string, limit: number): { readonly live: number; readonly maps: readonly PreviousMap[]; readonly more: boolean } {
+type Tables = Pick<WorldReducerContext['db'], 'live_map_document' | 'live_map_revision' | 'live_map_chunk_revision' | 'live_map_words' | 'world_chunk_shadow' | 'player_public'>;
+/** All that the list is made of, read in one transaction. A manifest is a MB of text: the clock of the world does not wait until thirty are parsed (BUG-228). */
+export function rowsOfPreviousMaps(db: Tables, limit: number) {
   const live = db.live_map_document.mapId.find(LIVE_ISLAND_MAP_ID)?.revision ?? 0, shadow = db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
-  const art = shadow === null ? undefined : assetRevision(shadow.manifestJson);
   // Rarely asked, and never by the game: a look through all revisions is fine.
   const rows = [...db.live_map_revision.by_map.filter(LIVE_ISLAND_MAP_ID)].filter(({ revision }) => revision < live).sort((a, b) => b.revision - a.revision || (a.id < b.id ? 1 : -1));
-  const maps = rows.slice(0, Math.max(1, Math.min(PREVIOUS_MAPS_MAX, limit))).map((row): PreviousMap => {
-    const kept = db.live_map_chunk_revision.id.find(row.id);
-    return { id: row.id.toString(), revision: row.revision, at: Number(row.occurredAt.microsSinceUnixEpoch / 1_000n), by: db.player_public.identity.find(row.actor)?.displayName ?? '', words: db.live_map_words.revision.find(row.revision)?.words ?? '',
-      state: kept === null ? row.documentJson.length > 0 ? 'rebuild' : 'gone' : kept.registryContentHash === contentHash && art !== undefined && assetRevision(kept.manifestJson) === art ? 'ready' : 'rebuild' };
-  });
-  return { live, maps, more: rows.length > maps.length };
+  const listed = rows.slice(0, Math.max(1, Math.min(PREVIOUS_MAPS_MAX, limit))).map(row => ({ row, kept: db.live_map_chunk_revision.id.find(row.id),
+    by: db.player_public.identity.find(row.actor)?.displayName ?? '', words: db.live_map_words.revision.find(row.revision)?.words ?? '' }));
+  return { live, shadow, listed, more: rows.length > listed.length };
+}
+
+/** Newest first, without the map that is live. */
+export function previousMaps({ live, shadow, listed, more }: ReturnType<typeof rowsOfPreviousMaps>, contentHash: string): { readonly live: number; readonly maps: readonly PreviousMap[]; readonly more: boolean } {
+  const art = shadow === null ? undefined : assetRevision(shadow.manifestJson);
+  const maps = listed.map(({ row, kept, by, words }): PreviousMap => ({ id: row.id.toString(), revision: row.revision, at: Number(row.occurredAt.microsSinceUnixEpoch / 1_000n), by, words,
+    state: kept === null ? row.documentJson.length > 0 ? 'rebuild' : 'gone' : kept.registryContentHash === contentHash && art !== undefined && assetRevision(kept.manifestJson) === art ? 'ready' : 'rebuild' }));
+  return { live, maps, more };
 }

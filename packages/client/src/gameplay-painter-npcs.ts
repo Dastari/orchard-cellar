@@ -18,7 +18,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedWorldY' | 'targetableEntities' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
-  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater'
+  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -29,7 +29,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
-    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater,
+    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -84,13 +84,15 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       }, x, y));
       const pose = ship === null ? null : shipPose(npc, facing, false);
       if (pose !== null) shipOnWater(npc, pose, x, y);
+      const boatShaking = ship === null && (boatShakeRemaining?.get(npc.id) ?? 0) > 0;
+      const boatShakeX = boatShaking && !reducedMotionPreference.matches ? ((effectPhase ?? 0) < 2 ? -1 : 1) : 0;
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
         draw: () => ship !== null && pose !== null
           ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false })
           : drawOverworldBoat(
-            context, art, x, y, facing, npc.moving,
+            context, art, x + boatShakeX, y, facing, npc.moving,
             horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,
           ),
       });

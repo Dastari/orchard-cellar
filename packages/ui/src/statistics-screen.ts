@@ -7,7 +7,7 @@ import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiStatistics, type UiStatisticsElement } from './kit/components/statistics.js';
-import { uiGameBookPage } from './kit/components/character-book.js';
+import { uiGameBookPage, uiGameBookRect } from './kit/components/character-book.js';
 import { uiFixed } from './kit/layout/box.js';
 import type { UiElement } from './kit/runtime/element.js';
 import { UiRoot } from './kit/runtime/root.js';
@@ -23,8 +23,21 @@ export interface PlayerStatisticModel {
   readonly updatedTick?: bigint;
 }
 
+/** A milestone of a record that the player has reached, and when. */
+export interface PlayerStatisticMilestoneModel {
+  readonly statisticKind: string;
+  readonly subjectKind: string;
+  readonly threshold: bigint;
+  readonly achievedTick: bigint;
+}
+
 export interface StatisticsScreenModel {
   readonly statistics: readonly PlayerStatisticModel[];
+  readonly milestones?: readonly PlayerStatisticMilestoneModel[];
+  /** The authority's tick, to say how long ago something was. */
+  readonly now?: bigint;
+  /** The name of a record's subject where its id does not say it, like that of a quest. */
+  readonly subjectName?: (row: PlayerStatisticModel) => string | undefined;
   readonly contentRegistry?: ContentRegistry;
 }
 
@@ -164,10 +177,11 @@ export class StatisticsScreen {
     this.view.setStatisticsPage(this.page);
     this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
   }
-  setBounds(frame: UiRect, viewportWidth: number, viewportHeight: number): void {
+  /** The book has one place for all its pages, in the middle of the screen, whatever room the host has in mind. */
+  setBounds(_frame: UiRect, viewportWidth: number, viewportHeight: number): void {
     this.root.resize(viewportWidth, viewportHeight);
-    const page = uiGameBookPage(viewportWidth, viewportHeight);
-    const pageChanged = page.width !== this.page.width || page.height !== this.page.height;
+    const page = uiGameBookPage(viewportWidth, viewportHeight), frame = uiGameBookRect(viewportWidth, viewportHeight);
+    const pageChanged = page.width !== this.page.width || page.height !== this.page.height || page.single !== this.page.single;
     if (pageChanged || !this.bounds || Object.keys(frame).some(key => frame[key as keyof UiRect] !== this.bounds![key as keyof UiRect])) {
       this.bounds = { ...frame }; this.page = page; this.applyBounds();
     }

@@ -1,0 +1,63 @@
+{
+  "name": "icon_valuable_gold_goblet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......5555......",
+        "...055a777550...",
+        "...0111111110...",
+        "...0222222220...",
+        "...0814113130...",
+        "...0111b91110...",
+        "....06411320....",
+        "....00643200....",
+        "......0430......",
+        "......0430......",
+        "......0420......",
+        "......0830......",
+        "......0430......",
+        "....00643300....",
+        "....06443320....",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#5a1a1c",
+    "2": "#d9690c",
+    "3": "#f99c1c",
+    "4": "#ffec86",
+    "5": "#26071f",
+    "6": "#fffbe0",
+    "7": "#6d1236",
+    "8": "#ffcb3a",
+    "9": "#a81c38",
+    "a": "#db3540",
+    "b": "#fff0e4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_gold_goblet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_gold_goblet.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

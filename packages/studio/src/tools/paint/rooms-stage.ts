@@ -12,7 +12,7 @@ import {
 } from '@orchard/engine';
 import { shineLightFields } from '@orchard/engine/light-field';
 import { darkRooms, drawRoomCover } from '@orchard/engine/room-dark';
-import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
+import { enqueueRoomThings, roomAmbient, roomPlanLights } from '@orchard/engine/room-things';
 import { withRedrawnArt } from '@orchard/engine/world-detail';
 import { WorldLightingRenderer } from '@orchard/engine/world-lighting-renderer';
 import type { ContentRegistry, SpaceContentDefinition } from '@orchard/sim';
@@ -109,9 +109,9 @@ export class RoomStageRenderer {
     const shownPlan = dark?.plan ?? plan;
     const baseAmbient = typeof space.ambient === 'string' ? { r: 173, g: 163, b: 189 } : space.ambient;
     const ambient = options.night
-      ? baseAmbient
+      ? roomAmbient(shownPlan, baseAmbient, true)
       : { r: Math.max(baseAmbient.r, 224), g: Math.max(baseAmbient.g, 222), b: Math.max(baseAmbient.b, 218) };
-    const lights = roomPlanLights(shownPlan, ambient);
+    const lights = roomPlanLights(shownPlan, ambient, options.night);
 
     clipPaintSide(context, viewport, () => {
       withRedrawnArt(context, camera.zoom, () => {

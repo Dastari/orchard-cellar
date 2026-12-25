@@ -5,7 +5,7 @@ import { validateRuntimeManifest } from '@orchard/sim/chunk-runtime';
 import type { MapChangeRowTables } from '@orchard/engine';
 import { StudioRowsProjection, type StudioLiveAdapter, type StudioPreviousMaps } from '../shell/studio-connection.js';
 import { loadChunkMapHead, type ChunkMapHead, type ChunkMapLoadProgress } from '../world-chunks/map-head.js';
-import { publishLiveMapWithChunks, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
+import { publishLiveMapWithChunks, type LiveMapPublicationPort, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
 import { studioChunkBlobReader, studioChunkPublicationPort, studioTerrainPictureReader, STUDIO_GAME_ATLAS_INDEX_PATH } from '../world-chunks/studio-port.js';
 
 /** Studio normally reaches the game through its proxy. Here we are already on the game origin. */
@@ -19,7 +19,12 @@ export type LiveGame = Pick<MapHost<DbConnection>, 'connection' | 'role' | 'hash
 
 /** Borrow the game socket and its existing topside manifest subscription. The map needs all the
  * chunks, but only the ones by the character have live markers. The world checks the whole island. */
-export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<ReturnType<typeof openAuthoring>>, production = false) {
+export function liveMap(
+  game: LiveGame,
+  changed: () => void,
+  author?: Awaited<ReturnType<typeof openAuthoring>>,
+  options?: { readonly port?: (connection: DbConnection, fetchImpl: typeof fetch) => LiveMapPublicationPort },
+) {
   const { connection } = game, { db } = connection, rows = new StudioRowsProjection();
   const read = studioChunkBlobReader(connection, gameFetch);
   const shadow = () => db.worldChunkShadow.spaceId.find(0n);
@@ -78,9 +83,7 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
     terrainPicture: async hash => studioTerrainPictureReader(active(), gameFetch)(hash),
     previousMaps: async limit => JSON.parse(await active().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps,
     previousMapDocument: async id => active().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }),
-    bringBackMap: async (id, expectedRevision) => active().reducers.bringBackLiveMap({
-      revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID(),
-    }),
+    bringBackMap: async (id, expectedRevision) => { await active().procedures.bringBackLiveMapInSteps({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); },
     nameMap: async (revision, words) => active().reducers.nameLiveMap({ revision, words }),
     async publishMap(document, deltaJson, expectedRevision) {
       const from = target, contentHash = active().db.contentHead.packId.find('live')?.contentHash;
@@ -91,9 +94,9 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
       };
       const manifest = validateRuntimeManifest(JSON.parse(from.manifestJson));
       const contentRows = [...active().db.runtimeContentDefinitions.iter()];
-      const port = studioChunkPublicationPort(connection, gameFetch);
+      const port = (options?.port ?? studioChunkPublicationPort)(connection, gameFetch);
       try {
-        await publishLiveMapWithChunks({ head, expectedRevision, deltaJson, contentRows, repaint: !production, clientMutationId: crypto.randomUUID() }, {
+        await publishLiveMapWithChunks({ head, expectedRevision, deltaJson, contentRows, repaint: true, clientMutationId: crypto.randomUUID() }, {
           ...port,
           publishedChunks: async () => ({
             revision: Number(from.revision), assetRevision: manifest.assetRevision,
@@ -102,7 +105,7 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
           }),
           stagePictures: async pictures => stillCurrent().stageTerrainPictures({ pictures }),
           stageBlob: async bytes => stillCurrent().stageWorldChunkBlob({ bytes }),
-          commit: async request => stillCurrent().publishLiveMapWithChunks(request),
+          commit: async request => { stillCurrent(); await active().procedures.publishLiveMapInSteps(request); },
         }, value => { progress = value; changed(); });
       } finally { progress = null; changed(); }
     },

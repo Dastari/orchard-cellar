@@ -1,0 +1,64 @@
+{
+  "name": "icon_valuable_oval_portrait",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......c0.......",
+        "......0cc0......",
+        ".....082280.....",
+        "....08222290....",
+        "...0877337790...",
+        "..082733337240..",
+        "..081133331140..",
+        "..02113baa1120..",
+        "..02113baa1120..",
+        "..0211bba11120..",
+        "..091116511140..",
+        "..092666555240..",
+        "...0926655240...",
+        "....04222240....",
+        ".....004400.....",
+        ".......00......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#1b2650",
+    "2": "#5a1a1c",
+    "3": "#5a2a26",
+    "4": "#d9690c",
+    "5": "#a81c38",
+    "6": "#ff6a58",
+    "7": "#3d6196",
+    "8": "#fffbe0",
+    "9": "#ffcb3a",
+    "a": "#fbc693",
+    "b": "#ffe0b6",
+    "c": "#ffec86"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_oval_portrait.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_oval_portrait.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

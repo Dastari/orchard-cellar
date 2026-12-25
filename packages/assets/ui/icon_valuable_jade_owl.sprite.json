@@ -1,0 +1,62 @@
+{
+  "name": "icon_valuable_jade_owl",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....1......1....",
+        "....11111111....",
+        "....10002221....",
+        "....15002221....",
+        "....1a7007a1....",
+        "....1a7007a1....",
+        "....10002221....",
+        "...1500022241...",
+        "...1504024241...",
+        "...1500022241...",
+        "...1500022241...",
+        "....10002221....",
+        "....30002223....",
+        "...3960022683...",
+        "...3999668883...",
+        "....33333333...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#9ce0ac",
+    "1": "#0a2822",
+    "2": "#5cb884",
+    "3": "#150a14",
+    "4": "#1a5c48",
+    "5": "#dcf8d8",
+    "6": "#1c0d18",
+    "7": "#10142e",
+    "8": "#7e4030",
+    "9": "#a65c40",
+    "a": "#ffec86"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_jade_owl.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_jade_owl.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

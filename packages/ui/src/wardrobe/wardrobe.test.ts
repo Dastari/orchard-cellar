@@ -2,7 +2,7 @@ import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
-import { type ActorMotion, actorPose, carriedLook, carryClass, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, type FigurePose, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, riderPose, sheetCell,
+import { type ActorMotion, actorPose, bustLook, carriedLook, carryClass, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, type FigurePose, heldTip, knownWay, LookHold, lookReady, lookSheets, parseWardrobe, personLook, pixelColour, prefetchLook, riderPose, sheetCell,
   figureCrop, figureReach, tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
 import { localWardrobe, repositoryWardrobe } from './testing.js';
 
@@ -402,4 +402,75 @@ it('shows a person in lists by the part that matters, with high hats and staffs 
   expect(figureCrop(plain, 'face')).toEqual({ x: 23, y: 22, width: 18, height: 18 });
   expect(figureCrop(plain, 'clothes')).toEqual({ x: 24, y: 27, width: 16, height: 14 });
   expect(figureCrop(figure([[32, 10], [18, 20], [18, 42]]), 'whole')).toEqual({ x: 18, y: 9, width: 28, height: 35 });
+});
+
+describe('LookHold (BUG-226)', () => {
+  it('keeps the previous complete look while new sheets load, then switches cleanly to the latest choice', async () => {
+    const source = await repositoryWardrobe();
+    const index = (await source.index()) as { files: Record<string, [string, string]> };
+    const gates = new Map<string, () => void>();
+    const own = new WardrobeArt({
+      index: () => Promise.resolve(index),
+      picture: async file => {
+        const sheet = Object.entries(index.files).find(([, pair]) => pair[0] === file)?.[0];
+        if (sheet === 'hair_bun' || sheet === 'hair_undercut' || sheet === 'start_shirt_farmer_red') {
+          await new Promise<void>(resolve => { gates.set(sheet, resolve); });
+        }
+        return source.picture(file);
+      },
+    });
+    await own.load();
+    const hold = new LookHold(own);
+    const first: WardrobeLook = { ...person, hair: { style: 'bob', colour: 'blonde' }, beard: null };
+    const mid: WardrobeLook = { ...first, hair: { style: 'bun', colour: 'blonde' } };
+    const finalLook: WardrobeLook = { ...first, hair: { style: 'undercut', colour: 'blonde' }, shirt: 'farmer_red' };
+
+    await Promise.all(lookSheets(first, own.wardrobe!).map(sheet => own.request(sheet, 1)));
+    expect(lookReady(first, own)).toBe(true);
+    expect(hold.resolve('doll:me', first)).toEqual(first);
+
+    // Quick clicks: bob -> bun -> undercut + red shirt while sheets are still in flight.
+    expect(hold.resolve('doll:me', mid)).toEqual(first);
+    expect(hold.resolve('doll:me', finalLook)).toEqual(first);
+
+    // Intermediate hair arrives first: must NOT flash mid while finalLook is still loading.
+    gates.get('hair_bun')!();
+    await own.request('hair_bun', 1);
+    expect(hold.resolve('doll:me', finalLook)).toEqual(first);
+
+    // One of two needed sheets for finalLook arrives: still incomplete, so first stays.
+    gates.get('hair_undercut')!();
+    await own.request('hair_undercut', 1);
+    expect(hold.resolve('doll:me', finalLook)).toEqual(first);
+
+    // Last missing sheet arrives: switches at once to finalLook.
+    gates.get('start_shirt_farmer_red')!();
+    await own.request('start_shirt_farmer_red', 1);
+    expect(hold.resolve('doll:me', finalLook)).toEqual(finalLook);
+  });
+
+  it('prefetches adjacent look sheets when budget allows and skips when near the budget', async () => {
+    const source = await repositoryWardrobe(), picture = vi.fn(source.picture);
+    const own = new WardrobeArt({ ...source, picture });
+    await own.load();
+    const next: WardrobeLook = { ...person, hair: { style: 'quiff', colour: 'brown' }, beard: null };
+    prefetchLook(next, own);
+    await vi.waitFor(() => expect(own.has('hair_quiff')).toBe(true));
+
+    const tight = new WardrobeArt({ ...source, picture: vi.fn(source.picture) }, 1);
+    await tight.load();
+    await tight.request('base', 1);
+    const before = tight.bytes;
+    prefetchLook(next, tight);
+    expect(tight.bytes).toBe(before);
+  });
+
+  it('strips held, quiver and shield from bustLook for portraits', () => {
+    const busy: WardrobeLook = { ...armoured, quiver: { piece: 'quiver_hunter' }, held: { design: 'sword_iron' }, worn: { ...armoured.worn, shield: { piece: 'shield_hearth_rare' } } };
+    const bust = bustLook(busy);
+    expect(bust.held).toBeUndefined();
+    expect(bust.quiver).toBeUndefined();
+    expect(bust.worn?.shield).toBeUndefined();
+    expect(bust.worn?.head).toEqual(armoured.worn?.head);
+  });
 });

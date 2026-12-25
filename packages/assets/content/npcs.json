@@ -94,6 +94,17 @@
       "packId": "9000",
       "response": "Hey! Leave them alone!!",
       "durationTicks": 120
+    },
+    "day": {
+      "bed": {
+        "spaceId": 65508,
+        "tileX": 3,
+        "tileY": 6,
+        "cupboard": {
+          "tileX": 6,
+          "tileY": 6
+        }
+      }
     }
   },
   {
@@ -151,7 +162,18 @@
     ],
     "health": 100,
     "runtimeKind": "fisherman_fin",
-    "initialDecisionDelayTicks": 45
+    "initialDecisionDelayTicks": 45,
+    "day": {
+      "bed": {
+        "spaceId": 65509,
+        "tileX": 5,
+        "tileY": 6,
+        "cupboard": {
+          "tileX": 12,
+          "tileY": 8
+        }
+      }
+    }
   },
   {
     "id": "npc:horse",
@@ -237,7 +259,18 @@
     ],
     "health": 100,
     "runtimeKind": "merchant",
-    "initialDecisionDelayTicks": 30
+    "initialDecisionDelayTicks": 30,
+    "day": {
+      "bed": {
+        "spaceId": 65533,
+        "tileX": 4,
+        "tileY": 6,
+        "cupboard": {
+          "tileX": 13,
+          "tileY": 5
+        }
+      }
+    }
   },
   {
     "id": "npc:orchard_sloop",

@@ -1,3 +1,4 @@
+import {WorkAhead} from '../work-ahead.js';
 import {publicationBlobReader} from '@orchard/sim/world-chunk';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
@@ -6,6 +7,7 @@ import {CHUNK_MANIFEST_MAX_LENGTH} from '@orchard/sim/chunk-runtime';
 import {runtimeChunkFixture} from '@orchard/sim/chunk-runtime-fixture';
 import {chunkHistoryBlobReferences} from '../live-map-chunk-history.js';
 import {chunkHistoryFixture} from '../live-map-chunk-history.fixture.js';
+import * as checkedChunks from './checked-chunks.js';
 import {CHUNK_STAGE_QUOTA_BYTES,CHUNK_STAGE_TTL_MICROS,ChunkBlobReadLimiter,planChunkStage,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication} from './chunk-shadow-runtime.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('../index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 class SenderError extends Error {}
@@ -30,9 +32,9 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const declaration=statement.declarationList.declarations[0]!;
  const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
- const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
+ const dependencies:Record<string,unknown>={accountOnly:(run:unknown)=>run,WorkAhead,mapPublicationInput:{},spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,CHUNK_MANIFEST_MAX_LENGTH,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
-  requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
+  requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),chunkAuthorityDispatcher:{handedIn:()=>undefined},...checkedChunks,blobsOfPublication:()=>()=>undefined,
   publishedTerrainPictures:()=>({look:()=>undefined,commit:()=>undefined}),...extra};
  const handler=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,args:unknown)=>unknown;
  return ((ctx:unknown,args:unknown)=>handler(withChunkStage(ctx),args)) as (ctx:unknown,args:unknown)=>void;
@@ -42,11 +44,13 @@ function withChunkStage(ctx:unknown):unknown{
  const value=ctx as {timestamp?:unknown;db?:Record<string,Record<string,unknown>>;withTx?:unknown};
  if(value.withTx!==undefined||value.db===undefined)return ctx;
  value.timestamp??={microsSinceUnixEpoch:0n};
- value.db['world_chunk_blob_stage']??={by_staged_by:{filter:()=>[]},contentHash:{delete:()=>true},insert:()=>undefined};
+ value.db['world_chunk_blob_stage']??={by_staged_by:{filter:()=>[]},contentHash:{delete:()=>true,find:()=>null},insert:()=>undefined};
  value.db['live_map_chunk_revision']??={iter:()=>[]};
+ value.db['world_chunk_checked']??={contentHash:{find:()=>null,delete:()=>true},insert:()=>undefined};
  const heads=value.db['world_chunk_head'];
  if(heads!==undefined)heads['by_space']??={filter:()=>[]};
  else value.db['world_chunk_head']={by_space:{filter:()=>[]}};
+ value.db['world_chunk_head']!['iter']??=()=>(value.db!['world_chunk_head'] as {by_space:{filter(space:bigint):unknown[]}}).by_space.filter(0n);
  const blobs=value.db['world_chunk_blob'] as {contentHash?:Record<string,unknown>}|undefined;
  if(blobs?.contentHash!==undefined)blobs.contentHash['delete']??=()=>true;
  return ctx;
@@ -108,7 +112,7 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
    requireNobodyHarmed:(before:{revision:number},after:{revision:number},_db:unknown,_registry:unknown,refuse:(message:string)=>Error)=>{
     events.push(`harm ${before.revision}-${after.revision}`);if(options.harm!==undefined)throw refuse(options.harm);
    },
-  },['commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
+  },['publishMapAndChunks','commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
   const args={mapId:'live-island',expectedRevision:2,documentJson:'{}',clientMutationId:'m-1',manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedChunkRevision:0};
   return {ctx,args,publish,events,inserted,shadow:()=>shadow,setShadow:(value:typeof shadow)=>{shadow=value;}};
  }
@@ -204,6 +208,19 @@ describe('chunk staging quota and expiry (review of #296)',()=>{
   stageRows.pop();deleted.length=0;
   stage(ctx,{bytes:blobs[0]});expect(inserted).toHaveLength(2);
   expect(inserted[1]).toMatchObject({stagedBy:ctx.sender,byteLength:blobs[0]!.length});
+ });
+ it('a blob handed in again waits a full time anew, so the rest of its publication cannot expire it',()=>{
+  const {blobs}=runtimeChunkFixture([[0,0],[1,0]]);interface Row {readonly contentHash:string;readonly stagedBy:unknown;readonly stagedAt:{readonly microsSinceUnixEpoch:bigint};readonly byteLength:number}
+  const table=<T extends {readonly contentHash:string}>()=>{const rows=new Map<string,T>();return {rows,insert:(row:T)=>{rows.set(row.contentHash,row);},
+   contentHash:{find:(hash:string)=>rows.get(hash)??null,update:(row:T)=>{rows.set(row.contentHash,row);},delete:(hash:string)=>rows.delete(hash)}};};
+  const stored=table<{readonly contentHash:string}>(),waiting=table<Row>(),sender={toHexString:()=>'a'};
+  const ctx={senderAuth:{jwt:null},sender,timestamp:{microsSinceUnixEpoch:0n},db:{membership:{identity:{find:()=>null}},studio_scope_grant:{id:{find:()=>null}},world_chunk_head:{by_space:{filter:()=>[]}},
+   world_chunk_blob:stored,world_chunk_blob_stage:{...waiting,by_staged_by:{filter:()=>[...waiting.rows.values()]}}}};
+  const stage=reducer('stageWorldChunkBlob',()=>{});stage(ctx,{bytes:blobs[0]});const [first]=stored.rows.keys();
+  // An hour later the same publication is tried again: the first blob is there already, the second is new.
+  ctx.timestamp={microsSinceUnixEpoch:CHUNK_STAGE_TTL_MICROS};stage(ctx,{bytes:blobs[0]});stage(ctx,{bytes:blobs[1]});
+  expect(stored.rows.size).toBe(2);expect(stored.rows.has(first!)).toBe(true);
+  expect(waiting.rows.get(first!)).toMatchObject({stagedBy:sender,stagedAt:{microsSinceUnixEpoch:CHUNK_STAGE_TTL_MICROS}});
  });
  it('the actual staging reducer preserves archived blobs after live heads move, including through expiry and quota cleanup',()=>{
   const history=chunkHistoryFixture();const {blobs}=runtimeChunkFixture();

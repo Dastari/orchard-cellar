@@ -1,7 +1,7 @@
 import type { Direction, ItemStack } from '@orchard/sim';
-import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { CHARACTER_NAME_MIN_LENGTH, normalizeCharacterName } from '@orchard/sim/character-name';
 import type { UiSlotPlaceholder } from '../components/inventory.js';
+import { LOOKS_TABS, looksChoices, type LooksChoices, type LooksPart, type LooksTabId } from '../components/looks/choices.js';
 import type { CanvasTextEditor } from '../runtime/text-editor.js';
 import type { CampLooks } from './figure.js';
 import type { CampNote } from './parts.js';
@@ -83,13 +83,11 @@ export function nameCheck(value: string, { taken, busy, away }: CampNameState = 
 }
 
 // ---------- looks ----------
-export type CampLooksPart = keyof PlayerAppearanceSelection;
-export interface CampLooksChoice { readonly kind: string; readonly word: string }
-export type CampLooksTab = 'body' | 'hair' | 'face' | 'clothes';
-/** What each tab lets one choose. */
-export const CAMP_TABS: Readonly<Record<CampLooksTab, readonly CampLooksPart[]>> = {
-  body: ['skin'], hair: ['hairKind', 'hairColour'], face: ['eyes', 'beard'], clothes: ['shirtKind', 'pantsKind', 'shoesKind'],
-};
+export type CampLooksPart = LooksPart;
+export type CampLooksTab = LooksTabId;
+/** What each tab lets one choose: the same as in the player's book. */
+export const CAMP_TABS = LOOKS_TABS;
+export { looksChoices };
 export interface CampLooksModel extends CampNameState {
   /** The one whose looks are changed; without it somebody new is made. */
   readonly change?: CampCharacter;
@@ -97,20 +95,11 @@ export interface CampLooksModel extends CampNameState {
   readonly tab: CampLooksTab;
   /** The part of the open tab that is shown where not all of them fit. */
   readonly part: CampLooksPart;
-  readonly choices: Readonly<Record<CampLooksPart, readonly CampLooksChoice[]>>;
+  readonly choices: LooksChoices;
   readonly name: CanvasTextEditor;
   readonly problem?: string; readonly account?: string; readonly settings?: boolean;
 }
 export interface CampLooksDeeds {
   tab(tab: CampLooksTab): void; part(part: CampLooksPart): void; pick(part: CampLooksPart, kind: string): void; turn(steps: number): void;
   random(): void; undo(): void; save(): void; back(): void; settings(): void;
-}
-/** The word for a kind of the catalogue: farmer_white_brown is "White and brown". Two of one colour are counted. */
-export function looksChoices(kinds: readonly string[]): readonly CampLooksChoice[] {
-  const seen = new Map<string, number>();
-  return kinds.map(kind => {
-    const plain = kind.replace(/^(?:hair_\d+|farmer)_/u, '').split('_').join(kind.startsWith('farmer_') ? ' and ' : ' '), word = plain.charAt(0).toUpperCase() + plain.slice(1), n = (seen.get(word) ?? 0) + 1;
-    seen.set(word, n);
-    return { kind, word: n === 1 ? word : `${word} ${n}` };
-  });
 }

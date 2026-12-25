@@ -155,7 +155,7 @@ describe('world content definitions', () => {
     const retired = compiledSpaceProjection(parseSpaceContentDefinition({ ...tent, runEntrances, retired: true }));
     expect(retired.runEntrances).toBeUndefined();
     expect(retired.spaceId).toBe(MARLOW_TENT_SPACE_ID);
-    expect(retired.generator).toBe('marlow_tent');
+    expect(retired.generator).toBe('room_plan');
     const withoutTent = buildContentRegistry(definitions.filter((definition) => definition.id !== tent.id)
       .map((definition) => ({ id: definition.id, kind: definition.kind, json: definition }))).registry;
     expect(runtimeSpaceDefinition(withoutTent, MARLOW_TENT_SPACE_ID)).toBeUndefined();

@@ -1,0 +1,61 @@
+{
+  "name": "icon_valuable_marble_bust",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....044160.....",
+        "....01441160....",
+        "....01146160....",
+        "...0445555660...",
+        "...0445225660...",
+        "....05222650....",
+        ".....022260.....",
+        "......0110......",
+        ".....051150.....",
+        "....042555100...",
+        "...0442221110...",
+        "...3442221113...",
+        "...3777777773...",
+        "...3999988883...",
+        "....33333333...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c2944",
+    "1": "#a9a9b9",
+    "2": "#eeefea",
+    "3": "#0c0f24",
+    "4": "#ffffff",
+    "5": "#45425f",
+    "6": "#d1d2d6",
+    "7": "#10142e",
+    "8": "#1b2650",
+    "9": "#3d6196"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_marble_bust.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_marble_bust.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

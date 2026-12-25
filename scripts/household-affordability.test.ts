@@ -6,6 +6,7 @@ import {
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
   hearthLobbyCollision,
+  roomPlanCollisionForSpace,
   activeSpaceGroundWalkableTiles,
   compileMapDocument,
   collisionMapForCompiledMapDocument,
@@ -83,7 +84,7 @@ function world(initial?: Checkpoint) {
   const maps = new Map<number, CollisionMap>([[0, ground]]);
   const collision = (space: number) => {
     if (!maps.has(space))
-      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!);
+      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
     return maps.get(space)!;
   };
   const saves = initial?.saves ?? new Map<string, Row>();

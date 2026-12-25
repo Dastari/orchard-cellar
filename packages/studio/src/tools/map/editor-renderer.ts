@@ -124,7 +124,7 @@ import {
   type TerrainAuthoringPalette,
 } from './terrain-authoring-palette.js';
 import { resolveStudioLiveMarkerPresentation } from './live-marker-presentation.js';
-import { resolveMapLampPresentation } from './lamp-presentation.js';
+import { liveCoveredLandmarkIds, resolveMapLampPresentation } from './lamp-presentation.js';
 
 function liveObjectAnimation(marker: MapEditorLiveMarker, animationByState: Readonly<Record<string, string>> | undefined): string {
   const stateAnimation = animationByState === undefined ? undefined
@@ -1366,8 +1366,17 @@ export class MapEditorRenderer {
       });
     }
 
+    const coveredLandmarks = drawLiveArtwork
+      ? liveCoveredLandmarkIds(
+        mapDocument,
+        this.#liveRegistry,
+        lamps.liveMarkers,
+        (marker) => this.liveMarkerHasArtwork(marker),
+        (layer) => model.isLayerVisible(layer),
+      )
+      : new Set<string>();
     for (const landmark of mapDocument.landmarks) {
-      if (!landmark.enabled || !model.isLayerVisible(landmark.layer)) continue;
+      if (!landmark.enabled || !model.isLayerVisible(landmark.layer) || coveredLandmarks.has(landmark.id)) continue;
       const decoration = mapLandmarkDecoration(landmark);
       const worldX = decoration.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
       const worldY = (decoration.tileY + 1) * TILE_SIZE_PIXELS;

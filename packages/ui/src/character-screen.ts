@@ -1,15 +1,30 @@
 import type { Attributes, ContentRegistry, Direction, PlayerAppearanceChoices, PlayerAppearanceSelection, ProgressionContentDefinition, SkillTrack } from '@orchard/sim';
-import { APPEARANCE_CHOICES } from '@orchard/sim/appearance';
+import { availableSkillPoints } from '@orchard/sim/skill-trees';
+import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiCharacter, type UiCharacterElement } from './kit/components/character.js';
-import { uiGameBookPage, type UiGameBookChapter } from './kit/components/character-book.js';
+import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter, type UiGameBookNavigation } from './kit/components/character-book.js';
+import { uiLooks, type UiLooksElement } from './kit/components/looks.js';
+import { LooksDraft } from './kit/components/looks/draft.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
 
 export interface CharacterTrackProgress {
   readonly track: SkillTrack;
   readonly experience: bigint;
+  readonly spentPoints?: number;
+  readonly bonusPoints?: number;
+}
+
+/** Total unspent skill points across all tracks that report point spending. */
+export function characterUnspentSkillPoints(model: Pick<CharacterScreenModel, 'tracks' | 'progression'>): number {
+  let total = 0;
+  for (const entry of model.tracks) {
+    if (entry.spentPoints === undefined && entry.bonusPoints === undefined) continue;
+    total += availableSkillPoints(entry.experience, entry.spentPoints ?? 0, entry.bonusPoints ?? 0, model.progression);
+  }
+  return total;
 }
 
 export interface CharacterEquipmentItem {
@@ -18,6 +33,15 @@ export interface CharacterEquipmentItem {
   readonly quantity: number;
   readonly durability?: number;
   readonly lit?: boolean;
+}
+
+/** Something that works on the player for a while. */
+export interface CharacterEffect {
+  readonly kind: string;
+  readonly name: string;
+  /** How long it still lasts. */
+  readonly seconds: number;
+  readonly harmful?: boolean;
 }
 
 export interface CharacterScreenModel {
@@ -35,7 +59,7 @@ export interface CharacterScreenModel {
   readonly vigour: number;
   readonly maxVigour: number;
   readonly tracks: readonly CharacterTrackProgress[];
-  readonly effects: readonly string[];
+  readonly effects: readonly CharacterEffect[];
   readonly equipment: readonly CharacterEquipmentItem[];
 }
 
@@ -49,69 +73,90 @@ export function progressionWindowRect(width: number, height: number): UiRect {
   return { x: Math.round((width - windowWidth) / 2), y: Math.round((height - windowHeight) / 2), width: windowWidth, height: windowHeight };
 }
 
-export function cycleAppearanceValue(
-  appearance: PlayerAppearanceSelection,
-  catalog: PlayerAppearanceChoices,
-  kind: keyof PlayerAppearanceSelection,
-  direction: -1 | 1,
-): PlayerAppearanceSelection {
-  const values = catalog[APPEARANCE_CHOICES[kind]];
-  const current = values.indexOf(appearance[kind]);
-  const index = (Math.max(0, current) + direction + values.length) % values.length;
-  return { ...appearance, [kind]: values[index]! };
+export interface CharacterScreenNavigation extends UiGameBookNavigation {
+  /** Turns to the Skills page, to the tree of a profession. */
+  readonly onOpenSkills?: (track: SkillTrack) => void;
+}
+/** Pictures for the Character page that the host has. */
+export interface CharacterScreenArt {
+  readonly skillIcons?: () => Readonly<Record<string, LoadedAsset>> | undefined;
+  readonly renderEffect?: (context: CanvasRenderingContext2D, bounds: UiRect, effect: CharacterEffect) => void;
 }
 
-export interface CharacterScreenNavigation {
-  readonly onKey?: (key: string, repeat: boolean) => boolean;
-  readonly onNavigate?: (page: UiGameBookChapter) => void;
-  readonly onClose?: () => void;
-}
-
-/** The host owns transport and subscriptions; this adapter owns only presentation. */
+export type CharacterChapter = Extract<UiGameBookChapter, 'character' | 'look'>;
+/** The two pages of the player's book about the player: Character and Looks. The host owns transport and subscriptions; this adapter owns
+ * only presentation and the look that is being chosen, which stays when the page turns. */
 export class CharacterScreen {
   readonly root: UiRoot;
   private view: UiCharacterElement | null = null;
+  private looks: UiLooksElement | null = null;
+  private draft: LooksDraft | null = null;
   private model: CharacterScreenModel | null = null;
-  private bounds: UiRect | undefined;
-  private page = { width: 200, height: 248 };
+  private page = uiGameBookPage(640, 400);
+  private placed: UiRect | null = null;
+  private shownChapter: CharacterChapter = 'character';
+  /** The look when the book was opened, for whom. It outlives a visit to the other pages. */
+  private opened: { readonly playerId: string; readonly look: PlayerAppearanceSelection } | null = null;
   constructor(art: UiKitArt, private readonly callbacks: CharacterScreenCallbacks,
     private readonly drawDoll: (context: CanvasRenderingContext2D, appearance: PlayerAppearanceSelection, facing: Direction, rect: UiRect) => void,
     private readonly drawItem: (context: CanvasRenderingContext2D, rect: UiRect, item: CharacterEquipmentItem) => void,
     private readonly navigation: CharacterScreenNavigation = {},
-    private readonly contentRegistry?: () => ContentRegistry | undefined) {
+    private readonly contentRegistry?: () => ContentRegistry | undefined, private readonly pictures: CharacterScreenArt = {}) {
     this.root = new UiRoot({ art, scale: 1, label: 'Character' });
   }
   get active(): boolean { return this.model !== null; }
+  get chapter(): CharacterChapter { return this.shownChapter; }
+  /** The look the pages show: the one being chosen, before the server has answered. */
+  get shown(): PlayerAppearanceSelection | null { return this.draft?.shown ?? null; }
+  /** Turns to a page. Before the book is opened it says which page opens. */
+  open(chapter: CharacterChapter): void {
+    if (this.shownChapter === chapter) return;
+    this.shownChapter = chapter;
+    if (this.model) { this.unmount(); this.mountView(this.model); this.focus(); }
+  }
+  /** The book was closed, not only turned to a page of another host. */
+  closed(): void { this.update(null); this.opened = null; }
   update(model: CharacterScreenModel | null): void {
     if (model === null) {
-      this.root.input.cancelPointers(); this.root.focus.set(null); this.view?.dispose(); this.view = null; this.model = null; return;
+      if (this.model === null) return;
+      this.root.input.cancelPointers(); this.root.focus.set(null); this.unmount(); this.draft?.dispose(); this.draft = null; this.model = null; this.shownChapter = 'character'; return;
     }
-    if (this.model && this.model.playerId !== model.playerId) this.root.input.cancelPointers();
+    if (this.model && this.model.playerId !== model.playerId) { this.root.input.cancelPointers(); this.draft?.dispose(); this.draft = null; }
     this.model = model;
-    if (!this.view) this.mountView(model);
-    else this.view.updateCharacter(model);
+    if (this.draft) this.draft.update(model.appearance);
+    else {
+      if (this.opened?.playerId !== model.playerId) this.opened = { playerId: model.playerId, look: model.appearance };
+      this.draft = new LooksDraft(model.appearance, appearance => this.callbacks.setAppearance(appearance), () => { this.view?.refreshAppearance(); this.looks?.refreshLooks(); }, this.opened.look);
+      this.looks?.dispose(); this.looks = null;
+    }
+    if (!this.view && !this.looks) this.mountView(model);
+    else { this.view?.updateCharacter(model); this.looks?.updateLooks(model); }
   }
+  private unmount(): void { this.view?.dispose(); this.looks?.dispose(); this.view = null; this.looks = null; }
   private mountView(model: CharacterScreenModel): void {
-    this.view = uiCharacter({ model, onAppearance: appearance => this.callbacks.setAppearance(appearance),
-      renderPortrait: this.drawDoll, renderEquipment: this.drawItem, contentRegistry: this.contentRegistry, page: this.page, ...this.navigation });
-    this.root.mount(this.view); this.applyBounds();
+    const { page, navigation } = this;
+    const view = this.shownChapter === 'look'
+      ? this.looks = uiLooks({ model, draft: this.draft!, page, renderPortrait: this.drawDoll, ...navigation })
+      : this.view = uiCharacter({ model, shown: () => this.draft?.shown ?? model.appearance,
+        renderPortrait: this.drawDoll, renderEquipment: this.drawItem, contentRegistry: this.contentRegistry, page, ...this.pictures, ...navigation });
+    this.root.mount(view); this.applyBounds();
   }
   private applyBounds(): void {
-    if (!this.view || !this.bounds) return;
-    const frame = this.bounds;
-    this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
+    const frame = this.placed;
+    if (frame) (this.view ?? this.looks)?.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
   }
-  setBounds(frame: UiRect, viewportWidth: number, viewportHeight: number): void {
+  /** The book has one place for all its pages, in the middle of the screen, whatever room the host has in mind. */
+  setBounds(_frame: UiRect, viewportWidth: number, viewportHeight: number): void {
     this.root.resize(viewportWidth, viewportHeight);
     // The book's leaves follow the viewport, resized in place so focus and drafts survive.
-    const page = uiGameBookPage(viewportWidth, viewportHeight);
-    if (page.width !== this.page.width || page.height !== this.page.height) { this.page = page; this.view?.setPage(page); }
-    if (!this.bounds || Object.keys(frame).some(key => frame[key as keyof UiRect] !== this.bounds![key as keyof UiRect])) {
-      this.bounds = { ...frame }; this.applyBounds();
-    }
+    const page = uiGameBookPage(viewportWidth, viewportHeight), frame = uiGameBookRect(viewportWidth, viewportHeight), { placed } = this;
+    if (page.width !== this.page.width || page.height !== this.page.height || page.single !== this.page.single) { this.page = page; this.view?.setPage(page); this.looks?.setPage(page); }
+    if (!placed || placed.x !== frame.x || placed.y !== frame.y || placed.width !== frame.width || placed.height !== frame.height) { this.placed = frame; this.applyBounds(); }
     this.root.arrange();
   }
-  focus(): void { this.view?.setStyle({ visible: true }); this.view?.focusCharacter(); this.root.arrange(); }
+  focus(): void {
+    (this.view ?? this.looks)?.setStyle({ visible: true }); this.view?.focusCharacter(); this.looks?.focusLooks(); this.root.arrange();
+  }
   draw(context: CanvasRenderingContext2D): void { if (this.active) this.root.drawInContext(context); }
-  dispose(): void { this.model = null; this.root.dispose(); }
+  dispose(): void { this.model = null; this.draft?.dispose(); this.draft = null; this.root.dispose(); }
 }

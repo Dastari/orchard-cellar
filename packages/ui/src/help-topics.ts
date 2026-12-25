@@ -41,11 +41,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Windows', touchEntries: [
     'On small screens, tap You and swipe up to find the purse.',
     'Tap the purse for Inventory or the wrench for Crafting.',
-    'Tap your portrait for Character.',
+    'Tap your portrait for your book: Character, Looks, Skills, Quests and Records are its tabs.',
     'Tap the gear for Skills, Quests, Settings and Help.',
     'Swipe up to read more. Tap the close button to go back.',
   ], entries: [
-    'I: inventory. C: crafting. P: Character. K: Skills. L: Quest Log. O: Expedition Rewards.',
+    'I: inventory. C: crafting. P: Character. K: Skills. L: Quests. O: Expedition Rewards.',
     'Hold Tab to show online players; release it to close the list. The player-list button keeps the list open for interaction.',
     'Enter or / opens chat. N: toggle nameplates. Z: hide or restore the interface.',
     'Esc: close the current window, go back, or open the menu when no window is open.',
@@ -345,7 +345,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Nearby players can trade goods and coins through a trade window. Review both offers before confirming; changing an offer requires confirmation again.',
   ] },
   { title: 'Quests and orders', entries: [
-    'Talk to NPCs to find quests and useful requests. Open your Quest Log to see objectives, progress and rewards.',
+    'Talk to NPCs to find quests and useful requests. Open Quests in your book to see what to do next, where it was given to you and what you get for it.',
     'Select a quest to inspect it, track it on screen or abandon it. Some quests become available after earlier tasks.',
     'Village orders are repeatable requests for useful farm and cellar goods. Deliver the requested goods to the appropriate merchant.',
     'Delivering a variety of goods reaches milestones that can teach special meal patterns. Read your progress and objectives to see what remains.',
@@ -360,16 +360,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'A knockout inside a delve ends the run instead, and restores the vitals you had when you entered.',
   ] },
   { title: 'Skills and equipment', touchEntries: [
-    'Tap the gear, then Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
-    'Tap a skill in the tree or tap List to browse by name.',
-    'Swipe up in the details to check the cost and requirements. Tap Learn to spend points.',
-    'Tap your portrait to check gear and attributes.',
+    'Open your book and tap the star for Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
+    'Drag the tree to look around it and pinch it to come nearer; All shows the whole tree. The magnifying glass finds a skill by a word, and List beside it shows them by name and level.',
+    'Tap a skill to see what it does now and at its next rank. Tap Add a point as often as you like, then Learn.',
+    'Tap your portrait to check gear and attributes. The tab with your own face opens Looks, where you change hair, face and clothes.',
   ], entries: [
     'Combat, Magic, Farming, Journeyman and Industry each have their own levels and skill points.',
-    'K opens Skills. Choose a track and read a node\'s effects, prerequisites and cost before learning a rank.',
-    'P opens Character for appearance, equipment, attributes, vitals and experience. Equip gear only in its matching slot.',
+    'K opens Skills in your book, and so does a profession on the Character page. Choose a skill to see what it does now and at its next rank, plan your points and then learn them. The number on the star says how many points wait.',
+    'P opens Character for equipment, attributes, vitals and experience. Equip gear only in its matching slot. The tab with your own face opens Looks, where you change hair, face and clothes.',
     'Skills and equipment can improve gathering, travel, combat and estate work. Read any preview labels rather than assuming an unavailable effect is active.',
-    'Records and your quest progress show what you have achieved; progression comes from doing things rather than waiting.',
+    'Records shows the medals you have won, bronze, silver and gold, and those you are close to. Progress comes from doing things rather than waiting.',
   ] },
   { title: 'Combat and expeditions', touchEntries: [
     'Tap F to swing a melee weapon. With a bow and arrows, hold on your target and release to shoot.',

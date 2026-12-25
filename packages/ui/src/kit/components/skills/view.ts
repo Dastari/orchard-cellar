@@ -13,25 +13,25 @@ import { skillWaitWords, type SkillPlan, type SkillTrackState, type SkillView } 
 import type { SkillCarry } from './stage.js';
 import type { SkillValue } from './values.js';
 
-/** What every page of the window reads, and what its buttons do. */
+/** What every part of the page reads, and what its buttons do. */
 export interface SkillDo {
   readonly track: (track: string) => void; readonly lane: (lane: string) => void;
   /** Chooses a skill of the open track; `show` also moves the road or the list to it. */ readonly choose: (id: string, show?: boolean) => void;
-  readonly open: (id: string) => void; readonly closeSheet: () => void;
+  readonly open: (id: string) => void; /** Goes to a skill of any track and ends the search. */ readonly show: (id: string) => void;
   readonly add: (id: string) => void; readonly undo: () => void; readonly learn: () => void;
   readonly askBack: (asking: boolean) => void; readonly takeBack: () => void; readonly prioritize: (id: string) => void;
   /** Puts the spell of a skill on the hotbar or takes it off. */ readonly bar: (id: string) => void; /** The gesture that carries a spell to a slot of the hotbar. */ readonly carry: (spell: Spell) => SkillCarry;
-  readonly list: () => void; readonly more: () => void; readonly find: (text: string) => void; readonly close: () => void;
+  readonly list: () => void; readonly more: () => void; /** Opens or closes the field that searches. */ readonly search: (open: boolean) => void; readonly find: (text: string) => void; readonly resetRoad: () => void;
 }
 /** A spell the player knows, and its slot on the hotbar, or -1. */
 export interface SkillSpell { readonly spell: Spell; readonly name: string; readonly slot: number }
 export interface SkillPageView {
   readonly model: SkillTreeModel; readonly nodes: readonly SkillNodeDefinition[]; readonly tracks: readonly string[]; readonly states: ReadonlyMap<string, SkillTrackState>;
   readonly track: string; readonly look: SkillTrackLook; readonly ground: UiGround; readonly g: UiGroundInks; readonly state: SkillTrackState; readonly plan: SkillPlan;
-  readonly lanes: readonly SkillLane[]; readonly lane: SkillLane | null; readonly road: SkillRoad | null; readonly chosen: SkillView | null;
+  readonly lanes: readonly SkillLane[]; readonly road: SkillRoad | null; readonly chosen: SkillView | null;
   readonly skillIcons: SkillArtwork; readonly moments: SkillMoments; readonly value: (id: string) => SkillValue | null;
   readonly busy: boolean; readonly notice: string | null; readonly asking: boolean; readonly affordable: boolean;
-  readonly listed: boolean; readonly more: boolean; readonly sheet: boolean; readonly query: string;
+  readonly listed: boolean; readonly more: boolean; readonly searching: boolean; readonly query: string;
   /** Null when worn things cannot raise this skill or the host has no say in it. */ readonly priority: (skill: SkillView) => 'first' | 'later' | null;
   /** The spell a skill belongs to, once the player can cast it. */ readonly spell: (skill: SkillView) => SkillSpell | null;
   readonly do: SkillDo;

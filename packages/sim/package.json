@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.59.0",
+  "version": "0.60.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,6 +13,7 @@
     "./industrial-layout": "./src/industrial-layout.ts",
     "./industrial-transfer": "./src/industrial-transfer.ts",
     "./living/harbour": "./src/living/harbour.ts",
+    "./living/room-homes": "./src/living/room-homes.ts",
     "./living/ledger": "./src/living/ledger.ts",
     "./living/production": "./src/living/production.ts",
     "./pixel-magic": "./src/pixel-magic.ts",

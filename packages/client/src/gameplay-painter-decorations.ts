@@ -7,7 +7,7 @@ import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
-import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
+import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkPlaceablePlans, fenceJoinMask } from '@orchard/sim';
 import { drawAuthoredOverworldObject, drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
 import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
@@ -54,9 +54,9 @@ interface DecorationSpatialIndex {
 const decorationSpatialCache = new WeakMap<readonly RuntimeSurvivalDecoration[], DecorationSpatialIndex>();
 const suppressionSetCache = new WeakMap<readonly string[], ReadonlySet<string>>();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
-const landmarkCampfireCache = new WeakMap<
+const landmarkPlaceableCache = new WeakMap<
   ContentRegistry,
-  Map<number, ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkCampfirePlans>[number]>>
+  Map<number, ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkPlaceablePlans>[number]>>
 >();
 const homesteadBoundaryCache = new Map<number, readonly {
   readonly tile: ReturnType<typeof homesteadBoundaryTiles>[number];
@@ -75,18 +75,18 @@ function cachedSuppressions(suppressions: readonly string[] | undefined): Readon
   return cached;
 }
 
-function cachedLandmarkCampfires(
+function cachedLandmarkPlaceables(
   registry: ContentRegistry,
   spaceId: number,
-): ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkCampfirePlans>[number]> {
-  let bySpace = landmarkCampfireCache.get(registry);
+): ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkPlaceablePlans>[number]> {
+  let bySpace = landmarkPlaceableCache.get(registry);
   if (bySpace === undefined) {
     bySpace = new Map();
-    landmarkCampfireCache.set(registry, bySpace);
+    landmarkPlaceableCache.set(registry, bySpace);
   }
   let plans = bySpace.get(spaceId);
   if (plans === undefined) {
-    plans = new Map(runtimeLandmarkCampfirePlans(registry)
+    plans = new Map(runtimeLandmarkPlaceablePlans(registry)
       .filter(plan => plan.spaceId === spaceId)
       .map(plan => [plan.runtimeId, plan]));
     bySpace.set(spaceId, plans);
@@ -217,7 +217,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     if (plan !== undefined) {
       enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(),
         ...(roomsShown === undefined ? {} : { appeared: roomsShown.appeared }), enqueue: enqueueWorldDepth });
-      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient));
+      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit));
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
@@ -311,7 +311,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     const generatedSuppressions = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       ? cachedSuppressions(topsideMapRecords?.generatedSuppressions)
       : EMPTY_STRING_SET;
-    const landmarkCampfires = cachedLandmarkCampfires(snapshot.content.registry, activeSpaceDefinition.spaceId);
+    const landmarkPlaceables = cachedLandmarkPlaceables(snapshot.content.registry, activeSpaceDefinition.spaceId);
     for (const decoration of visibleDecorations(decorations, visible)) {
     const decorationX = decoration.tileX * 16 + 8;
     const decorationY = (decoration.tileY + 1) * 16;
@@ -320,9 +320,9 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       || generatedSuppressions.has(`decoration-${decoration.id}`)
       || generatedSuppressions.has(`decoration:${decoration.id}`)) continue;
     if (farmGround.size > 0 && decoration.landmark === undefined && farmGround.has(`${decoration.tileX}:${decoration.tileY}`)) continue;
-    const campfirePlan = landmarkCampfires.get(BigInt(decoration.id));
-    if (campfirePlan !== undefined && campfirePlan.tileX === decoration.tileX
-      && campfirePlan.tileY === decoration.tileY) continue;
+    const placeablePlan = landmarkPlaceables.get(BigInt(decoration.id));
+    if (placeablePlan !== undefined && placeablePlan.tileX === decoration.tileX
+      && placeablePlan.tileY === decoration.tileY) continue;
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
     if (collectLights && !decoration.landmark?.quarterTurns) {

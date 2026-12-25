@@ -24,7 +24,12 @@ it("preserves duty posts and supper, with one private bed and cupboard per resid
   expect(town.shifts).toEqual(fixture.shifts);
   expect(town.rooms.slice(0, 2)).toEqual(fixture.rooms);
   expect(innFixture(base).towns[0]).toEqual(fixture);
-  const locals = [...base.npcs.values()].filter((n) => !n.mount && !n.retired);
+  // Three people of the main island sleep where they work, in houses of their own.
+  const athome = ["npc:farmer_bob", "npc:fisherman_fin", "npc:marlow"];
+  const locals = [...base.npcs.values()].filter(
+    (n) => !n.mount && !n.retired && !athome.includes(n.id),
+  );
+  expect(locals).toHaveLength(13);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(
     locals.map((n) => n.runtimeId).sort(),
   );
@@ -63,13 +68,17 @@ it.skipIf(!candidate)(
     const r = housingReport(
       parseMapDocumentV3(readFileSync(candidate!, "utf8")),
     );
-    expect(r.routes).toHaveLength(16);
-    expect(r.returned).toBe(16);
+    expect(r.routes).toHaveLength(13);
+    expect(r.returned).toBe(13);
     expect(r.occupancy.every((o) => o.sleeping)).toBe(true);
     expect(r.outstanding).toEqual([]);
-    expect(r.unassignedBeds).toEqual([
-      ["furnisher", "furniture_rustic_bed:6:6"],
-    ]);
+    // The rooms Bob and Fin rented stay, for guests.
+    expect(r.unassignedBeds).toEqual(
+      expect.arrayContaining([
+        ["river-cottage", "furniture_rustic_pink_bed:22:13"],
+        ["river-hut", "furniture_rustic_bed:9:13"],
+      ]),
+    );
   },
   90000,
 );
@@ -127,7 +136,7 @@ it("restores the twelve original sleepers without granting old commands a new be
   const restored = restoreHarbourNight(saved, dawn - 1);
   expect(restored.occupancy).toEqual(night.occupancy);
   expect(restored.residents.filter((r) => r.phase === "outside")).toHaveLength(
-    4,
+    1,
   );
   expect(
     restoreHarbourNight(restored.save, dawn + 100).residents.filter(

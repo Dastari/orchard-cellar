@@ -81,7 +81,7 @@ describe('private map publication', () => {
     // A field far away from the trees keeps its tiles, as all ground here does, and the forest stays as it is.
     const authoredFarmland = new Uint8Array(cells); authoredFarmland[at(60, 76)] = 1; const field = repaint({ ...before, authoredFarmland }, trees, before);
     expect(field.pictures.filter(({ painter }) => painter === 'wood')).toEqual(trees); expect(field.pictures).toHaveLength(trees.length); expect(field.images).toHaveLength(0);
-    expect(() => wood({ ...before, cellParts: new Map([...forest, [at(10, 6), pine]]) })).toThrow('terrain_picture_missing_wood');
+    expect(() => wood({ ...before, cellParts: new Map([...forest, [at(10, 6), pine]]) })).toThrow(/^terrain_picture_missing_wood:-?\d+,-?\d+$/u);
     expect(wood({ ...before, cellParts: new Map() })).toEqual([]);
   }, 90000);
 

@@ -12,6 +12,6 @@ export const LEGACY_LANDMARK_ASSET_NAMES={
   fisher_hut:'building_cf_fisherman_hut',fisher_dock:'prop_cf_fishing_dock',
   farm_stump:'prop_cf_poi_stump',farm_fallen_log:'prop_cf_poi_fallen_log',
   residence_trapdoor:'prop_cf_trapdoor',residence_door:'prop_cf_interior_door',residence_bed:'prop_cf_interior_bed',
-  residence_bookshelf:'prop_cf_interior_bookshelf',marlow_tent_table:'prop_cf_interior_table',
+  residence_bookshelf:'prop_cf_interior_bookshelf',marlow_tent_table:'prop_home_camp_dining_table',
   cellar_ladder:'prop_cf_cellar_ladder',cellar_support:'prop_cf_cave_support',
 } as const;

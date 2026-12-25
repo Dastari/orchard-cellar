@@ -2,14 +2,17 @@ import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import {CHUNK_MANIFEST_MAX_LENGTH} from '@orchard/sim/chunk-runtime';
 import {runtimeChunkFixture} from '@orchard/sim/chunk-runtime-fixture';
+import {checkedChunk} from './checked-chunks.js';
 import {SHADOW_PUBLICATION_REFUSAL_CODES,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication,ShadowChunkCollisionCache} from './chunk-shadow-runtime.js';
+/** What the check of these bytes finds, as at the hand-in. */
+const checked=(read:()=>Uint8Array|undefined)=>()=>{const bytes=read();return bytes&&checkedChunk(validateShadowBlob(bytes),bytes.length);};
 it('publishes only complete verified data at the exact map/content/CAS revision',()=>{
  const {manifest,blobs}=runtimeChunkFixture(),input={manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedRevision:0};
  const current={mapRevision:3,mapHash:'map-3',contentHash:'content-1',shadowRevision:0};
- expect(validateShadowPublication(input,current,()=>blobs[0])).toEqual(manifest);
- const seen:string[]=[];validateShadowPublication(input,current,()=>blobs[0],chunk=>seen.push(chunk.contentHash));expect(seen).toEqual(manifest.chunks.map(head=>head.contentHash));
- expect(()=>validateShadowPublication(input,{...current,shadowRevision:1},()=>blobs[0])).toThrow(/revision_conflict/);
- expect(()=>validateShadowPublication(input,{...current,contentHash:'other'},()=>blobs[0])).toThrow(/source_conflict/);
+ expect(validateShadowPublication(input,current,checked(()=>blobs[0]))).toEqual(manifest);
+ const seen:string[]=[];validateShadowPublication(input,current,checked(()=>blobs[0]),chunk=>seen.push(chunk.contentHash));expect(seen).toEqual(manifest.chunks.map(head=>head.contentHash));
+ expect(()=>validateShadowPublication(input,{...current,shadowRevision:1},checked(()=>blobs[0]))).toThrow(/revision_conflict/);
+ expect(()=>validateShadowPublication(input,{...current,contentHash:'other'},checked(()=>blobs[0]))).toThrow(/source_conflict/);
  expect(()=>validateShadowPublication(input,current,()=>undefined)).toThrow(/missing/);
 });
 it('server samples only one verified chunk; absent data stays blocked',()=>{
@@ -23,16 +26,16 @@ it('names exactly the known refusals of the shadow validators, so only they beco
  const {manifest,blobs}=runtimeChunkFixture(),input={manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedRevision:0};
  const current={mapRevision:3,mapHash:'map-3',contentHash:'content-1',shadowRevision:0};
  const code=(run:()=>unknown)=>{try{run();}catch(error){return shadowPublicationRefusalCode(error);}throw new Error('expected a refusal');};
- expect(code(()=>validateShadowPublication(input,{...current,shadowRevision:1},()=>blobs[0]))).toBe('chunk_shadow_revision_conflict');
- expect(code(()=>validateShadowPublication(input,{...current,contentHash:'other'},()=>blobs[0]))).toBe('chunk_shadow_source_conflict');
+ expect(code(()=>validateShadowPublication(input,{...current,shadowRevision:1},checked(()=>blobs[0])))).toBe('chunk_shadow_revision_conflict');
+ expect(code(()=>validateShadowPublication(input,{...current,contentHash:'other'},checked(()=>blobs[0])))).toBe('chunk_shadow_source_conflict');
  expect(code(()=>validateShadowPublication(input,current,()=>undefined))).toBe('chunk_shadow_blob_missing');
  expect(code(()=>validateShadowBlob(new Uint8Array(1024*1024+1)))).toBe('chunk_blob_too_large');
  // A malformed manifest or head list in the request is the caller's input: a code, not a fault.
- expect(code(()=>validateShadowPublication({...input,manifestJson:'{}'},current,()=>blobs[0]))).toBe('invalid_chunk_manifest');
- expect(code(()=>validateShadowPublication({...input,manifestJson:JSON.stringify({...manifest,chunks:[{...manifest.chunks[0]!,contentHash:'nope'}]})},current,()=>blobs[0]))).toBe('invalid_chunk_head');
+ expect(code(()=>validateShadowPublication({...input,manifestJson:'{}'},current,checked(()=>blobs[0])))).toBe('invalid_chunk_manifest');
+ expect(code(()=>validateShadowPublication({...input,manifestJson:JSON.stringify({...manifest,chunks:[{...manifest.chunks[0]!,contentHash:'nope'}]})},current,checked(()=>blobs[0])))).toBe('invalid_chunk_head');
  // Decoder faults, JSON syntax errors, other codes and non-Error throws are not refusals: they stay plain errors.
  expect(code(()=>validateShadowBlob(new Uint8Array(16)))).toBeNull();
- expect(code(()=>validateShadowPublication({...input,manifestJson:'{'},current,()=>blobs[0]))).toBeNull();
+ expect(code(()=>validateShadowPublication({...input,manifestJson:'{'},current,checked(()=>blobs[0])))).toBeNull();
  expect(shadowPublicationRefusalCode(new TypeError('chunk_blob_too_large'))).toBeNull();
  expect(shadowPublicationRefusalCode(new Error('owner_required'))).toBeNull();
  expect(shadowPublicationRefusalCode('chunk_blob_too_large')).toBeNull();
@@ -71,7 +74,7 @@ it('shares verified decodes only within a publication and still checks each head
 it('takes a manifest up to the one shared limit and refuses one character more',()=>{
  const {manifest,blobs}=runtimeChunkFixture(),json=JSON.stringify(manifest);
  const current={mapRevision:3,mapHash:'map-3',contentHash:'content-1',shadowRevision:0};
- const publish=(length:number)=>validateShadowPublication({manifestJson:json+' '.repeat(length-json.length),contentHash:'content-1',expectedRevision:0},current,()=>blobs[0]);
+ const publish=(length:number)=>validateShadowPublication({manifestJson:json+' '.repeat(length-json.length),contentHash:'content-1',expectedRevision:0},current,checked(()=>blobs[0]));
  expect(publish(1024*1024+1)).toEqual(manifest); // The map of 0.108 was the first one above the old limit.
  expect(publish(CHUNK_MANIFEST_MAX_LENGTH)).toEqual(manifest);
  expect(()=>publish(CHUNK_MANIFEST_MAX_LENGTH+1)).toThrow('chunk_manifest_too_large');

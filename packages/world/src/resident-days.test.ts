@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, dayProgressAtClockTime, hearthInteriorCollision, runtimeLandmarkCampfirePlans, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, dayProgressAtClockTime, hearthInteriorCollision, roomPlanCollisionForSpace, runtimeLandmarkCampfirePlans, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
 import { villageHousing } from '@orchard/sim/living/harbour';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import { newRoutine, residentRoster, residentStep } from './residents.js';
 import { present, site } from './resident-route.js';
+import { rentalFerry } from './resident-housing.js';
 
 const registry = bootstrapContentRegistry(), roster = residentRoster(registry), homes = villageHousing(registry);
 const at = (hour: number) => Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY);
@@ -16,7 +17,8 @@ const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) =
 const archivistBase = { ...person('npc:willow_archivist') };
 delete (archivistBase as { shop?: unknown }).shop;
 const tobit: NpcContentDefinition = { ...archivistBase, id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' };
-const collision = (space: number) => hearthInteriorCollision(registry, space);
+const open: CollisionMap = { width: 512, height: 512, blocked: new Uint8Array(512 * 512), elevations: new Int16Array(512 * 512), obstacles: [] };
+const collision = (space: number) => space === 0 ? open : hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space);
 const portals = runtimeSpacePortalPlans(registry);
 const lookup = (id: number) => { const row = portals.find((portal) => portal.runtimeId === id); return row ? { ...row, fromSpace: row.fromSpaceId, toSpace: row.toSpaceId } : null; };
 
@@ -70,6 +72,54 @@ describe('a bed of a person\'s own', () => {
       portal.toSpace === room.id && portal.fromSpace === island.id ? { ...portal, fromSpace: 'space:willow_inn' as const } : portal.fromSpace === room.id && portal.toSpace === island.id ? { ...portal, toSpace: 'space:willow_inn' as const } : portal)) }])) } as ContentRegistry;
     expect(planOf(upstairs, 'npc:tobit_inkle').home).toMatchObject({ within: true, position: site(free.spaceId, free.tileX, free.tileY + 1) });
   });
+});
+
+describe('those who live where they work, on the main island', () => {
+  const AT_HOME = ['npc:marlow', 'npc:farmer_bob', 'npc:fisherman_fin'] as const, ferry = rentalFerry(registry)!;
+  const standing = (id: bigint, where: ReturnType<typeof site>) => ({ ...where, id, health: 100, facing: 'down', moving: false, wanderDirection: 'idle' });
+
+  it.each(AT_HOME)('%s needs no ferry for the way to work', (id) => {
+    const { home, post } = planOf(registry, id);
+    expect(home).not.toHaveProperty('ferry');
+    // From the door to the place of work it is a few steps.
+    expect(Math.abs(home!.exit.toTileX - Math.floor(post.x / TILE_SIZE_FIXED)) + Math.abs(home!.exit.toTileY - Math.floor(post.y / TILE_SIZE_FIXED))).toBeLessThan(12);
+  });
+  it('leaves the ferry to the one who still lives over the water', () => {
+    expect(planOf(registry, 'npc:delve_quartermaster').home!.ferry).toBeTruthy();
+  });
+
+  it.each(AT_HOME)('%s comes home from the room over the water: to their own front door, once', (id) => {
+    const rented = planOf(withPeople({ ...person(id), day: {} }), id), plan = planOf(registry, id), npc = { ...standing(plan.id, rented.home!.position), wanderDirection: 'sleep' };
+    const step = residentStep(plan, npc, newRoutine(plan.id), at(16), at(16), false, lookup, collision, () => true);
+    expect(present({ ...npc, ...step }, site(0, plan.home!.exit.toTileX, plan.home!.exit.toTileY))).toBe(true);
+  });
+  it.each(AT_HOME)('%s takes the ferry home when they walk about over there', (id) => {
+    const plan = planOf(registry, id), npc = standing(plan.id, ferry.outbound.from);
+    expect(residentStep(plan, npc, newRoutine(plan.id), at(16), at(16), false, lookup, collision, () => true)).toMatchObject(ferry.outbound.to);
+  });
+
+  it('has Marlow at the fire in the hours of the shop, also after a day that left them worn out', () => {
+    const plan = planOf(registry, 'npc:marlow'), state = newRoutine(plan.id), day = AUTHORITY_TICKS_PER_DAY, hour = day / 24;
+    let npc = standing(plan.id, site(0, plan.home!.exit.toTileX, plan.home!.exit.toTileY));
+    state.person.levels.energy = 0;
+    // Hours of the shop at the fire and asleep, on the day they come home at one o'clock and on the two after it.
+    const worked = [0, 0, 0], asleep = [0, 0, 0], opens = at(6), shuts = at(19);
+    let away = 0;
+    for (let tick = at(13); tick < day * 3; tick += 1) {
+      const time = tick % day, { home, post } = plan;
+      npc = { ...npc, ...residentStep(plan, npc, state, time, tick, false, lookup, collision, () => true) };
+      // Whatever they do, they do it in the tent or within a few steps of the fire.
+      if (npc.spaceId !== home!.position.spaceId && (npc.spaceId !== 0 || Math.abs(npc.x - post.x) + Math.abs(npc.y - post.y) > 12 * TILE_SIZE_FIXED)) away += 1;
+      if (time < opens || time >= shuts) continue;
+      if (npc.wanderDirection === 'working') worked[Math.floor(tick / day)]! += 1 / hour;
+      if (npc.wanderDirection === 'sleep') asleep[Math.floor(tick / day)]! += 1 / hour;
+    }
+    // Tired to the bone they sleep once, three hours at most, and after that only at noon, as always.
+    expect(asleep[0]).toBeLessThan(3); expect(worked[0]).toBeGreaterThan(2.5);
+    for (const dayAfter of [1, 2]) { expect(asleep[dayAfter]).toBeLessThan(2.1); expect(worked[dayAfter]).toBeGreaterThan(5); }
+    expect(away).toBe(0);
+    expect(state.person.urgent).not.toContain('energy');
+  }, 60_000);
 });
 
 describe('a change of content that goes live', () => {

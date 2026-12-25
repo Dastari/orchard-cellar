@@ -10,7 +10,7 @@ import type { UiRoot } from './kit/runtime/root.js';
 import { GameUiRuntime } from './game-host/runtime.js';
 import { setUiFailurePolicy, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import { runtimePlayerAppearanceCatalog } from '@orchard/sim';
-import { cycleAppearanceValue, type CharacterScreenModel } from './character-screen.js';
+import type { CharacterScreenModel } from './character-screen.js';
 
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1), querySelector: () => null }); });
@@ -41,7 +41,7 @@ function character(): CharacterScreenModel {
   return { playerId: 'self', displayName: 'Mara', appearance, appearanceCatalog: catalog,
     baseAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, resolvedAttributes: { str: 12, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     health: 8000, maxHealth: 10000, mana: 5000, maxMana: 10000, vigour: 9000, maxVigour: 10000,
-    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: ['Rested'],
+    tracks: [{ track: 'combat', experience: 9007199254740993n }], effects: [{ kind: 'rested', name: 'Rested', seconds: 372 }],
     equipment: [] };
 }
 
@@ -60,9 +60,10 @@ function fixture() {
 }
 function element(root: UiRoot, id: string) { root.arrange(); const node = root.entries().find(entry => entry.element.id === id)?.element; expect(node, id).toBeDefined(); return node!; }
 function point(root: UiRoot, id: string) { const node = element(root, id); root.focus.set(node); root.arrange(); expect(node.clip.height).toBe(node.rect.height); return { x: node.clip.x + node.clip.width / 2, y: node.clip.y + node.clip.height / 2 }; }
-const hair = 'character.appearance.hairKind.next';
+const hair = 'look.hairKind.quiff';
+function openLooks(f: ReturnType<typeof fixture>) { f.ui.openWindow = 'character'; f.roots.character.focus.set(element(f.roots.character, 'book.tab.look')); f.runtime.key({ key: 'Enter' }); }
 it('routes appearance once through the real parent and cancels old view captures on close and reconnect', () => {
-  const f = fixture(); f.ui.openWindow = 'character'; const p = point(f.roots.character, hair);
+  const f = fixture(); openLooks(f); const p = point(f.roots.character, hair);
   f.runtime.pointer({ type: 'down', point: p, pointerId: 1, button: 0 }); expect(f.handlers.setAppearance).not.toHaveBeenCalled();
   f.runtime.pointer({ type: 'up', point: p, pointerId: 1, button: 0 }); expect(f.handlers.setAppearance).toHaveBeenCalledOnce();
   f.runtime.key({ key: 'Enter', repeat: true }); expect(f.handlers.setAppearance).toHaveBeenCalledOnce();
@@ -72,14 +73,18 @@ it('routes appearance once through the real parent and cancels old view captures
   f.runtime.key({ key: 'Escape' }); expect(f.ui.openWindow).toBeNull();
 });
 it('retains the rejecting transport contract and follows external appearance authority', async () => {
-  const f = fixture(); const next = cycleAppearanceValue(appearance, catalog, 'hairKind', 1);
-  f.update({ character: { ...character(), appearance: next } }); f.ui.openWindow = 'character';
+  const f = fixture(); const next = { ...appearance, hairKind: 'crest' };
+  f.update({ character: { ...character(), appearance: next } }); openLooks(f);
   f.roots.character.focus.set(element(f.roots.character, hair)); f.handlers.setAppearance.mockRejectedValueOnce(new Error('rejected'));
-  f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith(cycleAppearanceValue(next, catalog, 'hairKind', 1));
-  await Promise.resolve(); f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith(cycleAppearanceValue(next, catalog, 'hairKind', 1));
+  f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith({ ...next, hairKind: 'quiff' });
+  await Promise.resolve(); f.runtime.key({ key: 'Enter' }); expect(f.handlers.setAppearance).toHaveBeenLastCalledWith({ ...next, hairKind: 'quiff' });
 });
 it('preserves parent shortcuts, shared navigation and compact bounds without legacy outer chrome', () => {
   const f = fixture(); f.ui.openWindow = 'character'; f.runtime.key({ key: 'k' }); expect(f.ui.openWindow).toBe('skills');
+  f.ui.openWindow = 'character';
+  f.roots.character.focus.set(element(f.roots.character, 'book.tab.skills')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
+  // A profession leads to its own tree.
+  f.ui.openWindow = 'character'; f.roots.character.focus.set(element(f.roots.character, 'character.profession.farming')); f.runtime.key({ key: 'Enter' }); expect(f.ui.openWindow).toBe('skills');
   for (const window of ['character', 'statistics'] as const) {
     f.ui.openWindow = window; f.update({ width: 320, height: 180 }); const root = f.roots[window];
     const host = element(root, `game.${window}.host`); expect(host.rect.x).toBeGreaterThanOrEqual(0); expect(host.rect.y).toBeGreaterThanOrEqual(0); expect(host.rect.x + host.rect.width).toBeLessThanOrEqual(320); expect(host.rect.y + host.rect.height).toBeLessThanOrEqual(180);
@@ -92,13 +97,13 @@ it('draws the Records chapter when a statistic arrives twice for the same subjec
   const f = fixture();
   // The same statistic and subject in two subscription rows: the ledger shows one line, with the larger value.
   f.update({ statistics: { statistics: [
-    { statisticKind: 'connections_opened', subjectKind: '', value: 3n },
+    { statisticKind: 'appearance_changes', subjectKind: '', value: 3n },
     { statisticKind: 'time_played', subjectKind: '', value: 400n },
-    { statisticKind: 'connections_opened', subjectKind: '', value: 5n },
+    { statisticKind: 'appearance_changes', subjectKind: '', value: 5n },
   ] } });
   f.ui.openWindow = 'statistics';
   const root = f.roots.statistics; root.arrange();
-  const records = root.entries().filter(entry => entry.element.id === 'statistics.record:connections_opened:');
+  const records = root.entries().filter(entry => entry.element.id === 'statistics.record:appearance_changes:');
   expect(records).toHaveLength(1);
   expect(records[0]!.element.props['value']).toBe('5');
   const canvas = createCanvas(800, 600);
@@ -109,7 +114,7 @@ it('keeps a broken retained view a hard error in tests and development (BUG-066)
   expect(uiFailurePolicy()).toBe('throw');
   const f = fixture();
   const screen = (f.ui as unknown as { statisticsScreen: { update(): void } }).statisticsScreen;
-  screen.update = () => { throw new Error('Duplicate UI id: statistics.record:connections_opened:'); };
+  screen.update = () => { throw new Error('Duplicate UI id: statistics.record:appearance_changes:'); };
   expect(() => { f.ui.openWindow = 'statistics'; f.update({}); }).toThrow('Duplicate UI id');
 });
 it('contains a broken retained view in production: the frame, Escape and the other windows keep working (BUG-063, BUG-066)', () => {
@@ -118,7 +123,7 @@ it('contains a broken retained view in production: the frame, Escape and the oth
   try {
     const f = fixture();
     // Any kit invariant failure inside the Records view (the owner's was a duplicate UI id).
-    const broken = () => { throw new Error('Duplicate UI id: statistics.record:connections_opened:'); };
+    const broken = () => { throw new Error('Duplicate UI id: statistics.record:appearance_changes:'); };
     const screen = (f.ui as unknown as { statisticsScreen: { update(): void; draw(): void } }).statisticsScreen;
     screen.update = broken; screen.draw = broken;
     f.roots.statistics.arrange = broken;

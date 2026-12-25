@@ -16,6 +16,18 @@ describe('the words for a map that the world does not take', () => {
     expect(mapRefusalWords('map_change_unchecked')).toContain('could not read the island');
     expect(mapRefusalWords('map_resource_destination_blocked:tree-12')).toContain('"tree-12"');
     expect(mapRefusalWords('live_map_revision_conflict')).toContain('somebody else went live first');
+    expect(mapRefusalWords('terrain_picture_missing_wood:10,6')).toBe(
+      'Not published: something changed in or near a painted forest around 168, 104, and its trees have to be painted first.',
+    );
+    expect(mapRefusalWords('terrain_picture_missing_wood')).toContain('painted forest');
+    expect(mapRefusalWords('chunk_manifest_too_large')).toContain('4 MiB');
+    expect(mapRefusalWords('developer_map_publishing_paused')).toContain('paused');
+    expect(mapRefusalWords('developer_mode_disabled')).toContain('switched off');
+    expect(mapRefusalWords('access_changed')).toContain('rights changed');
     expect(mapRefusalWords('something_new:3')).toBe('something_new:3');
+    // A refusal of a procedure of the world, as it reaches the client.
+    const from = 'The module instance encountered a fatal error: ';
+    expect(mapRefusalWords(`${from}something_new:3`)).toBe('something_new:3'); expect(mapRefusalWords(`${from}live_map_revision_conflict`)).toContain('somebody else went live first');
+    expect(mapRefusalWords(from + mapChangeRefusal([row(1)]))).toBe(mapRefusalWords(mapChangeRefusal([row(1)])));
   });
 });

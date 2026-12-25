@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry } from '@orchard/sim';
-import { heldItemLook, quiverItemLook, wornItemLook } from '@orchard/ui/wardrobe';
-import { localWardrobe } from '@orchard/ui/wardrobe/testing';
+import { heldItemLook, LookHold, lookSheets, personLook, quiverItemLook, WardrobeArt, wornItemLook } from '@orchard/ui/wardrobe';
+import { localWardrobe, repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import { expect, it } from 'vitest';
 import { villagers } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -52,4 +52,49 @@ it('uses every drawing of the wardrobe for some item or villager, except the few
 });
 it('shows a quiver on the back, of the owner and of others', () => {
   expect(dressedAppearance(snapshot, 'peer', { ...stored, visibleGear: 'tricorn,quiver_hunter' }).wardrobe).toMatchObject({ worn: { head: { piece: 'head_tricorn' } }, quiver: { piece: 'quiver_hunter' } });
+});
+it('holds the previous complete look for world, other players, character book and portrait while new sheets load (BUG-226)', async () => {
+  const source = await repositoryWardrobe();
+  const index = (await source.index()) as { files: Record<string, [string, string]> };
+  const gates = new Map<string, () => void>();
+  const art = new WardrobeArt({
+    index: () => Promise.resolve(index),
+    picture: async file => {
+      const sheet = Object.entries(index.files).find(([, pair]) => pair[0] === file)?.[0];
+      if (sheet === 'hair_undercut' || sheet === 'start_shirt_farmer_blue') {
+        await new Promise<void>(resolve => { gates.set(sheet, resolve); });
+      }
+      return source.picture(file);
+    },
+  });
+  await art.load();
+  const hold = new LookHold(art);
+  const oldPeer = { hairKind: 'bob', hairColour: 'blonde', skin: 'light', eyes: 'natural', beard: 'none', shirtKind: 'farmer_green', pantsKind: 'farmer_black', shoesKind: 'blue' } as const;
+  const newPeer = { ...oldPeer, hairKind: 'undercut', shirtKind: 'farmer_blue' } as const;
+  await Promise.all(lookSheets(personLook(oldPeer), art.wardrobe!).map(sheet => art.request(sheet, 1)));
+
+  // World renders oldPeer first; portrait and doll seed from world if not yet rendered separately.
+  const worldBefore = dressedAppearance(snapshot, 'peer', oldPeer, 'empty', true, 'world', hold);
+  expect(worldBefore.wardrobe.hair).toEqual({ style: 'bob', colour: 'blonde' });
+
+  // Peer changes hair and shirt: world, doll and portrait all keep oldPeer until both new sheets load.
+  const worldLoading = dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'world', hold);
+  const dollLoading = dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'doll', hold);
+  const portraitLoading = dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'portrait', hold);
+  expect(worldLoading.wardrobe.hair).toEqual({ style: 'bob', colour: 'blonde' });
+  expect(worldLoading.wardrobe.shirt).toBe('farmer_green');
+  expect(dollLoading.wardrobe.hair).toEqual({ style: 'bob', colour: 'blonde' });
+  expect(portraitLoading.wardrobe.hair).toEqual({ style: 'bob', colour: 'blonde' });
+
+  // Only hair arrives: shirt still missing, so oldPeer remains in all three views.
+  gates.get('hair_undercut')!();
+  await art.request('hair_undercut', 1);
+  expect(dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'world', hold).wardrobe.hair).toEqual({ style: 'bob', colour: 'blonde' });
+
+  // Shirt arrives: world, doll and portrait all switch at once in one frame.
+  gates.get('start_shirt_farmer_blue')!();
+  await art.request('start_shirt_farmer_blue', 1);
+  expect(dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'world', hold).wardrobe).toMatchObject({ hair: { style: 'undercut', colour: 'blonde' }, shirt: 'farmer_blue' });
+  expect(dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'doll', hold).wardrobe).toMatchObject({ hair: { style: 'undercut', colour: 'blonde' }, shirt: 'farmer_blue' });
+  expect(dressedAppearance(snapshot, 'peer', newPeer, 'empty', true, 'portrait', hold).wardrobe).toMatchObject({ hair: { style: 'undercut', colour: 'blonde' }, shirt: 'farmer_blue' });
 });

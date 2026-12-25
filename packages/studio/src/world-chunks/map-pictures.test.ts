@@ -5,6 +5,7 @@ import { groundPicture, groundSquares } from '@orchard/engine/map-painting/groun
 import { fitMapPictures, mapPicturesIn, withMapPictures } from './map-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
 import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallSquare, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
+import { wallStrips } from '@orchard/engine/wall-pictures';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), image = { hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 512 };
 interface Pen { biome(x: number, y: number, name: SurvivalBiome): void; level(x: number, y: number, value: number): void; family(x: number, y: number, name: string): void; field(x: number, y: number): void }
@@ -90,7 +91,11 @@ describe('painted cliffs of a map', () => {
     expect([42, 43, 44, 41].map(x => square.input.soil!(x, 42))).toEqual(['fresh', 'fresh', 'fresh', 'grass']);
     const painted = wallPainter(brook)(square)!, picture = wallPicture(square, painted, { ...image, height: painted.height });
     const water = picture.pieces.filter(({ layer }) => layer === 'fall');
-    expect([picture.fps, new Set(water.map(({ level }) => level)), new Set(water.map(({ frames }) => frames))]).toEqual([5, new Set([1]), new Set([6])]);
+    expect([picture.fps, new Set(water.map(({ level }) => level)), new Set(water.map(({ frames }) => frames))]).toEqual([5, new Set([3, 1]), new Set([6])]);
+    // The edge lies in screen row 40. What the river draws out above it lies on the high ground, over the water there; all else on the ground below.
+    expect(water.filter(({ y, h, level }) => level === 3 ? y + h > 8 : y < 8)).toEqual([]);
+    const strips = wallStrips(picture).filter(({ layer }) => layer === 'fall');
+    expect(strips.map(({ top, elevationLayer }) => [top / 16 < 41, elevationLayer === 2]).filter(([high, onTop]) => high !== onTop)).toEqual([]);
     expect(fitMapPictures(brook, everything(brook)).stale).toEqual([]);
   });
 

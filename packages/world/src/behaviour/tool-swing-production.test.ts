@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { sailingShip } from '@orchard/sim/sailing';
 import { decodeDirection } from '../world-rules.js';
 import { executeToolSwing } from './tool-swing.js';
 import { playerCellDependencies } from '../player-cells.fixture.js';
@@ -228,4 +229,216 @@ it('hits the right half of a two-tile workbench once per swing', () => {
     applyHarvestPlaceableLifecycle: (_ctx: unknown, id: bigint, write: boolean) => { if (write) hit(id); },
   })(ctx);
   expect(hit).toHaveBeenCalledExactlyOnceWith(8n);
+});
+
+describe('axe breaks an empty rowing boat', () => {
+  const identity = (hex: string) => ({
+    toHexString: () => hex,
+    isEqual: (other: { toHexString(): string }) => other.toHexString() === hex,
+  });
+
+  function boatHarness(options: {
+    readonly tool?: string;
+    readonly boatKind?: string;
+    readonly holdOwner?: string | null;
+    readonly rider?: string;
+    readonly shipTender?: boolean;
+    readonly spaceId?: number;
+    readonly homesteadOwner?: string;
+    readonly bagFull?: boolean;
+    readonly includeTree?: boolean;
+  } = {}) {
+    const actor = identity('alice');
+    const spaceId = options.spaceId ?? 0;
+    // Tile (8, 8) is dry shore, tile (9, 8) is open water.
+    const ground = { width: 16, height: 16, blocked: new Uint8Array(256) };
+    const water = { width: 16, height: 16, blocked: new Uint8Array(256).fill(1) };
+    ground.blocked[8 * 16 + 9] = 1;
+    water.blocked[8 * 16 + 9] = 0;
+    let position = {
+      x: 8 * sim.TILE_SIZE_FIXED + 180,
+      y: 8 * sim.TILE_SIZE_FIXED + 128,
+      facing: 'right',
+      spaceId,
+      actionStartedTick: 1n,
+    };
+    const slot = { itemKind: options.tool ?? 'axe', durability: 10 };
+    let boat: {
+      id: bigint; kind: string; x: number; y: number; facing: string;
+      spaceId: number; health: number; rider: ReturnType<typeof identity> | undefined;
+      lastHitCritical: boolean; authorityTick: bigint;
+    } | null = {
+      id: 100n,
+      kind: options.boatKind ?? 'boat',
+      x: 9 * sim.TILE_SIZE_FIXED + 128,
+      y: 8 * sim.TILE_SIZE_FIXED + 128,
+      facing: 'right',
+      spaceId,
+      health: sim.BOAT_MAX_HEALTH,
+      rider: options.rider === undefined ? undefined : identity(options.rider),
+      lastHitCritical: false,
+      authorityTick: 1n,
+    };
+    const hold = options.holdOwner === undefined || options.holdOwner === null
+      ? null
+      : { id: 1n, boatId: 100n, owner: identity(options.holdOwner) };
+    const shipTender = options.shipTender === true ? { boatId: 100n, shipId: 101n, crew: actor } : null;
+    const given: string[] = [];
+    const overflow: Array<{ itemKind: string; quantity: number }> = [];
+    const recovered: bigint[] = [];
+    const treeHits: bigint[] = [];
+    const spend = vi.fn();
+    const wear = vi.fn();
+    const deletedHelms: bigint[] = [];
+    const forgottenOutings: bigint[] = [];
+    const tree = options.includeTree ? { id: 77n, kind: 'pine_tree', tileX: 8, tileY: 8, spaceId, depleted: false } : null;
+    const empty = { by_chunk: { filter: () => [] } };
+    const ctx = {
+      sender: actor,
+      senderAuth: { jwt: null },
+      db: {
+        membership: { identity: { find: () => null } },
+        player_position: { identity: { find: () => position, update: (row: typeof position) => { position = row; } } },
+        player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
+        world_clock: { id: { find: () => ({ authorityTick: 30n }) } },
+        player_container_cell: { id: { find: () => slot } },
+        world_npc: {
+          by_chunk: { filter: () => (boat === null ? [] : [boat]) },
+          id: {
+            find: (id: bigint) => (boat !== null && boat.id === id ? boat : null),
+            delete: (id: bigint) => { if (boat?.id === id) boat = null; },
+          },
+        },
+        ship_hold: { boatId: { find: (id: bigint) => (hold !== null && hold.boatId === id ? hold : null) } },
+        ship_boat: { boatId: { find: (id: bigint) => (shipTender !== null && shipTender.boatId === id ? shipTender : null) } },
+        ship_helm: { boatId: { delete: (id: bigint) => { deletedHelms.push(id); } } },
+        world_resource: { by_chunk: { filter: () => (tree === null ? [] : [tree]) } },
+        world_chest: empty,
+        world_combat_target: empty,
+        world_placeable: empty,
+      },
+    };
+    const homestead = options.homesteadOwner === undefined ? null : { spaceId, owner: identity(options.homesteadOwner) };
+    const shared = {
+      ...sim,
+      sailingShip,
+      accountOf: (who: ReturnType<typeof identity>) => who,
+      parseDirection: decodeDirection,
+      executeToolSwing,
+      SenderError: Error,
+      selectedInventorySlot: production('selectedInventorySlot', { ...sim, ...playerCellDependencies }),
+      TOOL_SWING_RESISTANCE: new Set(['wrong_tool', 'target_not_ready', 'homestead_owner_required', 'space_build_disabled']),
+      requireAuthorizedSender: vi.fn(),
+      requireUsableTool: vi.fn(),
+      handsOccupiedFor: () => false,
+      mountedNpcFor: () => null,
+      contentRegistry: () => registry,
+      collisionForSpace: () => ground,
+      waterCollisionForSpace: () => water,
+      liveIslandCollisionRuntime: () => null,
+      combatElevationAt: () => 0,
+      validateToolVigourSpend: vi.fn(),
+      spendToolVigour: spend,
+      wearInventoryTool: wear,
+      nextActionStartedTick: (_old: bigint, tick: bigint) => tick,
+      recordPlayerStatistic: vi.fn(),
+      updateWorldNpc: (_ctx: unknown, row: NonNullable<typeof boat>) => { boat = row; },
+      recoverManifest: (_db: unknown, id: bigint) => { recovered.push(id); },
+      forgetOuting: (_db: unknown, id: bigint) => { forgottenOutings.push(id); },
+      insertPlayerCarriedItem: (_ctx: unknown, itemKind: string) => {
+        if (options.bagFull) return false;
+        given.push(itemKind);
+        return true;
+      },
+      stashOverflow: (_ctx: unknown, _who: unknown, stack: { itemKind: string; quantity: number }) => { overflow.push(stack); },
+      homesteadForSpace: () => homestead,
+      activeSpaceDefinition: () => (homestead === null ? null : { generator: 'homestead' }),
+      homesteadRoleFor: (_ctx: unknown, home: { owner: ReturnType<typeof identity> }, who: ReturnType<typeof identity>) => (
+        home.owner.isEqual(who) ? 'owner' : null
+      ),
+      effectiveSpaceAdminBoolean: () => undefined,
+      requireWorldModificationAuthorized: () => {
+        if (homestead !== null && !homestead.owner.isEqual(actor)) throw new Error('homestead_owner_required');
+      },
+      applySwordMeleeLifecycle: () => { throw new Error('target_not_ready'); },
+      runtimeResourceDefinition: () => ({}),
+      liveMapRuntimeResourceSuppressed: () => false,
+      runtimeResourceTargetVector: () => ({ x: 40, y: 0 }),
+      playerInteractionOrigin: (point: unknown) => point,
+      applyHarvestResourceLifecycle: (_ctx: unknown, id: bigint, write: boolean) => { if (write) treeHits.push(id); },
+    };
+    const applyChopBoatLifecycle = production('applyChopBoatLifecycle', shared);
+    const swing = production('applyToolSwingLifecycle', { ...shared, applyChopBoatLifecycle });
+    return { ctx, swing, boat: () => boat, given, overflow, recovered, deletedHelms, forgottenOutings, spend, wear, treeHits };
+  }
+
+  it.each([['own boat', 'alice'], ['unowned boat', null]] as const)('breaks an empty %s across open water in 3 axe blows and returns the boat item', (_label, holdOwner) => {
+    const h = boatHarness({ holdOwner });
+    h.swing(h.ctx);
+    expect(h.boat()?.health).toBe(2);
+    expect(h.given).toEqual([]);
+    h.swing(h.ctx);
+    expect(h.boat()?.health).toBe(1);
+    expect(h.given).toEqual([]);
+    h.swing(h.ctx);
+    expect(h.boat()).toBeNull();
+    expect(h.given).toEqual(['boat']);
+    expect(h.recovered).toEqual([100n]);
+    expect(h.deletedHelms).toEqual([100n]);
+    expect(h.forgottenOutings).toEqual([100n]);
+    expect(h.wear).toHaveBeenCalledTimes(3);
+  });
+
+  it('stashes the boat item in overflow when the player bag is full', () => {
+    const h = boatHarness({ holdOwner: 'alice', bagFull: true });
+    h.swing(h.ctx);
+    h.swing(h.ctx);
+    h.swing(h.ctx);
+    expect(h.boat()).toBeNull();
+    expect(h.given).toEqual([]);
+    expect(h.overflow).toEqual([{ itemKind: 'boat', quantity: 1 }]);
+  });
+
+  it('refuses an occupied boat with boat_occupied and leaves it untouched', () => {
+    const h = boatHarness({ holdOwner: 'alice', rider: 'bob' });
+    expect(() => h.swing(h.ctx)).toThrow('boat_occupied');
+    expect(h.boat()?.health).toBe(sim.BOAT_MAX_HEALTH);
+    expect(h.spend).not.toHaveBeenCalled();
+    expect(h.wear).not.toHaveBeenCalled();
+  });
+
+  it('refuses somebody else\'s boat where building is not allowed, but lets a farm owner clear it', () => {
+    const topside = boatHarness({ holdOwner: 'bob', spaceId: 0 });
+    expect(() => topside.swing(topside.ctx)).toThrow('boat_of_somebody_else');
+    expect(topside.boat()?.health).toBe(sim.BOAT_MAX_HEALTH);
+    expect(topside.spend).not.toHaveBeenCalled();
+
+    const ownFarm = boatHarness({ holdOwner: 'bob', spaceId: 20, homesteadOwner: 'alice' });
+    ownFarm.swing(ownFarm.ctx);
+    ownFarm.swing(ownFarm.ctx);
+    ownFarm.swing(ownFarm.ctx);
+    expect(ownFarm.boat()).toBeNull();
+    expect(ownFarm.given).toEqual(['boat']);
+  });
+
+  it('refuses a ship tender and ignores sloops and non-axe swings', () => {
+    const tender = boatHarness({ holdOwner: 'alice', shipTender: true });
+    expect(() => tender.swing(tender.ctx)).toThrow('boat_belongs_to_ship');
+    expect(tender.boat()?.health).toBe(sim.BOAT_MAX_HEALTH);
+
+    const sloop = boatHarness({ boatKind: 'orchard_sloop', holdOwner: 'alice' });
+    sloop.swing(sloop.ctx);
+    expect(sloop.boat()?.health).toBe(sim.BOAT_MAX_HEALTH);
+
+    const pick = boatHarness({ tool: 'pickaxe', holdOwner: 'alice' });
+    pick.swing(pick.ctx);
+    expect(pick.boat()?.health).toBe(sim.BOAT_MAX_HEALTH);
+  });
+
+  it('still chops a nearby tree when somebody else\'s boat shares the swing arc', () => {
+    const h = boatHarness({ holdOwner: 'bob', includeTree: true });
+    h.swing(h.ctx);
+    expect(h.treeHits).toEqual([77n]);
+    expect(h.boat()?.health).toBe(sim.BOAT_MAX_HEALTH);
+  });
 });

@@ -115,6 +115,13 @@ function levelsOf(image: CanvasImageSource): readonly ArtLevel[] | undefined {
   return levels;
 }
 
+/** Asks for the 2x copy of a picture and says whether it is here, for pictures that should not differ in density side by side. */
+export function artDetailReady(image: CanvasImageSource): boolean {
+  const levels = levelsOf(image)?.filter(({ density }) => density === 2) ?? [];
+  for (const level of levels) { hold(level.band); void request(level).catch(() => undefined); }
+  return levels.every(({ band }) => band.image !== undefined);
+}
+
 export interface ArtDensityChoice { readonly density: 1 | ArtDensity; readonly smooth: boolean }
 /**
  * The density for a drawing scale (screen pixels per native pixel). An exact multiple keeps hard pixels. Between

@@ -35,6 +35,7 @@ import {
   generateSurvivalLandmarkDecorations,
   generatedSurvivalResourceAt,
   findSurvivalSpawnTile,
+  leadsAway,
   isChoppableTreeKind,
   isRegrowingPlantKind,
   isBreakableRockKind,
@@ -859,6 +860,19 @@ describe('deterministic survival island', () => {
     expect(twentySixth === null ? true : survivalBiomeBlocksMovement(
       survivalBiomeAt(SURVIVAL_WORLD_SEED, twentySixth.tileX, twentySixth.tileY),
     )).toBe(false);
+  });
+
+  it('passes over a start where something stands on the map of today', () => {
+    const [first, second] = survivalSpawnTiles(), shut = (...tiles: readonly { readonly tileX: number; readonly tileY: number }[]) => (x: number, y: number): boolean => !tiles.some(({ tileX, tileY }) => tileX === x && tileY === y);
+    expect(findSurvivalSpawnTile(new Set(), undefined, undefined, shut(first!))).toEqual(second);
+    // Once all the usual ones are taken, the search round the middle of the island asks too.
+    const taken = new Set(survivalSpawnTiles().map(({ tileX, tileY }) => `${tileX},${tileY}`)), next = findSurvivalSpawnTile(taken)!, other = findSurvivalSpawnTile(taken, undefined, undefined, shut(next))!;
+    expect(other).not.toBeNull();
+    expect([other.tileX, other.tileY]).not.toEqual([next.tileX, next.tileY]);
+    expect(findSurvivalSpawnTile(new Set(), undefined, undefined, () => false)).toBeNull();
+    // A yard of nine by nine tiles: shut in, and with a gate in its wall.
+    const yard = (gate: boolean) => (x: number, y: number): boolean => Math.max(Math.abs(x), Math.abs(y)) !== 5 || (gate && x === 5 && y === 0);
+    expect([leadsAway(yard(false), 0, 0), leadsAway(yard(true), 0, 0), leadsAway(yard(true), 5, 5)]).toEqual([false, true, false]);
   });
 
   it('adds narrow live trunk obstacles and removes depleted trunks', () => {

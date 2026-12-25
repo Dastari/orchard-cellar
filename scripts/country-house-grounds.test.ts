@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument,
-  createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3,
-  terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, applyMapDocumentDelta, type MapPrefabDocumentV2,
+  createMapDocumentDelta, findSurvivalSpawnTile, leadsAway, mapDocumentSemanticHash, parseMapDocumentV3,
+  survivalSpawnTiles, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, applyMapDocumentDelta, type MapPrefabDocumentV2,
 } from '../packages/sim/src/index.js';
 import { mapHouses } from '../packages/sim/src/map-houses.js';
 import {
@@ -62,6 +62,15 @@ describe('country house grounds map step', () => {
     expect(terrainPlacementRefusal(base, target)).toBeNull();
     expect(terrainPlacementRefusal(target, base)).toBeNull();
     expect(mapHouses(target).left).toEqual([]);
+    // Three of the places where new characters begin now lie in the house and its wall. Whoever comes next begins beside them, where a way leads off.
+    const solid = solidTiles(target), open = (x: number, y: number): boolean => !solid(x, y), starts = survivalSpawnTiles(), shut = starts.filter(({ tileX, tileY }) => !leadsAway(open, tileX, tileY)).map(({ tileX, tileY }) => `${tileX},${tileY}`);
+    expect(shut).toEqual(expect.arrayContaining(['416,440', '440,440', '464,440']));
+    const taken = new Set<string>();
+    for (let newcomer = 1; newcomer <= 30; newcomer += 1) {
+      const { tileX, tileY } = findSurvivalSpawnTile(taken, undefined, undefined, (x, y) => leadsAway(open, x, y))!;
+      expect(open(tileX, tileY), `${newcomer}: ${tileX},${tileY}`).toBe(true); expect(shut).not.toContain(`${tileX},${tileY}`); taken.add(`${tileX},${tileY}`);
+    }
+    expect(taken.size).toBe(30);
     expect(built.moved.length).toBe(2);
     expect(built.ore.map(r => Number(r.id))).toEqual([2000000001]);
     expect(target.generatedSuppressions).toContain('resource-103');

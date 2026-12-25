@@ -60,8 +60,8 @@ describe('bootstrap authored object behaviour parity', () => {
   it('contains the exact reviewed object graph migration batch', () => {
     // Scenery is only looked at: validate.ts refuses any behaviour on it, so it has nothing to migrate.
     const scenery = objects.filter(({ components }) => components.identity?.tags.includes('scenery.only'));
-    // Pieces of the mage tower and of the old house that only their rooms hold; nobody places or uses them.
-    const rooms = objects.filter(({ components }) => components.identity?.tags.some(tag => tag === 'tower' || tag === 'old_house') && components.placement === undefined);
+    // Pieces of the mage tower, of the old house and of the small homes that only their rooms hold; nobody places or uses them.
+    const rooms = objects.filter(({ components }) => components.identity?.tags.some(tag => tag === 'tower' || tag === 'old_house' || tag === 'small_home') && components.placement === undefined);
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
       'object:anvil', 'object:apprentice_bookbinders_press', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bookbinders_bench', 'object:bread_oven',
@@ -79,13 +79,14 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
-    // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
+    // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places,
+    // and the 4 painted rowing boats that lie on the slant.
     // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 41 of Marlow's camp, Bob's farm and Fin's dock, the 37 of Cinderwake and the 33 of its harbour,
     // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, the 2 wall lamps of
     // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union and the 52 of the Ashguard hall have a picture, a foot and at most a light.
     const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard)_/u.test(id));
     expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52);
-    expect(scenery).toHaveLength(77 + heroes.length);
+    expect(scenery).toHaveLength(77 + 4 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
     const compiledIds = new Set<string>(PLACEABLE_HANDLER_REGISTRATIONS.map(({ id }) => id));

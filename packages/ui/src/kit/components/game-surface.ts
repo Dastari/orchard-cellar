@@ -14,8 +14,11 @@ import { uiDialogue, type UiDialogueOptions } from './dialogue.js';
 import { uiMerchant, type UiMerchantModel, type UiMerchantRow } from './merchant.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog, type UiQuestLogOptions } from './quest-log.js';
-import { uiSkills, type UiSkillsOptions } from './skills/window.js';
+import { uiSkills, type UiSkillsOptions } from './skills/chapter.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
+import { uiGameBookPage, type UiGameBookPage } from './character-book.js';
+import { uiLooks, type UiLooksElement } from './looks.js';
+import { LooksDraft } from './looks/draft.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';
 import { uiCraftingFrame, type UiCraftingSnapshot } from './crafting-frame.js';
@@ -60,14 +63,14 @@ export interface UiGameSurfaceOptions {
   readonly feedback?: readonly UiWorldFeedbackEntry[];
   readonly effects?: readonly UiStatusEffect[];
   readonly quests?: readonly UiQuestTrackerEntry[]; readonly selectedSlot?: number; readonly vitals?: UiVitalValues; readonly stats?: readonly UiGameRow[]; readonly settings?: readonly UiGameSetting[]; readonly progress?: number; readonly balance?: number; readonly loading?: boolean;
-  readonly trade?: UiTradeOptions['model']; readonly dialogue?: UiDialogueOptions['model']; readonly dialoguePortrait?: UiDialogueOptions['portrait']; readonly merchantRows?: Readonly<Record<'buy'|'sell',readonly UiMerchantRow[]>>; readonly questLogEntries?: UiQuestLogOptions['entries']; readonly skills?: UiSkillsOptions['model']; readonly skillArtwork?: UiSkillsOptions['artwork']; readonly characterAsset?: UiCharacterOptions['asset']; readonly character?: UiCharacterOptions['model']; readonly renderCharacterPortrait?: UiCharacterOptions['renderPortrait']; readonly statistics?: StatisticsScreenModel; readonly crafting?: UiCraftingSnapshot; readonly inventory?: UiContentFrameOptions; readonly portrait?: UiElement; readonly minimap?: UiElement; readonly art?: UiKitArt;
+  readonly trade?: UiTradeOptions['model']; readonly dialogue?: UiDialogueOptions['model']; readonly dialoguePortrait?: UiDialogueOptions['portrait']; readonly merchantRows?: Readonly<Record<'buy'|'sell',readonly UiMerchantRow[]>>; /** The size of the leaves of the player's book. */ readonly bookPage?: UiGameBookPage; readonly questLogEntries?: UiQuestLogOptions['entries']; readonly skills?: UiSkillsOptions['model']; readonly skillArtwork?: UiSkillsOptions['artwork']; readonly character?: UiCharacterOptions['model']; readonly characterPage?: 'character' | 'look'; readonly renderCharacterPortrait?: UiCharacterOptions['renderPortrait']; readonly statistics?: StatisticsScreenModel; readonly crafting?: UiCraftingSnapshot; readonly inventory?: UiContentFrameOptions; readonly portrait?: UiElement; readonly minimap?: UiElement; readonly art?: UiKitArt;
   readonly onAction?: (action: string, value?: unknown) => void; readonly onClose?: () => void; readonly layout?: UiStyle;
 }
 /** These exact compositions are registered in the migration gallery before a
  * live host adopts them. The host owns state and interprets action identifiers. */
 export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
   const catalog = UI_LAB_MIGRATION_SURFACES.find(surface => surface.id === options.id)!;
-  const rows = options.rows ?? [];
+  const rows = options.rows ?? [], page = options.bookPage ?? uiGameBookPage(640, 400);
   const invoke = (action: string, value?: unknown) => options.onAction?.(action, value);
   const action = (label: string, id = label.toLowerCase().replaceAll(' ', '-'), tone: UiTone = 'neutral') => uiButton({ label, tone, onPress: () => invoke(id) });
   const list = (items: readonly UiGameRow[], label = 'Entries') => uiList({ label, items, key: row => row.id, render: row => uiText(`${row.label}${row.detail ? ` — ${row.detail}` : ''}`, { overflow: 'ellipsis' }), onSelect: (_keys, row) => invoke('select', row.id), onActivate: row => invoke('activate', row.id) });
@@ -84,7 +87,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
         onPurchase: kind => invoke('purchase-upgrade', kind) });
       return palette.setProps({ migrationSurface: options.id });
     }
-    case 'statistics': return uiStatistics({model:options.statistics ?? {statistics:[]},onClose:()=>invoke('close'),onNavigate:page=>invoke('navigate',page),layout:options.layout}).setProps({migrationSurface:options.id});
+    case 'statistics': return uiStatistics({model:options.statistics ?? {statistics:[]},onClose:()=>invoke('close'),onNavigate:chapter=>invoke('navigate',chapter),page}).setProps({migrationSurface:options.id});
     case 'inventory': case 'chest': case 'barrel': case 'furnace': case 'cooking': case 'press': case 'fermentation': case 'crafting':
       if (options.inventory) {
         if (options.id === 'crafting') {
@@ -165,14 +168,18 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
     case 'touch-controls': children = [uiTouchControls({ placement: 'hud', layout: { height: uiFixed(180), shrink: 0 }, onDirection: direction => invoke('move',direction), onAction: value => invoke(value) }), action('Menu', 'menu')]; break;
     case 'character': {
       if (!options.character) { children = [uiText('Waiting for character data.')]; break; }
-      let model = options.character;
-      const character = uiCharacter({ model, asset: options.characterAsset, artwork: options.inventory?.artwork, renderPortrait: options.renderCharacterPortrait,
-        onAppearance: appearance => { model = { ...model, appearance }; character.updateCharacter(model); invoke('appearance', appearance); },
-        onNavigate: page => invoke('navigate', page), onClose: () => invoke('close'), layout: options.layout,
+      const model = options.character;
+      if (options.characterPage === 'look') {
+        const looks: UiLooksElement = uiLooks({ model, page, renderPortrait: options.renderCharacterPortrait,
+          draft: new LooksDraft(model.appearance, appearance => { invoke('appearance', appearance); }, () => looks.refreshLooks()), onNavigate: chapter => invoke('navigate', chapter), onClose: () => invoke('close') });
+        return looks.setProps({ migrationSurface: options.id });
+      }
+      const character = uiCharacter({ model, page, skillIcons: () => options.skillArtwork, artwork: options.inventory?.artwork, renderPortrait: options.renderCharacterPortrait,
+        onNavigate: chapter => invoke('navigate', chapter), onOpenSkills: track => invoke('skills', track), onClose: () => invoke('close'),
       }); return character.setProps({ migrationSurface: options.id });
     }
-    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
-    case 'quest-log': return uiQuestLog({entries:options.questLogEntries??[],setPinned:(id,pinned)=>invoke('track',{id,pinned}),drop:id=>invoke('drop',id),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
+    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,page,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close')}).setProps({migrationSurface:options.id});
+    case 'quest-log': return uiQuestLog({entries:options.questLogEntries??[],setPinned:(id,pinned)=>invoke('track',{id,pinned}),drop:id=>invoke('drop',id),page,onClose:()=>invoke('close')}).setProps({migrationSurface:options.id});
     case 'help-book': return uiHelpBook({art:options.art,onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'npc-dialogue': return uiDialogue({model:options.dialogue??{id:'greeting',speaker:options.title??'Mara',body:options.text??'',choices:rows.map(row=>({id:row.id,label:row.label}))},portrait:options.dialoguePortrait,choose:id=>invoke('choice',id),onClose:()=>invoke('close'),onLink:target=>invoke('link',target),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'merchant-shop': {

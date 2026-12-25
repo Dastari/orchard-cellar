@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { mountedSpeed } from './boats.js';
+import { movePlayer, movePlayerAtSpeedPermille } from './movement.js';
 import {
   LANTERN_WATCH_TILES, boatSpeedPermille, movePlayerMounted, regionHasCoast, sailingSkillEffects, stowedCapacity,
 } from './sailing-skills.js';
@@ -22,6 +24,26 @@ describe('sailing skills', () => {
       expect(sail(kind, permille) / sail(kind, 1000)).toBeCloseTo(permille / 1000, 2);
     }
     expect(boatSpeedPermille({ ...calm, legs }, 'boat', east, null)).toBe(1000);
+  });
+
+  it('rows at 1.4x walking speed, matches client prediction replay, and keeps horses and sloops unchanged', () => {
+    let walker: PlayerState = { position: { x: 10_000, y: 10_000 }, facing: 'right', moving: false, location: 'estate' };
+    for (let step = 0; step < 400; step += 1) walker = movePlayer(walker, 'right', sea);
+    const walked = walker.position.x - 10_000;
+    expect(sail('boat', 1000) / walked).toBeCloseTo(1.4, 2);
+    expect(sail('horse', 1000) / walked).toBe(2);
+    expect(sail('orchard_sloop', 1000) / walked).toBe(3);
+
+    for (const permille of [1000, 1050, 1100, 1150]) {
+      let world: PlayerState = { position: { x: 10_000, y: 10_000 }, facing: 'right', moving: false, location: 'estate' };
+      let replay = world;
+      const recordedPermille = Math.round(mountedSpeed('boat') * permille);
+      for (let step = 0; step < 120; step += 1) {
+        world = movePlayerMounted(world, 'right', sea, 'boat', permille);
+        replay = movePlayerAtSpeedPermille(replay, 'right', sea, recordedPermille);
+      }
+      expect(replay.position).toEqual(world.position);
+    }
   });
 
   it.each([[0, 1000], [1, 1040], [3, 1120]])('Sail Trim rank %i: wind from the side, only for the boat with a sail', (trim, permille) => {

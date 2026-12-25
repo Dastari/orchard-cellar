@@ -3133,7 +3133,8 @@ export function authoredWildlifeAnimationName(
   const direction = wildlifeDirection(facing);
   switch (presentation.animationProfile) {
     case 'waterfowl':
-      return activity === 'sleep' ? 'sleep_land' : moving ? 'swim_side' : 'idle_swim';
+      // Despite its name the row `swim_side` shows the bird asleep on the water, with its letters.
+      return activity === 'sleep' ? 'swim_side' : moving ? 'paddle_swim' : 'idle_swim';
     case 'goose':
       return activity === 'sleep' ? 'sleep_side' : moving ? 'walk_side' : 'idle_side';
     case 'frog': return moving ? 'hop_side' : 'idle_side';
@@ -3682,6 +3683,19 @@ export function boatCardinalFacing(facing: Direction): 'up' | 'down' | 'left' | 
   return facing === 'left' || facing === 'upLeft' || facing === 'downLeft' ? 'left' : 'right';
 }
 
+/** The picture of the boat for each of the eight ways it steers. */
+const BOAT_WAYS: Readonly<Record<Direction, string>> = {
+  right: 'right', left: 'left', up: 'up', down: 'down',
+  downRight: 'down_right', downLeft: 'down_left', upRight: 'up_right', upLeft: 'up_left',
+};
+
+/** The group of a boat's picture: the whole boat, or one of the two parts round whoever sits in it. */
+export function boatPictureGroup(facing: Direction, part: 'whole' | 'behind' | 'before', moving: boolean): string {
+  const way = BOAT_WAYS[facing];
+  if (part === 'whole') return way === 'right' ? 'base' : way;
+  return `${part === 'before' ? 'front_' : ''}${moving ? 'row' : 'rest'}_${way}`;
+}
+
 export interface BoatRiderOffset {
   readonly x: number;
   readonly y: number;
@@ -3690,9 +3704,13 @@ export interface BoatRiderOffset {
 /** One calm stroke of the oars: how high the boat rides in each of its pictures. */
 const BOAT_STROKE_BOB = [0, 0, 1, 1, 1, 0] as const;
 
-/** Which picture of the stroke an animation frame shows. Two frames a picture: a stroke takes a second and a half. */
+/** How long a picture of the stroke stays. A stroke takes a bit more than two seconds, so at the pace of a rowing boat
+ * the water passes about as fast as the blades push it. */
+const BOAT_STROKE_FRAMES = 3;
+
+/** Which picture of the stroke an animation frame shows. */
 export function boatStroke(animationFrame: number): number {
-  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / 2) % strokes;
+  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / BOAT_STROKE_FRAMES) % strokes;
   return (picture + strokes) % strokes;
 }
 
@@ -3720,7 +3738,8 @@ export function boatRiderLayerMaximumRows(
 }
 
 /** Where the rider's feet anchor lies from the middle of the boat, so that they sit on the middle thwart and
- * ride up with the hull. Facing left is the mirrored picture. */
+ * ride up with the hull. Facing left is the mirrored picture. On the slant the thwart lies a little nearer when the bow
+ * points at us, and a little farther when it points away. */
 export function boatRiderOffset(
   facing: Direction,
   moving = false,
@@ -3730,7 +3749,8 @@ export function boatRiderOffset(
   const bob = boatTravelBob(moving, animationFrame);
   if (cardinal === 'down') return { x: 0, y: 14 - bob };
   if (cardinal === 'up') return { x: 0, y: 18 - bob };
-  return { x: cardinal === 'left' ? 1 : -1, y: 14 - bob };
+  const seat = facing === 'downRight' || facing === 'downLeft' ? 13 : facing === 'upRight' || facing === 'upLeft' ? 15 : 14;
+  return { x: cardinal === 'left' ? 1 : -1, y: seat - bob };
 }
 
 /** The boat comes whole while nobody sits in it. With somebody in it, it comes in two parts: the hull behind them,
@@ -3750,10 +3770,7 @@ function drawBoatPart(
 ): void {
   const boat = art.itemIcons.boat ?? art.missingItem;
   const cardinal = boatCardinalFacing(facing);
-  const whole = part === 'whole', oars = moving ? 'row' : 'rest';
-  const group = whole ? cardinal === 'right' ? 'base' : cardinal
-    : `${part === 'before' ? 'front_' : ''}${oars}_${cardinal}`;
-  const authored = frame(boat, group, !whole && moving ? boatStroke(animationFrame) : 0);
+  const authored = frame(boat, boatPictureGroup(facing, part, moving), part !== 'whole' && moving ? boatStroke(animationFrame) : 0);
   // Placeholder art has one picture: the east one, mirrored or turned.
   const selected = authored ?? (part === 'before' ? null : frame(boat, 'base', 0));
   if (selected === null) return;

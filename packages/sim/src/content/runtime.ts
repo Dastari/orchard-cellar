@@ -786,9 +786,14 @@ export interface RuntimeLandmarkPlaceablePlan {
   readonly automation?: LandmarkAutomationDefinition;
 }
 
+const landmarkPlaceablePlanCache = new WeakMap<ContentRegistry, readonly RuntimeLandmarkPlaceablePlan[]>();
+
 export function runtimeLandmarkPlaceablePlans(
   registry: ContentRegistry,
 ): readonly RuntimeLandmarkPlaceablePlan[] {
+  if (registry.spaces === undefined || registry.objects === undefined) return Object.freeze([]);
+  const cached = landmarkPlaceablePlanCache.get(registry);
+  if (cached !== undefined) return cached;
   const spaces = [...registry.spaces.values()].filter((space) => space.retired !== true);
   const spaceCounts = new Map<number, number>();
   for (const space of spaces) spaceCounts.set(space.spaceId, (spaceCounts.get(space.spaceId) ?? 0) + 1);
@@ -820,7 +825,9 @@ export function runtimeLandmarkPlaceablePlans(
   }
   const counts = new Map<bigint, number>();
   for (const plan of candidates) counts.set(plan.runtimeId, (counts.get(plan.runtimeId) ?? 0) + 1);
-  return Object.freeze(candidates.filter((plan) => counts.get(plan.runtimeId) === 1));
+  const plans = Object.freeze(candidates.filter((plan) => counts.get(plan.runtimeId) === 1));
+  landmarkPlaceablePlanCache.set(registry, plans);
+  return plans;
 }
 
 export interface RuntimeSpacePortalPlan extends Omit<SpacePortalContentDefinition, 'runtimeId' | 'fromSpace' | 'toSpace'> {

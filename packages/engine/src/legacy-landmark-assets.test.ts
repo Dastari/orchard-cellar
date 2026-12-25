@@ -5,5 +5,5 @@ import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
 it('preserves the exact legacy landmark asset compatibility catalog',()=>{
   expect(Object.keys(LEGACY_LANDMARK_ASSET_NAMES)).toHaveLength(33);
   expect(createHash('sha256').update(JSON.stringify(LEGACY_LANDMARK_ASSET_NAMES)).digest('hex'))
-    .toBe('b1e0d63d1626068dc15df1def42f6452818fdaef18f9b9d904007280747a8c0d');
+    .toBe('8a9bfa9a61c2c8dab765f3603fb9cc4388937092a7e046cd40b382481edb03b2');
 });

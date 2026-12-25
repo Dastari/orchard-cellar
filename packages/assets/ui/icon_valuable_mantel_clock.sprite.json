@@ -1,0 +1,62 @@
+{
+  "name": "icon_valuable_mantel_clock",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......82.......",
+        ".....228822.....",
+        "....27711552....",
+        "...2710660152...",
+        "..281069960152..",
+        "..280009900052..",
+        "..216009900612..",
+        "..210000090012..",
+        "..281600006152..",
+        "..281060060152..",
+        "..287711115552..",
+        "..287777755552..",
+        ".4a1111111111a4.",
+        ".43333333333334.",
+        ".43333333333334.",
+        "..444444444444.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#fffaf0",
+    "1": "#3a1c18",
+    "2": "#28120f",
+    "3": "#5a2a26",
+    "4": "#150a14",
+    "5": "#a26a24",
+    "6": "#6a4a3a",
+    "7": "#f2cb5e",
+    "8": "#fff0ac",
+    "9": "#10142e",
+    "a": "#d08a5c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_mantel_clock.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_mantel_clock.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

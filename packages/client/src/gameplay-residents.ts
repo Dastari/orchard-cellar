@@ -5,6 +5,7 @@ import {
   type Direction,
   type NpcContentDefinition,
 } from '@orchard/sim';
+import { roomPlanHomes } from '@orchard/sim/living/room-homes';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
 import { actorPose, drawFigurePortrait, facesLeft, lookSheets, outfitLook, wardrobeArt, wardrobeFigures, type ActorMotion, type FigureFinish, type Wardrobe, type WardrobeDensity, type WardrobeLook } from '@orchard/ui/wardrobe';
 
@@ -175,6 +176,9 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
     beds = new Map((interior ? hearthInteriorNativePlacements(registry, interior) : [])
       .filter((item) => item.shape.id.endsWith('_bed'))
       .map((item) => [item.tileX + ':' + item.tileY, item.shape.width % 2 === 0 ? 2 : 0]));
+    // Beds of planned rooms are one tile wide and stand on the grid.
+    if (!interior) beds = new Map(roomPlanHomes(registry).filter((home) => home.spaceId === spaceId).flatMap(({ furniture }) => furniture)
+      .filter(({ kind }) => kind.endsWith('_bed')).map(({ tileX, tileY }) => [tileX + ':' + tileY, 0]));
     spaces.set(spaceId, beds);
   }
   const tileX = Math.floor(x / 16);

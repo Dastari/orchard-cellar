@@ -70,7 +70,7 @@ function buildRoster(registry: ContentRegistry) {
     if (actor.spawnPolicy === 'dynamic' || seen.has(id)) return [];
     seen.add(id);
     const role = actor.id.replace(/^npc:(willow_)?/, '');
-    const rental = rentedHomes.some(([definition]) => definition === actor.id);
+    const rental = !actor.day?.bed && rentedHomes.some(([definition]) => definition === actor.id);
     const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
     const { from: start, to: end, rest } = workHours(registry, actor);
     // Beside the fire: a person in front of it would hide the flames from everybody who looks at them.
@@ -86,6 +86,8 @@ function buildRoster(registry: ContentRegistry) {
     const work = post.spaceId === 0 ? actor.home : islandDoors(registry, post.spaceId)?.enter;
     const shore = work && ('fromTileX' in work ? { tileX: work.fromTileX, tileY: work.fromTileY } : work);
     const overWater = !!actor.day?.bed && !!street && !!shore && side(shore) !== side({ tileX: street.exit.toTileX, tileY: street.exit.toTileY });
+    const sea: { ferry?: typeof ferry; passage?: NonNullable<typeof ferry> } =
+      rental || overWater ? { ferry } : actor.day?.bed && street && ferry ? { passage: ferry } : {};
     const home =
       doors && assignment
         ? {
@@ -93,7 +95,7 @@ function buildRoster(registry: ContentRegistry) {
             id: assignment.interior.spaceId + '/' + assignment.bed.id,
             ...doors,
             ...(within ? { within } : {}),
-            ...(rental || overWater ? { ferry } : {}),
+            ...sea,
             ...(post.spaceId && post.spaceId !== assignment.interior.spaceId
               ? { duty: islandDoors(registry, post.spaceId) }
               : {}),
@@ -497,10 +499,10 @@ export function residentStep(
     if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
       a.decision = decision;
       a.reconsider = p.tick + 120;
-      // In worlds without inventory, avoid sending commuters back across
-      // the sea for purchases that can never be completed.
+      // In worlds without inventory, avoid sending those who work far from the
+      // village off their post for purchases that can never be completed.
       const sites =
-        home.ferry && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
+        (home.ferry || home.passage) && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
       const chosen = chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
       if (
         !chosen ||
@@ -560,7 +562,8 @@ export function residentStep(
     a.thought = 'I cannot get through the door.';
     return stop('blocked');
   }
-  const ferryNet = home.ferry !== undefined ? home.ferry : hooks.ferry;
+  // Home and work can lie on one side while they are still on the other, after a move. Then the ferry takes them home, once.
+  const ferryNet = home.ferry !== undefined ? home.ferry : hooks.ferry ?? home.passage;
   const ferry = ferryNet && crossing(ferryNet, npc, doorLeg?.from ?? goal);
   const portal = ferry || doorLeg;
   if (!portal && npc.spaceId !== goal.spaceId) return stop('blocked');

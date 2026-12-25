@@ -1,0 +1,63 @@
+{
+  "name": "icon_valuable_red_ledger",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "........1111....",
+        "...111116661....",
+        "..16666600001...",
+        "..160000000047..",
+        "..100000444447..",
+        "..1044440000277.",
+        "...100000222b97.",
+        "...100225552297.",
+        "...10025a5a501..",
+        "...100255522001.",
+        "...100022000001.",
+        "....10000022253.",
+        "....10022288333.",
+        "....12283333....",
+        ".....333........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#db3540",
+    "1": "#26071f",
+    "2": "#3a0b2e",
+    "3": "#3a2622",
+    "4": "#ffec86",
+    "5": "#fffaf0",
+    "6": "#ffb39a",
+    "7": "#3a1018",
+    "8": "#ecd8b0",
+    "9": "#f99c1c",
+    "a": "#1b2650",
+    "b": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_red_ledger.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_red_ledger.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

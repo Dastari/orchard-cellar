@@ -3,6 +3,7 @@ import { runtimeNpcMount } from './content/npc-runtime.js';
 import { isMountWithinReach } from './npc.js';
 import { tileTargetInReach } from './tile-targeting.js';
 import { movePlayerAtSpeed } from './movement.js';
+import { movePlayerMounted } from './sailing-skills.js';
 import { describe, expect, it } from 'vitest';
 import { SLOOP_BOARDING_TILES, mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
 import { DIRECTIONS, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState, type Vec2Fixed } from './state.js';
@@ -68,7 +69,8 @@ it('launches off the pier, clears the swept bow on each substep and can reboard 
   expect(player.position.x).toBeLessThan(position.x);
   expect(sloopClear(player.position, water)).toBe(true);
   expect(vesselCollision(water, 'boat')).toBe(water);
-  expect(mountedSpeed('boat')).toBe(2);
+  expect(mountedSpeed('boat')).toBe(1.4);
+  expect(mountedSpeed('horse')).toBe(2);
   expect(mountedSpeed(kind)).toBe(3);
 });
 
@@ -113,7 +115,7 @@ describe('a ship that lies close to something (BUG-196)', () => {
   const aboard = (position: Vec2Fixed): PlayerState => ({ position, facing: 'right', moving: false, location: 'estate' });
   const sail = (from: Vec2Fixed, direction: Direction, map: CollisionMap, steps: number, kind = 'orchard_sloop', watch?: (position: Vec2Fixed) => void) => {
     let player = aboard(from);
-    for (let step = 0; step < steps; step += 1) { player = movePlayerAtSpeed(player, direction, vesselCollision(map, kind), mountedSpeed(kind)); watch?.(player.position); }
+    for (let step = 0; step < steps; step += 1) { player = movePlayerMounted(player, direction, vesselCollision(map, kind), kind, 1000); watch?.(player.position); }
     return player.position;
   };
   const AWAY: readonly (readonly Direction[])[] = [['right', 'upRight', 'downRight'], ['down', 'downRight', 'downLeft'], ['left', 'upLeft', 'downLeft'], ['up', 'upLeft', 'upRight']];

@@ -2,7 +2,7 @@ import { GAME_NAME } from '@orchard/sim/game-name';
 import type { UiRect } from './geometry.js';
 import type { UiTextLinkTarget } from './design-system/rich-text.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { uiGameBookPage } from './kit/components/character-book.js';
+import { uiGuideBookPage } from './kit/components/character-book.js';
 import { uiHelpBook, type UiHelpBookElement, type UiHelpBookOptions } from './kit/components/help-book.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
 import { uiFixed } from './kit/layout/box.js';
@@ -30,7 +30,7 @@ export class HelpBook {
   setBounds(frame: UiRect, viewportWidth: number, viewportHeight: number, touch = false): void {
     const previousFocus = this.root.focus.current;
     this.root.resize(viewportWidth, viewportHeight);
-    const page = uiGameBookPage(viewportWidth, viewportHeight);
+    const page = uiGuideBookPage(viewportWidth, viewportHeight);
     const resized = !this.page || this.page.width !== page.width || this.page.height !== page.height || this.touch !== touch;
     if (resized) {
       this.page = page; this.touch = touch; this.view.setBookPage(page, touch);

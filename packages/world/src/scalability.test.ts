@@ -401,6 +401,8 @@ describe('Architecture/World-SpacetimeDB: stage-2 scalability rules', () => {
     expect(connect).toContain('prepareConnection(ctx, waiting)');
     expect(connect.indexOf('enterWorld(ctx')).toBeGreaterThan(connect.indexOf('prepareConnection(ctx'));
     expect(connect).toContain('findSurvivalSpawnTile(');
+    // A house that came to the map later may stand on one of the first starts.
+    expect(connect).toMatch(/activeWorldPolicyBalance\(ctx\), \(tileX, tileY\) => !hasMap \|\| leadsAway\(openGround, tileX, tileY\),\n\s*\);/u);
     expect(connect).not.toContain('Array.from({ length: 25 }');
   });
 });

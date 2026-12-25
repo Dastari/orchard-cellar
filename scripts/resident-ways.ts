@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  hearthInteriorCollision, hearthLobbyCollision, playerHitboxBounds, PLAYER_HITBOX_FOOT_OFFSET as foot, positionCollides, TILE_SIZE_FIXED as tile, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
+  hearthInteriorCollision, hearthLobbyCollision, playerHitboxBounds, PLAYER_HITBOX_FOOT_OFFSET as foot, positionCollides, roomPlanCollisionForSpace, TILE_SIZE_FIXED as tile, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
 } from '../packages/sim/src/index.js';
 import { mapObjectCollisionObstacles } from '../packages/sim/src/object-bounds.js';
 import { crossing, delveWaypoint } from '../packages/world/src/resident-housing.js';
@@ -62,7 +62,7 @@ export function* legs(plan: Resident, from: Site, goal: Site): Generator<[Site, 
 /** Everybody's goals over the open world of one map. `sources` names what stands there. */
 export function residentFaults(registry: ContentRegistry, ground: CollisionMap, sources: readonly SourcedObstacle[] = [], walked?: (at: Point) => void): { readonly people: number; readonly ways: number; readonly faults: readonly ResidentFault[] } {
   const maps = new Map<number, CollisionMap | null>([[0, ground]]), faults: ResidentFault[] = [], known = new Map<string, string>(); let ways = 0;
-  const mapOf = (space: number) => { if (!maps.has(space)) maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)); return maps.get(space)!; };
+  const mapOf = (space: number) => { if (!maps.has(space)) maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)); return maps.get(space)!; };
   const standing = (at: Site) => { const { left, right, top, bottom } = playerHitboxBounds(at);
     const names = at.spaceId === 0 ? sources.filter(({ obstacle: o }) => o.left <= right && o.right >= left && o.top <= bottom && o.bottom >= top).map(({ sourceId }) => sourceId) : [];
     return names.length > 0 ? names.join(' and ') : 'something solid'; };

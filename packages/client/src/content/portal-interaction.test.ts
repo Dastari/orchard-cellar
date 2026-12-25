@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ContentRegistry, SpaceContentDefinition } from '@orchard/sim';
-import spacesJson from '../../../assets/content/spaces.json';
+import { bootstrapContentRegistry, type ContentRegistry, type SpaceContentDefinition } from '@orchard/sim';
 import { authoredSpacePortalPrompt, type RuntimeSpacePortalReference } from './portal-interaction.js';
 
-const authoredSpaces = spacesJson as unknown as readonly SpaceContentDefinition[];
+// Read through the registry, as the game does: it puts the people's names into the texts.
+const authoredSpaces: readonly SpaceContentDefinition[] = [...bootstrapContentRegistry().spaces.values()];
 const base = {
   spaces: new Map(authoredSpaces.map((space) => [space.id, space])),
 } as unknown as ContentRegistry;

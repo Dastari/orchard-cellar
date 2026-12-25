@@ -11,13 +11,13 @@ export type RoomShape = readonly [x: number, y: number, radius: number] | readon
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
 export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
   'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall',
-  'union_hall', 'ashguard_hall'] as const;
+  'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards'] as const;
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
   'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks',
-  'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags'] as const;
+  'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags', 'trodden_earth', 'farm_tiles', 'hut_planks'] as const;
 /** Rugs and pictures laid into a floor: round ones, and long ones that run along their longer side. */
-export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug'] as const;
-export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond', 'ashguard_rug', 'ashguard_rug_char', 'ashguard_step'] as const;
+export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug', 'braided_rug'] as const;
+export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond', 'ashguard_rug', 'ashguard_rug_char', 'ashguard_step', 'camp_rug', 'rope_mat'] as const;
 export type RoomWall = typeof ROOM_WALLS[number];
 export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
@@ -64,12 +64,15 @@ export interface RoomThing {
 }
 /** The light of a room. The colour follows the style; `radius` is in pixels, `strength` in thousandths. */
 export const ROOM_LIGHTS = ['warm', 'fire', 'rune', 'hex', 'toxin', 'day'] as const;
+export const ROOM_HOURS = ['day', 'night'] as const;
 export interface RoomLamp {
   readonly at: readonly [x: number, y: number];
   readonly radius: number;
   readonly light: typeof ROOM_LIGHTS[number];
   readonly strength?: number;
   readonly style?: ArtStyle;
+  /** Only while the windows are bright, or only while they are dark; without it the lamp shines at all hours. */
+  readonly when?: typeof ROOM_HOURS[number];
 }
 export interface RoomPlanRoom {
   readonly id: string;
@@ -78,6 +81,8 @@ export interface RoomPlanRoom {
   readonly solid?: readonly Rectangle[];
   /** Height of the far wall. */
   readonly height: number;
+  /** Under a ridge the far wall falls to this height at both sides, and hangs a little in between, as cloth does. For rooms of one rectangle. */
+  readonly eaves?: number;
   readonly wall: RoomWall;
   readonly floor: RoomFloor;
   readonly style?: ArtStyle;
@@ -100,6 +105,8 @@ export interface RoomPlanDoor {
 export interface RoomPlan {
   /** Its rooms stay dark for everybody until they have been in them; see `room-dark.ts`. */
   readonly dark?: true;
+  /** The light everywhere in it while the windows are dark; without it the light of the space at all hours. */
+  readonly night?: readonly [red: number, green: number, blue: number];
   readonly arrival: readonly [tileX: number, tileY: number];
   readonly exit: readonly [tileX: number, tileY: number];
   /** Painted in this order, so a passage comes before the rooms it joins. */
@@ -123,6 +130,14 @@ export function roomShapeDistance(shape: RoomShape, x: number, y: number): numbe
   if (isRound(shape)) return Math.hypot(x - shape[0], y - shape[1]) - shape[2];
   const dx = Math.max(shape[0] - x, x - shape[2]), dy = Math.max(shape[1] - y, y - shape[3]);
   return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy));
+}
+
+/** How high the far wall is at `x`: the same everywhere, or under a ridge highest in the middle. */
+export function roomWallHeight({ shapes, height, eaves }: Pick<RoomPlanRoom, 'shapes' | 'height' | 'eaves'>, x: number): number {
+  const [left, , right] = shapes[0]!;
+  if (eaves === undefined || right === undefined) return height;
+  const up = Math.max(0, 1 - Math.abs(x * 2 - left - right) / (right - left));
+  return eaves + (height - eaves) * (up - Math.sin(up * Math.PI) * .09);
 }
 
 /** Whether a point is floor of this room. */
@@ -287,6 +302,7 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
     ids.add(room.id);
     if (room.shapes.length === 0) problems.push(`${room.id}: a room needs a shape`);
     if (room.height < TILE || room.height > TILE * 6) problems.push(`${room.id}: walls are 16 to 96 pixels high`);
+    if (room.eaves !== undefined && (room.eaves < TILE || room.eaves > room.height || room.shapes.length !== 1 || isRound(room.shapes[0]!))) problems.push(`${room.id}: a ridge needs one rectangle, and eaves of 16 pixels or more under it`);
     [...room.shapes, ...room.solid ?? [], ...(room.patches ?? []).flatMap(patch => patch.shapes)].forEach(value => shape(value, room.id));
   }
   plan.doors.forEach((door, index) => shape(door.bounds, `door ${index}`));
