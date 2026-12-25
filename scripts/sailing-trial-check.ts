@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import {
-  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, boatLanding, bootstrapContentRegistry, cargoAddress, dockTiles, landingKind, positionCollides, isWeatherMode, isWindDirectionMode, runtimeHearthFerryNetwork,
+  AUTHORITY_TICK_MS, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, boatLanding, bootstrapContentRegistry, cargoAddress, dockTiles, landingKind, positionCollides, isWeatherMode, isWindDirectionMode, runtimeHearthFerryNetwork,
   type CollisionMap, type Shore, type Vec2Fixed,
 } from '@orchard/sim';
 import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
@@ -32,8 +32,15 @@ const began = performance.now();
 const QUAY = DEFAULT_FREIGHT_PORTS['orchard:quay']!, START = [[222, 401], [223, 403], [221, 403]] as const;
 const round = (value: number) => Math.round(value * 10) / 10;
 
+/** The clock of the world, as soon as somebody hears it. */
+let worldTick = (): bigint | undefined => undefined;
+/** Waits in the time of the world: on a busy computer it runs slower than the clock on the wall, and ships with it. A world that stands still fails after six times as long. */
 async function until(label: string, check: () => boolean, timeoutMs = 60_000): Promise<void> {
-  for (const end = Date.now() + timeoutMs; !check(); await sleep(40)) if (Date.now() > end) throw Error(`Timeout waiting for ${label}`);
+  const from = Date.now(), first = worldTick();
+  for (; !check(); await sleep(40)) {
+    const wall = Date.now() - from, now = worldTick(), gone = first === undefined || now === undefined ? wall : Number(now - first) * AUTHORITY_TICK_MS;
+    if (gone > timeoutMs || wall > timeoutMs * 6) throw Error(`Timeout waiting for ${label}: ${wall} ms, ${gone} ms in the world`);
+  }
 }
 
 class Sailor {
@@ -176,6 +183,7 @@ const wayTo = (water: CollisionMap, from: Vec2Fixed, end: Vec2Fixed) => {
 
 async function run(): Promise<void> {
   await owner.join(); await guest.join();
+  worldTick = () => owner.db.worldClock.id.find(0)?.authorityTick;
   await subscribeChunkInputs(owner.world);
   await publishFixtureMap(owner.world, readFileSync(mapPath, 'utf8').trim(), 0, `${process.cwd()}/fixture`);
   await owner.reducers.setChunkAuthority({ mode: 'on' });
@@ -214,7 +222,7 @@ async function run(): Promise<void> {
   guest.leave();
   await until('the sails to come down by themselves', () => seen().throttle === 0 && seen().speed === 0, 15_000).catch(error => { const { speed, throttle, x, y, authorityTick } = seen(); console.log({ speed, throttle, x, y, authorityTick, now: owner.db.worldClock.id.find(0)?.authorityTick, brokeAt: broke.authorityTick }); throw error; });
   const drifted = Math.hypot(seen().x - broke.x, seen().y - broke.y) / TILE_SIZE_FIXED, rest = { x: seen().x, y: seen().y };
-  console.log('PASS the line broke at full sail:', { stillAfterSeconds: round((performance.now() - brokeAt) / 1000), driftedTiles: round(drifted) });
+  console.log('PASS the line broke at full sail:', { stillAfterSeconds: round(Number(worldTick()! - broke.authorityTick) * AUTHORITY_TICK_MS / 1000), onTheWall: round((performance.now() - brokeAt) / 1000), driftedTiles: round(drifted) });
   await sleep(1_500);
   assert.deepEqual({ x: seen().x, y: seen().y }, rest, 'A ship at rest must stay where it is');
 
