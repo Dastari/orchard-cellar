@@ -279,6 +279,23 @@
     "course": "meal"
   },
   {
+    "id": "effect:fair_wind",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fair Wind",
+    "maxStacks": 1,
+    "durationTicks": 3600,
+    "modifiers": [
+      {
+        "id": "effect.fair_wind.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "effect"
+      }
+    ]
+  },
+  {
     "id": "effect:fine_apple_wine",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1608,6 +1625,23 @@
       }
     ],
     "course": "meal"
+  },
+  {
+    "id": "effect:warm_breeze",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Warm Breeze",
+    "maxStacks": 1,
+    "durationTicks": 6000,
+    "modifiers": [
+      {
+        "id": "effect.warm_breeze.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ]
   },
   {
     "id": "effect:well_rested",

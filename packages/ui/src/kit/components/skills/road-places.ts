@@ -115,6 +115,49 @@ export const SKILL_ROAD_PLACES = {
       'sail_headwind|sail_trim': 1, 'sail_deep|sail_lantern': 2, 'sail_headwind|sail_storm': 1, 'sail_deep|sail_paddle': 1,
       'sail_captain|sail_storm': 4, 'sail_captain|sail_deep': 2,
     } },
+  smithing: { track: 'explorer', lanes: ['smithing'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 290], [5, 290, 440], [10, 440, 610], [15, 610, 770], [20, 770, 940], [30, 940, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], smith_forgehand: [207, 205, 'b'], smith_alloying: [365, 120, 't'], smith_nailsmith: [365, 300, 'b'],
+      smith_weaponsmith: [525, 92, 't'], smith_armoursmith: [525, 205, 'b'], smith_thrifty_forge: [690, 310, 'b'], smith_tempering: [855, 140, 't'],
+      smith_masterwork: [1060, 205, 'b'],
+    },
+    bend: {
+    } },
+  leather: { track: 'explorer', lanes: ['leather'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], leather_tanner: [212, 205, 'b'], leather_supple_hides: [385, 104, 't'], leather_patterns: [555, 300, 'b'],
+      leather_sure_stitch: [725, 112, 't'], leather_quiver_satchel: [897, 316, 'b'], leather_nothing_wasted: [1082, 205, 'b'],
+    },
+    bend: {
+      'explorer_root|leather_tanner': 4, 'leather_supple_hides|leather_tanner': 2, 'leather_patterns|leather_tanner': 1, 'leather_supple_hides|leather_sure_stitch': 4,
+      'leather_patterns|leather_sure_stitch': 2, 'leather_patterns|leather_quiver_satchel': 4, 'leather_nothing_wasted|leather_sure_stitch': 1, 'leather_nothing_wasted|leather_quiver_satchel': 1,
+    } },
+  tailor: { track: 'explorer', lanes: ['tailor'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [20, 810, 985], [35, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], tailor_spinner: [212, 205, 'b'], tailor_weaver: [385, 104, 't'], tailor_careful_cut: [555, 300, 'b'],
+      tailor_nimble_fingers: [725, 205, 'b'], tailor_silkcraft: [897, 104, 't'], tailor_fine_strings: [897, 316, 'b'], tailor_master_weaver: [1082, 180, 'b'],
+    },
+    bend: {
+    } },
+  wood: { track: 'explorer', lanes: ['wood'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [10, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], wood_carpenter: [212, 205, 'b'], wood_bowyer: [385, 110, 't'], wood_joinery: [555, 296, 'b'],
+      wood_builder: [725, 296, 'b'], wood_staffwright: [897, 118, 't'], wood_fine_grain: [1082, 205, 'b'],
+    },
+    bend: {
+    } },
+  jewel: { track: 'explorer', lanes: ['jewel'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [30, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], jewel_lapidary: [212, 205, 'b'], jewel_wirework: [385, 104, 't'], jewel_settings: [555, 300, 'b'],
+      jewel_goldsmith: [725, 150, 't'], jewel_sharp_eye: [897, 316, 'b'], jewel_brilliant_cut: [1082, 180, 'b'],
+    },
+    bend: {
+    } },
   industry: { track: 'industry', lanes: ['works', 'rail', 'power', 'fire', 'liquids'], small: true, width: 1180, height: 410,
     columns: [[1, 112, 260], [4, 260, 380], [7, 380, 499], [10, 499, 617], [12, 617, 737], [15, 737, 885], [18, 885, 1032], [22, 1032, 1180]],
     at: {

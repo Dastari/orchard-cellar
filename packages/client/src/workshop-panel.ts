@@ -73,7 +73,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
   const { available, site: { machines } } = controller.read(), { part, ghost } = controller, { art } = facts;
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
   const lacks = part && available ? missing(cost(part, machines), available) : '';
-  const words = part && controller.span && (controller.halfway || !warning || ghost?.error === 'materials')
+  const words = part && controller.span && controller.span.kind !== 'bridge' && (controller.halfway || !warning || ghost?.error === 'materials')
     ? spanWords(controller, part, machines, lacks, available, facts.touch === true)
     : ghost?.pieces
     ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
@@ -86,7 +86,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       ...(facts.staff === undefined ? [] : [{ kind: 'buttons' as const, buttons: [{ id: WORKSHOP_MENU.staff, label: facts.staff, tone: 'warning' as const }] }]),
       { kind: 'buttons', buttons: [
         { id: WORKSHOP_MENU.inspect, label: 'Inspect', icon: 'search', selected: !part },
-        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part || (controller.span !== undefined && controller.span.kind !== 'cliff') },
+        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part || (controller.span !== undefined && !['cliff', 'bridge'].includes(controller.span.kind)) },
       ] },
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),

@@ -1083,7 +1083,8 @@ export function matchingRecipeId(
 ): RecipeId | null {
   const slots = inputSlots(normalizeContainer(grid), resultIndex);
   for (const [recipeId, recipe] of Object.entries(RECIPES)) {
-    if (recipeMatches(recipe, slots)) return recipeId as RecipeId;
+    // Work that takes its time at a trade bench is never laid out in a grid.
+    if (recipe.workSeconds === undefined && recipeMatches(recipe, slots)) return recipeId as RecipeId;
   }
   return null;
 }

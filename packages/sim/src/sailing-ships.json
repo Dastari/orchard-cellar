@@ -2,6 +2,8 @@
   "orchard_sloop": {
     "hull": { "length": 76, "beam": 25 },
     "boat": "boat",
+    "hold": 16,
+    "crew": 2,
     "speed": 180,
     "neutral": 0,
     "throttle": [
@@ -15,7 +17,74 @@
     "steering": 4640,
     "steeringSpeed": 0.3,
     "rudderSeconds": 0.35,
+    "waves": { "slow": 200, "sail": 1 },
     "pole": { "speed": 22, "turn": 24 },
     "anchor": { "coastTiles": 12, "stopSeconds": 1.2, "raiseSeconds": 3, "swing": 4 }
+  },
+  "fishing_smack": {
+    "hull": { "length": 56, "beam": 24 },
+    "hold": 12,
+    "crew": 1,
+    "net": { "sail": 1, "tiles": 120, "groundTiles": 48, "item": "raw_fish" },
+    "speed": 144,
+    "neutral": 0,
+    "throttle": [
+      { "id": "furled", "permille": 0 },
+      { "id": "half", "permille": 550 },
+      { "id": "full", "permille": 1000 }
+    ],
+    "wind": [1050, 1100, 1050, 850, 700],
+    "speedUpSeconds": 2,
+    "slowDownSeconds": 1.6,
+    "steering": 4200,
+    "steeringSpeed": 0.25,
+    "rudderSeconds": 0.3,
+    "waves": { "slow": 100, "sail": 2 },
+    "pole": { "speed": 24, "turn": 30 },
+    "anchor": { "coastTiles": 12, "stopSeconds": 1, "raiseSeconds": 2, "swing": 5 }
+  },
+  "trading_ketch": {
+    "hull": { "length": 108, "beam": 42 },
+    "boat": "boat",
+    "hold": 40,
+    "crew": 4,
+    "speed": 150,
+    "neutral": 0,
+    "throttle": [
+      { "id": "furled", "permille": 0 },
+      { "id": "half", "permille": 550 },
+      { "id": "full", "permille": 1000 }
+    ],
+    "wind": [1100, 1100, 1000, 700, 500],
+    "speedUpSeconds": 4.5,
+    "slowDownSeconds": 3.5,
+    "steering": 4400,
+    "steeringSpeed": 0.35,
+    "rudderSeconds": 0.6,
+    "waves": { "slow": 80, "sail": 1 },
+    "pole": { "speed": 16, "turn": 16 },
+    "anchor": { "coastTiles": 14, "stopSeconds": 1.8, "raiseSeconds": 4, "swing": 3 }
+  },
+  "mail_cutter": {
+    "hull": { "length": 70, "beam": 23 },
+    "boat": "boat",
+    "hold": 6,
+    "crew": 1,
+    "speed": 240,
+    "neutral": 0,
+    "throttle": [
+      { "id": "furled", "permille": 0 },
+      { "id": "half", "permille": 550 },
+      { "id": "full", "permille": 1000 }
+    ],
+    "wind": [950, 1100, 1150, 950, 700],
+    "speedUpSeconds": 2.2,
+    "slowDownSeconds": 2.2,
+    "steering": 5000,
+    "steeringSpeed": 0.3,
+    "rudderSeconds": 0.3,
+    "waves": { "slow": 350, "sail": 1 },
+    "pole": { "speed": 24, "turn": 26 },
+    "anchor": { "coastTiles": 12, "stopSeconds": 1.2, "raiseSeconds": 2.5, "swing": 4 }
   }
 }

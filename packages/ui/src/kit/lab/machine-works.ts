@@ -9,7 +9,9 @@ const stack = (itemKind: string, quantity: number): ItemStack => ({ itemKind, qu
 export const UI_LAB_BAG: readonly ItemStack[] = [stack('iron_ore', 14), stack('copper_ore', 9), stack('coal', 12), stack('wood', 23), stack('plank', 8), stack('copper_bar', 21), stack('tin_bar', 6), stack('raw_fish', 6), stack('raw_beef', 3), stack('grape', 17), stack('apple', 9), stack('must', 4), stack('carrot', 22), stack('beetroot', 5), stack('stick', 9), stack('iron_bar', 5), stack('rope', 3)];
 const machines = bootstrapMachineCatalogue();
 const site: Site = { actor: 'lab', automated: true, machines, loaded: () => true, reachable: () => true, claim: () => ({ owner: 'lab', type: 'plot', id: 'lab' }), terrain: ({ tileX }) => tileX < 0 ? 'water' : 'floor' };
-type Place = readonly [kind: string, x: number, y: number, stores?: Partial<Pick<Machine, 'input' | 'output' | 'fuel' | 'enabled' | 'recipe' | 'progress' | 'making'>>];
+/** What a sorter in the lab may be told as a whole. */
+const groupOf = (kind: string) => machines.groupOf(kind);
+type Place = readonly [kind: string, x: number, y: number, stores?: Partial<Pick<Machine, 'input' | 'output' | 'fuel' | 'enabled' | 'recipe' | 'progress' | 'making' | 'burning' | 'pick'>>];
 const some = (kind: string, count: number) => [{ kind, count }];
 /** Boiler, engine, a hopper of wood on a belt, the sawmill (number 5) and a bin for the planks. */
 const LINE: readonly Place[] = [['boiler', 0, -1, { fuel: some('coal', 20) }], ['steam_engine', 1, -1], ['hopper', 0, 0, { input: some('wood', 28) }], ['belt_straight', 1, 0], ['sawmill', 2, 0], ['belt_straight', 5, 0], ['bin', 6, 0]];
@@ -25,7 +27,15 @@ function look(places: readonly Place[], kind: string, steps: number, carried: Re
 /** A water wheel with its back in the river, two shafts and a mill. */
 const WHEEL: readonly Place[] = [['waterwheel', 0, 0], ['shaft', 1, 0], ['mill', 2, 0, { input: some('wood', 20) }]];
 /** With the backpack of somebody who works here. */
-const bagged = (facts: UiPoweredMachineFacts): UiPoweredMachineFacts => ({ ...facts, bag: UI_LAB_BAG });
+const bagged = (facts: UiPoweredMachineFacts): UiPoweredMachineFacts => ({ ...facts, bag: UI_LAB_BAG, groupOf });
+/** A jar with a storm in it, which turns whatever stands beside it. */
+const storm = (x: number, y: number): Place => ['storm_jar', x, y, { burning: { kind: 'storm', left: 90_000_000 } }];
+/** A pump in the river, a pipe, a tank and a barrel filler behind it. */
+const WATER: readonly Place[] = [['water_pump', 0, 0], storm(0, 1), ['pipe', 1, 0], ['liquid_tank', 2, 0], ['pipe', 4, 0], ['pipe', 4, 1], ['pipe', 5, 1], ['barrel_filler', 5, 0, { input: some('barrel', 4) }], ['storm_jar', 4, -1, { burning: { kind: 'storm', left: 90_000_000 } }]];
+/** Everything that gives turning power, and what uses it. */
+const TURNED = (source: Place, x: number, y: number): readonly Place[] => [source, ['mill', x, y, { input: some('wood', 20) }]];
+const GRIND: readonly Place[] = [storm(0, -1), ['millstone', 1, 0, { input: some('wheat', 20) }], ['belt_straight', 3, 0], ['shaft', 3, -1], ['packing_table', 4, 0, { input: [...some('linen_cloth', 2), ...some('flour', 9)] }]];
+const SORT = (input: Machine['input'], pick: string[]): readonly Place[] => [['belt_straight', 0, 0], ['sorter', 1, 0, { input, pick }], ['bin', 2, 0], ['bin', 1, -1], ['bin', 1, 1]];
 const CRUSHERS: readonly Place[] = [['crusher', 5, 0, { input: some('stone', 20) }], ['crusher', 7, 0, { input: some('stone', 20) }], ['crusher', 9, 0, { input: some('stone', 20) }]];
 /** Every state a powered window can be in, as the simulation reaches it. */
 export const UI_LAB_WORKS = {
@@ -41,9 +51,22 @@ export const UI_LAB_WORKS = {
   shaft: { turning: () => look(WHEEL, 'shaft', 45), still: () => look([['shaft', 1, 0]], 'shaft', 10) },
   bin: { holding: () => bagged(look([['belt_straight', 5, 0], ['bin', 6, 0, { input: [...some('plank', 18), ...some('beam', 4)] }]], 'bin', 10)), empty: () => bagged(look([['bin', 6, 0]], 'bin', 10)), full: () => bagged(look([['bin', 6, 0, { input: [...some('plank', 20), ...some('iron_bar', 12)] }]], 'bin', 10)) },
   hopper: { sending: () => bagged(look(LINE, 'hopper', 40)) },
+  windmill: { turning: () => look(TURNED(['windmill', 0, 0], 2, 0), 'windmill', 45), idle: () => look([['windmill', 0, 0]], 'windmill', 10) },
+  'horse-walk': { walking: () => look(TURNED(['horse_walk', 1, 0, { fuel: some('carrot', 6) }], 1, 1), 'horse_walk', 45), hungry: () => look(TURNED(['horse_walk', 1, 0], 1, 1), 'horse_walk', 10, { carrot: 22 }) },
+  crank: { still: () => look(TURNED(['hand_crank', 0, 0], 1, 0), 'hand_crank', 10), turning: () => look(TURNED(['hand_crank', 0, 0, { burning: { kind: 'hand', left: 600_000 } }], 1, 0), 'hand_crank', 20) },
+  gauge: { turning: () => look([storm(0, 0), ['power_gauge', 1, 0], ['mill', 2, 0, { input: some('wood', 20) }]], 'power_gauge', 45), overloaded: () => look([storm(0, 0), ['power_gauge', 1, 0], ['gearbox', 2, 0], ['mill', 2, 1, { input: some('wood', 20) }], ['mill', 3, 0, { input: some('wood', 20) }]], 'power_gauge', 45) },
+  millstone: { working: () => look(GRIND, 'millstone', 30), 'no-power': () => look(GRIND.slice(1), 'millstone', 10), 'out-of-wheat': () => look([storm(0, -1), ['millstone', 1, 0]], 'millstone', 10, { wheat: 30 }) },
+  packer: { waiting: () => look(GRIND, 'packing_table', 10), working: () => look(GRIND, 'packing_table', 90) },
+  sorter: { new: () => bagged(look(SORT([], []), 'sorter', 5)), sorting: () => bagged(look(SORT(some('coal', 1), ['coal', 'iron_ore']), 'sorter', 1)), stuck: () => bagged(look([['sorter', 1, 0, { input: some('coal', 1), pick: ['coal'] }]], 'sorter', 30)) },
+  pump: { working: () => look(WATER, 'water_pump', 45), 'no-power': () => look(WATER.filter(([kind]) => kind !== 'storm_jar'), 'water_pump', 10) },
+  pipe: { flowing: () => look(WATER, 'pipe', 60), empty: () => look([['pipe', 1, 0]], 'pipe', 10) },
+  tank: { holding: () => look(WATER.slice(0, 4), 'liquid_tank', 300), empty: () => look([['liquid_tank', 2, 0]], 'liquid_tank', 10), full: () => look([['liquid_tank', 2, 0, { input: some('fruit_juice', 80) }]], 'liquid_tank', 10) },
+  filler: { working: () => look(WATER, 'barrel_filler', 420), 'no-water': () => look([storm(4, -1), ['barrel_filler', 5, 0, { input: some('barrel', 4) }]], 'barrel_filler', 10) },
 } as const satisfies Record<string, Record<string, () => UiPoweredMachineFacts>>;
 /** How the ones without a drawing of their own stand in the world. */
 export const UI_LAB_LOOKS: Readonly<Record<string, Omit<UiMachineWorldPicture, 'asset'> & { readonly asset: string }>> = {
   crusher: { asset: 'automation_crusher', animation: 'run' }, wheel: { asset: 'automation_waterwheel_east', animation: 'run_east' }, 'hand-mill': { asset: 'automation_hand_mill', animation: 'run_east' }, belt: { asset: 'automation_belt_straight', animation: 'run_east', run: 'level' },
-  shaft: { asset: 'automation_shaft', animation: 'run_east', run: 'level' }, bin: { asset: 'automation_bin', animation: 'idle_east' }, hopper: { asset: 'automation_hopper', animation: 'run_east' }, freight: { asset: 'rail_freight_car', animation: 'loaded_e' },
+  shaft: { asset: 'automation_shaft', animation: 'run_east', run: 'level' }, bin: { asset: 'automation_bin', animation: 'idle_east' }, hopper: { asset: 'automation_hopper', animation: 'run_east' },
+  windmill: { asset: 'automation_wind_mill', animation: 'run' }, 'horse-walk': { asset: 'automation_horse_walk', animation: 'run' }, crank: { asset: 'automation_hand_crank', animation: 'run_east' }, gauge: { asset: 'automation_power_gauge', animation: 'run_east' }, millstone: { asset: 'automation_millstone', animation: 'run' },
+  packer: { asset: 'automation_packing_table', animation: 'run' }, sorter: { asset: 'automation_sorter', animation: 'run_east' }, pump: { asset: 'automation_water_pump', animation: 'run_east' }, pipe: { asset: 'automation_pipe', animation: 'm10', run: 'level' }, tank: { asset: 'automation_liquid_tank', animation: 'idle' }, filler: { asset: 'automation_barrel_filler', animation: 'run' }, freight: { asset: 'rail_freight_car', animation: 'loaded_e' },
 };
