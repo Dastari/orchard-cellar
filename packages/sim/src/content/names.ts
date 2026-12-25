@@ -30,7 +30,7 @@ export function nameGroup(entry: SupportedContentDefinition): NameGroup | null {
     case 'npc': { const { mount } = entry as Extract<SupportedContentDefinition, { kind: 'npc' }>; return mount === undefined ? 'people' : mount.adapter === 'boat' ? 'items' : 'creatures'; }
     case 'creature': case 'enemy': return 'creatures';
     case 'item': return 'items';
-    case 'place': case 'space': return 'places';
+    case 'place': case 'space': case 'zone': return 'places';
     case 'guild': return 'guilds';
     default: return null;
   }

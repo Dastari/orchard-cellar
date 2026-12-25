@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, calmLook, clearingCosts, clockMinutesAtDayProgress, dearerPermille, GOOD_NAME, honestWorth, insideTown,
+  alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
   isSettleWay, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CollisionMap, type ContentRegistry, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -27,7 +27,11 @@ export const town_hand = table({ name: 'town_hand' }, {
 /** What a town thinks of a player. No row is a good name. */
 export const town_name = table({ name: 'town_name' }, {
   identity: t.identity().primaryKey(), warnedUntil: t.u64(), settledUntil: t.u64(), soughtUntil: t.u64(), dearerUntil: t.u64(), keeper: t.string(),
-  day: t.u32(), timesToday: t.u16(), soldToday: t.u32(), clearedToday: t.u16(),
+  day: t.u32(), timesToday: t.u16(), clearedToday: t.u16(),
+});
+/** What a player has sold to one buyer on one real day, at the full price. */
+export const town_sold = table({ name: 'town_sold', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] }, {
+  /** Player and buyer. */ id: t.string().primaryKey(), identity: t.identity(), buyer: t.string(), day: t.u32(), bronze: t.u32(),
 });
 /** Somebody the guards look for, hold, or let sit. */
 export const town_sought = table({ name: 'town_sought' }, {
@@ -44,7 +48,8 @@ export const ownTownLawRow = t.row('TownLawView', {
   takenGoods: t.array(t.string()), takenDays: t.array(t.u32()), carriedGoods: t.array(t.string()),
   handGood: t.string(), handStage: t.string(), handSinceTick: t.u64(), handDueTick: t.u64(),
   soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(),
-  warnedUntil: t.u64(), settledUntil: t.u64(), soughtUntil: t.u64(), dearerUntil: t.u64(), keeper: t.string(), day: t.u32(), soldToday: t.u32(), clearedToday: t.u16(),
+  warnedUntil: t.u64(), settledUntil: t.u64(), soughtUntil: t.u64(), dearerUntil: t.u64(), keeper: t.string(), day: t.u32(), clearedToday: t.u16(),
+  /** What was sold to whom, on which day. */ soldTo: t.array(t.string()), soldDays: t.array(t.u32()), soldBronze: t.array(t.u32()), /** How far buyers trust the player. */ trust: t.u8(),
 });
 
 type Identity = Context['sender'];
@@ -65,6 +70,7 @@ export interface TownServices {
   readonly spend: (ctx: Context, itemKind: string) => void;
   /** Lays what a chest holds at the feet of the one who opened it, for them alone. */ readonly find: (ctx: Context, identity: Identity, lootId: `loot:${string}`) => void;
   readonly earned: (ctx: Context, bronze: bigint) => void;
+  /** How far those who buy trust somebody: 0 for a stranger. */ readonly trust: (ctx: Context, identity: Identity) => number;
 }
 export interface TownTick {
   readonly tick: bigint; readonly calendarTick: bigint; readonly players: readonly Position[]; readonly watch: Watch;
@@ -186,29 +192,37 @@ export function settleWithGuard(ctx: Context, services: TownServices, way: strin
 
 const BUYER_REACH_TILES = 3;
 function atBuyer(ctx: Context, services: TownServices, id: string) {
-  const { registry, law } = lawOf(ctx, services), position = ctx.db.player_position.identity.find(ctx.sender), buyerId = npcIdOf(registry, law.buyer.npc), buyer = buyerId === null ? null : ctx.db.world_npc.id.find(buyerId);
+  const { registry, law } = lawOf(ctx, services), position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
   services.requireReady(ctx, position);
-  if (buyer === null || apart(position, buyer) > BUYER_REACH_TILES) throw new SenderError('out_of_range');
-  if (!onWatch(gameHour(services.calendarTick(ctx)), law.buyer)) throw new SenderError('town_buyer_only_at_night');
+  const trust = services.trust(ctx, ctx.sender), hour = gameHour(services.calendarTick(ctx));
+  const near = buyersFor(law, trust).flatMap(buyer => { const npcId = npcIdOf(registry, buyer.npc), npc = npcId === null ? null : ctx.db.world_npc.id.find(npcId), far = npc === null ? Number.POSITIVE_INFINITY : apart(position, npc); return far > BUYER_REACH_TILES ? [] : [{ buyer, far }]; }).sort((a, b) => a.far - b.far);
+  // A buyer who does not trust somebody is no buyer for them. The answer is the same as if nobody stood there.
+  if (near.length === 0) throw new SenderError('out_of_range');
+  const buyer = near.find(one => onWatch(hour, one.buyer))?.buyer;
+  if (buyer === undefined) throw new SenderError('town_buyer_only_at_night');
   // Whoever a guard holds answers the guard first, or the things would be gone before the question.
   if (ctx.db.town_sought.identity.find(ctx.sender)?.stage === 'held') throw new SenderError('town_held');
-  const row = ctx.db.town_taken.id.find(takenId(ctx.sender, id));
+  const row = ctx.db.town_taken.id.find(takenId(ctx.sender, id)), good = townGood(law, id);
   if (row === null || !row.carried) throw new SenderError('town_not_carried');
-  if (townGood(law, id)?.opens !== undefined) throw new SenderError('town_no_keys');
-  return { law, row, worth: honestWorth(registry, row.item), name: nameToday(nameOf(ctx, ctx.sender), nowOf(ctx)) };
+  if (good?.opens !== undefined) throw new SenderError('town_no_keys');
+  const terms = buyerTerms(law, buyer.id, good?.trade, trust);
+  if (terms === null) throw new SenderError('out_of_range');
+  return { law, row, buyer, terms, worth: honestWorth(registry, row.item) };
 }
 export function sellGood(ctx: Context, services: TownServices, id: string): void {
-  const { law, row, worth, name } = atBuyer(ctx, services, id), bronze = BigInt(buyerGives(law, worth, name.soldToday)), wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  const { row, buyer, terms, worth } = atBuyer(ctx, services, id), wallet = ctx.db.player_wallet.identity.find(ctx.sender), day = realDay(nowOf(ctx));
   if (wallet === null) throw new SenderError('wallet_not_ready');
+  const key = `${ctx.sender.toHexString()}:${buyer.id}`, before = ctx.db.town_sold.id.find(key), sold = before !== null && before.day === day ? before.bronze : 0, bronze = BigInt(buyerGives(terms, worth, sold));
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze + bronze });
   ctx.db.town_taken.id.update({ ...row, carried: false });
-  keepName(ctx, ctx.sender, { ...name, soldToday: name.soldToday + Math.floor(worth * law.buyer.payPermille / 1_000) });
+  const next = { id: key, identity: ctx.sender, buyer: buyer.id, day, bronze: sold + fullPrice(terms, worth) };
+  if (before === null) ctx.db.town_sold.insert(next); else ctx.db.town_sold.id.update(next);
   services.earned(ctx, bronze);
 }
 /** Pays for a thing after all, so that it is honestly one's own and goes into the bag. */
 export function clearGood(ctx: Context, services: TownServices, id: string): void {
-  const { law, row, worth, name } = atBuyer(ctx, services, id);
+  const { law, row, worth } = atBuyer(ctx, services, id), name = nameToday(nameOf(ctx, ctx.sender), nowOf(ctx));
   if (name.clearedToday >= law.buyer.clearedADay) throw new SenderError('town_cleared_today');
   pay(ctx, clearingCosts(law, worth));
   if (!services.give(ctx, row.item.replace(/^item:/u, ''))) throw new SenderError('inventory_full');
@@ -223,16 +237,17 @@ export function townDearer(ctx: Context, registry: ContentRegistry, npcId: bigin
   return npc === undefined ? 0 : dearerPermille(law, name, npc.id, nowOf(ctx));
 }
 
-export function ownTownLawRows(ctx: Context) {
+export function ownTownLawRows(ctx: Context, trust = 0) {
   const taken = [...ctx.db.town_taken.by_identity.filter(ctx.sender)], hand = ctx.db.town_hand.identity.find(ctx.sender), sought = ctx.db.town_sought.identity.find(ctx.sender), name = ctx.db.town_name.identity.find(ctx.sender);
   if (taken.length === 0 && hand === null && sought === null && name === null) return [];
-  const { warnedUntil, settledUntil, soughtUntil, dearerUntil, keeper, day, soldToday, clearedToday } = name ?? GOOD_NAME;
+  const { warnedUntil, settledUntil, soughtUntil, dearerUntil, keeper, day, clearedToday } = name ?? GOOD_NAME, sold = [...ctx.db.town_sold.by_identity.filter(ctx.sender)];
   // Whoever is only being looked for learns it from the guards, not from a table.
   const shown = sought !== null && (sought.stage === 'held' || sought.stage === 'sitting') ? sought : null;
   return [{ takenGoods: taken.map(({ good }) => good), takenDays: taken.map(row => row.day), carriedGoods: taken.filter(({ carried }) => carried).map(({ good }) => good),
     handGood: hand?.good ?? '', handStage: hand?.stage ?? '', handSinceTick: hand?.sinceTick ?? 0n, handDueTick: hand?.dueTick ?? 0n,
     soughtStage: shown?.stage ?? (sought === null ? '' : 'sought'), soughtDueTick: shown?.dueTick ?? 0n, guard: shown?.guard ?? 0n,
-    warnedUntil, settledUntil, soughtUntil, dearerUntil, keeper, day, soldToday, clearedToday }];
+    warnedUntil, settledUntil, soughtUntil, dearerUntil, keeper, day, clearedToday,
+    soldTo: sold.map(({ buyer }) => buyer), soldDays: sold.map(row => row.day), soldBronze: sold.map(({ bronze }) => bronze), trust }];
 }
 
 // ---- What happens by itself ----
@@ -273,7 +288,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const { id } of guards) owned.add(id);
   const buyerId = npcIdOf(registry, law.buyer.npc);
   if (buyerId !== null) owned.add(buyerId);
-  const { tick, watch } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
+  const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
   // The bars that fill.

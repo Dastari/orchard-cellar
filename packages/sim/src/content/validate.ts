@@ -1,4 +1,5 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
+import { enemyAbilityReferences } from './enemy-fight-definition.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
 import { goodsRuleAccepts } from '../container-sizes.js';
 import { wholeHolds } from './holds.js';
@@ -24,6 +25,7 @@ import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
+import { zoneDefinitionIssues } from './zone-definition.js';
 import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
@@ -77,6 +79,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_spell_trail_definition',
   'invalid_place_definition',
   'invalid_guild_definition',
+  'invalid_zone_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -263,7 +266,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
         : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': return [];
     case 'town_law': return definition.goods.map(({ item }) => item);
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
@@ -318,7 +321,7 @@ function validateOutdoorDefinition(
   const invalid = (message: string, path?: string) => errors.push(issue(
     'error', 'invalid_world_definition', message, definition.id, path,
   ));
-  const unresolved = (reference: string, expected: 'enemy' | 'encounter', path: string) => {
+  const unresolved = (reference: string, expected: 'enemy' | 'encounter' | 'combat_ability', path: string) => {
     const target = byId.get(reference);
     if (target?.kind !== expected) errors.push(issue(
       'error', 'unresolved_reference', `${expected} reference does not resolve: ${reference}`,
@@ -351,10 +354,14 @@ function validateOutdoorDefinition(
       ?? definition.behavior.orbitWithinTiles ?? Number.POSITIVE_INFINITY)) {
       invalid('enemy retreat range cannot exceed its hold/orbit range', 'behavior.retreatBelowTiles');
     }
+    enemyAbilityReferences(definition).forEach(([path, id]) => unresolved(id, 'combat_ability', path));
     return errors;
   }
   if (definition.members.length === 0) invalid('encounters require at least one member', 'members');
-  definition.members.forEach((member, index) => unresolved(member.enemy, 'enemy', `members[${index}].enemy`));
+  definition.members.forEach((member, index) => {
+    unresolved(member.enemy, 'enemy', `members[${index}].enemy`);
+    if (member.elite !== undefined) unresolved(member.elite, 'combat_ability', `members[${index}].elite`);
+  });
   if (new Set(definition.roles).size !== definition.roles.length) invalid('encounter roles must be unique', 'roles');
   definition.reward.drops.forEach((drop, index) => {
     if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `reward.drops[${index}].chanceBasisPoints`);
@@ -1749,6 +1756,11 @@ export function validateContentDefinitions(
       }
     });
   }
+  const zones = definitions.filter((definition) => definition.kind === 'zone');
+  for (const zone of zones) if (byId.get(zone.space)?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${zone.space}`, zone.id, 'space'));
+  for (const { id, path, message } of zoneDefinitionIssues(zones, (id) => { const space = byId.get(id); return space?.kind === 'space' ? space.sizeTiles : undefined; })) {
+    errors.push(issue('error', 'invalid_zone_definition', message, id, path));
+  }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'skill_tree') continue;
@@ -2055,6 +2067,9 @@ export function validateContentDefinitions(
     }
     if (definition.kind === 'loadout') {
       errors.push(...validateLoadoutDefinition(definition, byId, activeLoadoutRoleOwners));
+    }
+    if (definition.kind === 'combat_ability' && definition.summon !== undefined && byId.get(definition.summon.enemy)?.kind !== 'enemy') {
+      errors.push(issue('error', 'unresolved_reference', `enemy reference does not resolve: ${definition.summon.enemy}`, definition.id, 'summon.enemy'));
     }
     if (definition.kind === 'enemy' || definition.kind === 'encounter') {
       errors.push(...validateOutdoorDefinition(definition, byId));

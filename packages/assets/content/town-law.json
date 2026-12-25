@@ -324,6 +324,158 @@
       "clearPermille": 500,
       "clearedADay": 1
     },
+    "fences": [
+      {
+        "id": "fence:jewellery",
+        "trade": "jewellery",
+        "fromHour": 21,
+        "untilHour": 3,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:arms",
+        "trade": "arms",
+        "fromHour": 20,
+        "untilHour": 2,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:learning",
+        "trade": "learning",
+        "fromHour": 22,
+        "untilHour": 4,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:household",
+        "trade": "household",
+        "fromHour": 19,
+        "untilHour": 1,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:curios",
+        "trade": "curios",
+        "fromHour": 23,
+        "untilHour": 5,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      }
+    ],
     "words": {
       "wonder": [
         "Hm? Who is there?",
@@ -374,7 +526,8 @@
         "y": 368,
         "up": 8,
         "size": "hand",
-        "owner": "npc:willow_innkeeper"
+        "owner": "npc:willow_innkeeper",
+        "trade": "jewellery"
       },
       {
         "id": "inn_cutlery",
@@ -384,7 +537,8 @@
         "y": 432,
         "up": 20,
         "size": "hand",
-        "owner": "npc:willow_innkeeper"
+        "owner": "npc:willow_innkeeper",
+        "trade": "jewellery"
       },
       {
         "id": "inn_decanter",
@@ -394,7 +548,8 @@
         "y": 384,
         "up": 20,
         "size": "hand",
-        "owner": "npc:willow_innkeeper"
+        "owner": "npc:willow_innkeeper",
+        "trade": "household"
       },
       {
         "id": "inn_teapot",
@@ -404,7 +559,8 @@
         "y": 192,
         "up": 8,
         "size": "hand",
-        "owner": "npc:willow_cook"
+        "owner": "npc:willow_cook",
+        "trade": "jewellery"
       },
       {
         "id": "inn_snuff_box",
@@ -414,7 +570,8 @@
         "y": 192,
         "up": 12,
         "size": "small",
-        "owner": "npc:willow_innkeeper"
+        "owner": "npc:willow_innkeeper",
+        "trade": "curios"
       },
       {
         "id": "inn_mirror",
@@ -424,7 +581,8 @@
         "y": 192,
         "up": 12,
         "size": "hand",
-        "owner": "npc:willow_innkeeper"
+        "owner": "npc:willow_innkeeper",
+        "trade": "curios"
       },
       {
         "id": "inn_purse",
@@ -434,7 +592,8 @@
         "y": 240,
         "up": 9,
         "size": "small",
-        "owner": "npc:willow_cook"
+        "owner": "npc:willow_cook",
+        "trade": "household"
       },
       {
         "id": "store_candlestick",
@@ -444,7 +603,8 @@
         "y": 384,
         "up": 8,
         "size": "hand",
-        "owner": "npc:willow_storekeeper"
+        "owner": "npc:willow_storekeeper",
+        "trade": "household"
       },
       {
         "id": "store_keys",
@@ -465,7 +625,8 @@
         "y": 384,
         "up": 8,
         "size": "large",
-        "owner": "npc:willow_furnisher"
+        "owner": "npc:willow_furnisher",
+        "trade": "curios"
       },
       {
         "id": "furnisher_mirror",
@@ -475,7 +636,8 @@
         "y": 208,
         "up": 8,
         "size": "hand",
-        "owner": "npc:willow_furnisher"
+        "owner": "npc:willow_furnisher",
+        "trade": "curios"
       },
       {
         "id": "smith_goblet",
@@ -485,7 +647,8 @@
         "y": 384,
         "up": 8,
         "size": "hand",
-        "owner": "npc:willow_smith"
+        "owner": "npc:willow_smith",
+        "trade": "jewellery"
       },
       {
         "id": "smith_branch_light",
@@ -495,7 +658,8 @@
         "y": 384,
         "up": 8,
         "size": "large",
-        "owner": "npc:willow_smith"
+        "owner": "npc:willow_smith",
+        "trade": "jewellery"
       },
       {
         "id": "smith_signet",
@@ -505,7 +669,8 @@
         "y": 208,
         "up": 12,
         "size": "small",
-        "owner": "npc:willow_smith"
+        "owner": "npc:willow_smith",
+        "trade": "jewellery"
       },
       {
         "id": "archive_ledger",
@@ -515,7 +680,8 @@
         "y": 384,
         "up": 8,
         "size": "hand",
-        "owner": "npc:willow_archivist"
+        "owner": "npc:willow_archivist",
+        "trade": "learning"
       },
       {
         "id": "archive_owl",
@@ -525,7 +691,8 @@
         "y": 208,
         "up": 12,
         "size": "hand",
-        "owner": "npc:willow_archivist"
+        "owner": "npc:willow_archivist",
+        "trade": "learning"
       },
       {
         "id": "store_bottle_ship",
@@ -536,6 +703,7 @@
         "up": 0,
         "size": "hand",
         "owner": "npc:willow_storekeeper",
+        "trade": "curios",
         "inside": "store_cupboard"
       },
       {
@@ -547,6 +715,7 @@
         "up": 0,
         "size": "hand",
         "owner": "npc:willow_storekeeper",
+        "trade": "jewellery",
         "inside": "store_cupboard"
       },
       {
@@ -558,6 +727,7 @@
         "up": 0,
         "size": "small",
         "owner": "npc:willow_smith",
+        "trade": "household",
         "inside": "smith_cupboard"
       },
       {
@@ -569,6 +739,7 @@
         "up": 0,
         "size": "hand",
         "owner": "npc:willow_smith",
+        "trade": "curios",
         "inside": "smith_cupboard"
       },
       {
@@ -580,6 +751,19 @@
         "up": 0,
         "size": "small",
         "owner": "npc:willow_smith",
+        "trade": "jewellery",
+        "inside": "smith_chest"
+      },
+      {
+        "id": "smith_sword",
+        "item": "item:short_sword",
+        "space": "space:willow_smith",
+        "x": 280,
+        "y": 208,
+        "up": 0,
+        "size": "large",
+        "owner": "npc:willow_smith",
+        "trade": "arms",
         "inside": "smith_chest"
       },
       {
@@ -591,6 +775,7 @@
         "up": 0,
         "size": "large",
         "owner": "npc:willow_furnisher",
+        "trade": "curios",
         "inside": "furnisher_cabinet"
       },
       {
@@ -602,6 +787,7 @@
         "up": 0,
         "size": "large",
         "owner": "npc:willow_furnisher",
+        "trade": "curios",
         "inside": "furnisher_cabinet"
       },
       {
@@ -613,6 +799,7 @@
         "up": 0,
         "size": "small",
         "owner": "npc:willow_archivist",
+        "trade": "learning",
         "inside": "archive_desk"
       },
       {
@@ -624,6 +811,7 @@
         "up": 0,
         "size": "small",
         "owner": "npc:willow_archivist",
+        "trade": "jewellery",
         "inside": "archive_desk"
       },
       {
@@ -635,6 +823,19 @@
         "up": 0,
         "size": "hand",
         "owner": "npc:willow_archivist",
+        "trade": "jewellery",
+        "inside": "archive_desk"
+      },
+      {
+        "id": "archive_book",
+        "item": "item:spell_book",
+        "space": "space:willow_guild",
+        "x": 240,
+        "y": 208,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_archivist",
+        "trade": "learning",
         "inside": "archive_desk"
       }
     ],
