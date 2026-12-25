@@ -71,7 +71,9 @@ case $mode in
     if [[ ! -f $F/day/published.json ]]; then ready; part "map" publish; fi
     # From here the cliffs and trees of the new map are walls without a picture: go on at once.
     part "install" install; part "pictures" pictures; part "look again" look ;;
-  undo) part "map back" publish --undo; part "install" install; part "pictures" pictures; part "look again" look ;;
+  undo) # Broken off after the map: go on with the ground of it.
+    if [[ ! -f $F/day/undone.json ]]; then part "map back" publish --undo; fi
+    part "install" install; part "pictures" pictures; part "look again" look ;;
   check) part "look again" look ;;
   *) sed -n 2,12p "$0"; exit 64 ;;
 esac
