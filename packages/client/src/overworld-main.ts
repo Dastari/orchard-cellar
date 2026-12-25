@@ -3,11 +3,10 @@ import type { Game as DeveloperGame } from './developer-mode.js';
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
 import { compassMarks, HomeMemory, questGoalPlace, type CompassPlace } from './compass-marks.js';
-import { mapInstruments, openExplorationMap } from './exploration-map.js';
+import { FieldChart, mapInstruments } from './exploration-map.js';
 import { isSpyglass, SPYGLASS } from '@orchard/sim/spyglass';
 import { Spyglass, spyglassKey } from './spyglass-glass.js';
 import { drawRaisedSpyglass, drawSpyglassHealth, SpyglassRing } from './spyglass-ring.js';
-import './exploration-map.css';
 import { RegionWalk } from './region-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -32,7 +31,7 @@ import { frozenPaths, spellJumpImpactDelayMs, SpellStage } from './spell-stage.j
 import { createForgingQuenchAction } from './forging-quench.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, GameHelm, GameWorkBoard, type GameHudMenu, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
+import { GameFeedback, GameFieldMap, GameHelm, GameWorkBoard, type GameHudMenu, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -761,7 +760,7 @@ function carriedInstruments(snapshot: OverworldView): { readonly compass: boolea
   return mapInstruments(reachableCarriedRows(snapshot.content.registry,
     snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
 }
-let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
+let chart: { readonly sheet: FieldChart; readonly scope: string } | undefined;
 
 function readChart() {
   if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
@@ -773,17 +772,20 @@ function readChart() {
     setToast('Read your chart outdoors', 'info', 120);
     return;
   }
-  const memory = explored;
   keys.clear();
   releaseDefenseHold();
   touchControls.reset();
   worldTouchInput.reset();
   void cancelBowChargePresentation();
   clearPointerPresentation();
-  const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
-  chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
-    () => { chart = undefined; canvas.focus(); }, landRegions()) };
+  chart = { sheet: new FieldChart(explored, landRegions), scope: onlinePlayersScope() };
+  showChart(predicted.position.x / TILE_SIZE_FIXED, predicted.position.y / TILE_SIZE_FIXED);
 }
+function showChart(x: number, y: number): void {
+  const [width, height] = touchControlViewport();
+  chartWindow.update(chart?.sheet.model(x, y) ?? null, { width, height, touch: touchControls.available }); retainedUi.reconcile();
+}
+function closeChart(): void { if (chart) { chart = undefined; showChart(0, 0); } }
 function raiseSpyglass(): void {
   keys.clear(); touchControls.reset(); worldTouchInput.reset(); releaseDefenseHold(); void cancelBowChargePresentation();
   showResult(spyglass.raise(predicted?.facing ?? 'down'), null);
@@ -1771,6 +1773,7 @@ function speakerId(snapshot: OverworldView): string | undefined {
 const workBoard = new GameWorkBoard(kitArt, { artwork: itemArt, contentRegistry: () => latestSnapshot.content.registry, dish: (sprite) => supperArt?.[sprite],
   onAction: (id) => { void workDesk.act(id); }, onClose: () => closeWorkBoard() });
 workDesk.onChange = () => updateWorkBoard();
+const chartWindow = new GameFieldMap(kitArt, () => closeChart());
 /** The end of a talk takes the world a moment, so the board may open over it. */
 function workBoardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !tradeUi.active && !onlinePlayersVisible && !delve.blocking && !npcInteractionUi.shopOpen;
@@ -1953,6 +1956,7 @@ retainedUi.register({ id: 'npc-interaction', priority: 800, root: npcInteraction
   active: () => retainedUiAvailable() && npcInteractionUi.active && !tradeUi.active, blocking: () => true });
 retainedUi.register({ id: 'player-trade', priority: 900, root: tradeUi.root,
   active: () => retainedUiAvailable() && tradeUi.active, blocking: () => true });
+retainedUi.register({ id: 'field-map', priority: 815, root: chartWindow.root, active: () => retainedUiAvailable() && chartWindow.open, blocking: () => true });
 retainedUi.register({ id: 'work-board', priority: 810, root: workBoard.root, active: () => workBoardAvailable() && workBoard.open, blocking: () => true });
 retainedUi.register({ id: 'online-players', priority: 750, root: onlineRoster.root,
   active: () => retainedUiAvailable() && onlineRoster.active && !characterNamePrompt.isActive && !tradeUi.active && !npcInteractionUi.active,
@@ -2008,11 +2012,11 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
   overworldUi.systemCursorMove({ x, y });
 });
 import.meta.hot?.dispose(() => {
-  chart?.close(); travel.closeWindow();
-  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); workBoard.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
+  closeChart(); travel.closeWindow();
+  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); workBoard.dispose(); chartWindow.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
-  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
+  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench(); overworldUi.disposeRetainedSmall();
 });
 
 /** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
@@ -6122,9 +6126,9 @@ function renderFrame(alpha = 1): void {
     snapshot = sightProjection.project(snapshot, sight);
   }
   if (chart) {
-    if (chart.memory !== explored || chart.scope !== onlinePlayersScope() || !snapshot.connected
-      || anotherModalBlocksIndustry()) chart.close();
-    else chart.refresh(ownX / 16, ownY / 16);
+    if (chart.sheet.memory !== explored || chart.scope !== onlinePlayersScope() || !snapshot.connected
+      || anotherModalBlocksIndustry()) closeChart();
+    else showChart(ownX / 16, ownY / 16);
   }
   // Chunk window moves (S4c) drop only the ground chunks whose data changed.
   worldSource.drainGroundInvalidations((region) => {
@@ -7785,6 +7789,7 @@ function renderFrame(alpha = 1): void {
     }
     onlineRoster.draw(uiContext);
     workBoard.draw(uiContext);
+    chartWindow.draw(uiContext);
     npcInteractionUi.draw(uiContext);
     sceneSkip.draw(uiContext);
     if (overworldUi.retainedSystemActive) overworldUi.draw(uiContext, false);
@@ -8153,7 +8158,7 @@ function chatInteractionBlocked(): boolean {
   return overworldUi.openWindow !== null
     || overworldUi.blockingUpdatePromptVisible
     || onlinePlayersVisible
-    || workBoard.open
+    || workBoard.open || chartWindow.open
     || characterNamePrompt.isActive
     || tradeUi.active
     || npcInteractionUi.active;
@@ -8327,7 +8332,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keydown', (event) => {
   // The game menu waits until every panel of the workshop and the railway is closed.
   if (event.code === 'Escape' && !event.repeat && !chart && industry.closeTopmost()) { event.preventDefault(); return; }
-  if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal || chart) return;
+  if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal) return;
   if (spyglass.looking && !touchControlsBlocked() && !event.ctrlKey && !event.metaKey && !event.altKey) {
     const use = spyglassKey(event.code);
     if (use === 'steer') keys.add(event.code);
@@ -8352,6 +8357,8 @@ window.addEventListener('keydown', (event) => {
       return;
     }
     if (retainedUi.key(event, 'online-players')) { syncRetainedText(); event.preventDefault(); return; }
+    if (retainedUi.key(event, 'field-map')) { syncRetainedText(); event.preventDefault(); return; }
+    if (retainedUi.key(event, 'small-windows')) { syncRetainedText(); event.preventDefault(); return; }
     if (retainedUi.key(event, 'work-board')) { syncRetainedText(); event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'build-palette')) {
       syncRetainedText(); event.preventDefault(); return;
@@ -9070,6 +9077,8 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'player-trade')) return;
   if (retainedPointers.dispatch('move', event, 'npc-interaction')) return;
   if (retainedPointers.dispatch('move', event, 'online-players')) return;
+  if (retainedPointers.dispatch('move', event, 'field-map')) return;
+  if (retainedPointers.dispatch('move', event, 'small-windows')) return;
   if (retainedPointers.dispatch('move', event, 'work-board')) return;
   if (retainedPointers.dispatch('move', event, 'inventory-menus')) return;
   if (retainedPointers.dispatch('move', event, 'character-skills') || retainedPointers.dispatch('move', event, 'character-character') || retainedPointers.dispatch('move', event, 'character-statistics') || retainedPointers.dispatch('move', event, 'system-menus') || retainedPointers.dispatch('move', event, 'trade-bench') || retainedPointers.dispatch('move', event, 'reading-quests') || retainedPointers.dispatch('move', event, 'reading-help')) return;
@@ -9123,6 +9132,8 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'online-players')) { event.preventDefault(); return; }
+  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'field-map')) { event.preventDefault(); return; }
+  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'small-windows')) { event.preventDefault(); return; }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'work-board')) { event.preventDefault(); return; }
   if (event.button === 0 && terrainInspectorPointerDown(x, y)) {
     canvas.setPointerCapture(event.pointerId);
@@ -9591,6 +9602,8 @@ canvas.addEventListener('wheel', (event) => {
     const retainedWheel = { point: { x, y }, deltaX: event.deltaX * wheelUnit / currentUiScale(),
       deltaY: event.deltaY * wheelUnit / currentUiScale() };
     if (retainedUi.wheel(retainedWheel, 'online-players')) { event.preventDefault(); return; }
+    if (retainedUi.wheel(retainedWheel, 'field-map')) { event.preventDefault(); return; }
+    if (retainedUi.wheel(retainedWheel, 'small-windows')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'work-board')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'build-palette')) {
       event.preventDefault(); return;

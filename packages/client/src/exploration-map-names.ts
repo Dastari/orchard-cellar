@@ -21,19 +21,3 @@ export function chartNames(regions: readonly MapRegion[], cells: Uint8Array, wid
   }
   return names.sort((a, b) => b.tiles - a.tiles);
 }
-
-/** So far from the middle of the player's dot a name keeps away. */
-const DOT_CLEAR = 9;
-/** Writes them on the chart. Large regions come first, and a name that would lie on another one waits until one looks closer. A name on the player's own dot steps above or below it. */
-export function drawChartNames(context: CanvasRenderingContext2D, names: readonly ChartName[], left: number, top: number, scale: number, player?: { readonly x: number; readonly y: number }): void {
-  const taken: { x: number; y: number; w: number; h: number }[] = []; context.save(); context.textAlign = 'center'; context.textBaseline = 'middle'; context.lineJoin = 'round';
-  for (const { text, x, y, kind } of names) {
-    if (kind === 'place' && scale < 4) continue; const size = kind === 'place' ? 12 : 15; context.font = `${kind === 'place' ? 600 : 700} ${size}px monospace`;
-    const w = context.measureText(text).width + 8, half = size * .7, middle = left + x * scale; let line = top + y * scale;
-    if (player !== undefined) { const dotX = left + player.x * scale, dotY = top + player.y * scale, clear = half + DOT_CLEAR; if (Math.abs(middle - dotX) < w / 2 + DOT_CLEAR && Math.abs(line - dotY) < clear) line = line > dotY ? dotY + clear : dotY - clear; }
-    const box = { x: middle - w / 2, y: line - half, w, h: half * 2 };
-    if (taken.some(other => box.x < other.x + other.w && other.x < box.x + box.w && box.y < other.y + other.h && other.y < box.y + box.h)) continue; taken.push(box);
-    context.lineWidth = 4; context.strokeStyle = '#f8e3b4'; context.strokeText(text, middle, line); context.fillStyle = kind === 'place' ? '#6d3a33' : '#412437'; context.fillText(text, middle, line);
-  }
-  context.restore();
-}
