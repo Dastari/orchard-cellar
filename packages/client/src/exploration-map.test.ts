@@ -21,9 +21,10 @@ describe('field map', () => {
   });
   it('requires the finished map and never opens for the crafting ingredient', () => {
     const compass = { itemKind: 'compass', quantity: 1 };
-    expect(mapInstruments([])).toEqual({ compass: false, fieldMap: false });
-    expect(mapInstruments([{ itemKind: 'field_map', quantity: 0 }, compass])).toEqual({ compass: true, fieldMap: false });
-    expect(mapInstruments([compass, { itemKind: 'field_map', quantity: 1 }])).toEqual({ compass: true, fieldMap: true });
+    expect(mapInstruments([])).toEqual({ compass: false, fieldMap: false, smokedGlass: false });
+    expect(mapInstruments([{ itemKind: 'field_map', quantity: 0 }, compass])).toEqual({ compass: true, fieldMap: false, smokedGlass: false });
+    expect(mapInstruments([{ itemKind: 'smoked_glass', quantity: 1 }])).toEqual({ compass: false, fieldMap: false, smokedGlass: true });
+    expect(mapInstruments([compass, { itemKind: 'field_map', quantity: 1 }])).toEqual({ compass: true, fieldMap: true, smokedGlass: false });
   });
   it('renders only remembered tiles and buildings, leaving unseen parchment transparent', () => {
     const memory = new Exploration(32,32);

@@ -4,11 +4,11 @@ import type { MapRegion } from '@orchard/sim';
 import type { UiFieldMapModel, UiFieldMapName } from '@orchard/ui/game';
 import { chartNames } from './exploration-map-names.js';
 
-/** The two instruments of the round map (UI-D6). */
-export function mapInstruments(rows: Iterable<{ itemKind: string; quantity: number }>): { readonly compass: boolean; readonly fieldMap: boolean } {
-  let compass = false, fieldMap = false;
-  for (const { itemKind, quantity } of rows) if (quantity > 0) { compass ||= itemKind === 'compass'; fieldMap ||= itemKind === 'field_map'; }
-  return { compass, fieldMap };
+/** The two instruments of the round map (UI-D6), and the dark lens that shows how well one is hidden. */
+export function mapInstruments(rows: Iterable<{ itemKind: string; quantity: number }>): { readonly compass: boolean; readonly fieldMap: boolean; readonly smokedGlass: boolean } {
+  let compass = false, fieldMap = false, smokedGlass = false;
+  for (const { itemKind, quantity } of rows) if (quantity > 0) { compass ||= itemKind === 'compass'; fieldMap ||= itemKind === 'field_map'; smokedGlass ||= itemKind === 'smoked_glass'; }
+  return { compass, fieldMap, smokedGlass };
 }
 
 /** The value of a cell with sea water in it. */
