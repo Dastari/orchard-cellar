@@ -25,7 +25,7 @@ describe('a pin', () => {
 describe('the locks of the town', () => {
   it.each(law.locked.map(lock => [lock.id, lock] as const))('%s is a piece of furniture one can stand before, with something in it', (_id, lock) => {
     const spaceId = registry.spaces.get(lock.space)!.spaceId, plan = roomPlanForSpace(registry, spaceId), room = plan === null ? runtimeHearthInteriorForSpace(registry, spaceId)! : null, ground = plan === null ? hearthInteriorCollision(registry, spaceId)! : roomPlanCollisionForSpace(registry, spaceId)!;
-    const feet = plan !== null ? plan.plan.things.map(({ at }) => at.join()) : hearthInteriorNativePlacements(registry, room!).map((piece, _index, all) => { const at = hearthFurniturePresentationAnchor(piece, all); return at === null ? '' : [Math.round(at.x), Math.round(at.y)].join(); });
+    const feet = plan !== null ? (plan.plan.things ?? []).map(({ at }) => at.join()) : hearthInteriorNativePlacements(registry, room!).map((piece, _index, all) => { const at = hearthFurniturePresentationAnchor(piece, all); return at === null ? '' : [Math.round(at.x), Math.round(at.y)].join(); });
     expect(feet).toContain([lock.x, lock.y].join()); expect(lockedGoods(law, lock.id).length).toBeGreaterThan(0); expect(lockedGoods(law, lock.id).length).toBeLessThanOrEqual(law.taking.mostCarried);
     expect(Array.from({ length: 169 }, (_, at) => ({ x: (lock.x / 16 - 1.5 + (at % 13) / 4) * TILE_SIZE_FIXED, y: (lock.y / 16 - 1.5 + Math.floor(at / 13) / 4) * TILE_SIZE_FIXED })).some(at => reachesGood(at, lock) && !positionCollides(at, ground))).toBe(true);
   });
