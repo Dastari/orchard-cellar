@@ -1,0 +1,64 @@
+{
+  "name": "icon_boss_storm_plume",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........22.0000.",
+        ".......2370cc880",
+        "......23711688c0",
+        "...2223111188610",
+        "..32221116385410",
+        ".22..0611335440.",
+        "....06615354440.",
+        "...011653544447.",
+        "...011133544432.",
+        "..066133155572..",
+        "..06633544472...",
+        ".01993354472....",
+        ".01bb315732.....",
+        ".09b9150.22.....",
+        "..a9540..22.....",
+        ".aa000.........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#04050e",
+    "1": "#446ab0",
+    "2": "#ffd84a",
+    "3": "#ffffff",
+    "4": "#1c2650",
+    "5": "#2c4080",
+    "6": "#78a4d4",
+    "7": "#050308",
+    "8": "#fff6b0",
+    "9": "#060816",
+    "a": "#0c0604",
+    "b": "#f6e08e",
+    "c": "#c0dcec"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_boss_storm_plume.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_boss_storm_plume.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

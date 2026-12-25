@@ -94,6 +94,8 @@ export function supplyGraph(registry: ContentRegistry) {
     if (!e.retired) for (const drop of e.reward.drops) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', e.id);
   }
   // The undead of the delve leave a little; the server rolls it (`findDelveEssence`).
+  // What an enemy leaves wherever it is met: maps and zones place it, not only the camps above.
+  for (const enemy of registry.enemies.values()) if (!enemy.retired) for (const drop of enemy.drops ?? []) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', enemy.id);
   if (evidence.has('item:arcane_essence')) source('item:arcane_essence', 'encounter', 'enemy:rogue_skeleton');
   // One deep cellar wall in four (`cellarWallHoldsQuartz`).
   if (evidence.has('item:quartz')) source('item:quartz', 'loot', 'cellar_wall');

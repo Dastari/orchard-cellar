@@ -204,6 +204,7 @@ import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal
 import { orchardHarvestResult, hangingFruit, fruitTaken, fruitYield, fallenFruitPlace } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
+import { FOE_BODY_LIMITS, foeTargetBox, nearestOfFoe, type FoeBody } from '@orchard/sim';
 import { npcBehaviourDefinitionId } from './behaviour/npc-target.js';
 import { planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore, waitsAtCamp, type AccountCharacter } from '@orchard/sim';
 import { fruitSeedDrop, fruitTreeForSeed, plantedFruitTreeId, isPlantedFruitTreeId, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_SMALL_PROGRESS } from '@orchard/sim';
@@ -28493,6 +28494,15 @@ function applyChopBoatLifecycle(
   }
 }
 
+/** How large a great foe is; undefined for everybody of the size of a person. */
+function greatFoeBody(ctx: WorldReducerContext, npc: WorldNpcRow): FoeBody | undefined {
+  const profile = ctx.db.outdoor_enemy_profile.npcId.find(npc.id);
+  return profile === null ? undefined : runtimeHearthEnemyDefinition(contentRegistry(ctx), profile.enemyKind)?.body;
+}
+function greatFoeBox(ctx: WorldReducerContext, npc: WorldNpcRow) {
+  const body = greatFoeBody(ctx, npc);
+  return body === undefined ? {} : foeTargetBox(body, npc);
+}
 function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
@@ -28580,7 +28590,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
         }
         continue;
       }
-      if (npc.rider === undefined) include('npc', npc.id, npc);
+      if (npc.rider === undefined && greatFoeBody(ctx, npc) === undefined) include('npc', npc.id, npc);
     }
     for (const resource of ctx.db.world_resource.by_chunk.filter(chunk)) {
       if (!resource.depleted && !liveMapRuntimeResourceSuppressed(liveMapRuntime, resource.spaceId, resource.id)
@@ -28607,6 +28617,13 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
       if (chest.carriedBy !== undefined || legacyChestDamageable(ctx) === null) continue;
       if (ctx.db.chest_migration_mapping.chestId.find(chest.id) !== null && chestMigrationReadsUsePlaceables(ctx)) continue;
       include('chest', chest.id, tilePoint(chest));
+    }
+  }
+  // A great foe is touched at its feet, which may stand in a chunk that the swing itself does not reach.
+  for (const [x, y] of toolSwingChunks(position, geometry.rangeFixed + FOE_BODY_LIMITS.wideTiles * TILE_SIZE_FIXED / 2)) {
+    for (const npc of ctx.db.world_npc.by_chunk.filter([position.spaceId, x, y])) {
+      const body = npc.health > 0 ? greatFoeBody(ctx, npc) : undefined;
+      if (body !== undefined) include('npc', npc.id, npc, nearestOfFoe(body, npc, position));
     }
   }
   const sword = runtimeItemHasTag(registry, slot.itemKind, 'item.melee_weapon');
@@ -31399,6 +31416,7 @@ export const stepWorld = spacetimedb.reducer(
         right: npc.x + 7 * FIXED_UNITS_PER_PIXEL,
         top: npc.y - 15 * FIXED_UNITS_PER_PIXEL,
         bottom: npc.y,
+        ...greatFoeBox(ctx, npc),
         });
       }
       for (const resource of resourcesBySpace.get(projectile.spaceId) ?? []) {

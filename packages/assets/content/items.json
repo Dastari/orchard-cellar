@@ -2652,6 +2652,26 @@
     }
   },
   {
+    "id": "item:cap_silk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cap Silk",
+    "icon": {
+      "asset": "icon_boss_cap_silk"
+    },
+    "quality": "epic",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 420
+    }
+  },
+  {
     "id": "item:carrot",
     "kind": "item",
     "schemaVersion": 1,
@@ -4660,6 +4680,26 @@
     "equip": {
       "slot": "head",
       "itemLevel": 28
+    }
+  },
+  {
+    "id": "item:crown_shard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shard of the Singing Crown",
+    "icon": {
+      "asset": "icon_boss_crown_shard"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 560
     }
   },
   {
@@ -19761,6 +19801,132 @@
     }
   },
   {
+    "id": "item:furniture_trophy_antlers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Antlers on a Stone",
+    "icon": {
+      "asset": "prop_trophy_antlers"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1000
+    }
+  },
+  {
+    "id": "item:furniture_trophy_crystal_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Singing Crystal",
+    "icon": {
+      "asset": "prop_trophy_crystal_lamp"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 610
+    }
+  },
+  {
+    "id": "item:furniture_trophy_gate_bell",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "icon": {
+      "asset": "prop_trophy_gate_bell"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 850
+    }
+  },
+  {
+    "id": "item:furniture_trophy_parasol",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Little Parasol Lamp",
+    "icon": {
+      "asset": "prop_trophy_parasol"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 440
+    }
+  },
+  {
+    "id": "item:furniture_trophy_river_heart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "River Heart on a Pillar",
+    "icon": {
+      "asset": "prop_trophy_river_heart"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 270
+    }
+  },
+  {
+    "id": "item:furniture_trophy_storm_rod",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Storm Rod",
+    "icon": {
+      "asset": "prop_trophy_storm_rod"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 510
+    }
+  },
+  {
     "id": "item:garden_bench",
     "kind": "item",
     "schemaVersion": 1,
@@ -20060,6 +20226,26 @@
     "economy": {
       "buy": 20,
       "sell": 5
+    }
+  },
+  {
+    "id": "item:gate_bronze",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bell Bronze of the Old Gate",
+    "icon": {
+      "asset": "icon_boss_gate_bronze"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 800
     }
   },
   {
@@ -32145,6 +32331,26 @@
     }
   },
   {
+    "id": "item:rime_antler",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Antler",
+    "icon": {
+      "asset": "icon_boss_rime_antler"
+    },
+    "quality": "epic",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 520
+    }
+  },
+  {
     "id": "item:river_charms",
     "kind": "item",
     "schemaVersion": 1,
@@ -32161,6 +32367,26 @@
     "economy": {
       "buy": null,
       "sell": 0
+    }
+  },
+  {
+    "id": "item:river_heart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "River Heart",
+    "icon": {
+      "asset": "icon_boss_river_heart"
+    },
+    "quality": "epic",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 240
     }
   },
   {
@@ -35846,6 +36072,26 @@
     "economy": {
       "buy": null,
       "sell": 86
+    }
+  },
+  {
+    "id": "item:storm_plume",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Plume",
+    "icon": {
+      "asset": "icon_boss_storm_plume"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 460
     }
   },
   {

@@ -212,7 +212,8 @@
     "./wild-plants": "./src/wild-plants.ts",
     "./actions": "./src/actions.ts",
     "./orchard-harvest": "./src/orchard-harvest.ts",
-    "./hearth-encounters": "./src/hearth-encounters.ts"
+    "./hearth-encounters": "./src/hearth-encounters.ts",
+    "./combat-ability": "./src/combat-ability.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

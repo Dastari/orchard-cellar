@@ -592,6 +592,106 @@
     }
   },
   {
+    "id": "enemy:crystal_wyrm",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "crystal_wyrm",
+    "displayName": "The Crystal Wyrm",
+    "npcKind": "crystal_wyrm",
+    "health": 1100,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 4,
+      "highTiles": 7
+    },
+    "speedPermille": 900,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:crown_shard",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:crystal_shard",
+        "minimum": 8,
+        "maximum": 14,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_amethyst",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "phases": [
+      {
+        "name": "A Light in the Rock",
+        "abilities": [
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_breath",
+          "combat_ability:wyrm_tail",
+          "combat_ability:wyrm_dive"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 60
+      },
+      {
+        "name": "The Crown Rings",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:wyrm_shards",
+          "combat_ability:wyrm_spires",
+          "combat_ability:wyrm_dive",
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_breath"
+        ],
+        "opens": "combat_ability:wyrm_shards",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "Without Its Crown",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:wyrm_hunt",
+          "combat_ability:wyrm_spires",
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_tail"
+        ],
+        "opens": "combat_ability:wyrm_hunt",
+        "speedPermille": 1300,
+        "enterClip": "shed",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 38,
+    "resist": {
+      "poisoned": 700,
+      "chilled": 600,
+      "slowed": 600,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
     "id": "enemy:ember_cowling",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -1564,6 +1664,306 @@
     }
   },
   {
+    "id": "enemy:parasol_queen",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "parasol_queen",
+    "displayName": "The Parasol Queen",
+    "npcKind": "parasol_queen",
+    "health": 1000,
+    "damageCenti": 1500,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3.2,
+      "highTiles": 5
+    },
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:cap_silk",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_amethyst",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "phases": [
+      {
+        "name": "Closed",
+        "abilities": [
+          "combat_ability:queen_spin",
+          "combat_ability:queen_roots",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_sink"
+        ],
+        "takenPermille": 700,
+        "enterClip": "entrance",
+        "cueTicks": 50
+      },
+      {
+        "name": "Open",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:queen_breath",
+          "combat_ability:queen_roots",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_call",
+          "combat_ability:queen_spin"
+        ],
+        "opens": "combat_ability:queen_call",
+        "movement": "keep_away",
+        "enterClip": "phase",
+        "cueTicks": 40
+      },
+      {
+        "name": "Torn",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:queen_sink",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_breath"
+        ],
+        "opens": "combat_ability:queen_sink",
+        "movement": "hold",
+        "enterClip": "torn",
+        "cueTicks": 40
+      }
+    ],
+    "rank": "boss",
+    "level": 31,
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:rime_stag",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "rime_stag",
+    "displayName": "The Rime Stag",
+    "npcKind": "rime_stag",
+    "health": 1050,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3.4,
+      "highTiles": 5.5
+    },
+    "speedPermille": 1500,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:rime_antler",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 3,
+        "maximum": 5,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_sapphire",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3000
+      }
+    ],
+    "phases": [
+      {
+        "name": "The Proud One",
+        "abilities": [
+          "combat_ability:stag_charge",
+          "combat_ability:stag_sweep",
+          "combat_ability:stag_stamp"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 50
+      },
+      {
+        "name": "Snow Falls",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:stag_icicles",
+          "combat_ability:stag_charge",
+          "combat_ability:stag_stamp",
+          "combat_ability:stag_sweep"
+        ],
+        "opens": "combat_ability:stag_icicles",
+        "movement": "circle",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "Last Winter",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:stag_leap",
+          "combat_ability:stag_charge",
+          "combat_ability:stag_icicles",
+          "combat_ability:stag_stamp"
+        ],
+        "opens": "combat_ability:stag_leap",
+        "speedPermille": 1750,
+        "enterClip": "phase",
+        "cueTicks": 36
+      }
+    ],
+    "rank": "boss",
+    "level": 38,
+    "resist": {
+      "chilled": 1000,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:river_giant",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "river_giant",
+    "displayName": "The River Giant",
+    "npcKind": "river_giant",
+    "health": 1100,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3.6,
+      "highTiles": 6
+    },
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:river_heart",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:stone",
+        "minimum": 8,
+        "maximum": 14,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_sapphire",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      },
+      {
+        "item": "item:iron_ore",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "phases": [
+      {
+        "name": "Calm Water",
+        "abilities": [
+          "combat_ability:giant_throw",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_sweep"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 56
+      },
+      {
+        "name": "High Water",
+        "enter": {
+          "healthBelowPermille": 600
+        },
+        "abilities": [
+          "combat_ability:giant_throw_three",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_sweep",
+          "combat_ability:giant_wave"
+        ],
+        "opens": "combat_ability:giant_wave",
+        "enterClip": "phase",
+        "cueTicks": 40
+      },
+      {
+        "name": "The Weir Breaks",
+        "enter": {
+          "healthBelowPermille": 250
+        },
+        "abilities": [
+          "combat_ability:giant_stamp",
+          "combat_ability:giant_wave",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_throw_three"
+        ],
+        "opens": "combat_ability:giant_stamp",
+        "speedPermille": 1000,
+        "enterClip": "phase",
+        "cueTicks": 40
+      }
+    ],
+    "rank": "boss",
+    "level": 18,
+    "resist": {
+      "chilled": 500,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
     "id": "enemy:puffball",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -2309,6 +2709,230 @@
     "resist": {
       "poisoned": 300,
       "slowed": 500
+    }
+  },
+  {
+    "id": "enemy:sporeling",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "sporeling",
+    "displayName": "Sporeling",
+    "npcKind": "sporeling",
+    "health": 22,
+    "damageCenti": 500,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 6,
+    "speedPermille": 620,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 14
+    },
+    "abilities": [
+      "combat_ability:sporeling_puff"
+    ],
+    "level": 30
+  },
+  {
+    "id": "enemy:storm_bird",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "storm_bird",
+    "displayName": "The Storm Bird",
+    "npcKind": "storm_bird",
+    "health": 1000,
+    "damageCenti": 1650,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3,
+      "highTiles": 6
+    },
+    "speedPermille": 1700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:storm_plume",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:feather",
+        "minimum": 6,
+        "maximum": 10,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_topaz",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "phases": [
+      {
+        "name": "High in the Wind",
+        "abilities": [
+          "combat_ability:bird_gust",
+          "combat_ability:bird_blades",
+          "combat_ability:bird_talons",
+          "combat_ability:bird_dive"
+        ],
+        "movement": "circle",
+        "enterClip": "entrance",
+        "cueTicks": 56
+      },
+      {
+        "name": "The Storm Breaks",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:bird_bolts",
+          "combat_ability:bird_dive",
+          "combat_ability:bird_clap",
+          "combat_ability:bird_blades",
+          "combat_ability:bird_gust"
+        ],
+        "opens": "combat_ability:bird_bolts",
+        "movement": "circle",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "On Its Feet",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:bird_peck",
+          "combat_ability:bird_clap",
+          "combat_ability:bird_bolts"
+        ],
+        "opens": "combat_ability:bird_clap",
+        "speedPermille": 1200,
+        "enterClip": "grounded",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 35,
+    "resist": {
+      "chilled": 500,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:walking_ruin",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "walking_ruin",
+    "displayName": "The Walking Ruin",
+    "npcKind": "walking_ruin",
+    "health": 1250,
+    "damageCenti": 1800,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 4,
+      "highTiles": 7
+    },
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:gate_bronze",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_stone",
+        "minimum": 6,
+        "maximum": 10,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_ruby",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "phases": [
+      {
+        "name": "The Gate Is Shut",
+        "abilities": [
+          "combat_ability:ruin_stomp",
+          "combat_ability:ruin_sweep",
+          "combat_ability:ruin_arrows"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 60
+      },
+      {
+        "name": "The Bell Calls",
+        "enter": {
+          "healthBelowPermille": 700
+        },
+        "abilities": [
+          "combat_ability:ruin_bell",
+          "combat_ability:ruin_stones",
+          "combat_ability:ruin_fall",
+          "combat_ability:ruin_sweep",
+          "combat_ability:ruin_arrows"
+        ],
+        "opens": "combat_ability:ruin_bell",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "On Its Knees",
+        "enter": {
+          "healthBelowPermille": 320
+        },
+        "abilities": [
+          "combat_ability:ruin_last_stones",
+          "combat_ability:ruin_bell",
+          "combat_ability:ruin_sweep"
+        ],
+        "opens": "combat_ability:ruin_last_stones",
+        "speedPermille": 950,
+        "enterClip": "breaks",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 50,
+    "resist": {
+      "poisoned": 1000,
+      "chilled": 700,
+      "slowed": 700,
+      "rooted": 1000,
+      "afraid": 1000
     }
   },
   {

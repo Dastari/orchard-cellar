@@ -186,6 +186,219 @@
     }
   },
   {
+    "id": "object:arena_bridge_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone of the Old Bridge",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_bridge_stone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_crystal_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crystal Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_crystal_pillar"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          190,
+          110,
+          240
+        ],
+        "radiusTiles": 5,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_iron_rod",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Iron Rod",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_iron_rod"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_old_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Piece of an Old Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_old_wall"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_puffball",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Puffball",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_puffball"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          110,
+          230,
+          170
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -18
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_standing_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_standing_stone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:ashguard_armour_stand",
     "kind": "object",
     "schemaVersion": 1,
@@ -34340,6 +34553,304 @@
       "furniture": [
         15,
         12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_antlers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rime Antlers on a Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_antlers"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_antlers",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_crystal_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Singing Crystal",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_crystal_lamp"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_crystal_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_gate_bell",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_gate_bell"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_gate_bell",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_parasol",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Little Parasol Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_parasol"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_parasol",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        14
+      ],
+      "light": {
+        "color": [
+          100,
+          230,
+          170
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_river_heart",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "River Heart on a Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_river_heart"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_river_heart",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        13
+      ],
+      "light": {
+        "color": [
+          90,
+          190,
+          220
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_storm_rod",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Storm Rod",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_storm_rod"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_storm_rod",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
       ]
     }
   },

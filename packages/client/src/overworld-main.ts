@@ -142,6 +142,10 @@ import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
 import { WarningCover } from './warning-cover.js';
 import { drawAbilityWarning, drawEnemyPatch, warningOverDark } from '@orchard/engine/ability-telegraph';
+import { BossSounds } from './boss-sounds.js';
+import { bossStandsHigh, enqueueBossBlows, isBossKind } from './boss-view.js';
+import { BossHud, bossPlateOf } from './boss-hud.js';
+import { BossLean, bossLeanTo } from './boss-camera.js';
 import { foeMissilesOf } from './foe-moment.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
@@ -492,6 +496,7 @@ let worldGapStartedAt: number | null = null;
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = titleMusic.claim();
 const worldSounds = new GameAudioEvents(event => audio.emit(event), Math.random, () => audio.leaveSpace());
+const bossSounds = new BossSounds((sound, place, space) => worldSounds.at(sound, place, space));
 void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
@@ -2156,6 +2161,8 @@ function retainedUiAvailable(): boolean {
 retainedUi.register({ id: 'character-name', priority: 1000, root: characterNamePrompt.root,
   active: () => retainedUiAvailable() && characterNamePrompt.isActive, blocking: () => true });
 const overlayRoots = overworldUi.enableRetainedOverlays(kitArt);
+const bossHud = new BossHud(kitArt);
+const bossLean = new BossLean();
 const delve: DelveGate = new DelveGate({
   art: kitArt,
   open: () => !interfaceHidden && worldClientReady() && !overworldUi.blockingUpdatePromptVisible,
@@ -2741,7 +2748,7 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
       const outdoor = snapshot.outdoorEnemyProfiles?.get(npc.id);
       if (outdoor || npc.kind === SERPENT || snapshot.rogueEnemyProfiles.get(npc.id)) {
         yield { x: npc.x, y: npc.y, health: npc.health, spaceId: npc.spaceId, wanderDirection: npc.wanderDirection,
-          elite: npc.kind === SERPENT || outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
+          elite: npc.kind === SERPENT || outdoor !== undefined && (isBossKind(npc.kind) || outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true) };
       }
     }
   }
@@ -5247,7 +5254,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     targetId: targetKey(target),
     displayName,
     ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
-      ...(outdoorProfile === undefined && rogueProfile === undefined && hunting === null ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
+      ...(outdoorProfile === undefined && rogueProfile === undefined && hunting === null ? {} : { enemy: { warden: outdoorPresentation?.warden === true || isBossKind(npc.kind) } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -5459,7 +5466,7 @@ type EInteractionTarget =
   | (InteractionCandidate & {readonly kind:'hearth_stash'})
   | (InteractionCandidate & {readonly kind:'hearth_supply_cache'})
   | (InteractionCandidate & {readonly kind:'ferry';readonly dock:HearthFerryDock})
-  | (InteractionCandidate & { readonly kind: 'outdoor_encounter'; readonly encounterId: string })
+  | (InteractionCandidate & { readonly kind: 'outdoor_encounter'; readonly encounterId: string; readonly name: string })
   | (InteractionCandidate & { readonly kind: 'portal'; readonly portal: SpacePortal })
   | (InteractionCandidate & { readonly kind: 'placeable'; readonly placeable: WorldPlaceable;
       readonly presentation: ReturnType<typeof objectUseMetadata> })
@@ -5522,11 +5529,12 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     }
   }
   for(const profile of snapshot.outdoorEnemyProfiles??[]) {
-    if(outdoorEnemyPresentation(snapshot.content.registry,profile.enemyKind)?.warden!==true)continue;
+    const guardian=outdoorEnemyPresentation(snapshot.content.registry,profile.enemyKind);
+    if(guardian===null||guardian?.warden!==true&&!isBossKind(profile.enemyKind))continue;
     const npc=snapshot.npcs.get(profile.npcId);
     if(npc===undefined||npc.wanderDirection!=='dormant'||npc.spaceId!==activeSpaceDefinition.spaceId)continue;
     if((npc.x-predicted.position.x)**2+(npc.y-predicted.position.y)**2<=(3*TILE_SIZE_FIXED)**2)
-      candidates.push({kind:'outdoor_encounter',encounterId:profile.encounterId,x:npc.x,y:npc.y,stableId:`encounter:${profile.encounterId}`});
+      candidates.push({kind:'outdoor_encounter',encounterId:profile.encounterId,name:guardian.displayName,x:npc.x,y:npc.y,stableId:`encounter:${profile.encounterId}`});
   }
   if (snapshot.rogueRun === null) {
     for (const entry of activeSpaceDefinition.runEntrances ?? []) {
@@ -5847,7 +5855,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'hearth_stash': return '[E] Personal stash';
     case 'hearth_supply_cache': return '[E] Personal supply cache';
     case 'ferry': return '[E] Choose ferry destination';
-    case 'outdoor_encounter': return '[E] Awaken Caldera Warden';
+    case 'outdoor_encounter': return `[E] Awaken ${target.name}`;
     case 'portal': {
       const ownerName = homesteadPortalName(target.portal.kind);
       if (ownerName !== null) return farmOffer(snapshot, target.portal.toSpace)?.does === 'knock' ? `[E] Knock at ${ownerName}'s farm` : `[E] Enter ${ownerName}'s farm`;
@@ -5927,7 +5935,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'ferry':
       overworldUi.openFerry(target.dock);return;
     case 'outdoor_encounter':
-      showResult(network.activateOutdoorEncounter(target.encounterId), 'The Caldera Warden awakens');
+      showResult(network.activateOutdoorEncounter(target.encounterId), `${/^the /iu.test(target.name) ? target.name : `The ${target.name}`} awakens`);
       return;
     case 'portal': {
       const offer = homesteadPortalName(target.portal.kind) === null ? null : farmOffer(snapshot, target.portal.toSpace);
@@ -6764,12 +6772,15 @@ function renderFrame(alpha = 1): void {
   sceneStage.update(snapshot.connected ? snapshot.ownScene : null, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: calmMotion });
   const sceneCam = far === null && !lightingPreview ? sceneStage.camera(localX, projectedLocalY, (x, y) => terrainProjectedElevationAtFoot(terrain, x, y)) : null;
   const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
+  const greatFoe = bossHud.shown === null || calmMotion || sceneCam !== null || far !== null ? undefined : snapshot.npcs.get(bossHud.shown);
+  const lean = bossLean.next(bossLeanTo(greatFoe === undefined ? null : { x: greatFoe.x / FIXED_UNITS_PER_PIXEL, y: greatFoe.y / FIXED_UNITS_PER_PIXEL,
+    high: bossStandsHigh(greatFoe.kind) }, { x: localX, y: localY }, { width: viewportWidth, height: viewportHeight }), renderStarted);
   const cameraX = snapGameplayCamera(
-    lightingPreview?.cameraX ?? (far && far.x - viewportWidth / 2) ?? cameraAxisOffset((sceneCam?.x ?? localX) + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
+    lightingPreview?.cameraX ?? (far && far.x - viewportWidth / 2) ?? cameraAxisOffset((sceneCam?.x ?? localX) + lean.x + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
   );
   const cameraY = snapGameplayCamera(
     // The plate of a Delve run hangs over the north wall, where a door may be.
-    lightingPreview?.cameraY ?? (far && projectedLocalY - viewportHeight / 2) ?? cameraAxisOffsetWithStartPadding((sceneCam?.y ?? projectedLocalY) + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
+    lightingPreview?.cameraY ?? (far && projectedLocalY - viewportHeight / 2) ?? cameraAxisOffsetWithStartPadding((sceneCam?.y ?? projectedLocalY) + lean.y + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
   // Names and speech stand on the same world-pass pixel as the figure under them.
   const anchorOffsetX = (worldX: number): number => gameplayAnchorOffset(worldX, cameraX, scale);
@@ -7091,6 +7102,8 @@ function renderFrame(alpha = 1): void {
     worldDepthItems.push({footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:patch.elevation,depthPhase:'surface',
       mapY:terrainLyingMapY(terrain,patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL),tie:`combat-ground:${patch.id}`,draw});
   }
+  enqueueBossBlows(snapshot,{context,cameraX,cameraY,scale,spaceId:activeSpaceDefinition.spaceId,tick:renderAuthorityTick,groundFootY:(terrain.worldHeight??terrain.height)*16+16,projectionAt,visible:inSight},worldDepthItems);
+  bossSounds.update(snapshot,renderAuthorityTick);
   for(const profile of snapshot.outdoorEnemyProfiles??[]) {
     if(profile.spaceId!==activeSpaceDefinition.spaceId)continue;
     const npc=snapshot.npcs.get(profile.npcId);
@@ -8531,6 +8544,8 @@ function renderFrame(alpha = 1): void {
     if (!sceneHudHidden) gameHelm.draw(uiContext);
     if (far !== null && !sceneHudHidden && playerVitals !== null) drawSpyglassHealth(uiContext, 8, 8, playerVitals.health, playerVitals.maxHealth);
     delve.drawRun(uiContext);
+    bossHud.draw(uiContext, sceneHudHidden || far !== null || predicted === null ? null : bossPlateOf(snapshot, { ...predicted.position, spaceId: activeSpaceDefinition.spaceId }, bossHud.shown), feedbackNow,
+      { width: uiWidth, height: uiHeight, map: overworldUi.hudPlaces?.map ?? null, effects: overworldUi.hudPlaces?.effects ?? null });
     if (far === null && !sceneHudHidden) questTracker.draw(uiContext);
     drawChatAndDeed(uiContext, far !== null || sceneHudHidden, chatOverlay.isOpen,
       (context) => chatOverlay.draw(context),

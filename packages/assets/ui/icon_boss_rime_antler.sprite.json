@@ -1,0 +1,60 @@
+{
+  "name": "icon_boss_rime_antler",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............0..",
+        "..........4..0..",
+        "..........00000.",
+        "........0..0700.",
+        ".........0.0030.",
+        ".........00060..",
+        ".......0.0000...",
+        ".......00030....",
+        ".......0006000..",
+        ".....00036000...",
+        "......0330......",
+        "....18470.......",
+        "...144421.......",
+        "...155221.......",
+        "...155221.......",
+        "....1121........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#050f1c",
+    "1": "#04060f",
+    "2": "#53698c",
+    "3": "#cdf4f8",
+    "4": "#ffffff",
+    "5": "#b3c6d6",
+    "6": "#2479a4",
+    "7": "#0b2138",
+    "8": "#0a1322"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_boss_rime_antler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_boss_rime_antler.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

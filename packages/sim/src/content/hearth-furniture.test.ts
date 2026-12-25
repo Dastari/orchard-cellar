@@ -7,7 +7,7 @@ import { runtimeHomesteadBuildDefinition } from '../homestead-build.js';
 const OWN_SLOT_PICTURE = new Set(['furniture_tower_raven', 'furniture_tower_chains', 'furniture_tower_wall_roots']);
 
 /** Sets with pictures of their own; their plans come in books. */
-const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore|sunken_court|wood_lodge|old_drains|inn|smithy|store|joiner|loom|yard)_/u;
+const OF_A_SET = /^furniture_(?:tower|old_house|camp|farm|shore|sunken_court|wood_lodge|old_drains|inn|smithy|store|joiner|loom|yard|trophy)_/u;
 /** A tent, a farmhouse and a hut on the shore. */
 const SMALL_HOME = /^furniture_(?:camp|farm|shore)_/u;
 /** The inn, and the houses where the people of the village work. */
@@ -17,7 +17,7 @@ const WORKPLACE = /^furniture_(?:inn|smithy|store|joiner|loom|yard)_/u;
 const TRADE_GOODS = ['banner', 'coat_hook', 'curtains', 'cushion', 'fine_casket', 'fine_cushion', 'fine_lantern_bracket', 'masters_cabinet', 'masters_egg', 'masters_rose', 'masters_tapestry', 'turned_bowl'];
 
 describe('base furniture catalogue contracts', () => {
-  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, 12 goods of the trades, 18 from the sunken court, 30 from the wood lodge, 6 from the old drains, 50 from the inn and the houses where people work, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
+  it('contains 101 base pieces, 75 from the mage tower, 100 from the old house, 34 from the small homes, 12 goods of the trades, 18 from the sunken court, 30 from the wood lodge, 6 from the old drains, 50 from the inn and the houses where people work, a trophy for each great foe, the weather glass and one earned keepsake, retaining storage and source-backed cooking states', () => {
     const registry = bootstrapContentRegistry();
     const ids = Object.keys(HEARTH_FURNITURE_SHAPES);
     expect(ids.filter(id => id.startsWith('furniture_tower_'))).toHaveLength(75);
@@ -27,9 +27,10 @@ describe('base furniture catalogue contracts', () => {
     expect(ids.filter(id => id.startsWith('furniture_wood_lodge_'))).toHaveLength(30);
     expect(ids.filter(id => id.startsWith('furniture_old_drains_'))).toHaveLength(6);
     expect(ids.filter(id => WORKPLACE.test(id))).toHaveLength(50);
+    expect(ids.filter(id => id.startsWith('furniture_trophy_'))).toHaveLength(6);
     expect(ids.filter(id => id.startsWith('furniture_') && !OF_A_SET.test(id))).toHaveLength(101);
     expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual([...TRADE_GOODS, 'delver_memorial_planter', 'weather_glass'].sort());
-    expect(ids).toHaveLength(428);
+    expect(ids).toHaveLength(434);
     for (const suffix of ['rustic_chest', 'rustic_bookshelf', 'rustic_cupboard', 'townhouse_wardrobe', 'townhouse_bookcase', 'townhouse_cabinet']) {
       expect(registry.objects.get(`object:furniture_${suffix}`)?.components.container).toMatchObject({ slotCount: 16, access: 'private' });
     }

@@ -146,7 +146,13 @@
         "item:wool",
         "item:wool_cloth",
         "item:yarn",
-        "item:yellow_dye"
+        "item:yellow_dye",
+        "item:cap_silk",
+        "item:crown_shard",
+        "item:gate_bronze",
+        "item:rime_antler",
+        "item:river_heart",
+        "item:storm_plume"
       ]
     },
     {

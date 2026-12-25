@@ -20,6 +20,8 @@ import { drawShip, shipArtOf, shipLight } from './ship-view.js';
 import { BEFORE_CREW } from './passages.js';
 import { SERPENT } from './sea-serpent-view.js';
 import { foeMomentOf } from './foe-moment.js';
+import { drawElite, eliteLookOf } from './elite-view.js';
+import { bossPictureOf, bossWorldBounds, drawBossBody, isBossKind } from './boss-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 /** How much higher than the foot of the seat somebody who sits seems to stand, for their name and for the cursor. */
@@ -58,7 +60,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     // Below the ground or gone from sight in its fight.
     if ((snapshot.enemyFights?.get(npc.id)?.hiddenUntil ?? 0n) > (snapshot.clock?.authorityTick ?? 0n)) continue;
     const display = npcDisplay.get(npc.id);
-    if (unitAlpha) {
+    // A boss reaches six tiles over its feet: it is there as long as the snapshot holds it.
+    if (unitAlpha && !isBossKind(npc.kind)) {
       if (display === undefined) {
         if (npc.x < visibleMinXFixed || npc.x > visibleMaxXFixed
           || npc.y < visibleMinYFixed || npc.y > visibleMaxYFixed) continue;
@@ -200,6 +203,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         baseY, 'south', humanoidShadowContactY(baseY));
       continue;
     }
+    const boss = rogueEnemyProfile === undefined ? null : bossPictureOf(snapshot, npc, facing, npc.moving, renderStarted, hitAge);
+    if (boss !== null) {
+      if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds({ kind: 'npc', id: npc.id }, bossWorldBounds(boss, x, baseY), x, baseY, { halfWidth: 30, height: 96 }), x, baseY));
+      enqueueWorldDepth(x, baseY, { footY: baseY, tie: `boss:${npc.id}`,
+        draw: () => drawBossBody(context, boss, npc.id, { x, y: baseY, cameraX, cameraY, scale }) }, baseY, 'south', baseY);
+      continue;
+    }
     if (rogueEnemyProfile !== undefined) {
       const defeated = npc.health === 0, activity = defeated ? 'defeated' : npc.wanderDirection;
       // The fall is drawn from the tick of the last blow, at the eight frames a second of the other animations.
@@ -207,21 +217,23 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ? Math.floor(Math.max(0, Number((snapshot.clock?.authorityTick ?? npc.authorityTick) - npc.authorityTick)) * 8 / AUTHORITY_HZ)
         : horseAnimationFrame + Number(npc.id % 19n);
       const moment = foeMomentOf(snapshot, npc.id, hitAge);
+      const bounds = rogueEnemyWorldBounds(art, npc.kind, activity, x, y, facing, npc.moving, animationFrame, moment);
       if (!defeated) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
-        { kind: 'npc', id: npc.id },
-        rogueEnemyWorldBounds(
-          art, npc.kind, activity, x, y, facing, npc.moving, animationFrame, moment,
-        ),
-        x, y, { halfWidth: 10, height: 24 },
+        { kind: 'npc', id: npc.id }, bounds, x, y, { halfWidth: 10, height: 24 },
       ), x, y));
+      const elite = defeated ? null : eliteLookOf(snapshot, npc.id);
       if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,
-        draw: () => drawOverworldRogueEnemy(
-          context, art, npc.kind, activity, x, y, facing, npc.moving,
-          animationFrame, cameraX, cameraY, scale, hitActive, moment,
-        ),
+        draw: () => {
+          const drawEnemy = () => drawOverworldRogueEnemy(
+            context, art, npc.kind, activity, x, y, facing, npc.moving,
+            animationFrame, cameraX, cameraY, scale, hitActive, moment,
+          );
+          if (elite === null) drawEnemy();
+          else drawElite(context, elite, { x, y, width: (bounds?.right ?? x + 10) - (bounds?.left ?? x - 10), height: y - (bounds?.top ?? y - 24) }, renderStarted / 1000, { cameraX, cameraY, zoom: scale }, drawEnemy);
+        },
       }, baseY, 'south', baseY, rogueEnemyShadowBody(art, npc.kind, facing));
       continue;
     }

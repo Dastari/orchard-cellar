@@ -44,7 +44,7 @@ function fixture(kind = 'axe') {
     selectedInventorySlot: production('selectedInventorySlot', { ...sim, ...playerCellDependencies }),
     TOOL_SWING_RESISTANCE: new Set(['target_not_ready']),
     requireAuthorizedSender: vi.fn(), requireUsableTool: vi.fn(), handsOccupiedFor: () => false,
-    mountedNpcFor: () => null, contentRegistry: () => registry,
+    mountedNpcFor: () => null, greatFoeBody: () => undefined, contentRegistry: () => registry,
     collisionForSpace: () => ({ obstacles: [] }), liveIslandCollisionRuntime: () => null, publishedRuntime: () => null, combatElevationAt: () => 0,
     combatSegmentObstructed: (_a: unknown, point: { y: number }) => point.y < position.y,
     validateToolVigourSpend: vi.fn(), spendToolVigour: spend, wearInventoryTool: wear,
@@ -66,6 +66,11 @@ describe('production server swing discovery', () => {
     expect(f.wear).toHaveBeenCalledExactlyOnceWith(f.ctx, f.slot, 2);
     expect(f.slot.durability).toBe(0);
     expect(f.position()).toMatchObject({ facing: 'right', actionKind: 'swing_axe', actionStartedTick: 20n });
+  });
+  it('touches a great foe at the edge of its feet, once, though its middle is out of reach', () => {
+    const f = fixture();
+    production('applyToolSwingLifecycle', { ...f.dependencies, greatFoeBody: (_ctx: unknown, npc: { id: bigint }) => npc.id === 4n ? { wideTiles: 2, highTiles: 6 } : undefined })(f.ctx);
+    expect(new Set(f.hits)).toEqual(new Set([1n, 2n, 4n])); expect(f.hits).toHaveLength(3);
   });
   it('continues across mixed contacts when a resource resists, wearing once per landed contact', () => {
     const f = fixture();
@@ -331,7 +336,7 @@ describe('axe breaks an empty rowing boat', () => {
       requireAuthorizedSender: vi.fn(),
       requireUsableTool: vi.fn(),
       handsOccupiedFor: () => false,
-      mountedNpcFor: () => null,
+      mountedNpcFor: () => null, greatFoeBody: () => undefined,
       contentRegistry: () => registry,
       collisionForSpace: () => ground,
       waterCollisionForSpace: () => water,
