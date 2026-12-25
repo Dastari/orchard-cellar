@@ -471,7 +471,11 @@
     "pattern": "charge",
     "rangeTiles": 4,
     "aggroTiles": 0,
-    "speedPermille": 560,
+    "speedPermille": 800,
+    "body": {
+      "wideTiles": 3.6,
+      "highTiles": 6
+    },
     "behavior": {
       "engine": "pursue",
       "minimumAttackRangeTiles": 0,
@@ -516,7 +520,7 @@
           "combat_ability:giant_slam",
           "combat_ability:giant_throw_three"
         ],
-        "speedPermille": 680,
+        "speedPermille": 1000,
         "enterClip": "phase",
         "cueTicks": 40
       }
@@ -543,7 +547,11 @@
     "pattern": "charge",
     "rangeTiles": 4,
     "aggroTiles": 0,
-    "speedPermille": 520,
+    "speedPermille": 700,
+    "body": {
+      "wideTiles": 3.2,
+      "highTiles": 5
+    },
     "behavior": {
       "engine": "pursue",
       "minimumAttackRangeTiles": 0,
@@ -559,6 +567,7 @@
           "combat_ability:queen_caps",
           "combat_ability:queen_sink"
         ],
+        "takenPermille": 700,
         "enterClip": "entrance",
         "cueTicks": 50
       },
@@ -617,7 +626,11 @@
     "pattern": "charge",
     "rangeTiles": 4,
     "aggroTiles": 0,
-    "speedPermille": 900,
+    "speedPermille": 1500,
+    "body": {
+      "wideTiles": 3.4,
+      "highTiles": 5.5
+    },
     "behavior": {
       "engine": "pursue",
       "minimumAttackRangeTiles": 0,
@@ -663,7 +676,7 @@
           "combat_ability:stag_icicles",
           "combat_ability:stag_stamp"
         ],
-        "speedPermille": 1050,
+        "speedPermille": 1750,
         "enterClip": "phase",
         "cueTicks": 36
       }

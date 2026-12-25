@@ -146,7 +146,16 @@ function friendsWithin(ground: FightGround, npc: Npc, tiles: number): readonly {
  */
 export function takeTurn(ground: FightGround, npc: Npc, profile: Profile, authored: HearthEnemyProfile, target: Player): 'acts' | 'waits' {
   const { ctx, registry, tick } = ground;
+  const comes = ctx.db.enemy_fight.npcId.find(npc.id) === null && authored.phases?.[0]?.enterClip !== undefined;
   let fight = fightOf(ctx, npc, tick);
+  // One that has an entrance plays it before anything else.
+  if (comes) {
+    const cueUntil = tick + BigInt(authored.phases![0]!.cueTicks ?? 20);
+    ctx.db.enemy_fight.npcId.update({ ...fight, cueUntil });
+    ctx.db.outdoor_enemy_profile.npcId.update({ ...profile, nextAttackTick: cueUntil });
+    ground.moveNpc({ ...npc, moving: false, wanderDirection: 'phase_1', authorityTick: tick });
+    return 'acts';
+  }
   if (tick < fight.cueUntil || tick < fight.openUntil) return 'acts';
   if (tick < profile.nextAttackTick) return 'waits';
   const healthPermille = Math.ceil(npc.health * 1000 / profile.maximumHealth), adds = helpersOf(ctx, ground.encounterId);

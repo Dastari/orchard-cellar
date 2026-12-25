@@ -5,6 +5,7 @@ import type {
   EnemyContentDefinition,
 } from './content/outdoor-encounter-definition.js';
 import type { EncounterArena, EnemyFightFields, EnemyRank } from './content/enemy-fight-definition.js';
+import type { FoeBody } from './foe-body.js';
 import type { CreatureSenses } from './content/senses-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { EncounterRewardProfile } from './outdoor-encounters.js';
@@ -30,6 +31,7 @@ export interface HearthEnemyProfile extends EnemyFightFields {
   readonly aggroTiles: number;
   readonly senses: CreatureSenses;
   readonly strong: boolean;
+  readonly body?: FoeBody;
   readonly speedPermille: number;
   readonly behavior: EnemyContentDefinition['behavior'];
 }
@@ -104,7 +106,7 @@ export function runtimeHearthEnemyDefinition(
     npcKind:definition.npcKind,health:definition.health,damageCenti:definition.damageCenti,pattern:definition.pattern,
     rangeTiles:definition.rangeTiles,aggroTiles:definition.aggroTiles,
     senses:definition.senses??{sightTiles:definition.aggroTiles,sightDegrees:360,hearingPermille:1000},strong:definition.strong===true,speedPermille:definition.speedPermille,
-    behavior:definition.behavior,...fightFields(definition)});
+    behavior:definition.behavior,...(definition.body===undefined?{}:{body:definition.body}),...fightFields(definition)});
 }
 
 /** Resolves rogue NPC presentation kinds strictly through active enemy

@@ -4,6 +4,8 @@ import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
 import { parseArena, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
 import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError } from './parse-contract.js';
+import { StrictReader } from './strict-reader.js';
+import { FOE_BODY_LIMITS, type FoeBody } from '../foe-body.js';
 
 export type EnemyDefinitionId = `enemy:${string}`;
 export type EncounterDefinitionId = `encounter:${string}`;
@@ -53,6 +55,8 @@ export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', E
   readonly senses?: CreatureSenses;
   /** A strong enemy outlives most blows from behind, and reels for two seconds after one. */
   readonly strong?: boolean;
+  /** Larger than a person: how far its feet and its body reach. */
+  readonly body?: FoeBody;
   readonly speedPermille: number;
   readonly behavior: {
     readonly engine: EnemyBehaviorEngine;
@@ -266,6 +270,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
     aggroTiles: number(source.aggroTiles, '$.aggroTiles'),
     ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
     ...(source.strong === undefined ? {} : { strong: boolean(source.strong, '$.strong') }),
+    ...(source.body === undefined ? {} : { body: foeBody(source.body) }),
     speedPermille: integer(source.speedPermille, '$.speedPermille', 1),
     behavior: {
       engine,
@@ -282,6 +287,11 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
   });
 }
 
+function foeBody(value: unknown): FoeBody {
+  const row = StrictReader.of(value, '$.body'), body = { wideTiles: row.number('wideTiles', 1, FOE_BODY_LIMITS.wideTiles), highTiles: row.number('highTiles', 1, FOE_BODY_LIMITS.highTiles) };
+  row.end();
+  return body;
+}
 function rewardDrops(value: unknown, at: string): readonly EncounterRewardDrop[] {
   return array(value, at).map((entry, index) => {
     const path = `${at}[${index}]`, drop = object(entry, path);

@@ -2332,7 +2332,7 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
       const outdoor = snapshot.outdoorEnemyProfiles?.get(npc.id);
       if (outdoor || snapshot.rogueEnemyProfiles.get(npc.id)) {
         yield { x: npc.x, y: npc.y, health: npc.health, spaceId: npc.spaceId, wanderDirection: npc.wanderDirection,
-          elite: outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
+          elite: outdoor !== undefined && (isBossKind(npc.kind) || outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true) };
       }
     }
   }
@@ -4914,7 +4914,7 @@ type EInteractionTarget =
   | (InteractionCandidate & {readonly kind:'hearth_stash'})
   | (InteractionCandidate & {readonly kind:'hearth_supply_cache'})
   | (InteractionCandidate & {readonly kind:'ferry';readonly dock:HearthFerryDock})
-  | (InteractionCandidate & { readonly kind: 'outdoor_encounter'; readonly encounterId: string })
+  | (InteractionCandidate & { readonly kind: 'outdoor_encounter'; readonly encounterId: string; readonly name: string })
   | (InteractionCandidate & { readonly kind: 'portal'; readonly portal: SpacePortal })
   | (InteractionCandidate & { readonly kind: 'placeable'; readonly placeable: WorldPlaceable;
       readonly presentation: ReturnType<typeof objectUseMetadata> })
@@ -4977,11 +4977,12 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     }
   }
   for(const profile of snapshot.outdoorEnemyProfiles??[]) {
-    if(outdoorEnemyPresentation(snapshot.content.registry,profile.enemyKind)?.warden!==true)continue;
+    const guardian=outdoorEnemyPresentation(snapshot.content.registry,profile.enemyKind);
+    if(guardian===null||guardian?.warden!==true&&!isBossKind(profile.enemyKind))continue;
     const npc=snapshot.npcs.get(profile.npcId);
     if(npc===undefined||npc.wanderDirection!=='dormant'||npc.spaceId!==activeSpaceDefinition.spaceId)continue;
     if((npc.x-predicted.position.x)**2+(npc.y-predicted.position.y)**2<=(3*TILE_SIZE_FIXED)**2)
-      candidates.push({kind:'outdoor_encounter',encounterId:profile.encounterId,x:npc.x,y:npc.y,stableId:`encounter:${profile.encounterId}`});
+      candidates.push({kind:'outdoor_encounter',encounterId:profile.encounterId,name:guardian.displayName,x:npc.x,y:npc.y,stableId:`encounter:${profile.encounterId}`});
   }
   if (snapshot.rogueRun === null) {
     for (const entry of activeSpaceDefinition.runEntrances ?? []) {
@@ -5215,7 +5216,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'hearth_stash': return '[E] Personal stash';
     case 'hearth_supply_cache': return '[E] Personal supply cache';
     case 'ferry': return '[E] Choose ferry destination';
-    case 'outdoor_encounter': return '[E] Awaken Caldera Warden';
+    case 'outdoor_encounter': return `[E] Awaken ${target.name}`;
     case 'portal': {
       const ownerName = homesteadPortalName(target.portal.kind);
       if (ownerName !== null) return `[E] Enter ${ownerName}'s farm`;
@@ -5295,7 +5296,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'ferry':
       overworldUi.openFerry(target.dock);return;
     case 'outdoor_encounter':
-      showResult(network.activateOutdoorEncounter(target.encounterId), 'The Caldera Warden awakens');
+      showResult(network.activateOutdoorEncounter(target.encounterId), `${/^the /iu.test(target.name) ? target.name : `The ${target.name}`} awakens`);
       return;
     case 'portal':
       portalTransitionStartedAtMs = performance.now();

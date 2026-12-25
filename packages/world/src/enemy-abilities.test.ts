@@ -144,6 +144,13 @@ describe('a boss goes through its phases', () => {
     f.run(115, Number(began) + 30); expect(f.attack()?.ability).toBe('b');
     f.run(Number(began) + 31, Number(began) + 60); expect(f.attack()?.ability).toBe('a');
   });
+  it('comes with its entrance when somebody first stands before it, once, and cannot be hurt meanwhile', () => {
+    const entrance = [{ name: 'One', abilities: ['combat_ability:a'], enterClip: 'entrance', cueTicks: 40 }] as unknown as NonNullable<HearthEnemyProfile['phases']>;
+    const f = fight({ a: { form: 'arc', degrees: 90, hit: { damagePermille: 1000 } } }, { phases: entrance });
+    f.step(100n); expect(f.state()).toMatchObject({ phase: 0, phaseSince: 100n, cueUntil: 140n }); expect(f.npc().wanderDirection).toBe('phase_1'); expect(f.attack()).toBeNull();
+    expect(fightTakes(f.ctx, 5n, 20, 120n, false)).toBe(0); f.run(101, 139); expect(f.attack()).toBeNull();
+    f.run(140, 141); expect(f.attack()).not.toBeNull(); expect(f.state().cueUntil).toBe(140n);
+  });
   it('may take less in a phase, and takes as much as anybody while it stands open', () => {
     const f = fight({ a: { ...blow, opening: { when: 'always', ticks: 40, damageTakenPermille: 1000 } } });
     f.step(100n); expect(fightTakes(f.ctx, 5n, 10, 100n, false, 500)).toBe(5);
