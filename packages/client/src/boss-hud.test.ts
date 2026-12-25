@@ -3,7 +3,7 @@ import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import { BossHud, bossPlateOf, BOSS_PLATE_TILES } from './boss-hud.js';
-import { bossPhase, bossPictureOf, patchPlaces } from './boss-view.js';
+import { bossPhase, bossPictureOf, enqueueBossBlows, patchPlaces } from './boss-view.js';
 
 const registry = bootstrapContentRegistry(), at = { x: 100 * TILE_SIZE_FIXED, y: 100 * TILE_SIZE_FIXED };
 const keyed = <T extends object>(rows: readonly T[], key: (row: T) => bigint) => Object.assign([...rows], { get: (id: bigint) => rows.find(row => key(row) === id) });
@@ -60,6 +60,16 @@ describe('the picture of a boss in the world', () => {
     expect(shown(view({ attack, tick: 100n + BigInt(windUpTicks) - 2n })).clip).toMatch(/^throw_act/u);
   });
   it('is nothing for any other creature', () => { const snapshot = view(); expect(bossPictureOf(snapshot, { ...snapshot.npcs.get(5n)!, kind: 'cave_slime' } as never, 'down', false, 0, 0)).toBeNull(); expect(bossPhase(snapshot, 9n)).toBeNull(); });
+});
+it('leaves the stone of the giant standing where it fell, behind which one is safe from his wave', () => {
+  const patch = { id: '5:100:0', ability: 'giant_throw', spaceId: 0, elevation: 0, ...at, radius: 1.6 * TILE_SIZE_FIXED, since: 100n, until: 600n }, items: { tie: string; depthPhase?: string }[] = [];
+  const lies = (tick: bigint, ability = 'giant_throw') => { items.length = 0;
+    enqueueBossBlows({ ...view({ tick }), enemyPatches: [{ ...patch, ability }] } as never, { context: null as never, cameraX: 0, cameraY: 0, scale: 1, spaceId: 0, tick, groundFootY: 9_999, projectionAt: () => 0, visible: () => true }, items as never);
+    return items.filter(item => item.tie.startsWith('combat-ground:')).map(item => item.depthPhase); };
+  expect(lies(101n)).toEqual([]); // it is still falling
+  expect(lies(140n)).toEqual(['entity']);
+  expect(registry.combatAbilities.get('combat_ability:giant_throw')!.patch).toMatchObject({ shelter: true });
+  const wave = registry.combatAbilities.get('combat_ability:giant_wave')!; expect(wave.form).toBe('shot'); // which runs along the ground, so a stone keeps it off
 });
 it.each([20, 26, 40, 64, 96])('fills a circle of %i pixels with ground and does not reach over its edge by more than a little', radius => {
   const places = patchPlaces(radius); expect(places.length).toBeGreaterThan(0);

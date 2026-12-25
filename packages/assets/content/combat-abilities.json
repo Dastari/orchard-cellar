@@ -591,6 +591,12 @@
       "damagePermille": 1000,
       "pushTiles": 1
     },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 500,
+      "everyTicks": 200,
+      "shelter": true
+    },
     "clip": "throw",
     "projectile": "bridge_stone"
   },
@@ -615,6 +621,12 @@
     "hit": {
       "damagePermille": 900,
       "pushTiles": 1
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 400,
+      "everyTicks": 200,
+      "shelter": true
     },
     "clip": "throw",
     "projectile": "bridge_stone"
