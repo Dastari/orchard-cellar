@@ -95,6 +95,23 @@
     }
   },
   {
+    "id": "item:anglers_notebook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Angler's Notebook",
+    "icon": {
+      "asset": "icon_anglers_notebook"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": 250,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:animal_fat",
     "kind": "item",
     "schemaVersion": 1,
@@ -304,6 +321,45 @@
     "economy": {
       "buy": null,
       "sell": 30
+    }
+  },
+  {
+    "id": "item:archer_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Archer's Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_archer_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "archer_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "archer_gloves.ranged",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 250,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 15
     }
   },
   {
@@ -1111,6 +1167,37 @@
     "containerSize": "vehicle"
   },
   {
+    "id": "item:boater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Boater",
+    "icon": {
+      "asset": "icon_wardrobe_boater"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "boater.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 5
+    }
+  },
+  {
     "id": "item:bob_fast_strawberry_seeds",
     "kind": "item",
     "schemaVersion": 1,
@@ -1141,7 +1228,8 @@
     "maxStack": 1,
     "tags": [
       "item.armor",
-      "gear.head"
+      "gear.head",
+      "gear.warm"
     ],
     "modifiers": [
       {
@@ -1594,6 +1682,30 @@
     }
   },
   {
+    "id": "item:bream",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bream",
+    "icon": {
+      "asset": "icon_fish_bream"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "fish": {
+      "leastGrams": 300,
+      "mostGrams": 3200
+    }
+  },
+  {
     "id": "item:breeches",
     "kind": "item",
     "schemaVersion": 1,
@@ -1998,6 +2110,267 @@
     }
   },
   {
+    "id": "item:bulwark_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Boots",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_boots"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 26,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_boots.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_boots.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 1500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 940
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 46
+    }
+  },
+  {
+    "id": "item:bulwark_fists",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Fists",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_fists"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_fists.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_fists.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_fists.attack",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 753
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 46
+    }
+  },
+  {
+    "id": "item:bulwark_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Helm",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_helm"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 26,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_helm.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_helm.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 2000,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1190
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 47
+    }
+  },
+  {
+    "id": "item:bulwark_legs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Legs",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_legs"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_legs.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 32,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_legs.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_legs.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 2500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1054
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 47
+    }
+  },
+  {
+    "id": "item:bulwark_plate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Plate",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_plate"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_plate.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 53,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_plate.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_plate.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 4000,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_plate.armorPct",
+        "target": "armorPct",
+        "layer": "flat",
+        "value": 150,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1304
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 50
+    }
+  },
+  {
+    "id": "item:burbot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Burbot",
+    "icon": {
+      "asset": "icon_fish_burbot"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 56
+    },
+    "fish": {
+      "leastGrams": 300,
+      "mostGrams": 6500
+    }
+  },
+  {
     "id": "item:cabbage",
     "kind": "item",
     "schemaVersion": 1,
@@ -2096,6 +2469,23 @@
     "economy": {
       "buy": null,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:calf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Calf",
+    "icon": {
+      "asset": "icon_farm_calf"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.farm_animal"
+    ],
+    "economy": {
+      "buy": 2400,
+      "sell": 600
     }
   },
   {
@@ -2235,6 +2625,30 @@
     "economy": {
       "buy": null,
       "sell": 18
+    }
+  },
+  {
+    "id": "item:carp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Carp",
+    "icon": {
+      "asset": "icon_fish_carp"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    },
+    "fish": {
+      "leastGrams": 900,
+      "mostGrams": 14000
     }
   },
   {
@@ -2445,6 +2859,51 @@
     }
   },
   {
+    "id": "item:cheese",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Cheese",
+    "icon": {
+      "asset": "icon_farm_cheese"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 230
+    },
+    "food": {
+      "restoreCenti": 3000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT FARM CHEESE",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 3000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cheese"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:chef_jacket",
     "kind": "item",
     "schemaVersion": 1,
@@ -2642,6 +3101,23 @@
       "sell": 6
     },
     "containerSize": "large"
+  },
+  {
+    "id": "item:chick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chick",
+    "icon": {
+      "asset": "icon_farm_chick"
+    },
+    "maxStack": 8,
+    "tags": [
+      "item.farm_animal"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 75
+    }
   },
   {
     "id": "item:chitin",
@@ -3864,6 +4340,125 @@
     }
   },
   {
+    "id": "item:cranberry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry",
+    "icon": {
+      "asset": "item_crop_cranberry"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.cranberry",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT CRANBERRY",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cranberry"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cranberry_rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry Rice",
+    "icon": {
+      "asset": "icon_farm_cranberry_rice"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 540
+    },
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT CRANBERRY RICE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cranberry_rice"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cranberry_rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cranberry_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry Seeds",
+    "icon": {
+      "asset": "item_cranberry_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.cranberry"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 7
+    }
+  },
+  {
     "id": "item:crescent_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -4125,6 +4720,59 @@
     }
   },
   {
+    "id": "item:crystal_cuirass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Cuirass",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_cuirass"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_cuirass.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 49,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_cuirass.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_cuirass.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_cuirass.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 60,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 888
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 43
+    }
+  },
+  {
     "id": "item:crystal_decanter",
     "kind": "item",
     "schemaVersion": 1,
@@ -4141,6 +4789,236 @@
     "economy": {
       "buy": null,
       "sell": 560
+    }
+  },
+  {
+    "id": "item:crystal_gauntlets",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Gauntlets",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_gauntlets"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_gauntlets.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 18,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_gauntlets.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_gauntlets.criticalChance",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 150,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 341
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 39
+    }
+  },
+  {
+    "id": "item:crystal_greaves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Greaves",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_greaves"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_greaves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 30,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_greaves.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_greaves.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 642
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 40
+    }
+  },
+  {
+    "id": "item:crystal_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Helm",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_helm"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 24,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_helm.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_helm.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 762
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 40
+    }
+  },
+  {
+    "id": "item:crystal_mantle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Mantle",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_mantle"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_mantle.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_mantle.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_mantle.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 220
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 42
+    }
+  },
+  {
+    "id": "item:crystal_sabatons",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Sabatons",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_sabatons"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_sabatons.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 24,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_sabatons.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_sabatons.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 642
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 39
     }
   },
   {
@@ -4242,6 +5120,45 @@
     "economy": {
       "buy": 24,
       "sell": 6
+    }
+  },
+  {
+    "id": "item:curled_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Curled Boots",
+    "icon": {
+      "asset": "icon_wardrobe_curled_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "curled_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 14,
+        "source": "equipment"
+      },
+      {
+        "id": "curled_boots.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 194
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 22
     }
   },
   {
@@ -4416,6 +5333,163 @@
     }
   },
   {
+    "id": "item:dance_shoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dance Shoes",
+    "icon": {
+      "asset": "icon_wardrobe_dance_shoes"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "dance_shoes.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "dance_shoes.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 93
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 14
+    }
+  },
+  {
+    "id": "item:date",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date",
+    "icon": {
+      "asset": "icon_farm_date"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "food": {
+      "restoreCenti": 700
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT DATE",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 700
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "date"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:date_cake",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date Cake",
+    "icon": {
+      "asset": "icon_farm_date_cake"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 560
+    },
+    "food": {
+      "restoreCenti": 4200
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT DATE CAKE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "date_cake"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4200
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "date_cake"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:date_seed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date Seed",
+    "icon": {
+      "asset": "icon_farm_date_seed"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:daybreak_book",
     "kind": "item",
     "schemaVersion": 1,
@@ -4584,6 +5658,52 @@
     }
   },
   {
+    "id": "item:dune_hauberk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dune Hauberk",
+    "icon": {
+      "asset": "icon_wardrobe_dune_hauberk"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "dune_hauberk.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      },
+      {
+        "id": "dune_hauberk.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 1300,
+        "source": "equipment"
+      },
+      {
+        "id": "dune_hauberk.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 568
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 25
+    }
+  },
+  {
     "id": "item:dungarees",
     "kind": "item",
     "schemaVersion": 1,
@@ -4612,6 +5732,66 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:dye_vats",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dye Vats",
+    "icon": {
+      "asset": "item_dye_vats"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.dye_vats"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:eel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Eel",
+    "icon": {
+      "asset": "icon_fish_eel"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 56
+    },
+    "fish": {
+      "leastGrams": 200,
+      "mostGrams": 3600
+    }
+  },
+  {
+    "id": "item:egg",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Egg",
+    "icon": {
+      "asset": "icon_farm_egg"
+    },
+    "maxStack": 99,
+    "tags": [
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
     }
   },
   {
@@ -4837,6 +6017,44 @@
     ]
   },
   {
+    "id": "item:farm_sign",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Sign",
+    "icon": {
+      "asset": "prop_farm_sign"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:farmhand_hut",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farmhand's Hut",
+    "icon": {
+      "asset": "building_cf_farmhand_hut"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.prefab"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 51
+    }
+  },
+  {
     "id": "item:fat_purse",
     "kind": "item",
     "schemaVersion": 1,
@@ -4853,6 +6071,137 @@
     "economy": {
       "buy": null,
       "sell": 220
+    }
+  },
+  {
+    "id": "item:feast_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feast Coat",
+    "icon": {
+      "asset": "icon_wardrobe_feast_coat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "feast_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_coat.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_coat.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 144
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:feast_dress",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feast Dress",
+    "icon": {
+      "asset": "icon_wardrobe_feast_dress"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "feast_dress.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_dress.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_dress.vigourRegen",
+        "target": "vigourRegen",
+        "layer": "flat",
+        "value": 30,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 175
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:feast_shawl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feast Shawl",
+    "icon": {
+      "asset": "icon_wardrobe_feast_shawl"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "feast_shawl.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_shawl.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 69
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 18
     }
   },
   {
@@ -4903,6 +6252,45 @@
     "equip": {
       "slot": "head",
       "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:felt_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Felt Hat",
+    "icon": {
+      "asset": "icon_wardrobe_felt_hat"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "felt_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "felt_hat.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 10
     }
   },
   {
@@ -4982,6 +6370,45 @@
     "economy": {
       "buy": null,
       "sell": 2
+    }
+  },
+  {
+    "id": "item:field_basket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Field Basket",
+    "icon": {
+      "asset": "icon_wardrobe_field_basket"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "field_basket.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "field_basket.workmanship",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 108
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 9
     }
   },
   {
@@ -5899,6 +7326,56 @@
     }
   },
   {
+    "id": "item:flat_cap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flat Cap",
+    "icon": {
+      "asset": "icon_wardrobe_flat_cap"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "flat_cap.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:fleece",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fleece",
+    "icon": {
+      "asset": "icon_farm_fleece"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 110
+    }
+  },
+  {
     "id": "item:fleshing_beam",
     "kind": "item",
     "schemaVersion": 1,
@@ -6191,7 +7668,8 @@
     "maxStack": 1,
     "tags": [
       "item.armor",
-      "gear.feet"
+      "gear.feet",
+      "gear.warm"
     ],
     "modifiers": [
       {
@@ -6209,6 +7687,133 @@
     "equip": {
       "slot": "feet",
       "itemLevel": 12
+    }
+  },
+  {
+    "id": "item:fur_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Hood",
+    "icon": {
+      "asset": "icon_wardrobe_fur_hood"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_hood.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 67
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 32
+    }
+  },
+  {
+    "id": "item:fur_mitts",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Mitts",
+    "icon": {
+      "asset": "icon_wardrobe_fur_mitts"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_mitts.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 11,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_mitts.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 45
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 30
+    }
+  },
+  {
+    "id": "item:fur_parka",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Parka",
+    "icon": {
+      "asset": "icon_wardrobe_fur_parka"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_parka.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 32,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_parka.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 1500,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_parka.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 34
     }
   },
   {
@@ -6691,6 +8296,626 @@
     "economy": {
       "buy": null,
       "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_inn_bar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Bar",
+    "icon": {
+      "asset": "prop_inn_bar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 89
+    }
+  },
+  {
+    "id": "item:furniture_inn_bar_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cask Shelf",
+    "icon": {
+      "asset": "prop_inn_bar_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_inn_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed",
+    "icon": {
+      "asset": "prop_inn_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_inn_cask_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cask Table",
+    "icon": {
+      "asset": "prop_inn_cask_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_inn_cat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cat in a Basket",
+    "icon": {
+      "asset": "prop_inn_cat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_inn_clock",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pendulum Clock",
+    "icon": {
+      "asset": "prop_inn_clock"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 89
+    }
+  },
+  {
+    "id": "item:furniture_inn_coats",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coat Pegs",
+    "icon": {
+      "asset": "prop_inn_coats"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_inn_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Inn Table",
+    "icon": {
+      "asset": "prop_inn_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_inn_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tap Room Hearth",
+    "icon": {
+      "asset": "prop_inn_hearth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 111
+    }
+  },
+  {
+    "id": "item:furniture_inn_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bracket Lantern",
+    "icon": {
+      "asset": "prop_inn_lantern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 66
+    }
+  },
+  {
+    "id": "item:furniture_inn_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Inn Stool",
+    "icon": {
+      "asset": "prop_inn_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_inn_willow_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Willow Lantern",
+    "icon": {
+      "asset": "prop_inn_willow_lantern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 66
+    }
+  },
+  {
+    "id": "item:furniture_inn_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Harbour Window",
+    "icon": {
+      "asset": "prop_inn_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_joiner_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "icon": {
+      "asset": "prop_joiner_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 65
+    }
+  },
+  {
+    "id": "item:furniture_joiner_chair_making",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chair in Clamps",
+    "icon": {
+      "asset": "prop_joiner_chair_making"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 63
+    }
+  },
+  {
+    "id": "item:furniture_joiner_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Counter",
+    "icon": {
+      "asset": "prop_joiner_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_joiner_glue_stove",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glue Stove",
+    "icon": {
+      "asset": "prop_joiner_glue_stove"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 296
+    }
+  },
+  {
+    "id": "item:furniture_joiner_timber_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Timber Rack",
+    "icon": {
+      "asset": "prop_joiner_timber_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_joiner_tool_board",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Tool Board",
+    "icon": {
+      "asset": "prop_joiner_tool_board"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 177
+    }
+  },
+  {
+    "id": "item:furniture_loom_cloth_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cloth Shelf",
+    "icon": {
+      "asset": "prop_loom_cloth_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    }
+  },
+  {
+    "id": "item:furniture_loom_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cutting Counter",
+    "icon": {
+      "asset": "prop_loom_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 79
+    }
+  },
+  {
+    "id": "item:furniture_loom_great",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Loom",
+    "icon": {
+      "asset": "prop_loom_great"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_loom_samples",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weaver's Samples",
+    "icon": {
+      "asset": "prop_loom_samples"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_loom_upholstery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chair on the Mend",
+    "icon": {
+      "asset": "prop_loom_upholstery"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_loom_wheel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spinning Wheel",
+    "icon": {
+      "asset": "prop_loom_wheel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Damp Barrel",
+    "icon": {
+      "asset": "prop_old_drains_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cellar Bench",
+    "icon": {
+      "asset": "prop_old_drains_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Slatted Crate",
+    "icon": {
+      "asset": "prop_old_drains_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hook Lantern",
+    "icon": {
+      "asset": "prop_old_drains_lantern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_niche",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Candle Niche",
+    "icon": {
+      "asset": "prop_old_drains_niche"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_old_drains_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coil of Rope",
+    "icon": {
+      "asset": "prop_old_drains_rope"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_drains"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 39
     }
   },
   {
@@ -11730,6 +13955,686 @@
     }
   },
   {
+    "id": "item:furniture_smithy_anvil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Anvil on Oak",
+    "icon": {
+      "asset": "prop_smithy_anvil"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 408
+    }
+  },
+  {
+    "id": "item:furniture_smithy_bellows",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Bellows",
+    "icon": {
+      "asset": "prop_smithy_bellows"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    }
+  },
+  {
+    "id": "item:furniture_smithy_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Iron Bound Counter",
+    "icon": {
+      "asset": "prop_smithy_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 217
+    }
+  },
+  {
+    "id": "item:furniture_smithy_forge",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hooded Forge",
+    "icon": {
+      "asset": "prop_smithy_forge"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 137
+    }
+  },
+  {
+    "id": "item:furniture_smithy_grindstone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Running Grindstone",
+    "icon": {
+      "asset": "prop_smithy_grindstone"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 67
+    }
+  },
+  {
+    "id": "item:furniture_smithy_ingots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Metal Rack",
+    "icon": {
+      "asset": "prop_smithy_ingots"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 288
+    }
+  },
+  {
+    "id": "item:furniture_smithy_tool_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smith's Tool Wall",
+    "icon": {
+      "asset": "prop_smithy_tool_wall"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 234
+    }
+  },
+  {
+    "id": "item:furniture_smithy_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quenching Tub",
+    "icon": {
+      "asset": "prop_smithy_tub"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    }
+  },
+  {
+    "id": "item:furniture_smithy_wares",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smith's Show Cloth",
+    "icon": {
+      "asset": "prop_smithy_wares"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 428
+    }
+  },
+  {
+    "id": "item:furniture_store_baskets",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Baskets of the Day",
+    "icon": {
+      "asset": "prop_store_baskets"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_store_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Counter with a Scale",
+    "icon": {
+      "asset": "prop_store_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 91
+    }
+  },
+  {
+    "id": "item:furniture_store_hanging",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Beam of Wares",
+    "icon": {
+      "asset": "prop_store_hanging"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:furniture_store_long_goods",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Long Goods",
+    "icon": {
+      "asset": "prop_store_long_goods"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_store_sacks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Open Sacks",
+    "icon": {
+      "asset": "prop_store_sacks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_store_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Groceries",
+    "icon": {
+      "asset": "prop_store_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_store_shelf_dry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Dry Goods",
+    "icon": {
+      "asset": "prop_store_shelf_dry"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_books",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Narrow Bookcase",
+    "icon": {
+      "asset": "prop_sunken_court_books"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_candle_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Candle Stone",
+    "icon": {
+      "asset": "prop_sunken_court_candle_stone"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_candlestick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Candlestick",
+    "icon": {
+      "asset": "prop_sunken_court_candlestick"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_column",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sandstone Column",
+    "icon": {
+      "asset": "prop_sunken_court_column"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_deep_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Deep Chair",
+    "icon": {
+      "asset": "prop_sunken_court_deep_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_floor_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bone Standing Lamp",
+    "icon": {
+      "asset": "prop_sunken_court_floor_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_fountain",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall Fountain",
+    "icon": {
+      "asset": "prop_sunken_court_fountain"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 93
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_high_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "High Chair",
+    "icon": {
+      "asset": "prop_sunken_court_high_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 130
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_jars",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Clay Jars",
+    "icon": {
+      "asset": "prop_sunken_court_jars"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 37
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_jars_grey",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Grey Jars",
+    "icon": {
+      "asset": "prop_sunken_court_jars_grey"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_lectern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Reading Stand",
+    "icon": {
+      "asset": "prop_sunken_court_lectern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_linen_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Linen Bench",
+    "icon": {
+      "asset": "prop_sunken_court_linen_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grey Wool Rug",
+    "icon": {
+      "asset": "prop_sunken_court_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_side_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Little Tea Table",
+    "icon": {
+      "asset": "prop_sunken_court_side_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plain Stool",
+    "icon": {
+      "asset": "prop_sunken_court_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pale Stone Table",
+    "icon": {
+      "asset": "prop_sunken_court_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_urn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Gilded Jar",
+    "icon": {
+      "asset": "prop_sunken_court_urn"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 391
+    }
+  },
+  {
+    "id": "item:furniture_sunken_court_urn_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Jar",
+    "icon": {
+      "asset": "prop_sunken_court_urn_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.sunken_court"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:furniture_tower_arch_desk",
     "kind": "item",
     "schemaVersion": 1,
@@ -16094,6 +18999,786 @@
     ]
   },
   {
+    "id": "item:furniture_wood_lodge_arrow_chest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arrow Chest",
+    "icon": {
+      "asset": "prop_wood_lodge_arrow_chest"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lodge Barrel",
+    "icon": {
+      "asset": "prop_wood_lodge_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_basket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Berry Basket",
+    "icon": {
+      "asset": "prop_wood_lodge_basket"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lodge Bed",
+    "icon": {
+      "asset": "prop_wood_lodge_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Split Log Bench",
+    "icon": {
+      "asset": "prop_wood_lodge_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_bows",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bow Rail",
+    "icon": {
+      "asset": "prop_wood_lodge_bows"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antler Chair",
+    "icon": {
+      "asset": "prop_wood_lodge_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_floor_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antler Standing Lamp",
+    "icon": {
+      "asset": "prop_wood_lodge_floor_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Hearth",
+    "icon": {
+      "asset": "prop_wood_lodge_hearth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 17
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_hide_bin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hide Sling",
+    "icon": {
+      "asset": "prop_wood_lodge_hide_bin"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_hide_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brown Hide Rug",
+    "icon": {
+      "asset": "prop_wood_lodge_hide_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_long_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hall Table",
+    "icon": {
+      "asset": "prop_wood_lodge_long_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Map on a Hide",
+    "icon": {
+      "asset": "prop_wood_lodge_map"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_map_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trail Table",
+    "icon": {
+      "asset": "prop_wood_lodge_map_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_pelt_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pale Pelt Rug",
+    "icon": {
+      "asset": "prop_wood_lodge_pelt_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rope on a Hook",
+    "icon": {
+      "asset": "prop_wood_lodge_rope"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_shaving_horse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shaving Horse",
+    "icon": {
+      "asset": "prop_wood_lodge_shaving_horse"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_snowshoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pair of Snowshoes",
+    "icon": {
+      "asset": "prop_wood_lodge_snowshoes"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_staves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stave Rack",
+    "icon": {
+      "asset": "prop_wood_lodge_staves"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hide Stool",
+    "icon": {
+      "asset": "prop_wood_lodge_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stool_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pelt Stool",
+    "icon": {
+      "asset": "prop_wood_lodge_stool_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stump",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stump Seat",
+    "icon": {
+      "asset": "prop_wood_lodge_stump"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_stump_small",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Stump Seat",
+    "icon": {
+      "asset": "prop_wood_lodge_stump_small"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_table_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bowl Lamp",
+    "icon": {
+      "asset": "prop_wood_lodge_table_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_tallies",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tally Cord",
+    "icon": {
+      "asset": "prop_wood_lodge_tallies"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_tracks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Track Prints",
+    "icon": {
+      "asset": "prop_wood_lodge_tracks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_trunk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Painted Trunk",
+    "icon": {
+      "asset": "prop_wood_lodge_trunk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_wall_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antler Wall Lamp",
+    "icon": {
+      "asset": "prop_wood_lodge_wall_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_washstand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lodge Washstand",
+    "icon": {
+      "asset": "prop_wood_lodge_washstand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_wood_lodge_workbench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bow Maker's Bench",
+    "icon": {
+      "asset": "prop_wood_lodge_workbench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.wood_lodge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:furniture_yard_cabbages",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Cabbages",
+    "icon": {
+      "asset": "prop_yard_cabbages"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 52
+    }
+  },
+  {
+    "id": "item:furniture_yard_feed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feed Bins",
+    "icon": {
+      "asset": "prop_yard_feed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 131
+    }
+  },
+  {
+    "id": "item:furniture_yard_flowers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Cut Flowers",
+    "icon": {
+      "asset": "prop_yard_flowers"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_yard_garden_tools",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Tools on their Rail",
+    "icon": {
+      "asset": "prop_yard_garden_tools"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 292
+    }
+  },
+  {
+    "id": "item:furniture_yard_harness",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Harness on its Rail",
+    "icon": {
+      "asset": "prop_yard_harness"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 108
+    }
+  },
+  {
+    "id": "item:furniture_yard_hay",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stacked Hay",
+    "icon": {
+      "asset": "prop_yard_hay"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 81
+    }
+  },
+  {
+    "id": "item:furniture_yard_lemon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lemon Tree in a Tub",
+    "icon": {
+      "asset": "prop_yard_lemon"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:furniture_yard_potting_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potting Bench",
+    "icon": {
+      "asset": "prop_yard_potting_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 123
+    }
+  },
+  {
+    "id": "item:furniture_yard_tomatoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Tomatoes",
+    "icon": {
+      "asset": "prop_yard_tomatoes"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
     "id": "item:garden_bench",
     "kind": "item",
     "schemaVersion": 1,
@@ -17189,6 +20874,46 @@
     }
   },
   {
+    "id": "item:greatcoat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greatcoat",
+    "icon": {
+      "asset": "icon_wardrobe_greatcoat"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "greatcoat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "greatcoat.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 800,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 215
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:greathelm",
     "kind": "item",
     "schemaVersion": 1,
@@ -17610,6 +21335,42 @@
       "slot": "hand",
       "itemLevel": 3,
       "avatarAction": "swing_axe"
+    }
+  },
+  {
+    "id": "item:hay",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay",
+    "icon": {
+      "asset": "icon_farm_hay"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "animal.feed"
+    ],
+    "economy": {
+      "buy": 9,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:hay_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay Rack",
+    "icon": {
+      "asset": "prop_hay_rack"
+    },
+    "maxStack": 4,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
     }
   },
   {
@@ -20985,6 +24746,46 @@
     }
   },
   {
+    "id": "item:hide_trousers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hide Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_hide_trousers"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "hide_trousers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      },
+      {
+        "id": "hide_trousers.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 32
+    }
+  },
+  {
     "id": "item:hitching_rail",
     "kind": "item",
     "schemaVersion": 1,
@@ -21465,6 +25266,54 @@
       "buy": null,
       "sell": 4
     }
+  },
+  {
+    "id": "item:inn_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Willow Lantern",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_inn_bar",
+              "recipe:furniture_inn_bar_shelf",
+              "recipe:furniture_inn_bed",
+              "recipe:furniture_inn_cask_dining_table",
+              "recipe:furniture_inn_cat",
+              "recipe:furniture_inn_clock",
+              "recipe:furniture_inn_coats",
+              "recipe:furniture_inn_dining_table",
+              "recipe:furniture_inn_hearth",
+              "recipe:furniture_inn_lantern",
+              "recipe:furniture_inn_stool",
+              "recipe:furniture_inn_willow_lantern",
+              "recipe:furniture_inn_window"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:iron_axe",
@@ -21953,6 +25802,47 @@
     }
   },
   {
+    "id": "item:joiner_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Alder Workshop",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_joiner_bench",
+              "recipe:furniture_joiner_chair_making",
+              "recipe:furniture_joiner_counter",
+              "recipe:furniture_joiner_glue_stove",
+              "recipe:furniture_joiner_timber_rack",
+              "recipe:furniture_joiner_tool_board"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:joiners_bench",
     "kind": "item",
     "schemaVersion": 1,
@@ -22034,6 +25924,86 @@
     }
   },
   {
+    "id": "item:knit_jumper",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Knitted Jumper",
+    "icon": {
+      "asset": "icon_wardrobe_knit_jumper"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "knit_jumper.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "knit_jumper.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 27
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:knit_mittens",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Knitted Mittens",
+    "icon": {
+      "asset": "icon_wardrobe_knit_mittens"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "knit_mittens.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "knit_mittens.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 7
+    }
+  },
+  {
     "id": "item:kris",
     "kind": "item",
     "schemaVersion": 1,
@@ -22090,6 +26060,84 @@
     }
   },
   {
+    "id": "item:lace_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Laced Boots",
+    "icon": {
+      "asset": "icon_wardrobe_lace_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "lace_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "lace_boots.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 99
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:lace_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lace Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_lace_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "lace_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "lace_gloves.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 80
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 14
+    }
+  },
+  {
     "id": "item:ladle",
     "kind": "item",
     "schemaVersion": 1,
@@ -22133,6 +26181,23 @@
       "slot": "hand",
       "itemLevel": 1,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:lamb",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lamb",
+    "icon": {
+      "asset": "icon_farm_lamb"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.farm_animal"
+    ],
+    "economy": {
+      "buy": 1200,
+      "sell": 300
     }
   },
   {
@@ -22247,6 +26312,45 @@
     }
   },
   {
+    "id": "item:layered_skirt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Layered Skirt",
+    "icon": {
+      "asset": "icon_wardrobe_layered_skirt"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "layered_skirt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "layered_skirt.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 161
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 12
+    }
+  },
+  {
     "id": "item:leaf_blade",
     "kind": "item",
     "schemaVersion": 1,
@@ -22290,6 +26394,52 @@
       "slot": "hand",
       "itemLevel": 14,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:leaf_cloak",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leaf Cloak",
+    "icon": {
+      "asset": "icon_wardrobe_leaf_cloak"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "leaf_cloak.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "leaf_cloak.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -600,
+        "source": "equipment"
+      },
+      {
+        "id": "leaf_cloak.vigourRegen",
+        "target": "vigourRegen",
+        "layer": "flat",
+        "value": 30,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 88
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 18
     }
   },
   {
@@ -22672,6 +26822,66 @@
     }
   },
   {
+    "id": "item:long_scarf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Scarf",
+    "icon": {
+      "asset": "icon_wardrobe_long_scarf"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "long_scarf.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "long_scarf.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:long_shaft",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Shaft",
+    "icon": {
+      "asset": "item_pole_shaft"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:long_skirt",
     "kind": "item",
     "schemaVersion": 1,
@@ -22701,6 +26911,47 @@
       "slot": "legs",
       "itemLevel": 9
     }
+  },
+  {
+    "id": "item:loom_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Thread and Timber",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_loom_cloth_shelf",
+              "recipe:furniture_loom_counter",
+              "recipe:furniture_loom_great",
+              "recipe:furniture_loom_samples",
+              "recipe:furniture_loom_upholstery",
+              "recipe:furniture_loom_wheel"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:mail_chausses",
@@ -22814,6 +27065,78 @@
     "equip": {
       "slot": "hands",
       "itemLevel": 12
+    }
+  },
+  {
+    "id": "item:mailbox",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_plain"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_blue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_blue"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_green",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_green"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
     }
   },
   {
@@ -23291,6 +27614,50 @@
     }
   },
   {
+    "id": "item:milk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Milk",
+    "icon": {
+      "asset": "icon_farm_milk"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "animal.goods"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 38
+    },
+    "food": {
+      "restoreCenti": 700
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "DRINK MILK",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 700
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "milk"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:miners_helmet",
     "kind": "item",
     "schemaVersion": 1,
@@ -23560,6 +27927,150 @@
       "buy": 2000,
       "sell": 800
     }
+  },
+  {
+    "id": "item:nest_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Nest Box",
+    "icon": {
+      "asset": "prop_nest_box"
+    },
+    "maxStack": 8,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:oil_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oiled Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_oil_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "oil_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "oil_gloves.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:oilskin_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oilskin Coat",
+    "icon": {
+      "asset": "icon_wardrobe_oilskin_coat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "oilskin_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 27,
+        "source": "equipment"
+      },
+      {
+        "id": "oilskin_coat.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 1300,
+        "source": "equipment"
+      },
+      {
+        "id": "oilskin_coat.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 218
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:old_drains_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Things for a Cellar",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_drains_barrel",
+              "recipe:furniture_old_drains_bench",
+              "recipe:furniture_old_drains_crate",
+              "recipe:furniture_old_drains_lantern",
+              "recipe:furniture_old_drains_niche",
+              "recipe:furniture_old_drains_rope"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:old_house_chamber_plans",
@@ -23875,6 +28386,57 @@
       "buy": null,
       "sell": 20
     }
+  },
+  {
+    "id": "item:omelette",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Omelette",
+    "icon": {
+      "asset": "icon_farm_omelette"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 600
+    },
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT OMELETTE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "omelette"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "omelette"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:onion",
@@ -24627,6 +29189,30 @@
     }
   },
   {
+    "id": "item:perch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Perch",
+    "icon": {
+      "asset": "icon_fish_perch"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    },
+    "fish": {
+      "leastGrams": 150,
+      "mostGrams": 1900
+    }
+  },
+  {
     "id": "item:pick_smith",
     "kind": "item",
     "schemaVersion": 1,
@@ -24802,6 +29388,30 @@
     }
   },
   {
+    "id": "item:pike",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pike",
+    "icon": {
+      "asset": "icon_fish_pike"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "fish": {
+      "leastGrams": 700,
+      "mostGrams": 16000
+    }
+  },
+  {
     "id": "item:pin_cushion",
     "kind": "item",
     "schemaVersion": 1,
@@ -24909,23 +29519,42 @@
     }
   },
   {
-    "id": "item:pole_shaft",
+    "id": "item:plumed_beret",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Long Shaft",
+    "displayName": "Plumed Beret",
     "icon": {
-      "asset": "item_pole_shaft"
+      "asset": "icon_wardrobe_plumed_beret"
     },
-    "maxStack": 99,
+    "quality": "uncommon",
+    "maxStack": 1,
     "tags": [
-      "item.resource",
-      "item.crafted",
-      "material.wood",
-      "wood.turned"
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "plumed_beret.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "plumed_beret.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
     ],
     "economy": {
       "buy": null,
-      "sell": 3
+      "sell": 82
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 16
     }
   },
   {
@@ -26501,6 +31130,74 @@
     ]
   },
   {
+    "id": "item:prickly_pear",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Prickly Pear",
+    "icon": {
+      "asset": "item_crop_prickly_pear"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.prickly_pear",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    },
+    "food": {
+      "restoreCenti": 600
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT PRICKLY PEAR",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 600
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "prickly_pear"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:prickly_pear_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Prickly Pear Seeds",
+    "icon": {
+      "asset": "item_prickly_pear_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.prickly_pear"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:pruning_shears",
     "kind": "item",
     "schemaVersion": 1,
@@ -26849,6 +31546,169 @@
     "equip": {
       "slot": "cloak",
       "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:ranger_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Boots",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_boots.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 104
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:ranger_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Leather Coat",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_coat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 26,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_coat.ranged",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 400,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_coat.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 200
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:ranger_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Hood",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_hood"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_hood.criticalChance",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 100,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 70
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:ranger_leggings",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Leggings",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_leggings"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_leggings.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_leggings.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 186
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 16
     }
   },
   {
@@ -27207,6 +32067,81 @@
     }
   },
   {
+    "id": "item:reed_pack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Reed Pack",
+    "icon": {
+      "asset": "icon_wardrobe_reed_pack"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "reed_pack.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "reed_pack.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 128
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 20
+    }
+  },
+  {
+    "id": "item:rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice",
+    "icon": {
+      "asset": "item_crop_rice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rice"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rice_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice Seeds",
+    "icon": {
+      "asset": "item_rice_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rice"
+    ],
+    "economy": {
+      "buy": 26,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:riding_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -27420,6 +32355,42 @@
     }
   },
   {
+    "id": "item:rye",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rye",
+    "icon": {
+      "asset": "item_crop_rye"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rye"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rye_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rye Seeds",
+    "icon": {
+      "asset": "item_rye_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rye"
+    ],
+    "economy": {
+      "buy": 20,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:sabatons",
     "kind": "item",
     "schemaVersion": 1,
@@ -27535,6 +32506,93 @@
     }
   },
   {
+    "id": "item:saffron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron",
+    "icon": {
+      "asset": "item_crop_saffron"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.saffron"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:saffron_rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron Rice",
+    "icon": {
+      "asset": "icon_farm_saffron_rice"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 620
+    },
+    "food": {
+      "restoreCenti": 4400
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT SAFFRON RICE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "saffron_rice"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4400
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "saffron_rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:saffron_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron Bulbs",
+    "icon": {
+      "asset": "item_saffron_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.saffron"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:sallet",
     "kind": "item",
     "schemaVersion": 1,
@@ -27601,6 +32659,45 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:sand_cloak",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sand Cloak",
+    "icon": {
+      "asset": "icon_wardrobe_sand_cloak"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "sand_cloak.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "sand_cloak.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 163
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 24
     }
   },
   {
@@ -27732,6 +32829,45 @@
     }
   },
   {
+    "id": "item:satchel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Satchel",
+    "icon": {
+      "asset": "icon_wardrobe_satchel"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "satchel.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "satchel.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 108
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 12
+    }
+  },
+  {
     "id": "item:sawbench",
     "kind": "item",
     "schemaVersion": 1,
@@ -27788,6 +32924,84 @@
     "economy": {
       "buy": null,
       "sell": 14
+    }
+  },
+  {
+    "id": "item:scale_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scale Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_scale_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "scale_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "scale_gloves.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 267
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:scale_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scale Helm",
+    "icon": {
+      "asset": "icon_wardrobe_scale_helm"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "scale_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 20,
+        "source": "equipment"
+      },
+      {
+        "id": "scale_helm.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 367
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 23
     }
   },
   {
@@ -28190,6 +33404,45 @@
     ]
   },
   {
+    "id": "item:shawl_blouse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blouse and Shawl",
+    "icon": {
+      "asset": "icon_wardrobe_shawl_blouse"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "shawl_blouse.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "shawl_blouse.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 151
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 11
+    }
+  },
+  {
     "id": "item:shed",
     "kind": "item",
     "schemaVersion": 1,
@@ -28207,6 +33460,36 @@
     "economy": {
       "buy": null,
       "sell": 32
+    }
+  },
+  {
+    "id": "item:sheep_shears",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sheep Shears",
+    "icon": {
+      "asset": "icon_farm_sheep_shears"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "item.crafted",
+      "tool.farming.shear"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 22
+    },
+    "durability": {
+      "max": 200,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6
     }
   },
   {
@@ -29101,6 +34384,45 @@
     }
   },
   {
+    "id": "item:sirwal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wide Desert Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_sirwal"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "sirwal.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 17,
+        "source": "equipment"
+      },
+      {
+        "id": "sirwal.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 240
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 23
+    }
+  },
+  {
     "id": "item:slime_gel",
     "kind": "item",
     "schemaVersion": 1,
@@ -29217,6 +34539,50 @@
     }
   },
   {
+    "id": "item:smithy_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Smithy",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_smithy_anvil",
+              "recipe:furniture_smithy_bellows",
+              "recipe:furniture_smithy_counter",
+              "recipe:furniture_smithy_forge",
+              "recipe:furniture_smithy_grindstone",
+              "recipe:furniture_smithy_ingots",
+              "recipe:furniture_smithy_tool_wall",
+              "recipe:furniture_smithy_tub",
+              "recipe:furniture_smithy_wares"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:smoked_glass",
     "kind": "item",
     "schemaVersion": 1,
@@ -29233,6 +34599,46 @@
     "economy": {
       "buy": 300,
       "sell": 60
+    }
+  },
+  {
+    "id": "item:snow_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Snow Boots",
+    "icon": {
+      "asset": "icon_wardrobe_snow_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "snow_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "snow_boots.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 800,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 30
     }
   },
   {
@@ -29325,6 +34731,45 @@
     "economy": {
       "buy": null,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:souwester",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oilskin Hat",
+    "icon": {
+      "asset": "icon_wardrobe_souwester"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "souwester.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "souwester.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 69
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 18
     }
   },
   {
@@ -30378,6 +35823,48 @@
     }
   },
   {
+    "id": "item:store_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Harbour Provisions",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_store_baskets",
+              "recipe:furniture_store_counter",
+              "recipe:furniture_store_hanging",
+              "recipe:furniture_store_long_goods",
+              "recipe:furniture_store_sacks",
+              "recipe:furniture_store_shelf",
+              "recipe:furniture_store_shelf_dry"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:storm_glass",
     "kind": "item",
     "schemaVersion": 1,
@@ -30566,6 +36053,170 @@
     }
   },
   {
+    "id": "item:sturgeon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sturgeon",
+    "icon": {
+      "asset": "icon_fish_sturgeon"
+    },
+    "quality": "rare",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 400
+    },
+    "fish": {
+      "leastGrams": 4000,
+      "mostGrams": 90000
+    }
+  },
+  {
+    "id": "item:summer_dress",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Summer Dress",
+    "icon": {
+      "asset": "icon_wardrobe_summer_dress"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "summer_dress.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "summer_dress.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 163
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:summer_shirt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Striped Shirt",
+    "icon": {
+      "asset": "icon_wardrobe_summer_shirt"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "summer_shirt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 97
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:summer_shorts",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Short Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_summer_shorts"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "summer_shorts.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 91
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:sun_bonnet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sun Bonnet",
+    "icon": {
+      "asset": "icon_wardrobe_sun_bonnet"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "sun_bonnet.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "sun_bonnet.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 147
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 8
+    }
+  },
+  {
     "id": "item:sunflower",
     "kind": "item",
     "schemaVersion": 1,
@@ -30577,7 +36228,8 @@
     "tags": [
       "item.crop",
       "item.food",
-      "crop.sunflower"
+      "crop.sunflower",
+      "crop.flower"
     ],
     "economy": {
       "buy": null,
@@ -30618,6 +36270,98 @@
     "economy": {
       "buy": 24,
       "sell": 6
+    }
+  },
+  {
+    "id": "item:sunken_court_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Pale Stone Furniture",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_sunken_court_books",
+              "recipe:furniture_sunken_court_candle_stone",
+              "recipe:furniture_sunken_court_candlestick",
+              "recipe:furniture_sunken_court_column",
+              "recipe:furniture_sunken_court_deep_chair",
+              "recipe:furniture_sunken_court_floor_lamp",
+              "recipe:furniture_sunken_court_fountain",
+              "recipe:furniture_sunken_court_high_chair",
+              "recipe:furniture_sunken_court_jars",
+              "recipe:furniture_sunken_court_jars_grey",
+              "recipe:furniture_sunken_court_lectern",
+              "recipe:furniture_sunken_court_linen_bench",
+              "recipe:furniture_sunken_court_rug",
+              "recipe:furniture_sunken_court_side_table",
+              "recipe:furniture_sunken_court_stool",
+              "recipe:furniture_sunken_court_table",
+              "recipe:furniture_sunken_court_urn",
+              "recipe:furniture_sunken_court_urn_red"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:swamp_waders",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Swamp Waders",
+    "icon": {
+      "asset": "icon_wardrobe_swamp_waders"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "swamp_waders.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 17,
+        "source": "equipment"
+      },
+      {
+        "id": "swamp_waders.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 104
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 20
     }
   },
   {
@@ -31012,6 +36756,45 @@
     "economy": {
       "buy": 28,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:tool_belt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tool Belt",
+    "icon": {
+      "asset": "icon_wardrobe_tool_belt"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "tool_belt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "tool_belt.workmanship",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 159
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 14
     }
   },
   {
@@ -31606,6 +37389,24 @@
     }
   },
   {
+    "id": "item:treasure_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treasure Map",
+    "icon": {
+      "asset": "icon_treasure_map"
+    },
+    "quality": "rare",
+    "maxStack": 16,
+    "tags": [
+      "item.found"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:tricorn",
     "kind": "item",
     "schemaVersion": 1,
@@ -31719,6 +37520,30 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:trout",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trout",
+    "icon": {
+      "asset": "icon_fish_trout"
+    },
+    "quality": "uncommon",
+    "maxStack": 32,
+    "tags": [
+      "item.food",
+      "food.raw",
+      "food.fish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "fish": {
+      "leastGrams": 250,
+      "mostGrams": 4800
     }
   },
   {
@@ -31864,6 +37689,101 @@
     }
   },
   {
+    "id": "item:union_sign",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Union Sign",
+    "icon": {
+      "asset": "prop_union_sign"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:valerian",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian",
+    "icon": {
+      "asset": "item_crop_valerian"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.valerian"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:valerian_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian Seeds",
+    "icon": {
+      "asset": "item_valerian_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.valerian"
+    ],
+    "economy": {
+      "buy": 12,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:valerian_tea",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian Tea",
+    "icon": {
+      "asset": "icon_farm_valerian_tea"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.consumable",
+      "item.food"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK VALERIAN TEA",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "valerian_tea"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "valerian_tea"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:vegetable_pie",
     "kind": "item",
     "schemaVersion": 1,
@@ -31943,6 +37863,45 @@
     "equip": {
       "slot": "body",
       "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:wader_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tarred Boots",
+    "icon": {
+      "asset": "icon_wardrobe_wader_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "wader_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "wader_boots.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 18
     }
   },
   {
@@ -32154,6 +38113,60 @@
     "equip": {
       "slot": "hand",
       "itemLevel": 30
+    }
+  },
+  {
+    "id": "item:war_cape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "War Cape",
+    "icon": {
+      "asset": "icon_wardrobe_war_cape"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "war_cape.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "war_cape.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "war_cape.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "war_cape.healthRegen",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 50,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1145
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 48
     }
   },
   {
@@ -32730,6 +38743,53 @@
     }
   },
   {
+    "id": "item:wolf_pelt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wolf Pelt",
+    "icon": {
+      "asset": "icon_wardrobe_wolf_pelt"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "wolf_pelt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "wolf_pelt.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "wolf_pelt.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 52
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 36
+    }
+  },
+  {
     "id": "item:wood",
     "kind": "item",
     "schemaVersion": 1,
@@ -32749,6 +38809,71 @@
     "fuel": {
       "smelts": 1
     }
+  },
+  {
+    "id": "item:wood_lodge_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Log Lodge",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_wood_lodge_arrow_chest",
+              "recipe:furniture_wood_lodge_barrel",
+              "recipe:furniture_wood_lodge_basket",
+              "recipe:furniture_wood_lodge_bed",
+              "recipe:furniture_wood_lodge_bench",
+              "recipe:furniture_wood_lodge_bows",
+              "recipe:furniture_wood_lodge_chair",
+              "recipe:furniture_wood_lodge_floor_lamp",
+              "recipe:furniture_wood_lodge_hearth",
+              "recipe:furniture_wood_lodge_hide_bin",
+              "recipe:furniture_wood_lodge_hide_rug",
+              "recipe:furniture_wood_lodge_long_table",
+              "recipe:furniture_wood_lodge_map",
+              "recipe:furniture_wood_lodge_map_table",
+              "recipe:furniture_wood_lodge_pelt_rug",
+              "recipe:furniture_wood_lodge_rope",
+              "recipe:furniture_wood_lodge_shaving_horse",
+              "recipe:furniture_wood_lodge_snowshoes",
+              "recipe:furniture_wood_lodge_staves",
+              "recipe:furniture_wood_lodge_stool",
+              "recipe:furniture_wood_lodge_stool_pale",
+              "recipe:furniture_wood_lodge_stump",
+              "recipe:furniture_wood_lodge_stump_small",
+              "recipe:furniture_wood_lodge_table_lamp",
+              "recipe:furniture_wood_lodge_tallies",
+              "recipe:furniture_wood_lodge_tracks",
+              "recipe:furniture_wood_lodge_trunk",
+              "recipe:furniture_wood_lodge_wall_lamp",
+              "recipe:furniture_wood_lodge_washstand",
+              "recipe:furniture_wood_lodge_workbench"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:wooden_sword",
@@ -32927,7 +39052,8 @@
     "maxStack": 1,
     "tags": [
       "item.armor",
-      "gear.body"
+      "gear.body",
+      "gear.warm"
     ],
     "modifiers": [
       {
@@ -32977,6 +39103,50 @@
       "slot": "hands",
       "itemLevel": 1
     }
+  },
+  {
+    "id": "item:yard_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Barn and Glasshouse",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_yard_cabbages",
+              "recipe:furniture_yard_feed",
+              "recipe:furniture_yard_flowers",
+              "recipe:furniture_yard_garden_tools",
+              "recipe:furniture_yard_harness",
+              "recipe:furniture_yard_hay",
+              "recipe:furniture_yard_lemon",
+              "recipe:furniture_yard_potting_bench",
+              "recipe:furniture_yard_tomatoes"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:yarn",

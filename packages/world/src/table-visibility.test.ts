@@ -49,8 +49,14 @@ const PUBLIC_TABLES = [
   'climbing_rope',
   // Who holds a spyglass up, and which way, as anybody near sees it. The far land itself is public.
   'spyglass_look',
+  // Hired hands of a farm as anybody there sees them: who, at what work, hay or a basket. Never the pay box or what is in the basket.
+  'farmhand',
+  // Stalls of the market and what lies on them for sale: whose, until when, and the price, as the slate says. Never what was earned.
+  'market_stall', 'market_good',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
   'delve_wins',
+  // A farm's animals as every visitor sees them: kind, age, how well kept and when they last gave. Never whose they are.
+  'farm_animal',
 ];
 
 interface DeclaredTable { readonly name: string; readonly visibility: 'public' | 'private' | 'unclear' }

@@ -2,6 +2,7 @@ import {
   applyMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentDelta,
   terrainPlacementRefusal, type MapDocumentV3,
 } from '@orchard/sim';
+import type { WorkAhead } from './work-ahead.js';
 
 // Native authored island art brings the reviewed 832×832 map to ~5.5 MB.
 // Bound both the delta and reconstructed snapshot; CAS/full validation remain.
@@ -17,6 +18,13 @@ export function publicationHeadReader(parse: (json: string) => MapDocumentV3): (
     last = { json, document };
     return document;
   };
+}
+
+/** A map that says nothing about combat keeps the regions of the map before it. */
+export function keepUnspecifiedPolicy(document: MapDocumentV3, previous: () => MapDocumentV3, work: WorkAhead): MapDocumentV3 {
+  if (document.combatRegions !== undefined) return document;
+  const { combatRegions } = previous();
+  return combatRegions === undefined ? document : work.once('policy', [document, combatRegions], () => ({ ...document, combatRegions }));
 }
 
 interface LiveMapPublicationHead {

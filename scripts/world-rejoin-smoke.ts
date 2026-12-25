@@ -222,6 +222,8 @@ function queryFor(accessor: string, identity: Identity): unknown {
   if (accessor === 'playerAppearance') return tables.playerAppearance.where((row) => row.identity.eq(identity));
   if (accessor === 'playerPosition') return tables.playerPosition.where((row) => row.identity.eq(identity));
   if (accessor === 'delveWins') return tables.delveWins.where((row) => row.identity.eq(identity));
+  if (accessor === 'marketStall') return tables.marketStall.where((row) => row.owner.eq(identity));
+  if (accessor === 'marketGood') return tables.marketGood.where((row) => row.owner.eq(identity));
   if (accessor === 'worldPlaceable') return tables.worldPlaceable.where((row) => row.placedBy.eq(identity));
   return (tables as unknown as Record<string, unknown>)[accessor];
 }

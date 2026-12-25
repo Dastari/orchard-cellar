@@ -7,7 +7,7 @@ import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
-import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkPlaceablePlans, fenceJoinMask } from '@orchard/sim';
+import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, hasPublishedGround, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkPlaceablePlans, fenceJoinMask } from '@orchard/sim';
 import { drawAuthoredOverworldObject, drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
 import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
@@ -245,7 +245,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       }
     }
   }
-  if(collectLights&&!debugEntitiesHidden&&activeSpaceDefinition.spaceId===TOPSIDE_SPACE_ID){
+  if(collectLights&&!debugEntitiesHidden&&hasPublishedGround(activeSpaceDefinition)){
     for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTickForSnapshot(snapshot))){
       if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16}))
         pointLights.push(projectedLight(light,light.receiverDirectionWorldY,light.terrainContactX));
@@ -303,12 +303,12 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     .filter(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))
     .map(target => ({ ...target, farm: target.interior ? null : farmMiniature(target.spaceId) }));
   const farmGround = farmPlotGround(farmPlots.map(({ plot }) => plot), farmGroundTiles(markers));
-  if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+  if (!debugEntitiesHidden && (hasPublishedGround(activeSpaceDefinition)
     || activeSpaceDefinition.generator === 'homestead')) {
-    const authoredMapDocument = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords : null;
+    const authoredMapDocument = hasPublishedGround(activeSpaceDefinition) ? topsideMapRecords : null;
     const decorations: readonly RuntimeSurvivalDecoration[] = activeSpaceDefinition.generator === 'homestead'
       ? homesteadSurroundingDecorations(seed) : topsideDecorations(snapshot, seed);
-    const generatedSuppressions = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+    const generatedSuppressions = hasPublishedGround(activeSpaceDefinition)
       ? cachedSuppressions(topsideMapRecords?.generatedSuppressions)
       : EMPTY_STRING_SET;
     const landmarkPlaceables = cachedLandmarkPlaceables(snapshot.content.registry, activeSpaceDefinition.spaceId);

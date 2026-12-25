@@ -2,6 +2,7 @@ import { liveMapHeadSource, normalizeMapDocumentV3, type MapDocumentV3 } from '@
 import { validateRuntimeManifest } from '@orchard/sim/chunk-runtime';
 import { canonicalChunkJson, type ChunkJson, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { normalizedMapDocumentSha256, rebuildWorldChunkDocument, type WorldChunkAuthoredDocument } from '@orchard/sim/world-chunk-document';
+import { WorkAhead } from './work-ahead.js';
 
 export interface ChunkHistoryRevision {
   readonly mapId: string;
@@ -40,13 +41,15 @@ export function publicationMapHead(source: MapDocumentV3, revision: number) {
   const head = liveMapHeadSource(source, revision);
   const mapId = head.document.id;
   function verifyArchive(history: ChunkHistoryRevision, manifestJson: string, readBlob: BlobReader,
-    stored: (ChunkHistoryRevision & { readonly documentJson: string }) | null): void {
+    stored: (ChunkHistoryRevision & { readonly documentJson: string }) | null, work = new WorkAhead()): void {
     if (history.mapId !== mapId || history.revision !== revision || history.contentHash !== head.contentHash
       || stored === null || stored.mapId !== mapId || stored.revision !== revision || stored.contentHash !== head.contentHash) {
       throw new Error('chunk_history_head_mismatch');
     }
-    const rebuilt = rebuildPinnedHistory(history, manifestJson, readBlob);
-    if (stored.documentJson !== head.documentJson || JSON.stringify(rebuilt) !== head.documentJson) {
+    // The manifest names every chunk by the hash of its bytes, and reading one checks that hash.
+    const same = work.once('archive', [head, manifestJson],
+      () => JSON.stringify(rebuildPinnedHistory(history, manifestJson, readBlob)) === head.documentJson);
+    if (stored.documentJson !== head.documentJson || !same) {
       throw new Error('chunk_history_legacy_document_mismatch');
     }
   }

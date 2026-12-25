@@ -6,6 +6,7 @@ import { drawPixelText } from './pixel-ui.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
 import { beforeAll, afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, buildContentRegistry, bootstrapContentRows, dialogueDefinition, dialogueNode, villageOrderQuote, itemDefinition } from '@orchard/sim';
+import { QUIET_GREETINGS } from '@orchard/sim/living/quiet-greetings';
 import type { OverworldUiItemArt } from './overworld-ui.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -403,6 +404,13 @@ describe('what a person says for a quest', () => {
     const page = { speaker: 'Bram, quietly', body: 'From Ada?', answers: [
         { id: 'sealed', label: 'Here it is, unread.', final: true }, { id: 'open', label: 'I have read it.', lacks: 'You cannot read', final: false }, { id: 'later', label: 'Later.', tone: 'decline', final: false },
     ] };
+    it('puts what one came back for first, then what is new, before orders and work', () => {
+        const { ui } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu: [menu[1]!, { id: 'quest/oats/wait', label: 'About the oats' }, menu[0]!] } });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange();
+        const lines = ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
+        expect(lines.slice(0, 2)).toEqual(['dialogue:quest/letter/at_bram', 'dialogue:quest/roses/ask']);
+        expect(lines.indexOf('dialogue:quest/oats/wait')).toBeGreaterThan(lines.indexOf('dialogue:quest_offer'));
+    });
     it('stands above the answers of the person, and not in the menu of somebody else', () => {
         const { ui, model } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu } }), choices = () => ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
         ui.root.key({ key: 'Enter' }); ui.root.arrange();
@@ -437,9 +445,25 @@ describe('what a person says for a quest', () => {
         ui.update({ ...model, questTalk: { ...talk, standIn: 'Sample Helper' } });
         expect(words()).toContain('Sample Helper'); expect(choices()).toEqual(expect.arrayContaining(['offer', 'goodbye'])); expect(choices()).not.toContain('trade'); expect(choices()).not.toContain('island');
     });
+    it('has no welcome for somebody whom they ask for a quiet moment, and keeps the answers', () => {
+        const words = (socialGreeting: string) => { const { ui } = fixture({ nodeId: 'greeting', socialGreeting }); return { said: node(ui, 'dialogue.speech').label ?? '', choices: ui.root.entries().filter(({ element }) => element.id.startsWith('dialogue:')).length }; };
+        const plain = words(''), friendly = words('Good day to you.');
+        expect(friendly.said).toBe(`Good day to you. ${plain.said}`);
+        for (const greeting of Object.values(QUIET_GREETINGS)) expect(words(greeting)).toEqual({ said: greeting, choices: friendly.choices });
+    });
     it('can be ended when nobody asks for an answer', () => {
         const { ui, callbacks } = fixture({ nodeId: 'quest/letter/at_bram/gone', questTalk: { nodeId: 'quest/letter/at_bram/gone', menu: [], page: { speaker: 'Bram', body: 'Thank you.', answers: [] } } });
         ui.root.key({ key: 'Enter' }); ui.root.arrange(); press(ui, 'dialogue.end');
         expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
     });
+});
+it('says where its window begins, so that a refusal is read above it', () => {
+    const { ui, model } = fixture({ nodeId: 'greeting' });
+    ui.root.arrange();
+    const dialogue = ui.root.entries().find(({ element }) => element.id === 'game.dialogue')?.element ?? null;
+    expect(ui.windowTop).toBeGreaterThan(0);
+    expect(ui.windowTop).toBeLessThan(model.height);
+    if (dialogue) expect(ui.windowTop).toBe(dialogue.rect.y);
+    ui.update(null);
+    expect(ui.windowTop).toBeNull();
 });

@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import { buildContentRegistry, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, type ContentRegistry } from '../packages/sim/src/index.js';
 import { publishFixtureMap } from './chunk-fixture-publication.js';
+import { sameRowsAfterUpdate, type UpgradeTable } from './quest-upgrade-rows.js';
 import { connectWorld, subscribeChunkInputs, withTimeout, type WorldConnection } from './chunk-authority-live-rows.js';
 
 /**
@@ -152,17 +153,16 @@ async function before(): Promise<void> {
   keep('states', [states(OWNER), states(PLAYER)]); console.log('  before:', JSON.stringify([states(OWNER), states(PLAYER)].map(all => Object.entries(all).map(([id, [state]]) => `${id} ${state}`))));
 }
 
-type Sql = readonly [{ readonly schema: { readonly elements: readonly unknown[] }; readonly rows: readonly (readonly unknown[])[] }];
+type Sql = readonly [UpgradeTable];
 /** The rows of the characters as the host had them just before and just after, with nothing in between but the update. */
 function sameRows(): void {
   for (const table of ['player_quest', 'player_quest_baseline', 'quest_world_item', 'player_quest_flag', 'player_quest_reach_presence', 'player_wallet', 'player_skill_track', 'player_container_cell']) {
-    const [was] = kept(`before-${table}`) as Sql, [now] = kept(`after-${table}`) as Sql, words = (rows: Sql[0]['rows']) => rows.map(row => JSON.stringify(row)).sort();
-    assert.deepEqual(now.schema, was.schema, `${table} has another shape`); assert.deepEqual(words(now.rows), words(was.rows), `${table} changed`); console.log(`  ${table}: ${was.rows.length} rows, all the same`);
+    const [was] = kept(`before-${table}`) as Sql, [now] = kept(`after-${table}`) as Sql, more = sameRowsAfterUpdate(table, was, now);
+    console.log(`  ${table}: ${was.rows.length} rows, all the same${more > 0 ? `, ${more} new columns` : ''}`);
   }
   if (existsSync('before-player_quest_run.json')) {
-    // A row of before gets the columns that are new, each with nothing in it.
-    const [was] = kept('before-player_quest_run') as Sql, [now] = kept('after-player_quest_run') as Sql, more = now.schema.elements.length - was.schema.elements.length, words = (rows: Sql[0]['rows']) => rows.map(row => JSON.stringify(row.slice(0, was.schema.elements.length))).sort();
-    assert(more >= 0); assert(was.rows.length > 0, 'no quest was under way'); assert.deepEqual(words(now.rows), words(was.rows), 'player_quest_run changed'); assert(now.rows.every(row => row.slice(was.schema.elements.length).every(value => JSON.stringify(value) === '[]'))); console.log(`  player_quest_run: ${was.rows.length} rows, all the same, ${more} new columns`);
+    const [was] = kept('before-player_quest_run') as Sql, [now] = kept('after-player_quest_run') as Sql, more = sameRowsAfterUpdate('player_quest_run', was, now);
+    assert(was.rows.length > 0, 'no quest was under way'); console.log(`  player_quest_run: ${was.rows.length} rows, all the same, ${more} new columns`);
   }
   const [was] = kept('before-player_statistic') as Sql, [now] = kept('after-player_statistic') as Sql; assert(now.rows.length >= was.rows.length, 'counts were lost');
 }
@@ -236,8 +236,11 @@ async function letters(): Promise<void> {
     const git = (...args: string[]) => execFileSync('git', ['-C', place, '-c', 'user.name=Sample', '-c', 'user.email=sample@example.invalid', '-c', 'commit.gpgsign=false', ...args], { stdio: 'pipe' }), live = () => [...db(OWNER).contentDefinition.iter()];
     git('init', '-q', '--bare', '-b', 'main', 'far'); git('clone', '-q', 'far', 'clone'); git('-C', folder, 'commit', '-q', '--allow-empty', '-m', 'Empty'); git('-C', folder, 'push', '-q', '-u', 'origin', 'HEAD:main');
     await assert.rejects(copyQuests([...db(PLAYER).contentDefinition.iter()], seals => words(PLAYER, seals), folder), /studio_scope_required/u);
-    assert.deepEqual(await copyQuests(live(), seals => words(OWNER, seals), folder), { written: [SAMPLE], same: [], ahead: [] }); assert(readFileSync(pathOf(folder, `${short(SAMPLE)}.json`), 'utf8').includes(first));
-    assert.deepEqual(await questsNotKept(live(), folder), [SAMPLE]); git('-C', folder, 'add', '-A'); git('-C', folder, 'commit', '-qm', 'Quests'); git('-C', folder, 'push', '-q'); assert.deepEqual(await questsNotKept(live(), folder), []);
+    // The release brings quests with sealed words of its own, so the sample is not the only one.
+    const sealed = live().filter(({ kind, json }) => kind === 'quest' && json.includes('✉')).map(({ id }) => id).sort(); assert(sealed.includes(SAMPLE));
+    const { written, ...left } = await copyQuests(live(), seals => words(OWNER, seals), folder); assert.deepEqual([[...written].sort(), left], [sealed, { same: [], ahead: [] }]);
+    assert(readFileSync(pathOf(folder, `${short(SAMPLE)}.json`), 'utf8').includes(first));
+    assert.deepEqual(await questsNotKept(live(), folder), sealed); git('-C', folder, 'add', '-A'); git('-C', folder, 'commit', '-qm', 'Quests'); git('-C', folder, 'push', '-q'); assert.deepEqual(await questsNotKept(live(), folder), []);
   } finally { rmSync(place, { recursive: true }); }
   // Somebody changes one text and sends the marks of the others back, then takes that back.
   const mixed = sent(OWNER).replace(JSON.stringify(`✉${seal}.${kept!.words.indexOf(first)}`), JSON.stringify('Another sample.')); assert.notEqual(mixed, sent(OWNER));

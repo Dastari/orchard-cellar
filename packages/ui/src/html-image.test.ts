@@ -25,7 +25,7 @@ describe('deadline-aware HTML image loading', () => {
   it('times out, aborts event ownership, and releases its bounded queue slot', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('Image', ControlledImage);
-    const queue = new BoundedAssetRequestQueue(1, 0);
+    const queue = new BoundedAssetRequestQueue(1);
     const stuck = queue.run(async () => await loadHtmlImage('/stuck.png', 'stuck image', 25));
     const lateLoad = ControlledImage.instances[0]?.onload;
     const next = queue.run(async () => 'next request ran');

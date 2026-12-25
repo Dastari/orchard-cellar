@@ -1,6 +1,0 @@
-- Tailoring is a trade of its own now. Spin thread on a Spinning Wheel, weave cloth on a Hand Loom, stir dyes in a Mixing Tub and sew at a Tailor's Table.
-- Jewels are a trade of their own now. Shake sand in a Sieve, and cut stones and draw filigree at a Jeweller's Bench.
-- New goods to sell: Pin Cushion, Cushion, Banner, Curtains, Fine Cushion, Master's Tapestry, Wire Ring, Fine Brooch and Master's Jewelled Egg. The finest need skill in the trade.
-- New things to work with: linen thread, bowstring, canvas, silk cloth, quilted lining, three dyes, fine chain and the Brilliant Ruby.
-- Thirteen new skills in the Journeyman tree: seven for Tailoring and six for Jewels.
-- Spider silk can be found now: one large rock in five has an old web behind it.

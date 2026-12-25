@@ -63,7 +63,7 @@ function fixture(itemKind = 'pickaxe') {
       insert: (row: NonNullable<typeof claim>) => { claim = row; writes.push('claim'); } },
   } };
   const noop = () => {};
-  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => activeRegistry,
+  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => activeRegistry,
     requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
     instanceForSpace: () => null, activeSpaceDefinition: () => ({ generator: 'cellar' }),
     requireWorldModificationAuthorized: () => { if (!allowed) throw new Error('not_authorized'); },

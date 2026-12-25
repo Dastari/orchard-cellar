@@ -46,9 +46,14 @@ const REGEN_ITEM_CENTI_PER_SECOND = 150;
 const REGEN_LOADOUT_CENTI_PER_SECOND = 400;
 const HEALTH_ITEM_CENTI = 12_000;
 const HEALTH_LOADOUT_CENTI = 30_000;
+/** Cold, heat and poison (basis points): a whole set that is made for one land reaches the cap, one piece never does. */
+const RESIST_ITEM_BP = 2_500;
+const RESIST_LOADOUT_BP = 7_500;
 
 const attribute = (target: StatTarget) => bonus(target, target, 'flat', ATTRIBUTE_ITEM_POINTS, ATTRIBUTE_LOADOUT_POINTS);
 const regen = (target: StatTarget) => bonus(target, target, 'flat', REGEN_ITEM_CENTI_PER_SECOND, REGEN_LOADOUT_CENTI_PER_SECOND);
+
+const resist = (target: StatTarget) => bonus(target, target, 'flat', RESIST_ITEM_BP, RESIST_LOADOUT_BP);
 
 /** Equipment-only budgets (wiki: History/Hearth Harbour and Embers, Gear-D3).
  * Skills/effects/Delve boons never pass through this compiler. Positive
@@ -73,6 +78,7 @@ export const EQUIPMENT_STAT_BUDGETS: readonly EquipmentStatBudget[] = Object.fre
   bonus('maxMana', 'maxMana', 'pctAdd', MAX_MANA_ITEM_BP, MAX_MANA_LOADOUT_BP),
   regen('healthRegen'), regen('manaRegen'), regen('vigourRegen'),
   bonus('maxHealth.flat', 'maxHealth', 'flat', HEALTH_ITEM_CENTI, HEALTH_LOADOUT_CENTI),
+  resist('coldResist'), resist('heatResist'), resist('poisonResist'),
 ]);
 
 export function equipmentStatBudget(target: StatTarget, layer: ModifierLayer): EquipmentStatBudget | undefined {

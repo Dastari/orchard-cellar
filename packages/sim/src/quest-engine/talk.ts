@@ -56,12 +56,12 @@ export function openQuestTalks(place: QuestTalkPlace, facts: QuestFacts, npcId?:
 }
 
 /** What a player can hand to this person now, for goals that take it in parts. `left` is what the goal still needs. */
-export interface QuestGift { readonly goalId: string; readonly itemKind: string; readonly count: number; readonly left: number }
+export interface QuestGift { readonly goalId: string; readonly itemKind: string; readonly count: number; readonly left: number; /** All players fill it together. */ readonly store?: string }
 export function openQuestGifts(graph: QuestGraph, run: QuestRun | null, npcId: bigint, facts: Pick<QuestFacts, 'statistic' | 'itemCount'>): readonly QuestGift[] {
   return !runs(run) ? [] : openQuestGoals(graph, run).flatMap((goal): QuestGift[] => {
     if (goal.kind !== 'give' || !goal.npcIds.includes(npcId) || run.goals[goal.id]!.doneTick !== undefined) return [];
     const given = Number(questObjectiveProgress(graph, goal, run.goals[goal.id]!.baseline, facts).components[0]!.current), left = goal.count - given, count = Math.min(left, facts.itemCount(goal.itemKind));
-    return count > 0 ? [{ goalId: goal.id, itemKind: goal.itemKind, count, left }] : [];
+    return count > 0 ? [{ goalId: goal.id, itemKind: goal.itemKind, count, left, ...(goal.store === undefined ? {} : { store: goal.store }) }] : [];
   });
 }
 

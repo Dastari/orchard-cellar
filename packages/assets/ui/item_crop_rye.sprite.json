@@ -1,0 +1,63 @@
+{
+  "name": "item_crop_rye",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........00.....",
+        "........0000...1",
+        ".....0003001..11",
+        ".....35370141221",
+        "....053330422281",
+        "...033330422221.",
+        "...03333122421..",
+        "..09733022421...",
+        "..0953042221....",
+        "...0300428a1....",
+        "...060.a2b1.....",
+        "...00..11.......",
+        "...00..11.......",
+        "...060141.......",
+        "...0601b1......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0e2026",
+    "1": "#2e2018",
+    "2": "#4a2e1a",
+    "3": "#14302e",
+    "4": "#ecd08c",
+    "5": "#6c9c84",
+    "6": "#28554a",
+    "7": "#9cc0a0",
+    "8": "#cfa85c",
+    "9": "#cfe0c4",
+    "a": "#aa7e3c",
+    "b": "#7e5628"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_crop_rye.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crop_rye.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

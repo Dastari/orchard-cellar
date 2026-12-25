@@ -52,9 +52,9 @@ describe('what somebody sees of a dark house', () => {
       chests: byId(row(1n, 50), row(2n, 150)),
       resources: byId(row(1n, 50), row(2n, 150)),
       surfaces: byId(row(1n, 50), row(2n, 150)),
-      ownShown: [row(1n, 50), row(2n, 150)] } as unknown as OverworldView;
+      ownShown: [row(1n, 50), row(2n, 150), { ...row(3n, 150), kind: 'follower' }] } as unknown as OverworldView;
     const seen = new SightProjection().project(view, { x: 0, y: 0, rooms: shown }), ids = (rows: Iterable<{ id: bigint }>) => [...rows].map(({ id }) => id);
     expect([...seen.players].map(({ identity }) => identity.toHexString())).toEqual(['me', 'near']); expect(ids(seen.npcs)).toEqual([1n]); expect(ids(seen.worldItems)).toEqual([1n]); expect(ids(seen.worldSpeech)).toEqual([1n]); expect(ids(seen.placeables)).toEqual([1n, 3n]);
-    expect(ids(seen.chests)).toEqual([1n]); expect(ids(seen.resources)).toEqual([1n]); expect(ids(seen.surfaces)).toEqual([1n]); expect(ids(seen.ownShown as unknown as Iterable<{ id: bigint }>)).toEqual([1n]);
+    expect(ids(seen.chests)).toEqual([1n]); expect(ids(seen.resources)).toEqual([1n]); expect(ids(seen.surfaces)).toEqual([1n]); expect(ids(seen.ownShown as unknown as Iterable<{ id: bigint }>), 'whoever walks along is never out of sight').toEqual([1n, 3n]);
   });
 });

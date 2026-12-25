@@ -6,8 +6,11 @@ import { studioTools } from './tools.js';
 
 /** What the strip says of the work on this page: the last step, what waits and what is live. */
 interface Work { readonly undoName: string | null; readonly redoName: string | null; readonly undo: () => void; readonly redo: () => void; readonly many: number; readonly sending: boolean; readonly overtaken: boolean; readonly live: string; readonly short: string; readonly before: boolean; readonly wrong: number; readonly showWrong: () => void; readonly open: (panel: 'publish' | 'before') => void }
+/** While the island is on its way there is nothing to take back and nothing to publish. */
+const noWork: Work = { undoName: null, redoName: null, undo: () => undefined, redo: () => undefined, many: 0, sending: false, overtaken: false, live: 'Fetching the map', short: 'Map', before: false, wrong: 0, showWrong: () => undefined, open: () => undefined };
 function mapWork(app: StudioFrameApp): Work {
-  const map = app.map!, { session, goLive } = map, marks = map.thingPage?.footprints, revision = session.model.publishedDocument()?.revision ?? 0;
+  if (app.map === null) return noWork;
+  const { map } = app, { session, goLive } = map, marks = map.thingPage?.footprints, revision = session.model.publishedDocument()?.revision ?? 0;
   return { ...(marks ? { undoName: marks.undoName, redoName: marks.redoName, undo: () => marks.undo(), redo: () => marks.redo() } : { undoName: session.undoName, redoName: session.redoName, undo: () => session.undo(), redo: () => session.redo() }),
     many: session.changes.length, sending: goLive.sending !== null, overtaken: goLive.overtaken, live: `Live: map ${revision}`, short: `Map ${revision}`, before: app.screen === 'map' && map.panel === 'before', wrong: map.wrong, showWrong: () => { app.go('map'); map.showWrong(); },
     open: panel => { if (app.screen !== 'map') { app.go('map'); map.panel = null; } if (map.thingPage) map.closeThing(); map.togglePanel(panel); } };
@@ -16,8 +19,8 @@ function contentWork(app: StudioFrameApp): Work | null {
   const { content: page } = app, session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length, stuck = many > 0 && validation.errors.length === 0 ? page.unready?.().length ?? 0 : 0;
   return { undoName: session.undoName, redoName: session.redoName, undo: () => { page.settle(); session.undo(); }, redo: () => session.redo(), many, sending: page.goLive.sending, overtaken: conflict !== null, live: `Live: change ${headRevision}`, short: `Live ${headRevision}`, before: page.panel === 'before', wrong: many > 0 ? validation.errors.length + stuck : 0, showWrong: () => { page.panel = null; page.toggle('publish'); }, open: panel => page.toggle(panel) };
 }
-const TOOLS: readonly { readonly id: StudioScreen; readonly name: string }[] = [{ id: 'map', name: 'Map' }, { id: 'rooms', name: 'Rooms' }, { id: 'items', name: 'Items' }, { id: 'talk', name: 'Talk' }, { id: 'people', name: 'People' }, { id: 'quests', name: 'Quests' }, { id: 'names', name: 'Names' }];
-const RIGHTS: Readonly<Partial<Record<StudioScreen, string>>> = { rooms: '/author/rooms', items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests', names: '/author/names' };
+const TOOLS: readonly { readonly id: StudioScreen; readonly name: string }[] = [{ id: 'map', name: 'Map' }, { id: 'rooms', name: 'Rooms' }, { id: 'items', name: 'Items' }, { id: 'talk', name: 'Talk' }, { id: 'people', name: 'People' }, { id: 'quests', name: 'Quests' }, { id: 'names', name: 'Names' }, { id: 'rules', name: 'Rules' }];
+const RIGHTS: Readonly<Partial<Record<StudioScreen, string>>> = { rooms: '/author/rooms', items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests', names: '/author/names', rules: '/author/rules' };
 /** Where you are, what you want, what you did last and what waits to go live: the same strip over every tool. */
 export function studioTopBand(app: StudioFrameApp): UiElement {
   const { studio } = ui, width = app.root.viewport.width, small = width < 700, work = contentWork(app) ?? mapWork(app), { undoName: undo, wrong, many } = work;

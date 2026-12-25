@@ -1,14 +1,21 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, dayProgressAtClockTime, parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
 import { abandonQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
+import { joinPlayerGuild } from './guilds.js';
 import { QuestsBefore } from './quests-before.fixture.js';
 import { QuestWorld } from './quest-runs.fixture.js';
+import questsBefore from '../../sim/src/content/fixtures/quests-before-stages.json' with { type: 'json' };
 
-const registry = bootstrapContentRegistry(), QUESTS = [...registry.quests.values()].filter(({ retired }) => retired !== true).map(({ id }) => id.slice('quest:'.length));
+const registry = bootstrapContentRegistry();
+/** The quests the program before stages played, and still in the game. A quest written since then with stages, talks and scenes was never one of them; `every-quest.test.ts` plays those. */
+const QUESTS = questsBefore.map(({ id }) => id).filter((id) => registry.quests.get(id as never)?.retired !== true).map((id) => id.slice('quest:'.length));
 const graphOf = (quest: string): QuestGraph => runtimeQuestGraph(registry, quest)!;
+
+/** The old program knew no quest that asks who one is before it is offered. Those of a guild are played through below. */
+const ASKED = [...registry.quests.values()].filter(({ retired, offerWhen }) => retired !== true && offerWhen !== undefined).map(({ id }) => id.slice('quest:'.length));
 
 /** The same keys pressed in the world of today. */
 class QuestsNow {
@@ -52,6 +59,7 @@ function happening(quests: readonly string[], roll: (below: number) => number): 
 }
 
 describe('the server plays the quests of today as it did before', () => {
+  it('compares every quest there was, and each is still there', () => { expect(questsBefore.filter(({ id }) => !registry.quests.has(id as never))).toEqual([]); expect(QUESTS.length).toBeGreaterThanOrEqual(10); });
   it.each(QUESTS)('%s: 40 lives, every row, item, coin and message the same', (quest) => {
     const quests: string[] = [], add = (id: string): void => { graphOf(id).prerequisiteQuestIds?.forEach(add); if (!quests.includes(id)) quests.push(id); };
     add(quest);
@@ -122,6 +130,37 @@ const LAMP: QuestContentDefinition = {
 };
 const lamps = { ...registry, quests: new Map([...registry.quests, [LAMP.id, LAMP]]) } as typeof registry;
 const world = () => { const w = new QuestWorld(lamps); return { w, keys: new QuestsNow(w) }; };
+
+describe('the quests of the Farmers\u2019 Union', () => {
+  it('come one after the other, however much standing there is', () => {
+    const w = new QuestWorld(registry), keys = new QuestsNow(w), union = registry.guilds.get('guild:farmers')!;
+    joinPlayerGuild(w.ctx, registry, w.identity, union.id, true);
+    const row = [...w.db['player_guild']!.rows.values()][0]!;
+    w.db['player_guild']!.id.update({ ...row, standing: 5_000 } as never);
+    // Two of them open at once would stand there with the same words, and the later one could not be handed in.
+    expect(['union_first_basket', 'union_full_pantry', 'union_long_table', 'union_from_far_fields'].filter((quest) => w.attempt(() => keys.accept(quest)) === null)).toEqual(['union_first_basket']);
+  });
+  it('are for members of enough standing, and each one gives the next rank', () => {
+    const road = ['union_first_basket', 'union_full_pantry', 'union_long_table', 'union_from_far_fields'], w = new QuestWorld(registry), keys = new QuestsNow(w), union = registry.guilds.get('guild:farmers')!;
+    expect(ASKED.filter((quest) => quest.startsWith('union_')).sort()).toEqual([...road].sort());
+    for (const quest of road) expect(w.attempt(() => keys.accept(quest)), quest).toBe('quest_not_available');
+    joinPlayerGuild(w.ctx, registry, w.identity, union.id, true); w.experience.set('farming', 100_000_000n);
+    road.forEach((quest, index) => {
+      const need = graphOf(quest).stages[0]!.goals.flatMap((goal) => goal.kind === 'collect' ? goal.items : []), standing = [100, 400, 900, 1_600][index]!;
+      expect(w.attempt(() => keys.accept(quest)), quest).toBe('quest_not_available');
+      const row = [...w.db['player_guild']!.rows.values()][0]!;
+      w.db['player_guild']!.id.update({ ...row, standing } as never);
+      expect(w.attempt(() => keys.accept(quest)), quest).toBeNull();
+      expect(w.attempt(() => keys.turnIn(quest)), quest).toBe('quest_objectives_incomplete');
+      for (const { itemKind, count } of need) w.put(itemKind, count);
+      keys.refresh();
+      expect(w.attempt(() => keys.turnIn(quest)), quest).toBeNull();
+      expect(w.quest(quest)).toMatchObject({ state: 'turned_in' });
+      expect(need.map(({ itemKind }) => w.bag.get(itemKind))).toEqual(need.map(() => 0));
+      expect([...w.db['player_guild']!.rows.values()][0]).toMatchObject({ rank: index + 2 });
+    });
+  });
+});
 
 describe('what is new on the server', () => {
   it('is a quest the game can play', () => {
@@ -247,12 +286,18 @@ describe('what is new on the server', () => {
     expect([goal('ring'), goal('light')]).toEqual([undefined, 'light']);
   });
 
+  it('reads the same time of day and season as the clock on the screen', () => {
+    const { w } = world(), at = (day: number, hour: number, minute: number) => questFacts(w.ctx, { ...w.services, calendarTick: () => BigInt(Math.round((day + dayProgressAtClockTime(hour, minute)) * AUTHORITY_TICKS_PER_DAY)) }, w.identity);
+    expect([at(3, 6, 0).minuteOfDay, at(3, 12, 0).minuteOfDay, at(3, 22, 30).minuteOfDay]).toEqual([360, 720, 22 * 60 + 30]);
+    expect([at(0, 12, 0).season, at(DAYS_PER_SEASON, 12, 0).season]).toEqual(['spring', 'summer']);
+  });
+
   it('knows a fact for every condition, and does every effect, that the content may use', () => {
     const { w } = world(), facts = questFacts(w.ctx, w.services, w.identity) as unknown as Record<string, unknown>, warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fact: Record<string, string> = {
       questState: 'questState', questEnding: 'questEnding', hasItem: 'itemCount', bronzeAtLeast: 'bronze', skillRank: 'skillRank',
       statisticAtLeast: 'statistic', knowsSpell: 'knowsSpell', knowsRecipe: 'knowsRecipe', timeOfDay: 'minuteOfDay', season: 'season', inPlace: 'inPlace',
-      guild: 'guildMembership', noGuild: 'inAnyGuild', standing: 'standing',
+      guild: 'guildMembership', noGuild: 'inAnyGuild', standing: 'standing', storeHolds: 'storeHolds',
     };
     for (const [word, today] of Object.entries(QUEST_CONDITIONS_TODAY)) if (today && !['allOf', 'anyOf', 'not'].includes(word)) expect(facts[fact[word]!], word).toBeDefined();
     const guild = parseGuildDefinition({

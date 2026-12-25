@@ -120,19 +120,20 @@ function prefabReach(prefabs: readonly MapPrefabDocumentV2[], extent: MapRecords
   return cached;
 }
 
-const lightReachCache = new WeakMap<object, { radius: number; offsetPixels: number }>();
-function lightReach(registry: Pick<ContentRegistry, 'objects'>): { radius: number; offsetPixels: number } {
+const lightReachCache = new WeakMap<object, readonly { radius: number; offsetPixels: number }[]>();
+/** How far each light shines and how high it hangs. The widest and the highest one need not be the same. */
+function lightReach(registry: Pick<ContentRegistry, 'objects'>): readonly { radius: number; offsetPixels: number }[] {
   let cached = lightReachCache.get(registry.objects);
   if (cached === undefined) {
-    let radius = 0, offsetPixels = 0;
+    const lights = new Map<string, { radius: number; offsetPixels: number }>();
     for (const definition of registry.objects.values()) {
       for (const light of [definition.components.light, ...(definition.components.overrides ?? []).map(override => override.light)]) {
         if (light === undefined || light === null || light === false) continue;
-        radius = Math.max(radius, light.radiusTiles ?? 0);
-        offsetPixels = Math.max(offsetPixels, Math.abs(light.offsetY ?? 0));
+        const radius = light.radiusTiles ?? 0, offsetPixels = Math.abs(light.offsetY ?? 0);
+        lights.set(`${radius}|${offsetPixels}`, { radius, offsetPixels });
       }
     }
-    cached = { radius, offsetPixels };
+    cached = [...lights.values()];
     lightReachCache.set(registry.objects, cached);
   }
   return cached;
@@ -157,9 +158,9 @@ export function chunkMapViewAllowanceTiles(terrain: TerrainArray): number {
  */
 export function chunkMapRecordsReach(prefabs: readonly MapPrefabDocumentV2[], registry: Pick<ContentRegistry, 'objects'>,
   viewTiles: number, extent?: MapRecordsExtent): ChunkMapRecordsReach {
-  const prefab = prefabReach(prefabs, extent), light = lightReach(registry), pictureTiles = extent?.pictureTiles ?? 0;
+  const prefab = prefabReach(prefabs, extent), lights = lightReach(registry), pictureTiles = extent?.pictureTiles ?? 0;
   // +1: the flame flicker widens a radius by a fraction of a tile.
-  const lightTiles = Math.ceil(light.radius + light.offsetPixels * prefab.scale / 16) + 1;
+  const lightTiles = Math.ceil(Math.max(0, ...lights.map(({ radius, offsetPixels }) => radius + offsetPixels * prefab.scale / 16))) + 1;
   return { prefabTiles: prefab.tiles, lightTiles, pictureTiles, viewTiles, marginTiles: CHUNK_WINDOW_MARGIN_TILES,
     fits: Math.max(prefab.tiles + lightTiles, pictureTiles) + viewTiles <= CHUNK_WINDOW_MARGIN_TILES };
 }

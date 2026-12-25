@@ -17,6 +17,7 @@ import {
   type SocialMemory,
   type SocialRelationship,
 } from './social.js';
+import { wantsQuiet } from './quiet-greetings.js';
 
 describe('resident social core', () => {
   it('derives stable personalities preserving legacy traits and covering distinct temperaments', () => {
@@ -191,6 +192,11 @@ describe('resident social core', () => {
     });
     expect(privateCue.availability).toBe('busy');
     expect(privateCue.memoryCue).toBeNull();
+    // The window of the talk knows by the words alone that no welcome may follow; a hurried friend still has one.
+    expect(wantsQuiet(privateCue.greeting)).toBe(true);
+    const hurried = buildDialogueCue({ personality: gregarious, mood: 75, happiness: 75, action: 'rest', urgent: ['satiety'], memories: [], relationships: [], nowTick: 100, counterpartId: playerId });
+    expect(hurried).toMatchObject({ availability: 'busy', greeting: expect.stringMatching(/\.$/u) });
+    expect(wantsQuiet(hurried.greeting)).toBe(false);
     expect(privateCue.greeting + ' ' + privateCue.remark).not.toMatch(/toilet|hygiene|health/i);
 
     const friendRel: SocialRelationship = {

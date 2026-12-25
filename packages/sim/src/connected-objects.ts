@@ -113,6 +113,7 @@ export const CONNECTED_OBJECT_LABELS: Readonly<Record<ConnectedObjectFamily,stri
  old_stone_wall:'Old stone wall, 6 steps high',old_stone_wall_ivy:'Old stone wall with ivy',old_stone_wall_buttress:'Old stone wall with a buttress',
  old_stone_wall_pier:'Old stone wall pier',old_stone_wall_pier_lamp:'Old stone wall pier with a lamp',
  old_stone_low_wall:'Low old stone wall, 2 steps high',old_stone_low_wall_pier:'Low old stone wall pier',
+ camp_palisade:'Log wall of a camp',camp_palisade_broken:'Log wall of a camp, broken',camp_pen:'Rails of a pen',
  harbour_jetty:'Charred jetty',harbour_jetty_along:'Charred jetty, boards across the way',
 };
 

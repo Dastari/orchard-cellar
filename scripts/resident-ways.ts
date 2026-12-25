@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  hearthInteriorCollision, hearthLobbyCollision, playerHitboxBounds, PLAYER_HITBOX_FOOT_OFFSET as foot, positionCollides, roomPlanCollisionForSpace, TILE_SIZE_FIXED as tile, villageBoards, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
+  hearthInteriorCollision, hearthLobbyCollision, mailFields, playerHitboxBounds, PLAYER_HITBOX_FOOT_OFFSET as foot, positionCollides, roomPlanCollisionForSpace, TILE_SIZE_FIXED as tile, villageBoards, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
 } from '../packages/sim/src/index.js';
 import { mapObjectCollisionObstacles } from '../packages/sim/src/object-bounds.js';
 import { crossing, delveWaypoint } from '../packages/world/src/resident-housing.js';
@@ -145,8 +145,8 @@ async function main(argv: readonly string[]): Promise<void> {
   const { values, positionals } = parseArgs({ args: [...argv], options: { before: { type: 'string' }, save: { type: 'boolean', default: false } }, allowPositionals: true });
   const look = (file: string) => {
     const island = islandCollision(file), { registry, map, water, sources } = island, walked: Point[] = [];
-    // What a village wishes for stands beside the ways, so the ground there belongs to the sample too (village-gifts.test.ts).
-    for (const { tileX, tileY } of villageBoards(registry).flatMap(({ fields }) => fields.gifts.flatMap(({ things }) => things))) walked.push({ x: (tileX + 0.5) * tile, y: (tileY + 0.5) * tile + foot });
+    // What a village wishes for, and every post box, stands beside the ways, so the ground there belongs to the sample too (village-gifts.test.ts).
+    for (const { tileX, tileY } of [...villageBoards(registry).flatMap(({ fields }) => fields.gifts.flatMap(({ things }) => things)), ...mailFields(registry)?.boxes ?? []]) walked.push({ x: (tileX + 0.5) * tile, y: (tileY + 0.5) * tile + foot });
     return { island, walked, ...residentFaults(registry, residentGround(registry, map, () => water), sources, at => walked.push(at)) };
   };
   const key = ({ who, way, from, to }: ResidentFault) => [who, way, from, to].join('|'), known = new Set<string>();

@@ -40,7 +40,7 @@ const wayOf = (row: StatisticsScreenRow): number => { const next = nextOf(row); 
 /** Counted for the house and not for the player: they stay out of the book. */
 const HOUSE_COUNTERS: ReadonlySet<string> = new Set(['connections_opened', 'world_entries', 'character_names_chosen', 'admin_teleports']);
 /** Counted and shown, but a mishap or a by-the-way is nothing to work towards. */
-const NO_GOALS: ReadonlySet<string> = new Set(['items_dropped', 'damage_taken', 'times_knocked_out', 'quests_abandoned', 'quest_actions', 'quest_goals_counted', 'resource_hits', 'skill_respecs', 'tool_uses', 'tool_whiffs', 'tools_broken']);
+const NO_GOALS: ReadonlySet<string> = new Set(['items_dropped', 'damage_taken', 'times_knocked_out', 'times_noticed', 'quests_abandoned', 'quest_actions', 'quest_goals_counted', 'resource_hits', 'skill_respecs', 'tool_uses', 'tool_whiffs', 'tools_broken']);
 /** First medals worth going after, for a player who has hardly begun. */
 const FIRST_MEDALS = ['crops_harvested', 'fish_caught', 'items_crafted', 'trees_cut_down', 'food_cooked', 'quests_completed'] as const;
 /** Visits and talk are counted too, but nobody works towards them. */

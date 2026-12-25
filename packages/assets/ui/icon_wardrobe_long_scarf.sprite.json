@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_long_scarf",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "...0123434560...",
+        "..061000000550..",
+        ".01110....06760.",
+        ".016100..006550.",
+        ".01812200266660.",
+        ".01113222276560.",
+        "..065664445660..",
+        "..099656666a0...",
+        "..03390000a660..",
+        "..06640..06650..",
+        "..06640..05660..",
+        "..0330....06650.",
+        ".01660....08550.",
+        ".05660.....000..",
+        ".00550.........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#ffa184",
+    "2": "#f56c55",
+    "3": "#f3eee0",
+    "4": "#b52a36",
+    "5": "#ddd6c9",
+    "6": "#dc4a42",
+    "7": "#7c1830",
+    "8": "#ffffff",
+    "9": "#420c26",
+    "a": "#574e60"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_scarf.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_scarf.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

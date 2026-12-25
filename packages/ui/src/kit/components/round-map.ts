@@ -14,7 +14,7 @@ import { uiMixInk } from '../skin/grounds.js';
  * from what the player carries: a compass points to what the player follows, a field map gives memory, zoom and the
  * large map, a worn watch (or a clock in the room) gives the time and the date. The moon shows for everyone. */
 export type UiRoundMapSize = 'full' | 'small' | 'closed';
-export type UiRoundMapSign = 'quest' | 'home' | 'door';
+export type UiRoundMapSign = 'quest' | 'home' | 'door' | 'treasure';
 /** Something the compass points at. `x` and `y` are tiles from the player, east and south. */
 export interface UiRoundMapMark { readonly sign: UiRoundMapSign; readonly x: number; readonly y: number }
 export interface UiRoundMapModel {
@@ -72,6 +72,7 @@ const INK = '#120810', RIM = '#9a6434', LIGHT = '#f0bd70', FACE = '#2a191c';
 const SIGNS: Readonly<Record<UiRoundMapSign, { readonly rim: readonly [string, string]; readonly rows: readonly string[]; readonly inks: Readonly<Record<string, string>> }>> = {
   quest: { rim: ['#ffe27a', '#d08a22'], rows: ['..aaa.', '..aab.', '..aab.', '..aab.', '..aab.', '...b..', '......', '..aab.', '..aab.'], inks: { a: '#ffe27a', b: '#e0982a' } },
   home: { rim: ['#ffb088', '#b85038'], rows: ['....a.....', '...aaa....', '..aaaaa...', '.aaaaaab..', 'aaaaaaabb.', '.cccccd...', '.cckccd...', '.cckccd...', '.cckccd...'], inks: { a: '#f08058', b: '#b04434', c: '#ffe8c4', d: '#d0a880', k: '#4a2418' } },
+  treasure: { rim: ['#f0a090', '#a63d3c'], rows: ['aa....aa', 'aab..aab', '.aabaab.', '..aaab..', '..baaa..', '.aabaab.', 'aab..aab', 'ab....ab'], inks: { a: '#f07060', b: '#a63d3c' } },
   door: { rim: ['#e0c4ff', '#8a60c8'], rows: ['..aaaa..', '.accccb.', '.ackkcb.', '.ackkcb.', '.ackkcb.', '.ackkcb.', '.ackkcb.', '.ackkcb.'], inks: { a: '#e0c4ff', b: '#8a60c8', c: '#c49bff', k: '#1c1026' } },
 };
 const PEOPLE = { rows: ['...oooo..oooo...', '..oaaabooccddo..', '..oaaabooccddo..', '..oaabboocdddo..', '...oooo..oooo...', '..oaaaaboccddo..', '.oaaaaaabocdddo.', '.oaaaaaabocdddo.', '.oaaaabbbocdddo.', '.oooooooooooooo.'], inks: { o: '#1a0c14', a: '#fff0cf', b: '#d8b080', c: '#b88a60', d: '#8a6040' } as Readonly<Record<string, string>> };

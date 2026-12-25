@@ -43,7 +43,7 @@ export const keepCourse = (row: Pick<ShipHelmRow, 'throttle'> | null, ship: Ship
 export type HelmAnswer = 'taken' | 'heard' | 'not_aboard';
 /** An order from the client. The first one takes the helm. One that arrives twice only says that somebody is still there. */
 export function orderHelm(db: HelmDb, boat: Boat | null, pilot: Identity, ship: Ship, berth: ShipBerth, sequence: number, order: HelmOrder,
-  water: CollisionMap, keepOpen: readonly NoAnchor[], tick: bigint, nowMicros: bigint): HelmAnswer {
+  water: () => CollisionMap, keepOpen: readonly NoAnchor[], tick: bigint, nowMicros: bigint): HelmAnswer {
   if (boat === null || boat.health === 0 || boat.rider?.isEqual(pilot) !== true) return 'not_aboard';
   const row = db.ship_helm.boatId.find(boat.id), manned = row?.pilot?.isEqual(pilot) === true;
   if (row !== null && manned && sequence <= row.sequence) {

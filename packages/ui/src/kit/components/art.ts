@@ -5,7 +5,7 @@ import { loadPixelUi, type PixelUi } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { nineSlicePatches } from '../../nine-slice.js';
 import type { UiRect } from '../../geometry.js';
-import { loadUiIconSet, UI_ICON_NAMES, type UiIconSet } from '../../skin.js';
+import { loadUiIconSet, UI_ICON_NAMES, type UiIconSet } from '../../ui-icons.js';
 import { loadKitSkin, type UiLoadedSkin, type UiLoadedSkinFamily } from '../skin/load.js';
 import type { UiElement } from '../runtime/element.js';
 import type { UiTone } from '../tokens.js';

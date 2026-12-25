@@ -51,6 +51,8 @@ const FILE_BY_KIND = {
   land_rules: 'land-rules.json',
   town_law: 'town-law.json',
   guild: 'guilds.json',
+  gear_set: 'gear-sets.json',
+  dye: 'dyes.json',
   combat_ability: 'combat-abilities.json',
   zone: 'zones.json',
   sea: 'seas.json',

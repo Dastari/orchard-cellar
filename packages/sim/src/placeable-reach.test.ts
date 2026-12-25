@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimePlaceableBlocksMovement } from './crafting.js';
-import { placeableReach, placeableWorkedAt } from './placeable-reach.js';
+import { placeableReach, placeableWithinTiles, placeableWorkedAt } from './placeable-reach.js';
 import { TILE_SIZE_FIXED, type Direction } from './state.js';
 
 const registry = bootstrapContentRegistry();
@@ -32,5 +32,11 @@ describe('what an actor works at', () => {
   it('never takes a flat thing underfoot', () => {
     const rug = { id: 3n, kind: flat.id.slice(7), definitionId: flat.id, open: false, tileX: 409, tileY: 367 };
     expect(placeableWorkedAt(registry, [rug], at(409.5, 367.5, 'down'))).toBeNull();
+  });
+
+  it('measures the reach of a wide bench from every tile it stands on', () => {
+    const bench = { id: 4n, kind: 'saddlers_bench', open: false, tileX: 404, tileY: 370 };
+    for (const x of [404.5, 405.5]) expect(placeableWithinTiles(registry, bench, at(x, 371.75, 'up'), 1.5)).toBe(true);
+    for (const x of [402.5, 407.5]) expect(placeableWithinTiles(registry, bench, at(x, 371.75, 'up'), 1.5)).toBe(false);
   });
 });

@@ -271,6 +271,21 @@ describe('chunk authority dispatcher: on', () => {
     expect(d.status().fallbacks).toEqual({});
   });
 
+  it('reads only the chunks it does not know, after a refused publication too, and nothing that was handed in before (BUG-228)', () => {
+    const h = harness(), d = dispatcher(h.logger), warm = dispatcher(h.logger), { manifest, store } = island();
+    const first = d.select(h.source)!; expect(h.reads.blobs).toBe(manifest.chunks.length);
+    // A refusal forgets the island, not what a hash stands for.
+    d.release(); const again = d.select(h.source)!; expect(h.reads.blobs).toBe(manifest.chunks.length);
+    expect(again).not.toBe(first); expect(compareLiveIslandRuntime(again, first).equal).toBe(true); expect(again.ground.blocked).not.toBe(first.ground.blocked);
+    for (const { contentHash } of manifest.chunks) warm.handedIn(decodeWorldChunk(store.get(contentHash)!), store.get(contentHash)!.length);
+    expect(compareLiveIslandRuntime(warm.select(h.source)!, first).equal).toBe(true); expect(h.reads.blobs).toBe(manifest.chunks.length);
+    // What was handed in is only what it is: a manifest that says something else of it is refused as before.
+    const wrong = harness({ manifest: { ...manifest, assetRevision: 'assets-2' } }), other = dispatcher(wrong.logger);
+    for (const bytes of store.values()) other.handedIn(decodeWorldChunk(bytes), bytes.length);
+    expect(other.select(wrong.source)).toBeNull(); expect(other.status().lastResolution).toMatchObject({ ok: false, reason: 'incomplete' });
+    d.drop(); d.select(h.source); expect(h.reads.blobs).toBe(2 * manifest.chunks.length);
+  });
+
   it('refuses a runtime missing the ground terrain fields (no fall-through to base transitions)', () => {
     const base: CollisionMap = { width: WORLD.width, height: WORLD.height, blocked: new Uint8Array(0), terrainMinimumElevation: -3,
       terrainTransitions: [{ lowerTileX: 1, lowerTileY: 1, upperTileX: 1, upperTileY: 2 } as never] };
@@ -372,7 +387,7 @@ describe('chunk authority dispatcher: on', () => {
 
 function serverFunctions(dependencies: Record<string, unknown>) {
   const source = ts.createSourceFile('index.ts', readFileSync(new URL('../index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveMapCollisionForSpace', 'liveIslandCombatPolicy',
+  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveMapCollisionForSpace', 'publishedRuntime', 'liveIslandCombatPolicy',
     'liveMapRuntimeGeneratedResourceSuppressed', 'liveMapRuntimeResourceSuppressed', 'liveMapGeneratedResourceSuppressed',
     'liveIslandGeneratedResources'];
   const text = names.map(name => {
@@ -415,6 +430,8 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
     const functions = serverFunctions({
       chunkAuthorityMode, TOPSIDE_SPACE_ID, LIVE_ISLAND_MAP_ID,
       chunkAuthorityDispatcher: dispatcher, composeLiveIslandCollision, runtimeSuppressesGeneratedResource,
+      // Space 9 is a land with this ground; every other space beside the island has none.
+      landRuntime: (land: unknown, spaceId: number): unknown => spaceId === 9 ? functions.liveIslandCollisionRuntime(land) : null,
       contentRegistry: () => ({ contentHash: REGISTRY_HASH }), runtimeTraversalPolicy: () => ({}),
       openFarmPlots, islandFarmPlots: () => [], TILE_SIZE_FIXED,
     });
@@ -463,6 +480,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
     }
     expect(runtime.baseObstacles.ground).toEqual([box(2, 1)]);
     expect(w.functions.liveMapCollisionForSpace(w.ctx, 7, 'ground', base)).toBe(base);
+    expect(w.functions.liveMapCollisionForSpace(w.ctx, 9, 'ground', base)).toEqual(composeChunkIslandCollision(runtime, 'ground', [live]));
   });
 
   it('reads host-shaped Uint8Array blob rows without a per-element copy, and number[] rows too', () => {
@@ -539,8 +557,11 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(outside).not.toMatch(/\.document\.combatRegions/u);
       expect(outside).not.toMatch(/new CombatRegionPolicy\(/u);
       const receivers = [...outside.matchAll(/([\w?.()]+)\.(combatPolicy|combatRegions)\b/gu)].map(match => `${match[1]}.${match[2]}`);
-      expect(new Set(receivers)).toEqual(new Set(['runtime?.combatPolicy', 'runtime?.combatRegions', 'liveIslandCollisionRuntime(ctx)?.combatPolicy',
+      expect(new Set(receivers)).toEqual(new Set(['runtime?.combatPolicy', 'runtime?.combatRegions', 'spaceId)?.combatPolicy',
         'topsideLiveMapRuntime?.combatPolicy', 'tickLiveMapRuntime?.combatPolicy']));
+      // Of the island and of every land beside it, by the one way to a published ground.
+      expect(functionText('liveIslandCombatPolicy')).toContain('return publishedRuntime(ctx, spaceId)?.combatPolicy;');
+      expect(functionText('publishedRuntime')).toContain('return spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : landRuntime(ctx, spaceId);');
       const tick = text.slice(text.indexOf('export const stepWorld ='));
       expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);');
       expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy, watch);');
@@ -625,12 +646,13 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);');
       expect(tick).toContain('seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
       expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime);');
-      expect(tick).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null;');
+      expect(tick).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId);');
       expect(functionText('settleTownStreetlamps')).toContain('mapStreetlampPlans(runtime.staticView)');
       const stash = functionText('hearthStashWithinReach');
       expect(stash.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);
       const swing = functionText('applyToolSwingLifecycle');
-      expect(swing.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);
+      expect(swing.match(/publishedRuntime\(ctx, position\.spaceId\)/gu)).toHaveLength(1);
+      expect(swing).not.toContain('liveIslandCollisionRuntime');
     });
   });
 });

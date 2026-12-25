@@ -8,6 +8,7 @@ import { changeCampSize, changeInterfaceSize } from '@orchard/ui/interface-size'
 import { campTestStage } from '../../ui/src/kit/lab/testing/camp.js';
 import { RECONNECT_GRACE_MS, WORLD_GAP_GRACE_MS, worldGapPresentation } from './world-gap.js';
 import { WorldGate } from './world-gate.js';
+import { groundSpaceOf } from './spawn-readiness.js';
 
 const opened = vi.hoisted(() => ({ stage: null as unknown }));
 vi.mock('@orchard/engine/loading-screen', async original => ({ ...await original<typeof import('@orchard/engine/loading-screen')>(),
@@ -39,7 +40,7 @@ function fixture() {
     worldUpdateOverlay: { draw: vi.fn(), reset: vi.fn() }, worldGate: { loading: vi.fn(), recovery: vi.fn(), note: vi.fn(), close: vi.fn() },
     renderStarted: performance.now(), renderMetrics: { record: vi.fn(), recordRenderSubmit: vi.fn() },
     spawnReadiness: { status: () => ({ ready: true }) as { ready: boolean; reason?: string } }, WORLD_GAP_GRACE_MS, TOPSIDE_SPACE_ID: 0, TILE_SIZE_FIXED: 256,
-    localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
+    activeSpaceDefinition: { spaceId: 0, generator: 'island' }, hasPublishedGround: () => true, groundSpaceOf, localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
     snapshot: { content: { registry: {} }, identityHex: 'me' }, travel: { crossing: vi.fn((): number | undefined => undefined) }, drawTravelVeil: vi.fn(),
     onFarmLand: () => false, drawEntryFade: vi.fn(), FARM_ENTRY_FADE_MS: 5_500, sceneStage: { update: vi.fn() },
   };
@@ -94,6 +95,12 @@ describe('loading, a lost connection, or the last picture of the world', () => {
     expect(deps.renderer.compositeWorld).toHaveBeenCalledOnce();
     deps.worldGapStartedAt = deps.renderStarted - 300; render(); expect(deps.worldGate.note).toHaveBeenCalledWith('terrain');
     deps.spawnReadiness = { status: () => ({ ready: false, reason: 'world_updating' }) }; render(); expect(deps.worldGate.note).toHaveBeenLastCalledWith('world-updating');
+  });
+  it('pins the island around who arrives there while the house they came from is still shown', () => {
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready';
+    deps.activeSpaceDefinition = { spaceId: 65520, generator: 'interior' }; deps.hasPublishedGround = () => false;
+    deps.spawnReadiness = { status: () => ({ ready: false, reason: 'awaiting_pin' }) }; deps.localAuthority = { spaceId: 0, x: 402 * 256, y: 320 * 256 };
+    render(); expect(deps.worldSource.setView).toHaveBeenCalledWith({ minX: 402, minY: 320, maxX: 402, maxY: 320 });
   });
   it('covers a journey that waits for the far land with its light instead of a note', () => {
     const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready'; deps.localAuthority = { spaceId: 0, x: 256, y: 256 };

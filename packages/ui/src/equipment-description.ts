@@ -2,6 +2,7 @@ import { sentenceCase } from './wording.js';
 import type { ContentRegistry, Modifier } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT } from '@orchard/sim/container-addressing';
 import { compileEquipmentLoadout } from '@orchard/sim/equipment-loadout';
+import { wornGearSets } from '@orchard/sim/gear-sets';
 import { activeEquipmentSlotAccepts, EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 import { itemContainerContentResolver } from '@orchard/sim/item-containers';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
@@ -12,7 +13,7 @@ const labels: Partial<Record<Modifier['target'],string>> = {
   criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
   sprintSpeed:'running speed',manaRegen:'mana regeneration',
   toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
-  hungerCost:'hunger from effort',
+  hungerCost:'hunger from effort',coldResist:'cold resistance',heatResist:'heat resistance',poisonResist:'poison resistance',
 };
 /** Attribute modifiers are whole points, not centi-units (Gear-D3); so is the bonus to the roll for a catch. */
 const attributeLabels: Partial<Record<Modifier['target'],string>> = {
@@ -31,7 +32,7 @@ export function equipmentModifierLabel(mod:Modifier):string {
   const regen=regenLabels[mod.target];
   if (regen!==undefined && mod.layer==='flat') return `${sign}${centi(mod.value)} ${regen}`;
   if (mod.target==='maxHealth' && mod.layer==='flat') return `${sign}${centi(mod.value)} health`;
-  const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
+  const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' || mod.target.endsWith('Resist') ? '%' : '';
   return `${sign}${centi(mod.value)}${unit} ${labels[mod.target]??mod.target}`;
 }
 /** What a drink or meal does for the one who takes it (Farm-D5): its stars, each bonus, and how long it lasts. What
@@ -85,6 +86,13 @@ export function equipmentDescriptionLines(
     if (item.ranged !== undefined) lines.push(`Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
   }
   lines.push(...(item.modifiers??[]).map(equipmentModifierLabel));
+  // What the piece does together with others, and how many of them would be worn with it.
+  const together=new Set(previewInventory.filter(row=>row.container==='equipment' && row.quantity>0).map(row=>`item:${row.itemKind}`));
+  for (const {set,count} of wornGearSets(registry.gearSets.values(),together)) {
+    if (!set.pieces.includes(item.id)) continue;
+    lines.push(`${set.displayName}: ${count} of ${set.pieces.length} worn`);
+    for (const bonus of set.bonuses) lines.push(`${bonus.worn<=count?'✓ ':''}With ${bonus.worn}: ${bonus.modifiers.map(equipmentModifierLabel).join(', ')}`);
+  }
   if (item.tool?.swing !== undefined) {
     if (item.combat === undefined && item.tool.swing.baseDamageCenti !== undefined) lines.push(`Base damage ${item.tool.swing.baseDamageCenti / 100}`);
     lines.push('F: swing in facing direction');

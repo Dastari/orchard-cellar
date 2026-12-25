@@ -5787,6 +5787,184 @@
             "assetId": "prop_old_stone_low_wall_pier",
             "runs": []
           }
+        },
+        {
+          "id": "camp_palisade",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:camp_palisade"
+            ],
+            "assetIds": [
+              "prop_camp_palisade"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "camp_palisade_broken"
+          ],
+          "sheet": {
+            "assetId": "prop_camp_palisade",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "camp_palisade_broken",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:camp_palisade_broken"
+            ],
+            "assetIds": [
+              "prop_camp_palisade_broken"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "camp_palisade"
+          ],
+          "sheet": {
+            "assetId": "prop_camp_palisade_broken",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "camp_pen",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:camp_pen"
+            ],
+            "assetIds": [
+              "prop_camp_pen"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [],
+          "sheet": {
+            "assetId": "prop_camp_pen",
+            "runs": []
+          }
         }
       ]
     },

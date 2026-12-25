@@ -1,0 +1,70 @@
+{
+  "name": "icon_farm_cranberry_rice",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........b......",
+        "........bgb.....",
+        "......cchbc.....",
+        "....9a353d5c....",
+        "...aa36e3556a...",
+        "..9a6633666339..",
+        "..93d5e3533539..",
+        "1173000050050711",
+        "1002277007702001",
+        ".18002000040041.",
+        "..888222224444..",
+        "..188222224441..",
+        "...1244444ff1...",
+        "....11111111....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#331522",
+    "1": "#260f1c",
+    "2": "#b06436",
+    "3": "#54476a",
+    "4": "#86412b",
+    "5": "#ff6a58",
+    "6": "#7a3c10",
+    "7": "#f3bb6b",
+    "8": "#d68d49",
+    "9": "#2c2438",
+    "a": "#ffffff",
+    "b": "#0b2532",
+    "c": "#26071f",
+    "d": "#fff0e4",
+    "e": "#a81c38",
+    "f": "#5a2726",
+    "g": "#86d64c",
+    "h": "#42b045"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_cranberry_rice.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_cranberry_rice.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

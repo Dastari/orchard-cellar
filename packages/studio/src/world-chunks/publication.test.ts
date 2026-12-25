@@ -38,20 +38,23 @@ describe('Studio chunk publication (static world S7b-3)', () => {
   it('mirrors the server commit it predicts (pinned source)', () => {
     const index = readFileSync(new URL('../../../world/src/index.ts', import.meta.url), 'utf8');
     const commit = index.slice(index.indexOf('function commitLiveMapSnapshot('), index.indexOf('function isAuthoredLandmarkPlaceable('));
-    expect(commit).toContain('if (preserveUnspecifiedPolicy && document.combatRegions === undefined && existing !== null) {');
-    expect(commit).toContain('const { document: canonical, documentJson, contentHash, verifyArchive } = publicationMapHead(document, revision);');
-    expect(commit).toContain('archiveLiveMapChunkRevision(ctx, history, verifyArchive, publicationBlobs)');
+    expect(commit).toContain('if (preserveUnspecifiedPolicy && existing !== null) document = keepUnspecifiedPolicy(document, () => readHead(existing.documentJson), work);');
+    const policy = readFileSync(new URL('../../../world/src/live-map-publication.ts', import.meta.url), 'utf8');
+    expect(policy).toContain('if (document.combatRegions !== undefined) return document;'); expect(policy).toContain('({ ...document, combatRegions })');
+    expect(commit).toContain('const { document: canonical, documentJson, contentHash, verifyArchive } = work.once(\'head\', [document, revision], () => publicationMapHead(document, revision));');
+    expect(commit).toContain('archiveLiveMapChunkRevision(ctx, history, verifyArchive, publicationBlobs, work)');
     const archive = readFileSync(new URL('../../../world/src/live-map-chunk-history.ts', import.meta.url), 'utf8');
     const head = archive.slice(archive.indexOf('export function publicationMapHead('), archive.indexOf('export function verifiedChunkHistoryDocument('));
     expect(head).toContain('const head = liveMapHeadSource(source, revision);');
     expect(head).toContain('return { ...head, verifyArchive };');
     const reducer = index.slice(index.indexOf('export const publishLiveMapWithChunks'), index.indexOf('export const adminMoveHomestead ='));
-    expect(reducer).toContain('const blobs = publicationBlobReader(historyBlobReader(ctx));');
-    expect(reducer).toContain('requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs));');
+    expect(reducer).toContain('const blobs = blobsOfPublication(ctx);');
+    expect(reducer).toContain('requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs), work);');
     expect(reducer).toContain('commitLiveMapSnapshot(ctx, prepared.document, input.expectedRevision, input.clientMutationId, {');
     expect(reducer).toContain('afterHead: commitChunks, publicationBlobs: blobs, readHead: prepared.readHead');
     const prepared = index.slice(index.indexOf('function preparedLiveMapPublication('), index.indexOf('export const publishLiveMapWithChunks'));
-    expect(prepared).toContain('mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined');
+    expect(prepared).toContain('readHead = liveMapHeadReader(ctx, mapId, work)');
+    expect(index.slice(index.indexOf('function liveMapHeadReader('), index.indexOf('function commitLiveMapSnapshot('))).toContain('mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined');
   });
 
   it('stages only the blobs the current publication lacks, once each, then commits map and chunks together', async () => {

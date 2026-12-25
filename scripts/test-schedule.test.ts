@@ -75,6 +75,8 @@ describe('asset cache in CI', () => {
       visited.add(path);
       const url = new URL(`../${path}`, import.meta.url);
       for (const [, specifier] of readFileSync(url, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)) {
+        const shared = /^@orchard\/ui\/(.+)$/.exec(specifier!)?.[1];
+        if (shared !== undefined) { visit(`packages/ui/src/${shared}.ts`); continue; }
         expect(specifier!.startsWith('.') || specifier!.startsWith('node:'), `${path} imports ${specifier}`).toBe(true);
         if (specifier!.startsWith('.')) visit(new URL(specifier!.replace(/\.js$/, '.ts'), url).pathname.slice(new URL('..', import.meta.url).pathname.length));
       }

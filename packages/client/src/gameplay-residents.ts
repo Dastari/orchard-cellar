@@ -1,6 +1,6 @@
 import {
   hearthInteriorNativePlacements,
-  runtimeHearthInteriorForSpace,
+  hearthInteriorForSpace,
   type ContentRegistry,
   type Direction,
   type NpcContentDefinition,
@@ -171,7 +171,7 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   if (!spaces) bedsByRegistry.set(registry, (spaces = new Map()));
   let beds = spaces.get(spaceId);
   if (!beds) {
-    const interior = runtimeHearthInteriorForSpace(registry, spaceId);
+    const interior = hearthInteriorForSpace(registry, spaceId);
     // A double bed's left pillow sits two pixels further inside its frame.
     beds = new Map((interior ? hearthInteriorNativePlacements(registry, interior) : [])
       .filter((item) => item.shape.id.endsWith('_bed'))
@@ -186,6 +186,13 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   // The bed's foot meets the top of this tile; its covers begin 19 px higher.
   const inset = beds.get(tileX + ':' + (tileY - 1));
   return inset === undefined ? null : { x: tileX * 16 + 8 + inset, y: tileY * 16 - 19 + 47 - SLEEPER_CHIN };
+}
+/** Against the foot of the seat: the floor under somebody who sits, by the side they look to. */
+const ON_SEAT: Readonly<Partial<Record<Direction, readonly [x: number, y: number]>>> = { down: [0, 4], up: [0, -1], left: [-3, 0], right: [3, 0] };
+export function drawSeatedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, seat: { readonly x: number; readonly foot: number; readonly facing: Direction }, clock: number,
+  cameraX: number, cameraY: number, scale: number) {
+  const [right, lower] = ON_SEAT[seat.facing] ?? [0, 0];
+  return look && drawFigure(context, { figure: look.figure, task: 'sit' }, seat.x + right, seat.foot + lower, seat.facing, false, clock, cameraX, cameraY, scale);
 }
 export function drawTuckedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, pillow: Point,
   cameraX: number, cameraY: number, scale: number) {

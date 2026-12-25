@@ -1,8 +1,8 @@
-import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
+import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/stored-appearance';
 import type { NpcOutfitContentDefinition } from '@orchard/sim';
 import type { WornSlot } from './catalogue.js';
 
-export interface WornChoice { readonly piece: string; /** Other colours than the design's own. */ readonly way?: string }
+export interface WornChoice { readonly piece: string; /** Other colours than the design's own. */ readonly way?: string; /** Dyed over that, as `red/-/-/linen`. */ readonly dyes?: string }
 /** What somebody has selected: a design with its colours, or a thing that is carried as its picture, by item kind. */
 export type HeldLook = { readonly design: string; readonly way?: string; /** False = a light that is out. */ readonly lit?: boolean; readonly thing?: undefined }
   | { readonly thing: string; readonly design?: undefined; readonly way?: undefined; readonly lit?: undefined };

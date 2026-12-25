@@ -33,7 +33,8 @@ describe.each(spaces)('walking in $id', space => {
   it('lets a visitor stand at every piece, and in front of all that is used from there', () => {
     const places = standingPlaces(check);
     for (const { object, feet, x, foot } of pieces) {
-      if (feet.length === 0) continue;
+      // Water in a floor stops people, but it is ground to walk along and not a piece to come to.
+      if (feet.length === 0 || registry.objects.get(object)!.components.identity?.tags?.includes('scenery.water') === true) continue;
       const own = places.filter(stand => stand.object === object && Math.abs(stand.x - x) < 64 && Math.abs(stand.y - foot) < 64);
       expect(own.length, `${object} at ${x}, ${foot}`).toBeGreaterThan(0);
       if (objectBounds(registry.objects.get(object)!.components.sprite!.asset)?.use?.some(([side]) => side === 'south') === true)

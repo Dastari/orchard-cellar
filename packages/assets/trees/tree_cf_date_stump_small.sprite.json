@@ -1,0 +1,55 @@
+{
+  "name": "tree_cf_date_stump_small",
+  "category": "trees",
+  "size": [
+    14,
+    16
+  ],
+  "anchor": [
+    7,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        ".....0000.....",
+        "....042852....",
+        "....092254....",
+        "....0663470...",
+        "....0a33730...",
+        "...10000001...",
+        ".....1111.....",
+        "..............",
+        "..............",
+        "..............",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#281a24",
+    "1": "#00000064",
+    "2": "#d0a06c",
+    "3": "#8a6450",
+    "4": "#60403c",
+    "5": "#5a2f28",
+    "6": "#b48c6c",
+    "7": "#3a2430",
+    "8": "#e8c690",
+    "9": "#d8b890",
+    "a": "#f4deb8"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "tree_cf_date_stump_small.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_date_stump_small.hd2.png",
+  "approved": true,
+  "bakedShadowColor": "#00000064"
+}

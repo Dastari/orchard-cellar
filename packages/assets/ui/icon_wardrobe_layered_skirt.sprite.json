@@ -1,0 +1,74 @@
+{
+  "name": "icon_wardrobe_layered_skirt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        "....01233240....",
+        "....01122540....",
+        "....67777778....",
+        "...899aabba78...",
+        "...899cabda76...",
+        "...89acabdaa6...",
+        "...eefffgggee6..",
+        "..6hhijeekiii6..",
+        "..6hhijikliie6..",
+        "..7hkjjikklig6..",
+        ".67777ffggg7776.",
+        ".699bc7c7dba7a6.",
+        ".69bbcaabdda7a6.",
+        "6933ccfcbggggga6",
+        ".66666666666666."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#200c16",
+    "1": "#cf8f5a",
+    "2": "#30141c",
+    "3": "#ffffff",
+    "4": "#562726",
+    "5": "#804330",
+    "6": "#2c081c",
+    "7": "#420c26",
+    "8": "#3e200f",
+    "9": "#ffa184",
+    "a": "#b52a36",
+    "b": "#dc4a42",
+    "c": "#f56c55",
+    "d": "#7c1830",
+    "e": "#5e3412",
+    "f": "#f3eee0",
+    "g": "#ddd6c9",
+    "h": "#fffbd2",
+    "i": "#d6962a",
+    "j": "#fff08c",
+    "k": "#f8c84a",
+    "l": "#9c6216"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_layered_skirt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_layered_skirt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

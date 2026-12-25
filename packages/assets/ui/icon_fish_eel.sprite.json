@@ -1,0 +1,54 @@
+{
+  "name": "icon_fish_eel",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".........000000.",
+        "........01000...",
+        "........00......",
+        ".......010......",
+        "......020.......",
+        "......00........",
+        "....000.........",
+        ".00000..........",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#10201f",
+    "1": "#c4bc72",
+    "2": "#688254"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_fish_eel.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_fish_eel.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

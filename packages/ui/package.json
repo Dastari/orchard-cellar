@@ -1,6 +1,6 @@
 {
   "name": "@orchard/ui",
-  "version": "0.73.0",
+  "version": "0.75.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,10 +10,13 @@
     "./wardrobe/items": "./src/wardrobe/items.ts",
     "./wardrobe/colours": "./src/wardrobe/colours.ts",
     "./wardrobe/catalogue": "./src/wardrobe/catalogue.ts",
+    "./wardrobe/more": "./src/wardrobe/more.ts",
+    "./wardrobe/repository": "./src/wardrobe/repository.ts",
     "./wardrobe/testing": "./src/wardrobe/testing.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
     "./release-file": "./src/release-file.ts",
+    "./pwa-update": "./src/pwa-update.ts",
     "./interface-size": "./src/interface-size.ts",
     "./camp": "./src/kit/camp/index.ts",
     "./deed": "./src/kit/deed/index.ts",

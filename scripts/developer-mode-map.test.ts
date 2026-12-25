@@ -18,11 +18,13 @@ describe('the embedded map', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('keeps map uploads and restores paused without blocking inspection or content changes', async () => {
+  it('passes map writes on, and with publishing off holds uploads and restores without blocking inspection or content changes', async () => {
     const write = vi.fn(), read = vi.fn(), publishContentChangeSet = vi.fn();
-    const adapter = gameMapAdapter({
+    const live = {
       publishMap: write, bringBackMap: write, nameMap: write, previousMaps: read, publishContentChangeSet,
-    } as unknown as Parameters<typeof gameMapAdapter>[0]);
+    } as unknown as Parameters<typeof gameMapAdapter>[0];
+    expect(gameMapAdapter(live)).toBe(live);
+    const adapter = gameMapAdapter(live, false);
     await expect(adapter.publishMap!({} as never, '', 1)).rejects.toThrow('paused');
     await expect(adapter.bringBackMap!('1', 2)).rejects.toThrow('paused');
     await expect(adapter.nameMap!(2, 'Test')).rejects.toThrow('paused');
@@ -31,13 +33,18 @@ describe('the embedded map', () => {
     expect(adapter.publishContentChangeSet).toBe(publishContentChangeSet);
   });
 
-  it('keeps a draft across visits only for the current connection', () => {
+  it('keeps a draft across visits only for the same account', () => {
     const connection = {} as DbConnection;
     mapDrafts(connection).setItem('draft', 'garden');
     expect(mapDrafts(connection).getItem('draft')).toBe('garden');
     expect(mapDrafts({} as DbConnection).getItem('draft')).toBeNull();
     mapDrafts(connection).removeItem('draft');
     expect(mapDrafts(connection).getItem('draft')).toBeNull();
+    // The line broke and came back: the same account goes on, another one finds nothing.
+    const by = (hex: string) => ({ identity: { toHexString: () => hex } }) as unknown as DbConnection;
+    mapDrafts(by('a')).setItem('draft', 'orchard');
+    expect(mapDrafts(by('a')).getItem('draft')).toBe('orchard');
+    expect(mapDrafts(by('b')).getItem('draft')).toBeNull();
   });
 
   it('borrows the running subscription, verifies the head, and follows a restore without re-reading unchanged chunks', async () => {
@@ -45,7 +52,7 @@ describe('the embedded map', () => {
     let shadow = { revision: 2, manifestJson: first.manifestJson };
     const empty = { iter: () => [] }, read = vi.fn(async () => new Response(null, { status: 404 }));
     vi.stubGlobal('fetch', read);
-    const bringBackLiveMap = vi.fn(async () => { shadow = { revision: 3, manifestJson: second.manifestJson }; });
+    const bringBackLiveMapInSteps = vi.fn(async () => { shadow = { revision: 3, manifestJson: second.manifestJson }; });
     const subscribe = vi.fn(), disconnect = vi.fn();
     const connection = {
       identity: { toHexString: () => 'trial' }, subscriptionBuilder: subscribe, disconnect,
@@ -54,8 +61,8 @@ describe('the embedded map', () => {
         playerPublic: empty, playerAppearance: empty, worldWildlifeProfile: empty, worldPlaceable: empty,
         worldCombatTarget: empty, worldResource: empty, worldSurface: empty, worldNpc: empty, playerPosition: empty, homestead: empty,
       },
-      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash) },
-      reducers: { bringBackLiveMap },
+      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash), bringBackLiveMapInSteps },
+      reducers: {},
     } as unknown as DbConnection;
     const { adapter, sync } = liveMap({ connection, role: 'admin', hash: 'catalogue', current: () => true }, () => {});
     adapter.connect();
@@ -63,7 +70,7 @@ describe('the embedded map', () => {
     await adapter.bringBackMap!('5', 7);
     sync(); sync();
     await vi.waitFor(() => expect(adapter.view().mapDocument?.contentHash).toBe(second.head.contentHash));
-    expect(bringBackLiveMap).toHaveBeenCalledWith(expect.objectContaining({ revisionId: 5n, expectedRevision: 7 }));
+    expect(bringBackLiveMapInSteps).toHaveBeenCalledWith(expect.objectContaining({ revisionId: 5n, expectedRevision: 7 }));
     expect(read).toHaveBeenCalledTimes(1);
     expect(read.mock.calls[0]).toEqual([expect.stringMatching(/^\/world\/0\//u), expect.anything()]);
     adapter.disconnect();
@@ -72,8 +79,8 @@ describe('the embedded map', () => {
     await expect(adapter.bringBackMap!('6', 8)).rejects.toThrow('not_connected');
   });
 
-  it('keeps DEVELOPER_MAP_PUBLISHING false across all three pause gates and enables repaint in embedded publish', async () => {
-    expect(DEVELOPER_MAP_PUBLISHING).toBe(false);
+  it('publishes from the game with repaint, and keeps the one switch in all three gates', async () => {
+    expect(DEVELOPER_MAP_PUBLISHING).toBe(true);
     for (const rel of [
       '../packages/studio/src/tools/paint/top-band.ts',
       '../packages/studio/src/embedded/map.ts',
@@ -93,8 +100,8 @@ describe('the embedded map', () => {
     const reducers = {
       stageTerrainPictures: vi.fn(async () => { calls.push('pictures'); }),
       stageWorldChunkBlob: vi.fn(async () => { calls.push('blob'); }),
-      publishLiveMapWithChunks: vi.fn(async () => { calls.push('commit'); }),
     };
+    const publishLiveMapInSteps = vi.fn(async () => { calls.push('commit'); });
     const connection = {
       identity: { toHexString: () => 'trial' }, subscriptionBuilder: vi.fn(), disconnect: vi.fn(),
       db: {
@@ -104,7 +111,7 @@ describe('the embedded map', () => {
         playerPublic: empty, playerAppearance: empty, worldWildlifeProfile: empty, worldPlaceable: empty,
         worldCombatTarget: empty, worldResource: empty, worldSurface: empty, worldNpc: empty, playerPosition: empty, homestead: empty,
       },
-      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash) },
+      procedures: { readWorldChunkBlob: async ({ contentHash }: { contentHash: string }) => first.readBlob(contentHash), publishLiveMapInSteps },
       reducers,
     } as unknown as DbConnection;
     const mockPort = (): LiveMapPublicationPort => ({
@@ -144,7 +151,7 @@ describe('the embedded map', () => {
     });
     await expect(adapter.publishMap!({ id: 'live-island' } as never, '{"delta":2}', 7)).rejects.toThrow('revision_conflict');
     expect(calls).toEqual(['pictures']);
-    expect(reducers.publishLiveMapWithChunks).toHaveBeenCalledTimes(1);
+    expect(publishLiveMapInSteps).toHaveBeenCalledTimes(1);
 
     // Permission revoked mid-upload: F4 stops before staging blobs or committing.
     shadow = { ...shadow, revision: 2 };
@@ -155,7 +162,7 @@ describe('the embedded map', () => {
     });
     await expect(adapter.publishMap!({ id: 'live-island' } as never, '{"delta":3}', 7)).rejects.toThrow('access_changed');
     expect(calls).toEqual(['pictures']);
-    expect(reducers.publishLiveMapWithChunks).toHaveBeenCalledTimes(1);
+    expect(publishLiveMapInSteps).toHaveBeenCalledTimes(1);
 
     // Release publisher (`scripts/willowharbour-village/publish.ts`) checks manifestRoom and stops on a mid-run F4 publish.
     const releasePublish = readFileSync(new URL('./willowharbour-village/publish.ts', import.meta.url), 'utf8');

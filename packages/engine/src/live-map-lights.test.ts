@@ -88,9 +88,11 @@ it('lights village lamps by the clock on the map itself, also where town lamps a
     }]}]};
     await preloadLiveMapObjectAssets(document);
     expect(liveMapObjectPointLights(document,registry,0n),assetName).toEqual([]);
-    expect(liveMapObjectPointLights(document,registry,nightTick,true),assetName).toHaveLength(1);
+    // The lamp on a house wall also lights the ground before the wall, with a light of its own.
+    const lights=assetName.startsWith('prop_house_')?2:1;
+    expect(liveMapObjectPointLights(document,registry,nightTick,true),assetName).toHaveLength(lights);
     // The time of day counts, not the age of the world.
-    expect(mapObjectPointLights(document,registry,0n,true,undefined,nightTick),assetName).toHaveLength(1);
+    expect(mapObjectPointLights(document,registry,0n,true,undefined,nightTick),assetName).toHaveLength(lights);
     expect(mapObjectPointLights(document,registry,nightTick,true,undefined,0n),assetName).toEqual([]);
   }
 });

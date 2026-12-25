@@ -1,1 +1,0 @@
-- The Skills star is no longer a tab on the character book; instead, a Skills button with the star icon and any unspent skill point count stands in the Professions heading on the right page, while the K shortcut still opens Skills.

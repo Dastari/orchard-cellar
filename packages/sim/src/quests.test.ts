@@ -42,8 +42,11 @@ function source(
 
 describe('quest definitions and progress', () => {
   it('keeps every registered quest structurally safe for authority', () => {
+    const { quests } = bootstrapContentRegistry();
     for (const definition of Object.values(QUEST_DEFINITIONS)) {
-      expect(validateQuestDefinition(definition)).toEqual([]);
+      // The first stage of a quest may be only a talk. Its goals come in a later stage.
+      const quest = quests.get(`quest:${definition.id}`)!, first = quest.stages.find(({ id }) => id === quest.start)!, onlyTalk = first.goals.length === 0 && (first.talks ?? []).length > 0;
+      expect(validateQuestDefinition(definition), definition.id).toEqual(onlyTalk ? ['objectives must not be empty'] : []);
     }
     expect(questDefinition('not-a-real-quest')).toBeNull();
   });

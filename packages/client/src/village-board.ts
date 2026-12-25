@@ -1,5 +1,5 @@
-import { besideBoard, boardListByKey, coinPurseFromBronze, itemFitsParcel, openVillageWork, TILE_SIZE_FIXED, villageBoards, villageWorkKey, type ContentRegistry, type VillageWorkState } from '@orchard/sim';
-import type { GameBoardGifts, GameBoardGroup, GameBoardModel, GameBoardParcels, GameBoardRow, GameParcel } from '@orchard/ui/game';
+import { besideBoard, boardListByKey, coinPurseFromBronze, openVillageWork, TILE_SIZE_FIXED, villageBoards, villageWorkKey, type ContentRegistry, type VillageWorkState } from '@orchard/sim';
+import type { GameBoardGifts, GameBoardGroup, GameBoardModel, GameBoardRow } from '@orchard/ui/game';
 import type { FailureWording } from './failure-wording.js';
 import type { WorldInteraction } from './world-interactions.js';
 
@@ -16,9 +16,7 @@ export const BOARD_FAILURES: FailureWording = [
   ['board_out_of_reach', 'Go back to the notice board first'], ['sale_quantity_missing', 'You do not carry enough of it'],
   ['order_quote_changed', 'The price has changed. Look again'], ['wallet_full', 'Your purse cannot hold more'],
   ['insufficient_funds', 'You do not have that much'], ['gift_too_small', 'That is too little to write down'],
-  ['parcel_only_to_friends', 'Parcels go to friends only'], ['parcels_most_waiting', 'No more of your parcels fit into the post'], ['parcel_not_found', 'Somebody has taken it already'],
-  ['parcel_on_the_way', 'It is still on its way'], ['parcel_no_room', 'Your bag is full. It waits here'], ['trade_item_unavailable', 'That has moved in your bag. Choose again'],
-  ['item_not_tradeable', 'That cannot be sent'], ['container_not_empty', 'Empty it first'],
+  ['trade_item_unavailable', 'That has moved in your bag. Choose again'], ['item_not_tradeable', 'That cannot be handed over'], ['container_not_empty', 'Empty it first'],
   ['mounted_action_forbidden', 'Get off first'], ['descent_inventory_locked', 'Finish your Delve first'],
 ];
 
@@ -46,7 +44,7 @@ export function boardModel(registry: ContentRegistry, board: Board, orders: Iter
     } });
     groups.set(list.days, group);
   }
-  return { title: 'Notice board', groups: [...groups].sort(([left], [right]) => left - right).map(([days, { until, rows }]): GameBoardGroup => ({
+  return { title: 'Notice board', ...(board.fields.post === undefined ? {} : { post: 'Letters and parcels are at the post box now.' }), groups: [...groups].sort(([left], [right]) => left - right).map(([days, { until, rows }]): GameBoardGroup => ({
     title: days === 1 ? 'Today' : days === 7 ? 'This week' : `For ${days} days`, left: boardTimeLeft(until, nowMicros),
     rows: rows.sort((left, right) => left.at - right.at || (left.row.id < right.row.id ? -1 : 1)).map(({ row }) => row),
   })) };
@@ -75,42 +73,6 @@ export function boardGifts(board: Board, facts: {
     done: done.map(({ name }) => name),
     thanks: [...facts.thanks].sort((left, right) => left.place - right.place).slice(0, NAMES_ON_THE_BOARD).flatMap(({ name, rank: held }) => thanks[held - 1] === undefined ? [] : [{ name, title: thanks[held - 1]!.title }]),
   };
-}
-
-/** The page with the post, or nothing at a board without one. */
-export function boardParcels(registry: ContentRegistry, board: Board, facts: {
-  readonly friends: Iterable<{ readonly state: string; readonly name: string; readonly identity: { toHexString(): string } }>;
-  readonly parcels: Iterable<{ readonly id: bigint; readonly incoming: boolean; readonly name: string; readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly arrivesMicros: bigint }>;
-  readonly cells: Iterable<{ readonly container: string; readonly index: number; readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly contents?: bigint | undefined }>;
-  readonly purseBronze: bigint; readonly nowMicros: bigint;
-}): GameBoardParcels | undefined {
-  const { post } = board.fields;
-  if (post === undefined) return undefined;
-  const itemName = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? kind, rows = [...facts.parcels].sort((left, right) => left.id < right.id ? -1 : 1);
-  const shown = ({ id, incoming, name, itemKind, quantity, durability, arrivesMicros }: (typeof rows)[number]): GameParcel => {
-    const there = arrivesMicros <= facts.nowMicros, left = boardTimeLeft(arrivesMicros, facts.nowMicros);
-    return { id: String(id), itemKind, itemName: itemName(itemKind), quantity, durability, ready: there || !incoming, caption: `${incoming ? 'From' : 'To'} ${name}${there ? incoming ? '' : ', waits for them' : `, ${left}`}` };
-  };
-  return {
-    incoming: rows.filter(({ incoming }) => incoming).map(shown), sent: rows.filter(({ incoming }) => !incoming).map(shown),
-    friends: [...facts.friends].filter(({ state }) => state === 'friend').map(({ identity, name }) => ({ id: identity.toHexString(), name })).sort((left, right) => left.name.localeCompare(right.name)),
-    bag: [...facts.cells].filter((cell) => (cell.container === 'hotbar' || cell.container === 'backpack') && cell.quantity > 0 && cell.contents === undefined && itemFitsParcel(registry, cell.itemKind))
-      .sort((left, right) => (left.container === right.container ? left.index - right.index : left.container === 'hotbar' ? -1 : 1))
-      .map(({ container, index, itemKind, quantity, durability }) => ({ id: `${container}:${index}`, itemKind, itemName: itemName(itemKind), quantity, durability })),
-    postageBronze: BigInt(post.postageBronze), purseBronze: facts.purseBronze, travelMinutes: post.travelMinutes, full: rows.filter(({ incoming }) => !incoming).length >= post.mostWaiting,
-  };
-}
-
-/** Tells once when parcels have come: after signing in, and when one arrives while somebody plays. */
-export class ParcelNews {
-  private session = '';
-  private told = new Set<string>();
-  read(session: string, parcels: Iterable<{ readonly id: bigint; readonly incoming: boolean; readonly name: string; readonly arrivesMicros: bigint }>, nowMicros: bigint): string | null {
-    if (session !== this.session) { this.session = session; this.told = new Set(); }
-    const fresh = [...parcels].filter((parcel) => parcel.incoming && parcel.arrivesMicros <= nowMicros && !this.told.has(String(parcel.id)));
-    for (const { id } of fresh) this.told.add(String(id));
-    return fresh.length === 0 ? null : fresh.length === 1 ? `A parcel from ${fresh[0]!.name} waits at the notice board` : `${fresh.length} parcels wait for you at the notice board`;
-  }
 }
 
 /** The title of somebody's gifts, for lists of players. */

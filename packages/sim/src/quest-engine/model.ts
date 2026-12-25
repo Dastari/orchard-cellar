@@ -43,7 +43,9 @@ export type QuestCondition =
   | { readonly weather: string }
   | { readonly moon: string }
   | { readonly partySizeAtLeast: number }
-  | { readonly inPlace: string };
+  | { readonly inPlace: string }
+  /** How much lies in a store that all players fill together. */
+  | { readonly storeHolds: { readonly store: string; readonly itemKind: string; readonly atLeast: number } };
 
 export type QuestEffect =
   | { readonly kind: 'giveItems' | 'takeItems'; readonly items: readonly QuestItemRequirement[] }
@@ -68,7 +70,7 @@ export interface QuestRewardOption {
 }
 
 /**
- * Counted goals (talk, action, statistic, location) count from the moment the goal opens. Held goals (collect,
+ * Counted goals (talk, action, statistic, location, give, work, stay) count from the moment the goal opens. Held goals (collect,
  * equipment, furnishing, condition) look at how things are now, and open again when that changes, unless `sticky`.
  */
 export type QuestGoal = (QuestObjectiveDefinition | {
@@ -105,8 +107,8 @@ export type QuestLineTrigger =
   | { readonly kind: 'choice'; readonly choiceId: string; readonly needsGoals?: boolean }
   /** The clock of the stage ran out. */
   | { readonly kind: 'timeout' }
-  /** Something happened since the stage began, such as being seen. */
-  | { readonly kind: 'event'; readonly counter: QuestCounter; readonly count: number }
+  /** Something happened since the stage began, such as being seen. `place`: only what happens at this named place. */
+  | { readonly kind: 'event'; readonly counter: QuestCounter; readonly count: number; readonly place?: string }
   /** Only the conditions of the line decide. */
   | { readonly kind: 'when' }
   /** The scene of the stage is over. `ends`: only when it ended in this way. */

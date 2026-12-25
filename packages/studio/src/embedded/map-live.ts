@@ -51,7 +51,7 @@ export function liveMap(
     const state = { verifiedBlobs: new Map(verifiedBlobs), onProgress(value: ChunkMapLoadProgress) {
       if (!signal.aborted) { reading = value; if (value.verifiedChunks % 16 === 0) changed(); }
     } };
-    void loadChunkMapHead('live-island', next.manifestJson, read, 4, signal, state).then(result => {
+    void loadChunkMapHead('live-island', next.manifestJson, read, 12, signal, state).then(result => {
       if (signal.aborted || !game.current()) return;
       const manifest = validateRuntimeManifest(JSON.parse(next.manifestJson));
       verifiedBlobs = new Map(manifest.chunks.map(({ contentHash }) => [contentHash, state.verifiedBlobs.get(contentHash)!]));
@@ -65,7 +65,7 @@ export function liveMap(
 
   const adapter: StudioLiveAdapter = {
     ...(author && {
-      contentDrafts: author.contentDrafts,
+      contentDrafts: author.contentDrafts, nameOf: author.nameOf,
       publishContentChangeSet: async request => active().reducers.publishContentChangeSet(request),
       restoreContentRevision: async request => active().reducers.restoreContentRevision(request),
       tryScene: async (scene, path) => { active(); await connection.reducers.tryScene({ scene, path: [...path] }); },
@@ -83,9 +83,7 @@ export function liveMap(
     terrainPicture: async hash => studioTerrainPictureReader(active(), gameFetch)(hash),
     previousMaps: async limit => JSON.parse(await active().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps,
     previousMapDocument: async id => active().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }),
-    bringBackMap: async (id, expectedRevision) => active().reducers.bringBackLiveMap({
-      revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID(),
-    }),
+    bringBackMap: async (id, expectedRevision) => { await active().procedures.bringBackLiveMapInSteps({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); },
     nameMap: async (revision, words) => active().reducers.nameLiveMap({ revision, words }),
     async publishMap(document, deltaJson, expectedRevision) {
       const from = target, contentHash = active().db.contentHead.packId.find('live')?.contentHash;
@@ -107,10 +105,12 @@ export function liveMap(
           }),
           stagePictures: async pictures => stillCurrent().stageTerrainPictures({ pictures }),
           stageBlob: async bytes => stillCurrent().stageWorldChunkBlob({ bytes }),
-          commit: async request => stillCurrent().publishLiveMapWithChunks(request),
+          commit: async request => { stillCurrent(); await active().procedures.publishLiveMapInSteps(request); },
         }, value => { progress = value; changed(); });
       } finally { progress = null; changed(); }
     },
   };
-  return { adapter, sync };
+  /** Somebody sits down again after playing: people and things have moved meanwhile. */
+  function again() { rows.markAll(); rows.refresh(db); sync(); changed(); }
+  return { adapter, sync, again };
 }

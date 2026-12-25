@@ -1968,7 +1968,7 @@
       {
         "id": "hearth_arrival_rewarded",
         "speaker": "{name:npc:willow_harbour_guide}",
-        "body": "Arrival registered. Here is your 150 bronze. {first:npc:willow_harbour_guide} can introduce you to {first:npc:willow_carpenter}, the village carpenter.",
+        "body": "Arrival registered. Here is your 150 bronze. I can introduce you to {first:npc:willow_carpenter}, the village carpenter.",
         "mode": "dialogue",
         "choices": [
           {
