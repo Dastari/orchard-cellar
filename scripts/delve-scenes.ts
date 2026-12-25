@@ -79,7 +79,8 @@ export class Delver {
       await this.still(); const zoom: number = await page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');
       // The camera stops at the edge of the room, so nobody stands in the middle of the screen there.
       const on = (at: number, me: number, screen: number): number => { const view = screen / zoom, room = SIZE * 16; return (at / 16 - (room <= view ? (room - view) / 2 : Math.min(room - view, Math.max(0, me / 16 - view / 2)))) * zoom; };
-      await page.mouse.move(on(near.x, seen.x, width), on(near.y, seen.y, height) - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
+      await page.mouse.move(on(near.x, seen.x, width), on(near.y, seen.y, height) - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); // The click only takes the target. F strikes, and only what stands before one's face.
+      const dx = near.x - seen.x, dy = near.y - seen.y; await this.who.key(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? KEYS.right : KEYS.left) : dy > 0 ? KEYS.down : KEYS.up, 50); await this.who.key('KeyF'); await this.stage.sleep(240);
     }
     await this.still();
   }
