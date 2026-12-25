@@ -56,7 +56,8 @@ describe('approved food/alchemy P0 intake', () => {
         expect(asset.size).toEqual([16, 16]);
         expect(asset.anchor).toEqual([8, 15]);
       }
-      if (entry.sourcePR !== 90) expect(asset.sourcePalette).toBeUndefined();
+      // A piece drawn anew brings its own colours with it.
+      if (entry.sourcePR !== 90 && !asset.sourcePath?.startsWith('packages/assets/detail/')) expect(asset.sourcePalette).toBeUndefined();
     }
     for (const held of manifest.imports.filter(e => e.reviewStatus !== 'native_import_reviewed')) {
       const delivery = icons.find(e => e.item === held.item)!;

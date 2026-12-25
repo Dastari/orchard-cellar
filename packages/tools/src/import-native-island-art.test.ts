@@ -13,6 +13,15 @@ describe('Native island art provenance and emission',()=>{
     const suffix=specification.category==='tiles'?'tile':'sprite';
     const asset=JSON.parse(readFileSync(resolve(root,`packages/assets/${specification.category}/${specification.name}.${suffix}.json`),'utf8')) as AssetSource;
     expect(asset.approved).toBe(true);expect(asset.sourcePaletteMode).toBe('exact');
+    const drawnAnew=/^packages\/assets\/detail\/.*\.hd[24]\.png$/.test(asset.sourcePath!);
+    if(drawnAnew){
+      // Our own picture has taken the place of the sheet: it is there, in whole frames, and stands on the same canvas.
+      const own=decodePng(readFileSync(resolve(root,asset.sourcePath!))),scale=asset.sourcePath!.endsWith('.hd4.png')?4:2;
+      expect([own.width%(asset.size[0]*scale),own.height%(asset.size[1]*scale)]).toEqual([0,0]);
+      expect(asset.size).toEqual(specification.rect.slice(2));
+      for(const grid of framesForAsset(asset).base!){expect(grid.length).toBe(asset.size[1]);expect(grid.every(row=>row.length===asset.size[0])).toBe(true);}
+      return;
+    }
     expect(asset.sourcePath).toBe(`references/art/kenmi/cute-fantasy/${'sourceDirectory' in specification?specification.sourceDirectory:'volcano'}/`+specification.sheet);
     expect(asset.importedFrom).toBe(specification.sheet.split('/').at(-1));
     const grids=framesForAsset(asset).base!;
