@@ -337,11 +337,11 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const enemyFights = tables.enemyFight
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const enemyPatches = tables.enemyPatch
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const projectiles = tables.worldProjectile
@@ -361,11 +361,11 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const horseCarts = tables.horseCart
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const horseTeams = tables.horseTeam
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
