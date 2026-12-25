@@ -1,0 +1,71 @@
+{
+  "name": "icon_farm_saffron_rice",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".........666....",
+        ".......6e7726...",
+        "......6e772226..",
+        ".....ae7722226..",
+        "....ab7722226...",
+        "...ab9c7222fa...",
+        "..04b94cfcc540..",
+        ".0188884h849510.",
+        "011bi45989954110",
+        "0d148844554551d0",
+        "0gd1145j55511dg0",
+        ".03331111113330.",
+        "..003333333300..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1e2440",
+    "1": "#3c4664",
+    "2": "#4a2014",
+    "3": "#dfe7ea",
+    "4": "#f6d468",
+    "5": "#e4b440",
+    "6": "#2c120e",
+    "7": "#d8924c",
+    "8": "#fcec9c",
+    "9": "#f4822c",
+    "a": "#4a2c10",
+    "b": "#fffad4",
+    "c": "#8a5a20",
+    "d": "#f7f8f4",
+    "e": "#fce0b0",
+    "f": "#b0642c",
+    "g": "#ffffff",
+    "h": "#86d64c",
+    "i": "#42b045",
+    "j": "#c08a2c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_saffron_rice.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_saffron_rice.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

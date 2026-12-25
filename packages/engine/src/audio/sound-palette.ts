@@ -6,8 +6,6 @@ export const spellSounds = {
   rain: 'rain', frost_shard: 'ice', ice_path: 'ice', root_snare: 'earth', quicken: 'earth', quicken_growth: 'earth',
   daybreak: 'light', mend: 'light', ward: 'light', wisp: 'light', harvest_moon: 'light',
   blink: 'ways', hearth: 'ways', hearth_recall: 'ways', lodestone: 'ways', portal: 'ways', mark: 'ways', recall: 'ways',
-  arrow_shell: 'light', mirror: 'light', calm: 'light', chain_of_light: 'light', hanging_lantern: 'light', spirit_friend: 'light', starfall: 'light',
-  fair_wind: 'storm', lift: 'ways', warm_breeze: 'fire', mist_veil: 'rain', quake: 'earth', root_bridge: 'earth', stone_skin: 'earth',
   warm_breeze: 'ways', fair_wind: 'ways', lift: 'ways', mist_veil: 'ways', spirit_friend: 'ways', root_bridge: 'earth', stone_skin: 'earth', quake: 'earth',
   calm: 'light', hanging_lantern: 'light', chain_of_light: 'light', arrow_shell: 'light', starfall: 'light', mirror: 'ice',
   ichor_bolt: 'ichor', bone_armour: 'death', wraith_step: 'death', raise_dead: 'death', ichor: 'ichor',

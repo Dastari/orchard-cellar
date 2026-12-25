@@ -1,0 +1,66 @@
+{
+  "name": "item_crop_cranberry",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...222..........",
+        "..254442..da22..",
+        "...255e42b44442.",
+        "...24888cb555552",
+        "..24444c8a21222.",
+        ".255522283301...",
+        "..1211.1390001..",
+        "..133001300061..",
+        ".1390001100761..",
+        ".1300733377331..",
+        "..0003990073001.",
+        "...173900060001.",
+        "....13000660061.",
+        ".....0006670761.",
+        ".....106611111..",
+        ".......11......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#e04a4c",
+    "1": "#2c0a1e",
+    "2": "#0b2532",
+    "3": "#f48a78",
+    "4": "#86d64c",
+    "5": "#1f8449",
+    "6": "#bc2438",
+    "7": "#4c0c24",
+    "8": "#0d3340",
+    "9": "#ffd4c0",
+    "a": "#241022",
+    "b": "#30162a",
+    "c": "#42b045",
+    "d": "#eab077",
+    "e": "#cdf27a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_crop_cranberry.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crop_cranberry.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

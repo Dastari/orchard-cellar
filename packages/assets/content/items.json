@@ -4032,6 +4032,125 @@
     }
   },
   {
+    "id": "item:cranberry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry",
+    "icon": {
+      "asset": "item_crop_cranberry"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.cranberry",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT CRANBERRY",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cranberry"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cranberry_rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry Rice",
+    "icon": {
+      "asset": "icon_farm_cranberry_rice"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 540
+    },
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT CRANBERRY RICE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cranberry_rice"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "cranberry_rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cranberry_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cranberry Seeds",
+    "icon": {
+      "asset": "item_cranberry_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.cranberry"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 7
+    }
+  },
+  {
     "id": "item:crescent_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -4584,6 +4703,124 @@
     }
   },
   {
+    "id": "item:date",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date",
+    "icon": {
+      "asset": "icon_farm_date"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "food": {
+      "restoreCenti": 700
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT DATE",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 700
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "date"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:date_cake",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date Cake",
+    "icon": {
+      "asset": "icon_farm_date_cake"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 560
+    },
+    "food": {
+      "restoreCenti": 4200
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT DATE CAKE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "date_cake"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4200
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "date_cake"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:date_seed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date Seed",
+    "icon": {
+      "asset": "icon_farm_date_seed"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:daybreak_book",
     "kind": "item",
     "schemaVersion": 1,
@@ -5044,6 +5281,44 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:farm_sign",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Sign",
+    "icon": {
+      "asset": "prop_farm_sign"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:farmhand_hut",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farmhand's Hut",
+    "icon": {
+      "asset": "building_cf_farmhand_hut"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.prefab"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 51
+    }
   },
   {
     "id": "item:fat_purse",
@@ -25272,6 +25547,78 @@
     }
   },
   {
+    "id": "item:mailbox",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_plain"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_blue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_blue"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_green",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_green"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:mailbox_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Mailbox",
+    "icon": {
+      "asset": "prop_mailbox_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
     "id": "item:mantel_clock",
     "kind": "item",
     "schemaVersion": 1,
@@ -29158,6 +29505,74 @@
     ]
   },
   {
+    "id": "item:prickly_pear",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Prickly Pear",
+    "icon": {
+      "asset": "item_crop_prickly_pear"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.prickly_pear",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    },
+    "food": {
+      "restoreCenti": 600
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT PRICKLY PEAR",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 600
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "prickly_pear"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:prickly_pear_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Prickly Pear Seeds",
+    "icon": {
+      "asset": "item_prickly_pear_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.prickly_pear"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:pruning_shears",
     "kind": "item",
     "schemaVersion": 1,
@@ -29864,6 +30279,42 @@
     }
   },
   {
+    "id": "item:rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice",
+    "icon": {
+      "asset": "item_crop_rice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rice"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rice_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rice Seeds",
+    "icon": {
+      "asset": "item_rice_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rice"
+    ],
+    "economy": {
+      "buy": 26,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:riding_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -30077,6 +30528,42 @@
     }
   },
   {
+    "id": "item:rye",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rye",
+    "icon": {
+      "asset": "item_crop_rye"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.rye"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:rye_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rye Seeds",
+    "icon": {
+      "asset": "item_rye_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.rye"
+    ],
+    "economy": {
+      "buy": 20,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:sabatons",
     "kind": "item",
     "schemaVersion": 1,
@@ -30189,6 +30676,93 @@
     "economy": {
       "buy": null,
       "sell": 5
+    }
+  },
+  {
+    "id": "item:saffron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron",
+    "icon": {
+      "asset": "item_crop_saffron"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.saffron"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:saffron_rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron Rice",
+    "icon": {
+      "asset": "icon_farm_saffron_rice"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 620
+    },
+    "food": {
+      "restoreCenti": 4400
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT SAFFRON RICE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "saffron_rice"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4400
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "saffron_rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:saffron_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron Bulbs",
+    "icon": {
+      "asset": "item_saffron_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.saffron"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 10
     }
   },
   {
@@ -34736,6 +35310,101 @@
       "buy": 18,
       "sell": 4
     }
+  },
+  {
+    "id": "item:union_sign",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Union Sign",
+    "icon": {
+      "asset": "prop_union_sign"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:valerian",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian",
+    "icon": {
+      "asset": "item_crop_valerian"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.valerian"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:valerian_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian Seeds",
+    "icon": {
+      "asset": "item_valerian_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.valerian"
+    ],
+    "economy": {
+      "buy": 12,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:valerian_tea",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian Tea",
+    "icon": {
+      "asset": "icon_farm_valerian_tea"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.consumable",
+      "item.food"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK VALERIAN TEA",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "valerian_tea"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "valerian_tea"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:vegetable_pie",

@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 42,
-  "bundleSha256": "1d289f2ef17ac05902130761a3f4714ca9cb93dc5e4efb8578318f35f89a6056",
+  "revision": 47,
+  "bundleSha256": "fea1aa80ae5e66f0f24f02d7ecd32a22096f6a33a2122fa1df0743cb924df6e6",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -542,6 +542,15 @@
       ]
     },
     {
+      "itemId": "item:cranberry_seeds",
+      "event": "onUse",
+      "id": "item.cranberry-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:crescent_axe",
       "event": "onUse",
       "id": "item:crescent_axe.on_use",
@@ -608,6 +617,15 @@
       ]
     },
     {
+      "itemId": "item:date_seed",
+      "event": "onUse",
+      "id": "item.date-seed.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:dirk",
       "event": "onUse",
       "id": "item:dirk.on_use",
@@ -625,6 +643,24 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:farm_sign",
+      "event": "onUse",
+      "id": "item:farm_sign.place",
+      "prompt": "PLACE FARM SIGN",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:farmhand_hut",
+      "event": "onUse",
+      "id": "item:farmhand_hut.place",
+      "prompt": "PLACE FARMHAND'S HUT",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1392,6 +1428,42 @@
       ]
     },
     {
+      "itemId": "item:mailbox",
+      "event": "onUse",
+      "id": "item:mailbox.place",
+      "prompt": "PLACE MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox_blue",
+      "event": "onUse",
+      "id": "item:mailbox_blue.place",
+      "prompt": "PLACE BLUE MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox_green",
+      "event": "onUse",
+      "id": "item:mailbox_green.place",
+      "prompt": "PLACE GREEN MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mailbox_red",
+      "event": "onUse",
+      "id": "item:mailbox_red.place",
+      "prompt": "PLACE RED MAILBOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:marlow_book",
       "event": "onUse",
       "id": "item:marlow_book.on_use",
@@ -1833,6 +1905,15 @@
       ]
     },
     {
+      "itemId": "item:prickly_pear_seeds",
+      "event": "onUse",
+      "id": "item.prickly-pear-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:pruning_shears",
       "event": "onUse",
       "id": "item:pruning_shears.on_use",
@@ -1925,6 +2006,15 @@
       ]
     },
     {
+      "itemId": "item:rice_seeds",
+      "event": "onUse",
+      "id": "item.rice-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:rod_reel",
       "event": "onUse",
       "id": "item:rod_reel.on_use",
@@ -1932,6 +2022,15 @@
       "triggers": [
         "useWith",
         "useAt"
+      ]
+    },
+    {
+      "itemId": "item:rye_seeds",
+      "event": "onUse",
+      "id": "item.rye-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1949,6 +2048,15 @@
       "event": "onUse",
       "id": "item:saddlers_bench.place",
       "prompt": "PLACE SADDLER'S BENCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:saffron_seeds",
+      "event": "onUse",
+      "id": "item.saffron-seeds.on-use",
+      "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
       ]
@@ -2454,6 +2562,24 @@
       "itemId": "item:turnip_seeds",
       "event": "onUse",
       "id": "item.turnip-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:union_sign",
+      "event": "onUse",
+      "id": "item:union_sign.place",
+      "prompt": "PLACE UNION SIGN",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:valerian_seeds",
+      "event": "onUse",
+      "id": "item.valerian-seeds.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"

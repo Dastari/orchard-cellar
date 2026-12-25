@@ -28,6 +28,7 @@ export { agoWords } from './kit/components/book/words.js';
 export * from './bounded-stepper.js';
 export * from './canvas-text-input.js';
 export * from './character-name-prompt.js';
+export * from './farm-visitor-card.js';
 export * from './character-screen.js';
 export * from './chat-command.js';
 export * from './chat-overlay.js';

@@ -2683,6 +2683,41 @@
     ]
   },
   {
+    "id": "recipe:cranberry_rice",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:cranberry_rice",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:rice",
+        "count": 4
+      },
+      {
+        "item": "item:cranberry",
+        "count": 3
+      },
+      {
+        "item": "item:milk",
+        "count": 1
+      },
+      {
+        "item": "item:honeycomb",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:crescent_axe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3126,6 +3161,45 @@
     ]
   },
   {
+    "id": "recipe:date_cake",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:date_cake",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:date",
+        "count": 4
+      },
+      {
+        "item": "item:flour",
+        "count": 2
+      },
+      {
+        "item": "item:egg",
+        "count": 1
+      },
+      {
+        "item": "item:milk",
+        "count": 1
+      },
+      {
+        "item": "item:honeycomb",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:delver_memorial_planter",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3437,6 +3511,72 @@
         "item:plank",
         null,
         "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:farm_sign",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:farm_sign",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:plank",
+        null
+      ],
+      [
+        "item:plank",
+        "item:sign",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:farmhand_hut",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:farmhand_hut",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:timber_frame",
+        "item:nails",
+        "item:timber_frame"
+      ],
+      [
+        "item:stone_foundation",
+        null,
+        "item:stone_foundation"
       ]
     ]
   },
@@ -22236,6 +22376,104 @@
     ]
   },
   {
+    "id": "recipe:mailbox",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
+    "output": {
+      "item": "item:mailbox",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:iron_plate",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:wood",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox_blue",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "output": {
+      "item": "item:mailbox_blue",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:blue_dye"
+      ],
+      [
+        "item:mailbox"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox_green",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "output": {
+      "item": "item:mailbox_green",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:yellow_dye",
+        "item:blue_dye"
+      ],
+      [
+        "item:mailbox",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox_red",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "output": {
+      "item": "item:mailbox_red",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:red_dye"
+      ],
+      [
+        "item:mailbox"
+      ]
+    ]
+  },
+  {
     "id": "recipe:mantel_clock",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -24065,6 +24303,22 @@
     ]
   },
   {
+    "id": "recipe:rye_flour",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:flour",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:rye",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:sabatons",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -24200,6 +24454,41 @@
         "item:stone",
         null
       ]
+    ]
+  },
+  {
+    "id": "recipe:saffron_rice",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:saffron_rice",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:rice",
+        "count": 4
+      },
+      {
+        "item": "item:saffron",
+        "count": 2
+      },
+      {
+        "item": "item:onion",
+        "count": 1
+      },
+      {
+        "item": "item:cooked_chicken",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
     ]
   },
   {
@@ -27229,6 +27518,26 @@
     "inputs": [
       {
         "item": "item:plank_crate",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:valerian_tea",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:valerian_tea",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:valerian",
+        "count": 2
+      },
+      {
+        "item": "item:honeycomb",
         "count": 1
       }
     ]

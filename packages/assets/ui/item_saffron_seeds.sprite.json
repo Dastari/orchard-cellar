@@ -1,0 +1,68 @@
+{
+  "name": "item_saffron_seeds",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..344444444443..",
+        "..356656565653..",
+        "..356656565653..",
+        "..377777777773..",
+        "..09aab88baa10..",
+        "..09a228822a10..",
+        "..09b2d2dd2b10..",
+        "..098dfgcce210..",
+        "..0b2dgccc2810..",
+        "..0982cdfe2810..",
+        "..09b22cee2b10..",
+        "..09a822c28a10..",
+        "..0911b2221110..",
+        "..091111111110..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#d2a26c",
+    "2": "#5a4550",
+    "3": "#1c0c38",
+    "4": "#f0dcfc",
+    "5": "#a474d8",
+    "6": "#7a44b4",
+    "7": "#6a3a2c",
+    "8": "#fffaee",
+    "9": "#fff4da",
+    "a": "#f8e2b8",
+    "b": "#bfa28e",
+    "c": "#4a2014",
+    "d": "#fce0b0",
+    "e": "#b0642c",
+    "f": "#7e3c1e",
+    "g": "#f0bc7c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_saffron_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_saffron_seeds.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

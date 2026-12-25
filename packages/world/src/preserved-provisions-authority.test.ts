@@ -50,7 +50,7 @@ describe('preserved provision authority transaction', () => {
   });
   it('lets somebody who is not hungry eat a good dish for what it does', () => {
     const dishes = [...registry.items.values()].filter(item => item.tags.includes('food.dish'));
-    expect(dishes.map(item => item.id).sort()).toEqual(['item:fish_pie', 'item:fruit_tart', 'item:hearty_stew', 'item:meat_pie', 'item:omelette', 'item:vegetable_pie']);
+    expect(dishes.map(item => item.id).sort()).toEqual(['item:cranberry_rice', 'item:date_cake', 'item:fish_pie', 'item:fruit_tart', 'item:hearty_stew', 'item:meat_pie', 'item:omelette', 'item:saffron_rice', 'item:vegetable_pie']);
     for (const dish of dishes) {
       const kind = dish.id.slice('item:'.length), f = fixture(); f.state.survival.hungerCenti = 10000; f.state.item.itemKind = kind;
       f.apply([{consumeSelected: 1}, {restoreHunger: sim.runtimeFoodRestoreCenti(registry, kind)!}, {statistic: {kind: 'food_eaten', subject: kind}}]);

@@ -7,6 +7,7 @@ import * as cells from './container-cells.js';
 import * as filled from './filled-containers.js';
 import { memoryTable, textOf as text, type Row, type WriteLog } from './memory-table.fixture.js';
 import { checkManifest } from './player-freight.js';
+import * as mail from './mail.js';
 import * as parcels from './parcels.js';
 import { makePieces } from './trade-crafting.js';
 import { ensureShipHold, ownHold, recoverShipCargo } from './ship-cargo.js';
@@ -34,7 +35,7 @@ export function authority(names: readonly string[], dependencies: Record<string,
   }).outputText)(...Object.values(dependencies)) as Record<string, (...input: unknown[]) => unknown>;
 }
 
-const identity = (hex: string) => ({ toHexString: () => hex, isEqual: (other: { toHexString(): string }) => other.toHexString() === hex });
+const identity = (hex: string) => ({ __identity__: BigInt(`0x${hex}`), toHexString: () => hex, isEqual: (other: { toHexString(): string }) => other.toHexString() === hex });
 export type Who = ReturnType<typeof identity>;
 export const alice = identity('a1'), bob = identity('b2');
 export const registry = sim.bootstrapContentRegistry();
@@ -43,7 +44,7 @@ export interface Stack { readonly itemKind: string; readonly quantity?: number; 
 export const row = (stack: Stack) => ({ durability: 0, lit: true, quantity: 1, contents: undefined, ...stack });
 
 export function storageWorld({ ship = false, aboard = ship, content = registry }: { readonly ship?: boolean; readonly aboard?: boolean; readonly content?: sim.ContentRegistry } = {}) {
-  const rest = { now: true };
+  const rest = { now: true }, paid: Record<string, mail.BillsPaid[string]> = {};
   const byOwner = (found: Row) => found['identity'], byPlaceable = (found: Row) => found['placeableId'], byCarrier = (found: Row) => found['carriedBy'];
   const log: WriteLog = { done: 0, stopAt: null };
   const plain = (primary: string, indexes: Record<string, (found: Row) => unknown> = {}, unique: readonly string[] = []) => memoryTable(primary, indexes, unique, log);
@@ -60,6 +61,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     player_skill_node: plain('id', { by_identity: byOwner }), world_clock: plain('id'), membership: plain('identity'), freight_lot: plain('id'),
     ship_hold: plain('id', { by_owner: found => found['owner'] }, ['boatId']), ship_outfit: plain('boatId'), world_npc: plain('id', { by_rider: found => found['rider'] }),
     world_item: plain('id'), player_trade_offer: plain('id', { by_trade: found => found['tradeId'] }), player_wallet: plain('identity'),
+    letter: plain('id', { by_recipient: found => found['recipient'] }), mail_choice: plain('account'), mail_shut_out: plain('id', { by_account: found => found['account'] }),
     parcel: plain('id', { by_sender: found => found['sender'], by_recipient: found => found['recipient'] }),
     player_friend: plain('id', { by_asker: found => found['asker'], by_asked: found => found['asked'] }), account_active_character: plain('account'),
   };
@@ -94,7 +96,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'insertPlayerCarriedItem',
     'setTradeOfferItem', 'insertEscrowStacksIntoInventory', 'tradeStack', 'tradeOfferId', 'carriedPlaceableFor',
     'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
-    'requirePostUser', 'sendParcel', 'takeParcel', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
+    'requirePostUser', 'sendParcel', 'takeParcel', 'payPost', 'sendLetter', 'openLetter', 'dropLetter', 'payLetterBill', 'shutOutWriter', 'letInWriter', 'setLettersFromFriendsOnly', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
     ...sim, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
     // Nobody here has a skill, so every piece comes out as the recipe says.
@@ -102,7 +104,10 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),
     spellSlotRestrictions: () => undefined, settleSpellSlots: nothing, requireAuthorizedSender: nothing, accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: nothing, hearthStashSessionAvailable: () => true, activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }),
-    hearthStashFrameRestrictions: () => ({}), advancePlayerStats: () => ({ healthCenti: 100 }), sendParcelFor: parcels.sendParcel, takeParcelFor: parcels.takeParcel, updateEquippedForIdentity: nothing, refreshSenderQuestsFromInventory: nothing,
+    hearthStashFrameRestrictions: () => ({}), advancePlayerStats: () => ({ healthCenti: 100 }), sendParcelFor: parcels.sendParcel, takeParcelFor: parcels.takeParcel,
+    accountByName: mail.accountByName, mailboxBeside: mail.mailboxBeside, writeLetter: mail.writeLetter, openLetterFor: mail.openLetter, dropLetterFor: mail.dropLetter, payLetterBillFor: mail.payLetterBill,
+    shutOutWriterFor: mail.shutOutWriter, letWriterIn: mail.letWriterIn, setFriendsOnly: mail.setFriendsOnly, tellBillPaid: mail.tellBillPaid, billsPaid: paid,
+    updateEquippedForIdentity: nothing, refreshSenderQuestsFromInventory: nothing,
     refreshPlayerQuests: nothing, resetTradeAcceptance: nothing, recordPlayerStatistic: nothing, mountedNpcFor: mounted,
     handsOccupiedFor: (_ctx: unknown, who: Who) => db.world_placeable.all().some(({ carriedBy }) => carriedBy !== undefined && text(carriedBy) === who.toHexString()),
     dropWorldItemStack: (_ctx: unknown, drop: Row) => db.world_item.insert({ id: 0n, ...drop }), nextActionStartedTick: () => 1n,
@@ -127,7 +132,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
   const everyStack = (): Row[] => [...db.player_container_cell.all(), ...db.placeable_container_cell.all(), ...db.inventory_cursor.all(), ...db.inventory_overflow.all(),
     ...db.world_item.all(), ...db.player_trade_offer.all(), ...db.parcel.all(), ...db.ship_hold.all().filter(hold => hold['container'] === undefined).flatMap(hold => hold['cells'] as Row[])];
   return {
-    db, api, call, transaction, log, put, placed, /** Whether the players rest. */ rest,
+    db, api, call, transaction, log, put, placed, /** Whether the players rest. */ rest, /** What a paid bill does, by the first part of its key. */ paid,
     give: (who: Who, container: sim.PlayerContainerId, index: number, stack: Stack) => db.player_container_cell.insert({ id: cells.playerCellId(who as never, container, index), identity: who, container, index, ...row(stack) }),
     open: (who: Who, placeableId: bigint) => { db.active_placeable.id.delete(who); db.active_placeable.insert({ identity: who, placeableId }); },
     hold: (who: Who, stack: Stack) => db.inventory_cursor.insert({ identity: who, ...row(stack) }),

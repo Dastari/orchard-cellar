@@ -8538,6 +8538,51 @@
     }
   },
   {
+    "id": "object:farm_sign",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farm Sign",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farm_sign",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:farm_sign",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "farming": {
+        "visitSign": true
+      }
+    }
+  },
+  {
     "id": "object:farmer_jane_memorial",
     "kind": "object",
     "schemaVersion": 1,
@@ -9871,6 +9916,66 @@
         "receivesGlobal": true,
         "castsShadow": "none",
         "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmhand_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farmhand's Hut",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "build.prefab"
+        ]
+      },
+      "sprite": {
+        "asset": "building_cf_farmhand_hut",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:farmhand_hut",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ]
+      },
+      "farming": {
+        "hut": true
       }
     }
   },
@@ -39830,6 +39935,253 @@
     }
   },
   {
+    "id": "object:mailbox",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_plain",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:mailbox_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_blue",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox_blue",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:mailbox_green",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_green",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox_green",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:mailbox_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_red",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox_red",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:market_slate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Market Slate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_market_slate",
+        "animationByState": {
+          "default": "free",
+          "open": "open"
+        }
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      }
+    }
+  },
+  {
     "id": "object:masters_cabinet",
     "kind": "object",
     "schemaVersion": 1,
@@ -51343,6 +51695,47 @@
     }
   },
   {
+    "id": "object:union_sign",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sign",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_union_sign",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:union_sign",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      }
+    }
+  },
+  {
     "id": "object:village_anchor",
     "kind": "object",
     "schemaVersion": 1,
@@ -53307,6 +53700,48 @@
           ]
         ],
         "blocksMovement": true,
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:village_post_box",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Post Box",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "mail.box",
+          "mail.post"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_post_box",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
         "occludesLight": false
       }
     }

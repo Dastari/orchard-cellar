@@ -1,0 +1,5 @@
+- The Farmers' Union takes members. Talk to Bob, or to Tavi, Nell or Mara in Willowharbour, and choose "Farmers' Union".
+- Dues are paid every fourteen real days from your purse, up to six times ahead. You are reminded in time, and there is a week of grace. If you stop paying, your membership only rests: you owe nothing and keep your rank.
+- Members pay ten percent less for seeds and produce at union shops, and get five to ten percent more there for crops, fruit, eggs and milk, by rank.
+- Union shops sell saffron, valerian and a union sign to members. What grows from them is for everybody: Saffron Rice for your mana, Valerian Tea to rest.
+- Goods sold at a union shop earn you standing. With standing and four tasks for the union you rise from Hand to Elder.

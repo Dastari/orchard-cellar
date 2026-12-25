@@ -1877,7 +1877,8 @@ export function validateContentDefinitions(
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
-  let farmStarsOwner: string | undefined, livestockOwner: string | undefined;
+  let farmStarsOwner: string | undefined, livestockOwner: string | undefined, farmhandsOwner: string | undefined, farmVisitsOwner: string | undefined, marketOwner: string | undefined, unionOwner: string | undefined;
+  let mailOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
@@ -1887,6 +1888,28 @@ export function validateContentDefinitions(
     if ('profile' in definition && definition.profile === 'farm_livestock') {
       if (livestockOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the animals of a farm are already in ${livestockOwner}`, definition.id, 'profile'));
       else livestockOwner = definition.id;
+    }
+    if ('profile' in definition && definition.profile === 'farmers_union') {
+      if (unionOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the union is already in ${unionOwner}`, definition.id, 'profile'));
+      else unionOwner = definition.id;
+      for (const id of [definition.fields.guild, ...definition.fields.vendors]) {
+        if (!definitions.some((entry) => entry.id === id && entry.retired !== true)) errors.push(issue('error', 'unresolved_reference', `${id} is not in the world`, definition.id, 'fields'));
+      }
+    }
+    if ('profile' in definition && definition.profile === 'market_stalls') {
+      if (marketOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the market is already in ${marketOwner}`, definition.id, 'profile'));
+      else marketOwner = definition.id;
+      for (const id of [definition.fields.guild, definition.fields.space]) {
+        if (!definitions.some((entry) => entry.id === id && entry.retired !== true)) errors.push(issue('error', 'unresolved_reference', `${id} is not in the world`, definition.id, 'fields'));
+      }
+    }
+    if ('profile' in definition && definition.profile === 'farm_visits') {
+      if (farmVisitsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `visitors of farms are already in ${farmVisitsOwner}`, definition.id, 'profile'));
+      else farmVisitsOwner = definition.id;
+    }
+    if ('profile' in definition && definition.profile === 'farmhands') {
+      if (farmhandsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `hired hands are already in ${farmhandsOwner}`, definition.id, 'profile'));
+      else farmhandsOwner = definition.id;
     }
     if ('profile' in definition && definition.profile === 'farm_stars') {
       if (farmStarsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `stars are already in ${farmStarsOwner}`, definition.id, 'profile'));
@@ -1915,6 +1938,14 @@ export function validateContentDefinitions(
             errors.push(issue('error', 'invalid_economy_price', `${wanted} cannot be ordered: it is for sale, worth nothing or wears out`, definition.id, `${at}.choices`));
           }
         }
+      }
+    }
+    if ('profile' in definition && definition.profile === 'mail') {
+      if (mailOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `mail is already in ${mailOwner}`, definition.id, 'profile'));
+      else mailOwner = definition.id;
+      for (const [at, id] of [...definition.fields.boxes.flatMap(({ object, space }, index) => [[`fields.boxes[${index}].object`, object], [`fields.boxes[${index}].space`, space]] as const),
+        ...definition.fields.letters.map(({ from }, index) => [`fields.letters[${index}].from`, from] as const)]) {
+        if (!definitions.some((entry) => entry.id === id && entry.retired !== true)) errors.push(issue('error', 'unresolved_reference', `${id} is not in the world`, definition.id, at));
       }
     }
     if ('profile' in definition && definition.profile === 'shop_appetite') {

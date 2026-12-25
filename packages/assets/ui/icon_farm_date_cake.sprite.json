@@ -1,0 +1,69 @@
+{
+  "name": "icon_farm_date_cake",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "......11ee......",
+        "...1116b70111...",
+        "..10b707f00001..",
+        ".16077f00b77051.",
+        ".109000c0000g01.",
+        "1000g00990009001",
+        "150c0d00000h0081",
+        "16560d00000h08c1",
+        "23550d0666008832",
+        "2a355055558883a2",
+        ".a443333333344a.",
+        "..224444444422..",
+        "....22222222...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1a1c",
+    "1": "#260f16",
+    "2": "#45242a",
+    "3": "#6a3a2c",
+    "4": "#ecc994",
+    "5": "#9c5a34",
+    "6": "#ecb874",
+    "7": "#c4642a",
+    "8": "#6a3426",
+    "9": "#ffe886",
+    "a": "#fff4da",
+    "b": "#fbdc88",
+    "c": "#c88648",
+    "d": "#e8a324",
+    "e": "#2c1016",
+    "f": "#86341c",
+    "g": "#7a3c10",
+    "h": "#b86f14"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_date_cake.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_date_cake.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

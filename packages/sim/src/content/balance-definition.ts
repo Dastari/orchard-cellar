@@ -285,6 +285,42 @@ export interface VillageBoardContentDefinition extends BalanceDefinitionBase {
   readonly fields: VillageBoardFields;
 }
 
+export interface MailLetterFields {
+  /** Names the letter in the code that sends it; never change it. */
+  readonly id: string;
+  /** Who writes: somebody of the world, or a guild. */
+  readonly from: `npc:${string}` | `guild:${string}`;
+  readonly title: string;
+  /** Plain words. Gaps like {goods} are filled by who sends it. */
+  readonly text: string;
+}
+export interface MailFields {
+  /** A letter costs this and is there after so many minutes. */
+  readonly stampBronze: number;
+  readonly minutes: number;
+  /** Express costs this on top, for a letter and for a parcel. */
+  readonly expressBronze: number;
+  readonly expressMinutes: number;
+  /** How many letters one player may send in a day of the world outside. */
+  readonly mostPerDay: number;
+  /** How many letters of one player may wait unread at the same person. */
+  readonly mostUnread: number;
+  /** How many letters one player keeps. */
+  readonly mostKept: number;
+  readonly mostCharacters: number;
+  readonly reachTiles: number;
+  /** The post boxes the world puts up itself. */
+  readonly boxes: readonly { readonly object: `object:${string}`; readonly space: `space:${string}`; readonly tileX: number; readonly tileY: number }[];
+  /** What the people of the world write. */
+  readonly letters: readonly MailLetterFields[];
+}
+
+/** Letters and mailboxes. One row at most. */
+export interface MailContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'mail';
+  readonly fields: MailFields;
+}
+
 export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'shop_appetite';
   readonly fields: ShopAppetiteFields;
@@ -354,7 +390,74 @@ export interface FarmLivestockFields {
   readonly bees: { readonly reachTiles: number; readonly percentEach: number; readonly percentSort: number; readonly mostPercent: number };
 }
 
-/** The animals of a farm. One row at most. */
+/** Who may come onto a farm (wiki Roadmap/Opening a Farm). One row at most. */
+export interface FarmVisitsFields {
+  /** The way of a new farm: only those who work there, their friends as well, or everybody. */
+  readonly firstWay: 'mine' | 'friends' | 'everybody';
+  /** Strangers may ask at a closed farm. */
+  readonly knocking: boolean;
+  /** An owner hears the knock wherever they are, and not only on the farm. */
+  readonly heardEverywhere: boolean;
+  /** How long a knock waits for its answer, how long one is let in for, and how long `not today` lasts. */
+  readonly heardTicks: number; readonly visitTicks: number; readonly refusedTicks: number;
+}
+export interface FarmVisitsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farm_visits';
+  readonly fields: FarmVisitsFields;
+}
+/** The union of the farmers: dues, and what members have for them (wiki Roadmap/Guilds/Farmers' Union). One row at most. */
+export interface FarmersUnionFields {
+  readonly guild: `guild:${string}`;
+  /** Real days that one payment is good for, how many payments ahead are possible, and what each rank pays. */
+  readonly duesDays: number; readonly mostPeriods: number; readonly duesByRank: readonly number[];
+  /** Real days before the end in which a member is reminded, and after it in which nothing changes yet. */
+  readonly remindDays: number; readonly graceDays: number;
+  /** What members pay less for these goods at a vendor of the union, and get more for those, by rank. */
+  readonly discountPercent: number; readonly discountTags: readonly string[];
+  readonly bonusByRank: readonly number[]; readonly bonusTags: readonly string[];
+  /** The people who belong to the union. */
+  readonly vendors: readonly `npc:${string}`[];
+  /** How many goods make a delivery, and the standing it gives. */
+  readonly dutyGoods: number; readonly dutyStanding: number;
+}
+export interface FarmersUnionContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farmers_union';
+  readonly fields: FarmersUnionFields;
+}
+/** Stalls that members of a guild rent to sell their goods (wiki Roadmap/Guilds/Farmers' Union). One row at most. */
+export interface MarketStallsFields {
+  /** Whose members may rent, and how far from its tile a stall is served. */
+  readonly guild: `guild:${string}`; readonly space: `space:${string}`; readonly reachTiles: number;
+  /** Bronze for each real day, and how many days ahead can be paid. */
+  readonly rentBronze: number; readonly mostDays: number;
+  /** How many stacks lie on one stall, and the most that may be asked for one piece. */
+  readonly mostGoods: number; readonly mostPriceBronze: number;
+  readonly stalls: readonly { readonly id: string; readonly name: string; readonly tileX: number; readonly tileY: number }[];
+}
+export interface MarketStallsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'market_stalls';
+  readonly fields: MarketStallsFields;
+}
+/** Hired hands of a farm (wiki Roadmap/Farm Helpers and Vineyards). */
+export interface FarmhandsFields {
+  /** Bronze for each hour of the day in which a hand works, and the most days that can be paid ahead. */
+  readonly wagePerHour: number; readonly mostDays: number;
+  readonly fromHour: number; readonly untilHour: number;
+  readonly mostHands: number;
+  /** How far from the hut a hand works, and how near to it a chest must stand. */
+  readonly workTiles: number; readonly chestTiles: number;
+  readonly speedFixed: number;
+  /** How long one piece of work takes, how long between two looks round, and when a way is given up. */
+  readonly workTicks: number; readonly lookTicks: number; readonly lostTicks: number;
+  /** How many of one sort fit into the basket. */
+  readonly basket: number;
+  /** The best goods a hand can bring in: a hired hand never makes the finest. */
+  readonly mostStars: number;
+}
+export interface FarmhandsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farmhands';
+  readonly fields: FarmhandsFields;
+}
 export interface FarmLivestockContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'farm_livestock';
   readonly fields: FarmLivestockFields;
@@ -362,10 +465,15 @@ export interface FarmLivestockContentDefinition extends BalanceDefinitionBase {
 
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | FarmLivestockContentDefinition
+  | FarmhandsContentDefinition
+  | FarmVisitsContentDefinition
+  | FarmersUnionContentDefinition
+  | MarketStallsContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition
   | VillageBoardContentDefinition
+  | MailContentDefinition
   | CharacterCombatBalanceContentDefinition
   | WorldPolicyBalanceContentDefinition
   | ResidenceConstructionBalanceContentDefinition;

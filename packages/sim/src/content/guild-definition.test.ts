@@ -64,9 +64,9 @@ export function testGuildFixture(overrides: Partial<GuildContentDefinition> = {}
 }
 
 describe('guild content definition', () => {
-  it('ships zero guilds in bootstrap content so players see nothing new yet', () => {
+  it('ships one guild in bootstrap content, which everybody is told about', () => {
     const registry = bootstrapContentRegistry();
-    expect(registry.guilds.size).toBe(0);
+    expect([...registry.guilds.values()].map((guild) => [guild.id, guildIsListedToNonMembers(guild)])).toEqual([['guild:farmers', true]]);
   });
 
   it('parses a valid guild definition and defaults listedToNonMembers to false', () => {
