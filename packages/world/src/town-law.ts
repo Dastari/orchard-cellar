@@ -191,6 +191,8 @@ function atBuyer(ctx: Context, services: TownServices, id: string) {
   services.requireReady(ctx, position);
   if (buyer === null || apart(position, buyer) > BUYER_REACH_TILES) throw new SenderError('out_of_range');
   if (!onWatch(gameHour(services.calendarTick(ctx)), law.buyer)) throw new SenderError('town_buyer_only_at_night');
+  // Whoever a guard holds answers the guard first, or the things would be gone before the question.
+  if (ctx.db.town_sought.identity.find(ctx.sender)?.stage === 'held') throw new SenderError('town_held');
   const row = ctx.db.town_taken.id.find(takenId(ctx.sender, id));
   if (row === null || !row.carried) throw new SenderError('town_not_carried');
   if (townGood(law, id)?.opens !== undefined) throw new SenderError('town_no_keys');

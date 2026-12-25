@@ -230,6 +230,10 @@ describe('the one who buys at night', () => {
     expect(late.purseNow() - 100_000n).toBe(BigInt(Math.floor(half / 4)));
   });
   it('is not there by day', () => { const it = there(NOON); expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_buyer_only_at_night'); });
+  it('buys nothing from somebody a guard holds', () => {
+    const it = there(MIDNIGHT); it.db.town_sought.held.set('me', { identity: it.ctx['sender'], stage: 'held', sinceTick: 0n, dueTick: 99_999n, spaceId: STREET, x: 0, y: 0, seenTick: 0n, besideTick: 0n, guard: 1n });
+    expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_held'); expect(() => clearGood(it.ctx, it.services, GOBLET)).toThrow('town_held');
+  });
   it('makes one thing a day honest, which then lies in the bag', () => {
     const it = there(MIDNIGHT); clearGood(it.ctx, it.services, GOBLET);
     expect(it.bag).toEqual(['gold_goblet']);
