@@ -5255,7 +5255,7 @@ worldInteractions.register('passage', snapshot => {
   if (offer === null) return [];
   return [{ kind: 'ferry', stableId: 'passage', x: offer.x, y: offer.y, prompt: offer.prompt, exclusive: offer.kind === 'ashore' || offer.kind === 'under_way', activate: () => {
     if (offer.kind === 'board') showResult(network.takePassage(), null, undefined, PASSAGE_FAILURES);
-    else if (offer.kind === 'ashore') showResult(network.quitPassage(), 'You step ashore and have your fare back', undefined, PASSAGE_FAILURES);
+    else if (offer.kind === 'ashore') showResult(network.quitPassage(), offer.done ?? null, undefined, PASSAGE_FAILURES);
     else setToast(offer.prompt, 'info', 120);
   } }];
 });

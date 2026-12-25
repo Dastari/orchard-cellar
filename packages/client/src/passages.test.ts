@@ -73,6 +73,6 @@ describe('what one is offered at the quay', () => {
   });
   it('offers nothing away from the quays, and a way ashore only until it sails', () => {
     expect(passageOffer(content, null, { x: 0, y: 0 }, 0, 0)).toBeNull(); expect(passageOffer(content, null, at(0), 4, 0)).toBeNull();
-    expect(passageOffer(content, rider(), at(0), 0, 0)?.kind).toBe('ashore'); expect(passageOffer(content, rider(), at(0), 0, rest + 20)?.kind).toBe('under_way');
+    expect(passageOffer(content, rider(), at(0), 0, 0)).toMatchObject({ kind: 'ashore', done: 'You step ashore and have your fare back' }); expect(passageOffer(content, rider(), at(0), 0, rest + 20)?.kind).toBe('under_way');
   });
 });

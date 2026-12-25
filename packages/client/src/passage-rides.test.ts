@@ -47,6 +47,9 @@ describe('crafts that go high over the ground', () => {
     expect(offer(13.1, 1)).toMatchObject({ kind: 'board', prompt: '[E] Ride to there: free, leaves in 0:04' }); expect(offer(12.9, 1)).toMatchObject({ kind: 'away' });
     expect(offer(12.9, 16)).toMatchObject({ kind: 'board', prompt: '[E] Ride to here: free, leaves in 0:04' }); expect(offer(13.1, 16)).toMatchObject({ kind: 'away' }); expect(offer(18, 1)).toBeNull();
   });
+  it('are left with words that fit them', () => {
+    expect(passageOffer(lift, rider(), { x: 0, y: 0 }, 0, at(1))).toMatchObject({ kind: 'ashore', prompt: '[E] Get out again. To there in 0:04', done: 'You get out' });
+  });
   it('let nobody ride up a slide', () => {
     const place = (tileX: number, tileY: number) => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED });
     expect(passageOffer(slide, null, place(14, 7), 0, at(1))).toMatchObject({ kind: 'board', prompt: '[E] Ride to there: free, leaves in 0:04' });

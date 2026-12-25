@@ -76,7 +76,7 @@ export function balloonSights({ passage, now, x, y, up }: PassageCraft, seconds:
   return { shade: sight('prop_north_balloon_shadow', 0, 'base', Math.min(4, Math.floor(aloft * 5)), 1 - aloft * .4), back: sight(`prop_north_balloon_${passage.look}`, up - DECK, group, Math.floor(seconds * 3)), front: sight('prop_north_balloon_front', up - DECK) };
 }
 
-export interface PassageOffer { readonly kind: 'board' | 'away' | 'ashore' | 'under_way'; readonly prompt: string; readonly x: number; readonly y: number }
+export interface PassageOffer { readonly kind: 'board' | 'away' | 'ashore' | 'under_way'; readonly prompt: string; /** What is said once it is done. */ readonly done?: string; readonly x: number; readonly y: number }
 export const coins = (bronze: number): string => bronze === 1 ? '1 coin' : `${bronze} coins`;
 /** What one can do about a passage from here, with the time it leaves or comes. */
 export function passageOffer(content: PassageContent, rider: PassageRider | null, place: { readonly x: number; readonly y: number }, spaceId: number, tick: number): PassageOffer | null {
@@ -84,7 +84,8 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
     const passage = passageOf(content, rider.passage);
     if (passage === null) return null;
     const now = passageNow(passage, tick), to = passageEnd(passage, rider.toEnd === 0 ? 0 : 1).name;
-    return now.waiting ? { ...place, kind: 'ashore', prompt: `[E] Step ashore again. To ${to} in ${clockWords(now.left)}` } : { ...place, kind: 'under_way', prompt: `${to[0]!.toUpperCase()}${to.slice(1)} in ${clockWords(now.left)}` };
+    const out = passage.craft === 'ship' ? 'step ashore' : 'get out', back = passage.price === 0 ? '' : ' and have your fare back';
+    return now.waiting ? { ...place, kind: 'ashore', done: `You ${out}${back}`, prompt: `[E] ${out[0]!.toUpperCase()}${out.slice(1)} again. To ${to} in ${clockWords(now.left)}` } : { ...place, kind: 'under_way', prompt: `${to[0]!.toUpperCase()}${to.slice(1)} in ${clockWords(now.left)}` };
   }
   const near = passageNear(content, spaceId, place.x / TILE_SIZE_FIXED, place.y / TILE_SIZE_FIXED);
   if (near === null) return null;
@@ -97,7 +98,7 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
   return { x, y, kind: 'away', prompt: `${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: here in ${clockWords(comes)}` };
 }
 export const PASSAGE_FAILURES: readonly (readonly [string, string])[] = [
-  ['passage_away', 'It has just left'], ['passage_one_way', 'This only goes down'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
+  ['passage_away', 'It has just left'], ['passage_one_way', 'This only goes down'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are under way already'],
   ['crew_no_landing', 'There is no land close enough here'], ['ship_under_way', 'Wait until the ship lies still'], ['crew_no_helmsman', 'Nobody steers this ship'], ['mount_out_of_range', 'The ship is too far away'],
   ['dismount_first', 'Leave your mount ashore first'], ['hands_occupied', 'Put down what you carry'], ['stand_before_action', 'Stand up first'],
 ];
