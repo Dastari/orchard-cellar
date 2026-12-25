@@ -34852,6 +34852,584 @@
     }
   },
   {
+    "id": "object:north_sight_antler_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ash with Antlers",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_antler_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_barrow_blind",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow without a Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_barrow_blind",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_barrow_blind_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow without a Door, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_barrow_blind_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_barrow_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_barrow_open",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_barrow_open_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow, Open, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_barrow_open_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_barrow_shut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow, Shut",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_barrow_shut",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_barrow_shut_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow, Shut, Snowed In",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_barrow_shut_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_eyrie",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Eyrie",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_eyrie",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_eyrie_empty",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Empty Eyrie",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_eyrie_empty",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_great_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Great Tree",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_great_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_hazel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Hazel That Is One Tree",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_hazel",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_hives",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Row of Hives",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_hives",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_leaning_birch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Leaning Birch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_leaning_birch",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_leg_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tree on Legs",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_leg_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_sea_post",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Post of a Lost Pier",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_sea_post",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_watch_tower",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Watch Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_watch_tower",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_sight_web",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Web as Wide as a Barn Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_sight_web",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:north_standing_stone",
     "kind": "object",
     "schemaVersion": 1,
