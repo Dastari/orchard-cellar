@@ -1,3 +1,5 @@
+import { chunkMapRecordsReach } from '@orchard/engine/chunk-map-records';
+import { mapRecordsExtent } from '@orchard/engine/map-records-extent';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -52,6 +54,11 @@ describe('the sunken court map step', () => {
     expect(SUNKEN_COURT_GOALS.filter(({ at }) => !open.has(at.join(','))).map(({ what }) => what)).toEqual([]);
     expect(reach((x, y) => y === 451 && x >= 301 && x <= 305).has(SUNKEN_COURT_DOOR.join(','))).toBe(false);
     expect(isCourtTrail(303, 455)).toBe(true);
+  });
+
+  it('reaches no further with its pictures and lights than a window of chunks sees', () => {
+    const document = parse(JSON.stringify(build().document));
+    expect(chunkMapRecordsReach(document.prefabs, registry, 6, mapRecordsExtent(document)).fits).toBe(true);
   });
 
   it('refuses when somebody has settled there, for a fruit tree, on other ground and when it is built twice', () => {
