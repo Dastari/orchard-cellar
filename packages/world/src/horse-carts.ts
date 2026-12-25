@@ -1,4 +1,4 @@
-import { FIXED_UNITS_PER_PIXEL, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type ContentRegistry, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
+import { CART_HOLD_BASE, cartHoldNumber, FIXED_UNITS_PER_PIXEL, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type ContentRegistry, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
 import {
   cartForItem, cartGivesWay, cartHasRoom, cartLevel, cartMayStand, cartObstacle, cartPace, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, CARTS_OWNED, couple, COUPLE_REACH, directionStep, drive, harness, HITCHING_RAIL, horseGround, isCartRoad, lineUpWithRoom,
   type CartKind, type CartLink, type CartPart, type CartPuller, type CartTeam,
@@ -56,9 +56,7 @@ type CartDb = Pick<Db, 'horse_cart' | 'horse_team'>;
 type HoldDb = CartDb & Parameters<typeof ownHold>[0];
 function fail(code: string): never { throw new Error(code); }
 
-/** Numbers of cart holds in `ship_hold.boatId`, far above every ship. */
-export const CART_HOLD_BASE = 1n << 48n;
-export const cartHoldNumber = (cartId: bigint): bigint => CART_HOLD_BASE + cartId;
+export { CART_HOLD_BASE, cartHoldNumber };
 export const cartOfHold = (boatId: bigint): bigint | null => (boatId >= CART_HOLD_BASE ? boatId - CART_HOLD_BASE : null);
 /** A person in the shafts has no horse. Their team is found by the number of the cart, above every animal. */
 const PERSON_BASE = 1n << 52n;

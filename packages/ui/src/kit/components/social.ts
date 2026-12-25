@@ -48,6 +48,9 @@ export function uiFolderTabs(options: { readonly id?: string; readonly tabs: rea
   }));
 }
 
+/** Whether a choice of one line has room for all its words; if not, they end in dots. */
+export const uiChoiceFits = (label: string, width: number, trailingSpace = 8): boolean => measurePixelText(label, 1, UI_TEXT_METRICS.body.font) <= width - 24 - trailingSpace;
+
 /** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. A note stands at its right end, or below the words where there is no room; it needs `wrap`. */
 export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly trailingSpace?: number; readonly wrap?: boolean; readonly label: string; readonly note?: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
   const leading = options.index !== undefined ? 24 : options.icon ? 21 : 8;

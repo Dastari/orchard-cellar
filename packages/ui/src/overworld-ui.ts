@@ -1342,6 +1342,9 @@ function drawInsetPanel(context: CanvasRenderingContext2D, skin: UiSkin, rect: U
   context.restore();
 }
 
+/** The name plate of a window reaches this far above its frame. */
+const TITLE_ROOM = 12;
+
 export class OverworldUi {
   private retainedFeedback = false;
   enableRetainedFeedback(): void { this.retainedFeedback = true; }
@@ -1382,11 +1385,14 @@ export class OverworldUi {
     const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
       prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height - lift },
+      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, (this.coveredFrom ?? Infinity) - TITLE_ROOM) },
         tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
       tooltip,
     };
   }
+  private coveredFrom: number | null = null;
+  /** Where a window over the lower part of the screen begins, or null. A refusal has to be read there and then, so it stands above that window. */
+  coverFrom(top: number | null): void { this.coveredFrom = top; }
   private gameHud: GameHud | null = null;
   enableRetainedHud(art: UiKitArt, focusSurface?: (surface: GameHudSurface) => void): Readonly<Record<GameHudSurface, UiRoot>> {
     this.gameHud ??= new GameHud(art, {

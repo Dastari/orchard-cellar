@@ -224,7 +224,7 @@ import { installConnectionLifecycle } from './connection-lifecycle.js';
 import { ResourcePerceptionCache, identifiedOreAtWorldPoint } from './resource-perception.js';
 import { WorldSource, type WorldSourceCollision } from './world-source.js';
 import { topsideDecorationLightCasters, topsideDecorationsFor, topsideMapRecords as topsideMapRecordsFrom, type TopsideMapRecords } from './topside-map-records.js';
-import { SpawnReadinessGate, type SpawnReadiness } from './spawn-readiness.js';
+import { SpawnReadinessGate, groundSpaceOf, type SpawnReadiness } from './spawn-readiness.js';
 import { SeaLine } from './sea-line.js';
 import type { ChunkTerrainWindow, TileBounds } from '@orchard/engine/chunk-terrain-window';
 import { terrainIndexAt, terrainTileBounds } from '@orchard/engine/terrain-index';
@@ -317,6 +317,7 @@ import {
   selectedChangeAction,
   selectedItemLifecycleAction,
   selectedItemLifecyclePrompt,
+  selectedItemSpeaksOfItsTarget,
   selectedItemUseAction,
   selectedItemUsePrompt,
   swingKeyIntent, swingKeyOpensGate,
@@ -709,7 +710,7 @@ function readMagicItem(itemKind: string): boolean {
 }
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
 const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pin: (bounds) => network.setChunkPin(bounds),
-  space: () => hasPublishedGround(activeSpaceDefinition) ? activeSpaceDefinition : { spaceId: TOPSIDE_SPACE_ID, sizeTiles: SURVIVAL_WORLD_SIZE },
+  space: () => hasPublishedGround(activeSpaceDefinition) && !arrivesOnTheIsland() ? activeSpaceDefinition : { spaceId: TOPSIDE_SPACE_ID, sizeTiles: SURVIVAL_WORLD_SIZE },
   authorityGate: () => network.chunkAuthorityGate(), failedChunks: () => network.chunkFailedKeys,
   // Static world S4f: a window prepared ahead of the view does its lighting and
   // traversal work over earlier frames; the frame that serves it hits these caches.
@@ -1833,7 +1834,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   openWork: () => { const speaker = speakerId(latestSnapshot); void network.closeNpcDialogue().catch(() => undefined); openWorkBoard(speaker); },
   payUnionDues: (periods) => showReportedResult(network.payUnionDues(periods), 'Your union dues are paid'),
   leaveGuild: (guildId) => showReportedResult(network.leaveGuild(guildId), 'You left the union'),
-  chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'); },
+  chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), null); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
   closeDialogue: () => { if (!closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },
   buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
@@ -5941,7 +5942,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     case 'merchant':
       overworldUi.openWindow = null;
-      showResult(network.interactNpc(target.npc.id), `Talking to ${target.npc.displayName}`);
+      showResult(network.interactNpc(target.npc.id), null);
       return;
     case 'player':
       showResult(network.requestTrade(target.player.identity), 'Trade request sent');
@@ -6613,7 +6614,7 @@ function renderFrame(alpha = 1): void {
       : readinessNow.reason === 'world_updating' ? 'world-updating' : 'terrain';
     // Static world S6: no fallback, so a topside without a serving chunk runtime retries.
     if (terrainWait === 'world-updating') network.retryChunkRuntimeEvery(renderStarted, 5_000);
-    if (terrainWait && localAuthority !== undefined && localAuthority.spaceId === activeSpaceDefinition.spaceId && hasPublishedGround(activeSpaceDefinition)) {
+    if (terrainWait && localAuthority !== undefined && groundSpaceOf(localAuthority.spaceId, activeSpaceDefinition, hasPublishedGround) !== null) {
       const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
       worldSource.setView({ minX: tileX, minY: tileY, maxX: tileX, maxY: tileY });
       // The served window keeps catching up with arrived chunks while nothing is drawn.
@@ -7593,7 +7594,7 @@ function renderFrame(alpha = 1): void {
     : selectedLight !== null && equippedLightUseAction !== null
       ? `[F] Turn ${selectedLight.lit ? 'off' : 'on'} ${liveItemLabel(snapshot, selectedLight.itemKind)}`
       : null;
-  const selectedWorldTool = selectedContextualWorldToolAction(selectedContentDefinition) !== null;
+  const selectedWorldTool = selectedItemSpeaksOfItsTarget(selectedContentDefinition);
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const ropePrompt = localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null;
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
@@ -8085,6 +8086,7 @@ function renderFrame(alpha = 1): void {
     contentRegistry: snapshot.content.registry,
   });
   if (!npcWasActive && npcInteractionUi.active) npcInteractionUi.focus();
+  overworldUi.coverFrom(npcInteractionUi.windowTop);
   if (workOpen || workBoard.open) updateWorkBoard();
   questTracker.update({
     width: uiWidth,
@@ -8916,6 +8918,12 @@ function farmPicturesAwaited(position: { readonly spaceId: number; readonly x: n
   // The fade opens when there is something to see.
   if (waits) portalTransitionStartedAtMs = performance.now();
   return waits;
+}
+
+/** The world has put the player on the island, and the client still shows another land. */
+function arrivesOnTheIsland(): boolean {
+  const own = latestSnapshot.identityHex === null ? undefined : latestSnapshot.players.get(latestSnapshot.identityHex);
+  return own?.spaceId === TOPSIDE_SPACE_ID && activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID;
 }
 
 /** Terrain readiness around the local player (static world S4f): always ready in chunk

@@ -24,6 +24,10 @@ it('shows a colour that cannot be paid, names what is missing, and does not sell
   const { window, onDye, find, press, says } = opened(model()); press('Sky, needs 1 Copper');
   expect(says('Sky still needs 1 Copper')).toBe(true); expect(find('Dye the main sky for 2 Copper')!.disabled).toBe(true); expect(onDye).not.toHaveBeenCalled(); window.dispose();
 });
+it('shows in green which piece and which part the colours are for', () => {
+  const { window, find, press } = opened(model()), green = () => ['Coat', 'Cloak', 'Main', 'Trim'].filter(label => find(label)?.props['tone'] === 'success');
+  expect(green()).toEqual(['Coat', 'Main']); press('Trim'); expect(green()).toEqual(['Coat', 'Trim']); press('Cloak'); expect(green()).toEqual(['Cloak', 'Main']); window.dispose();
+});
 it('washes out only what is dyed', () => {
   const { window, onDye, find, press } = opened(model()); expect(find('Wash the dye out of the main')!.disabled).toBe(true);
   window.update(model('madder')); expect(find('Wash the dye out of the main')!.disabled).toBe(false); press('Wash the dye out of the main'); expect(onDye).toHaveBeenLastCalledWith('chest', 'main', '-'); window.dispose();

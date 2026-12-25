@@ -88,6 +88,14 @@ export interface SpawnReadinessInput {
 /** Runtime states in which a first serving store is still on its way. */
 const LOADING_STATES: ReadonlySet<string> = new Set(['idle', 'subscribing', 'loading', 'awaiting_heads']);
 
+/** The space whose ground comes in chunks for a player who stands in `own`; null if theirs does not. While an arrival
+ * on the island waits for its ground, the client still shows the space it came from (a house, a mine, another land):
+ * the island is asked for all the same, or nothing would load it before the wait gives up. */
+export function groundSpaceOf<Space extends { readonly spaceId: number }>(own: number | undefined, shown: Space, published: (space: Space) => boolean): number | null {
+  if (own === TOPSIDE_SPACE_ID) return TOPSIDE_SPACE_ID;
+  return own === shown.spaceId && published(shown) ? own : null;
+}
+
 /** Chunk-level readiness for one instant (no timeout). */
 export function chunkSpawnReadiness(input: SpawnReadinessInput): SpawnReadiness {
   const ready = (reason: SpawnReadinessReason): SpawnReadiness => ({ ready: true, reason, missing: 0 });

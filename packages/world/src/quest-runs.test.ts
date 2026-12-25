@@ -132,6 +132,14 @@ const lamps = { ...registry, quests: new Map([...registry.quests, [LAMP.id, LAMP
 const world = () => { const w = new QuestWorld(lamps); return { w, keys: new QuestsNow(w) }; };
 
 describe('the quests of the Farmers\u2019 Union', () => {
+  it('come one after the other, however much standing there is', () => {
+    const w = new QuestWorld(registry), keys = new QuestsNow(w), union = registry.guilds.get('guild:farmers')!;
+    joinPlayerGuild(w.ctx, registry, w.identity, union.id, true);
+    const row = [...w.db['player_guild']!.rows.values()][0]!;
+    w.db['player_guild']!.id.update({ ...row, standing: 5_000 } as never);
+    // Two of them open at once would stand there with the same words, and the later one could not be handed in.
+    expect(['union_first_basket', 'union_full_pantry', 'union_long_table', 'union_from_far_fields'].filter((quest) => w.attempt(() => keys.accept(quest)) === null)).toEqual(['union_first_basket']);
+  });
   it('are for members of enough standing, and each one gives the next rank', () => {
     const road = ['union_first_basket', 'union_full_pantry', 'union_long_table', 'union_from_far_fields'], w = new QuestWorld(registry), keys = new QuestsNow(w), union = registry.guilds.get('guild:farmers')!;
     expect(ASKED.filter((quest) => quest.startsWith('union_')).sort()).toEqual([...road].sort());

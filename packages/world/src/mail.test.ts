@@ -116,6 +116,10 @@ describe('letters of the world', () => {
   });
 });
 
+it('leaves the talk key to Fin on the way onto his jetty', () => {
+  const jetty = { tileX: 406, tileY: 318 };
+  for (const { tileX, tileY } of mail.boxes) expect(Math.hypot(tileX - jetty.tileX, tileY - jetty.tileY)).toBeGreaterThan(mail.reachTiles + 2);
+});
 it('puts up the post boxes of the places once, where nothing stands in the way', () => {
   const rows: Record<string, unknown>[] = [], database = { toHexString: () => 'dd' }, at = (key: readonly unknown[]) => rows.filter((row) => [row['spaceId'], row['chunkX'], row['chunkY']].join() === key.join());
   const ctx = { databaseIdentity: database, db: { world_placeable: { insert: (row: Record<string, unknown>) => { rows.push(row); }, by_chunk: { filter: at } } } } as never;

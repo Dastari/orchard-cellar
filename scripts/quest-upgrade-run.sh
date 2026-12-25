@@ -90,7 +90,7 @@ snapshot() {
 }
 run() {
   # With QUEST_UPGRADE_AGAIN=1 a part that failed is played again when `again` is in the directory, on the same world.
-  until cp "$root/scripts/quest-upgrade-check.ts" scripts/ && timeout 600 node node_modules/tsx/dist/cli.mjs scripts/quest-upgrade-check.ts "$port" "$database" "$1"; do
+  until cp "$root/scripts/quest-upgrade-check.ts" "$root/scripts/quest-upgrade-rows.ts" scripts/ && timeout 600 node node_modules/tsx/dist/cli.mjs scripts/quest-upgrade-check.ts "$port" "$database" "$1"; do
     [[ ${QUEST_UPGRADE_AGAIN:-} == 1 ]] || exit 1
     echo "Waiting to play \"$1\" again: $work"
     until [[ -e again ]]; do kill -0 "$pid"; sleep 1; done

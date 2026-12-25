@@ -7,6 +7,10 @@ it.each(['[F] Eat Apple', '[F] Place Torch', '[F] Till soil', '[F] Repair tool']
 it('uses the selected E target instead of an unrelated farming hint', () => {
   expect(worldActionPrompt('[E] Pick apple', '[E] Harvest Carrot')).toBe('[E] Pick apple');
 });
+it('leaves out why the tool can do nothing here while E can do something', () => {
+  expect(worldActionPrompt('[E] Milk the cow', 'Till soil before watering')).toBe('[E] Milk the cow');
+  expect(worldActionPrompt(null, 'Till soil before watering')).toBe('Till soil before watering');
+});
 it('shows only the winning F action when a nearby object also advertises F', () => {
   expect(worldActionPrompt('[E] Open chest  [F] Pick up', '[F] Eat Apple')).toBe('[E] Open chest  [F] Eat Apple');
 });
