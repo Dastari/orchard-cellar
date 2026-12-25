@@ -1,0 +1,1 @@
+- **Forty pieces for castles are drawn and wait in the box:** pillars, tall windows, thrones and high chairs, long tables, banners with signs, desks, shelves, chests, beds, boards with arms, and the targets, jumps and beams of a training ground. None of them stands in the world yet.

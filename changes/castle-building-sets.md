@@ -1,0 +1,5 @@
+- Studio has two more stones to build with, **fortress** (river stone, slate) and **palace** (cream stone, blue slate). Both come bare and under snow, and share one plan of sizes, so a place can be built in either.
+- Walls in three heights that join in all eight directions, whole, broken and with piers and lamps. A low wall runs into a wall, and a wall into a high one.
+- A new kind of wall to paint: the way on top of a wall, with its parapet, a gate that it goes over, an arcade with a terrace and a long stair. Until people can walk on a second level they are scenery, and one goes through the gate and the arcade.
+- Towers, gates, stairs, faces for terraces, ruins, things to hang on a wall, and joints to rock, water and lawn.
+- The house brush and the bridges know both stones. Two more ready houses: a watch house and a garden hall.

@@ -6,7 +6,7 @@
 import type { HousePlan } from './house-plans.js';
 import { housePartPrefab, housePartPrefabId, houseTilePrefab, houseTilePrefabId, type HousePicture } from './house-prefabs.js';
 import {
-  HOUSE_PARTS, HOUSE_RISE, HOUSE_STOREY, houseSlates, type HouseEdge, type HouseLook, type HousePart, type HousePartName, type HousePartPlace, type HousePitch, type HouseTile,
+  HOUSE_PARTS, HOUSE_RISE, HOUSE_STOREY, houseSlates, type HouseEdge, type HouseLook, type HousePart, type HousePartName, type HousePartPlace, type HousePitch, type HouseSlates, type HouseTile,
 } from './house-set.js';
 import type { MapDocumentV3, MapObjectInstance } from './map-document-v3.js';
 import type { MapPoint } from './map-editing.js';
@@ -189,7 +189,7 @@ function* between(from: MapPoint, to: MapPoint): Generator<MapPoint> {
 /** A place on a house that a part can take. */
 export interface HouseSpot { readonly tile: HouseTile; readonly storey: number; readonly raise: number; readonly shift: number }
 /** How far the foot of a chimney lies under the ridge, so that its shafts look over it. */
-const CHIMNEY_UNDER = { pale: 36, old: 72 } as const;
+const CHIMNEY_UNDER: Readonly<Record<HouseSlates, number>> = { pale: 36, old: 72, fortress: 36, palace: 36, fortress_snow: 36, palace_snow: 36 };
 const GABLE_RAISE: Readonly<Partial<Record<HousePartName, { readonly pale: number; readonly old: number }>>> = { attic: { pale: -4, old: 2 }, sign: { pale: -2, old: -5 } };
 
 /** The spot for this part under a point of the map as it is drawn, in pixels, or null where it cannot hang. */
@@ -209,7 +209,7 @@ export function houseSpot(document: MapDocumentV3, name: HousePartName, x: numbe
   }
   if (best === null) return null;
   const slates = houseSlates(best.tile.look);
-  if (on === 'gable') return { tile: best.tile, storey: 1, raise: GABLE_RAISE[name]?.[slates] ?? 0, shift };
+  if (on === 'gable') return { tile: best.tile, storey: 1, raise: GABLE_RAISE[name]?.[slates === 'pale' ? 'pale' : 'old'] ?? 0, shift };
   if (on === 'wall' || on === 'front') return { tile: best.tile, storey: half === undefined ? 1 : Math.floor(best.up / HOUSE_STOREY) + 1, raise: 0, shift };
   const rows = [...columns.values()].filter(tile => sameHouse(tile, best!.tile)).sort((a, b) => a.tileY - b.tileY), ridge = HOUSE_RISE[slates][best.tile.pitch] * depthOf(columns, best.tile.tileY) / 2;
   // A dormer sits in the slope over the eaves, a chimney behind the ridge, a spike on the point of a tower.
