@@ -379,6 +379,7 @@ export const UI_SKIN_MANIFEST = {
     "hud.gear": {"asset":"ui_cf_icon_catalog","group":"catalog","index":41,"sizing":"fixed","size":[16,16]},
     "hud.workshop": {"asset":"automation_press_icon","group":"base","index":0,"sizing":"fixed","size":[16,16]},
     "hud.railway": {"asset":"rail_icon_locomotive","group":"base","index":0,"sizing":"fixed","size":[16,16]},
+    "hud.work": {"asset":"ui_cf_icon_catalog","group":"catalog","index":91,"sizing":"fixed","size":[16,16]},
     "glyph.plus": {"asset":"ui_orchard_glyphs","group":"plus","index":0,"sizing":"fixed","size":[16,16]},
     "glyph.minus": {"asset":"ui_orchard_glyphs","group":"minus","index":0,"sizing":"fixed","size":[16,16]},
     "chapter.character": {"asset":"ui_cf_icon_catalog","group":"catalog","index":43,"sizing":"fixed","size":[16,16]},
