@@ -1081,7 +1081,7 @@
     "prop_wood_lodge_trunk": { "line": 0, "height": 13, "feet": [[-10, -8, 10, 0]] },
     "prop_wood_lodge_washstand": { "line": 0, "height": 26, "feet": [[-7, -8, 7, 1]] },
     "prop_wood_lodge_workbench": { "line": 0, "height": 32, "feet": [[-15, -11, 15, 0]] },
-    "building_sunken_court": { "line": 0, "height": 0, "feet": [[-104, -184, -74, -119], [74, -184, 104, -119], [-74, -184, -9, -104], [9, -184, 74, -104], [-9, -184, 9, -112], [-104, -184, -98, 0], [98, -184, 104, 0], [-76, -84, -32, -18], [-32, -67, -25, 0], [32, -84, 76, -18], [25, -67, 32, 0]], "flat": true, "solid": true },
+    "building_sunken_court": { "line": 0, "height": 0, "feet": [[-104, -184, -98, 0], [98, -184, 104, 0], [-98, -184, -74, -119], [74, -184, 98, -119], [-74, -184, -9, -104], [9, -184, 74, -104], [-9, -184, 9, -112], [-76, -84, -32, -18], [-32, -67, -25, 0], [32, -84, 76, -18], [25, -67, 32, 0]], "flat": true, "solid": true },
     "prop_sunken_court_books": { "line": 0, "height": 46, "feet": [[-11, -7, 11, 0]] },
     "prop_sunken_court_candle_stone": { "line": 0, "height": 14, "feet": [[-7, -7, 7, 1]] },
     "prop_sunken_court_candles": { "line": 0, "height": 14, "feet": [[-7, -13, 7, -5]], "solid": true },
