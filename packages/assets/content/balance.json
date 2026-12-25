@@ -457,21 +457,81 @@
           "fullOrders": 6,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:beetroot", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:cabbage", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:corn", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:cucumber", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:garlic", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:green_pepper", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:hot_pepper", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:leek", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:onion", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:turnip", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:yellow_pepper", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:carrot", "quantity": 24, "bonusBronze": 800 },
-            { "item": "item:sunflower", "quantity": 16, "bonusBronze": 800 },
-            { "item": "item:pumpkin", "quantity": 12, "bonusBronze": 700 },
-            { "item": "item:watermelon", "quantity": 12, "bonusBronze": 700 }
+            {
+              "item": "item:beetroot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:corn",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cucumber",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:garlic",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:green_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:hot_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:leek",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:onion",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:turnip",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:yellow_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:carrot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:sunflower",
+              "quantity": 16,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:pumpkin",
+              "quantity": 12,
+              "bonusBronze": 700
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 12,
+              "bonusBronze": 700
+            }
           ]
         },
         {
@@ -485,19 +545,71 @@
           "fullOrders": 6,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:preserved_beetroot", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_cabbage", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_corn", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_cucumber", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_garlic", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_green_pepper", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_hot_pepper", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_leek", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_onion", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_tomato", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_turnip", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_yellow_pepper", "quantity": 12, "bonusBronze": 1200 },
-            { "item": "item:preserved_strawberry", "quantity": 12, "bonusBronze": 1200 }
+            {
+              "item": "item:preserved_beetroot",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cabbage",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_corn",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cucumber",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_garlic",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_green_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_hot_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_leek",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_onion",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_turnip",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_yellow_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_strawberry",
+              "quantity": 12,
+              "bonusBronze": 1200
+            }
           ]
         },
         {
@@ -511,11 +623,31 @@
           "fullOrders": 6,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:raw_fish", "quantity": 10, "bonusBronze": 900 },
-            { "item": "item:raw_beef", "quantity": 8, "bonusBronze": 900 },
-            { "item": "item:raw_chicken", "quantity": 10, "bonusBronze": 900 },
-            { "item": "item:raw_mutton", "quantity": 8, "bonusBronze": 900 },
-            { "item": "item:raw_pork", "quantity": 8, "bonusBronze": 900 }
+            {
+              "item": "item:raw_fish",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_beef",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_chicken",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_mutton",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_pork",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
           ]
         },
         {
@@ -529,11 +661,31 @@
           "fullOrders": 6,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:copper_bar", "quantity": 6, "bonusBronze": 900 },
-            { "item": "item:bronze_bar", "quantity": 6, "bonusBronze": 1000 },
-            { "item": "item:iron_bar", "quantity": 4, "bonusBronze": 1000 },
-            { "item": "item:nails", "quantity": 60, "bonusBronze": 900 },
-            { "item": "item:bolts", "quantity": 30, "bonusBronze": 900 }
+            {
+              "item": "item:copper_bar",
+              "quantity": 6,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bronze_bar",
+              "quantity": 6,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:iron_bar",
+              "quantity": 4,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:nails",
+              "quantity": 60,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bolts",
+              "quantity": 30,
+              "bonusBronze": 900
+            }
           ]
         },
         {
@@ -547,13 +699,41 @@
           "fullOrders": 6,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:beam", "quantity": 24, "bonusBronze": 900 },
-            { "item": "item:rope", "quantity": 8, "bonusBronze": 900 },
-            { "item": "item:brick", "quantity": 48, "bonusBronze": 900 },
-            { "item": "item:cut_stone", "quantity": 32, "bonusBronze": 900 },
-            { "item": "item:glass_pane", "quantity": 24, "bonusBronze": 900 },
-            { "item": "item:leather", "quantity": 10, "bonusBronze": 900 },
-            { "item": "item:linen_cloth", "quantity": 8, "bonusBronze": 900 }
+            {
+              "item": "item:beam",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:rope",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:brick",
+              "quantity": 48,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 32,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:leather",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:linen_cloth",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
           ]
         },
         {
@@ -567,12 +747,36 @@
           "fullOrders": 4,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:pumpkin", "quantity": 48, "bonusBronze": 6000 },
-            { "item": "item:cabbage", "quantity": 80, "bonusBronze": 6000 },
-            { "item": "item:corn", "quantity": 96, "bonusBronze": 6000 },
-            { "item": "item:watermelon", "quantity": 48, "bonusBronze": 6000 },
-            { "item": "item:beetroot", "quantity": 96, "bonusBronze": 6000 },
-            { "item": "item:preserved_tomato", "quantity": 48, "bonusBronze": 7000 }
+            {
+              "item": "item:pumpkin",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 80,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:corn",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:beetroot",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 48,
+              "bonusBronze": 7000
+            }
           ]
         },
         {
@@ -586,11 +790,31 @@
           "fullOrders": 4,
           "usedOrders": 1,
           "choices": [
-            { "item": "item:brick", "quantity": 192, "bonusBronze": 6500 },
-            { "item": "item:cut_stone", "quantity": 128, "bonusBronze": 6500 },
-            { "item": "item:beam", "quantity": 96, "bonusBronze": 6500 },
-            { "item": "item:iron_plate", "quantity": 12, "bonusBronze": 6000 },
-            { "item": "item:glass_pane", "quantity": 96, "bonusBronze": 6500 }
+            {
+              "item": "item:brick",
+              "quantity": 192,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 128,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:beam",
+              "quantity": 96,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:iron_plate",
+              "quantity": 12,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 96,
+              "bonusBronze": 6500
+            }
           ]
         }
       ]
