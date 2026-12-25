@@ -2949,7 +2949,12 @@ export class OverworldConnection {
     connection.db.ownFilledContainerCells.onDelete((context, row) => incoming(context.event.id, () => this.filledCells.delete(row)));
     connection.db.ownVillageOrders.onInsert((context,row)=>incoming(context.event.id,()=>this.villageOrders.set(row.id,row)));
     connection.db.ownVillageOrders.onUpdate((context,_old,row)=>incoming(context.event.id,()=>this.villageOrders.set(row.id,row)));
-    connection.db.ownVillageOrders.onDelete((context,row)=>incoming(context.event.id,()=>this.villageOrders.delete(row.id)));
+    // Every order is written anew after a delivery, and the old row goes after the new one has come:
+    // only the very row that is stored may go, or the merchant has no orders left until the next sign-in.
+    connection.db.ownVillageOrders.onDelete((context,row)=>incoming(context.event.id,()=>{
+      const stored=this.villageOrders.get(row.id);
+      if(stored&&(Object.keys(row) as (keyof VillageOrderQuote)[]).every(key=>String(stored[key])===String(row[key])))this.villageOrders.delete(row.id);
+    }));
     connection.db.ownActivePlaceable.onInsert((context, row) => incoming(context.event.id, () => this.placeableSession.setActive(row)));
     connection.db.ownActivePlaceable.onUpdate((context, _old, row) => incoming(context.event.id, () => this.placeableSession.setActive(row)));
     connection.db.ownActivePlaceable.onDelete((context, row) => incoming(context.event.id, () => this.placeableSession.deleteActive(row)));
