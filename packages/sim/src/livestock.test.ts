@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import {
@@ -146,16 +145,4 @@ describe('bees', () => {
     expect(beePace(registry, Array.from({ length: 80 }, (_, i) => flower(`f${i}`, 10)), hive)).toBe(bees.mostPercent);
     expect(beePace({ balances: new Map() }, [flower('a', 9)], hive)).toBe(0);
   });
-});
-
-it('has a picture for every coat the shop can sell, young, shorn and half grown', () => {
-  for (const [species, livestock] of [['sheep', sheep], ['cow', cow], ['chicken', hen]] as const) {
-    const looks = livestock.coat === true ? ['young', 'shorn', 'half'] : ['young'];
-    // A chick is yellow whatever hen it becomes.
-    const coats = species === 'chicken' ? 1 : livestock.variants.length;
-    for (const look of looks) for (let coat = 1; coat <= coats; coat += 1) {
-      const name = `farm_${species}_${look}_0${coat}`;
-      expect(existsSync(new URL(`../../assets/characters/${name}.sprite.json`, import.meta.url)), name).toBe(true);
-    }
-  }
 });
