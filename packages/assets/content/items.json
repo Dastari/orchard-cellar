@@ -4836,6 +4836,45 @@
     }
   },
   {
+    "id": "item:curled_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Curled Boots",
+    "icon": {
+      "asset": "icon_wardrobe_curled_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "curled_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 14,
+        "source": "equipment"
+      },
+      {
+        "id": "curled_boots.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 194
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 22
+    }
+  },
+  {
     "id": "item:curtains",
     "kind": "item",
     "schemaVersion": 1,
@@ -4875,45 +4914,6 @@
     "economy": {
       "buy": null,
       "sell": 19
-    }
-  },
-  {
-    "id": "item:curled_boots",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Curled Boots",
-    "icon": {
-      "asset": "icon_wardrobe_curled_boots"
-    },
-    "quality": "uncommon",
-    "maxStack": 1,
-    "tags": [
-      "item.armor",
-      "gear.feet"
-    ],
-    "modifiers": [
-      {
-        "id": "curled_boots.armor",
-        "target": "armor",
-        "layer": "flat",
-        "value": 14,
-        "source": "equipment"
-      },
-      {
-        "id": "curled_boots.heatResist",
-        "target": "heatResist",
-        "layer": "flat",
-        "value": 700,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 194
-    },
-    "equip": {
-      "slot": "feet",
-      "itemLevel": 22
     }
   },
   {
@@ -6842,25 +6842,6 @@
     }
   },
   {
-    "id": "item:fleshing_beam",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Fleshing Beam",
-    "icon": {
-      "asset": "item_fleshing_beam"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "station.flesh"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 7
-    }
-  },
-  {
     "id": "item:flat_cap",
     "kind": "item",
     "schemaVersion": 1,
@@ -6889,6 +6870,25 @@
     "equip": {
       "slot": "head",
       "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:fleshing_beam",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fleshing Beam",
+    "icon": {
+      "asset": "item_fleshing_beam"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.flesh"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -22109,24 +22109,6 @@
     }
   },
   {
-    "id": "item:hitching_rail",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Hitching Rail",
-    "icon": {
-      "asset": "item_hitching_rail"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 8
-    }
-  },
-  {
     "id": "item:hide_trousers",
     "kind": "item",
     "schemaVersion": 1,
@@ -22164,6 +22146,24 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 32
+    }
+  },
+  {
+    "id": "item:hitching_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hitching Rail",
+    "icon": {
+      "asset": "item_hitching_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
     }
   },
   {
@@ -26423,26 +26423,6 @@
     }
   },
   {
-    "id": "item:pole_shaft",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Long Shaft",
-    "icon": {
-      "asset": "item_pole_shaft"
-    },
-    "maxStack": 99,
-    "tags": [
-      "item.resource",
-      "item.crafted",
-      "material.wood",
-      "wood.turned"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 3
-    }
-  },
-  {
     "id": "item:plumed_beret",
     "kind": "item",
     "schemaVersion": 1,
@@ -26479,6 +26459,26 @@
     "equip": {
       "slot": "head",
       "itemLevel": 16
+    }
+  },
+  {
+    "id": "item:pole_shaft",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Shaft",
+    "icon": {
+      "asset": "item_pole_shaft"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
     }
   },
   {
