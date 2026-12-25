@@ -4,7 +4,7 @@ import { delveFixtureTile, delveTrapState, isDelveTrap, type DelveFixtureKind, t
 const cue = (recording: NonNullable<WorldSound['recording']>, gain: number, pitch = 1, action: WorldSound['action'] = 'swing'): WorldSound => ({ action, recording, gain, pitch });
 /** What breaks out of the floor sounds like the ground it comes from. */
 const RISING: Readonly<Record<DelveTheme, WorldSound>> = {
-  cave: cue('stone', 0.42, 0.86), roots: cue('wood_cracking', 0.36, 1.12), ice: cue('blade', 0.3, 1.3), drowned: cue('splash', 0.42, 0.9), volcanic: cue('steam', 0.36, 1.1), dungeon: cue('metal_hit', 0.34, 0.9),
+  cave: cue('stone', 0.42, 0.86), roots: cue('wood_cracking', 0.36, 1.12), ice: cue('blade', 0.3, 1.3), drowned: cue('splash', 0.42, 0.9), volcanic: cue('steam', 0.36, 1.1), dungeon: cue('metal_hit', 0.34, 0.9), caps: cue('steam', 0.34, 1.35),
 };
 const STONE_FALLS = cue('stone', 0.5, 0.62), DART_FLIES = cue('sweep', 0.34, 1.5), SEAL_WAKES = cue('thunder', 0.4, 0.8), SEAL_SLEEPS = cue('chime', 0.36, 0.7), DOORS_OPEN = cue('door_heavy', 0.5, 0.92, 'open'), BATS = cue('leaves', 0.3, 1.45);
 /** What one hears when something in the room was moved. */

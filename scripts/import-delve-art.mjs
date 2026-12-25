@@ -12,7 +12,7 @@ const root = new URL('../packages/assets/', import.meta.url).pathname, only = pr
 for (const dir of ['props/delves', 'tiles/delves', 'detail/delves']) mkdirSync(root + dir, { recursive: true });
 const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', COLOURS = 40;
 /** Frames a second of what moves by itself. */
-const FPS = { torch: 8, lamp: 8, eye: 6, fire: 8, spring: 7, glint: 5, drip: 9, bat: 12, source: 5, stall: 3, door: 7, rime: 5, amber: 5, mouth: 6, shaft: 5, board: 1, rack: 8, monument: 6 };
+const FPS = { torch: 8, lamp: 8, eye: 6, fire: 8, spring: 7, glint: 5, drip: 9, bat: 12, source: 5, stall: 3, door: 7, rime: 5, amber: 5, spore: 5, mouth: 6, shaft: 5, board: 1, rack: 8, monument: 6 };
 /** Native pixel = the most frequent of its four; then the rarest colours join their nearest neighbour until the palette fits. */
 function native(png, width, height, count) {
   const frames = Array.from({ length: count }, (_, f) => Array.from({ length: width * height }, (_, cell) => {

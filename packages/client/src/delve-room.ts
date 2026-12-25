@@ -5,17 +5,17 @@ import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import { LAID_FIRST } from '@orchard/engine/painter-depth';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import {
-  DELVE_DART_SPEED, DELVE_TRAP_BEATS, ROGUE_ROOM_SIZE_TILES as SIZE, delveBeam, delveDartAt, delveFixtureTile, delveFixtureUsable, delveTrapState, isDelveTrap,
+  DELVE_DART_SPEED, DELVE_TRAP_BEATS, ROGUE_ROOM_SIZE_TILES as SIZE, delveBeam, delveDartAt, delveFixtureTile, delveFixtureUsable, delveTrapState, delveWallNorth, isDelveTrap,
   type DelveDecor, type DelveFixture, type DelveFixtureKind, type DelveRoomNow, type DelveTheme,
 } from '@orchard/sim';
 
 type Hue = 'amber' | 'blue' | 'green' | 'violet';
-const HUES: Readonly<Record<DelveTheme, Hue>> = { cave: 'amber', volcanic: 'amber', dungeon: 'violet', roots: 'green', ice: 'blue', drowned: 'green' };
+const HUES: Readonly<Record<DelveTheme, Hue>> = { cave: 'amber', volcanic: 'amber', dungeon: 'violet', roots: 'green', ice: 'blue', drowned: 'green', caps: 'blue' };
 const LIGHTS: Readonly<Record<Hue, RgbColor>> = { amber: { r: 255, g: 172, b: 92 }, blue: { r: 132, g: 198, b: 255 }, green: { r: 128, g: 240, b: 168 }, violet: { r: 184, g: 138, b: 255 } };
 /** What floats in the air: its colour, and whether it rises. */
 const AIR: Readonly<Record<DelveTheme, { readonly colour: string; readonly rises: boolean }>> = {
   cave: { colour: '#f4dcae', rises: false }, volcanic: { colour: '#ff9a48', rises: true }, dungeon: { colour: '#c9b8f4', rises: false },
-  roots: { colour: '#c8f59a', rises: true }, ice: { colour: '#eefaff', rises: false }, drowned: { colour: '#a8f0dc', rises: true },
+  roots: { colour: '#c8f59a', rises: true }, ice: { colour: '#eefaff', rises: false }, drowned: { colour: '#a8f0dc', rises: true }, caps: { colour: '#bfeaf6', rises: false },
 };
 /** Sign over a door, by what waits behind it. */
 const SIGNS: Readonly<Record<string, string>> = {
@@ -206,9 +206,7 @@ export class DelveRoomStage {
 
   /** They sleep under the edge of the rock and start up when somebody comes. */
   private bats(scene: DelveRoomScene, decor: DelveDecor, index: number, stand: Painter['stand'], at: Painter['at']): void {
-    const { layout } = scene.room, flight = this.startled.get(decor);
-    let wall = decor.tileY;
-    while (wall > 0 && layout.elevations[wall * SIZE + decor.tileX] === 0) wall -= 1;
+    const flight = this.startled.get(decor), wall = delveWallNorth(scene.room.layout.elevations, decor.tileX, decor.tileY);
     const roostX = decor.tileX * 16 + 8, roostY = (wall + 1) * 16 - 12;
     for (let bat = 0; bat < 3 + decor.variant % 2; bat += 1) {
       const x = roostX + (bat - 1) * 8, y = roostY + (bat % 2) * 4;

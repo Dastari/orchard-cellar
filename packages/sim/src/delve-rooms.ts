@@ -400,7 +400,7 @@ export function delveBeside(reached: Uint8Array, x: number, y: number): boolean 
 }
 
 const POOLS: Readonly<Record<DelveTheme, readonly [permille: number, deep: boolean]>> = {
-  cave: [450, false], roots: [500, false], ice: [650, false], drowned: [1_000, true], volcanic: [900, true], dungeon: [200, false],
+  cave: [450, false], roots: [500, false], ice: [650, false], drowned: [1_000, true], volcanic: [900, true], dungeon: [200, false], caps: [800, true],
 };
 
 /** Standing water, ice or lava. Deep liquid never lies where it could cut the room in two. */
@@ -434,6 +434,13 @@ function monuments(dig: Dig, count: number): void {
     for (const part of [0, 1]) dig.put('monument', tileX + part, tileY, { solid: true, beat: part });
     for (let dy = -3; dy <= 1; dy += 1) for (let dx = -1; dx <= 2; dx += 1) dig.taken.add(at(tileX + dx, tileY + dy));
   }
+}
+
+/** The first row of rock north of a tile. */
+export function delveWallNorth(elevations: ArrayLike<number>, tileX: number, tileY: number): number {
+  let y = tileY;
+  while (y > 0 && elevations[at(tileX, y)] === 0) y -= 1;
+  return y;
 }
 
 function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind, doors: readonly RogueTilePoint[]): void {
@@ -473,7 +480,12 @@ function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind, doors: readonly
   scatter('bones', kind === 'recovery' || kind === 'landing' ? 0 : dice.between(1, 3), (x, y) => dig.open(x, y));
   scatter('drip', dice.between(2, 4), (x, y) => dig.open(x, y));
   scatter('dust', dice.between(2, 4), (x, y) => dig.roomy(x, y));
-  if (dice.chance(theme === 'volcanic' ? 300 : 700)) scatter('bats', dice.between(1, 2), (x, y) => dig.roomy(x, y) && apart({ tileX: x, tileY: y }, dig.spawn) > 6);
+  // Bats sleep on two tiles of flat rock north of where they start up: beside a light or a door, never on it.
+  const wallNorth = (x: number, y: number): number => { let wall = y; while (wall > 0 && dig.isFloor(x, wall)) wall -= 1; return wall; };
+  const roost = (x: number, y: number): boolean => { const wall = wallNorth(x, y); return wallNorth(x + 1, y) === wall
+    && !lights.some((light) => Math.abs(light.tileY - 1 - wall) <= 1 && light.tileX >= x && light.tileX <= x + 1)
+    && !doors.some((door) => Math.abs(door.tileY - wall) <= 1 && door.tileX >= x - 1 && door.tileX <= x + 2); };
+  if (dice.chance(theme === 'volcanic' ? 500 : 950)) scatter('bats', dice.between(1, 2), (x, y) => dig.open(x, y) && apart({ tileX: x, tileY: y }, dig.spawn) > 4 && roost(x, y));
 }
 
 function furnish(dig: Dig, kind: DelveRoomKind): boolean {
@@ -512,7 +524,7 @@ function furnish(dig: Dig, kind: DelveRoomKind): boolean {
 
 /** What wakes in the hall of a guardian when it gets up the first and the second time. */
 const HALL_TRAPS: Readonly<Record<DelveTheme, readonly ['spikes' | 'stones', 'spikes' | 'stones']>> = {
-  cave: ['stones', 'stones'], volcanic: ['spikes', 'stones'], dungeon: ['spikes', 'spikes'], roots: ['spikes', 'spikes'], ice: ['stones', 'spikes'], drowned: ['spikes', 'stones'],
+  cave: ['stones', 'stones'], volcanic: ['spikes', 'stones'], dungeon: ['spikes', 'spikes'], roots: ['spikes', 'spikes'], ice: ['stones', 'spikes'], drowned: ['spikes', 'stones'], caps: ['spikes', 'spikes'],
 };
 /** Every hall has two seals in its middle, and each of them a figure of traps on the floor: a ring that runs round, bands
  * from wall to wall, or a board of squares. Offsets stay short, so that everything rests when a seal begins to glow. */

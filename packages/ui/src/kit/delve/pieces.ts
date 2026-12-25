@@ -4,11 +4,11 @@ import { body, darker, DELVE_RARITIES, HOT, RIM, STUFF, type DelveRarity, type S
 import type { DelveUi } from './ui.js';
 
 export type DelveAct = 'cavern' | 'caldera' | 'crypt';
-export const actOfTheme = (theme: string): DelveAct => theme === 'volcanic' ? 'caldera' : theme === 'dungeon' || theme === 'ice' || theme === 'drowned' ? 'crypt' : 'cavern';
+export const actOfTheme = (theme: string): DelveAct => theme === 'volcanic' ? 'caldera' : theme === 'dungeon' || theme === 'ice' || theme === 'drowned' || theme === 'caps' ? 'crypt' : 'cavern';
 /** The act of a room, counted from one. */
 export const actOfRoom = (room: number): DelveAct => room <= 4 ? 'cavern' : room <= 8 ? 'caldera' : 'crypt';
 /** What a ground is called. */
-export const placeOfTheme = (theme: string): string => ({ volcanic: 'Caldera', dungeon: 'Crypt', roots: 'Root Hollow', ice: 'Ice Cave', drowned: 'Flooded Ruin' })[theme] ?? 'Cavern';
+export const placeOfTheme = (theme: string): string => ({ volcanic: 'Caldera', dungeon: 'Crypt', roots: 'Root Hollow', ice: 'Ice Cave', drowned: 'Flooded Ruin', caps: 'Glowcap Hollow' })[theme] ?? 'Cavern';
 export const ACT_NAMES: Readonly<Record<DelveAct, string>> = { cavern: 'Cavern', caldera: 'Caldera', crypt: 'Crypt' };
 export const STONES: Readonly<Record<DelveAct, readonly [Colour, Colour, Colour, Colour]>> = {
   cavern: ['#0b1622', '#1f4a58', '#2f8f8c', '#8af0d4'], caldera: ['#1c0a0e', '#6a2418', '#d8541c', '#ffc864'], crypt: ['#0a0d09', '#3a4434', '#8a967a', '#eef4cc'],

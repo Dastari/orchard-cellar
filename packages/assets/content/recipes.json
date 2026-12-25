@@ -11441,6 +11441,38 @@
     ]
   },
   {
+    "id": "recipe:furniture_delve_spore_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 30,
+    "output": {
+      "item": "item:furniture_delve_spore_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:lantern_spore",
+        null
+      ],
+      [
+        "item:glass_pane",
+        "item:lantern_spore",
+        "item:glass_pane"
+      ],
+      [
+        "item:glass_pane",
+        "item:lantern_spore",
+        "item:glass_pane"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_delve_amber_lamp",
     "kind": "recipe",
     "schemaVersion": 1,

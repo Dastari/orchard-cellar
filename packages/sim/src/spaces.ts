@@ -75,7 +75,7 @@ export interface InstanceSpaceRow {
 
 /** The light no torch adds to, in every kind of Delve: dim, but one sees what walks there and what the floor does. */
 const DELVE_AMBIENT: Readonly<Record<string, SpaceDefinition['ambient']>> = {
-  cave: { r: 128, g: 134, b: 150 }, volcanic: { r: 196, g: 124, b: 100 }, dungeon: { r: 116, g: 120, b: 158 }, roots: { r: 122, g: 138, b: 112 }, ice: { r: 116, g: 136, b: 164 }, drowned: { r: 104, g: 142, b: 148 },
+  cave: { r: 128, g: 134, b: 150 }, volcanic: { r: 196, g: 124, b: 100 }, dungeon: { r: 116, g: 120, b: 158 }, roots: { r: 122, g: 138, b: 112 }, ice: { r: 116, g: 136, b: 164 }, drowned: { r: 104, g: 142, b: 148 }, caps: { r: 134, g: 122, b: 158 },
 };
 
 export const TOPSIDE_SPACE_ID = 0;

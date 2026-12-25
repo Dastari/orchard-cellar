@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { DELVE_ROOM_KINDS, DELVE_THEMES, delveReach, generateDelveRoom, type DelveRoomKind, type DelveRoomLayout } from './delve-rooms.js';
+import { DELVE_ROOM_KINDS, DELVE_THEMES, delveReach, delveWallNorth, generateDelveRoom, type DelveRoomKind, type DelveRoomLayout } from './delve-rooms.js';
 import { delveBeam, delveBlocked, delveFixtureTile, delveSealsLit, delveSolved, readDelveMarks, useDelveFixture, writeDelveMarks, type DelveMarks } from './delve-marks.js';
 import { DELVE_TRAP_BEATS, delveTrapState, delveTrapStrikes, isDelveTrap } from './delve-traps.js';
 import { DELVE_FLOORS, DELVE_ROOMS, delveDifficulty, delveFindRolls, delveIsDeep, delveLootId, delveRoomIsBoss, DELVE_DEEP_LOOT_ID, delveThemePlan, delveWaveCount, generateDelveExits, generateDelveWave } from './delve-run.js';
@@ -54,7 +54,7 @@ describe('the rooms of a Delve', () => {
       const { blocked, liquid, fixtures, doorTiles, enemySpawns } = generateDelveRoom(seeds[index]!, index, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
       for (const letter of JSON.stringify([[...blocked], [...liquid], fixtures, doorTiles, enemySpawns])) hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619) >>> 0;
     }
-    expect(hash).toBe(730_699_761);
+    expect(hash).toBe(2_014_296_724);
   });
 
   it('decides nothing with functions that browsers round differently', () => {
@@ -101,6 +101,18 @@ describe('the rooms of a Delve', () => {
         expect(blocked[(west.tileY + dy) * SIZE + west.tileX + dx], `${layout.id} ${dx},${dy}`).toBe(own ? 1 : 0);
       }
     }
+  });
+
+  it('lets bats sleep on two tiles of flat rock, beside a light or a door and never on it', () => {
+    let nests = 0;
+    for (const kind of DELVE_ROOM_KINDS) for (const { id, elevations, decor, doorTiles } of rooms(kind)) for (const { tileX, tileY } of decor.filter((one) => one.kind === 'bats')) {
+      nests += 1;
+      const wall = delveWallNorth(elevations, tileX, tileY), at = (from: number, to: number) => (other: RogueTilePoint): boolean => Math.abs(other.tileY - wall) <= 1 && other.tileX >= tileX + from && other.tileX <= tileX + to;
+      expect(delveWallNorth(elevations, tileX + 1, tileY), id).toBe(wall);
+      expect(decor.filter((one) => one.kind === 'torch').some(at(0, 1)), id).toBe(false);
+      expect(Object.values(doorTiles).some(at(-1, 2)), id).toBe(false);
+    }
+    expect(nests).toBeGreaterThan(150);
   });
 
   it('hangs things only on flat rock, beside the lights and never where a door opens', () => {
