@@ -103,6 +103,7 @@ import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
+import { PrivateAreas, type AreaView } from './private-areas.js';
 import { KitWindowHost, lockKeys } from './town-window.js';
 import { GameLockWindow, GameTownWindow, type GameLockModel, type GameTownModel } from '@orchard/ui/game';
 import { clockMinutesAtDayProgress, paidPrice } from '@orchard/sim';
@@ -1198,6 +1199,11 @@ const townLaw = new TownLawClient({ calls: { own: () => network.ownTownLaw(), as
   suspend: () => { keys.clear(); lowWalk.keep(); releaseDefenseHold(); touchControls.reset(); worldTouchInput.reset(); clearPointerPresentation(); },
   window: new KitWindowHost(document.body, (model: GameTownModel, onAction: (row: string, action: string) => void, kit, onClose) => new GameTownWindow({ model, ...(kit === undefined ? {} : { art: kit }), picture: item => art?.itemIcons[item], onAction, onClose }), () => canvas.focus()),
   lockWindow: new KitWindowHost<GameLockModel, { readonly held: (ms: number) => void; readonly ease: () => void }, GameLockWindow>(document.body, (model, act, kit, onClose) => new GameLockWindow({ model, ...(kit === undefined ? {} : { art: kit }), onHeld: act.held, onEase: act.ease, onClose }), () => canvas.focus(), lockKeys) });
+const privateAreas = new PrivateAreas({ own: () => network.ownPrivateAreas(), eye: seen => art?.itemIcons[seen ? 'watch_eye_0' : 'watch_eye_3'], person: id => latestSnapshot.npcs.get(id)?.displayName });
+function areaView(snapshot: OverworldView): AreaView {
+  const { registry, spaceId, hour, tick } = townView(snapshot);
+  return { registry, spaceId, hour, tick, regions: landRegions, position: predicted?.position ?? null, up: false, stands: (tileX, tileY) => !terrain.blocked[terrainIndexAt(terrain, tileX, tileY)] };
+}
 function townView(snapshot: OverworldView): TownView {
   return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
     micros: BigInt(Date.now()) * 1_000n, purse: snapshot.wallet?.balanceBronze ?? 0n, itemName: kind => liveItemLabel(snapshot, kind),
@@ -7150,6 +7156,11 @@ function renderFrame(alpha = 1): void {
   }
   climbingRopes.enqueue({ context, terrain, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, enqueue: painter.enqueueWorldDepth,
     visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible) });
+  if (!worldHudHidden) privateAreas.enqueue(areaView(snapshot), snapshot.portals, { context, cameraX, cameraY, scale, inSight, projectY: (x, y) => y - projectionAt(x, y), enqueue: (kind, x, y, item) => {
+    fightSigns.push(item.draw);
+    if (kind === 'wall') painter.enqueueWorldDepth(x, y, { ...item, footY: y });
+    else worldDepthItems.push({ ...item, footY: (terrain.worldHeight ?? terrain.height) * 16 + 16, mapY: terrainLyingMapY(terrain, x, y), elevationLayer: terrain.elevations?.[terrainIndexAt(terrain, Math.floor(x / 16), Math.floor(y / 16))] ?? 0, depthPhase: 'surface' });
+  } });
   const town = townView(snapshot); townLaw.update(town, snapshot.npcs, predicted?.position ?? null);
   townLaw.enqueue(town, { context, cameraX, cameraY, scale, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null,
     enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
@@ -7679,6 +7690,9 @@ function renderFrame(alpha = 1): void {
     : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
+  // Why one should not go in, under the prompt of the door or alone at the line on the floor.
+  const promptNote = sceneStage.hidesHud || far !== null || homesteadBuildMode || debugEntitiesHidden || npcInteractionUi.active || sitting !== null ? null
+    : interaction?.payload?.kind === 'portal' ? privateAreas.door(areaView(snapshot), interaction.payload.portal) : privateAreas.line(areaView(snapshot));
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null
     ? null : processorTiming(snapshot, snapshot.activePlaceable, authorityTick);
@@ -7825,6 +7839,7 @@ function renderFrame(alpha = 1): void {
     }),
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
+    privateSign: privateAreas.sign(areaView(snapshot)), ...(questTracker.isActive && overworldUi.questTrackerVisible ? { questsAt: questTracker.currentBounds } : {}),
     // Outdoors only the land has a name (`landName`); without one the flag stays away.
     zoneName: hasPublishedGround(activeSpaceDefinition)
       ? ''
@@ -7922,7 +7937,7 @@ function renderFrame(alpha = 1): void {
     fullscreenAvailable: webFullscreenAvailable,
     pwaUpdateStatus: pwaClient.status,
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
-    prompt,
+    prompt, promptNote,
     // BUG-043: the whole message; the HUD toast wraps it by words (two lines, then '...').
     toast: toastTicks > 0 ? toast : null,
     toastKind,

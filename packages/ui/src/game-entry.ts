@@ -28,6 +28,7 @@ export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook,
 export { GameTownWindow, type GameTownAction, type GameTownModel, type GameTownRow } from './game-host/town-window.js';
 export { GameLockWindow, type GameLockMetal, type GameLockModel } from './game-host/lock-window.js';
 export { gameHudFramesTop, type GameHudMenu } from './game-host/hud.js';
+export { paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, uiPrivateSignSize, type UiPrivateSignModel } from './kit/components/private-sign.js';
 export type { UiRoundMapMark } from './kit/components/round-map.js';
 export { GameHelm } from './game-host/helm.js';
 export type { UiHelmModel } from './kit/components/helm-game.js';
