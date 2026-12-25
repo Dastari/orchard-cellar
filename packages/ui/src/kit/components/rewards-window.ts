@@ -48,7 +48,7 @@ export function uiRewardsWindow(options: UiRewardsWindowOptions): UiRewardsWindo
     entry.state === 'broken' ? inked('What lies here cannot be read. It is not lost.', 'bad') : entry.items.length === 0 ? inked('No goods this time.', 'muted')
       : uiFlex({ direction: 'row', gap: 4, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.items.map(goods)),
     ...(entry.trouble ? [inked(entry.trouble, 'bad')] : [])] });
-  const page = uiScrollArea({ id: 'rewards.page', label: 'Rewards', width: 'grow', gap: 4, padding: { right: 8 }, shrink: 1 });
+  const page = uiScrollArea({ id: 'rewards.page', label: 'Rewards', width: 'grow', height: 'fit', gap: 4, padding: { right: 8 }, shrink: 1 });
   const body = uiFlex({ direction: 'column', gap: 6, shrink: 0 }, [page]);
   const window = uiWindow({ id: 'rewards-window', title: 'Expedition rewards', frame: 'crate', onClose: options.onClose, children: [body] });
   const find = (from: UiElement, id: string): UiElement | undefined => { for (const child of from.children) { if (child.id === id && !child.disabled) return child; const found = find(child, id); if (found) return found; } return undefined; };
@@ -62,7 +62,7 @@ export function uiRewardsWindow(options: UiRewardsWindowOptions): UiRewardsWindo
         inked(model.blocked ? 'You can take them when you have left the delve.' : 'They are kept for you until you take them.', 'muted', 'sack')]);
     if (held?.startsWith('rewards.')) (find(window, held) ?? window).requestFocus();
   };
-  const arrange = (): void => { body.setStyle({ width: uiFixed(inner() + 8), maxHeight: uiFixed(Math.max(80, room.height - FRAME_HEIGHT)) }); show(); };
+  const arrange = (): void => { body.setStyle({ width: uiFixed(inner() + 8) }); page.setStyle({ maxHeight: uiFixed(Math.max(80, room.height - FRAME_HEIGHT)) }); show(); };
   window.focusable = true; arrange();
   return Object.assign(window, {
     updateRewards(next: UiRewardsModel) { model = next; show(); },

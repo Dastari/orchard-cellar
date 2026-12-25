@@ -30,6 +30,14 @@ it('stays inside every screen and cuts no button', () => {
   }
 });
 
+it('is no higher than what it says, and scrolls only what has no room', () => {
+  for (const [model, frame, page] of [[{ ferry: ferry() }, 'ferry-window', 'ferry.page'], [{ rewards: rewards() }, 'rewards-window', 'rewards.page']] as const) {
+    const { window, node } = windows(); window.update(model, { width: 640, height: 720, touch: false }); window.root.arrange();
+    const last = node(page)!.children.at(-1)!.rect, edge = node(frame)!.rect; expect(edge.y + edge.height - last.y - last.height, frame).toBeLessThan(40); expect(node(page)!.scroll.maxY, frame).toBe(0);
+    window.update(model, { width: 320, height: 180, touch: false }); window.root.arrange(); if (frame === 'rewards-window') expect(node(page)!.scroll.maxY).toBeGreaterThan(0); window.dispose();
+  }
+});
+
 it('shows every shore with its danger and sails where one presses, once', () => {
   const { window, click, node, onSail, says } = windows(); window.update({ ferry: ferry() }, DESK); expect(says('From Orchard')).toBe(true); expect(says('Dangerous shore')).toBe(true); expect(says('Safe passage')).toBe(true);
   click('ferry.sail.ash'); expect(onSail.mock.calls).toEqual([[1]]); window.update({ ferry: ferry({ pending: true }) }, DESK); expect(node('ferry.sail.town')!.disabled).toBe(true); expect(says('Casting off')).toBe(true);

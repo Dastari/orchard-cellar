@@ -33,7 +33,7 @@ export function uiFerryWindow(options: UiFerryWindowOptions): UiFerryWindowEleme
       uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [uiText(entry.name, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }),
         inked(entry.dangerous ? 'Dangerous shore' : 'Safe passage', entry.dangerous ? 'bad' : 'good', 'paper')]), button] });
   };
-  const page = uiScrollArea({ id: 'ferry.page', label: 'Shores', width: 'grow', gap: 4, padding: { right: 8 }, shrink: 1 });
+  const page = uiScrollArea({ id: 'ferry.page', label: 'Shores', width: 'grow', height: 'fit', gap: 4, padding: { right: 8 }, shrink: 1 });
   const body = uiFlex({ direction: 'column', gap: 6, shrink: 0 }, [page]);
   const window = uiWindow({ id: 'ferry-window', title: 'Island ferry', frame: 'notice', onClose: options.onClose, children: [body] });
   const show = (): void => {
@@ -45,7 +45,9 @@ export function uiFerryWindow(options: UiFerryWindowOptions): UiFerryWindowEleme
     if (held >= 0) (model.pending ? window : buttons[held] ?? window).requestFocus();
   };
   const arrange = (): void => {
-    body.setStyle({ width: uiFixed(Math.min(WIDE, Math.max(120, room.width - FRAME_WIDTH)) + 8), maxHeight: uiFixed(Math.max(80, room.height - FRAME_HEIGHT)) }); show();
+    body.setStyle({ width: uiFixed(Math.min(WIDE, Math.max(120, room.width - FRAME_WIDTH)) + 8) });
+    // As high as its words: only what does not fit in the room scrolls.
+    page.setStyle({ maxHeight: uiFixed(Math.max(80, room.height - FRAME_HEIGHT)) }); show();
   };
   window.focusable = true; arrange();
   return Object.assign(window, {

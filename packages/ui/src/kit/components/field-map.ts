@@ -129,18 +129,23 @@ export function uiFieldMap(options: UiFieldMapOptions): UiFieldMapElement {
   const words = (): string => `${(100 * model.charted).toFixed(1)}% charted, you are at ${Math.floor(model.player.x)}, ${Math.floor(model.player.y)}`;
   const facts = new UiElement({ kind: 'field-map-facts', style: { grow: 1, shrink: 1, minWidth: uiFixed(0), height: uiFixed(20) }, paint(element, { context, art }) {
     if (!art || art.missingArt) return; const r = element.rect, ground = UI_GROUNDS.paper, right = r.x + r.width;
-    const place = `You: ${Math.floor(model.player.x)}, ${Math.floor(model.player.y)}`, seen = `${(100 * model.charted).toFixed(1)}% charted`;
-    drawPixelText(context, art.pixel, place, right - measurePixelText(place, 1, 'bold'), r.y + 1, { font: 'bold', color: ground.text });
-    drawPixelText(context, art.pixel, seen, right - measurePixelText(seen), r.y + 11, { color: ground.muted });
+    const apart = narrow(), place = `You: ${Math.floor(model.player.x)}, ${Math.floor(model.player.y)}`, seen = `${(100 * model.charted).toFixed(1)}% charted`;
+    drawPixelText(context, art.pixel, place, apart ? r.x : right - measurePixelText(place, 1, 'bold'), r.y + 1, { font: 'bold', color: ground.text });
+    drawPixelText(context, art.pixel, seen, right - measurePixelText(seen), r.y + (apart ? 1 : 11), { color: ground.muted });
   } });
   const row = uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 });
-  const body = uiFlex({ direction: 'column', gap: 6, shrink: 0 }, [map, row]);
+  const body = uiFlex({ direction: 'column', gap: 6, shrink: 0 }, [map, row]), narrow = (): boolean => room.width < 300;
   const window = uiWindow({ id: 'field-map', title: 'Field map', frame: 'letter', onClose: options.onClose, children: [body] });
   const arrange = (): void => {
     const height = uiFixed(room.touch ? 28 : 20), square = { width: uiFixed(room.touch ? 30 : 24), height };
+    const low = narrow(), wide = (width: number) => low ? 'grow' as const : uiFixed(width);
     for (const child of [...row.children]) if (child !== facts) child.dispose();
+    // On a phone the words have a line of their own above the buttons.
+    facts.setStyle({ height: uiFixed(low ? 10 : 20), grow: low ? 0 : 1, ...(low ? { alignSelf: 'stretch' } : {}) });
+    body.replaceChildren([]);
     row.replaceChildren([button('out', '', () => near(.5), square, 'minus', 'Farther'), button('in', '', () => near(2), square, 'plus', 'Nearer'),
-      button('whole', 'Whole map', whole, { width: uiFixed(62), height }), button('me', 'Where I am', me, { width: uiFixed(64), height }), facts]);
+      button('whole', low ? 'All' : 'Whole map', whole, { width: wide(62), height }, undefined, 'Whole map'), button('me', low ? 'Me' : 'Where I am', me, { width: wide(64), height }, undefined, 'Where I am'), ...(low ? [] : [facts])]);
+    body.replaceChildren(low ? [map, facts, row] : [map, row]);
     body.setStyle({ width: uiFixed(Math.max(120, room.width - 34 - 12)), height: uiFixed(Math.max(90, room.height - 42 - 10)) });
   };
   window.focusable = true; facts.label = words(); arrange();

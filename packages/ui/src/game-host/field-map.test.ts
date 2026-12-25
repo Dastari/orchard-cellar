@@ -21,6 +21,7 @@ it('fills every screen with the land, and every button is whole and in sight', (
   for (const [width, height, touch] of SCREENS) {
     const { window, node, sheet } = open(width, height, touch), { width: w, height: h } = window.root.viewport, where = `${width}x${height}`;
     for (const id of ['field-map', 'field-map.out', 'field-map.in', 'field-map.whole', 'field-map.me']) { const { x, y, width: wide, height: high } = node(id).rect; expect(x, `${where} ${id}`).toBeGreaterThanOrEqual(0); expect(y, where).toBeGreaterThanOrEqual(0); expect(x + wide, `${where} ${id}`).toBeLessThanOrEqual(w); expect(y + high, where).toBeLessThanOrEqual(h); expect(wide * high, where).toBeGreaterThan(300); }
+    for (const id of ['out', 'in', 'whole', 'me']) { const { x, width: wide } = node(`field-map.${id}`).rect; expect(x, `${where} ${id}`).toBeGreaterThanOrEqual(sheet.rect.x); expect(x + wide, `${where} ${id}`).toBeLessThanOrEqual(sheet.rect.x + sheet.rect.width); }
     expect(sheet.rect.width, where).toBeGreaterThan(w * .75); expect(sheet.rect.height, where).toBeGreaterThan(h * .45);
     const canvas = createCanvas(width, height), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D; expect(() => { window.draw(context); }).not.toThrow(); window.dispose();
   }
