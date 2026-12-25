@@ -16,7 +16,8 @@ describe('reviewed Cinderwake encounter sites',()=>{
       if(spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers.has(drop.itemKind))continue;
       expect(item.maxStack).toBeGreaterThan(1);
       expect(item.icon.asset).toBeTruthy();
-      expect(item.tags).toContain('item.material');
+      // Beasts leave hide, bone and meat; a stone hurler leaves stone and ore.
+      expect(item.tags.some(tag=>['item.material','item.resource','item.food'].includes(tag)),drop.itemKind).toBe(true);
     }
   });
   it('adds what each member leaves to the reward of its camp',()=>{

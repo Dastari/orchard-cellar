@@ -1,0 +1,1 @@
+- Three new beasts for the high ground: Moor Wolves that leap and howl to spur on the pack, the Tusker that charges in a straight line and is stunned for a moment when it runs into something, and the Crag Hurler that throws stones from afar and slams the ground when you come close. Each one shows what it is about to do, sleeps, and drops hide, bone, meat, fat, stone or iron.

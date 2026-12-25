@@ -78,7 +78,7 @@ import {
   runtimeItemAvatarAction,
   survivalLandmarkRoleReservedAt,
 } from '@orchard/sim';
-import { authoredResourceVisual } from '@orchard/engine/overworld-art';
+import { authoredResourceVisual, drawFoeMissile } from '@orchard/engine/overworld-art';
 import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCache,
   hearthSupplyCacheInstalled, hearthSupplyCacheApproachClear } from '@orchard/sim';
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
@@ -127,6 +127,7 @@ import { drawAbilityWarning, drawEnemyPatch } from '@orchard/engine/ability-tele
 import { BossSounds } from './boss-sounds.js';
 import { enqueueBossBlows, isBossKind } from './boss-view.js';
 import { BossHud, bossPlateOf } from './boss-hud.js';
+import { foeMissilesOf } from './foe-moment.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
 import { prepareGameplayPainter } from './gameplay-painter-setup.js';
@@ -6406,6 +6407,11 @@ function renderFrame(alpha = 1): void {
       draw:()=>ability===undefined?drawEnemyAttackTelegraph(context,{...attack,pattern:attack.pattern as EnemyAttackPattern},renderAuthorityTick,
         cameraX,cameraY,scale,(x,y)=>y-projectionAt(x,y)):drawAbilityWarning(context,ability,attack,renderAuthorityTick,fightGroundView),
     });
+  }
+  for(const {key,elevation,missile} of foeMissilesOf(snapshot,activeSpaceDefinition.spaceId)) {
+    if(!inSight(missile.x,missile.y))continue;
+    worldDepthItems.push({footY:missile.y+(missile.high>0?4:0),elevationLayer:elevation,depthPhase:'entity',tie:`foe-missile:${key}`,
+      draw:()=>drawFoeMissile(context,art,{...missile,y:missile.y-projectionAt(missile.x,missile.y)},cameraX,cameraY,scale)});
   }
   for(const patch of snapshot.enemyPatches??[]) {
     const ground=snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch?.ground;

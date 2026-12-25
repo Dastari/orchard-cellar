@@ -11,6 +11,8 @@ import { groupFrame } from './actor-animation.js';
  */
 export const FOE_ACTORS = [
   ['moor_wolf', 'foe_moor_wolf'], ['moor_tusker', 'foe_moor_tusker'], ['crag_hurler', 'foe_crag_hurler'],
+  ['web_spider', 'foe_web_spider'], ['bark_walker', 'foe_bark_walker'], ['wild_stag', 'foe_wild_stag'],
+  ['shore_crab', 'foe_shore_crab'], ['angry_bees', 'foe_angry_bees'], ['old_boar', 'foe_old_boar'],
 ] as const;
 
 /** What the client knows of an attack: a row of `enemy_attack` and the picture its ability names. */
