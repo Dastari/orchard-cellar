@@ -1080,8 +1080,8 @@
     "familyName": "Eriksen",
     "home": {
       "spaceId": 65520,
-      "tileX": 17,
-      "tileY": 13
+      "tileX": 20,
+      "tileY": 14
     },
     "facing": "down",
     "ai": {
@@ -1166,8 +1166,8 @@
     "familyName": "Eriksen",
     "home": {
       "spaceId": 65520,
-      "tileX": 19,
-      "tileY": 13
+      "tileX": 18,
+      "tileY": 14
     },
     "facing": "down",
     "ai": {

@@ -116,7 +116,7 @@ describe('lifecycle registration versus production raise coverage', () => {
       // NPC 1 is now the authored fixed starter horse and owns a spawn
       // registration; generated wild horses still resolve the mount by kind.
       // Two guards and the buyer of the night have come to the village.
-      spawn: { registrations: 36, production: 'raised' },
+      spawn: { registrations: 46, production: 'raised' },
       despawn: { registrations: 0, production: 'raised' },
       tick: { registrations: 1, production: 'raised' },
       dialogueChoice: { registrations: 33, production: 'raised' },
