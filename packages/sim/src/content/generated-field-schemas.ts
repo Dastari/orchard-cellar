@@ -1482,7 +1482,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1476": {"type":"literal","value":"proximity"},
     "s1477": {"type":"literal","value":"interact"},
     "s1478": {"type":"array","items":"s1479"},
-    "s1479": {"type":"object","fields":{"enemy":{"schema":"s1454"},"tileX":{"schema":"s9"},"tileY":{"schema":"s9"},"elite":{"schema":"s1457","optional":true,"help":"Always an elite, with this ability more. Others become one by chance (`balance:enemy_elites`)."}}},
+    "s1479": {"type":"object","fields":{"enemy":{"schema":"s1454"},"tileX":{"schema":"s9"},"tileY":{"schema":"s9"},"elite":{"schema":"s1457","optional":true,"help":"Always an elite, with this ability more. Others become one by chance (`balance:elite_chance`)."}}},
     "s1480": {"type":"object","fields":{"resetTicks":{"schema":"s9","help":"So long without a player inside, and it is whole again.","unit":"ticks"},"healthPermillePerPlayer":{"schema":"s9","help":"For each player after the first."},"damagePermillePerPlayer":{"schema":"s9"},"mostPlayers":{"schema":"s9"}}},
     "s1481": {"type":"tuple","items":["s9","s9"],"minItems":2},
     "s1482": {"type":"object","fields":{"revision":{"schema":"s1"},"combatExperience":{"schema":"s9"},"drops":{"schema":"s1483"}}},

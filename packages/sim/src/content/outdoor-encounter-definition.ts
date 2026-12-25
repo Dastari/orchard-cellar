@@ -100,7 +100,7 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
     readonly enemy: EnemyDefinitionId;
     readonly tileX: number;
     readonly tileY: number;
-    /** Always an elite, with this ability more. Others become one by chance (`balance:enemy_elites`). */
+    /** Always an elite, with this ability more. Others become one by chance (`balance:elite_chance`). */
     readonly elite?: CombatAbilityDefinitionId;
   }[];
   /** For a boss: when it starts anew, and how it grows with the number of players. */
