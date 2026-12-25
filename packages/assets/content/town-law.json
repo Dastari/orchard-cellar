@@ -1,0 +1,531 @@
+[
+  {
+    "id": "town_law:willowharbour",
+    "kind": "town_law",
+    "schemaVersion": 1,
+    "name": "Willowharbour",
+    "edge": {
+      "left": 96,
+      "top": 360,
+      "right": 222,
+      "bottom": 478
+    },
+    "senses": {
+      "people": {
+        "sightTiles": 8,
+        "sightDegrees": 100,
+        "hearingPermille": 1000
+      },
+      "guards": {
+        "sightTiles": 10,
+        "sightDegrees": 100,
+        "hearingPermille": 1200
+      }
+    },
+    "taking": {
+      "tenths": {
+        "small": 20,
+        "hand": 35,
+        "large": 55,
+        "heavy": 80
+      },
+      "dearFromBronze": 1000,
+      "dearTenths": 10,
+      "mostCarried": 6,
+      "warnSeconds": 3
+    },
+    "guards": [
+      {
+        "npc": "npc:town_guard_east",
+        "fromHour": 18,
+        "untilHour": 8,
+        "round": [
+          {
+            "tileX": 167,
+            "tileY": 396
+          },
+          {
+            "tileX": 178,
+            "tileY": 396
+          },
+          {
+            "tileX": 182,
+            "tileY": 402
+          },
+          {
+            "tileX": 191,
+            "tileY": 404
+          },
+          {
+            "space": "space:willow_general_store",
+            "tileX": 16,
+            "tileY": 25
+          },
+          {
+            "tileX": 200,
+            "tileY": 404
+          },
+          {
+            "tileX": 208,
+            "tileY": 404
+          },
+          {
+            "tileX": 209,
+            "tileY": 396
+          },
+          {
+            "tileX": 198,
+            "tileY": 396
+          },
+          {
+            "tileX": 193,
+            "tileY": 403
+          },
+          {
+            "tileX": 188,
+            "tileY": 409
+          },
+          {
+            "tileX": 185,
+            "tileY": 418
+          },
+          {
+            "tileX": 187,
+            "tileY": 427
+          },
+          {
+            "space": "space:willow_smith",
+            "tileX": 16,
+            "tileY": 25
+          },
+          {
+            "tileX": 184,
+            "tileY": 420
+          },
+          {
+            "tileX": 176,
+            "tileY": 418
+          },
+          {
+            "tileX": 169,
+            "tileY": 419
+          },
+          {
+            "tileX": 164,
+            "tileY": 424
+          },
+          {
+            "tileX": 169,
+            "tileY": 420
+          },
+          {
+            "tileX": 169,
+            "tileY": 412
+          },
+          {
+            "tileX": 167,
+            "tileY": 405
+          }
+        ],
+        "rest": {
+          "space": "space:willow_inn",
+          "tileX": 16,
+          "tileY": 25
+        }
+      },
+      {
+        "npc": "npc:town_guard_west",
+        "fromHour": 6,
+        "untilHour": 0,
+        "round": [
+          {
+            "tileX": 165,
+            "tileY": 392
+          },
+          {
+            "tileX": 172,
+            "tileY": 394
+          },
+          {
+            "tileX": 179,
+            "tileY": 393
+          },
+          {
+            "tileX": 179,
+            "tileY": 384
+          },
+          {
+            "tileX": 175,
+            "tileY": 391
+          },
+          {
+            "tileX": 167,
+            "tileY": 394
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 140,
+            "tileY": 380
+          },
+          {
+            "tileX": 129,
+            "tileY": 380
+          },
+          {
+            "tileX": 126,
+            "tileY": 389
+          },
+          {
+            "tileX": 123,
+            "tileY": 381
+          },
+          {
+            "tileX": 123,
+            "tileY": 391
+          },
+          {
+            "tileX": 122,
+            "tileY": 399
+          },
+          {
+            "tileX": 121,
+            "tileY": 408
+          },
+          {
+            "tileX": 118,
+            "tileY": 414
+          },
+          {
+            "tileX": 119,
+            "tileY": 417
+          },
+          {
+            "tileX": 119,
+            "tileY": 428
+          },
+          {
+            "tileX": 112,
+            "tileY": 429
+          },
+          {
+            "tileX": 115,
+            "tileY": 436
+          },
+          {
+            "tileX": 120,
+            "tileY": 441
+          },
+          {
+            "tileX": 112,
+            "tileY": 442
+          },
+          {
+            "tileX": 113,
+            "tileY": 452
+          },
+          {
+            "tileX": 122,
+            "tileY": 454
+          },
+          {
+            "tileX": 131,
+            "tileY": 456
+          },
+          {
+            "tileX": 142,
+            "tileY": 456
+          },
+          {
+            "tileX": 150,
+            "tileY": 452
+          },
+          {
+            "tileX": 150,
+            "tileY": 441
+          },
+          {
+            "tileX": 150,
+            "tileY": 429
+          },
+          {
+            "tileX": 150,
+            "tileY": 418
+          },
+          {
+            "tileX": 149,
+            "tileY": 407
+          },
+          {
+            "tileX": 156,
+            "tileY": 404
+          },
+          {
+            "tileX": 161,
+            "tileY": 398
+          }
+        ],
+        "rest": {
+          "space": "space:willow_guild",
+          "tileX": 17,
+          "tileY": 25
+        }
+      }
+    ],
+    "chase": {
+      "walkPermille": 530,
+      "runPermille": 1130,
+      "callSeconds": 2,
+      "wakeSeconds": 8,
+      "searchSeconds": 20,
+      "giveUpSeconds": 60,
+      "holdTenths": 15,
+      "chooseSeconds": 60
+    },
+    "settle": {
+      "backPermille": 100,
+      "payPermille": 2000,
+      "pursePermille": 250,
+      "sitSeconds": 120,
+      "room": {
+        "space": "space:willow_watch_room",
+        "tileX": 7,
+        "tileY": 9
+      },
+      "out": {
+        "tileX": 167,
+        "tileY": 396
+      }
+    },
+    "memory": {
+      "warnedMinutes": 15,
+      "settledMinutes": 60,
+      "soughtMinutes": 120,
+      "dearerPermille": 100,
+      "manyADay": 3
+    },
+    "buyer": {
+      "npc": "npc:quay_night_buyer",
+      "fromHour": 22,
+      "untilHour": 5,
+      "payPermille": 500,
+      "fullBronzeADay": 1600,
+      "afterPermille": 250,
+      "clearPermille": 500,
+      "clearedADay": 1
+    },
+    "words": {
+      "wonder": [
+        "Hm? Who is there?",
+        "Did something move?",
+        "Can I help you?"
+      ],
+      "notice": [
+        "Hey! Put that back!",
+        "Hands off, please!",
+        "That is not yours!"
+      ],
+      "call": [
+        "Guard! Somebody took something!",
+        "Stop! Guard, over here!",
+        "Hold them! Guard!"
+      ],
+      "hold": [
+        "Stand still, please. We need to talk.",
+        "That is far enough. A word with you."
+      ],
+      "moveOn": [
+        "Nothing on you? Then move along.",
+        "I have my eye on you. Off you go."
+      ],
+      "search": [
+        "Where did you go?",
+        "I saw you come this way.",
+        "You cannot be far."
+      ],
+      "giveUp": [
+        "Lost them. I will know that face.",
+        "Next time, then."
+      ],
+      "thanks": [
+        "That will do. Mind your hands next time.",
+        "Settled. Good day to you."
+      ],
+      "seated": [
+        "Sit down. It will not take long."
+      ]
+    },
+    "goods": [
+      {
+        "id": "inn_goblet",
+        "item": "item:silver_goblet",
+        "space": "space:willow_inn",
+        "tileX": 13,
+        "tileY": 22,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_cutlery",
+        "item": "item:silver_cutlery",
+        "space": "space:willow_inn",
+        "tileX": 12,
+        "tileY": 25,
+        "up": 4,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_decanter",
+        "item": "item:crystal_decanter",
+        "space": "space:willow_inn",
+        "tileX": 20,
+        "tileY": 22,
+        "up": 4,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_teapot",
+        "item": "item:silver_teapot",
+        "space": "space:willow_inn",
+        "tileX": 20,
+        "tileY": 11,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_cook"
+      },
+      {
+        "id": "inn_snuff_box",
+        "item": "item:snuff_box",
+        "space": "space:willow_inn",
+        "tileX": 10,
+        "tileY": 11,
+        "up": 12,
+        "size": "small",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_mirror",
+        "item": "item:silver_mirror",
+        "space": "space:willow_inn",
+        "tileX": 24,
+        "tileY": 11,
+        "up": 12,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_purse",
+        "item": "item:fat_purse",
+        "space": "space:willow_inn",
+        "tileX": 11,
+        "tileY": 14,
+        "up": 9,
+        "size": "small",
+        "owner": "npc:willow_cook"
+      },
+      {
+        "id": "store_candlestick",
+        "item": "item:brass_candlestick",
+        "space": "space:willow_general_store",
+        "tileX": 15,
+        "tileY": 23,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper"
+      },
+      {
+        "id": "store_teapot",
+        "item": "item:silver_teapot",
+        "space": "space:willow_general_store",
+        "tileX": 20,
+        "tileY": 12,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper"
+      },
+      {
+        "id": "furnisher_clock",
+        "item": "item:mantel_clock",
+        "space": "space:willow_furnisher",
+        "tileX": 17,
+        "tileY": 23,
+        "up": 8,
+        "size": "large",
+        "owner": "npc:willow_furnisher"
+      },
+      {
+        "id": "furnisher_mirror",
+        "item": "item:silver_mirror",
+        "space": "space:willow_furnisher",
+        "tileX": 23,
+        "tileY": 12,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_furnisher"
+      },
+      {
+        "id": "smith_goblet",
+        "item": "item:gold_goblet",
+        "space": "space:willow_smith",
+        "tileX": 15,
+        "tileY": 23,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "smith_branch_light",
+        "item": "item:silver_branch_light",
+        "space": "space:willow_smith",
+        "tileX": 16,
+        "tileY": 23,
+        "up": 8,
+        "size": "large",
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "smith_signet",
+        "item": "item:house_signet",
+        "space": "space:willow_smith",
+        "tileX": 14,
+        "tileY": 12,
+        "up": 12,
+        "size": "small",
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "archive_ledger",
+        "item": "item:red_ledger",
+        "space": "space:willow_guild",
+        "tileX": 16,
+        "tileY": 23,
+        "up": 8,
+        "size": "hand",
+        "owner": "npc:willow_archivist"
+      },
+      {
+        "id": "archive_owl",
+        "item": "item:jade_owl",
+        "space": "space:willow_guild",
+        "tileX": 15,
+        "tileY": 12,
+        "up": 12,
+        "size": "hand",
+        "owner": "npc:willow_archivist"
+      }
+    ]
+  }
+]

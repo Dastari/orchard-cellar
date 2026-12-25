@@ -49,6 +49,7 @@ const FILE_BY_KIND = {
   spell_trail: 'spell-trails.json',
   place: 'places.json',
   land_rules: 'land-rules.json',
+  town_law: 'town-law.json',
   guild: 'guilds.json',
 } as const satisfies Readonly<Record<BootstrapContentKind, string>>;
 
