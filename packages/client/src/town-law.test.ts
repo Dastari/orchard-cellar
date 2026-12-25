@@ -74,6 +74,7 @@ describe('a guard', () => {
 describe('the one who buys at night', () => {
   const buyer = { id: BUYER, spaceId: 0, x: 0, y: 0, displayName: 'Night Buyer' }, there = { position: { x: 0, y: 0 }, low: false }, night = view({ spaceId: 0, hour: 23 });
   it('has no window by day', () => { const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, view({ spaceId: 0 }), [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(false); expect(it.tell).toHaveBeenCalledOnce(); });
+  it('is left alone while they sleep', () => { const it = screen(record({ carriedGoods: ['smith_goblet'] })); expect(it.offers(there, view({ spaceId: 0 }), [{ ...buyer, wanderDirection: 'sleep' }])).toEqual([]); expect(it.offers(there, night, [{ ...buyer, wanderDirection: 'standing' }])).toHaveLength(1); });
   it('sells and keeps what is under the coat, and closes when one walks away', () => {
     const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, night, [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(true);
     it.press('smith_goblet', 'sell'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet'); it.press('smith_goblet', 'clear'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');

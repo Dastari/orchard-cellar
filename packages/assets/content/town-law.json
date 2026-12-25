@@ -322,7 +322,11 @@
       "fullBronzeADay": 1600,
       "afterPermille": 250,
       "clearPermille": 500,
-      "clearedADay": 1
+      "clearedADay": 1,
+      "rest": {
+        "tileX": 218,
+        "tileY": 400
+      }
     },
     "fences": [
       {

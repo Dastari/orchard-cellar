@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { authorityTickAtDayProgress, bootstrapContentRegistry, honestWorth, lockPin, playerWalkMilliTiles, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
+import { site } from './resident-route.js';
 import { watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED, registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
@@ -17,7 +18,7 @@ const EAST = idOf('npc:town_guard_east'), WEST = idOf('npc:town_guard_west'), SM
 const GOBLET = 'smith_goblet', worth = honestWorth(registry, 'item:gold_goblet');
 
 /** A town without walls: the tables this file uses, one player and the people one puts there. */
-function town({ calendarTick = NOON, purse = 100_000n } = {}) {
+function town({ calendarTick = NOON, purse = 100_000n, solid }: { calendarTick?: bigint; purse?: bigint; solid?: { readonly tileX: number; readonly tileY: number } } = {}) {
   const writes = vi.fn();
   type Row = Record<string, unknown>;
   const text = (value: unknown): string => typeof value === 'bigint' || typeof value === 'number' ? String(value) : (value as object).toString();
@@ -54,6 +55,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
     teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
   };
   const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
+  if (solid !== undefined) open.blocked[solid.tileY * size + solid.tileX] = 1;
   const place: WatchedPlace = { collision: open, radiance: DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
   const step = (count = 1) => { for (let n = 0; n < count; n += 1) {
     tick += 1n; db.world_clock.held.set('0', { id: 0, authorityTick: tick });
@@ -249,6 +251,26 @@ describe('the one who buys at night', () => {
     expect(late.purseNow() - 100_000n).toBe(BigInt(Math.floor(half / 4)));
     const next = there(MIDNIGHT); next.db.town_sold.held.set('me:fence:anybody', { id: 'me:fence:anybody', identity: next.ctx['sender'], buyer: 'fence:anybody', day: TODAY - 1, bronze: law.buyer.fullBronzeADay });
     sellGood(next.ctx, next.services, GOBLET); expect(next.purseNow() - 100_000n).toBe(BigInt(full + Math.floor((half - full) / 4))); expect(ownTownLawRows(next.ctx)[0]).toMatchObject({ soldTo: ['fence:anybody'], soldDays: [TODAY], soldBronze: [half] });
+  });
+  const spot = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }) => site(STREET, tileX, tileY), bed = law.buyer.rest!, bedAt = { ...spot(bed), moving: false, wanderDirection: 'sleep' }, onQuay = { ...spot(quay), moving: false, wanderDirection: 'standing' };
+  it('is at noon nowhere on the quay, but goes home and sleeps', () => {
+    const it = town({ calendarTick: NOON }); it.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); it.stand({ spaceId: STREET, x: tiles(quay.tileX - 3), y: tiles(quay.tileY + .5), low: false });
+    it.step(1); expect(it.guard(BUYER)).toMatchObject({ moving: true, wanderDirection: 'walking' });
+    it.step(200); expect(it.guard(BUYER)).toMatchObject(bedAt); expect(Math.hypot(bed.tileX - quay.tileX, bed.tileY - quay.tileY)).toBeGreaterThan(3);
+    it.writes.mockClear(); it.step(40); expect(it.writes).not.toHaveBeenCalled();
+  });
+  it('stands on the quay again at night, and whoever only comes then finds them there', () => {
+    const it = town({ calendarTick: MIDNIGHT }); it.person(BUYER, STREET, bed.tileX, bed.tileY, 'down'); it.db.world_npc.held.get(String(BUYER))!['wanderDirection'] = 'sleep'; it.stand({ spaceId: STREET, x: tiles(quay.tileX - 3), y: tiles(quay.tileY + .5), low: false });
+    it.step(200); expect(it.guard(BUYER)).toMatchObject(onQuay);
+    const away = town({ calendarTick: MIDNIGHT }); away.person(BUYER, STREET, bed.tileX, bed.tileY, 'down'); away.stand({ spaceId: STREET, x: tiles(20), y: tiles(20), low: false }); away.step(20); expect(away.guard(BUYER)).toMatchObject(onQuay);
+    const gone = town({ calendarTick: NOON }); gone.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); gone.stand({ spaceId: STREET, x: tiles(20), y: tiles(20), low: false }); gone.step(20); expect(gone.guard(BUYER)).toMatchObject(bedAt);
+  });
+  it('gets into a bed that nobody can walk through, and out of it again', () => {
+    for (const [calendarTick, from, there] of [[NOON, quay, bedAt], [MIDNIGHT, bed, onQuay]] as const) {
+      const it = town({ calendarTick, solid: bed }); it.person(BUYER, STREET, from.tileX, from.tileY, 'down'); it.stand({ spaceId: STREET, x: tiles(quay.tileX - 3), y: tiles(quay.tileY + .5), low: false });
+      let farthest = 0; for (let n = 0; n < 200; n += 1) { const was = it.guard(BUYER); it.step(1); const now = it.guard(BUYER); farthest = Math.max(farthest, Math.hypot(Number(now['x']) - Number(was['x']), Number(now['y']) - Number(was['y']))); }
+      expect(it.guard(BUYER)).toMatchObject(there); expect(farthest).toBeLessThanOrEqual(tiles(1));
+    }
   });
   it('is not there by day', () => { const it = there(NOON); expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_buyer_only_at_night'); });
   it('buys nothing from somebody a guard holds', () => {
