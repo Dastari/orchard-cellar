@@ -452,6 +452,138 @@
     ]
   },
   {
+    "id": "dialogue:cottage_gardener",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cottage_gardener}",
+        "body": "Careful where you step. That one is only two years old, and it is trying.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "How do you make a new tree?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:cottage_gardener}",
+        "body": "You cut a twig from a good tree and tie it to the foot of a wild one. Then you wait. Most people can do the first part.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:cottage_seamstress",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cottage_seamstress}",
+        "body": "Come in, and mind the pins. There is always one that nobody has found yet.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:cottage_seamstress}",
+        "body": "A coat wants to be cut twice and sewn once. If a seam of yours has come open, {first:npc:willow_furnisher} in the furniture shop has yarn. Tell her I sent you, she will pretend to be surprised.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:cottage_weigher",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cottage_weigher}",
+        "body": "One moment. Seven ounces, and a hair. Good. Now I can hear you.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "What are you weighing?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:cottage_weigher}",
+        "body": "A pair of scales has no opinion. That is what I like about it. You may try them, but put the weights back from large to small.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:delve_quartermaster",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -1235,6 +1367,94 @@
           {
             "id": "leave",
             "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:hut_net_mender",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:hut_net_mender}",
+        "body": "Sit anywhere you like, there are enough stools. Only not on the net.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "How do you mend a net?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:hut_net_mender}",
+        "body": "A net is mostly holes. You only have to take care that they are all of the same size. Hold this end, please. Thank you. Now you can say that you have mended nets.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:hut_son",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:hut_son}",
+        "body": "Hello! Lovely day for it. Whatever it is you are doing.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:hut_son}",
+        "body": "The river comes past here all day, and it is never the same bit of it. My brothers are building a boat inside. I hold the glue.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
             "nextNodeId": null
           }
         ]

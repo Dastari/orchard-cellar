@@ -36,7 +36,7 @@ describe('authored NPC authority plans', () => {
   });
 
   it('puts everybody with an outfit where their row says, with their talk', () => {
-    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(23);
+    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(28);
     for (const definition of people) {
       const row = authoredNpcRowPlan(definition, 0n);
       expect(row, definition.id).toMatchObject({ id: BigInt(definition.runtimeId), displayName: definition.displayName, spaceId: definition.home.spaceId });

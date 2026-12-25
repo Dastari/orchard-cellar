@@ -91,12 +91,12 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron, bread oven, bookbinding bench, apprentice's press and saddler's bench one each, the wild herbs three, the garden gate two, the three wheels of the old drains two each.
+      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron, bread oven, bookbinding bench, apprentice's press and saddler's bench one each, the wild herbs three, the garden gate two, the new pieces of the houses two, the three wheels of the old drains two each.
       use: { registrations: 133, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // A hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out.
-      secondary: { registrations: 392, production: 'raised' },
+      secondary: { registrations: 393, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
       useWith: { registrations: 177, production: 'raised' },
@@ -116,10 +116,10 @@ describe('lifecycle registration versus production raise coverage', () => {
       // NPC 1 is now the authored fixed starter horse and owns a spawn
       // registration; generated wild horses still resolve the mount by kind.
       // Two guards and the buyer of the night have come to the village.
-      spawn: { registrations: 51, production: 'raised' },
+      spawn: { registrations: 56, production: 'raised' },
       despawn: { registrations: 0, production: 'raised' },
       tick: { registrations: 1, production: 'raised' },
-      dialogueChoice: { registrations: 38, production: 'raised' },
+      dialogueChoice: { registrations: 43, production: 'raised' },
       questState: { registrations: 0, production: 'raised' },
       statistic: { registrations: 0, production: 'raised' },
       stateEnter: { registrations: 0, production: 'raised' },
@@ -173,5 +173,5 @@ it('identifies every additional furniture, plan and gathering registration',()=>
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|(?:meat|vegetable|fish)_pie|bread|fruit_tart|golden_grape|white_grape|milk|cheese|omelette|cranberry|cranberry_rice|date|date_cake|prickly_pear|saffron_rice)\.data_graph\.eat|:valerian_tea\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|bread|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape|milk|cheese|omelette|cranberry|cranberry_rice|date|date_cake|prickly_pear|saffron_rice)\.data_graph\.eat|:valerian_tea\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });
