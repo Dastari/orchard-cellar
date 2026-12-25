@@ -1,12 +1,13 @@
 import {
   WalkCover, clientLiveRowObstacles, terrainBaseDatum, terrainElevationAt, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation,
-  terrainContactWorldYForPlayer, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, walkAreas, walkDrawnBefore, walkRim, WALK_AREAS, WALK_BLOCKED, type TerrainArray, type WalkArea, type WorldDepthItem,
+  terrainContactWorldYForPlayer, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, walkAreas, layWalkAreas, walkDrawnBefore, walkRim, WALK_AREAS, WALK_BLOCKED, type TerrainArray, type WalkArea, type WorldDepthItem,
 } from '@orchard/engine';
 import {
   activeSpaceGroundWalkableTiles, authoredMapObstacles, compiledMapTerrainPlaneCollisionBytes, homesteadTentObstacles, mapObjectUnderBoxes, standingObjectObstacles, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
   type CollisionMap, type CollisionObstacle, type CompiledMapDocument, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
 import { collisionOnLevel, deckLayer, type DeckLayer } from '@orchard/sim/deck';
+import { deckTileKey, deckTiles } from '@orchard/sim/map-decks';
 import { deckView } from '@orchard/engine/deck-view';
 import type { UiRect } from '@orchard/ui/studio';
 import type { MapEditorLiveMarker } from './editor-controller.js';
@@ -76,8 +77,8 @@ export class WalkView {
     const same = now.every((entry, index) => entry === this.#seen[index]) && marks === this.#marks; this.#seen = [...now, markers]; if (same) return; this.#marks = marks;
     if (this.#ground?.terrain !== terrain || this.#ground.landmarks !== document.landmarks) this.#ground = { terrain, landmarks: document.landmarks, walk: walkGroundCollision(terrain, document, registry) };
     this.#collision = { ...this.#ground.walk.map, obstacles: [...authoredMapObstacles(document, 'ground', registry ?? undefined).map(({ obstacle }) => obstacle), ...liveWalkObstacles(markers, new Set(document.generatedSuppressions), registry)] }; this.#version++;
-    // A deck is walked on: that is what one sees of the place. The ground below it is seen with the deck away.
-    this.#layer = deckLayer(document.decks); if (this.#layer !== undefined) this.#collision = collisionOnLevel({ ...this.#collision, decks: this.#layer }, true);
+    // A deck is walked on where its floor is drawn; all else that one sees is the ground, also below it.
+    this.#layer = deckLayer(document.decks); if (this.#layer !== undefined) this.#collision = { ...this.#collision, decks: this.#layer };
   }
   /** Draws what is ready, and works on the rest for a moment. True: all of it is there. */
   draw(context: CanvasRenderingContext2D, viewport: UiRect, camera: { readonly x: number; readonly y: number; readonly zoom: number }, source: WalkSource): boolean {
@@ -111,9 +112,30 @@ export class WalkView {
     }) as CanvasRenderingContext2D['drawImage'];
     return this.#stage = context;
   }
+  /** The tiles of decks whose picture lies in this part. */
+  #deckTiles({ left, top, width, height }: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, ground: TerrainArray): { readonly tileX: number; readonly tileY: number; readonly lift: number }[] {
+    const T = TILE_SIZE_PIXELS, tiles: { tileX: number; tileY: number; lift: number }[] = [];
+    for (const deck of this.#layer?.decks ?? []) {
+      const lift = terrainProjectedDepthForElevation(ground, deck.height);
+      for (const { tileX, tileY } of deckTiles(deck)) if (tileX * T < left + width && (tileX + 1) * T > left && tileY * T - lift < top + height && (tileY + 1) * T - lift > top) tiles.push({ tileX, tileY, lift });
+    }
+    return tiles;
+  }
+  /** Where somebody stands on this land, and what is drawn behind them there. */
+  #footing(terrain: TerrainArray, collision: CollisionMap, sorted: readonly WorldDepthItem[]): Parameters<typeof walkAreas>[2] {
+    const ranks = new Map<string, number>(), tileLift = (tileX: number, tileY: number) => terrainProjectedDepthForElevation(terrain, terrainElevationAt(terrain, tileX, tileY));
+    return {
+      collision, plane: (tileX, tileY) => terrainElevationAt(terrain, tileX, tileY), lift: (at, footY) => terrainProjectedDepthAtFoot(terrain, at, terrainContactWorldYForPlayer(footY)), tileLift, highest: Math.max(0, terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain))),
+      before: (at, footY) => {
+        // As the game's painter does it for a player.
+        const contactY = terrainContactWorldYForPlayer(footY), elevation = terrainProjectedElevationAtFoot(terrain, at, contactY), depth = { footY: footY - terrainProjectedDepthAtFoot(terrain, at, contactY), mapY: terrainStandingMapY(terrain, at, footY, contactY), depthOffset: terrainProjectedSortOffset(elevation), elevationLayer: Math.ceil(Math.max(0, elevation - .001)), tie: 'player:' };
+        const key = `${depth.footY} ${depth.mapY} ${depth.elevationLayer}`; let rank = ranks.get(key); if (rank === undefined) { rank = walkDrawnBefore(sorted, depth); ranks.set(key, rank); } return rank;
+      },
+    };
+  }
   #make(x: number, y: number, source: WalkSource): boolean {
     const part = { x: x * PIECE - BODY.side, y: y * PIECE - BODY.up, width: PIECE + BODY.side * 2, height: PIECE + BODY.up + BODY.down }, stage = this.#stageOf(part.width, part.height); if (!stage || !this.#collision) return false;
-    const drawings = source.drawings(stage, part); if (!drawings) return false; const { sorted } = drawings, terrain = deckView(drawings.terrain, this.#layer)?.terrain ?? drawings.terrain, cover = new WalkCover(part.x, part.y, part.width, part.height);
+    const drawings = source.drawings(stage, part); if (!drawings) return false; const { sorted } = drawings, ground = drawings.terrain, above = deckView(ground, this.#layer)?.terrain, terrain = above ?? ground, cover = new WalkCover(part.x, part.y, part.width, part.height);
     stage.clearRect(0, 0, part.width, part.height);
     sorted.forEach((item, rank) => {
       this.#box = null; item.draw(); const box = this.#box as { left: number; top: number; right: number; bottom: number } | null; if (!box) return;
@@ -127,15 +149,9 @@ export class WalkView {
     }
     const high = Math.ceil(terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain)) / TILE_SIZE_PIXELS) + 2, tileOf = (at: number) => Math.floor(at / TILE_SIZE_PIXELS);
     this.#ground?.walk.reach(tileOf(part.x), tileOf(part.y), tileOf(part.x + part.width) + 1, tileOf(part.y + part.height) + high);
-    const ranks = new Map<string, number>(), tileLift = (tileX: number, tileY: number) => terrainProjectedDepthForElevation(terrain, terrainElevationAt(terrain, tileX, tileY));
-    const areas = walkAreas({ left: x * PIECE, top: y * PIECE, width: PIECE, height: PIECE }, cover, {
-      collision: this.#collision, plane: (tileX, tileY) => terrainElevationAt(terrain, tileX, tileY), lift: (at, footY) => terrainProjectedDepthAtFoot(terrain, at, terrainContactWorldYForPlayer(footY)), tileLift, highest: Math.max(0, terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain))),
-      before: (at, footY) => {
-        // As the game's painter does it for a player.
-        const contactY = terrainContactWorldYForPlayer(footY), elevation = terrainProjectedElevationAtFoot(terrain, at, contactY), depth = { footY: footY - terrainProjectedDepthAtFoot(terrain, at, contactY), mapY: terrainStandingMapY(terrain, at, footY, contactY), depthOffset: terrainProjectedSortOffset(elevation), elevationLayer: Math.ceil(Math.max(0, elevation - .001)), tie: 'player:' };
-        const key = `${depth.footY} ${depth.mapY} ${depth.elevationLayer}`; let rank = ranks.get(key); if (rank === undefined) { rank = walkDrawnBefore(sorted, depth); ranks.set(key, rank); } return rank;
-      },
-    });
+    const own = { left: x * PIECE, top: y * PIECE, width: PIECE, height: PIECE }, onGround = walkAreas(own, cover, this.#footing(ground, this.#collision, sorted)), seen = this.#deckTiles(own, ground), layer = this.#layer;
+    const areas = layer === undefined || above === undefined || seen.length === 0 ? onGround
+      : layWalkAreas(own, onGround, walkAreas(own, cover, { ...this.#footing(above, collisionOnLevel(this.#collision, true), sorted), counts: (tileX, tileY) => layer.tiles.has(deckTileKey(tileX, tileY)) }), seen);
     const old = this.#pieces.get(`${x},${y}`), canvas = old?.canvas ?? document.createElement('canvas'); canvas.width = canvas.height = PIECE; const paint = canvas.getContext('2d'); if (!paint) return false;
     paint.putImageData(walkImage(areas, PIECE, PIECE), 0, 0); this.#pieces.set(`${x},${y}`, { canvas, areas, made: this.#version }); return true;
   }
