@@ -1,0 +1,61 @@
+[
+  {
+    "id": "gear_set:winterhide",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Winterhide",
+    "pieces": [
+      "item:fur_hood",
+      "item:fur_parka",
+      "item:fur_mitts",
+      "item:hide_trousers",
+      "item:snow_boots",
+      "item:wolf_pelt"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "coldResist",
+            "target": "coldResist",
+            "layer": "flat",
+            "value": 800,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "maxHealth",
+            "target": "maxHealth",
+            "layer": "flat",
+            "value": 4000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "coldResist",
+            "target": "coldResist",
+            "layer": "flat",
+            "value": 1200,
+            "source": "equipment"
+          },
+          {
+            "id": "vigourRegen",
+            "target": "vigourRegen",
+            "layer": "flat",
+            "value": 80,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  }
+]

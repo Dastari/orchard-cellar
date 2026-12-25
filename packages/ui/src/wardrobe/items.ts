@@ -54,13 +54,18 @@ for (const rank of RANKS) for (const slot of ['head', 'body', 'legs', 'feet', 'h
 /** The pieces of each slot by item. An item has the name of its design unless it is written out. */
 const OWN_PIECES: Readonly<Record<Exclude<WornSlot, 'shield'>, readonly (string | readonly [kind: string, design: string, way?: string])[]>> = {
   head: ['straw_hat', 'chefs_hat', 'tricorn', 'felt_cap', ['bobble_hat', 'wool_hat'], 'wizard_hat', 'crown', 'flower_garland', 'cooks_headscarf', 'bandana', 'cloth_hood', 'leather_cap',
-    'miners_helmet', 'kettle_hat', ['mail_coif', 'mail_coif', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'sallet', ['greathelm', 'greathelm', 'metal.steel/metal.gold/metal.copper/cloth.red']],
+    'miners_helmet', 'kettle_hat', ['mail_coif', 'mail_coif', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'sallet', ['greathelm', 'greathelm', 'metal.steel/metal.gold/metal.copper/cloth.red'],
+    'fur_hood'],
   body: ['overalls', 'chef_jacket', 'smith_apron', 'linen_tunic', ['flannel', 'flannel_braces'], ['vest', 'sleeveless_vest'], 'long_robe', 'wrap_coat', ['studded_jerkin', 'leather_jerkin'], 'brigandine',
-    ['bronze_mail', 'scale_hauberk', 'metal.bronze/leather.brown/metal.brass/cloth.red'], ['steel_cuirass', 'breastplate'], ['iron_cuirass', 'full_cuirass', 'metal.iron/metal.bronze/cloth.red/leather.dark'], 'cook_apron'],
-  legs: ['kilt', 'trousers', ['dungarees', 'overalls'], 'breeches', 'long_skirt', 'leather_leggings', ['mail_chausses', 'mail_chausses', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'greaves'],
-  feet: ['sandals', 'gumboots', 'soft_shoes', 'work_boots', 'riding_boots', 'fur_boots', 'clogs', 'sabatons'],
-  hands: ['fingerless_gloves', 'wrist_wraps', 'work_gloves', 'leather_bracers', ['mail_mittens', 'mail_mittens', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'gauntlets'],
-  cloak: ['short_cape', 'hooded_cloak', 'ragged_mantle'],
+    ['bronze_mail', 'scale_hauberk', 'metal.bronze/leather.brown/metal.brass/cloth.red'], ['steel_cuirass', 'breastplate'], ['iron_cuirass', 'full_cuirass', 'metal.iron/metal.bronze/cloth.red/leather.dark'], 'cook_apron',
+    'fur_parka'],
+  legs: ['kilt', 'trousers', ['dungarees', 'overalls'], 'breeches', 'long_skirt', 'leather_leggings', ['mail_chausses', 'mail_chausses', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'greaves',
+    'hide_trousers'],
+  feet: ['sandals', 'gumboots', 'soft_shoes', 'work_boots', 'riding_boots', 'fur_boots', 'clogs', 'sabatons',
+    'snow_boots'],
+  hands: ['fingerless_gloves', 'wrist_wraps', 'work_gloves', 'leather_bracers', ['mail_mittens', 'mail_mittens', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'gauntlets',
+    'fur_mitts'],
+  cloak: ['short_cape', 'hooded_cloak', 'ragged_mantle', 'wolf_pelt'],
 };
 for (const [slot, pieces] of Object.entries(OWN_PIECES) as [WornSlot, (typeof OWN_PIECES)['head']][]) for (const value of pieces) {
   const [kind, design, way] = typeof value === 'string' ? [value, value, undefined] as const : value;

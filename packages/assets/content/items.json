@@ -5413,6 +5413,133 @@
     }
   },
   {
+    "id": "item:fur_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Hood",
+    "icon": {
+      "asset": "icon_wardrobe_fur_hood"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_hood.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 67
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 32
+    }
+  },
+  {
+    "id": "item:fur_mitts",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Mitts",
+    "icon": {
+      "asset": "icon_wardrobe_fur_mitts"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_mitts.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 11,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_mitts.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 45
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 30
+    }
+  },
+  {
+    "id": "item:fur_parka",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Parka",
+    "icon": {
+      "asset": "icon_wardrobe_fur_parka"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_parka.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 32,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_parka.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 1500,
+        "source": "equipment"
+      },
+      {
+        "id": "fur_parka.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 34
+    }
+  },
+  {
     "id": "item:furnace",
     "kind": "item",
     "schemaVersion": 1,
@@ -19974,6 +20101,46 @@
     }
   },
   {
+    "id": "item:hide_trousers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hide Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_hide_trousers"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "hide_trousers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      },
+      {
+        "id": "hide_trousers.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 32
+    }
+  },
+  {
     "id": "item:hoe",
     "kind": "item",
     "schemaVersion": 1,
@@ -27432,6 +27599,46 @@
     }
   },
   {
+    "id": "item:snow_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Snow Boots",
+    "icon": {
+      "asset": "icon_wardrobe_snow_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "snow_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "snow_boots.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 800,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 30
+    }
+  },
+  {
     "id": "item:snuff_box",
     "kind": "item",
     "schemaVersion": 1,
@@ -30617,6 +30824,53 @@
     "equip": {
       "slot": "head",
       "itemLevel": 24
+    }
+  },
+  {
+    "id": "item:wolf_pelt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wolf Pelt",
+    "icon": {
+      "asset": "icon_wardrobe_wolf_pelt"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "wolf_pelt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "wolf_pelt.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "wolf_pelt.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 52
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 36
     }
   },
   {

@@ -3441,6 +3441,106 @@
     ]
   },
   {
+    "id": "recipe:fur_hood",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 79,
+    "output": {
+      "item": "item:fur_hood",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:raw_hide",
+        "item:wool_cloth",
+        "item:raw_hide"
+      ],
+      [
+        "item:raw_hide",
+        null,
+        "item:raw_hide"
+      ],
+      [
+        "item:string",
+        "item:wool_cloth",
+        "item:string"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fur_mitts",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 75,
+    "output": {
+      "item": "item:fur_mitts",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:raw_hide",
+        "item:yarn",
+        "item:raw_hide"
+      ],
+      [
+        "item:wool_cloth",
+        null,
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fur_parka",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 83,
+    "output": {
+      "item": "item:fur_parka",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:raw_hide",
+        "item:wool_cloth",
+        "item:raw_hide"
+      ],
+      [
+        "item:raw_hide",
+        "item:bone",
+        "item:raw_hide"
+      ],
+      [
+        "item:leather",
+        "item:raw_hide",
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furnace",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -16239,6 +16339,41 @@
     ]
   },
   {
+    "id": "recipe:hide_trousers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 79,
+    "output": {
+      "item": "item:hide_trousers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:string",
+        "item:leather"
+      ],
+      [
+        "item:raw_hide",
+        null,
+        "item:raw_hide"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hoe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19789,6 +19924,41 @@
     ]
   },
   {
+    "id": "recipe:snow_boots",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 75,
+    "output": {
+      "item": "item:snow_boots",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:raw_hide",
+        null,
+        "item:raw_hide"
+      ],
+      [
+        "item:leather",
+        "item:yarn",
+        "item:leather"
+      ],
+      [
+        "item:leather",
+        "item:animal_fat",
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:snuff_box",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21848,6 +22018,41 @@
         "item:wool_cloth",
         "item:wool_cloth",
         "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:wolf_pelt",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 88,
+    "output": {
+      "item": "item:wolf_pelt",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:raw_hide",
+        "item:bone",
+        "item:raw_hide"
+      ],
+      [
+        "item:raw_hide",
+        "item:raw_hide",
+        "item:raw_hide"
+      ],
+      [
+        "item:raw_hide",
+        "item:string",
+        "item:raw_hide"
       ]
     ]
   },

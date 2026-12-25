@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_hide_trousers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...1111221111...",
+        "...1334254661...",
+        "..788999999887..",
+        ".7abaccd9c9aae..",
+        ".78a9cdd9cd9ee7.",
+        ".7899cddfcc9887.",
+        ".bb9ccdggfcc9a7.",
+        "7ba9ccdggfcd8ee7",
+        ".7baccdggfhd9a7.",
+        ".7a9c66ggfcd9e7.",
+        "..ghcc6gghcd6g..",
+        "..gchcdgghc6ig..",
+        "..gjh6dggfhd6g..",
+        "..gggggggggggg..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#160916",
+    "2": "#eef0ee",
+    "3": "#a26c50",
+    "4": "#1f0e1c",
+    "5": "#8b91a1",
+    "6": "#593030",
+    "7": "#332c3e",
+    "8": "#ffffff",
+    "9": "#2a0f1a",
+    "a": "#ddd6c9",
+    "b": "#f3eee0",
+    "c": "#a04c36",
+    "d": "#73302a",
+    "e": "#bbb1ae",
+    "f": "#c97345",
+    "g": "#1e0b16",
+    "h": "#7a4a3c",
+    "i": "#4c1d22",
+    "j": "#e59f68"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_hide_trousers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_hide_trousers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

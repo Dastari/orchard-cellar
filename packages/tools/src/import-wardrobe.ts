@@ -70,7 +70,8 @@ function heldWay(source: Source): string {
 interface Piece { slot: string; sheet: string; front: boolean; replaces: string | null; hair: string | null; over?: string; low?: boolean; default: Record<string, [string, string]> }
 const empty = (cell: Cell): boolean => cell.rgba.every(colour => colour === 0);
 
-await rm(target, { recursive: true, force: true });
+// `more/` holds pieces of other importers and stays.
+await Promise.all(['native', 'detail', 'catalogue.json', 'colours.json'].map(name => rm(join(target, name), { recursive: true, force: true })));
 await Promise.all(['native', 'detail'].map(folder => mkdir(join(target, folder), { recursive: true })));
 const wardrobe = await json<{ roles: Record<string, string[]>; ramps: Record<string, Record<string, string[]>>; pieces: Record<string, Piece> }>(join(art, 'out/player/new/wardrobe.json'));
 const people = await json<{ hair: { key: string[]; colours: Record<string, string[]> }; skin: Record<string, { eyes: string; swap: [string, string][] }>; eyes: { key: string; colours: Record<string, string> } }>(join(art, 'out/player/new/tints_people.json'));
