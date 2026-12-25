@@ -6,6 +6,7 @@ import { holdTables, memoryTable } from './memory-table.fixture.js';
 import { sailPastDrift } from './sea-drift.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
 
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 type Db = Parameters<typeof ensureShipHold>[0] & Parameters<typeof sailPastDrift>[0];
 const owner = Identity.fromString('a'.repeat(64)), registry = bootstrapContentRegistry(), boat = { id: 100n, kind: 'orchard_sloop', health: 10, rider: owner };
 const water: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) }, land: CollisionMap = { ...water, blocked: new Uint8Array(832 * 832).fill(1) };

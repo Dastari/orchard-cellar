@@ -104,6 +104,13 @@ it('puts whoever steers between the two halves of the hull, at the helm', () => 
   expect(drawn.indexOf('helm')).toBeGreaterThan(1); expect(drawn.at(-1)).toBe('layer');
 });
 
+it('is the whole ship again when drawn in two parts, for people on deck between them', () => {
+  const drawn: string[] = [], context = { imageSmoothingEnabled: false, drawImage: (_image: unknown, ...at: number[]) => { drawn.push(at.join()); } } as unknown as CanvasRenderingContext2D;
+  const draw = (part?: 'under' | 'over'): readonly string[] => { drawn.length = 0; drawShip(context, SLOOP_ART, pose, 100, 200, 0, 0, 1, { sheet: loaded, helmsman: () => { drawn.push('helm'); }, ...(part && { part }) }); return [...drawn]; };
+  const whole = draw(), under = draw('under'), over = draw('over');
+  expect([...under, ...over]).toEqual(whole); expect(under).toContain('helm'); expect(over.length).toBeGreaterThan(0);
+});
+
 it('keeps its layers together at every zoom and camera', () => {
   const one = pixels(render({ ...pose, heading: 3, sails: 2 })), three = pixels(render({ ...pose, heading: 3, sails: 2 }, 3));
   let different = 0;

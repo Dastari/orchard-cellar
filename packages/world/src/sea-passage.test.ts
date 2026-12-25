@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { memoryTable } from './memory-table.fixture.js';
 import { ashore, boardPassage, crewAt, joinCrew, leavePassage, tickPassages, type CrewedShip } from './sea-passage.js';
 
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 type Db = Parameters<typeof boardPassage>[0];
 const registry = bootstrapContentRegistry(), passage = seaPassages(registry)[0]!, one = BigInt((passage.takes + passage.waits) * AUTHORITY_HZ), who = (at: number) => Identity.fromString(String(at).repeat(64));
 const open: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) };
