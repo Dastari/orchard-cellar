@@ -3,7 +3,7 @@ import { artDetailVersion } from '../../../art-density.js';
 import type { UiPoint } from '../../../geometry.js';
 import type { UiElement, UiPaintContext } from '../../runtime/element.js';
 import { skillPicture } from './art.js';
-import { clampRoadPose, SkillRoadCamera, zoomRoadAt, type SkillRoadPose } from './camera.js';
+import { clampRoadPose, SkillRoadCamera, type SkillRoadPose } from './camera.js';
 import { MOMENT, paintSkillMoment, type SkillMoments } from './moment.js';
 import { paintSkillCorners, paintSkillFlag, paintSkillPlate, paintSkillYou, skillLinkArt, skillLocked, skillYouText } from './plate.js';
 import { artTextWidth, drawArtText } from './raster.js';
@@ -360,10 +360,3 @@ export function skillRoadPart(options: SkillRoadOptions): AreaPart {
     },
   };
 }
-
-/** How far the page has to move to show a skill in the middle. */
-export function skillRoadPlaceOf(road: SkillRoad, id: string, w: number, h: number): { readonly x: number; readonly y: number } | null {
-  const place = road.places.get(id); return place ? { x: Math.max(0, Math.round((place.x - w / 2) / 2)), y: Math.max(0, Math.round((place.y - h / 2) / 2)) } : null;
-}
-
-export { zoomRoadAt };

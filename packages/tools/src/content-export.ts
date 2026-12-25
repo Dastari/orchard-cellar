@@ -50,6 +50,7 @@ const FILE_BY_KIND = {
   place: 'places.json',
   land_rules: 'land-rules.json',
   guild: 'guilds.json',
+  combat_ability: 'combat-abilities.json',
   zone: 'zones.json',
 } as const satisfies Readonly<Record<BootstrapContentKind, string>>;
 

@@ -175,6 +175,14 @@ export * from './equipment-budget.js';
 export * from './equipment-loadout.js';
 
 export * from './combat-actions.js';
+export * from './combat-ability.js';
+export * from './encounter-arena.js';
+export * from './combat-level.js';
+export * from './combat-elite.js';
+export * from './combat-status.js';
+export * from './combat-group.js';
+export type * from './content/combat-ability-definition.js';
+export type * from './content/enemy-fight-definition.js';
 export * from './combat-skills.js';
 export * from './explorer-skills.js';
 export * from './sailing-skills.js';

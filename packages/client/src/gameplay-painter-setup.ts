@@ -156,7 +156,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
     });
   }
-  const nameplates: Array<{ id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean }> = [];
+  const nameplates: Array<{ id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; level?: import('./enemy-levels.js').PlateLevel | undefined }> = [];
   const questMarkerAnchors: Array<{ x: number; y: number; kind: 'offer' | 'complete' }> = [];
   const renderedPlayerAnchors = new Map<string, import('./gameplay-residents.js').PlayerAnchor>();
   const targetableEntities: TargetableWorldEntity[] = [];

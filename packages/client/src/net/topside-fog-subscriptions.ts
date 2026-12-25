@@ -30,8 +30,8 @@ export const TOPSIDE_MAX_RETAINED_STATIC_LEASES = 3;
 export const TOPSIDE_TELEPORT_EVICT_DISTANCE_TILES = 64;
 
 /** Core topside dynamic tables: playerPosition, playerJumpState, worldNpc, worldWildlifeProfile,
- * shipHelm, outdoorEnemyProfile, enemyAttack, worldProjectile, magicCast, spellState, travelCast, travelPassage, travelPortal, climbingRope, spyglassLook, worldItem, worldCombatTarget. */
-export const TOPSIDE_DYNAMIC_CORE_BASE_QUERIES = 17;
+ * shipHelm, outdoorEnemyProfile, enemyAttack, enemyFight, enemyPatch, worldProjectile, magicCast, spellState, travelCast, travelPassage, travelPortal, climbingRope, spyglassLook, worldItem, worldCombatTarget. */
+export const TOPSIDE_DYNAMIC_CORE_BASE_QUERIES = 19;
 /** Auxiliary topside dynamic tables: activeFishingCasts. */
 export const TOPSIDE_DYNAMIC_AUXILIARY_QUERIES = 1;
 /** Core topside static tables: worldResource, worldSoil, worldCrop, worldPlaceable, worldHive, worldSurface. */
@@ -334,6 +334,14 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const enemyFights = tables.enemyFight
+    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const enemyPatches = tables.enemyPatch
+    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const projectiles = tables.worldProjectile
     .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
@@ -404,6 +412,8 @@ export function buildTopsideDynamicQueries(
     wildlifeProfiles,
     outdoorEnemyProfiles,
     enemyAttacks,
+    enemyFights,
+    enemyPatches,
     projectiles,
     magicCasts,
     spellStates,

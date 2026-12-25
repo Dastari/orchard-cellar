@@ -1,4 +1,5 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
+import { enemyAbilityReferences } from './enemy-fight-definition.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
 import { goodsRuleAccepts } from '../container-sizes.js';
 import { wholeHolds } from './holds.js';
@@ -264,7 +265,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
         : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'zone': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -318,7 +319,7 @@ function validateOutdoorDefinition(
   const invalid = (message: string, path?: string) => errors.push(issue(
     'error', 'invalid_world_definition', message, definition.id, path,
   ));
-  const unresolved = (reference: string, expected: 'enemy' | 'encounter', path: string) => {
+  const unresolved = (reference: string, expected: 'enemy' | 'encounter' | 'combat_ability', path: string) => {
     const target = byId.get(reference);
     if (target?.kind !== expected) errors.push(issue(
       'error', 'unresolved_reference', `${expected} reference does not resolve: ${reference}`,
@@ -351,6 +352,7 @@ function validateOutdoorDefinition(
       ?? definition.behavior.orbitWithinTiles ?? Number.POSITIVE_INFINITY)) {
       invalid('enemy retreat range cannot exceed its hold/orbit range', 'behavior.retreatBelowTiles');
     }
+    enemyAbilityReferences(definition).forEach(([path, id]) => unresolved(id, 'combat_ability', path));
     return errors;
   }
   if (definition.members.length === 0) invalid('encounters require at least one member', 'members');
@@ -358,7 +360,10 @@ function validateOutdoorDefinition(
     const land = [...byId.values()].find((other) => other.kind === 'space' && other.spaceId === definition.spaceId && other.retired !== true);
     if (land?.kind !== 'space' || land.generator !== 'land' || land.knockoutPlaces === undefined) invalid('a camp outside the island stands on a land with knockout places', 'spaceId');
   }
-  definition.members.forEach((member, index) => unresolved(member.enemy, 'enemy', `members[${index}].enemy`));
+  definition.members.forEach((member, index) => {
+    unresolved(member.enemy, 'enemy', `members[${index}].enemy`);
+    if (member.elite !== undefined) unresolved(member.elite, 'combat_ability', `members[${index}].elite`);
+  });
   if (new Set(definition.roles).size !== definition.roles.length) invalid('encounter roles must be unique', 'roles');
   definition.reward.drops.forEach((drop, index) => {
     if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `reward.drops[${index}].chanceBasisPoints`);
@@ -2074,6 +2079,9 @@ export function validateContentDefinitions(
     }
     if (definition.kind === 'loadout') {
       errors.push(...validateLoadoutDefinition(definition, byId, activeLoadoutRoleOwners));
+    }
+    if (definition.kind === 'combat_ability' && definition.summon !== undefined && byId.get(definition.summon.enemy)?.kind !== 'enemy') {
+      errors.push(issue('error', 'unresolved_reference', `enemy reference does not resolve: ${definition.summon.enemy}`, definition.id, 'summon.enemy'));
     }
     if (definition.kind === 'enemy' || definition.kind === 'encounter') {
       errors.push(...validateOutdoorDefinition(definition, byId));
