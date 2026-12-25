@@ -16770,6 +16770,537 @@
     }
   },
   {
+    "id": "object:furniture_cottage_berth_boat_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Berth with a Toy Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_berth_boat_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_berth_boat_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_berth_seal_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Berth with a Knitted Seal",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_berth_seal_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_berth_seal_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_berth_shells_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Berth with Shells",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_berth_shells_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_berth_shells_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_boats_board",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Boats",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_boats_board"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_boats_board",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        4
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_coat_stand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coat on a Stand",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_coat_stand"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_coat_stand",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_graft_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Grafting Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_graft_bench"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_graft_bench",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        23,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_kite",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sailcloth Kite",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_kite"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_kite",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        4
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_little_boat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Small Boat on Trestles",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_little_boat"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_little_boat",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        17,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_net_frame",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Net on its Frame",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_net_frame"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_net_frame",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        26,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_sewing_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sewing Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_sewing_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_sewing_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        23,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_cottage_weigh_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Weigher's Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cottage_weigh_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_cottage_weigh_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        22,
+        11
+      ]
+    }
+  },
+  {
     "id": "object:furniture_delve_amber_lamp",
     "kind": "object",
     "schemaVersion": 1,
@@ -17856,6 +18387,194 @@
     }
   },
   {
+    "id": "object:furniture_home_hay_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed of Hay",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_hay_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_hay_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        13,
+        22
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_home_leaf_double_left_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Leaf Quilt, Left Side",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_leaf_double_left_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_leaf_double_left_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        13,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_home_leaf_double_right_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Leaf Quilt, Right Side",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_leaf_double_right_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_leaf_double_right_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        13,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_home_made_up_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed with White Linen",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_made_up_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_made_up_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        11,
+        21
+      ]
+    }
+  },
+  {
     "id": "object:furniture_home_star_double_left_bed",
     "kind": "object",
     "schemaVersion": 1,
@@ -17930,6 +18649,147 @@
       },
       "placement": {
         "item": "item:furniture_home_star_double_right_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        13,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_home_truckle_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Truckle Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_truckle_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_truckle_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        11,
+        20
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_home_waves_double_left_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Wave Quilt, Left Side",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_waves_double_left_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_waves_double_left_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        13,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_home_waves_double_right_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Wave Quilt, Right Side",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_home_waves_double_right_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_home_waves_double_right_bed",
         "layer": "object",
         "spaces": [
           "residence"

@@ -1,0 +1,4 @@
+- Two families have moved into the cottages by the river at Willowharbour. Reedbank Cottage has a gardener who joins fruit trees, a workroom with a coat on its stand and a pair of scales, and a kite in the boys' room. The Fisherman's Hut has a net to mend, three berths side by side, and a board that says who is out and who is in.
+- Everybody in the village has a bed now: double beds at the smithy, the store and the farm, low beds and small beds where children sleep, and a bed of hay in the barn.
+- The two town guards sleep in the watch room when they are off duty, and walk there like everybody else.
+- Ada sells a new book of plans, Plans: Cottages by the River, and her book of family beds teaches seven more.

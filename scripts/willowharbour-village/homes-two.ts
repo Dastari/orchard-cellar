@@ -21,6 +21,8 @@ export const SCHOOL: Tile = [163, 377];
 export const SCHOOL_DOOR: Tile = [163, 378];
 /** The big log of the carpenter lay where the yard of the bakery is; now it lies below the saw. */
 export const LOG = { id: 'village-scenery-village-giant-log-147-389', to: [147, 395] as Tile };
+/** One lamp of the yard would stand in the middle of the log there; it goes to the end of it. */
+export const LAMP = { id: 'village-prop-village-lamp-yard-149-396', to: [151, 396] as Tile };
 
 export const HOMES_THINGS: readonly PlacedThing[] = [
   { art: 'building_willow_bakery', at: BAKERY }, { art: 'prop_bakery_wood', at: [144, 386] }, { art: 'prop_bakery_rack', at: [145, 388] }, { art: 'prop_bakery_sacks', at: [151, 386], moves: true },
@@ -50,9 +52,10 @@ export function buildHomes(map: MapDocumentV3, tables: RowTables, registry: Cont
   const plan = new GroundPlan(map), cells: Record<string, MapDocumentV3CellOverride> = { ...map.cells }, felled: string[] = [];
   const shown = new Map(map.prefabs.map(({ id, title, placements }) => [id, placements[0]?.assetName ?? title]));
   if (map.objects.some(({ id }) => id.startsWith(HOMES.mark))) throw new Error('the new homes are already built');
-  if (!map.objects.some(({ id }) => id === LOG.id)) throw new Error('the big log of the carpenter is not where this step knows it');
+  for (const { id } of [LOG, LAMP]) if (!map.objects.some(thing => thing.id === id)) throw new Error(`${id} is not where this step knows it`);
   const objects = map.objects.flatMap(thing => {
-    if (thing.id === LOG.id) return [{ ...thing, tileX: LOG.to[0], tileY: LOG.to[1] }];
+    const moved = [LOG, LAMP].find(({ id }) => id === thing.id);
+    if (moved !== undefined) return [{ ...thing, tileX: moved.to[0], tileY: moved.to[1] }];
     if (!thing.enabled || !inHomesSite(thing.tileX, thing.tileY) || !FELLED.test(shown.get(thing.prefabId) ?? '')) return [thing];
     felled.push(thing.id); return [];
   });
@@ -72,6 +75,6 @@ export function main(words: readonly string[]): void {
   let built: BuiltHomes | undefined;
   makeMapChange(words, { island: HEARTH_ISLANDS.willowharbour, survey: { minX: 138, minY: 364, maxX: 178, maxY: 400 }, reaches: HOMES_GOALS,
     change: (map, tables) => { built = buildHomes(map, tables, registry, artOf, art.revision); return built.document; },
-    says: () => `new homes: a bakery and a schoolhouse with ${HOMES_THINGS.length - 2} things round them; ${built?.felled.length ?? 0} trees, tufts and stones of the grove went, and the big log lies below the saw` });
+    says: () => `new homes: a bakery and a schoolhouse with ${HOMES_THINGS.length - 2} things round them; ${built?.felled.length ?? 0} trees, tufts and stones of the grove went, the big log lies below the saw and a lamp stands at its end` });
 }
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
