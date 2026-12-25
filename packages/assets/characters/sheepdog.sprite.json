@@ -1,6 +1,9 @@
 {
  "name": "sheepdog",
  "category": "characters",
+ "tags": [
+  "animal.farm"
+ ],
  "bakedShadowColor": "#00000064",
  "size": [
   32,

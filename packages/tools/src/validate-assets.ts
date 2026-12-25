@@ -129,8 +129,8 @@ function validateCanonicalSize(asset: AssetSource, errors: string[]): void {
     );
     const licensedToolActionCanvas = width === 64 && height === 64
       && asset.name.startsWith('tool_cf_') && asset.sourcePaletteMode === 'exact';
-    // Our own beasts and foes are cut to their drawing, with their twice as fine strip in `detail/`; none is wider than eight tiles.
-    const drawnBeast = asset.sourcePaletteMode === 'exact' && asset.tags?.includes('actor.enemy') === true
+    // Our own beasts, foes and farm animals are cut to their drawing, with their twice as fine strip in `detail/`; none is wider than eight tiles.
+    const drawnBeast = asset.sourcePaletteMode === 'exact' && (asset.tags?.includes('actor.enemy') === true || asset.tags?.includes('animal.farm') === true)
       && asset.sourcePath?.startsWith('packages/assets/detail/') === true && width <= 128 && height <= 128;
     if (!bodyCanvas && !licensedActionCanvas && !licensedToolActionCanvas && !drawnBeast) {
       errors.push(`${asset.name}: characters must be 16x32, an exact licensed 16/32/40/48/64px action canvas or an own drawing of at most 128x128`);
