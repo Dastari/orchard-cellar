@@ -415,6 +415,16 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
+  it('keeps the goods and the rent of a market stall exact over an update, also from a world without a market', () => {
+    const before = snapshot(), good = { id: 1n, owner: 'identity-a', itemKind: 'wheat', quantity: 12, priceBronze: 5n };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), marketGood: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([good]), having([good]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([good]), having([{ ...good, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:marketGood']);
+    expect(() => having([{ ...good, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:marketGood');
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
   it('accepts the exact exclusion list from before the orders on a notice board', () => {
     expect(createHash('sha256').update(JSON.stringify(PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS)).digest('hex')).toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
     const current = snapshot(), previous = { ...current, exclusions: PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS };

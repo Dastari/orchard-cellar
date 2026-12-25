@@ -24750,7 +24750,7 @@ function requirePostUser(ctx: WorldReducerContext): { readonly spaceId: number; 
   return { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
 }
 
-/** The stack a player pressed: a whole one out of the bag, and still the one they saw. */
+/** The stack a player pressed: a whole one out of the bag, and still the one they saw. The same look as for a parcel. */
 function wholeStackShown(ctx: WorldReducerContext, { inventoryContainer, inventoryIndex, itemKind, quantity }: { readonly inventoryContainer: string; readonly inventoryIndex: number; readonly itemKind: string; readonly quantity: number }) {
   const inventory = loadPlayerInventory(ctx, ctx.sender);
   if ((inventoryContainer !== 'hotbar' && inventoryContainer !== 'backpack')
@@ -24765,9 +24765,14 @@ function wholeStackShown(ctx: WorldReducerContext, { inventoryContainer, invento
 export const sendParcel = spacetimedb.reducer(
   { board: t.string(), friend: t.identity(), inventoryContainer: t.string(), inventoryIndex: t.u32(), itemKind: t.string(), quantity: t.u16() },
   (ctx, { board, friend, inventoryContainer, inventoryIndex, itemKind, quantity }) => {
-    const place = requirePostUser(ctx), wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+    const place = requirePostUser(ctx), wallet = ctx.db.player_wallet.identity.find(ctx.sender), inventory = loadPlayerInventory(ctx, ctx.sender);
     if (wallet === null) throw new SenderError('wallet_not_ready');
-    const source = wholeStackShown(ctx, { inventoryContainer, inventoryIndex, itemKind, quantity });
+    if ((inventoryContainer !== 'hotbar' && inventoryContainer !== 'backpack')
+      || inventoryIndex >= inventory.containers[inventoryContainer].capacity) throw new SenderError('trade_slot_inaccessible');
+    const source = playerCellOrVacant(ctx.db, ctx.sender, inventoryContainer, inventoryIndex);
+    // What lies there now must be what the player saw when they pressed.
+    if (source.itemKind === 'empty' || source.itemKind !== itemKind || source.quantity !== quantity) throw new SenderError('trade_item_unavailable');
+    if (hasContents(source)) throw new SenderError('container_not_empty');
     const balanceBronze = sendParcelFor(ctx, contentRegistry(ctx), { board, place, sender: accountOf(ctx.sender), recipient: accountOf(friend), stack: source, balanceBronze: wallet.balanceBronze },
       (code) => { throw new SenderError(code); });
     putInventoryCell(ctx, { ...source, itemKind: 'empty', quantity: 0, durability: 0, lit: true });
