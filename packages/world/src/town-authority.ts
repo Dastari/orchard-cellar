@@ -584,6 +584,8 @@ export function tickTownResidents(
     const members = new Set(rows.map(row => row.member.id));
     const neighbours = new Map<number, bigint[]>();
     const changed = new Set<bigint>();
+    /** Visited peers with nothing new to save: old memories may have gone from the object, so it is read again. */
+    const unsaved = new Set<bigint>();
     function offerPeer(id: bigint, space: number, direction: string) {
       if (direction !== 'home' && direction !== 'break') return;
       const list = neighbours.get(space);
@@ -613,7 +615,7 @@ export function tickTownResidents(
           hooks.onSocialEncounter?.(event);
           const id = BigInt(event.counterpartId);
           const peer = snapshots.get(id);
-          if (members.has(id) && peer && !peer.held && recordReciprocatedVisit(peer.state, event)) changed.add(id);
+          if (members.has(id) && peer && !peer.held) (recordReciprocatedVisit(peer.state, event) ? changed : unsaved).add(id);
         },
       }, {
         candidateIds: ids, allowedSpaces: spaces, actorRoutine: state,
@@ -683,11 +685,11 @@ export function tickTownResidents(
       // A changed assignment is not a blocked route. Cancel the former
       // service trip before residentStep applies its obstruction cooldown.
       const a = state.autonomy;
-      if (
+      const reassigned =
         a?.trip?.offer.activity === 'service' &&
         (!present(a.trip.destination, movement.post) ||
-          (a.station && a.station.role !== movement.stationRole))
-      ) {
+          (a.station && a.station.role !== movement.stationRole));
+      if (reassigned) {
         delete a.trip;
         delete a.decision;
         state.person.current = null;
@@ -720,8 +722,11 @@ export function tickTownResidents(
         old.calendarTick + BigInt(elapsed) === calendar &&
         ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, night].includes(time) &&
         (authority + member.id) % 20n !== 0n
-      )
+      ) {
+        // Most residents sleep or work at any moment. What was read for them is still what is saved.
+        if (!reassigned) saved.set(member.id, { json: old.state, state });
         continue;
+      }
 
       // A restart or interruption cannot accrue an unattended activity.
       if (elapsed > 1 && !stable) state.person.current = null;
@@ -766,6 +771,7 @@ export function tickTownResidents(
           offerPeer(member.id, next.spaceId, next.wanderDirection);
       }
     }
+    for (const id of unsaved) saved.delete(id);
     // A visited peer may have already stepped, or skipped a stable tick.
     // Persist the memory without advancing that peer's routine clock.
     for (const id of changed) {
