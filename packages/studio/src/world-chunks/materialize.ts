@@ -31,6 +31,8 @@ import { WORLD_CHUNK_AUTHORITY_SCHEMA_V2, type WorldChunkAuthoritySchema } from 
 import { authorityObstacleKey, composeAuthorityObstacles } from '@orchard/sim/chunk-runtime';
 import { WORLD_CHUNK_DOCUMENT_LIST_RECORDS, WORLD_CHUNK_DOCUMENT_METADATA_KEYS, manifestCarriesAuthoredDocument, rebuildWorldChunkDocument, worldChunkAuthoredDocument, worldChunkDocumentCellsByChunk } from '@orchard/sim/world-chunk-document';
 import { cellFlags } from '@orchard/sim/cell-flags';
+import { decksOver } from '@orchard/sim/deck';
+import { worldChunkMapDecks } from '@orchard/sim/map-decks';
 import { mapHouses } from '@orchard/sim/map-houses';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { withMapPictures, type MapPictureFit } from './map-pictures.js';
@@ -460,7 +462,7 @@ export function rebuildAuthorityCollision(store: ChunkTerrainStore, manifest: Wo
     // SW-D1: no water horse-jump channel; absent is all false, as the server supplies.
     horseJumpableTerrain: horse === undefined ? new Uint8Array(store.width * store.height) : cellFlags(horse),
     ...(Object.hasOwn(meta, 'terrainTransitions') ? { terrainTransitions: store.records(`${prefix}transition`).map(record => record.value as unknown as NonNullable<CollisionMap['terrainTransitions']>[number]) } : {}),
-    obstacles };
+    obstacles, ...decksOver(medium, worldChunkMapDecks(manifest)) };
 }
 /** Deep, ordered comparison of every authority channel cell and record against the server oracle. */
 export function verifyAuthorityParity(store: ChunkTerrainStore, manifest: WorldChunkManifest, reference: WorldChunkAuthorityReference): void {

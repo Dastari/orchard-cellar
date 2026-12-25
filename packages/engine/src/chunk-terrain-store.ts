@@ -2,6 +2,8 @@ import type { TerrainArray } from './terrain-sampling.js';
 import type { CellPart, MediumCollisionChannels, CollisionMap, CollisionObstacle, RuntimeTilesetResolver, MapSurfaceKind, TerrainOverride, TerrainTransition, TerrainSurfaceFamilyId } from '@orchard/sim';
 import { WORLD_CHUNK_VOID, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, decodeWorldChunk, type ChunkArray, type ChunkJson, type WorldChunk, type WorldChunkManifest, type WorldChunkRecord } from '@orchard/sim/world-chunk';
 import { cellFlags } from '@orchard/sim/cell-flags';
+import { decksOver } from '@orchard/sim/deck';
+import { worldChunkMapDecks } from '@orchard/sim/map-decks';
 
 /** Compatibility adapter for today's contiguous TerrainArray contract.
  * No generator/compiler runs here. Unloaded cells stay blocked. */
@@ -188,6 +190,8 @@ export class ChunkTerrainStore implements TerrainArray {
     const plane = this.channels[`${prefix}terrainPlaneBlocked`] as Uint8Array | undefined;
     const elevations = this.channels[`${prefix}elevations`] as Int16Array | undefined;
     const horse = this.channels[`${prefix}horseJumpableTerrain`];
+    // The world lays the decks of the map over its collision; to a client they come with the map (live-map-runtime.ts).
+    const decks = name.startsWith('server') ? decksOver(name === 'serverGround' ? 'ground' : 'water', worldChunkMapDecks(this.#manifest)) : {};
     return { ...geometry, width: this.width, height: this.height,
       ...(hasTraversalChannels ? { traversalChannels: this.traversalProjection() } : {}),
       blocked: cellFlags(this.requiredU8(`${prefix}blocked`)),
@@ -196,6 +200,7 @@ export class ChunkTerrainStore implements TerrainArray {
       ...(horse === undefined ? {} : { horseJumpableTerrain: cellFlags(horse) }),
       ...(Object.hasOwn(meta, 'terrainTransitions') ? { terrainTransitions: this.records(`${prefix}transition`).map(record => record.value as unknown as TerrainTransition) } : {}),
       obstacles: this.records(`${prefix}obstacle`).map(record => record.value as unknown as CollisionObstacle),
+      ...decks,
     };
   }
 }

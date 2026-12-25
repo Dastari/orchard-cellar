@@ -6,7 +6,7 @@ import {
   type PlayerState,
   type Vec2Fixed,
 } from './state.js';
-import { collisionAt, collisionForStep, collisionOnLevel, deckAfterStep, deckAt, deckEndBetween, deckTooWeak, footTile, standsUp, stepped, type Standing } from './deck.js';
+import { collisionAt, collisionForStep, deckAt, deckEndBetween, deckTooWeak, footTile, standsUp, stepped, type Standing } from './deck.js';
 import { terrainElevationAt, terrainStairFlightAt, terrainStairFlights, terrainStairPacePermille, terrainWalkingStepAllowed } from './terrain-elevation.js';
 
 const CARDINAL_SPEED = FIXED_UNITS_PER_PIXEL;
@@ -393,24 +393,22 @@ export function stairPacedPosition(from: Standing, to: Vec2Fixed, map: Collision
   return paced === step ? to : { x: to.x, y: from.y + (paced === 0 ? Math.sign(step) : paced) };
 }
 
-/** Steps a player over a map that may have decks, and keeps the level they are on. */
-function stepper(player: PlayerState, map: CollisionMap) {
-  let position: Standing = map.decks !== undefined && standsUp(player.position, player.deck, map) ? { ...player.position, deck: true } : player.position;
-  const start = position;
-  return {
-    get position() { return position; },
-    try(to: Vec2Fixed): void { if (movementPositionAllowed(position, to, map)) position = stepped(position, to, map); },
-    done: (facing: Direction): PlayerState => ({ position: position.deck === undefined ? position : { x: position.x, y: position.y }, facing, moving: position !== start, location: player.location,
-      ...(position.deck === true ? { deck: true as const } : {}) }),
-  };
+/** Where a player starts a step, with the level they are on. A map without decks gives the place itself. */
+const standing = ({ position, deck }: PlayerState, map: CollisionMap): Standing => (map.decks !== undefined && standsUp(position, deck, map) ? { ...position, deck: true } : position);
+const stepTo = (from: Standing, to: Vec2Fixed, map: CollisionMap): Standing => (!movementPositionAllowed(from, to, map) ? from : map.decks === undefined ? to : stepped<Standing>(from, to, map));
+/** The player after a step from `start` to `end`. */
+function walked({ location }: PlayerState, start: Standing, end: Standing, facing: Direction): PlayerState {
+  if (end.deck === undefined) return { position: end, facing, moving: end !== start, location };
+  const position = { x: end.x, y: end.y }; return end.deck ? { position, facing, moving: end !== start, location, deck: true } : { position, facing, moving: end !== start, location };
 }
 
 function movePlayerStep(player: PlayerState, direction: Direction | null, map: CollisionMap): PlayerState {
   if (direction === null) return { ...player, moving: false };
-  const vector = DIRECTION_VECTORS[direction], walk = stepper(player, map);
-  if (vector.x !== 0) walk.try({ x: walk.position.x + vector.x, y: walk.position.y });
-  if (vector.y !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(vector.y, walk.position, collisionAt(walk.position, map)) });
-  return walk.done(direction);
+  const vector = DIRECTION_VECTORS[direction], start = standing(player, map);
+  let position = start;
+  if (vector.x !== 0) position = stepTo(position, { x: position.x + vector.x, y: position.y }, map);
+  if (vector.y !== 0) position = stepTo(position, { x: position.x, y: position.y + verticalStep(vector.y, position, collisionAt(position, map)) }, map);
+  return walked(player, start, position, direction);
 }
 
 /** One axis of a scaled step in whole fixed units. The left over fraction is paid out on some steps and not on others,
@@ -442,19 +440,20 @@ export function movePlayerAtSpeedPermille(
     x: scaledStep(base.x, scale, player.position.x),
     y: scaledStep(base.y, scale, player.position.y),
   };
-  const walk = stepper(player, map);
+  const start = standing(player, map);
+  let position = start;
   let remainingX = vector.x;
   let remainingY = vector.y;
   const maximumSubstep = Math.max(Math.abs(base.x), Math.abs(base.y));
   while (remainingX !== 0 || remainingY !== 0) {
     const stepX = Math.sign(remainingX) * Math.min(Math.abs(remainingX), maximumSubstep);
     const stepY = Math.sign(remainingY) * Math.min(Math.abs(remainingY), maximumSubstep);
-    if (stepX !== 0) walk.try({ x: walk.position.x + stepX, y: walk.position.y });
-    if (stepY !== 0) walk.try({ x: walk.position.x, y: walk.position.y + verticalStep(stepY, walk.position, collisionAt(walk.position, map)) });
+    if (stepX !== 0) position = stepTo(position, { x: position.x + stepX, y: position.y }, map);
+    if (stepY !== 0) position = stepTo(position, { x: position.x, y: position.y + verticalStep(stepY, position, collisionAt(position, map)) }, map);
     remainingX -= stepX;
     remainingY -= stepY;
   }
-  return walk.done(direction);
+  return walked(player, start, position, direction);
 }
 
 /** Repeats the normal collision-safe movement step for speed modifiers. */

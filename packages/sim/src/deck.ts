@@ -47,6 +47,11 @@ function makeLayer(decks: readonly MapDeck[]): DeckLayer {
   return { decks, tiles, ends, outer, doors, rails };
 }
 
+/** What the decks of a map add to its collision: the ground has them, and the water knows them as something overhead. */
+export const decksOver = (medium: 'ground' | 'water', decks: readonly MapDeck[]): Pick<CollisionMap, 'decks' | 'overhead'> => {
+  const layer = deckLayer(decks); return layer === undefined ? {} : medium === 'ground' ? { decks: layer } : { overhead: layer };
+};
+
 /** A place and, where a deck hangs over open ground, whether it is meant up there. */
 export type Standing = Vec2Fixed & { readonly deck?: boolean };
 /** The tile somebody stands on. */

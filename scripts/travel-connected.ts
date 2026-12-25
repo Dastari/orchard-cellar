@@ -12,9 +12,10 @@ import { CONTENT_ROWS_SCENES } from './content-rows-scenes.js';
 import { SAILING_SCENES } from './sailing-scenes.js';
 import { CROSSING_SCENES } from './crossing-scenes.js';
 import { LAND_SCENES } from './large-lands/land-scenes.js';
+import { DECK_SCENES } from './deck-scenes.js';
 
 /** Real clients in the disposable world of scripts/travel-world.sh. LOCAL WORLDS ONLY: the target is checked before anything else. */
-const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...CONTENT_ROWS_SCENES };
+const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...CONTENT_ROWS_SCENES, ...DECK_SCENES };
 const values = new Map<string, string>(), names: string[] = [];
 for (let at = 2; at < process.argv.length; at += 1) { const word = process.argv[at]!; if (word.startsWith('--')) values.set(word, process.argv[at += 1] ?? ''); else names.push(word); }
 const need = (flag: string): string => { const value = values.get(flag); if (!value) throw new Error(`missing ${flag}`); return value; };
