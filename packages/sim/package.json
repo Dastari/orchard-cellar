@@ -194,6 +194,7 @@
     "./ranged": "./src/ranged.ts",
     "./crops": "./src/crops.ts",
     "./combat-actions": "./src/combat-actions.ts",
+    "./combat-ability": "./src/combat-ability.ts",
     "./hearth-furniture-placement": "./src/hearth-furniture-placement.ts",
     "./hearth-resource-geometry": "./src/hearth-resource-geometry.ts",
     "./hearth-resource-sites": "./src/hearth-resource-sites.ts",

@@ -1,4 +1,6 @@
-import { abilityLines, abilityPlaces, along, FIXED_UNITS_PER_PIXEL, type AbilityCast, type CombatAbilityFields } from '@orchard/sim';
+import { abilityLines, abilityPlaces, along } from '@orchard/sim/combat-ability';
+import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
+import type { AbilityCast, CombatAbilityFields } from '@orchard/sim';
 
 interface FoeMissile {
   readonly lands: string;
