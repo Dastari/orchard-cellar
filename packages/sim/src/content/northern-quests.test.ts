@@ -73,6 +73,19 @@ describe('the lands of the north, before their ground is there', () => {
     for (const { id } of people) expect(JSON.stringify(quests).includes(`"${id}"`), id).toBe(true);
   });
 
+  it('the South Shore: everybody says what they want and why they tell you, and has something new to say after a quest of the land', () => {
+    const { people, quests, entries } = lands[0]!, texts = new Set<string>();
+    for (const { id, interaction } of people) {
+      const dialogue = entries.find((entry): entry is OfKind<'dialogue'> => entry.kind === 'dialogue' && entry.id === `dialogue:${id.slice(4)}`)!, node = (name: string) => dialogue.nodes.find((entry) => entry.id === name);
+      expect(JSON.stringify(interaction), id).toContain(dialogue.id);
+      const greeting = node('greeting')!, wish = greeting.choices.find(({ id: choice }) => choice === 'wish')!, since = greeting.choices.find(({ id: choice }) => choice === 'since')!;
+      expect(node('wish')!.choices.some(({ nextNodeId }) => nextNodeId === 'why'), id).toBe(true); expect(wish.quest, id).toBeUndefined();
+      expect(since.quest?.requires, id).toBe('turned_in'); expect(quests.map(({ id: quest }) => quest as string), id).toContain(since.quest?.quest);
+      for (const name of ['wish', 'why', 'since']) { const { body } = node(name)!; expect(body.length, `${id} ${name}`).toBeLessThanOrEqual(260); texts.add(body); }
+    }
+    expect(texts.size).toBe(people.length * 3);
+  });
+
   it.each(lands.map((land) => [land.name, land] as const))('%s carries a player through its levels with most of the experience, so that nobody has to grind', (_, { quests, levels: [from, to] }) => {
     expect(quests.length).toBeGreaterThanOrEqual(18); expect(quests.length).toBeLessThanOrEqual(25);
     const share = quests.reduce((sum, quest) => sum + least(quest), 0) / Number(skillExperienceForLevel(to) - skillExperienceForLevel(from));

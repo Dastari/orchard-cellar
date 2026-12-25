@@ -2614,6 +2614,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "What do you want most?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Do you sleep better?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:a_light_with_no_keeper",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_harbour_master}",
+        "body": "That what I write out I can also write in. A ship has two lines in this book: gone, and back. (She lays her hand on a page, so that you do not see it.) I do not like pages with only one.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_harbour_master}",
+        "body": "Because you have not yet told me whose fault it is. Everybody else began with that.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_harbour_master}",
+        "body": "I still look out of the window. But now I do it as one looks at a clock, and not as one looks at a door. (She writes something down.) Seven hours. I had to look up how one spells it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -2685,6 +2758,79 @@
             "id": "ask_2",
             "label": "Who else cooks on this coast?",
             "nextNodeId": "ask_2"
+          },
+          {
+            "id": "wish",
+            "label": "What does an innkeeper wish for?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Are all the beds let?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:the_sixth_bed",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_innkeeper}",
+        "body": "Noise! Snoring, singing, somebody who sends back the soup. Lately they come in from the road, eat, pay, and look at the door. An inn in which nobody talks is a waiting room.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_innkeeper}",
+        "body": "You go up and ask people things. If I do that they think that I want to sell them something. I do, but not always.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_innkeeper}",
+        "body": "All six! And yesterday two of them quarrelled until midnight, about cheese. (He beams.) I stood behind the door and listened. It was like the old days.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
@@ -2773,6 +2919,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "What are you waiting for?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "What is new in the stable?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:left_boots",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_stable_keeper}",
+        "body": "For the grey one. She went out with somebody in March. (He shakes up the straw in an empty box.) When a horse comes back alone I always ask it. They do not say anything. But they do not look at me either.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_stable_keeper}",
+        "body": "The brown one pushed you with her nose. She has never done that with an idiot.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_stable_keeper}",
+        "body": "I have stopped counting boots. I count ears now. That always comes out even, and nobody complains. (Behind him something turns over in the straw.) That was a horse. Probably.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -2844,6 +3063,79 @@
             "id": "ask_2",
             "label": "What do you need?",
             "nextNodeId": "ask_2"
+          },
+          {
+            "id": "wish",
+            "label": "What is it all for?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Are the hedges holding?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:the_old_boar",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_head_drover}",
+        "body": "For the winter. What goes on the ship in autumn, somebody eats in February. I give my word on it every year. (She looks north.) We used to graze up to the third valley. Now the cattle turn round at the second.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_head_drover}",
+        "body": "My people look for somebody whose fault it is. You look for what it was. I can use one of those. I have thirty of the others.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_head_drover}",
+        "body": "They are holding. I walk round them every night all the same. Whatever a beast like that runs from does not stop at a hedge. (She pushes a bowl over to you.) Eat. You are thinking so loudly.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
@@ -2938,6 +3230,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "Why do you cook so much?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "And the man at the inn?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:too_many_turnips",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_camp_cook}",
+        "body": "I cook for as many as went out. Not for as many as are sitting here. (He stirs.) If one bowl is left over in the evening, I put it in the ashes. Then it is warm. That is all that I can do about it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_camp_cook}",
+        "body": "You ate, and you asked nothing until it was finished. That is upbringing. Such people one can also send somewhere.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_camp_cook}",
+        "body": "He has sent me salt. In a jar, with a ribbon. (He holds it as if it might go off.) It was too little. I have told him so, politely. Politely! That is what it has come to with me.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -3024,6 +3389,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "What do you want to be?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Do they send you ahead again?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:the_herd_that_came_halfway",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_young_drover}",
+        "body": "The first one! The one who goes ahead and says whether the road is good. (He turns the wooden cow in his hands.) Only in the evening the calves all stop at the same time. Then I would rather be the second one.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_young_drover}",
+        "body": "You did not laugh at her. (He means the cow.) Everybody laughs. You asked what she was called.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_young_drover}",
+        "body": "On Thursday! Alone! (He shows you two new cows, one for each trouser pocket.) That is not because I am afraid. It is so that there are three of us, in case one has to vote.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -3095,6 +3533,79 @@
             "id": "ask_2",
             "label": "Where does the road go?",
             "nextNodeId": "ask_2"
+          },
+          {
+            "id": "wish",
+            "label": "What is most important to you?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "What do the books say now?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:two_sisters_one_wheel",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_mill_elder}",
+        "body": "That nobody has to wait for bread because two people in a mill are not speaking. (She sharpens her pencil, although it is sharp.) If the stones run empty they grind each other. That goes very fast. I have seen it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_mill_elder}",
+        "body": "You owe neither of us anything. Do you know how rare that is? In this house even the cat has taken sides.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_mill_elder}",
+        "body": "That there was a mistake, and that it was not in the books. I have opened a column for that. My sister has painted a bird over it. (She turns the page round, so that you can see it.) I have left it there.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
@@ -3189,6 +3700,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "Why do you always sing?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Have the bees settled in?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:a_swarm_on_a_hat",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_mill_younger}",
+        "body": "So that she over there knows where I am. She scolds, then I know where she is. (She hums a little.) If she ever stops scolding, I shall go over. I have practised it. It is eleven steps.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_mill_younger}",
+        "body": "I ask the bees about everybody. You they found all right. A tax man once lasted for as far as the gate.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_mill_younger}",
+        "body": "They have stayed! They only fly south, though. The whole north slope is in flower, and not one of them goes there. I have asked them about it. (She stops humming.) They hum lower then.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -3275,6 +3859,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "What are you keeping watch for?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Do I still stand in the log?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:four_bells",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_wreck_captain}",
+        "body": "So that somebody does. (He adjusts his one epaulette.) We ran aground because nobody was looking. Since then somebody has been looking. It is late, I admit. But it is thorough.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_wreck_captain}",
+        "body": "You came aboard although you did not have to. For eleven years all the others have been here because they could not get away. That makes a difference, in a crew.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_wreck_captain}",
+        "body": "With the date and the hour. (He opens it at once, he has put a ribbon there.) If you ever get lost somewhere, somebody here will notice it at four bells. That is what a log is for. The rest is weather.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -3346,6 +4003,79 @@
             "id": "ask_2",
             "label": "What do you need here?",
             "nextNodeId": "ask_2"
+          },
+          {
+            "id": "wish",
+            "label": "What do you wish for?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "How is he?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:eleven_years_late",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_bosun}",
+        "body": "Rain on Tuesdays. Manure. And that the water stays where it is. (She looks down at the hull.) I belong to a ship and I am afraid that it might float. You will not tell anybody that.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_bosun}",
+        "body": "You can carry things, and you can keep your mouth shut. I have twelve men who can do one of the two.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_bosun}",
+        "body": "He has his good hat on. (She waters something that is already wet.) He asked me yesterday whether I wanted to be somewhere else. I said, on Tuesdays. He laughed. He has not done that since the peas.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
@@ -3434,6 +4164,79 @@
             "nextNodeId": "ask_2"
           },
           {
+            "id": "wish",
+            "label": "What do you want for a crossing?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "How does the bell sound?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:the_price_of_a_song",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_ferryman}",
+        "body": "Three verses and a fish. (He speaks more quietly:) And that you come back. I count them, you know. In the song, the numbers: that is not poetry. Those are the ones who are still over there.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_ferryman}",
+        "body": "The cat sat down on your foot. (He says it as others say: you have a letter from the king.)",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_ferryman}",
+        "body": "(He sings:) One pull for one and two pulls for two, and whoever comes last I shall row over too. (He speaks:) On Monday it rang over there. Nobody was standing on the landing. I waited for a while. One does that.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
             "id": "leave",
             "label": "Goodbye.",
             "nextNodeId": null
@@ -3499,6 +4302,79 @@
             "id": "ask_2",
             "label": "Are you not lonely?",
             "nextNodeId": "ask_2"
+          },
+          {
+            "id": "wish",
+            "label": "What do you need?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Does the count come out right?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:the_shepherds_count",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_shepherd}",
+        "body": "What? Weed? No, they do not eat that. (He waits until you have turned to go.) I need an evening on which I can say \"all of them\" without adding anything in my head. That is what I need.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_shepherd}",
+        "body": "You did not interrupt me. That was at tether. People always interrupt at tether.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_shepherd}",
+        "body": "Yan, tan. It comes out as it should. That is not the same as right. (He pats his hat.) You know that, and I know it. The others may go on thinking that I am deaf. It is restful.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
@@ -3572,6 +4448,79 @@
             "id": "ask_2",
             "label": "Is it dangerous down there?",
             "nextNodeId": "ask_2"
+          },
+          {
+            "id": "wish",
+            "label": "What are you really looking for?",
+            "nextNodeId": "wish"
+          },
+          {
+            "id": "since",
+            "label": "Is it quiet at night?",
+            "nextNodeId": "since",
+            "quest": {
+              "quest": "quest:the_night_shift",
+              "requires": "turned_in"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "wish",
+        "speaker": "{name:npc:shore_digger}",
+        "body": "My father's seam. As wide as a door, he said, and it rings. (He listens to the ground.) Only it has been draughty down there since the winter. A draught comes from somewhere. I never dug a hole on that side.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "why",
+            "label": "Why are you telling me?",
+            "nextNodeId": "why"
+          },
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "speaker": "{name:npc:shore_digger}",
+        "body": "You know what day it is, and you come from above. You have no idea how much that is, down there.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "since",
+        "speaker": "{name:npc:shore_digger}",
+        "body": "Quieter. I say good night into the shaft now, it is only manners. (He relights the stub on his helmet.) The draught is still there. I have hung up a cloth. It bulges towards me. Never the other way.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
