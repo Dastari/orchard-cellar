@@ -1,4 +1,4 @@
-import { calendarAt, changedPace, DAY_MINUTES_LIMITS, dayMinutesOf, eveningsAlike, type CalendarLead, type CalendarPace } from '@orchard/sim/calendar-pace';
+import { calendarAt, changedPace, DAY_MINUTES_LIMITS, dayMinutesOf, type CalendarLead, type CalendarPace } from '@orchard/sim/calendar-pace';
 import { SenderError, t, table } from 'spacetimedb/server';
 
 /** How long a day has lasted since when. Empty: always 46 minutes, with the one offset in `world_environment`. Every screen
@@ -36,7 +36,6 @@ function write(db: Writes, rows: readonly CalendarPace[]): void {
 /** From now on a day lasts so many real minutes. The calendar goes on from where it stands. False: it lasts that long already. */
 export function chooseDayMinutes(db: Writes, dayMinutes: number): boolean {
   if (!Number.isInteger(dayMinutes) || dayMinutes < DAY_MINUTES_LIMITS.least || dayMinutes > DAY_MINUTES_LIMITS.most) throw new SenderError('day_length_out_of_range');
-  if (eveningsAlike(dayMinutes) === 'hour') throw new SenderError('day_length_same_hour_every_evening');
   const lead = calendarLead(db);
   if (dayMinutesOf(lead) === dayMinutes) return false;
   write(db, changedPace(lead, nowOf(db), dayMinutes));

@@ -33,8 +33,9 @@ describe('the length of a day in the world', () => {
   it('refuses what is no sensible length and changes nothing', () => {
     const { db, rows } = world();
     for (const minutes of [0, 20, 45, 701, 65_535, 46.5, Number.NaN]) expect(() => chooseDayMinutes(db, minutes)).toThrow('day_length_out_of_range');
-    for (const minutes of [180, 240, 288, 360, 480]) expect(() => chooseDayMinutes(db, minutes)).toThrow('day_length_same_hour_every_evening');
     expect(chooseDayMinutes(db, 46)).toBe(false); expect(rows.size).toBe(0);
+    // Eight hours show the same hour every evening. Developer tools say so, but the world is the owner's.
+    expect(chooseDayMinutes(db, 480)).toBe(true);
   });
   it('turns the clock of the world at any length and leaves the past alone; before the first change the offset does it', () => {
     const { db, rows, clock } = world(); turnCalendar(db, 5n); expect(rows.size).toBe(0);

@@ -34,7 +34,7 @@ it('looks at a day of another length, says that it is only a look, and ends it w
  onDayLook.mockClear();panel.updateDeveloper({...model,canAdministerWorld:false});root.arrange();press('day-look-450');expect(onDayLook).not.toHaveBeenCalled();
  root.dispose();
 });
-it('makes a length the one of everybody only after a second press, and never one that shows the same hour every evening',()=>{
+it('makes a length the one of everybody only after a second press, and warns of one that shows the same hour every evening',()=>{
  const onDayLook=vi.fn(),root=new UiRoot({scale:1});root.resize(640,900);
  const model={canAdministerWorld:true,timeFraction:.25,dateLabel:'Spring 1',timeLabel:'06:00',weatherMode:'auto',raining:false},look=(minutes:number|null,world=46)=>({...model,dayLook:{minutes,sun:'06:00',world}});
  const panel=uiDeveloper({model:look(null),onAction:vi.fn(),onTime:vi.fn(),onBack:vi.fn(),onDayLook});root.mount(panel);root.arrange();
@@ -45,7 +45,8 @@ it('makes a length the one of everybody only after a second press, and never one
  show(look(190));press();expect(onDayLook).not.toHaveBeenCalled();expect(button()!.props['label']).toBe('Press again: 190 minutes for everybody');
  show(look(450));expect(button()!.props['label']).toBe('Make a day 450 minutes for everybody');press();show(look(450));press();
  expect(onDayLook.mock.calls.flat()).toEqual([{everybody:450}]);
- show(look(240));expect(button()!.disabled).toBe(true);expect(said()).toContain('same hour comes every evening');
+ expect(said()).toContain('Not tuned yet for another length: farm animals, wages');expect(said()).not.toContain('Careful');
+ onDayLook.mockClear();show(look(480));expect(said()).toContain('always sees the same hour of the day');press();press();expect(onDayLook.mock.calls.flat()).toEqual([{everybody:480}]);
  show(look(20));expect(button()!.disabled).toBe(true);expect(said()).toContain('It can be 46 to 700');
  show(look(200));expect(button()!.disabled).toBe(false);expect(said()).toContain('same few moments of the year');
  show(look(190,190));expect(button()).toBeUndefined();

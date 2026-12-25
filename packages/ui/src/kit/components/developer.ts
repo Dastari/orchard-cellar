@@ -88,12 +88,13 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
     lookNote.setProps({text:minutes===null?'Nothing changes for the world or for others.'
       :`Only a look: a day of ${minutes} minutes. Your sun: ${look!.sun}. The world: ${model.timeLabel}, and shops, crops and people keep to it.${model.dynamicLighting===false?' Shadows turn only with Dynamic lighting.':''}`});
     const world=look?.world,may=minutes!==null&&world!==undefined&&minutes!==world,alike=may?eveningsAlike(minutes):null;
-    const wrong=may&&(minutes<DAY_MINUTES_LIMITS.least||minutes>DAY_MINUTES_LIMITS.most||alike==='hour'); if(!may||sure!==minutes)sure=null;
+    const wrong=may&&(minutes<DAY_MINUTES_LIMITS.least||minutes>DAY_MINUTES_LIMITS.most); if(!may||sure!==minutes)sure=null;
     everybody.setStyle({visible:may}); everybodyNote.setStyle({visible:world!==undefined});
     if(wrong)everybody.setDisabled(true);
     everybody.setProps({label:sure===null?`Make a day ${minutes} minutes for everybody`:`Press again: ${minutes} minutes for everybody`,tone:sure===null?'primary':'danger'});
-    everybodyNote.setProps({text:`For everybody a day lasts ${world} minutes.${!may?'':alike==='hour'?` With ${minutes} the same hour comes every evening, so it cannot be chosen.`
-      :wrong?` It can be ${DAY_MINUTES_LIMITS.least} to ${DAY_MINUTES_LIMITS.most}.`:alike==='seasons'?` With ${minutes} the same few moments of the year come again and again.`:''}${sure===null?'':' The date and the sun go on from where they are.'}`});
+    everybodyNote.setProps({text:`For everybody a day lasts ${world} minutes.${!may?'':wrong?` It can be ${DAY_MINUTES_LIMITS.least} to ${DAY_MINUTES_LIMITS.most}.`
+      :`${alike==='hour'?` Careful: with ${minutes}, whoever plays at the same time each evening always sees the same hour of the day.`
+      :alike==='seasons'?` Careful: with ${minutes}, whoever plays at the same time each evening sees the same few moments of the year again and again.`:''} Not tuned yet for another length: farm animals, wages of farmhands and workshops, orders of the inn, winter, rain, night quests and night shops.`}${sure===null?'':' The date and the sun go on from where they are.'}`});
     protocol.setStyle({ visible: model.renderProtocolLabel !== undefined }); protocol.setProps({ label: model.renderProtocolLabel ?? '' });
     lighting.setProps({value:model.dynamicLighting ?? model.lightingEffectsDisabled!==true},false);ore.setProps({value:model.cellarOrePreview===true},false);
   };
