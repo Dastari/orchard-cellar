@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1083,
+    "bootstrapItemCount": 1089,
     "lifecycleRevision": 35,
     "lifecycleBundleSha256": "a57d6f0b1b4c0813620ece14e67eaee5b44456c27249365d670dc5193b167d9c",
     "authoredCallbackCount": 251,
-    "inertItemCount": 327,
+    "inertItemCount": 333,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
@@ -418,6 +418,12 @@
         "item:ranger_coat",
         "item:ranger_hood",
         "item:ranger_leggings",
+        "item:raven_boots",
+        "item:raven_cape",
+        "item:raven_gloves",
+        "item:raven_hood",
+        "item:raven_robe",
+        "item:raven_wraps",
         "item:reed_pack",
         "item:riding_boots",
         "item:sabatons",

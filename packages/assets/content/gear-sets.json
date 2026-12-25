@@ -302,6 +302,65 @@
     ]
   },
   {
+    "id": "gear_set:raven_vestments",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Raven Vestments",
+    "pieces": [
+      "item:raven_hood",
+      "item:raven_robe",
+      "item:raven_gloves",
+      "item:raven_wraps",
+      "item:raven_boots",
+      "item:raven_cape"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "poison",
+            "target": "poisonResist",
+            "layer": "flat",
+            "value": 600,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "arcana",
+            "target": "maxMana",
+            "layer": "pctAdd",
+            "value": 1000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "int",
+            "target": "int",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          },
+          {
+            "id": "con",
+            "target": "con",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "gear_set:starlit_regalia",
     "kind": "gear_set",
     "schemaVersion": 1,

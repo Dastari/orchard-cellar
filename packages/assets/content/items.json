@@ -27146,6 +27146,289 @@
     }
   },
   {
+    "id": "item:raven_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Boots",
+    "icon": {
+      "asset": "icon_wardrobe_raven_boots"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_boots.sprint",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -600,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_boots.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 36
+    }
+  },
+  {
+    "id": "item:raven_cape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Cape",
+    "icon": {
+      "asset": "icon_wardrobe_raven_cape"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_cape.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_cape.poison",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_cape.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 140
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 39
+    }
+  },
+  {
+    "id": "item:raven_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Claws",
+    "icon": {
+      "asset": "icon_wardrobe_raven_gloves"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_gloves.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_gloves.critical",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 41
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 36
+    }
+  },
+  {
+    "id": "item:raven_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Hood",
+    "icon": {
+      "asset": "icon_wardrobe_raven_hood"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_hood.poison",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_hood.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 43
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 37
+    }
+  },
+  {
+    "id": "item:raven_robe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Robe",
+    "icon": {
+      "asset": "icon_wardrobe_raven_robe"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_robe.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_robe.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_robe.healthRegen",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 50,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_robe.poison",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 1200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 61
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 40
+    }
+  },
+  {
+    "id": "item:raven_wraps",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Wraps",
+    "icon": {
+      "asset": "icon_wardrobe_raven_wraps"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_wraps.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_wraps.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 800,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_wraps.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 70
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 37
+    }
+  },
+  {
     "id": "item:raw_beef",
     "kind": "item",
     "schemaVersion": 1,

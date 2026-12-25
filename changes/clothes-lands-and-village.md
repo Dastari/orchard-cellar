@@ -5,3 +5,4 @@
 - Dye Vats: colour the cloth and leather you wear, one part at a time, with beetroot, sunflowers, copper, salt and ink. You see the result before you pay, and washing it out is free.
 - What you wear against cold, heat and poison makes such a harm in a fight shorter and weaker.
 - Starlit Regalia, a set of light cloth for whoever works with spells: a crowned hat, a robe with winged shoulders and two stars that float over them, a night mantle with stars that come and go, and slippers with small wings.
+- Raven Vestments, another set of light cloth, dark and full of feathers: a hood with a beak of bone, a robe with feathers over the shoulders and a small lamp at the belt, gloves and boots with claws, and a cape of feathers that lift in the wind. It helps against poison.
