@@ -690,6 +690,7 @@ import {
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
+import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 import {
   collisionWithinChunkScope,
   tickCollisionChunkScope,
@@ -1719,6 +1720,26 @@ const player_party_member = table(
     identity: t.identity().primaryKey(),
     partyId: t.u64(),
     joinedTick: t.u64(),
+  },
+);
+
+/** Two people who are friends, or a question that waits for its answer (`friends.ts`). They are accounts, not characters. */
+const player_friend = table(
+  {
+    name: 'player_friend',
+    indexes: [
+      { accessor: 'by_asker', algorithm: 'btree', columns: ['asker'] },
+      { accessor: 'by_asked', algorithm: 'btree', columns: ['asked'] },
+    ],
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    asker: t.identity(),
+    asked: t.identity(),
+    askedMicros: t.i64(),
+    sinceMicros: t.option(t.i64()),
+    refusedMicros: t.option(t.i64()),
+    takenBackMicros: t.option(t.i64()),
   },
 );
 
@@ -3759,6 +3780,7 @@ const spacetimedb = schema({
   player_party,
   player_party_member,
   player_party_invite,
+  player_friend,
   rogue_run,
   rogue_run_member,
   rogue_room_exit,
@@ -9059,6 +9081,24 @@ export const ownBoardOrders = spacetimedb.view(
     sinceMicros: t.i64(), untilMicros: t.i64(), done: t.bool(),
   })),
   (ctx) => ownBoardOrderRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
+);
+
+export const ownFriends = spacetimedb.view(
+  { name: 'own_friends', public: true },
+  t.array(t.row('OwnFriend', { id: t.u64().primaryKey(), state: t.string(), identity: t.identity(), name: t.string(), online: t.bool() })),
+  (ctx) => ownFriendRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
+);
+
+export const ownParty = spacetimedb.view(
+  { name: 'own_party', public: true },
+  t.array(t.row('OwnPartyMember', { identity: t.identity().primaryKey(), name: t.string(), online: t.bool(), leads: t.bool() })),
+  (ctx) => ownPartyRows(ctx.db as unknown as WorldReducerContext['db'], ctx.sender),
+);
+
+export const ownPartyInvites = spacetimedb.view(
+  { name: 'own_party_invites', public: true },
+  t.array(t.row('OwnPartyInvite', { partyId: t.u64().primaryKey(), inviter: t.identity(), name: t.string(), expiresTick: t.u64() })),
+  (ctx) => ownPartyInviteRows(ctx.db as unknown as WorldReducerContext['db'], ctx.sender),
 );
 
 export const ownTradeSession = spacetimedb.view(
@@ -23702,7 +23742,6 @@ function partyInviteId(partyId: bigint, inviteeHex: string): string {
   return JSON.stringify([partyId.toString(), inviteeHex]);
 }
 
-// SpacetimeDB plan T8: pending decision
 export const createParty = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const clock = ctx.db.world_clock.id.find(0);
@@ -23712,9 +23751,9 @@ export const createParty = spacetimedb.reducer({}, (ctx) => {
   ctx.db.player_party_member.insert({
     identity: ctx.sender, partyId: party.id, joinedTick: clock.authorityTick,
   });
+  openPartyChat(ctx, party.id);
 });
 
-// SpacetimeDB plan T8: pending decision
 export const inviteToParty = spacetimedb.reducer(
   { invitee: t.identity() },
   (ctx, { invitee }) => {
@@ -23742,7 +23781,6 @@ export const inviteToParty = spacetimedb.reducer(
   },
 );
 
-// SpacetimeDB plan T8: pending decision
 export const acceptPartyInvite = spacetimedb.reducer(
   { partyId: t.u64() },
   (ctx, { partyId }) => {
@@ -23760,17 +23798,25 @@ export const acceptPartyInvite = spacetimedb.reducer(
       throw new SenderError('party_full');
     }
     ctx.db.player_party_member.insert({ identity: ctx.sender, partyId, joinedTick: clock.authorityTick });
+    openPartyChat(ctx, partyId);
     for (const pending of [...ctx.db.player_party_invite.by_invitee.filter(ctx.sender)]) {
       ctx.db.player_party_invite.id.delete(pending.id);
     }
   },
 );
 
+/** Says no to a party. The question would be gone by itself after two minutes. */
+export const declinePartyInvite = spacetimedb.reducer({ partyId: t.u64() }, (ctx, { partyId }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  ctx.db.player_party_invite.id.delete(partyInviteId(partyId, ctx.sender.toHexString()));
+});
+
 function leavePlayerParty(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): void {
   const member = ctx.db.player_party_member.identity.find(identity);
   if (member === null) throw new SenderError('not_in_party');
   const party = ctx.db.player_party.id.find(member.partyId);
   ctx.db.player_party_member.identity.delete(identity);
+  leavePartyChat(ctx, member.partyId, identity);
   if (party === null) return;
   const remaining = [...ctx.db.player_party_member.by_party.filter(party.id)]
     .sort((left, right) => left.joinedTick < right.joinedTick ? -1 : left.joinedTick > right.joinedTick ? 1 : 0);
@@ -23784,13 +23830,11 @@ function leavePlayerParty(ctx: WorldReducerContext, identity: WorldReducerContex
   }
 }
 
-// SpacetimeDB plan T8: pending decision
 export const leaveParty = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   leavePlayerParty(ctx, ctx.sender);
 });
 
-// SpacetimeDB plan T8: pending decision
 export const removePartyMember = spacetimedb.reducer(
   { memberIdentity: t.identity() },
   (ctx, { memberIdentity }) => {
@@ -23805,6 +23849,18 @@ export const removePartyMember = spacetimedb.reducer(
     leavePlayerParty(ctx, memberIdentity);
   },
 );
+
+/** Asks a player to be friends, or says yes to one who has asked. */
+export const askFriend = spacetimedb.reducer({ player: t.identity() }, (ctx, { player }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  askFriendFor(ctx, contentRegistry(ctx), accountOf(ctx.sender), player, (code) => { throw new SenderError(code); });
+});
+
+/** Says no, takes a question back or ends a friendship. */
+export const dropFriend = spacetimedb.reducer({ id: t.u64() }, (ctx, { id }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  dropFriendFor(ctx, accountOf(ctx.sender), id, (code) => { throw new SenderError(code); });
+});
 
 function requireActiveTrade(ctx: WorldReducerContext, tradeId: string): PlayerTradeSessionRow {
   const trade = requireTradeParticipant(ctx, tradeId);

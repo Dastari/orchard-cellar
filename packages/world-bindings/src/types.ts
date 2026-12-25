@@ -1212,6 +1212,18 @@ export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
+export const OwnFriend = __t.object("OwnFriend", {
+  id: __t.u64(),
+  state: __t.string(),
+  identity: __t.identity(),
+  name: __t.string(),
+  online: __t.bool(),
+});
+export type OwnFriend = __Infer<typeof OwnFriend>;
+
+export const OwnFriends = __t.object("OwnFriends", {});
+export type OwnFriends = __Infer<typeof OwnFriends>;
+
 export const OwnGrimoire = __t.object("OwnGrimoire", {});
 export type OwnGrimoire = __Infer<typeof OwnGrimoire>;
 
@@ -1308,6 +1320,28 @@ export type OwnOpenStationFire = __Infer<typeof OwnOpenStationFire>;
 
 export const OwnOutdoorRewards = __t.object("OwnOutdoorRewards", {});
 export type OwnOutdoorRewards = __Infer<typeof OwnOutdoorRewards>;
+
+export const OwnParty = __t.object("OwnParty", {});
+export type OwnParty = __Infer<typeof OwnParty>;
+
+export const OwnPartyInvite = __t.object("OwnPartyInvite", {
+  partyId: __t.u64(),
+  inviter: __t.identity(),
+  name: __t.string(),
+  expiresTick: __t.u64(),
+});
+export type OwnPartyInvite = __Infer<typeof OwnPartyInvite>;
+
+export const OwnPartyInvites = __t.object("OwnPartyInvites", {});
+export type OwnPartyInvites = __Infer<typeof OwnPartyInvites>;
+
+export const OwnPartyMember = __t.object("OwnPartyMember", {
+  identity: __t.identity(),
+  name: __t.string(),
+  online: __t.bool(),
+  leads: __t.bool(),
+});
+export type OwnPartyMember = __Infer<typeof OwnPartyMember>;
 
 export const OwnPlacedPlaceableContainerCells = __t.object("OwnPlacedPlaceableContainerCells", {});
 export type OwnPlacedPlaceableContainerCells = __Infer<typeof OwnPlacedPlaceableContainerCells>;
@@ -1575,6 +1609,17 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
   skillPriority: __t.array(__t.string()),
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
+
+export const PlayerFriend = __t.object("PlayerFriend", {
+  id: __t.u64(),
+  asker: __t.identity(),
+  asked: __t.identity(),
+  askedMicros: __t.i64(),
+  sinceMicros: __t.option(__t.i64()),
+  refusedMicros: __t.option(__t.i64()),
+  takenBackMicros: __t.option(__t.i64()),
+});
+export type PlayerFriend = __Infer<typeof PlayerFriend>;
 
 export const PlayerGrimoire = __t.object("PlayerGrimoire", {
   identity: __t.identity(),

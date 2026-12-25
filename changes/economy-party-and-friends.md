@@ -1,0 +1,3 @@
+- Friends: ask another player to be friends. When they say yes, you see each other in a list with who plays now, whichever character they use. Anybody may say no in peace, and either of you can end it.
+- Parties: up to five players can play together. Members of a party share the ore veins they work on and have a line of their own: `/party` or `/p`, then what you want to say.
+- Press U, or the button in the player list, for friends and party. A line on the screen tells you when somebody asks you something.
