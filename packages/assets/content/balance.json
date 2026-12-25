@@ -124,51 +124,6 @@
     "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
   },
   {
-    "id": "balance:elite_chance",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "combat.elites",
-    "value": 300,
-    "unit": "count",
-    "description": "How often an ordinary enemy of a zone is an elite when its camp appears, in ten-thousandths."
-  },
-  {
-    "id": "balance:elite_damage",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "combat.elites",
-    "value": 1300,
-    "unit": "count",
-    "description": "How hard an elite hits, in thousandths of an ordinary one."
-  },
-  {
-    "id": "balance:elite_experience",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "combat.elites",
-    "value": 3000,
-    "unit": "count",
-    "description": "What an elite pays in experience, in thousandths of an ordinary one."
-  },
-  {
-    "id": "balance:elite_extra_draws",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "combat.elites",
-    "value": 1,
-    "unit": "count",
-    "description": "How many times more the drops of a camp are drawn for each elite in it."
-  },
-  {
-    "id": "balance:elite_health",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "combat.elites",
-    "value": 2500,
-    "unit": "count",
-    "description": "The Health of an elite, in thousandths of an ordinary one."
-  },
-  {
     "id": "balance:delve_away_minutes",
     "kind": "balance",
     "schemaVersion": 1,
@@ -239,6 +194,15 @@
     "value": 200,
     "unit": "count",
     "description": "Thousandths of full Health that forcing a gate costs."
+  },
+  {
+    "id": "balance:delve_hall_trap_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 600,
+    "unit": "count",
+    "description": "How much of its usual blow a trap has in the hall of a guardian, where one fights beside it, in thousandths."
   },
   {
     "id": "balance:delve_keeper_permille",
@@ -313,15 +277,6 @@
     "description": "Thousandths of full Health floor spikes take."
   },
   {
-    "id": "balance:delve_hall_trap_permille",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "delve",
-    "value": 600,
-    "unit": "count",
-    "description": "How much of its usual blow a trap has in the hall of a guardian, where one fights beside it, in thousandths."
-  },
-  {
     "id": "balance:delve_stones_permille",
     "kind": "balance",
     "schemaVersion": 1,
@@ -383,6 +338,51 @@
     "value": 45,
     "unit": "count",
     "description": "Seconds a door of the Delve waits for the others of a group."
+  },
+  {
+    "id": "balance:elite_chance",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 300,
+    "unit": "count",
+    "description": "How often an ordinary enemy of a zone is an elite when its camp appears, in ten-thousandths."
+  },
+  {
+    "id": "balance:elite_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 1300,
+    "unit": "count",
+    "description": "How hard an elite hits, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:elite_experience",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 3000,
+    "unit": "count",
+    "description": "What an elite pays in experience, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:elite_extra_draws",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 1,
+    "unit": "count",
+    "description": "How many times more the drops of a camp are drawn for each elite in it."
+  },
+  {
+    "id": "balance:elite_health",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 2500,
+    "unit": "count",
+    "description": "The Health of an elite, in thousandths of an ordinary one."
   },
   {
     "id": "balance:grimoire_spell_pages_enabled",
