@@ -133,7 +133,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 44,
+    "experience": 45,
     "output": {
       "item": "item:archer_gloves",
       "count": 1
@@ -1308,7 +1308,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 109,
+    "experience": 116,
     "blows": {
       "draw": 2,
       "flatten": 10,
@@ -1349,7 +1349,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 109,
+    "experience": 110,
     "blows": {
       "draw": 2,
       "flatten": 6,
@@ -1385,12 +1385,12 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 111,
+    "experience": 118,
     "blows": {
-      "draw": 2,
-      "flatten": 12,
-      "bend": 9,
-      "punch": 3
+      "draw": 1,
+      "flatten": 10,
+      "bend": 7,
+      "punch": 2
     },
     "output": {
       "item": "item:bulwark_helm",
@@ -1426,12 +1426,12 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 111,
+    "experience": 118,
     "blows": {
-      "draw": 2,
-      "flatten": 12,
-      "bend": 9,
-      "punch": 3
+      "draw": 1,
+      "flatten": 10,
+      "bend": 7,
+      "punch": 2
     },
     "output": {
       "item": "item:bulwark_legs",
@@ -1467,12 +1467,12 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 117,
+    "experience": 127,
     "blows": {
-      "draw": 3,
-      "flatten": 16,
-      "bend": 12,
-      "punch": 4
+      "draw": 2,
+      "flatten": 10,
+      "bend": 8,
+      "punch": 2
     },
     "output": {
       "item": "item:bulwark_plate",
@@ -2619,12 +2619,12 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 102,
+    "experience": 113,
     "blows": {
-      "draw": 2,
-      "flatten": 12,
-      "bend": 9,
-      "punch": 3
+      "draw": 1,
+      "flatten": 10,
+      "bend": 7,
+      "punch": 2
     },
     "output": {
       "item": "item:crystal_cuirass",
@@ -2693,7 +2693,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 94,
+    "experience": 93,
     "blows": {
       "draw": 1,
       "flatten": 4,
@@ -2729,7 +2729,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 96,
+    "experience": 101,
     "blows": {
       "draw": 2,
       "flatten": 9,
@@ -2770,7 +2770,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 96,
+    "experience": 104,
     "blows": {
       "draw": 2,
       "flatten": 9,
@@ -2811,7 +2811,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 100,
+    "experience": 111,
     "output": {
       "item": "item:crystal_mantle",
       "count": 1
@@ -2846,7 +2846,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 94,
+    "experience": 99,
     "blows": {
       "draw": 1,
       "flatten": 8,
@@ -2906,7 +2906,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 58,
+    "experience": 65,
     "output": {
       "item": "item:curled_boots",
       "count": 1
@@ -3075,7 +3075,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 41,
+    "experience": 43,
     "output": {
       "item": "item:dance_shoes",
       "count": 1
@@ -3232,7 +3232,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 64,
+    "experience": 74,
     "blows": {
       "draw": 1,
       "flatten": 8,
@@ -3440,7 +3440,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 58,
+    "experience": 68,
     "output": {
       "item": "item:feast_coat",
       "count": 1
@@ -3475,7 +3475,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 58,
+    "experience": 71,
     "output": {
       "item": "item:feast_dress",
       "count": 1
@@ -3510,7 +3510,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 50,
+    "experience": 57,
     "output": {
       "item": "item:feast_shawl",
       "count": 1
@@ -3575,7 +3575,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 33,
+    "experience": 32,
     "output": {
       "item": "item:felt_hat",
       "count": 1
@@ -3685,7 +3685,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 31,
+    "experience": 42,
     "output": {
       "item": "item:field_basket",
       "count": 1
@@ -4000,7 +4000,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 25,
+    "experience": 27,
     "output": {
       "item": "item:flat_cap",
       "count": 1
@@ -4271,7 +4271,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 79,
+    "experience": 88,
     "output": {
       "item": "item:fur_hood",
       "count": 1
@@ -4336,7 +4336,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 83,
+    "experience": 95,
     "output": {
       "item": "item:fur_parka",
       "count": 1
@@ -15364,7 +15364,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 50,
+    "experience": 63,
     "output": {
       "item": "item:greatcoat",
       "count": 1
@@ -17204,7 +17204,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 79,
+    "experience": 85,
     "output": {
       "item": "item:hide_trousers",
       "count": 1
@@ -17919,7 +17919,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 31,
+    "experience": 42,
     "output": {
       "item": "item:knit_jumper",
       "count": 1
@@ -17954,7 +17954,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 27,
+    "experience": 26,
     "output": {
       "item": "item:knit_mittens",
       "count": 1
@@ -18025,7 +18025,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 33,
+    "experience": 44,
     "output": {
       "item": "item:lace_boots",
       "count": 1
@@ -18060,7 +18060,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 41,
+    "experience": 43,
     "output": {
       "item": "item:lace_gloves",
       "count": 1
@@ -18175,7 +18175,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 37,
+    "experience": 51,
     "output": {
       "item": "item:layered_skirt",
       "count": 1
@@ -18251,7 +18251,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 50,
+    "experience": 63,
     "output": {
       "item": "item:leaf_cloak",
       "count": 1
@@ -18503,7 +18503,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 27,
+    "experience": 29,
     "output": {
       "item": "item:long_scarf",
       "count": 1
@@ -18940,7 +18940,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 50,
+    "experience": 51,
     "output": {
       "item": "item:oil_gloves",
       "count": 1
@@ -18970,7 +18970,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 58,
+    "experience": 71,
     "output": {
       "item": "item:oilskin_coat",
       "count": 1
@@ -19492,7 +19492,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 46,
+    "experience": 50,
     "output": {
       "item": "item:plumed_beret",
       "count": 1
@@ -19682,7 +19682,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 44,
+    "experience": 51,
     "output": {
       "item": "item:ranger_boots",
       "count": 1
@@ -19717,7 +19717,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 50,
+    "experience": 60,
     "output": {
       "item": "item:ranger_coat",
       "count": 1
@@ -19752,7 +19752,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 44,
+    "experience": 48,
     "output": {
       "item": "item:ranger_hood",
       "count": 1
@@ -19787,7 +19787,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 46,
+    "experience": 53,
     "output": {
       "item": "item:ranger_leggings",
       "count": 1
@@ -19933,7 +19933,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 54,
+    "experience": 67,
     "output": {
       "item": "item:reed_pack",
       "count": 1
@@ -20293,7 +20293,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 62,
+    "experience": 72,
     "output": {
       "item": "item:sand_cloak",
       "count": 1
@@ -20443,7 +20443,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 37,
+    "experience": 48,
     "output": {
       "item": "item:satchel",
       "count": 1
@@ -20508,7 +20508,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 58,
+    "experience": 59,
     "blows": {
       "draw": 1,
       "flatten": 3,
@@ -20544,7 +20544,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "smithing",
-    "experience": 60,
+    "experience": 64,
     "blows": {
       "draw": 1,
       "flatten": 5,
@@ -20626,7 +20626,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 35,
+    "experience": 49,
     "output": {
       "item": "item:shawl_blouse",
       "count": 1
@@ -21366,7 +21366,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 60,
+    "experience": 70,
     "output": {
       "item": "item:sirwal",
       "count": 1
@@ -21506,7 +21506,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 75,
+    "experience": 84,
     "output": {
       "item": "item:snow_boots",
       "count": 1
@@ -21601,7 +21601,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 50,
+    "experience": 54,
     "output": {
       "item": "item:souwester",
       "count": 1
@@ -22447,7 +22447,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 27,
+    "experience": 38,
     "output": {
       "item": "item:summer_dress",
       "count": 1
@@ -22482,7 +22482,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 22,
+    "experience": 28,
     "output": {
       "item": "item:summer_shirt",
       "count": 1
@@ -22517,7 +22517,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 22,
+    "experience": 25,
     "output": {
       "item": "item:summer_shorts",
       "count": 1
@@ -22547,7 +22547,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 29,
+    "experience": 40,
     "output": {
       "item": "item:sun_bonnet",
       "count": 1
@@ -22582,7 +22582,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 54,
+    "experience": 64,
     "output": {
       "item": "item:swamp_waders",
       "count": 1
@@ -22711,7 +22711,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 41,
+    "experience": 46,
     "output": {
       "item": "item:tool_belt",
       "count": 1
@@ -23049,7 +23049,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 50,
+    "experience": 57,
     "output": {
       "item": "item:wader_boots",
       "count": 1
@@ -23206,7 +23206,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "tailoring",
-    "experience": 113,
+    "experience": 123,
     "output": {
       "item": "item:war_cape",
       "count": 1
@@ -23433,7 +23433,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "leather",
-    "experience": 88,
+    "experience": 99,
     "output": {
       "item": "item:wolf_pelt",
       "count": 1
