@@ -26,7 +26,9 @@ export interface UiDeveloperModel {
 /** A day of so many minutes, so many hours further on, or null: back to the day of the world. On this screen only. Only
  * `everybody` changes the world. */
 export type UiDayLook = { readonly minutes: number } | { readonly hoursLater: number } | { readonly everybody: number } | null;
-const DAY_LOOKS = [46, 190, 450] as const;
+const DAY_LOOKS = [46, 200, 450] as const;
+/** What the owner chose, offered for everybody while nobody looks at another length. */
+const DAY_PROPOSED = 200;
 export interface UiDeveloperOptions {
   readonly model: UiDeveloperModel; readonly tab?: UiDeveloperTab; readonly layout?: UiStyle;
   readonly availableTabs?: readonly UiDeveloperTab[];
@@ -60,7 +62,7 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
   // Two presses: the first says what will happen. Looking at another length asks anew.
   let sure:number|null=null;
   const everybody=uiButton({id:'developer.day-everybody',label:'',layout:{width:'grow',shrink:0},onPress:()=>{
-    const minutes=model.dayLook?.minutes??null; if(minutes===null)return;
+    const minutes=model.dayLook?.minutes??DAY_PROPOSED;
     if(sure===minutes){sure=null;lookAt({everybody:minutes});}else sure=minutes;
     updateDeveloper(model);
   }}),everybodyNote=uiText('',{wrap:true});
@@ -87,14 +89,14 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
     if(!lookLength.props['held'])lookLength.setProps({value:minutes??DAY_LOOKS[0]},false);
     lookNote.setProps({text:minutes===null?'Nothing changes for the world or for others.'
       :`Only a look: a day of ${minutes} minutes. Your sun: ${look!.sun}. The world: ${model.timeLabel}, and shops, crops and people keep to it.${model.dynamicLighting===false?' Shadows turn only with Dynamic lighting.':''}`});
-    const world=look?.world,may=minutes!==null&&world!==undefined&&minutes!==world,alike=may?eveningsAlike(minutes):null;
-    const wrong=may&&(minutes<DAY_MINUTES_LIMITS.least||minutes>DAY_MINUTES_LIMITS.most); if(!may||sure!==minutes)sure=null;
+    const world=look?.world,wanted=minutes??DAY_PROPOSED,may=world!==undefined&&wanted!==world,alike=may?eveningsAlike(wanted):null;
+    const wrong=may&&(wanted<DAY_MINUTES_LIMITS.least||wanted>DAY_MINUTES_LIMITS.most); if(!may||sure!==wanted)sure=null;
     everybody.setStyle({visible:may}); everybodyNote.setStyle({visible:world!==undefined});
     if(wrong)everybody.setDisabled(true);
-    everybody.setProps({label:sure===null?`Make a day ${minutes} minutes for everybody`:`Press again: ${minutes} minutes for everybody`,tone:sure===null?'primary':'danger'});
+    everybody.setProps({label:sure===null?`Make a day ${wanted} minutes for everybody`:`Press again: ${wanted} minutes for everybody`,tone:sure===null?'primary':'danger'});
     everybodyNote.setProps({text:`For everybody a day lasts ${world} minutes.${!may?'':wrong?` It can be ${DAY_MINUTES_LIMITS.least} to ${DAY_MINUTES_LIMITS.most}.`
-      :`${alike==='hour'?` Careful: with ${minutes}, whoever plays at the same time each evening always sees the same hour of the day.`
-      :alike==='seasons'?` Careful: with ${minutes}, whoever plays at the same time each evening sees the same few moments of the year again and again.`:''} Not tuned yet for another length: farm animals, wages of farmhands and workshops, orders of the inn, winter, rain, night quests and night shops.`}${sure===null?'':' The date and the sun go on from where they are.'}`});
+      :`${alike==='hour'?` Good to know: with ${wanted}, whoever plays at the same time each evening always sees the same hour of the day.`
+      :alike==='seasons'?` Good to know: with ${wanted}, whoever plays at the same time each evening meets the same few moments of the year again after some days.`:''} Not tuned yet for another length: farm animals, wages of farmhands and workshops, orders of the inn, winter, rain, night quests and night shops.`}${sure===null?'':' The date and the sun go on from where they are.'}`});
     protocol.setStyle({ visible: model.renderProtocolLabel !== undefined }); protocol.setProps({ label: model.renderProtocolLabel ?? '' });
     lighting.setProps({value:model.dynamicLighting ?? model.lightingEffectsDisabled!==true},false);ore.setProps({value:model.cellarOrePreview===true},false);
   };
