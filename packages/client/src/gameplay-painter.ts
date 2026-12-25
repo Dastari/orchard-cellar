@@ -90,7 +90,8 @@ export function createGameplayPainter(input: GameplayPainterInput) {
       footY: item.footY - projection,
       mapY: item.mapY ?? (item.depthPhase === 'surface' ? terrainLyingMapY(terrain, worldX, item.footY)
         : hanging === undefined && terrainSampleY < item.footY ? terrainStandingMapY(terrain, worldX, item.footY, terrainSampleY) : item.footY),
-      depthOffset: terrainProjectedSortOffset(elevation),
+      // What stands before something else on its own row says so itself: the end of a slanting wall, a gate over a wall, somebody on a bench.
+      depthOffset: (item.depthOffset ?? 0) + terrainProjectedSortOffset(elevation),
       elevationLayer: Math.ceil(Math.max(0, elevation - 0.001)),
       depthPhase: item.depthPhase ?? 'entity',
       draw: () => {
