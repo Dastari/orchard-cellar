@@ -13,10 +13,10 @@ const sea = seaOf(bootstrapContentRegistry(), 0)!, water = waterSeen(waterPiece(
 const north = (bits: bigint): SeaMark => ({ mark: streamMark('north_road'), bits });
 
 describe('the Sea Chart', () => {
-  it('is made at the workbench from a compass, ink and parchment, or bought at the harbour', () => {
+  it('is made at the workbench from a compass, ink and parchment, or bought at the village store', () => {
     expect(items.find(({ id }) => id === 'item:sea_chart')?.maxStack).toBe(1);
     expect(recipes.find(({ id }) => id === 'recipe:sea_chart')).toMatchObject({ stationRequirement: { objectTag: 'station.workbench' }, pattern: [['item:compass', 'item:ink'], ['item:parchment', 'item:parchment']] });
-    expect(shops.find(({ id }) => id === 'shop:willow_harbour_guide')?.offers).toContainEqual({ item: 'item:sea_chart' });
+    expect(shops.find(({ id }) => id === 'shop:willow_storekeeper')?.offers).toContainEqual({ item: 'item:sea_chart' });
   });
   it('has the whole of the known sea on the sheet, on a phone and on a wide screen', () => {
     for (const [width, height, density] of [[1170, 2400, 3], [2400, 1080, 3], [1280, 720, 1], [2560, 1440, 1], [3840, 2160, 2]] as const) {
