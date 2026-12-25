@@ -26,7 +26,9 @@ function reached(map: CollisionMap, from: { readonly tileX: number; readonly til
 }
 
 describe('houses of the village drawn from a floor plan', () => {
-  it('has the inn', () => { expect(HOUSES.map(({ kind }) => kind)).toContain('inn'); });
+  it('has all thirteen', () => {
+    expect(HOUSES.map(({ kind }) => kind).sort()).toEqual(['barn', 'carpenter', 'farmhouse', 'furnisher', 'garden-cottage', 'general-store', 'greenhouse', 'guild', 'inn', 'orchard-cottage', 'river-cottage', 'river-hut', 'smith']);
+  });
 
   it.each(HOUSES)('$kind leads from the door to the counter, to every bed, cupboard and seat, and to a table', (house) => {
     const map = hearthInteriorCollision(house.spaceId), free = reached(map, house.arrival);
@@ -54,6 +56,20 @@ describe('houses of the village drawn from a floor plan', () => {
   it.each(HOUSES)('$kind leaves free the places where its people stand at work', (house) => {
     const free = reached(hearthInteriorCollision(house.spaceId), house.arrival);
     for (const { id, home, retired } of registry.npcs.values()) if (retired !== true && home?.spaceId === house.spaceId) expect(free(home.tileX, home.tileY), id).toBe(true);
+  });
+
+  it.each(HOUSES)('$kind lets people walk from tile to tile into every one of its rooms', ({ spaceId, arrival }) => {
+    const map = hearthInteriorCollision(spaceId), clear = (x: number, y: number) => !positionCollides({ x: Math.round((x + .5) * TILE_SIZE_FIXED), y: Math.round((y + .5) * TILE_SIZE_FIXED) }, map);
+    const seen = new Set([`${arrival.tileX},${arrival.tileY}`]), queue = [[arrival.tileX, arrival.tileY] as const];
+    for (let at = queue.pop(); at !== undefined; at = queue.pop()) for (const [a, b] of beside) {
+      const [x, y] = at, next = `${x + a},${y + b}`;
+      if (seen.has(next) || ![1, 2, 3, 4, 5, 6, 7, 8].every(part => clear(x + a * part / 8, y + b * part / 8))) continue;
+      seen.add(next); queue.push([x + a, y + b]);
+    }
+    for (const { id, shapes } of roomPlanForSpace(registry, spaceId)!.plan.rooms) {
+      const inside = [...seen].map(tile => tile.split(',').map(Number) as [number, number]).filter(([x, y]) => shapes.some(shape => shape.length === 4 && x * 16 >= shape[0] && x * 16 + 16 <= shape[2] && y * 16 >= shape[1] && y * 16 + 16 <= shape[3]));
+      expect(inside.length, id).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it.each(HOUSES)('$kind only holds things that have a recipe', ({ spaceId }) => {

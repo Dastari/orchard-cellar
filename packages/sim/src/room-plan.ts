@@ -11,7 +11,7 @@ export type RoomShape = readonly [x: number, y: number, radius: number] | readon
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
 export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
   'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall',
-  'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards', 'inn_wainscot', 'smithy_stone', 'store_panels', 'joiner_boards', 'loom_panels'] as const;
+  'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards', 'inn_wainscot', 'smithy_stone', 'store_panels', 'joiner_boards', 'loom_panels', 'greenhouse_glass'] as const;
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
   'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks',
   'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags', 'trodden_earth', 'farm_tiles', 'hut_planks', 'inn_boards', 'smithy_setts'] as const;

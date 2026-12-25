@@ -212,7 +212,7 @@ export function housingReport(document: MapDocumentV3) {
     routes,
     occupancy: night.occupancy,
     returned: morning.residents.length,
-    spaces: [...registry.spaces.values()].filter((s) => s.hearthInterior),
+    spaces: [...registry.spaces.values()].filter((s) => s.hearthInterior || s.roomPlan?.house),
     provisional: [
       "Bram uses a side room at the smithy pending a separate house.",
       "Pip and Ellis use inn wings pending the upper floor.",

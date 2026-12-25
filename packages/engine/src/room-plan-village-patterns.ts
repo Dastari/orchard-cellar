@@ -7,7 +7,8 @@ const { timber, oldwood } = HOME_RAMPS;
 const limewash = ramp('54404a 86706c b59d8a d8c5a8 efe1c4 fbf3de fffdf2');
 
 const { sagecloth, oxblood, harbour } = HOME_RAMPS;
-const honeystone = ramp('2a1c2a 4d3a42 75605d 9c8779 c1ae95 e0d1b3 f6ecd2'), goldleaf = ramp('2a1420 54281f 84471f b06f28 d49a3c edc463 fbe8a0');
+const honeystone = ramp('2a1c2a 4d3a42 75605d 9c8779 c1ae95 e0d1b3 f6ecd2'), panes = ramp('24424c 3f6a70 6d9b9a 9cc4ba c6e2d2 e8f6e8'), leafage = ramp('16302c 24493a 3c6a45 5f8f50 90b565 c4d98c'),
+  goldleaf = ramp('2a1420 54281f 84471f b06f28 d49a3c edc463 fbe8a0');
 
 /** Panels to the height of a chair back, a rail with a groove, plaster between posts above it. `paint` is what the panels have, `smoke` how dark the plaster became. */
 const wainscot = ({ paint, smoke, frieze }: { readonly paint: Ramp; readonly smoke: number; readonly frieze?: Ramp }): WallPattern => ({ u, v, height }) => {
@@ -60,9 +61,22 @@ const joinerBoards: WallPattern = ({ u, v, height }) => {
   if (knot < 1.1) return tone(oldwood, 0.3);
   return tone(oldwood, 0.68 + (hash(board, 82) - 0.5) * 0.12 - (noise(side * 1.3 + board * 5, v * 0.1, 83) > 0.66 ? 0.12 : 0) - (knot < 2 ? 0.1 : 0) + shade);
 };
+/** A glasshouse by daylight: painted ribs on a low wall of field stone, old panes, and the hedge outside. The night of the room makes the panes dark. */
+const greenhouseGlass: WallPattern = (at) => {
+  const { u, v, height } = at, down = height - v;
+  if (v < 13) return v > 11.4 ? tone(honeystone, v > 12.4 ? 0.86 : 0.6) : smithyStone({ ...at, height: 60 });
+  if (down < 3.4) return tone(sagecloth, down < 0.6 ? 0.16 : down < 1.4 ? 0.78 : 0.52);
+  const rib = mod(u + 800, 20), bar = mod(v - 13, 15);
+  if (rib < 2.4) return tone(sagecloth, rib < 0.5 ? 0.16 : rib < 1.4 ? 0.84 : 0.56);
+  if (bar < 1.4) return tone(sagecloth, bar < 0.5 ? 0.24 : 0.74);
+  const pane = Math.floor((u + 800) / 20) * 7 + Math.floor((v - 13) / 15), hedge = 24 + noise(u * 0.09, 3, 91) * 16 + noise(u * 0.4, 5, 92) * 4;
+  if (mod(u * 0.8 + v + hash(pane, 93) * 9, 26) < 1.8) return tone(panes, 0.95);
+  if (v < hedge) return tone(leafage, 0.42 + (noise(u * 0.45, v * 0.45, 94) > 0.55 ? 0.16 : 0) + (v > hedge - 1.6 ? 0.14 : 0));
+  return tone(panes, 0.62 + (v - 30) * 0.007 + (hash(pane, 95) - 0.5) * 0.1);
+};
 export const VILLAGE_WALLS = {
   inn_wainscot: wainscot({ paint: timber, smoke: 0.56 }), smithy_stone: smithyStone, store_panels: wainscot({ paint: sagecloth, smoke: 0.66 }),
-  joiner_boards: joinerBoards, loom_panels: wainscot({ paint: oxblood, smoke: 0.7, frieze: harbour }),
+  joiner_boards: joinerBoards, loom_panels: wainscot({ paint: oxblood, smoke: 0.7, frieze: harbour }), greenhouse_glass: greenhouseGlass,
 } as const satisfies Partial<Record<RoomWall, WallPattern>>;
 
 const underWall = (foot: number): number => (foot < 4 ? 0.16 : 0);
