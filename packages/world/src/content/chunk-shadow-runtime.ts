@@ -2,6 +2,9 @@ import { CHUNK_MANIFEST_MAX_LENGTH, CHUNK_RUNTIME_MAX_BLOB_BYTES, validateRuntim
 import { decodeWorldChunk, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { CheckedChunk } from './checked-chunks.js';
 
+/** All chunks of one space together. The whole land in the north is about 89 MB. */
+export const CHUNK_PUBLICATION_MAX_BYTES = 256 * 1024 * 1024;
+
 /** Every chunk that the manifest of a space names is here and is what the manifest says. `chunkOf` answers what its check found (`checkedChunks`). */
 export function validateShadowPublication(input: { manifestJson: string; contentHash: string; expectedRevision: number },
   current: { mapRevision: number; mapHash: string; contentHash: string; shadowRevision: number },
@@ -13,7 +16,7 @@ export function validateShadowPublication(input: { manifestJson: string; content
   let total = 0;
   for (const head of manifest.chunks) {
     total += head.byteLength;
-    if (total > 128 * 1024 * 1024) throw new Error('chunk_shadow_publication_too_large');
+    if (total > CHUNK_PUBLICATION_MAX_BYTES) throw new Error('chunk_shadow_publication_too_large');
     const chunk = chunkOf(head.contentHash);
     if (!chunk) throw new Error('chunk_shadow_blob_missing');
     if (chunk.contentHash !== head.contentHash || chunk.byteLength !== head.byteLength) throw new Error('chunk_size_or_head_mismatch');
@@ -68,8 +71,8 @@ export class ShadowChunkCollisionCache {
 
 /** Static world S7b: blobs a sender staged that no published head references yet. */
 export interface ChunkStageRow { readonly contentHash: string; readonly stagedAtMicros: bigint; readonly byteLength: number }
-/** Unreferenced bytes one sender may hold staged (a whole-island first publication is about 29 MiB). */
-export const CHUNK_STAGE_QUOTA_BYTES = 64 * 1024 * 1024;
+/** Unreferenced bytes one sender may hold staged: the first publication of a whole land (about 89 MB in the north), and once more after a change. */
+export const CHUNK_STAGE_QUOTA_BYTES = 192 * 1024 * 1024;
 /** How long a staged blob may wait for the publication that references it before it is removed. */
 export const CHUNK_STAGE_TTL_MICROS = 60n * 60n * 1_000_000n;
 
