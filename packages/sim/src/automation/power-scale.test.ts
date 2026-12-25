@@ -132,9 +132,10 @@ describe('the raised numbers of turning power', () => {
     expect(Object.fromEntries(Object.keys(BEFORE).map((kind) => [kind, number(before, kind)]))).toEqual(BEFORE);
     expect(Object.fromEntries(Object.keys(BEFORE).map((kind) => [kind, number(now, kind)])))
       .toEqual({ storm_jar: 8, waterwheel: 16, steam_engine: 32, mill: 8, sawmill: 8, press: 8, crusher: 10 });
-    // Nothing else in the game gives turning power or asks for it, but a lift that came later and takes as much as a mill.
-    expect([...now.machines.values()].filter(({ engine, power }) => 'gives' in engine || power > 0).map(({ kind }) => kind).sort()).toEqual([...Object.keys(BEFORE), 'bucket_lift'].sort());
-    expect(now.machines.get('bucket_lift')!.power).toBe(8);
+    // What came later is measured by them: a lift takes as much as a mill, a horse gives as much as a jar, and a hand the least.
+    const later = { bucket_lift: 8, millstone: 8, juice_press: 8, essence_still: 8, packing_table: 4, water_pump: 4, crane_arm: 2, barrel_filler: 2, hand_crank: 2, horse_walk: 8, windmill: 24 };
+    expect([...now.machines.values()].filter(({ engine, power }) => 'gives' in engine || power > 0).map(({ kind }) => kind).sort()).toEqual([...Object.keys(BEFORE), ...Object.keys(later)].sort());
+    expect(Object.fromEntries(Object.keys(later).map((kind) => [kind, number(now, kind)]))).toEqual(later);
     // One rope carries a water wheel and a half.
     expect(now.machines.get('rope_drive')!.engine).toMatchObject({ carries: 24 });
   });

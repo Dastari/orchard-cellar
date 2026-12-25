@@ -58,6 +58,10 @@ export interface GameplayPainterInputs {
   readonly collectLights: boolean;
   readonly objectPresentations: LiveObjectPresentationCache;
   /** How a sailing ship is drawn; the facing and the movement count for one that is moved the old way. */
+  /** Where somebody stands who rides on a ferry or a balloon; null for everybody else. */
+  /** Whether anybody goes along on this ship besides its helmsman. */
+  readonly crewed?: (boatId: bigint) => boolean;
+  readonly aboard?: (id: string) => import('./passages.js').AboardAt | null;
   readonly shipPose: (boat: import('./ship-view.js').Boat, facing: Direction, moving: boolean) => import('@orchard/engine/ship-art').ShipPose;
   /** Tells the water where a ship lies in this frame. */
   readonly shipOnWater: (boat: import('./ship-view.js').Boat, pose: import('@orchard/engine/ship-art').ShipPose, x: number, y: number) => void;
@@ -94,6 +98,8 @@ export interface GameplayPainterInputs {
   readonly boatShakeRemaining: Map<bigint, number>;
   /** Veins a swing glanced off, ticks remaining; drawn as sparks without a shake. */
   readonly resourceGlanceRemaining: ReadonlyMap<bigint, number>;
+  /** Fruit on its way from a tree to whoever picked it. */
+  readonly fruitPicks?: import('./fruit-picking.js').FruitPicks;
   readonly effectPhase: number;
   readonly miningClassFromWire: (value: string, spaceId: number) => MiningNodeClass;
   readonly cropDefinitionForSnapshot: (snapshot: Pick<OverworldView, "homesteadUpgrades" | "content">, cropKind: string) => import("@orchard/sim").CropDefinition | null;

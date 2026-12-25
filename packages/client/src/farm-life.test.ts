@@ -8,7 +8,7 @@ const species: Record<string, string> = { 1: 'sheep', 2: 'cow', 3: 'horse' };
 const animal = (id: bigint, x: number) => ({ id, x: middle + x, y: middle, spaceId: 0, health: 5 });
 
 function offers(skillRanks: Record<string, number>, view: Partial<FarmLifeView> = {}) {
-  const actions = { gatherHoneycomb: vi.fn(), tendAnimal: vi.fn(), notReady: vi.fn() };
+  const actions = { gatherHoneycomb: vi.fn(), tendAnimal: vi.fn(), notReady: vi.fn(), treadFruit: vi.fn() };
   const list = farmLifeInteractions({ registry, skillRanks, authorityTick: 10_000n, spaceId: 0,
     player: { x: middle, y: middle, facing: 'right' }, npcs: [], speciesOf: id => species[String(id)], placeables: [], hives: [], friends: [], produce: [],
     ...view }, actions);
@@ -38,6 +38,15 @@ describe('farm life prompts', () => {
     expect(offers({}, { placeables: [{ ...bed, processStartTick: 8_000n }] }).prompts).toEqual(['[E] Gather 1 crystal shard']);
     const empty = offers({}, { placeables: [{ ...bed, processStartTick: 9_999n }] });
     expect(empty.prompts).toEqual(['[E] Look at the crystals']); empty.use(); expect(empty.actions.notReady).toHaveBeenCalledOnce();
+  });
+  it('treads the fruit in the hand, inside the tub', () => {
+    const tub = { id: 8n, kind: 'treading_tub', definitionId: 'object:treading_tub', tileX: 5, tileY: 5, spaceId: 0 };
+    const held = { itemKind: 'grape', quantity: 9 }, full = offers({}, { placeables: [tub], held });
+    expect(full.prompts).toEqual(['[E] Tread 3 grapes']);
+    full.use(); expect(full.actions.treadFruit).toHaveBeenCalledWith(8n, expect.stringMatching(/^Trodden: 3 .*, 3 pomace$/u));
+    expect(offers({}, { placeables: [tub], held: { itemKind: 'axe', quantity: 1 } }).prompts).toEqual(['[E] Tread fruit']);
+    const beside = offers({}, { placeables: [{ ...tub, tileX: 6 }], held });
+    expect(beside.prompts).toEqual(['[E] Look at the treading tub']); beside.use(); expect(beside.actions.treadFruit).not.toHaveBeenCalled();
   });
   it('offers wool first, then friendship, for farm animals only', () => {
     const skills = { herd_keeper: 1, animal_friend: 1 };

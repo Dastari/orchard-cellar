@@ -6,7 +6,8 @@ export interface FarmActionPromptState {
   readonly seedSelected: boolean;
   readonly compostSelected?: boolean;
   readonly cropComposted?: boolean;
-  readonly treeSeedSelected: boolean;
+  /** What planting the selected tree seed or cutting says (`treePlantingPrompt`); null for a seed of the field. */
+  readonly treePlanting: string | null;
   /** Why the selected seed cannot go into the ground here. */
   readonly seedRefusal?: 'crop_needs_daylight' | 'crop_needs_darkness' | null;
   readonly underground?: boolean;
@@ -54,7 +55,7 @@ function promptInReach(state: FarmActionPromptState): string | null {
     return `${cropName} ${!state.cropWatered ? 'needs water' : state.cropAsleep ? 'grows only at night' : 'growing'}`;
   }
   if (state.seedSelected && state.seedRefusal) return state.seedRefusal === 'crop_needs_darkness' ? 'Plant this in your cellar, without light' : 'This needs daylight';
-  if (state.seedSelected && state.treeSeedSelected) return '[F] Plant tree seed';
+  if (state.seedSelected && state.treePlanting !== null) return state.treePlanting;
   if (state.seedSelected) return state.soilExists ? '[F] Plant seeds' : 'Till soil before planting';
   if (state.selectedTool === 'cultivate') return state.soilExists ? state.underground ? '[F] Level the soil' : '[F] Restore grass' : '[F] Till soil';
   return null;

@@ -1,0 +1,69 @@
+{
+  "name": "icon_skill_wood_fine_grain",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000111110000000",
+        "0011100000011000",
+        "0111066666601110",
+        "0116633433435110",
+        "0167933433342510",
+        "1063873334242500",
+        "1034377422222201",
+        "1034437824222201",
+        "1033333772242401",
+        "1033334287224201",
+        "1064322448722500",
+        "0105244222775010",
+        "0010522442250110",
+        "0000005555001100",
+        "0000000000010000",
+        "0000000001000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0c18",
+    "1": "#381a20",
+    "2": "#eab468",
+    "3": "#fcd890",
+    "4": "#b06a34",
+    "5": "#7a3a2a",
+    "6": "#d68e4a",
+    "7": "#fff4cc",
+    "8": "#e09a50",
+    "9": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    80,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.wood_fine_grain",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

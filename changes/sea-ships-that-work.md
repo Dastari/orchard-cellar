@@ -1,0 +1,4 @@
+- **Three new ships.** The Fishing Smack is small, lands at beaches and tows a net: sail ahead under half sail and fish come into the hold. The Trading Ketch is slow and steady and carries forty stacks; you see from the quay how full it is. The Mail Cutter is the fastest thing on the water and carries next to nothing.
+- **Parts for your ship.** Copper Sheathing makes it faster, a Broad Rudder turns it quicker, a Storm Sail lets you keep all your canvas up in high waves, and a Stern Lantern lights the water at night. Stand at the helm with a part in your hand and use it. If the ship is lost, its parts come back to you with the cargo.
+- **Fishing grounds.** At certain places of the sea the net fills more than twice as fast, each in its own seasons and hours of the day. The carpenter of Willowharbour sells ships and parts; all of them can also be built.
+- The new ships, the net and the parts work with the new ship steering (Settings).

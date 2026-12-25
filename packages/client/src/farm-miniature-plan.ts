@@ -6,7 +6,7 @@ import { decodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
 import type { ResourceVisualState } from '@orchard/sim/resource-visual-state';
 import type { Rail } from '@orchard/sim/railway';
 import { PLOT_TILES, type MiniatureRole } from '@orchard/engine/farm-miniature-pixels';
-import { treeArtName } from '@orchard/engine/tree-art';
+import { treeArtName, VINE_ART } from '@orchard/engine/tree-art';
 import machineMapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { trackGroup } from './rail-render.js';
 
@@ -71,7 +71,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, hou
       if (visual === undefined) continue;
       const rock = ROCKS[visual.asset];
       if (house !== undefined && rock !== undefined) pieces.push({ asset: rock, animation: 'base', frame: 0, role: 'thing', x, y });
-      if (visual.kind === 'tree') pieces.push({ asset: treeAsset(visual.asset, state as ResourceVisualState), animation: 'base', frame: 0, role: 'tree', x, y });
+      if (visual.kind === 'tree') pieces.push({ asset: treeAsset(visual.asset, state as ResourceVisualState), animation: VINE_ART.includes(visual.asset) ? state || 'full' : 'base', frame: 0, role: 'tree', x, y });
     } else if (kind === 'machine') {
       const own = machines.machines.get(name)?.definition.look, art = MACHINES[name]?.[state];
       if (art !== undefined) pieces.push({ asset: art.asset, animation: art.idle, frame: 0, role: /belt|shaft/u.test(name) ? 'flat' : 'thing', x, y, anchor: [art.rootCenter[0]!, art.rootCenter[1]! + 8] });
@@ -94,6 +94,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, hou
 }
 /** A tree with fruit on it has the one drawing with fruit: single fruits are too small to see here. */
 function treeAsset(tree: string, state: ResourceVisualState): string {
+  if (VINE_ART.includes(tree)) return tree;
   if (state === 'mature' && FRUIT.has(tree)) return `tree_cf_${tree.slice('tree_'.length)}_fruiting`;
   const stage = state.endsWith('small') ? 'small' : state.endsWith('medium') ? 'medium' : 'big';
   return treeArtName(tree, stage, state.startsWith('depleted'));

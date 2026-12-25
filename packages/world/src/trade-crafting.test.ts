@@ -1,6 +1,6 @@
 import { Identity } from 'spacetimedb';
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, type CarriedContainers, type ItemStack } from '@orchard/sim';
+import { bootstrapContentRegistry, recipeIngredientStacks, type CarriedContainers, type ItemStack } from '@orchard/sim';
 import type { WorldReducerContext } from './index.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 import { creditCrafted, makePieces } from './trade-crafting.js';
@@ -39,6 +39,17 @@ describe('making pieces at a trade bench', () => {
     const made = makePieces(registry, goods(), sword, 99);
     expect(made.pieces).toBe(2);
     expect(swords(made.containers)).toBe(2);
+  });
+  it('counts what came out, with one more or one spared by skill', () => {
+    const nails = registry.compiled.recipes['nails']!, more = <T extends typeof nails>(recipe: T): T => ({ ...recipe, output: { ...recipe.output, quantity: recipe.output.quantity + 1 } });
+    const rods = carried(...recipeIngredientStacks(nails).map(({ itemKind, quantity }) => ({ itemKind, quantity: quantity * 2 })));
+    let piece = 0;
+    const made = makePieces(registry, rods, nails, 2, () => piece++ === 0 ? more(nails) : nails), wanted = nails.output.quantity * 2 + 1;
+    expect([made.pieces, made.quantity]).toEqual([2, wanted]);
+    expect([...made.containers.hotbar.slots, ...made.containers.backpack.slots].reduce((sum, stack) => sum + (stack?.itemKind === 'nails' ? stack.quantity : 0), 0)).toBe(wanted);
+    // Two swords cannot lie in one place, so luck gives the ordinary one.
+    const single = makePieces(registry, goods(), sword, 2, () => more(sword));
+    expect([single.pieces, single.quantity, swords(single.containers)]).toEqual([2, 2, 2]);
   });
   it('refuses when not even one can be made, and a silly number', () => {
     expect(() => makePieces(registry, carried(), sword, 1)).toThrow('recipe_inputs_missing');
