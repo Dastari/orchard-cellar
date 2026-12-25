@@ -191,6 +191,42 @@
     "description": "Seconds without a hit given or taken until a player rests again. Chapters in a book are only changed at rest."
   },
   {
+    "id": "balance:rested_extra_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 50,
+    "unit": "count",
+    "description": "What every experience is worth more while somebody is rested."
+  },
+  {
+    "id": "balance:rested_full_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 200,
+    "unit": "count",
+    "description": "The extra experience of a full rest is never less than this."
+  },
+  {
+    "id": "balance:rested_full_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 4,
+    "unit": "count",
+    "description": "The extra experience of a full rest, in percent of all experience a character has."
+  },
+  {
+    "id": "balance:rested_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 12,
+    "unit": "count",
+    "description": "Hours away until a character is fully rested."
+  },
+  {
     "id": "balance:shop_appetite_dishes",
     "kind": "balance",
     "schemaVersion": 1,

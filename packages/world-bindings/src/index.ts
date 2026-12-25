@@ -419,6 +419,7 @@ import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
+import OwnRestRow from "./own_rest_table";
 import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
@@ -1853,6 +1854,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnQuestWorldItemsRow),
+  ownRest: __table({
+    name: 'own_rest',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnRestRow),
   ownRogueRewardOffers: __table({
     name: 'own_rogue_reward_offers',
     indexes: [

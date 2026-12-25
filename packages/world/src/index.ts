@@ -690,6 +690,7 @@ import {
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
+import { comeBackRested, goAway, withRest } from './rested.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
@@ -1753,6 +1754,9 @@ const fish_record = table(
   { name: 'fish_record', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
   { id: t.string().primaryKey(), identity: t.identity(), itemKind: t.string(), caught: t.u32(), heaviestGrams: t.u32(), lastGrams: t.u32(), firstMicros: t.i64() },
 );
+
+/** Extra experience that waits for a character who was away (`rested.ts`). */
+const player_rest = table({ name: 'player_rest' }, { identity: t.identity().primaryKey(), extraLeft: t.u64(), /** Since when the character is out of the world; 0 while it is in it. */ awaySinceMicros: t.u64().default(0n) });
 
 /** The heaviest fish of each kind anybody has caught (`fish-records.ts`). */
 const heaviest_fish = table({ name: 'heaviest_fish' }, { itemKind: t.string().primaryKey(), identity: t.identity(), grams: t.u32() });
@@ -3834,6 +3838,7 @@ const spacetimedb = schema({
   parcel,
   fish_record,
   heaviest_fish,
+  player_rest,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -6318,11 +6323,11 @@ function grantSkillExperience(
   amount: bigint,
 ): void {
   if (amount <= 0n) return;
-  const progress = ensurePlayerSkillTrack(ctx, identity, track);
+  const progress = ensurePlayerSkillTrack(ctx, identity, track), learned = withRest(ctx.db, contentRegistry(ctx), identity, amount);
   const maximum = (1n << 64n) - 1n;
   ctx.db.player_skill_track.id.update({
     ...progress,
-    experience: progress.experience >= maximum - amount ? maximum : progress.experience + amount,
+    experience: progress.experience >= maximum - learned ? maximum : progress.experience + learned,
   });
 }
 
@@ -9156,6 +9161,12 @@ export const ownFishRecords = spacetimedb.view(
   { name: 'own_fish_records', public: true },
   t.array(fish_record.rowType),
   (ctx) => [...ctx.db.fish_record.by_identity.filter(ctx.sender)],
+);
+
+export const ownRest = spacetimedb.view(
+  { name: 'own_rest', public: true },
+  t.option(player_rest.rowType),
+  (ctx) => ctx.db.player_rest.identity.find(ctx.sender) ?? undefined,
 );
 
 export const fishBest = spacetimedb.view(
@@ -15763,6 +15774,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       lastProcessedSequence: 0n,
     });
   } else {
+    comeBackRested(ctx.db, contentRegistry(ctx), ctx.sender, ctx.timestamp.microsSinceUnixEpoch, profile);
     ctx.db.player_public.identity.update({
       ...profile,
       online: true,
@@ -20869,6 +20881,7 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, whileTrying((
       lastSeenAt: ctx.timestamp,
     });
     const profile = ctx.db.player_public.identity.find(ctx.sender);
+    if (profile !== null && !profile.online) comeBackRested(ctx.db, contentRegistry(ctx), ctx.sender, ctx.timestamp.microsSinceUnixEpoch, profile);
     if (profile !== null && (!profile.online || active)) {
       ctx.db.player_public.identity.update({
         ...profile,
@@ -28939,6 +28952,7 @@ function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, a
     if (announce && ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
       broadcastSessionChatNotice(ctx, 'disconnect', worldDisconnectMessage(profile.displayName));
     }
+    goAway(ctx.db, identity, ctx.timestamp.microsSinceUnixEpoch);
     ctx.db.player_public.identity.update({ ...profile, online: false });
   }
   const input = ctx.db.player_input.identity.find(identity);

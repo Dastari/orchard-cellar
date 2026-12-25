@@ -94,6 +94,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_region_discovery: { identity: 'character' },
   player_rooms_seen: { identity: 'character' },
   fish_record: { identity: 'character' },
+  player_rest: { identity: 'character' },
   heaviest_fish: { identity: 'character' },
   player_industry: { identity: 'character' },
   workshop_stroke: { account: 'account' },

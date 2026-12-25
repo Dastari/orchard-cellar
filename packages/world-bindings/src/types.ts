@@ -1440,6 +1440,9 @@ export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 export const OwnQuestWorldItems = __t.object("OwnQuestWorldItems", {});
 export type OwnQuestWorldItems = __Infer<typeof OwnQuestWorldItems>;
 
+export const OwnRest = __t.object("OwnRest", {});
+export type OwnRest = __Infer<typeof OwnRest>;
+
 export const OwnRogueRewardOffers = __t.object("OwnRogueRewardOffers", {});
 export type OwnRogueRewardOffers = __Infer<typeof OwnRogueRewardOffers>;
 
@@ -1923,6 +1926,13 @@ export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
   regions: __t.byteArray(),
 });
 export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
+
+export const PlayerRest = __t.object("PlayerRest", {
+  identity: __t.identity(),
+  extraLeft: __t.u64(),
+  awaySinceMicros: __t.u64(),
+});
+export type PlayerRest = __Infer<typeof PlayerRest>;
 
 export const PlayerRoomsSeen = __t.object("PlayerRoomsSeen", {
   id: __t.string(),

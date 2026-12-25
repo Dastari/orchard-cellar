@@ -288,6 +288,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownPartyInvites',
       'villageWork', 'villageThanks',
       'fishBest',
+      'ownRest',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [

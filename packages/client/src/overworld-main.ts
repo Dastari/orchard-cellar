@@ -298,6 +298,7 @@ import {
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
 import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardParcels, boardsHere, coinWords, ParcelNews, villageTitle } from './village-board.js';
+import { RestNews } from './rested.js';
 import { ANGLERS_NOTEBOOK, fishBookRows, FishNews } from './fish-book.js';
 import type { Identity } from 'spacetimedb';
 import { COMPANY_FAILURES, companyGroups, CompanyNews, type CompanyFacts } from './company.js';
@@ -1753,7 +1754,7 @@ function updateVillageBoard(): void {
   villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, playerCells.carried(), nowMicros), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze }),
     parcels: boardParcels(latestSnapshot.content.registry, board!, { friends, parcels, cells: playerCells.carried(), purseBronze, nowMicros }) }, { width, height }, toastTicks > 0 ? toast : null);
 }
-const fishNews = new FishNews();
+const fishNews = new FishNews(), restNews = new RestNews();
 let fishBookOpen = false;
 const fishBook = new GameFishBook(kitArt, { artwork: itemArt, contentRegistry: () => latestSnapshot.content.registry, onClose: () => { fishBookOpen = false; updateFishBook(); } });
 /** Season, night and rain at the fishing pools now. */
@@ -1764,11 +1765,14 @@ function updateFishBook(): void {
   fishBook.update(fishBookOpen ? fishBookRows(latestSnapshot.content.registry, latestSnapshot.fishRecords, latestSnapshot.fishBest, fishingHourNow()) : null, { width, height });
 }
 function readFishBook(): void { fishBookOpen = true; worldSounds.action('read'); updateFishBook(); retainedUi.reconcile(); }
-/** Once a frame: says what somebody has caught. */
+/** Once a frame: says what somebody has caught, and that they are rested. */
 function tellFishNews(): void {
   if (!latestSnapshot.connected || latestSnapshot.identityHex === null) return;
   const news = fishNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, latestSnapshot.content.registry, latestSnapshot.fishRecords);
   if (news !== null) setToast(news, 'success', 180);
+  if (toastTicks > 0) return;
+  const rest = restNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, latestSnapshot.content.registry, latestSnapshot.rest.get('own')?.extraLeft ?? 0n);
+  if (rest !== null) setToast(rest, 'info', 240);
 }
 function boardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;
