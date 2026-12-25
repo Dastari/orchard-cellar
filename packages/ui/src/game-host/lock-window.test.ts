@@ -29,3 +29,8 @@ it('paints every pin and metal', () => {
     for (const [x, y, width, height] of fillRect.mock.calls as [number, number, number, number][]) { expect(width).toBeGreaterThan(0); expect(height).toBeGreaterThan(0); expect(x).toBeGreaterThanOrEqual(it.field().rect.x); expect(y + height).toBeLessThanOrEqual(it.field().rect.y + 104); } }
   it.window.dispose();
 });
+it('keeps the lock and the slow way on the paper of a small window', () => {
+  const window = new GameLockWindow({ model: model(), onHeld: vi.fn(), onEase: vi.fn(), onClose: vi.fn() }); window.resize(270, 230, 2, 1, false);
+  const all = window.root.entries().map(({ element }) => element), of = (id: string) => all.find(one => one.id === id)!.rect, frame = of('lock');
+  for (const { x, width } of [of('lock.field'), of('lock.ease')]) expect(x + width).toBeLessThanOrEqual(frame.x + frame.width - 16); window.dispose();
+});

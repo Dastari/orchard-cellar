@@ -4,13 +4,13 @@ import { AUTHORITY_HZ, buyerGives, clearingCosts, dearerPermille, easingTicks, G
   type ContentRegistry, type TownGood, type TownLawDefinition, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
-import type { OwnTownLaw, OwnTownLock } from '@orchard/world-bindings/types';
+import type { TownLawView, TownLockView } from '@orchard/world-bindings/types';
 import type { FailureWording } from './failure-wording.js';
 import type { WorldInteraction } from './world-interactions.js';
 
 /** The things of the town on this screen: where they stand, what can be done with them, and what guards and the buyer say. */
-export type TownRecord = OwnTownLaw;
-export type TownLockRecord = OwnTownLock;
+export type TownRecord = TownLawView;
+export type TownLockRecord = TownLockView;
 export interface TownView {
   readonly registry: ContentRegistry; readonly spaceId: number; readonly tick: number; /** Of the game day. */ readonly hour: number; /** Real time. */ readonly micros: bigint;
   readonly purse: bigint; /** How many of a kind are in the bag. */ readonly carries: (kind: string) => number; readonly itemName: (kind: string) => string;

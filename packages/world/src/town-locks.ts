@@ -11,7 +11,7 @@ export const town_lock = table({ name: 'town_lock' }, {
   identity: t.identity().primaryKey(), /** Empty while nobody works at one. The slips of the pick in the hand stay. */ lock: t.string(),
   pin: t.u8(), slips: t.u8(), /** Counts all slips at this lock, so that the band moves each time. */ tries: t.u8(), seed: t.u32(), sinceTick: t.u64(),
 });
-export const ownTownLockRow = t.row('OwnTownLock', { lock: t.string(), pin: t.u8(), slips: t.u8(), tries: t.u8(), seed: t.u32(), sinceTick: t.u64() });
+export const ownTownLockRow = t.row('TownLockView', { lock: t.string(), pin: t.u8(), slips: t.u8(), tries: t.u8(), seed: t.u32(), sinceTick: t.u64() });
 type Identity = Context['sender'];
 type Work = NonNullable<ReturnType<Context['db']['town_lock']['identity']['find']>>;
 const PATIENCE_SECONDS = 90;
