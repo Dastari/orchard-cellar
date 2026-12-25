@@ -1,13 +1,16 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, dayProgressAtClockTime, parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
 import { abandonQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
 import { QuestsBefore } from './quests-before.fixture.js';
 import { QuestWorld } from './quest-runs.fixture.js';
+import questsBefore from '../../sim/src/content/fixtures/quests-before-stages.json' with { type: 'json' };
 
-const registry = bootstrapContentRegistry(), QUESTS = [...registry.quests.values()].filter(({ retired }) => retired !== true).map(({ id }) => id.slice('quest:'.length));
+const registry = bootstrapContentRegistry();
+/** The quests the program before stages played, and still in the game. A quest written since then with stages, talks and scenes was never one of them; `every-quest.test.ts` plays those. */
+const QUESTS = questsBefore.map(({ id }) => id).filter((id) => registry.quests.get(id as never)?.retired !== true).map((id) => id.slice('quest:'.length));
 const graphOf = (quest: string): QuestGraph => runtimeQuestGraph(registry, quest)!;
 
 /** The same keys pressed in the world of today. */
@@ -52,6 +55,7 @@ function happening(quests: readonly string[], roll: (below: number) => number): 
 }
 
 describe('the server plays the quests of today as it did before', () => {
+  it('compares every quest there was, and each is still there', () => { expect(questsBefore.filter(({ id }) => !registry.quests.has(id as never))).toEqual([]); expect(QUESTS.length).toBeGreaterThanOrEqual(10); });
   it.each(QUESTS)('%s: 40 lives, every row, item, coin and message the same', (quest) => {
     const quests: string[] = [], add = (id: string): void => { graphOf(id).prerequisiteQuestIds?.forEach(add); if (!quests.includes(id)) quests.push(id); };
     add(quest);
@@ -245,6 +249,12 @@ describe('what is new on the server', () => {
     expect([goal('ring'), goal('light')]).toEqual(['ring', undefined]);
     w.count('quest_actions', 'ring');
     expect([goal('ring'), goal('light')]).toEqual([undefined, 'light']);
+  });
+
+  it('reads the same time of day and season as the clock on the screen', () => {
+    const { w } = world(), at = (day: number, hour: number, minute: number) => questFacts(w.ctx, { ...w.services, calendarTick: () => BigInt(Math.round((day + dayProgressAtClockTime(hour, minute)) * AUTHORITY_TICKS_PER_DAY)) }, w.identity);
+    expect([at(3, 6, 0).minuteOfDay, at(3, 12, 0).minuteOfDay, at(3, 22, 30).minuteOfDay]).toEqual([360, 720, 22 * 60 + 30]);
+    expect([at(0, 12, 0).season, at(DAYS_PER_SEASON, 12, 0).season]).toEqual(['spring', 'summer']);
   });
 
   it('knows a fact for every condition, and does every effect, that the content may use', () => {

@@ -406,6 +406,9 @@ function validateLoadoutDefinition(
       definition.id, 'replacement',
     ));
   }
+  if (definition.start !== undefined && byId.get(definition.start)?.kind !== 'place') errors.push(issue(
+    'error', 'unresolved_reference', `new characters start at a place that does not resolve: ${definition.start}`, definition.id, 'start',
+  ));
   if (definition.retired !== true) {
     const owner = activeRoleOwners.get(definition.role);
     if (owner !== undefined && owner !== definition.id) errors.push(issue(

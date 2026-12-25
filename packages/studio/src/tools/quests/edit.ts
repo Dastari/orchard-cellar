@@ -39,12 +39,18 @@ export function removeGoal(quest: Quest, stage: string, goal: string): Quest {
   return changeQuest({ ...changeStage(quest, stage, was => ({ ...was, goals: was.goals.filter(({ id }) => id !== goal), ...(was.onEnter ? { onEnter: without(was.onEnter)! } : {}), ...(was.need !== undefined && was.need >= was.goals.length ? { need: undefined as never } : {}) })) }, { ...(quest.onStart ? { onStart: without(quest.onStart)! } : {}) });
 }
 
-/** A new stage between this one and where its first way leads. What was asked for at that way, such as handing in, is asked for in the new stage. */
+/** A new stage between this one and where its first way leads. What was asked for at that way, such as handing in, is asked for in the new stage, unless only the stage it is in can ask for it. */
 export function insertStage(quest: Quest, after: string, title = 'New stage'): { readonly quest: Quest; readonly id: string } {
   const id = freeName(quest, 'stage');
   if (after === ASKED) { const first: QuestStageContent = { id, title, goals: [], lines: [{ id: freeName(quest, `${id}_done`), to: quest.start, trigger: { kind: 'done' } }] }; return { id, quest: { ...quest, start: id, stages: [first, ...quest.stages.map(stage => named(quest, stage))] } }; }
   const at = quest.stages.findIndex(stage => stage.id === after), was = quest.stages[at]; if (!was) return { quest, id: after };
   const ending = quest.endings.find(({ outcome }) => outcome === 'success') ?? quest.endings[0]!, [way = { id: freeName(quest, `${id}_done`), to: ending.id, trigger: { kind: 'done' } } as QuestLineContent, ...others] = was.lines;
+  // An answer, a scene and a clock belong to the stage they are in, so that way stays there and the new stage lies behind it.
+  const said = was.talks?.some(({ pages }) => pages.some(({ answers = [] }) => answers.some(({ pulls }) => pulls?.kind === 'handIn'))) === true;
+  if (way.trigger.kind !== 'done' && !(way.trigger.kind === 'handIn' && !said)) {
+    const behind: QuestStageContent = { id, title, goals: [], lines: [{ id: freeName(quest, `${id}_done`), to: way.to, trigger: { kind: 'done' } }] };
+    return { id, quest: { ...quest, stages: [...quest.stages.slice(0, at).map(stage => named(quest, stage)), named(quest, { ...was, lines: [{ ...way, to: id }, ...others] }), behind, ...quest.stages.slice(at + 1).map(stage => named(quest, stage))] } };
+  }
   const made: QuestStageContent = { id, title, goals: [], lines: [way] }, on: QuestLineContent = { id: freeName({ ...quest, stages: [...quest.stages, made] }, `${was.id}_done`), to: id, trigger: { kind: 'done' } };
   return { id, quest: { ...quest, stages: [...quest.stages.slice(0, at).map(stage => named(quest, stage)), named(quest, { ...was, lines: [on, ...others] }), made, ...quest.stages.slice(at + 1).map(stage => named(quest, stage))] } };
 }

@@ -25,7 +25,7 @@ import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
 import { workshopWorldItems } from './workshop-render.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
-import { installInnOrders, underTheMap } from './inn-orders.js';
+import { belowTheWork, installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
 import { dressedAppearance, type WardrobeRole } from './gameplay-wardrobe.js';
@@ -289,6 +289,7 @@ import {
 } from './interaction-targeting.js';
 import { worldPlayerParticipatesInCollision } from './player-presence.js';
 import { farmActionPrompt } from './farm-action-prompt.js';
+import { questNextPerson } from './quest-next-person.js';
 import {
   fishingCastLifecycleRequest,
   fishingReelLifecycleRequest,
@@ -2244,6 +2245,9 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
         ...(progressLabel.length === 0 ? {} : { progress: progressLabel }),
       };
     });
+    // Nothing is left to do here, so somebody is waiting to hear of it.
+    const next = objectives.every(({ complete }) => complete) ? questNextPerson(snapshot.content.registry, row.questId, questStageOf(snapshot, row.questId)) : null;
+    if (next !== null) objectives.push({ label: `Speak with ${fillNames(`{first:${next}}`, snapshot.content.registry.definitions)}`, complete: false });
     return [{
       id: row.questId,
       title: definition.title,
@@ -2304,7 +2308,7 @@ function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPla
     if (!network.isGoneForMe(id)) return snapshot.npcs.get(id);
     const standIn = snapshot.ownShown.find(row => row.standsFor === id);
     return standIn === undefined ? null : { spaceId: standIn.spaceId, x: standIn.tileX * TILE_SIZE_FIXED, y: standIn.tileY * TILE_SIZE_FIXED };
-  });
+  }, questNextPerson(registry, quest.id, questStageOf(snapshot, quest.id)));
 }
 /** The arrows of the Pocket Compass on the round map. */
 function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry[]): readonly UiRoundMapMark[] {
@@ -7009,10 +7013,11 @@ function renderFrame(alpha = 1): void {
   // Selection markers, tile reticles, aim guides and debug overlays are interface:
   // drawn after the lighting pass so night and shade never dim them. The unified
   // model lights each receiver as it draws, so it reaches the same result.
+  const markersHidden = interfaceHidden || sceneStage.hidesHud;
   const markerTarget = selectedEntityTarget;
   const markedTarget = markerTarget === null ? undefined
     : targetableEntities.find((entity) => sameEntityTarget(entity.target, markerTarget));
-  if (!interfaceHidden && markedTarget !== undefined) {
+  if (!markersHidden && markedTarget !== undefined) {
     drawSelectedEntityMarker(context, markedTarget, cameraX, cameraY, scale);
   }
   const farmItem = selectedItem(snapshot);
@@ -7032,7 +7037,7 @@ function renderFrame(alpha = 1): void {
   const interactionTarget = tileToolSelected || placeableSelected ? targetInteractionTile() : null;
   farmDeedAim = null;
   const farmTarget = farmTileSelected ? interactionTarget : null;
-  if (!interfaceHidden && !debugEntitiesHidden && interactionTarget !== null && localMount(snapshot) === null
+  if (!markersHidden && !debugEntitiesHidden && interactionTarget !== null && localMount(snapshot) === null
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
     const deedSelected = placementItemDefinition?.tags.includes('item.homestead_deed') === true;
     const boatSelected = placementItemDefinition?.tags.includes('vehicle.boat') === true;
@@ -7075,7 +7080,7 @@ function renderFrame(alpha = 1): void {
     }
   }
   const cellarWallTarget = targetCellarWall(snapshot);
-  if (!interfaceHidden && !debugEntitiesHidden && cellarWallTarget !== null && localMount(snapshot) === null
+  if (!markersHidden && !debugEntitiesHidden && cellarWallTarget !== null && localMount(snapshot) === null
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
     drawInteractionTileReticle(
       context,
@@ -7270,6 +7275,7 @@ function renderFrame(alpha = 1): void {
     cropMature: farmCropGrowth?.mature === true,
     cropWatered: farmCropGrowth?.watered === true,
     cropAsleep: farmCropGrowth?.asleep === true,
+    outOfReach: farmToolAction !== null && ignoreDistantTileToolInput(snapshot),
   }), cropForecast);
   const farmGate = targetOwnedHomesteadGate(snapshot);
   const nearbyCampfire = targetCampfire(snapshot);
@@ -7360,7 +7366,7 @@ function renderFrame(alpha = 1): void {
     : withWallHint(contextualPrompt ?? furniturePrompt, localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden && ropePrompt === null
       ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null);
   const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
-  const prompt = far !== null ? touchControls.available ? '[E] Lower the glass' : '[WASD] Look around  [E] Lower the glass'
+  const prompt = sceneStage.hidesHud ? null : far !== null ? touchControls.available ? '[E] Lower the glass' : '[WASD] Look around  [E] Lower the glass'
     : armedSpell !== undefined ? spellTargetPrompt(armedSpell, touchControls.available)
     : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
@@ -7805,7 +7811,7 @@ function renderFrame(alpha = 1): void {
   questTracker.update({
     width: uiWidth,
     height: uiHeight,
-    anchorRect: overworldUi.minimapBounds,
+    anchorRect: belowTheWork(overworldUi.minimapBounds, supperProjection.shown(), uiScale),
     entries: trackedQuests,
     layoutRegion: overworldUi.questTrackerRegion,
     visible: overworldUi.questTrackerVisible,
@@ -8101,7 +8107,7 @@ function renderFrame(alpha = 1): void {
       if (speech.expiresTick <= speechAuthorityTick) continue;
       const speakerId = speech.speaker.toHexString();
       if (speech.speakerNpcId !== undefined && network.isGoneForMe(speech.speakerNpcId)) continue;
-      if (sceneStage.playing && speech.speakerNpcId === undefined && speakerId !== snapshot.identityHex) continue;
+      if (sceneStage.hushes(speech.speakerNpcId === undefined && speakerId === snapshot.identityHex)) continue;
       const npcSpeaker = speech.speakerNpcId === undefined
         ? undefined
         : snapshot.npcs.get(speech.speakerNpcId);
@@ -8133,7 +8139,7 @@ function renderFrame(alpha = 1): void {
     // What a resident says about their day stands over their own head. The action hint is for actions only.
     const remarkKey = aside && speaker ? `${speaker.id}:${aside}` : undefined;
     spokenRemark = residentRemark(spokenRemark, remarkKey, feedbackNow);
-    if (aside && speaker && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
+    if (aside && speaker && !sceneStage.hushes(false) && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
       && ![...snapshot.worldSpeech].some((speech) => speech.speakerNpcId === speaker.id && speech.expiresTick > speechAuthorityTick)) {
       const screenX = anchorOffsetX(speaker.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
       const screenY = anchorOffsetY(speaker.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
@@ -8155,7 +8161,7 @@ function renderFrame(alpha = 1): void {
       if (previous === undefined || message.id > previous.id) recentTellBySpeaker.set(speakerId, message);
     }
     for (const [speakerId, message] of recentTellBySpeaker) {
-      if (sceneStage.playing) break;
+      if (sceneStage.hushes(false)) break;
       const renderedPosition = renderedPlayerAnchors.get(speakerId);
       const livePosition = renderedPosition === undefined ? snapshot.players.get(speakerId) : undefined;
       if (renderedPosition === undefined && livePosition === undefined) continue;
@@ -8712,7 +8718,7 @@ let supperArtLoading = false;
 const supperProjection = installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
   && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
   // A shop needs the whole screen: the board would lie over the bag that goods are sold from.
-  && !delve.blocking && !npcInteractionUi.shopOpen && !villageBoard.open && !company.open);
+  && !delve.blocking && !npcInteractionUi.shopOpen && !villageBoard.open && !company.open && !sceneStage.hidesHud);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain

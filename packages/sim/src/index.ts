@@ -29,6 +29,7 @@ export * from './character-name.js';
 export * from './container-sizes.js';
 export * from './item-containers.js';
 export * from './new-player-loadout.js';
+export * from './start-place.js';
 export * from './inventory-layout.js';
 export * from './recipes.js';
 export * from './crafting.js';

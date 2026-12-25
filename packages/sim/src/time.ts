@@ -80,6 +80,11 @@ export function calendarAtTick(tick: number): CalendarTime {
   };
 }
 
+/** The calendar of a tick as the world counts and stores them, which are fewer than the steps of the simulation. */
+export function calendarAtAuthorityTick(tick: bigint): CalendarTime {
+  return calendarAtTick(Number(tick) * SIM_STEPS_PER_AUTHORITY_TICK);
+}
+
 export function nextDayTick(tick: number): number {
   return (Math.floor(Math.max(0, tick) / TICKS_PER_DAY) + 1) * TICKS_PER_DAY;
 }

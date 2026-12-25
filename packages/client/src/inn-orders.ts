@@ -24,6 +24,12 @@ const cinderwake = portLabel('cinderwake:quay', 'Cinderwake');
 export function underTheMap(map: { readonly y: number; readonly height: number }, uiScale: number): string {
   return Math.ceil((map.y + map.height + 6) * uiScale) + 'px';
 }
+/** What else hangs under the map begins below the closed panel. In units of the interface. */
+export function belowTheWork<Place extends { readonly height: number }>(map: Place, shown: boolean, uiScale: number): Place {
+  return shown ? { ...map, height: map.height + Math.ceil(CLOSED_PANEL / uiScale) + 6 } : map;
+}
+/** The height of the closed panel in CSS pixels: one line of its text, its padding and its border. */
+const CLOSED_PANEL = 40;
 export function installInnOrders(network: OverworldConnection, visible: () => boolean) {
   const panel = document.createElement('details');
   panel.hidden = true;
@@ -263,5 +269,5 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     );
     revision = board.revision;
   }, 300);
-  return () => projection;
+  return Object.assign(() => projection, { shown: () => !panel.hidden });
 }

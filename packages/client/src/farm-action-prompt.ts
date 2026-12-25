@@ -18,6 +18,8 @@ export interface FarmActionPromptState {
   readonly cropWatered: boolean;
   /** A night crop by day. */
   readonly cropAsleep?: boolean;
+  /** The tool in hand does not reach the tile: the key would do nothing. */
+  readonly outOfReach?: boolean;
 }
 
 /** Keeps the displayed farm action aligned with the input path. Tool actions
@@ -25,6 +27,12 @@ export interface FarmActionPromptState {
  * exposes the action that F or a primary pointer press will perform. Harvest
  * is an inventory collection interaction and therefore uses E. */
 export function farmActionPrompt(state: FarmActionPromptState): string | null {
+  const prompt = promptInReach(state);
+  return state.outOfReach === true && prompt?.startsWith('[F] ') === true
+    ? `Step closer to ${prompt[4]!.toLowerCase()}${prompt.slice(5)}` : prompt;
+}
+
+function promptInReach(state: FarmActionPromptState): string | null {
   if (!state.targeted) return null;
   const cropName = state.cropName ?? null;
   if (state.compostSelected) {
