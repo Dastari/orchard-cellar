@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
+  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
   isChild, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -95,9 +95,11 @@ export const lawOf = (ctx: Context, services: TownServices): { readonly registry
   return { registry, law };
 };
 const spaceOf = (registry: ContentRegistry, space: string | undefined): number | undefined => space === undefined ? TOPSIDE_SPACE_ID : registry.spaces.get(space as `space:${string}`)?.spaceId;
-const placeOf = (registry: ContentRegistry, { space, tileX, tileY }: TownPlace): Site | null => {
+/** There, and on the same level: the way through a gate and the wall over it are two places. */
+const arrived = (npc: Site, at: Site, map: CollisionMap | null): boolean => present(npc, at) && (map === null || aboveStreets(npc, map) === aboveStreets(at, map));
+const placeOf = (registry: ContentRegistry, { space, tileX, tileY, deck }: TownPlace): Site | null => {
   const spaceId = spaceOf(registry, space);
-  return spaceId === undefined ? null : site(spaceId, tileX, tileY);
+  return spaceId === undefined ? null : { ...site(spaceId, tileX, tileY), ...(deck ? { deck } : {}) };
 };
 const npcIdOf = (registry: ContentRegistry, npc: string): bigint | null => {
   const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId;
@@ -585,8 +587,9 @@ function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry
   const stop = duty ? plan.round[state.leg % plan.round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
   if (goal === null) { state.leg = (state.leg + 1) % plan.round.length; return standing(); }
   // On the way nobody looks round, so the next room begins its own time.
-  if (!present(npc, goal)) state.waitTick = 0n;
-  if (present(npc, goal)) {
+  const there = arrived(npc, goal, env.ground(npc.spaceId, plan.npc));
+  if (!there) state.waitTick = 0n;
+  if (there) {
     // In the room of the guards the place to rest is beside their bed.
     if (!duty) return { ...standing('down'), ...(plan.rest.space === law.settle.room.space ? { wanderDirection: 'sleep' } : {}) };
     if (stop.space !== undefined) {
@@ -630,14 +633,14 @@ function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc,
     return { ...npc, ...door.to, deck: false, moving: true, wanderDirection: 'walking' };
   }
   let to: Site = door?.from ?? goal;
-  if (!inside) {
-    // Far ways go along the rounds of all guards, which are known to be open. One of them alone does not reach every door.
-    if (state.via >= 0 && state.via < streets.length && present(npc, placeOf(registry, streets[state.via]!)!)) state.via = -1;
-    if (state.via < 0) state.via = roundLeg(rounds, tileOf(npc), tileOf(to)) ?? -1;
-    if (state.via >= 0 && state.via < streets.length) to = placeOf(registry, streets[state.via]!)!;
-  }
   const map = env.ground(npc.spaceId, plan.npc);
   if (map === null) return null;
+  if (!inside) {
+    // Far ways go along the rounds of all guards, which are known to be open. One of them alone does not reach every door.
+    if (state.via >= 0 && state.via < streets.length && arrived(npc, placeOf(registry, streets[state.via]!)!, map)) state.via = -1;
+    if (state.via < 0) state.via = roundLeg(rounds, { ...tileOf(npc), deck: aboveStreets(npc, map) }, { ...tileOf(to), deck: aboveStreets(to, map) }) ?? -1;
+    if (state.via >= 0 && state.via < streets.length) to = placeOf(registry, streets[state.via]!)!;
+  }
   const key = `${to.spaceId}/${to.x}/${to.y}${to.deck === true ? '/up' : ''}`;
   // Somebody who runs has a new place all the time. A new way every third of a second is enough.
   if (state.path.length === 0 || (state.goal !== key && (chased === undefined || tick % 6n === 0n))) {

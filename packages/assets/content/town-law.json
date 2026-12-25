@@ -5,8 +5,8 @@
     "schemaVersion": 1,
     "name": "Willowharbour",
     "edge": {
-      "left": 96,
-      "top": 360,
+      "left": 95,
+      "top": 334,
       "right": 222,
       "bottom": 478
     },
@@ -125,6 +125,180 @@
           {
             "tileX": 167,
             "tileY": 405
+          },
+          {
+            "tileX": 165,
+            "tileY": 392
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 155,
+            "tileY": 350
+          },
+          {
+            "tileX": 153,
+            "tileY": 345
+          },
+          {
+            "tileX": 154,
+            "tileY": 342
+          },
+          {
+            "tileX": 154,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 130,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 118,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 106,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 97,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 106,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 118,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 130,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 154,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 154,
+            "tileY": 342
+          },
+          {
+            "tileX": 153,
+            "tileY": 345
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 165,
+            "tileY": 392
           }
         ],
         "rest": {
@@ -169,6 +343,77 @@
           {
             "tileX": 151,
             "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
           },
           {
             "tileX": 151,

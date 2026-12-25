@@ -191,6 +191,42 @@ describe('guards', () => {
     const climbed = chased(way([{ tileX: 8, tileY: 24, side: 'w', way: 'stairs' }]), true, [5, 24, 'right']); climbed.step(200);
     expect(climbed.sought()).toMatchObject({ stage: 'held' }); expect(climbed.guard()).toMatchObject({ deck: true });
   });
+  describe('on the wall over the gate of the castle', () => {
+    const FLOOR = '..............', wall: MapDeck = { id: 'castle-gate-wall', tileX: 142, tileY: 353, height: 4, rows: [`${' '.repeat(14)}....`, `${' '.repeat(14)}....`, ...Array.from({ length: 3 }, () => `${' '.repeat(14)}..//`), `${FLOOR}..`, '################'].map(row => row.padEnd(18)),
+      ends: [158, 159].map(tileX => ({ tileX, tileY: 357, side: 's' as const, way: 'stairs' as const })) };
+    const regions: MapRegion[] = [{ id: 'castle-gate-wall', name: 'the wall', kind: 'private', deck: true, rows: [[353, 156, 159], [354, 156, 159], [355, 156, 159], [356, 156, 159], [357, 156, 159], [358, 142, 157]] }];
+    const plan = law.guards.find(({ npc }) => npc === 'npc:town_guard_west')!, foot = plan.round.findIndex(({ tileX, tileY }) => tileX === 158 && tileY === 359);
+    const there = () => { const it = town({ decks: [wall], regions }); for (let x = 142; x <= 157; x += 1) for (const y of [358, 359]) if (x < 146 || x > 149) it.shut(x, y);
+      // Under the stair and the floor beside it is masonry, as in the castle.
+      for (let x = 156; x <= 159; x += 1) for (let y = 353; y <= 357; y += 1) it.shut(x, y); it.person(WEST, STREET, 158, 359, 'up');
+      it.db.town_guard.held.set(String(WEST), { npcId: WEST, leg: foot + 1, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); it.db.world_npc.held.set(String(WEST), { ...it.guard(WEST), ...site(STREET, 158, 359) }); return it; };
+    const tile = (it: ReturnType<typeof town>) => { const { x, y, deck } = it.guard(WEST) as { x: number; y: number; deck?: boolean }; return [Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED), deck === true]; };
+    it('they go up, to its end, and down again', () => {
+      const it = there(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); const been = new Set<string>(); for (let n = 0; n < 60; n += 1) { it.step(20); been.add(tile(it).join()); }
+      expect([...been].some(at => at.startsWith('142,358') && at.endsWith('true')), [...been].join(' ')).toBe(true); expect(tile(it)[2]).toBe(false);
+    });
+    it('a bridge that begins at its banks is a piece of the street: they stop on it and go on, and do not look for the wall', () => {
+      const bridge: MapDeck = { id: 'river', tileX: 137, tileY: 379, height: 0, rows: ['......', '......'], ends: [379, 380].flatMap(tileY => [{ tileX: 137, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 142, tileY, side: 'e' as const, way: 'level' as const }]) };
+      const it = town({ decks: [wall, bridge], regions }), on = plan.round.findIndex(({ tileX, tileY }) => tileX === 140 && tileY === 380); expect(plan.round[on + 1]).toMatchObject({ tileX: 129, tileY: 380 });
+      for (let x = 137; x <= 142; x += 1) for (let y = 370; y <= 390; y += 1) it.shut(x, y);
+      it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); it.person(WEST, STREET, 146, 380, 'left'); it.db.world_npc.held.set(String(WEST), { ...it.guard(WEST), ...site(STREET, 146, 380) });
+      it.db.town_guard.held.set(String(WEST), { npcId: WEST, leg: on, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
+      let seconds = 0; while (tile(it)[0] as number > 130 && seconds < 40) { it.step(20); seconds += 1; expect(tile(it)[1]).toBeGreaterThan(376); }
+      expect(tile(it).slice(0, 2)).toEqual([130, 380]); expect(seconds).toBeLessThan(20);
+    });
+    it('whoever is up there without leave is asked twice, and then led down', () => {
+      const it = there(); it.stand({ spaceId: STREET, x: tiles(150.5), y: tiles(358.5), low: false, deck: true }); let asked = 0, seconds = 0;
+      while (it.db.player_position.held.get('me')!['y'] === tiles(358.5) && seconds < 120) { it.step(20); seconds += 1; asked = Math.max(asked, Number(it.inside()?.['asked'] ?? 0)); }
+      const { tileX, tileY } = registry.privateAreas.get('private_area:castle_walls')!.out!, { x, y } = it.db.player_position.held.get('me') as { x: number; y: number };
+      expect([Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED), asked]).toEqual([tileX, tileY, 2]);
+    });
+    it('whoever is called to the town leaves it at once, by the stair', () => {
+      const it = there(); it.stand({ spaceId: SMITHY }); it.db.world_npc.held.set(String(WEST), { ...it.guard(WEST), ...site(STREET, 145, 358), deck: true });
+      it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), seenTick: it.now(), besideTick: 0n, guard: 0n });
+      const way: number[] = []; let seconds = 0; while (tile(it)[2] === true && seconds < 60) { way.push(tile(it)[0] as number); it.step(20); seconds += 1; }
+      expect(way).toEqual([...way].sort((a, b) => a - b)); expect(seconds, way.join()).toBeLessThan(9); expect(it.sought()).toMatchObject({ stage: 'called' });
+    });
+  });
   it('let somebody go who carries nothing', () => {
     const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 18, 27, 'up'); it.reach(); it.step(150); it.reach();
     // By day the guard is off duty: they are woken first, and may have started for their room.

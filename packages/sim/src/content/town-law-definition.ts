@@ -39,8 +39,8 @@ export interface TownLock {
   /** Whose it is. Without somebody it stands in the wild, needs `loot`, and nobody minds. */ readonly owner?: `npc:${string}`;
   /** What a chest in the wild holds, for each player once a day. It is honestly theirs. */ readonly loot?: `loot:${string}`;
 }
-/** A place somebody walks to. Without a room it is out in the open. */
-export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number }
+/** A place somebody walks to. Without a room it is out in the open; `deck`: up on the deck there, not on the ground below. */
+export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number; readonly deck?: true }
 export interface TownGuard {
   readonly npc: `npc:${string}`;
   /** Hours of the game day on duty. It may run past midnight. */
@@ -192,8 +192,9 @@ function list(value: unknown, path: string, least = 1): readonly unknown[] {
   return Array.isArray(value) && value.length >= least ? value : fail(path, `expected at least ${least}`);
 }
 function place(value: unknown, path: string): TownPlace {
-  const source = record(value, path, ['space', 'tileX', 'tileY']);
-  return { ...(source['space'] === undefined ? {} : { space: reference(source['space'], `${path}.space`, 'space') }), tileX: whole(source, path, 'tileX', 0, 4_095), tileY: whole(source, path, 'tileY', 0, 4_095) };
+  const source = record(value, path, ['space', 'tileX', 'tileY', 'deck']);
+  if (source['deck'] !== undefined && (source['deck'] !== true || source['space'] !== undefined)) fail(`${path}.deck`, 'expected true, and only in the open');
+  return { ...(source['space'] === undefined ? {} : { space: reference(source['space'], `${path}.space`, 'space') }), tileX: whole(source, path, 'tileX', 0, 4_095), tileY: whole(source, path, 'tileY', 0, 4_095), ...(source['deck'] === undefined ? {} : { deck: true }) };
 }
 const HOUR = 24;
 const trade = (value: unknown, path: string): TownTrade => TOWN_TRADES.find(one => one === value) ?? fail(path, `expected ${TOWN_TRADES.join(', ')}`);

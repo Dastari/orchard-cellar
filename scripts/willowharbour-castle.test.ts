@@ -11,6 +11,7 @@ import { privateAreasAt } from '../packages/sim/src/private-areas.js';
 import { createIslandWalker, mapCollision } from '../packages/engine/src/island-walker.js';
 import { deckWalks } from './deck-walks.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
+import { route, site } from '../packages/world/src/resident-route.js';
 import { wayBackFrom } from './map-change-make.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import { thingPrefab, type ArtEntry } from './small-place.js';
@@ -97,6 +98,15 @@ describe('the castle in the north of Willowharbour', () => {
       const whose = (x: number, y: number, deck: boolean) => privateAreasAt(registry, document.regions!, { spaceId: TOPSIDE_SPACE_ID, x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED, deck }).map(({ id, minds }) => [id, minds]);
       for (const { floor, open, stairs } of CASTLE_DECKS) for (const [x, y] of [...floor, ...open, ...stairs.map(([left, , , bottom]) => [left, bottom] as const)]) { expect(whose(x, y, true), `${x},${y}`).toEqual([['private_area:castle_walls', 'guards']]); expect(whose(x, y, false), `${x},${y}`).toEqual([]); }
       expect(whose(158, 358, false)).toEqual([]); const { out } = registry.privateAreas.get('private_area:castle_walls')!; expect(positionCollides(at(out!.tileX, out!.tileY).position, map)).toBe(false);
+    });
+    it('lie on the rounds of the guards of the town, and every stop there leads to the next', () => {
+      const near = ({ tileY }: TownPlace) => tileY < 366, place = ({ tileX, tileY, deck: up }: TownPlace) => ({ ...site(TOPSIDE_SPACE_ID, tileX, tileY), ...(up ? { deck: true } : {}) });
+      for (const { npc, round } of townLawOf(registry)!.guards) {
+        const pairs = round.map((stop, i) => [stop, round[(i + 1) % round.length]!] as const).filter(([a, b]) => near(a) && near(b)); expect(pairs.length, npc).toBeGreaterThan(10);
+        for (const [a, b] of pairs) expect(route(map, place(a), place(b)).length, `${npc} ${JSON.stringify([a, b])}`).toBeGreaterThan(0);
+      }
+      const over = (npc: string) => new Set(townLawOf(registry)!.guards.find(guard => guard.npc === npc)!.round.filter(({ deck: up }) => up).map(({ tileY }) => tileY < 340 ? 'sea' : 'gate'));
+      expect([...over('npc:town_guard_west')]).toEqual(['gate']); expect([...over('npc:town_guard_east')]).toEqual(['gate', 'sea']);
     });
     it('can be climbed from outside on one stretch only', () => {
       const from = (x: number, y: number, way: 'up' | 'down') => { const who = at(x, y).position, rope = positionCollides(who, map) ? null : deckRope(who, way, map); return rope !== null && typeof rope !== 'string'; };

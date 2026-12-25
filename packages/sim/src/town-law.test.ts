@@ -122,6 +122,14 @@ describe('guards', () => {
     expect(roundLeg([square], square[0]!, square[2]!)).toBe(1);
     expect(roundLeg([square], square[0]!, square[6]!)).toBe(7);
   });
+  it('go up on a wall and down from it by its stair only, and turn to the stair at once', () => {
+    // Along a street, up a stair at 20, over the wall to 60 and back the same way.
+    const g = (tileX: number, tileY = 10) => ({ tileX, tileY }), u = (tileX: number) => ({ tileX, tileY: 5, deck: true }), round = [g(0), g(10), g(20), u(20), u(32), u(46), u(60), u(46), u(32), u(20), g(20), g(10), g(5, 30)];
+    const way = (from: { tileX: number; tileY: number; deck?: boolean }, goal: { tileX: number; tileY: number; deck?: boolean }) => { const stops: string[] = []; for (let here = from; stops.length < 12;) { const leg = roundLeg([round], here, goal); if (leg === null) return stops; here = round[leg]!; stops.push(`${here.tileX}${here.deck ? ' up' : ''}`); } return stops; };
+    // Right below the end of the wall, and still the whole way round.
+    expect(way(g(58), u(58))).toEqual(['20', '20 up', '32 up', '46 up']); expect(way(u(44), g(44))).toEqual(['32 up', '20 up', '20']); expect(way(u(48), g(48))).toEqual(['46 up', '32 up', '20 up', '20']);
+    expect(way(u(20), g(5, 30))).toEqual(['20', '10', '5']); expect(roundLeg([[g(0), g(10)]], g(0), u(5))).toBeNull();
+  });
   it('change over to the round of another guard for a place that is far from their own', () => {
     const at = (list: readonly (readonly [number, number])[]) => list.map(([tileX, tileY]) => ({ tileX, tileY })), west = at([[0, 0], [20, 0], [20, 20], [0, 20]]), east = at([[30, 0], [60, 0], [60, 20], [30, 20]]), stops = [...west, ...east];
     const way = (from: { tileX: number; tileY: number }, goal: { tileX: number; tileY: number }): number[] => { const legs: number[] = []; for (let here = from; legs.length < 9;) { const leg = roundLeg([west, east], here, goal); if (leg === null) return legs; legs.push(leg); here = stops[leg]!; } return legs; };
