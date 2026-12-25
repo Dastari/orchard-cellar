@@ -49,7 +49,7 @@ describe('E in the yard', () => {
     expect(look({ placeables: [placed(4n, 'object:nest_box')], animals: [animal('chicken', { strokedDay: 9, givenDay: 8 })], walkerOf: () => undefined }).prompts).toEqual(['[E] Gather 1 egg']);
   });
   it('shows a young one its home, and says when it is the wrong one or full', () => {
-    const { door, near } = (() => { const [home] = [placed(1n, barn)]; return { door: home!, near: registry.objects.get(barn)!.components.placement!.footprint }; })();
+    const { door, near } = (() => { const [home] = [placed(1n, barn)]; return { door: home!, near: registry.objects.get(barn)!.components.placement!.footprint! }; })();
     const player = { x: Math.floor((door.tileX + near[0]!.length / 2) * TILE_SIZE_FIXED), y: Math.floor((door.tileY + near.length + .5) * TILE_SIZE_FIXED) };
     const with_ = (itemKind: string, animals: readonly FarmAnimal[] = []) => look({ player, placeables: [door], held: { itemKind, quantity: 1 }, animals, walkerOf: () => undefined });
     expect(with_('lamb')).toEqual({ prompts: ['[E] Bring the lamb home'], done: ['house 1: The lamb has a home. It is grown in 3 days.'] }); expect(with_('chick').done).toEqual(['A chick lives in a coop.']);

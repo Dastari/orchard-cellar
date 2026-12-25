@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
@@ -122,4 +122,16 @@ describe('the yard', () => {
     const { animals, walkers, call, keep } = yard(); call('houseFarmAnimal', { placeableId: 1n }); const npcId = [...animals.keys()][0]!, before = walkers.get(npcId)!;
     walkers.clear(); keep(); expect(walkers.get(npcId)).toMatchObject({ kind: 'sheep', x: before.x, y: before.y });
   });
+});
+
+it('has a picture for every coat the shop can sell, young, shorn and half grown', () => {
+  for (const [species, livestock] of ['sheep', 'cow', 'chicken'].map((name) => [name, registry.creatures.get(`creature:${name}`)!.livestock!] as const)) {
+    const looks = livestock.coat === true ? ['young', 'shorn', 'half'] : ['young'];
+    // A chick is yellow whatever hen it becomes.
+    const coats = species === 'chicken' ? 1 : livestock.variants.length;
+    for (const look of looks) for (let coat = 1; coat <= coats; coat += 1) {
+      const name = `farm_${species}_${look}_0${coat}`;
+      expect(existsSync(new URL(`../../assets/characters/${name}.sprite.json`, import.meta.url)), name).toBe(true);
+    }
+  }
 });
