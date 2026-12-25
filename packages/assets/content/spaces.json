@@ -8948,7 +8948,6 @@
     },
     "weather": false,
     "audioBed": "homestead",
-    "sight": "full",
     "roomPlan": {
       "night": [
         80,
@@ -9372,6 +9371,7 @@
         }
       ]
     },
+    "sight": "full",
     "portals": [
       {
         "runtimeId": "4294966612",

@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseContentDefinition, SPACE_SIGHTS, type ContentRegistry, type SpaceContentDefinition } from './index.js';
+import { bootstrapContentRegistry, parseContentDefinition, SPACE_SIGHTS, type ContentRegistry, type SpaceContentDefinition } from './index.js';
 import { roomPlanForSpace } from './room-plan-space.js';
 import { roomPlanCollision, type RoomPlan } from './room-plan.js';
 import { lookAround, sightGround, sightOf, sightWall, SIGHT_REACH } from './sight-field.js';
@@ -13,7 +12,6 @@ const plan: RoomPlan = { arrival: [4, 8], exit: [4, 8], rooms: [
   { id: 'right', shapes: [[192, 64, 320, 192]], solid: [[240, 112, 256, 128]], height: 48, wall: 'old_oak', floor: 'old_boards' },
 ], doors: [{ bounds: [160, 112, 192, 144], floor: 'old_boards' }] };
 const walls = roomPlanCollision(plan, 24), ground = sightGround(walls);
-const spaces = (JSON.parse(readFileSync(new URL('../../assets/content/spaces.json', import.meta.url), 'utf8')) as { definitions?: unknown[] });
 
 describe('what the eye reaches', () => {
   it('sees its own room and, through the doorway, only a part of the next', () => {
@@ -73,7 +71,7 @@ describe('the setting of a place', () => {
 /** A small repeatable dice. */
 const dice = (seed: number) => () => { seed = Math.imul(seed ^ seed >>> 15, seed | 1); seed ^= seed + Math.imul(seed ^ seed >>> 7, seed | 61); return ((seed ^ seed >>> 14) >>> 0) / 2 ** 32; };
 describe('guards and the picture', () => {
-  const list = (Array.isArray(spaces) ? spaces : spaces.definitions ?? []) as { id: string; sizeTiles: number; roomPlan?: RoomPlan }[];
+  const list = [...bootstrapContentRegistry().spaces.values()];
   const places = [['two rooms', plan, 24] as const, ...list.filter(({ roomPlan }) => roomPlan !== undefined).map(({ id, roomPlan, sizeTiles }) => [id, roomPlan!, sizeTiles] as const)];
   it('never leaves somebody unseen who sees you, in any house of the game', () => {
     expect(places.length).toBeGreaterThan(20);

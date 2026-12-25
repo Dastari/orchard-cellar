@@ -48,7 +48,7 @@ function wallBetween(ground: SightGround, [ax, ay]: Point, [bx, by]: Point): boo
   return sightWall(ground, x + nx, y + ny) && !sightWall(ground, x - nx, y - ny);
 }
 export function sightOutline(fan: SightFan, ground: SightGround, rise: (x: number, foot: number) => number): SightOutline {
-  const floor: Point[] = [], faces: Point[][] = [], edges: Point[][] = [];
+  const floor: Point[] = [], faces: (readonly Point[])[] = [], edges: (readonly Point[])[] = [];
   let edge: Point[] = [], foot: Point[] = [], top: Point[] = [], before = 0;
   const closeFace = () => { if (foot.length > 1) faces.push([...straightened(foot), ...[...straightened(top)].reverse()]); foot = []; top = []; };
   const closeEdge = () => { if (edge.length > 1) edges.push(straightened(edge)); edge = []; };

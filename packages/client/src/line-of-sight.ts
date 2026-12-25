@@ -56,7 +56,7 @@ function partOf([left, top, right, bottom]: SightBox, share: number): SightBox {
 /** Looks the doors up only when somebody has touched a placed thing. */
 export class ShutDoors {
   private rows?: OverworldView['placeables'];
-  private revision = -1;
+  private revision?: OverworldView['placeables']['revision'];
   private spaceId = -1;
   private registry?: ContentRegistry;
   private boxes: readonly SightBox[] = [];
