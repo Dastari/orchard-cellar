@@ -3,6 +3,20 @@ import { AudioBus, type AudioSettings } from '@orchard/engine/audio/audio-bus';
 
 export type TitleMusicScreen = 'title' | 'camp';
 
+function createMusicBus(): AudioBus {
+  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('soundplan') !== '1') {
+    return new AudioBus(false);
+  }
+  return new AudioBus({
+    ambienceEnabled: false,
+    startPerformance: async options => {
+      const { SoundplanPlayback } = await import('./soundplan-playback.js');
+      options.signal.throwIfAborted();
+      return SoundplanPlayback.start(options);
+    },
+  });
+}
+
 /** The title and camp music, from the first screen to the gate of the world. Browsers let it begin with the first press. */
 class TitleMusic {
   private bus: AudioBus | null = null;
@@ -30,7 +44,7 @@ class TitleMusic {
   }
   private ready(): AudioBus {
     if (this.bus === null) {
-      this.bus = new AudioBus(false);
+      this.bus = createMusicBus();
       this.bus.setMusicContext(this.contextFor(this.screen));
     }
     return this.bus;
@@ -41,7 +55,7 @@ class TitleMusic {
     this.bus = null;
     this.screen = 'title';
     this.leaving = false;
-    return bus ?? new AudioBus(false);
+    return bus ?? createMusicBus();
   }
   leave(then: () => void): void {
     this.leaving = true;
