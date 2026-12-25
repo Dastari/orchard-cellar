@@ -37,7 +37,7 @@ it('rings the bell of the town at noon and not at every hour', () => {
   for (const time of [500, 600]) events.observe(time, green, at(11));
   events.observe(700, green, at(11, 59));
   for (const time of [800, 900]) events.observe(time, green, at(12));
-  expect(sounds.filter(event => event.recording === 'bell')).toEqual([expect.objectContaining({ x: 0, y: -4 })]);
+  expect(sounds.filter(event => event.recording === 'town_bell')).toEqual([expect.objectContaining({ x: 0, y: -4 })]);
 });
 
 it('does not sound already-open gates or cold furnaces on arrival', () => {

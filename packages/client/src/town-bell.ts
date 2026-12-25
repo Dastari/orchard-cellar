@@ -5,12 +5,12 @@ import { AUTHORITY_TICKS_PER_DAY } from '@orchard/sim/time';
 import type { WorldSound } from '@orchard/engine/audio/recorded';
 import { BELL_STROKES, TOWN_BELL } from '@orchard/engine/town-bell';
 
-/** One stroke. Until the large bell has a recording of its own, the small one rings an octave lower. */
-const STROKE: WorldSound = { action: 'detail', recording: 'bell', pitch: .5 };
+/** One stroke of the large bell, as loud as it is on the green. The small bell of the buoys and the ferry is another. */
+const STROKE: WorldSound = { action: 'detail', recording: 'town_bell', gain: .6 };
 /** How far one hears it: from the green to the last houses of the town, and not to the farms. */
 const REACH = 100;
 /** Inside a house of the town it comes through the walls, from nowhere in particular. */
-const INDOORS = .5;
+const INDOORS = .3;
 /** A stroke that is later than this is not made up for: a tab that slept, or somebody who only just came. */
 const LATE = AUTHORITY_HZ / 2;
 

@@ -19,7 +19,7 @@ export const takes = {
   oven: 2, pack: 2, refuse: 2, roof_rain: 2, rope_cast: 2,
   rope_drive: 2, rope_pull: 2, sailcloth: 2, seat: 2, spyglass: 2,
   step_black_sand: 2, step_board: 2, step_grass: 2, step_low: 2, step_moss: 2,
-  step_oak: 2, step_slab: 2, summer_evening: 2,
+  step_oak: 2, step_slab: 2, summer_evening: 2, town_bell: 3,
 } as const;
 
 export type Recording = keyof typeof takes;
@@ -231,7 +231,8 @@ export class RecordedSounds {
     const take = event.take ?? chooseTake(takes[clip], this.last.get(clip), this.random());
     if (!Number.isInteger(take) || take < 1 || take > takes[clip]) return;
     this.last.set(clip, take);
-    const rate = (event.pitch ?? 1) * (0.97 + this.random() * 0.06);
+    // The strokes of the large bell ring into each other. In two pitches they would beat.
+    const rate = (event.pitch ?? 1) * (clip === 'town_bell' ? 1 : 0.97 + this.random() * 0.06);
     const volume = gain * (takeLevels[clip]?.[take - 1] ?? 1) * (0.91 + this.random() * 0.15);
     const file = clip + '_' + take + '.mp3';
     const epoch = this.epoch;
