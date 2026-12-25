@@ -29,6 +29,10 @@ const PUBLIC_TABLES = [
   'ship_helm',
   // The parts one sees on a ship and how full its hold is, as the load on deck shows it. Not what is in it or whose it is.
   'ship_outfit',
+  // Goods adrift and wrecks, which lie there for everybody.
+  'sea_drift',
+  // Who rides on which ferry, as everybody on the quay sees it, and the fare that all pay.
+  'passage_rider',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
   'travel_cast', 'travel_passage', 'travel_portal',
   // Ropes on the walls, which everybody sees and may climb.
