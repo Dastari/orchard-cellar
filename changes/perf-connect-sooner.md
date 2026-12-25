@@ -1,0 +1,1 @@
+- The game connects to the world while its windows load, so a first visit on a slow line sees the land sooner.
