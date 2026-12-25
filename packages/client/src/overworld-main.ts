@@ -402,8 +402,7 @@ import { ANCHOR_REFUSALS, SeaNews, ShipHelm, SteeringChoice, glideSeconds, helmH
 import { facingHeading, headingFacing, headingOf, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { crewPlaces, crewShip } from '@orchard/sim/sea-passage';
 import { BEFORE_CREW, PASSAGE_FAILURES, PassageClock, aboardAt, aloftDepth, crewAboard, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
-import { passageParts } from './passage-rides.js';
-import { lampsLit, SeaHaul, drawGullShade, drawSeaSight, seaScene, type SeaScene } from './sea-sights.js';
+import { SeaHaul, drawGullShade, drawSeaSight, seaScene, type SeaScene } from './sea-sights.js';
 import { SERPENT, SerpentCalls, SerpentView, ramLine } from './sea-serpent-view.js';
 import { SeaVoices } from './sea-sounds.js';
 import type { SeaLifeView } from '@orchard/engine/sea-life';
@@ -5708,7 +5707,7 @@ worldInteractions.register('passage', snapshot => {
   if (offer === null) return [];
   return [{ kind: 'ferry', stableId: 'passage', x: offer.x, y: offer.y, prompt: offer.prompt, exclusive: offer.kind === 'ashore' || offer.kind === 'under_way', activate: () => {
     if (offer.kind === 'board') showResult(network.takePassage(), null, undefined, PASSAGE_FAILURES);
-    else if (offer.kind === 'ashore') showResult(network.quitPassage(), offer.done ?? null, undefined, PASSAGE_FAILURES);
+    else if (offer.kind === 'ashore') showResult(network.quitPassage(), 'You step ashore and have your fare back', undefined, PASSAGE_FAILURES);
     else setToast(offer.prompt, 'info', 120);
   } }];
 });
@@ -6682,9 +6681,7 @@ function renderFrame(alpha = 1): void {
   const localTerrainContactY = terrainContactWorldYForPlayer(localY);
   const ownContactY = terrainContactWorldYForPlayer(ownY);
   // Whoever climbs hangs at no height of the ground: the picture and the round of sight go with them.
-  // The same goes for riders: a basket does not follow the ground below it.
-  const ownRide = ownPassage(snapshot), ownLift = cameraJump?.climb?.lift ?? (ownRide === null || crewShip(ownRide.passage) !== null ? undefined : aboardAt(snapshot.content.registry, ownRide, activeSpaceDefinition.spaceId, passageClock.frame(alpha))?.lift);
-  const projectedOwnY = ownLift !== undefined ? ownY - ownLift : terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY);
+  const projectedOwnY = cameraJump?.climb ? ownY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY);
   const projectedLocalY = far === null ? projectedOwnY : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY) + (localY - localTerrainContactY);
   roomsShown = roomSight.update({ identity: snapshot.identityHex, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY,
     remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
@@ -6780,7 +6777,7 @@ function renderFrame(alpha = 1): void {
     weatherVisualTick * AUTHORITY_TICK_MS / 1_000, renderWeatherTick, boatCollision);
   const craftTick = passageClock.frame(alpha), riders = new Map([...network.passageRiders()].map(rider => [rider.identity.toHexString(), rider])), crewed = new Set([...riders.values()].map(({ passage }) => crewShip(passage))), craftSeconds = weatherVisualTick * AUTHORITY_TICK_MS / 1_000, craftHour = calendarAtTick(Number(renderWeatherTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour;
   const crafts = passageCrafts(snapshot.content.registry, activeSpaceDefinition.spaceId, craftTick, { left: cameraX / 16, top: cameraY / 16, right: (cameraX + frame.layout.width / scale) / 16, bottom: (cameraY + frame.layout.height / scale) / 16 })
-    .map((craft, index) => craft.passage.craft !== 'ship' ? { craft, pose: null } : { craft, pose: ferryPose(craft, index, helmWeather(snapshot).wind, craftHour, reducedMotionPreference.matches ? 0 : craftSeconds) });
+    .map((craft, index) => craft.passage.craft === 'balloon' ? { craft, pose: null } : { craft, pose: ferryPose(craft, index, helmWeather(snapshot).wind, craftHour, reducedMotionPreference.matches ? 0 : craftSeconds) });
   const hunts = [...network.seaHunts()].filter(({ spaceId, phase }) => spaceId === activeSpaceDefinition.spaceId && phase !== 'gone'); serpentView.keep(new Set(hunts.map(({ npcId }) => npcId)));
   for (const { event, x, y } of seaVoices.hear(craftSeconds, seaScenery, crafts.flatMap(({ craft, pose }) => pose === null ? [] : [{ id: craft.passage.id, x: craft.now.x, y: craft.now.y, lying: craft.now.waiting }])))
     worldSounds.at(event, { x: x * TILE_SIZE_FIXED, y: y * TILE_SIZE_FIXED }, activeSpaceDefinition.spaceId);
@@ -6821,7 +6818,7 @@ function renderFrame(alpha = 1): void {
           const at = collisionCellIndex(boatCollision, tileX, tileY);
           return at >= 0 && boatCollision.blocked[at] === 0;
         }, reducedMotionPreference.matches);
-        for (const { craft } of crafts) if (craft.passage.craft === 'balloon') renderItems += drawSeaSight(context, balloonSights(craft, craftSeconds, craftHour).shade, groundX, groundY, scale);
+        for (const { craft, pose } of crafts) if (pose === null) renderItems += drawSeaSight(context, balloonSights(craft, craftSeconds, craftHour).shade, groundX, groundY, scale);
         for (const sight of seaScenery.high) drawGullShade(context, sight, groundX, groundY, scale);
         for (const sight of seaScenery.low) renderItems += drawSeaSight(context, sight, groundX, groundY, scale);
         for (const hunt of hunts) { const line = ramLine(hunt); if (line !== null) drawEnemyAttackTelegraph(context, line, renderAuthorityTick, groundX, groundY, scale, (_x, y) => y); }
@@ -7121,13 +7118,10 @@ function renderFrame(alpha = 1): void {
       painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y, tie, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false, part: 'under' }); } });
       painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + BEFORE_CREW, tie: `${tie}:sails`, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false, part: 'over' }); } });
       const lamp = ferryLight(craft, pose); if (lamp !== null && inSight(lamp.worldX, lamp.worldY)) pointLights.push(painter.projectedLight(lamp, craft.y));
-    } else if (pose === null && craft.passage.craft !== 'balloon') passageParts(craft.passage, craft.now, craftSeconds, lampsLit(craftHour)).forEach(({ sight, before, high }, one) => {
-      const footY = sight.y * 16 - 8 + (before ? BEFORE_CREW : 0);
-      painter.enqueueWorldDepth(sight.x * 16, footY, { footY, tie: `${tie}:${String(one).padStart(2, '0')}`, draw: () => { drawSeaSight(context, sight, cameraX, cameraY, scale); } }, footY, undefined, footY, undefined, { level: Math.floor(high), lift: high * 16 });
-    }); else if (pose === null) {
+    } else if (pose === null) {
       const { back, front } = balloonSights(craft, craftSeconds, craftHour), flying = aloftDepth(craft.up);
-      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying, tie, draw: () => { drawSeaSight(context, back, cameraX, cameraY, scale); } }, craft.y, undefined, craft.y, undefined, { level: Math.floor(craft.high), lift: craft.lift });
-      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying + 3, tie: `${tie}:front`, draw: () => { drawSeaSight(context, front, cameraX, cameraY, scale); } }, craft.y, undefined, craft.y, undefined, { level: Math.floor(craft.high), lift: craft.lift });
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying, tie, draw: () => { drawSeaSight(context, back, cameraX, cameraY, scale); } });
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + flying + 3, tie: `${tie}:front`, draw: () => { drawSeaSight(context, front, cameraX, cameraY, scale); } });
     }
   }
   const serpents = hunts.flatMap(hunt => {

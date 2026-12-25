@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import { positionCollides, type CollisionMap, type ContentRegistry } from '@orchard/sim';
-import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageFacing, passageNear, passageNow, passageOf, passagePlace, type SeaPassage } from '@orchard/sim/sea-passage';
+import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { WorldReducerContext } from './index.js';
@@ -15,13 +15,20 @@ type Db = Pick<WorldReducerContext['db'], 'passage_rider' | 'player_wallet'>;
 interface Place { readonly spaceId: number; readonly x: number; readonly y: number }
 const FIXED_PER_PIXEL = TILE_SIZE_FIXED / 16;
 
+/** The passage somebody can go aboard from here, or null. */
+export function passageHere(registry: ContentRegistry, from: Place): { readonly passage: SeaPassage; readonly end: 0 | 1 } | null {
+  for (const passage of seaPassages(registry)) for (const end of [0, 1] as const) {
+    const { spaceId, tileX, tileY } = passageEnd(passage, end), dx = from.x / TILE_SIZE_FIXED - tileX - .5, dy = from.y / TILE_SIZE_FIXED - tileY - .5;
+    if (spaceId === from.spaceId && dx * dx + dy * dy <= PASSAGE_REACH * PASSAGE_REACH) return { passage, end };
+  }
+  return null;
+}
 /** Pays and goes aboard, while the craft lies here. */
 export function boardPassage(db: Db, registry: ContentRegistry, who: Identity, from: Place, tick: bigint): Place {
-  const here = passageNear(registry, from.spaceId, from.x / TILE_SIZE_FIXED, from.y / TILE_SIZE_FIXED);
+  const here = passageHere(registry, from);
   if (here === null) throw new Error('passage_not_here');
   if (db.passage_rider.identity.find(who) !== null) throw new Error('passage_aboard');
   const { passage, end } = here, now = passageNow(passage, Number(tick));
-  if (passage.oneWay === true && end === 1) throw new Error('passage_one_way');
   if (!now.waiting || now.end !== end) throw new Error('passage_away');
   const taken = new Set([...db.passage_rider.iter()].filter(rider => rider.passage === passage.id).map(({ place }) => place)), place = Array.from({ length: passage.places }, (_, one) => one).find(one => !taken.has(one));
   if (place === undefined) throw new Error('passage_full');
@@ -62,13 +69,13 @@ export function crewAt({ kind, spaceId, x, y, heading }: CrewedShip, place: numb
 }
 export function riderAt(passage: SeaPassage, now: ReturnType<typeof passageNow>, place: number): Place & { readonly facing: string } {
   const [x, y] = passagePlace(passage.craft, now.heading, place);
-  return { spaceId: now.spaceId, x: Math.round(now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL), y: Math.round(now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL), facing: passageFacing(passage.craft, now.heading) };
+  return { spaceId: now.spaceId, x: Math.round(now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL), y: Math.round(now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL), facing: headingFacing(now.heading) };
 }
 /** Free ground where the passage ends, the nearest first. */
 export function ashore(passage: SeaPassage, end: 0 | 1, ground: CollisionMap): Place {
   const { spaceId, tileX, tileY } = passageEnd(passage, end), at = (dx: number, dy: number) => ({ spaceId, x: (tileX + dx) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (tileY + dy) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 });
-  const steps = Array.from({ length: PASSAGE_REACH * 2 + 1 }, (_, step) => step - PASSAGE_REACH), around = steps.flatMap(dy => steps.map(dx => [dx, dy] as const)).sort(([ax, ay], [bx, by]) => Math.hypot(ax, ay) - Math.hypot(bx, by));
-  for (const [dx, dy] of around) if (!positionCollides(at(dx, dy), ground)) return at(dx, dy);
+  for (let ring = 0; ring <= PASSAGE_REACH; ring += 1) for (let dy = -ring; dy <= ring; dy += 1) for (let dx = -ring; dx <= ring; dx += 1)
+    if (Math.max(Math.abs(dx), Math.abs(dy)) === ring && !positionCollides(at(dx, dy), ground)) return at(dx, dy);
   return at(0, 0);
 }
 
