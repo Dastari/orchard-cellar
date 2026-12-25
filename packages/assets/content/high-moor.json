@@ -4015,11 +4015,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉87d3331f87988abf.0",
+          "body": "✉e62a9193a6cb14e2.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉87d3331f87988abf.1",
+              "label": "✉e62a9193a6cb14e2.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -4028,12 +4028,12 @@
             },
             {
               "id": "a2",
-              "label": "✉87d3331f87988abf.2",
+              "label": "✉e62a9193a6cb14e2.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉87d3331f87988abf.3",
+              "label": "✉e62a9193a6cb14e2.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -4041,11 +4041,11 @@
         },
         {
           "id": "p2",
-          "body": "✉87d3331f87988abf.4",
+          "body": "✉e62a9193a6cb14e2.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉87d3331f87988abf.5",
+              "label": "✉e62a9193a6cb14e2.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -4054,7 +4054,7 @@
             },
             {
               "id": "a2",
-              "label": "✉87d3331f87988abf.6",
+              "label": "✉e62a9193a6cb14e2.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -4062,7 +4062,7 @@
         },
         {
           "id": "p3",
-          "body": "✉87d3331f87988abf.7"
+          "body": "✉e62a9193a6cb14e2.7"
         }
       ]
     },
@@ -4070,7 +4070,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉87d3331f87988abf.8",
+        "text": "✉e62a9193a6cb14e2.8",
         "goals": [],
         "talks": [
           {
@@ -4079,11 +4079,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉87d3331f87988abf.9",
+                "body": "✉e62a9193a6cb14e2.9",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉87d3331f87988abf.10",
+                    "label": "✉e62a9193a6cb14e2.10",
                     "to": "p2",
                     "pulls": {
                       "kind": "choice",
@@ -4092,7 +4092,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉87d3331f87988abf.11",
+                    "label": "✉e62a9193a6cb14e2.11",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -4103,11 +4103,11 @@
               },
               {
                 "id": "p2",
-                "body": "✉87d3331f87988abf.12"
+                "body": "✉e62a9193a6cb14e2.12"
               },
               {
                 "id": "p3",
-                "body": "✉87d3331f87988abf.13"
+                "body": "✉e62a9193a6cb14e2.13"
               }
             ]
           }
@@ -4133,7 +4133,7 @@
       },
       {
         "id": "s2",
-        "text": "✉87d3331f87988abf.14",
+        "text": "✉e62a9193a6cb14e2.14",
         "goals": [
           {
             "id": "g1",
@@ -4154,7 +4154,7 @@
       },
       {
         "id": "s3",
-        "text": "✉87d3331f87988abf.15",
+        "text": "✉e62a9193a6cb14e2.15",
         "goals": [
           {
             "id": "g1",
@@ -4177,7 +4177,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉87d3331f87988abf.16",
+        "text": "✉e62a9193a6cb14e2.16",
         "outcome": "success",
         "reward": {
           "bronze": 900,
@@ -4201,7 +4201,7 @@
       },
       {
         "id": "b",
-        "text": "✉87d3331f87988abf.17",
+        "text": "✉e62a9193a6cb14e2.17",
         "outcome": "success",
         "reward": {
           "bronze": 900,
@@ -5288,11 +5288,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉d4ca0fb7cf8ed7ef.0",
+          "body": "✉682c3ef67811131f.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉d4ca0fb7cf8ed7ef.1",
+              "label": "✉682c3ef67811131f.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -5301,12 +5301,12 @@
             },
             {
               "id": "a2",
-              "label": "✉d4ca0fb7cf8ed7ef.2",
+              "label": "✉682c3ef67811131f.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉d4ca0fb7cf8ed7ef.3",
+              "label": "✉682c3ef67811131f.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -5314,11 +5314,11 @@
         },
         {
           "id": "p2",
-          "body": "✉d4ca0fb7cf8ed7ef.4",
+          "body": "✉682c3ef67811131f.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉d4ca0fb7cf8ed7ef.5",
+              "label": "✉682c3ef67811131f.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -5327,7 +5327,7 @@
             },
             {
               "id": "a2",
-              "label": "✉d4ca0fb7cf8ed7ef.6",
+              "label": "✉682c3ef67811131f.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -5335,7 +5335,7 @@
         },
         {
           "id": "p3",
-          "body": "✉d4ca0fb7cf8ed7ef.7"
+          "body": "✉682c3ef67811131f.7"
         }
       ]
     },
@@ -5343,7 +5343,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉d4ca0fb7cf8ed7ef.8",
+        "text": "✉682c3ef67811131f.8",
         "goals": [],
         "talks": [
           {
@@ -5352,22 +5352,22 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4ca0fb7cf8ed7ef.9",
+                "body": "✉682c3ef67811131f.9",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.10",
+                    "label": "✉682c3ef67811131f.10",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉d4ca0fb7cf8ed7ef.11",
+                "body": "✉682c3ef67811131f.11",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.12",
+                    "label": "✉682c3ef67811131f.12",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -5376,7 +5376,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉d4ca0fb7cf8ed7ef.13",
+                    "label": "✉682c3ef67811131f.13",
                     "to": "p4",
                     "pulls": {
                       "kind": "choice",
@@ -5387,11 +5387,11 @@
               },
               {
                 "id": "p3",
-                "body": "✉d4ca0fb7cf8ed7ef.14"
+                "body": "✉682c3ef67811131f.14"
               },
               {
                 "id": "p4",
-                "body": "✉d4ca0fb7cf8ed7ef.15"
+                "body": "✉682c3ef67811131f.15"
               }
             ]
           }
@@ -5417,7 +5417,7 @@
       },
       {
         "id": "s2",
-        "text": "✉d4ca0fb7cf8ed7ef.16",
+        "text": "✉682c3ef67811131f.16",
         "goals": [],
         "talks": [
           {
@@ -5426,11 +5426,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4ca0fb7cf8ed7ef.17",
+                "body": "✉682c3ef67811131f.17",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.18",
+                    "label": "✉682c3ef67811131f.18",
                     "pulls": {
                       "kind": "choice",
                       "choice": "a"
@@ -5454,7 +5454,7 @@
       },
       {
         "id": "s3",
-        "text": "✉d4ca0fb7cf8ed7ef.19",
+        "text": "✉682c3ef67811131f.19",
         "goals": [],
         "talks": [
           {
@@ -5463,22 +5463,22 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4ca0fb7cf8ed7ef.20",
+                "body": "✉682c3ef67811131f.20",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.21",
+                    "label": "✉682c3ef67811131f.21",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉d4ca0fb7cf8ed7ef.22",
+                "body": "✉682c3ef67811131f.22",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.23",
+                    "label": "✉682c3ef67811131f.23",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -5487,7 +5487,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉d4ca0fb7cf8ed7ef.24",
+                    "label": "✉682c3ef67811131f.24",
                     "to": "p4",
                     "pulls": {
                       "kind": "choice",
@@ -5498,11 +5498,11 @@
               },
               {
                 "id": "p3",
-                "body": "✉d4ca0fb7cf8ed7ef.25"
+                "body": "✉682c3ef67811131f.25"
               },
               {
                 "id": "p4",
-                "body": "✉d4ca0fb7cf8ed7ef.26"
+                "body": "✉682c3ef67811131f.26"
               }
             ]
           }
@@ -5528,7 +5528,7 @@
       },
       {
         "id": "s4",
-        "text": "✉d4ca0fb7cf8ed7ef.27",
+        "text": "✉682c3ef67811131f.27",
         "goals": [],
         "talks": [
           {
@@ -5537,11 +5537,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4ca0fb7cf8ed7ef.28",
+                "body": "✉682c3ef67811131f.28",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.29",
+                    "label": "✉682c3ef67811131f.29",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -5551,7 +5551,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉d4ca0fb7cf8ed7ef.30"
+                "body": "✉682c3ef67811131f.30"
               }
             ]
           }
@@ -5568,7 +5568,7 @@
       },
       {
         "id": "s5",
-        "text": "✉d4ca0fb7cf8ed7ef.31",
+        "text": "✉682c3ef67811131f.31",
         "goals": [],
         "talks": [
           {
@@ -5577,11 +5577,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4ca0fb7cf8ed7ef.32",
+                "body": "✉682c3ef67811131f.32",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4ca0fb7cf8ed7ef.33",
+                    "label": "✉682c3ef67811131f.33",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -5591,7 +5591,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉d4ca0fb7cf8ed7ef.34"
+                "body": "✉682c3ef67811131f.34"
               }
             ]
           }
@@ -5610,7 +5610,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉d4ca0fb7cf8ed7ef.35",
+        "text": "✉682c3ef67811131f.35",
         "outcome": "success",
         "reward": {
           "bronze": 840,
@@ -5634,7 +5634,7 @@
       },
       {
         "id": "b",
-        "text": "✉d4ca0fb7cf8ed7ef.36",
+        "text": "✉682c3ef67811131f.36",
         "outcome": "success",
         "reward": {
           "bronze": 840,
@@ -7164,11 +7164,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉d4c9bbfa97854f91.0",
+          "body": "✉3f04fa6e5681f40e.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉d4c9bbfa97854f91.1",
+              "label": "✉3f04fa6e5681f40e.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -7177,12 +7177,12 @@
             },
             {
               "id": "a2",
-              "label": "✉d4c9bbfa97854f91.2",
+              "label": "✉3f04fa6e5681f40e.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉d4c9bbfa97854f91.3",
+              "label": "✉3f04fa6e5681f40e.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -7190,11 +7190,11 @@
         },
         {
           "id": "p2",
-          "body": "✉d4c9bbfa97854f91.4",
+          "body": "✉3f04fa6e5681f40e.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉d4c9bbfa97854f91.5",
+              "label": "✉3f04fa6e5681f40e.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -7203,7 +7203,7 @@
             },
             {
               "id": "a2",
-              "label": "✉d4c9bbfa97854f91.6",
+              "label": "✉3f04fa6e5681f40e.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -7211,7 +7211,7 @@
         },
         {
           "id": "p3",
-          "body": "✉d4c9bbfa97854f91.7"
+          "body": "✉3f04fa6e5681f40e.7"
         }
       ]
     },
@@ -7219,7 +7219,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉d4c9bbfa97854f91.8",
+        "text": "✉3f04fa6e5681f40e.8",
         "goals": [],
         "talks": [
           {
@@ -7236,7 +7236,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4c9bbfa97854f91.9"
+                "body": "✉3f04fa6e5681f40e.9"
               }
             ]
           },
@@ -7254,33 +7254,33 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4c9bbfa97854f91.10",
+                "body": "✉3f04fa6e5681f40e.10",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4c9bbfa97854f91.11",
+                    "label": "✉3f04fa6e5681f40e.11",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉d4c9bbfa97854f91.12",
+                "body": "✉3f04fa6e5681f40e.12",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4c9bbfa97854f91.13",
+                    "label": "✉3f04fa6e5681f40e.13",
                     "to": "p3"
                   }
                 ]
               },
               {
                 "id": "p3",
-                "body": "✉d4c9bbfa97854f91.14",
+                "body": "✉3f04fa6e5681f40e.14",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4c9bbfa97854f91.15",
+                    "label": "✉3f04fa6e5681f40e.15",
                     "to": "p4",
                     "pulls": {
                       "kind": "choice",
@@ -7289,7 +7289,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉d4c9bbfa97854f91.16",
+                    "label": "✉3f04fa6e5681f40e.16",
                     "to": "p5",
                     "pulls": {
                       "kind": "choice",
@@ -7300,16 +7300,16 @@
               },
               {
                 "id": "p4",
-                "body": "✉d4c9bbfa97854f91.17"
+                "body": "✉3f04fa6e5681f40e.17"
               },
               {
                 "id": "p5",
-                "body": "✉d4c9bbfa97854f91.18"
+                "body": "✉3f04fa6e5681f40e.18"
               }
             ]
           }
         ],
-        "shows": "✉d4c9bbfa97854f91.19",
+        "shows": "✉3f04fa6e5681f40e.19",
         "lines": [
           {
             "id": "l1",
@@ -7331,7 +7331,7 @@
       },
       {
         "id": "s2",
-        "text": "✉d4c9bbfa97854f91.20",
+        "text": "✉3f04fa6e5681f40e.20",
         "goals": [],
         "talks": [
           {
@@ -7340,11 +7340,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4c9bbfa97854f91.21",
+                "body": "✉3f04fa6e5681f40e.21",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4c9bbfa97854f91.22",
+                    "label": "✉3f04fa6e5681f40e.22",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -7354,7 +7354,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉d4c9bbfa97854f91.23"
+                "body": "✉3f04fa6e5681f40e.23"
               }
             ]
           }
@@ -7371,7 +7371,7 @@
       },
       {
         "id": "s3",
-        "text": "✉d4c9bbfa97854f91.24",
+        "text": "✉3f04fa6e5681f40e.24",
         "goals": [],
         "talks": [
           {
@@ -7380,11 +7380,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉d4c9bbfa97854f91.25",
+                "body": "✉3f04fa6e5681f40e.25",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉d4c9bbfa97854f91.26",
+                    "label": "✉3f04fa6e5681f40e.26",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -7394,7 +7394,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉d4c9bbfa97854f91.27"
+                "body": "✉3f04fa6e5681f40e.27"
               }
             ]
           }
@@ -7413,7 +7413,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉d4c9bbfa97854f91.28",
+        "text": "✉3f04fa6e5681f40e.28",
         "outcome": "success",
         "reward": {
           "bronze": 700,
@@ -7437,7 +7437,7 @@
       },
       {
         "id": "b",
-        "text": "✉d4c9bbfa97854f91.29",
+        "text": "✉3f04fa6e5681f40e.29",
         "outcome": "success",
         "reward": {
           "bronze": 700,
@@ -7789,11 +7789,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉e977b48e3400ebc1.0",
+          "body": "✉a10c1e94a52de251.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉e977b48e3400ebc1.1",
+              "label": "✉a10c1e94a52de251.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -7802,12 +7802,12 @@
             },
             {
               "id": "a2",
-              "label": "✉e977b48e3400ebc1.2",
+              "label": "✉a10c1e94a52de251.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉e977b48e3400ebc1.3",
+              "label": "✉a10c1e94a52de251.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -7815,11 +7815,11 @@
         },
         {
           "id": "p2",
-          "body": "✉e977b48e3400ebc1.4",
+          "body": "✉a10c1e94a52de251.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉e977b48e3400ebc1.5",
+              "label": "✉a10c1e94a52de251.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -7828,7 +7828,7 @@
             },
             {
               "id": "a2",
-              "label": "✉e977b48e3400ebc1.6",
+              "label": "✉a10c1e94a52de251.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -7836,7 +7836,7 @@
         },
         {
           "id": "p3",
-          "body": "✉e977b48e3400ebc1.7"
+          "body": "✉a10c1e94a52de251.7"
         }
       ]
     },
@@ -7844,7 +7844,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉e977b48e3400ebc1.8",
+        "text": "✉a10c1e94a52de251.8",
         "goals": [],
         "talks": [
           {
@@ -7861,7 +7861,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.9"
+                "body": "✉a10c1e94a52de251.9"
               }
             ]
           },
@@ -7879,11 +7879,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.10",
+                "body": "✉a10c1e94a52de251.10",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.11",
+                    "label": "✉a10c1e94a52de251.11",
                     "to": "p2",
                     "pulls": {
                       "kind": "choice",
@@ -7892,7 +7892,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉e977b48e3400ebc1.12",
+                    "label": "✉a10c1e94a52de251.12",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -7903,16 +7903,16 @@
               },
               {
                 "id": "p2",
-                "body": "✉e977b48e3400ebc1.13"
+                "body": "✉a10c1e94a52de251.13"
               },
               {
                 "id": "p3",
-                "body": "✉e977b48e3400ebc1.14"
+                "body": "✉a10c1e94a52de251.14"
               }
             ]
           }
         ],
-        "shows": "✉e977b48e3400ebc1.15",
+        "shows": "✉a10c1e94a52de251.15",
         "lines": [
           {
             "id": "l1",
@@ -7934,7 +7934,7 @@
       },
       {
         "id": "s2",
-        "text": "✉e977b48e3400ebc1.16",
+        "text": "✉a10c1e94a52de251.16",
         "goals": [
           {
             "id": "g1",
@@ -7958,7 +7958,7 @@
       },
       {
         "id": "s3",
-        "text": "✉e977b48e3400ebc1.17",
+        "text": "✉a10c1e94a52de251.17",
         "goals": [],
         "talks": [
           {
@@ -7975,7 +7975,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.18"
+                "body": "✉a10c1e94a52de251.18"
               }
             ]
           },
@@ -7993,49 +7993,49 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.19",
+                "body": "✉a10c1e94a52de251.19",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.20",
+                    "label": "✉a10c1e94a52de251.20",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉e977b48e3400ebc1.21",
+                "body": "✉a10c1e94a52de251.21",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.22",
+                    "label": "✉a10c1e94a52de251.22",
                     "to": "p4"
                   },
                   {
                     "id": "a2",
-                    "label": "✉e977b48e3400ebc1.23",
+                    "label": "✉a10c1e94a52de251.23",
                     "to": "p3"
                   }
                 ]
               },
               {
                 "id": "p3",
-                "body": "✉e977b48e3400ebc1.24",
+                "body": "✉a10c1e94a52de251.24",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.25",
+                    "label": "✉a10c1e94a52de251.25",
                     "to": "p1"
                   }
                 ]
               },
               {
                 "id": "p4",
-                "body": "✉e977b48e3400ebc1.26",
+                "body": "✉a10c1e94a52de251.26",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.27",
+                    "label": "✉a10c1e94a52de251.27",
                     "pulls": {
                       "kind": "choice",
                       "choice": "a"
@@ -8046,7 +8046,7 @@
             ]
           }
         ],
-        "shows": "✉e977b48e3400ebc1.28",
+        "shows": "✉a10c1e94a52de251.28",
         "lines": [
           {
             "id": "l4",
@@ -8060,7 +8060,7 @@
       },
       {
         "id": "s4",
-        "text": "✉e977b48e3400ebc1.29",
+        "text": "✉a10c1e94a52de251.29",
         "goals": [],
         "talks": [
           {
@@ -8077,7 +8077,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.30"
+                "body": "✉a10c1e94a52de251.30"
               }
             ]
           },
@@ -8095,23 +8095,34 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.31",
+                "body": "✉a10c1e94a52de251.31",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.32",
+                    "label": "✉a10c1e94a52de251.32",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉e977b48e3400ebc1.33",
+                "body": "✉a10c1e94a52de251.33",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.34",
-                    "to": "p3",
+                    "label": "✉a10c1e94a52de251.34",
+                    "to": "p3"
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉a10c1e94a52de251.35",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉a10c1e94a52de251.36",
+                    "to": "p4",
                     "pulls": {
                       "kind": "choice",
                       "choice": "a"
@@ -8119,8 +8130,8 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉e977b48e3400ebc1.35",
-                    "to": "p4",
+                    "label": "✉a10c1e94a52de251.37",
+                    "to": "p5",
                     "pulls": {
                       "kind": "choice",
                       "choice": "b"
@@ -8129,17 +8140,17 @@
                 ]
               },
               {
-                "id": "p3",
-                "body": "✉e977b48e3400ebc1.36"
+                "id": "p4",
+                "body": "✉a10c1e94a52de251.38"
               },
               {
-                "id": "p4",
-                "body": "✉e977b48e3400ebc1.37"
+                "id": "p5",
+                "body": "✉a10c1e94a52de251.39"
               }
             ]
           }
         ],
-        "shows": "✉e977b48e3400ebc1.38",
+        "shows": "✉a10c1e94a52de251.40",
         "lines": [
           {
             "id": "l5",
@@ -8161,7 +8172,7 @@
       },
       {
         "id": "s5",
-        "text": "✉e977b48e3400ebc1.39",
+        "text": "✉a10c1e94a52de251.41",
         "goals": [],
         "talks": [
           {
@@ -8170,11 +8181,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.40",
+                "body": "✉a10c1e94a52de251.42",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.41",
+                    "label": "✉a10c1e94a52de251.43",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -8184,7 +8195,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉e977b48e3400ebc1.42"
+                "body": "✉a10c1e94a52de251.44"
               }
             ]
           }
@@ -8201,7 +8212,7 @@
       },
       {
         "id": "s6",
-        "text": "✉e977b48e3400ebc1.43",
+        "text": "✉a10c1e94a52de251.45",
         "goals": [],
         "talks": [
           {
@@ -8210,11 +8221,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉e977b48e3400ebc1.44",
+                "body": "✉a10c1e94a52de251.46",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉e977b48e3400ebc1.45",
+                    "label": "✉a10c1e94a52de251.47",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -8224,7 +8235,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉e977b48e3400ebc1.46"
+                "body": "✉a10c1e94a52de251.48"
               }
             ]
           }
@@ -8243,7 +8254,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉e977b48e3400ebc1.47",
+        "text": "✉a10c1e94a52de251.49",
         "outcome": "success",
         "reward": {
           "bronze": 1500,
@@ -8267,7 +8278,7 @@
       },
       {
         "id": "b",
-        "text": "✉e977b48e3400ebc1.48",
+        "text": "✉a10c1e94a52de251.50",
         "outcome": "success",
         "reward": {
           "bronze": 1500,
