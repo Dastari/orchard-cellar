@@ -10,6 +10,7 @@ import { litHousePicture } from './window-lights.js';
 import { artSlot, defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
+import { portraitEdge, portraitFrame } from './portrait-frame.js';
 import { afloatAnimation, groupFrame, hitFrame, livelyAnimation, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { FOE_EFFECTS, type FoeMissileSprite } from './foe-missiles.js';
 import { FOE_ACTORS, foePicture, type FoeMoment } from './foe-art.js';
@@ -60,7 +61,7 @@ import {
   measurePixelText,
   type PixelUi,
 } from '@orchard/ui';
-import { selectAtlasFrame, type AtlasFrame, type AssetFrameSource } from '@orchard/ui';
+import { drawArt, selectAtlasFrame, type AtlasFrame, type AssetFrameSource } from '@orchard/ui';
 import { loadGameplayUiSkin, type UiSkin } from '@orchard/ui';
 
 /** The same cosmetic source extracted at matching locomotion, mount, and tool poses. */
@@ -3068,11 +3069,10 @@ export function drawNpcPortrait(
   const selectedFrame = selectAtlasFrame(asset.metadata, animation, 0);
   if (selectedFrame === null) return;
   const visible = opaquePortraitFrame(asset, selectedFrame);
-  const frame = framing === 'head'
-    ? { ...visible, height: Math.ceil(visible.height * 0.64) }
-    : visible;
-  const availableWidth = Math.max(1, destination.width - 2);
-  const availableHeight = Math.max(1, destination.height - 2);
+  const frame = portraitFrame(npc.npcKind, selectedFrame, visible, framing);
+  const edge = portraitEdge(npc.npcKind);
+  const availableWidth = Math.max(1, destination.width - edge);
+  const availableHeight = Math.max(1, destination.height - edge);
   const scale = Math.min(
     availableWidth / frame.width,
     availableHeight / frame.height,
@@ -3082,7 +3082,9 @@ export function drawNpcPortrait(
   const x = Math.round(destination.x + (destination.width - width) / 2);
   const y = Math.round(destination.y + (destination.height - height) / 2);
   context.imageSmoothingEnabled = false;
-  context.drawImage(
+  // The fine copy of the picture, as everything else in the world.
+  drawArt(
+    context,
     asset.image,
     frame.x,
     frame.y,
