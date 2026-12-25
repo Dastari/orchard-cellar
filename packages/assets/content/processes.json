@@ -44,6 +44,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_fine_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:golden_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fine_golden_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:age_fine_grape_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -110,6 +132,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_fine_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:white_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fine_white_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:age_select_apple_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -143,6 +187,28 @@
     "outputs": [
       {
         "item": "item:select_cherry_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 72000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:age_select_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:fine_golden_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:select_golden_grape_wine",
         "count": 1
       }
     ],
@@ -209,6 +275,28 @@
     "outputs": [
       {
         "item": "item:select_pear_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 72000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:age_select_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:fine_white_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:select_white_grape_wine",
         "count": 1
       }
     ],
@@ -531,6 +619,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:ferment_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:golden_grape_must",
+      "count": 6
+    },
+    "outputs": [
+      {
+        "item": "item:golden_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:ferment_grape_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -608,6 +718,28 @@
     "outputs": [
       {
         "item": "item:pear_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:ferment_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:white_grape_must",
+      "count": 6
+    },
+    "outputs": [
+      {
+        "item": "item:white_grape_wine",
         "count": 1
       }
     ],
@@ -1129,6 +1261,36 @@
     }
   },
   {
+    "id": "process:press_golden_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:golden_grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:golden_grape_must",
+        "count": 1
+      },
+      {
+        "item": "item:pomace",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_peach"
+    }
+  },
+  {
     "id": "process:press_grape",
     "kind": "process",
     "schemaVersion": 1,
@@ -1226,6 +1388,36 @@
     "outputs": [
       {
         "item": "item:must",
+        "count": 1
+      },
+      {
+        "item": "item:pomace",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_pear"
+    }
+  },
+  {
+    "id": "process:press_white_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:white_grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:white_grape_must",
         "count": 1
       },
       {

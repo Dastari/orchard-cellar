@@ -10,6 +10,8 @@ export type ResourceNodeClass = 'mixed' | 'pure' | 'pristine' | 'rock';
 export type ResourceRespawnProfile = 'surface_ore' | 'fishing_pool' | 'fixed_site';
 export type ResourceArtVariant = 'mining' | 'fixed';
 export type ResourceLeafProfile = 'oak' | 'birch' | 'spruce';
+export type FruitSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+const FRUIT_SEASONS = new Set<FruitSeason>(['spring', 'summer', 'autumn', 'winter']);
 export type ResourceVisualStage = readonly [asset: string, scalePermille: number];
 export type ResourceFixedSiteDefinition = readonly [
   runtimeId: string,
@@ -95,7 +97,11 @@ export interface ResourceContentDefinition {
     readonly item: `item:${string}`;
     readonly quantity: number;
     readonly cooldownTicks: number;
+    /** The seasons in which ripe fruit hangs there; without this, all the year. */
+    readonly seasons?: readonly FruitSeason[];
   };
+  /** A vine on posts and wires (`vines.ts`), and what those take from the bag when it is planted. */
+  readonly vine?: { readonly posts: readonly { readonly item: `item:${string}`; readonly count: number }[] };
   readonly loot: LootDefinitionId;
   /** Engine-owned short custody window for drops that belong to the actor
    * completing an authored resource action. */
@@ -146,6 +152,10 @@ const U64_MAX = (1n << 64n) - 1n;
 
 function fail(path: string, message: string): never {
   throw new ContentParseError('invalid_type', path, message);
+}
+
+function array(value: unknown, path: string): readonly unknown[] {
+  return Array.isArray(value) ? value : fail(path, 'expected an array');
 }
 
 function record(value: unknown, path: string): Record<string, unknown> {
@@ -362,8 +372,15 @@ export function parseResourceDefinition(json: string | unknown): ResourceContent
       if (!/^item:[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(item)) fail('$.fruitHarvest.item', 'expected item: slug');
       return Object.freeze({ item: item as `item:${string}`,
         quantity: integer(harvest.quantity, '$.fruitHarvest.quantity', 1),
-        cooldownTicks: integer(harvest.cooldownTicks, '$.fruitHarvest.cooldownTicks', 1) });
+        cooldownTicks: integer(harvest.cooldownTicks, '$.fruitHarvest.cooldownTicks', 1),
+        ...(harvest.seasons === undefined ? {} : { seasons: Object.freeze(array(harvest.seasons, '$.fruitHarvest.seasons')
+          .map((season, index) => oneOf<FruitSeason>(season, `$.fruitHarvest.seasons[${index}]`, FRUIT_SEASONS))) }) });
     })() }),
+    ...(source.vine === undefined ? {} : { vine: Object.freeze({ posts: Object.freeze(array(record(source.vine, '$.vine').posts, '$.vine.posts').map((entry, index) => {
+      const post = record(entry, `$.vine.posts[${index}]`), item = stringValue(post.item, `$.vine.posts[${index}].item`);
+      if (!/^item:[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(item)) fail(`$.vine.posts[${index}].item`, 'expected item: slug');
+      return Object.freeze({ item: item as `item:${string}`, count: integer(post.count, `$.vine.posts[${index}].count`, 1) });
+    })) }) }),
     loot: loot as LootDefinitionId,
     ...(source.lootDelivery === undefined ? {} : {
       lootDelivery: oneOf<'actor_reserved'>(source.lootDelivery, '$.lootDelivery', LOOT_DELIVERY),

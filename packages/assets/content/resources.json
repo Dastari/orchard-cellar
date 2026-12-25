@@ -1934,6 +1934,312 @@
     }
   },
   {
+    "id": "resource:vine_golden",
+    "kind": "resource",
+    "schemaVersion": 1,
+    "displayName": "Golden Vine",
+    "runtimeKind": "vine_golden",
+    "tags": [
+      "world.resource",
+      "resource.tree",
+      "resource.fruit_tree",
+      "resource.vine"
+    ],
+    "visual": {
+      "kind": "tree",
+      "asset": "vine_golden",
+      "anchorOffsetYPixels": -4,
+      "states": {
+        "depleted": [
+          "vine_golden",
+          1000
+        ],
+        "depletedSmall": [
+          "vine_golden",
+          1000
+        ],
+        "depletedMedium": [
+          "vine_golden",
+          1000
+        ],
+        "small": [
+          "vine_golden",
+          1000
+        ],
+        "medium": [
+          "vine_golden",
+          1000
+        ]
+      }
+    },
+    "collision": {
+      "blocksMovement": true,
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -9,
+        "bottom": -5
+      }
+    },
+    "target": {
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -10,
+        "bottom": -4
+      }
+    },
+    "interaction": {
+      "mode": "harvest",
+      "event": "break",
+      "tool": {
+        "specialization": "woodcutting",
+        "minimumTier": 0
+      }
+    },
+    "health": {
+      "initial": 3,
+      "followsGrowthStage": true
+    },
+    "seedItem": "item:golden_vine_cutting",
+    "fruitHarvest": {
+      "item": "item:golden_grape",
+      "quantity": 4,
+      "cooldownTicks": 18000,
+      "seasons": [
+        "autumn",
+        "winter"
+      ]
+    },
+    "vine": {
+      "posts": [
+        {
+          "item": "item:wood",
+          "count": 2
+        },
+        {
+          "item": "item:nails",
+          "count": 1
+        }
+      ]
+    },
+    "loot": "loot:resource_vine",
+    "regrowth": {
+      "enabled": true,
+      "initialProgress": 24
+    },
+    "discovery": {
+      "kind": "none"
+    },
+    "statistics": {
+      "depletion": "tree"
+    }
+  },
+  {
+    "id": "resource:vine_red",
+    "kind": "resource",
+    "schemaVersion": 1,
+    "displayName": "Red Vine",
+    "runtimeKind": "vine_red",
+    "tags": [
+      "world.resource",
+      "resource.tree",
+      "resource.fruit_tree",
+      "resource.vine"
+    ],
+    "visual": {
+      "kind": "tree",
+      "asset": "vine_red",
+      "anchorOffsetYPixels": -4,
+      "states": {
+        "depleted": [
+          "vine_red",
+          1000
+        ],
+        "depletedSmall": [
+          "vine_red",
+          1000
+        ],
+        "depletedMedium": [
+          "vine_red",
+          1000
+        ],
+        "small": [
+          "vine_red",
+          1000
+        ],
+        "medium": [
+          "vine_red",
+          1000
+        ]
+      }
+    },
+    "collision": {
+      "blocksMovement": true,
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -9,
+        "bottom": -5
+      }
+    },
+    "target": {
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -10,
+        "bottom": -4
+      }
+    },
+    "interaction": {
+      "mode": "harvest",
+      "event": "break",
+      "tool": {
+        "specialization": "woodcutting",
+        "minimumTier": 0
+      }
+    },
+    "health": {
+      "initial": 3,
+      "followsGrowthStage": true
+    },
+    "seedItem": "item:red_vine_cutting",
+    "fruitHarvest": {
+      "item": "item:grape",
+      "quantity": 4,
+      "cooldownTicks": 18000,
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    "vine": {
+      "posts": [
+        {
+          "item": "item:wood",
+          "count": 2
+        },
+        {
+          "item": "item:nails",
+          "count": 1
+        }
+      ]
+    },
+    "loot": "loot:resource_vine",
+    "regrowth": {
+      "enabled": true,
+      "initialProgress": 24
+    },
+    "discovery": {
+      "kind": "none"
+    },
+    "statistics": {
+      "depletion": "tree"
+    }
+  },
+  {
+    "id": "resource:vine_white",
+    "kind": "resource",
+    "schemaVersion": 1,
+    "displayName": "White Vine",
+    "runtimeKind": "vine_white",
+    "tags": [
+      "world.resource",
+      "resource.tree",
+      "resource.fruit_tree",
+      "resource.vine"
+    ],
+    "visual": {
+      "kind": "tree",
+      "asset": "vine_white",
+      "anchorOffsetYPixels": -4,
+      "states": {
+        "depleted": [
+          "vine_white",
+          1000
+        ],
+        "depletedSmall": [
+          "vine_white",
+          1000
+        ],
+        "depletedMedium": [
+          "vine_white",
+          1000
+        ],
+        "small": [
+          "vine_white",
+          1000
+        ],
+        "medium": [
+          "vine_white",
+          1000
+        ]
+      }
+    },
+    "collision": {
+      "blocksMovement": true,
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -9,
+        "bottom": -5
+      }
+    },
+    "target": {
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -10,
+        "bottom": -4
+      }
+    },
+    "interaction": {
+      "mode": "harvest",
+      "event": "break",
+      "tool": {
+        "specialization": "woodcutting",
+        "minimumTier": 0
+      }
+    },
+    "health": {
+      "initial": 3,
+      "followsGrowthStage": true
+    },
+    "seedItem": "item:white_vine_cutting",
+    "fruitHarvest": {
+      "item": "item:white_grape",
+      "quantity": 4,
+      "cooldownTicks": 18000,
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    "vine": {
+      "posts": [
+        {
+          "item": "item:wood",
+          "count": 2
+        },
+        {
+          "item": "item:nails",
+          "count": 1
+        }
+      ]
+    },
+    "loot": "loot:resource_vine",
+    "regrowth": {
+      "enabled": true,
+      "initialProgress": 24
+    },
+    "discovery": {
+      "kind": "none"
+    },
+    "statistics": {
+      "depletion": "tree"
+    }
+  },
+  {
     "id": "resource:wild_fireleaf",
     "kind": "resource",
     "schemaVersion": 1,

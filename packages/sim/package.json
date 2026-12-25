@@ -123,6 +123,8 @@
     "./commerce": "./src/commerce.ts",
     "./shop-appetite": "./src/shop-appetite.ts",
     "./stars": "./src/stars.ts",
+    "./season-ticks": "./src/season-ticks.ts",
+    "./vines": "./src/vines.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",
