@@ -27,6 +27,8 @@ const PUBLIC_TABLES = [
   'world_projectile', 'world_combat_target', 'magic_cast', 'spell_state',
   // How a ship lies and moves and who steers it, as anybody near it sees. Not what it carries or whose it is.
   'ship_helm',
+  // The parts one sees on a ship and how full its hold is, as the load on deck shows it. Not what is in it or whose it is.
+  'ship_outfit',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
   'travel_cast', 'travel_passage', 'travel_portal',
   // Ropes on the walls, which everybody sees and may climb.
