@@ -108,6 +108,7 @@ import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { beginBlow, dropBlow, markEnemy, noteStrike, player_blow, readyBlow, ripostePercent, turnAside } from './blow-state.js';
+import { campHasOtherPeople, campIsSeen, campsToSettle, type CampsToSettle } from './camp-changes.js';
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
@@ -27348,8 +27349,8 @@ function damageHuntableWildlife(
 
 const OUTDOOR_NPC_ID_BASE=8_900_000_000_000n;
 type OutdoorProfileRow=NonNullable<ReturnType<WorldReducerContext['db']['outdoor_enemy_profile']['npcId']['find']>>;
-function clearOutdoorAdds(ctx:WorldReducerContext,encounterId:string):void {
-  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)])if(isHelper(profile)){
+function clearOutdoorAdds(ctx:WorldReducerContext,encounterId:string,goes:(profile:OutdoorProfileRow)=>boolean=isHelper):void {
+  for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(encounterId)])if(goes(profile)){
     ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetFight(ctx,profile.npcId);forgetEverybody(ctx,profile.npcId);ctx.db.world_npc.id.delete(profile.npcId);
     ctx.db.outdoor_enemy_profile.npcId.delete(profile.npcId);OUTDOOR_RETURN_PATHS.delete(profile.npcId);
   }
@@ -27526,7 +27527,8 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
     maximumHealthCenti:state.maximumHealthCenti,healthCenti:state.healthCenti,worldSeed:state.worldSeed,rewardJson:JSON.stringify(state.reward),
     respawnAfterTick:0n,respawnDelayTicks:definition.respawnDelayTicks,lastNearbyTick:tick,lastTargetTick:tick,returnStartedTick:0n,
     activated:false,conflict:'',players:1};
-  clearOutdoorAdds(ctx,definition.id);clearPatches(ctx,definition.id);
+  // Whoever has no place in the camp of today goes: called helpers, and those of a larger number of before.
+  clearOutdoorAdds(ctx,definition.id,profile=>isHelper(profile)||!members.some(({id})=>id===profile.npcId));clearPatches(ctx,definition.id);
   if(old===null)ctx.db.outdoor_encounter.insert(row);else ctx.db.outdoor_encounter.id.update(row);
   for(const contribution of [...ctx.db.outdoor_encounter_contribution.by_encounter.filter(definition.id)])ctx.db.outdoor_encounter_contribution.id.delete(contribution.id);
   for(const [slot,{authored,id,x,y,level,elite,might}] of members.entries()) {
@@ -27617,11 +27619,40 @@ function stepQuietEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,mood:EnemyMood,d
 }
 /** Camps in which everybody stands at home and nobody is near: they are looked at once a second. Only a memory; a restart looks again. */
 const SLEEPING_CAMPS=new Map<string,bigint>();
+const CAMPS_TO_SETTLE:CampsToSettle={registry:null,ids:new Set()};
+/** After new content: a camp that has other people now begins the same life anew with them, and the people of a camp that is gone
+ * go as well, each as soon as nobody is near to see it (BUG-250). The row of the camp stays, so that no life is paid twice. A camp
+ * is struck from the list only when a later look finds it in order, and one ground is made at a time. */
+function settleOutdoorCamps(ctx:WorldReducerContext,definitions:readonly HearthEncounterDefinition[],tick:bigint,
+  onlinePlayers:readonly PlayerPositionRow[],islandPolicy:CombatRegionPolicy|undefined):void {
+  const registry=contentRegistry(ctx);
+  for(const id of campsToSettle(ctx.db,registry,CAMPS_TO_SETTLE)) {
+    const camp=ctx.db.outdoor_encounter.id.find(id),definition=definitions.find(row=>row.id===id);
+    if(camp===null||!campHasOtherPeople(ctx.db,registry,camp,definition,OUTDOOR_NPC_ID_BASE+BigInt((definition?.runtimeIndex??0)*16))){CAMPS_TO_SETTLE.ids.delete(id);continue;}
+    if(campIsSeen(ctx.db,registry,id,onlinePlayers))continue;
+    if(definition===undefined) {
+      clearOutdoorAdds(ctx,id,()=>true);clearPatches(ctx,id);
+      for(const contribution of [...ctx.db.outdoor_encounter_contribution.by_encounter.filter(id)])ctx.db.outdoor_encounter_contribution.id.delete(contribution.id);
+      continue;
+    }
+    const space=definition.spaceId,island=space===TOPSIDE_SPACE_ID,players=onlinePlayers.filter(player=>player.spaceId===space);
+    // As every camp of a land, it sleeps while nobody is on it.
+    if(!island&&players.length===0)continue;
+    const away=campReturnTiles(registry,definition,space,OUTDOOR_SIGHT_PADDING_TILES),policy=island?islandPolicy:liveIslandCombatPolicy(ctx,space);
+    if(players.some(player=>outdoorInsideCamp(definition,player,away))
+      ||policy===undefined||!policy.allowsHostileDamage({spaceId:space,tileX:definition.tileX+.5,tileY:definition.tileY+.5}))continue;
+    spawnOutdoorEncounter(ctx,definition,tick,policy,outdoorCollisionMap(ctx,undefined,island?undefined:landRuntime(ctx,space),space,[definition]));
+    // To the end of the list: one that finds no room keeps nobody else waiting.
+    CAMPS_TO_SETTLE.ids.delete(id);CAMPS_TO_SETTLE.ids.add(id);
+    return;
+  }
+}
 /** Five indexed camp probes, with no island-wide NPC/resource scan. Existing
  * generations/claims survive restarts; only a completed quiet camp advances. */
 function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers:readonly PlayerPositionRow[],
   islandPolicy:CombatRegionPolicy|undefined,watch:Watch):void {
   const registry=contentRegistry(ctx),definitions=activeHearthEncounterDefinitions(registry);
+  if(tick%20n===0n)settleOutdoorCamps(ctx,definitions,tick,onlinePlayers,islandPolicy);
   // One ground for the tick, only round the camps with somebody near: what grows somewhere else is not asked. A camp that sleeps and
   // still needs it (to come back, or to look once a second) adds all the others.
   let tickCollision:CollisionMap|undefined,covered:readonly HearthEncounterDefinition[]=[];
@@ -27666,10 +27697,11 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       }))continue;
       const restoredMembers=[...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].filter(profile=>!isHelper(profile))
         .map(profile=>({profile,npc:ctx.db.world_npc.id.find(profile.npcId)}));
-      if(restoredMembers.length!==definition.members.length||restoredMembers.some(({profile,npc})=>npc===null
-        ||profile.generation!==camp!.generation||runtimeHearthEnemyDefinition(registry,profile.enemyKind)===null))continue;
-      if(camp.conflict==='return_path_blocked'&&restoredMembers.some(({npc})=>npc!.health>0
-        &&outdoorReturnWaypoint(npc!,definition,policy,collision)===null))continue;
+      // A beaten camp needs nobody: its next life brings the people of today (BUG-250).
+      if(camp.phase!=='completed'&&(restoredMembers.length!==definition.members.length||restoredMembers.some(({profile,npc})=>npc===null
+        ||profile.generation!==camp!.generation||runtimeHearthEnemyDefinition(registry,profile.enemyKind)===null)))continue;
+      if(camp.conflict==='return_path_blocked'&&restoredMembers.some(({npc})=>npc!==null&&npc.health>0
+        &&outdoorReturnWaypoint(npc,definition,policy,collision)===null))continue;
       // Resume interrupted fights by returning and resetting, never by granting
       // another generation. Completed packs retain their paid cooldown.
       camp={...camp,conflict:'',phase:camp.phase==='active'?'returning':camp.phase,
