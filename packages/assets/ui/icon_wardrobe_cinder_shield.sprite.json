@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_cinder_shield",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..001122221100..",
+        ".01222222233330.",
+        ".01244444444350.",
+        ".01246677664550.",
+        ".01248777794550.",
+        ".01249777794550.",
+        ".01248777784550.",
+        ".01248777784550.",
+        ".01347a77a74bb0.",
+        ".01344444444bb0.",
+        ".013385555bbb50.",
+        ".01355555bbbbb0.",
+        ".0134455bb44bb0.",
+        ".055445bbb44bb0.",
+        ".05555bbbbbbbb0.",
+        "..055bbbbbbbb0.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#080712",
+    "1": "#1b1a2c",
+    "2": "#a9aebb",
+    "3": "#74788e",
+    "4": "#0d0c19",
+    "5": "#4a4c64",
+    "6": "#c57a2b",
+    "7": "#4a0f1c",
+    "8": "#ffdf6b",
+    "9": "#f77716",
+    "a": "#fff5cf",
+    "b": "#2e2e44"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cinder_shield.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cinder_shield.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

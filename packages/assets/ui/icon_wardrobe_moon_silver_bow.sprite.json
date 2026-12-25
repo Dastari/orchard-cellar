@@ -1,0 +1,60 @@
+{
+  "name": "icon_wardrobe_moon_silver_bow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".0..............",
+        "00..............",
+        "01000002........",
+        ".01314410.......",
+        "..00005540......",
+        ".....200460.....",
+        "......220660....",
+        ".........0450...",
+        ".........20512..",
+        ".........20410..",
+        "..........2030..",
+        "...........030..",
+        "...........030..",
+        "...........030..",
+        "............0770",
+        ".............00."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e1828",
+    "1": "#ffffff",
+    "2": "#1c1b36",
+    "3": "#978f98",
+    "4": "#2a2a4c",
+    "5": "#2c2438",
+    "6": "#4a1f8c",
+    "7": "#abbcd6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_moon_silver_bow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_moon_silver_bow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
