@@ -1,5 +1,5 @@
 import type { ContentDefinitionRow, ContentRegistry } from '@orchard/sim';
-import { bootstrapContentRows } from '@orchard/sim/content/bootstrap-registry';
+import { bootstrapContentRegistry, bootstrapContentRows } from '@orchard/sim/content/bootstrap-registry';
 import { contentDefinitionRowsHash } from '@orchard/sim/content/payload-hash';
 import { buildContentRegistry } from '@orchard/sim/content/registry';
 
@@ -48,11 +48,9 @@ export interface ContentStorage {
 }
 
 function bootstrapState(): LiveContentState {
-  const result = buildContentRegistry(bootstrapContentRows());
-  if (!result.report.valid) throw new Error('bootstrap_content_registry_invalid');
   return Object.freeze({
     source: 'bootstrap', status: 'waiting', head: null,
-    registry: result.registry, issues: Object.freeze([]),
+    registry: bootstrapContentRegistry(), issues: Object.freeze([]),
   });
 }
 
@@ -66,6 +64,12 @@ function issueCodes(rows: readonly ContentDefinitionRow[]): {
     issues: Object.freeze(result.report.errors.map(({ code, definitionId }) =>
       definitionId === undefined ? code : `${code}:${definitionId}`)),
   };
+}
+
+/** The registry already built from content with this fingerprint. Building one takes a long moment, and a normal start
+ * sees the same content three times: in the game's own files, in the browser's store and from the world. */
+function builtRegistry(state: LiveContentState, contentHash: string): ContentRegistry | null {
+  return state.registry.contentHash === contentHash || (state.status === 'ready' && state.head?.contentHash === contentHash) ? state.registry : null;
 }
 
 function verifiedState(
@@ -83,8 +87,7 @@ function verifiedState(
       issues: Object.freeze([`content_engine_version:${head.engineVersion}`]),
     });
   }
-  const built = issueCodes(rows);
-  const issues = [...built.issues];
+  const issues: string[] = [];
   if (rows.length !== head.definitionCount) issues.push('content_definition_count_mismatch');
   // The authority head fingerprints persisted payloads. Parsing may add
   // compatibility defaults (for example an absent item onUse becomes []),
@@ -96,6 +99,9 @@ function verifiedState(
   } catch {
     issues.push('content_payload_hash_invalid');
   }
+  const known = issues.length === 0 ? builtRegistry(fallback, head.contentHash) : null;
+  const built = known === null ? issueCodes(rows) : { registry: known, issues: [] };
+  issues.unshift(...built.issues);
   if (issues.length > 0) {
     return Object.freeze({ ...fallback, source, status: 'invalid', head, issues: Object.freeze(issues) });
   }
@@ -104,6 +110,11 @@ function verifiedState(
 
 function cacheHead(head: LiveContentHead): StoredContentCache['head'] {
   return { ...head, revision: head.revision.toString() };
+}
+
+function sameHead(left: LiveContentHead, right: LiveContentHead | null): boolean {
+  return right !== null && left.packId === right.packId && left.revision === right.revision && left.contentHash === right.contentHash
+    && left.engineVersion === right.engineVersion && left.definitionCount === right.definitionCount;
 }
 
 function parseCache(source: string): { readonly head: LiveContentHead; readonly rows: readonly ContentDefinitionRow[] } {
@@ -129,7 +140,10 @@ export class LiveContentRegistry {
   readonly #storage: ContentStorage | null;
   readonly #storageKey: string;
   #state: LiveContentState = bootstrapState();
-  #liveRows: readonly ContentDefinitionRow[] = bootstrapContentRows();
+  /** Null: the rows of the bootstrap. Only a draft needs them. */
+  #liveRows: readonly ContentDefinitionRow[] | null = null;
+  /** The head whose rows the browser's store holds. */
+  #storedHead: LiveContentHead | null = null;
 
   constructor(scope: string, storage: ContentStorage | null = typeof localStorage === 'undefined' ? null : localStorage) {
     this.#storage = storage;
@@ -138,13 +152,14 @@ export class LiveContentRegistry {
   }
 
   get state(): LiveContentState { return this.#state; }
-  get liveRows(): readonly ContentDefinitionRow[] { return this.#liveRows; }
+  get liveRows(): readonly ContentDefinitionRow[] { return this.#liveRows ??= bootstrapContentRows(); }
 
   update(head: LiveContentHead | null, rows: readonly LiveContentRow[]): LiveContentState {
     if (head === null) {
       this.#state = Object.freeze({ ...this.#state, status: 'invalid', issues: Object.freeze(['content_head_missing']) });
       return this.#state;
     }
+    if (this.#alreadyLive(head, rows)) return this.#state;
     const normalized = Object.freeze(rows.map(({ id, kind, slug, json }) => ({ id, kind, slug, json })));
     const next = verifiedState('live', head, normalized, this.#state);
     this.#state = next;
@@ -157,7 +172,7 @@ export class LiveContentRegistry {
 
   withDraft(overlay: ContentDraftOverlay | null): LiveContentState {
     if (overlay === null) return this.#state;
-    const rows = new Map(this.#liveRows.map((row) => [row.id, row] as const));
+    const rows = new Map(this.liveRows.map((row) => [row.id, row] as const));
     for (const id of overlay.deletes) rows.delete(id);
     for (const row of overlay.upserts) rows.set(row.id, row);
     const built = issueCodes([...rows.values()]);
@@ -170,6 +185,16 @@ export class LiveContentRegistry {
     });
   }
 
+  /** One change of the head or of any row asks for a refresh, so most refreshes bring what is there already. */
+  #alreadyLive(head: LiveContentHead, rows: readonly LiveContentRow[]): boolean {
+    const { source, status, head: current } = this.#state, live = this.#liveRows;
+    return source === 'live' && status === 'ready' && sameHead(head, current) && live !== null && live.length === rows.length
+      && rows.every(({ id, kind, slug, json }, index) => {
+        const row = live[index]!;
+        return row.json === json && row.id === id && row.kind === kind && row.slug === slug;
+      });
+  }
+
   #restoreCache(): void {
     if (this.#storage === null) return;
     try {
@@ -180,16 +205,18 @@ export class LiveContentRegistry {
       if (next.status !== 'ready') throw new Error(next.issues.join(','));
       this.#state = next;
       this.#liveRows = cached.rows;
+      this.#storedHead = cached.head;
     } catch {
       try { this.#storage.removeItem(this.#storageKey); } catch { /* unavailable storage is non-fatal */ }
     }
   }
 
   #persist(head: LiveContentHead, rows: readonly ContentDefinitionRow[]): void {
-    if (this.#storage === null) return;
+    if (this.#storage === null || sameHead(head, this.#storedHead)) return;
     try {
       const value: StoredContentCache = { schemaVersion: 1, head: cacheHead(head), rows };
       this.#storage.setItem(this.#storageKey, JSON.stringify(value));
+      this.#storedHead = head;
     } catch { /* an in-memory verified revision remains usable */ }
   }
 }
