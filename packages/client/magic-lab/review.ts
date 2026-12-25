@@ -20,6 +20,7 @@ import { lookSheets, wardrobeArt, type WardrobeLook } from '@orchard/ui/wardrobe
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { labBook } from './book.js';
+import { castStance } from '../src/spell-bar.js';
 import { SpellStage, type MagicAnchor } from '../src/spell-stage.js';
 
 Object.assign(wardrobeArt, { source: await repositoryWardrobe() });
@@ -119,7 +120,9 @@ export class Scene {
       if (actor.paint) actor.paint(context, actor, tick, camera);
       else {
         context.fillStyle = 'rgba(0,0,0,.34)'; const px = (x: number, y: number, w: number, h: number): void => context.fillRect(Math.round((x - view.x) * scale), Math.round((y - view.y) * scale), w * scale, h * scale); px(actor.x - 5, actor.y - FEET - 1, 10, 3); px(actor.x - 7, actor.y - FEET, 14, 1);
-        const drawn = drawOverworldAvatar(context, {} as OverworldArt, actor.x, actor.y, actor.facing, actor.moving ?? false, Math.floor(tick / 2) % 6, view.x, view.y, scale, null, null, appearance(actor), actor.held ?? 'empty', 0);
+        // As the game draws a caster: the staff or wand comes to the hand, and they look where they cast.
+        const stance = castStance(rows, actor.id, BigInt(Math.floor(tick)), labBook), held = actor.look?.wardrobe === undefined ? stance?.focus ?? actor.held ?? 'empty' : actor.held ?? 'empty';
+        const drawn = drawOverworldAvatar(context, {} as OverworldArt, actor.x, actor.y, stance?.facing ?? actor.facing, actor.moving ?? false, Math.floor(tick / 2) % 6, view.x, view.y, scale, null, null, appearance(actor), held, 0, true, 'normal', stance);
         if (drawn) Object.assign(anchors.get(actor.id)!, drawn);
       }
       context.globalAlpha = 1;

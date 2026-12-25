@@ -1418,15 +1418,7 @@
       "reachPixels": 24,
       "speed": 14
     },
-    "training": [
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
-      }
-    ],
+    "training": [],
     "practice": 25,
     "budget": "hold",
     "effect": "calm",
@@ -1464,15 +1456,7 @@
       "durationTicks": 6000,
       "speed": 10
     },
-    "training": [
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
-      }
-    ],
+    "training": [],
     "practice": 20,
     "budget": "help",
     "effect": "hanging_lantern",
@@ -1567,13 +1551,6 @@
         "ranks": 2,
         "percent": {
           "manaCenti": -10
-        }
-      },
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
         }
       }
     ],
@@ -1725,13 +1702,6 @@
         "percent": {
           "manaCenti": -10
         }
-      },
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
       }
     ],
     "practice": 25,
@@ -1782,13 +1752,6 @@
         "percent": {
           "manaCenti": -10
         }
-      },
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
       }
     ],
     "practice": 25,
@@ -1834,15 +1797,7 @@
       "radiusTiles": 4,
       "lightsFires": 1
     },
-    "training": [
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
-      }
-    ],
+    "training": [],
     "practice": 30,
     "budget": "heal",
     "effect": "chain_of_light",
@@ -1883,15 +1838,7 @@
       "targets": 2,
       "durationTicks": 200
     },
-    "training": [
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
-      }
-    ],
+    "training": [],
     "practice": 30,
     "budget": "guard",
     "effect": "mirror",
@@ -1938,13 +1885,6 @@
         "ranks": 2,
         "percent": {
           "manaCenti": -10
-        }
-      },
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
         }
       }
     ],
@@ -2001,13 +1941,6 @@
         "percent": {
           "manaCenti": -10
         }
-      },
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
       }
     ],
     "harms": true,
@@ -2057,15 +1990,7 @@
       "reachPixels": 56,
       "speed": 16
     },
-    "training": [
-      {
-        "capability": "magic_storm_focused_mind",
-        "ranks": 3,
-        "percent": {
-          "cooldownTicks": -5
-        }
-      }
-    ],
+    "training": [],
     "harms": true,
     "practice": 40,
     "budget": "area",
