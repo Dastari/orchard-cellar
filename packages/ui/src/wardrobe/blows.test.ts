@@ -27,6 +27,13 @@ it('strikes with the blow drawings of body, clothes and weapon together, and nev
   // The legs stand still during a blow; everything that moves with the arms has a drawing of its own.
   const layers = figureLayers(armed, 'blow_slash_right', 2, wardrobe, sheet => art.has(sheet))!; expect(layers.length).toBeGreaterThan(5); expect(layers.filter(({ sheet }) => !sheet.endsWith('_blow')).map(({ part }) => part).sort()).toEqual(['pants', 'shoes']);
 });
+it('stands still with the weapon in sight until the picture of its blow is here, and never strikes with an empty hand', () => {
+  for (const weapon of ['broadsword', 'double_axe', 'halberd']) for (const face of ['down', 'right', 'up']) {
+    const armed = look(weapon), own = `${wardrobe.held[carriedLook(weapon)!.design!]!.sheet}_blow`, group = [...wardrobe.sheets.get(own)!.groups.keys()].find(name => name.endsWith(`_${face}`))!;
+    const early = figureLayers(armed, group, 1, wardrobe, sheet => sheet !== own)!; expect(early.some(({ part, sheet }) => part === 'held' && !sheet.endsWith('_blow')), `${weapon} ${group}`).toBe(true); expect(early.some(({ sheet }) => sheet.endsWith('_blow'))).toBe(false);
+    expect(figureLayers(armed, group, 1, wardrobe, () => true)!.some(({ part, sheet }) => part === 'held' && sheet === own)).toBe(true);
+  }
+});
 it('asks for the blows as soon as somebody takes a weapon in the hand', async () => {
   const fresh = await localWardrobe(), asked: string[] = [], request = fresh.request.bind(fresh); fresh.request = (name, density) => { asked.push(name); return request(name, density); };
   const hold = new LookHold(fresh), armed = look('broadsword'); hold.resolve('me', armed); await Promise.all(lookSheets(armed, fresh.wardrobe!).map(sheet => request(sheet))); expect(asked.some(name => name.endsWith('_blow'))).toBe(false);

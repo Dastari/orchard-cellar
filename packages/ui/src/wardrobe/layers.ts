@@ -56,21 +56,23 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   // A hat waits for the hair that belongs under it, or the hair would stick through it or vanish.
   const head = hat && style && hat.hair !== undefined && hat.hair !== 'hide' && !has(cut(hat.hair)) ? null : hat;
   const layers: FigureLayer[] = [], blow = BLOW_GROUP.test(group);
+  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
+  /** Until the picture of the weapon in its blow is here the whole figure stands still, with the weapon where it rests: nobody strikes with an empty hand. */
+  const waits = blow && design !== undefined && wardrobe.sheets.get(`${design.sheet}_blow`)?.groups.has(group) === true && !has(`${design.sheet}_blow`);
   /** Until the pictures of the blow are here the sleeve hangs still. */
-  const posed = (sheet: string): string => { const own = `${sheet}_blow`; return blow && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
+  const posed = (sheet: string): string => { const own = `${sheet}_blow`; return blow && !waits && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
   const add = (part: FigurePart, sheet: string, tint = '', needed = false): void => {
     if (has(sheet)) layers.push({ part, sheet: posed(sheet), tint }); else if (needed) whole = false;
   };
   const put = (part: FigurePart, item: ReturnType<typeof piece> | undefined): void => { if (item) add(part, item.sheet, item.tint); };
   const skin = `skin:${look.skin}${look.eyes ? `/${look.eyes}` : ''}`;
   const quiver = look.quiver && wardrobe.quivers[look.quiver.piece], quiverTint = quiver ? `way:${look.quiver!.way ?? quiver.way ?? ''}` : '';
-  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
-  const heldWay = design && (look.held!.way ?? design.way), rest = carry && AT_REST.test(group) ? carry.rest : 'hand';
+  const heldWay = design && (look.held!.way ?? design.way), rest = carry && (waits || AT_REST.test(group)) ? carry.rest : 'hand';
   // A climber needs both hands, so the lantern hangs at the belt.
   const place = rest === 'hand' && group.startsWith('climb_') ? 'belt' : rest;
   const held = (): void => {
     if (task) { const tool = look.task === undefined ? undefined : wardrobe.tasks[look.task]; if (tool) add('held', tool.sheet, '', true); return; }
-    if (design && !lying && (wardrobe.sheets.get(design.sheet)?.groups.has(group) || posed(design.sheet) !== design.sheet)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
+    if (design && !lying && (wardrobe.sheets.get(design.sheet)?.groups.has(group) || waits || posed(design.sheet) !== design.sheet)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
     const thing = look.held?.thing, size = thing === undefined ? undefined : wardrobe.things[thing];
     if (size !== undefined && (size === 'big' ? /^(idle|low)_carry_/ : /^(idle|low)_small_/).test(group) && has(`thing_${size}`)) layers.push({ part: 'held', sheet: `thing_${size}`, tint: '', thing: thing! });
   };
