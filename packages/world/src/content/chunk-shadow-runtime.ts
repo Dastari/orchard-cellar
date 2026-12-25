@@ -1,17 +1,34 @@
 import { CHUNK_MANIFEST_MAX_LENGTH, CHUNK_RUNTIME_MAX_BLOB_BYTES, validateRuntimeManifest, verifyRuntimeChunk, sampleChunkCollision, MISSING_CHUNK_SAMPLE } from '@orchard/sim/chunk-runtime';
 import { decodeWorldChunk, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 
+/** Already-committed, previously verified chunk heads for the same space and
+ * asset revision. A chunk matching (spaceId, assetRevision, cx, cy, contentHash,
+ * byteLength) was already verified and its terrain pictures already committed. */
+export interface TrustedShadowPublication {
+  readonly spaceId: number;
+  readonly assetRevision: string;
+  readonly heads: ReadonlyMap<string, { readonly contentHash: string; readonly byteLength: number }>;
+}
+
 export function validateShadowPublication(input: { manifestJson: string; contentHash: string; expectedRevision: number },
   current: { mapRevision: number; mapHash: string; contentHash: string; shadowRevision: number },
-  readBlob: (hash: string) => Uint8Array | undefined, onChunk?: (chunk: WorldChunk) => void): WorldChunkManifest {
+  readBlob: (hash: string) => Uint8Array | undefined, onChunk?: (chunk: WorldChunk) => void,
+  trustedPrevious?: TrustedShadowPublication): WorldChunkManifest {
   if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new Error('chunk_manifest_too_large');
   const manifest = validateRuntimeManifest(JSON.parse(input.manifestJson));
   if (input.expectedRevision !== current.shadowRevision) throw new Error('chunk_shadow_revision_conflict');
   if (manifest.sourceRevision !== current.mapRevision || manifest.sourceHash !== current.mapHash || input.contentHash !== current.contentHash) throw new Error('chunk_shadow_source_conflict');
+  const trustSamePublication = trustedPrevious !== undefined
+    && trustedPrevious.spaceId === manifest.spaceId
+    && trustedPrevious.assetRevision === manifest.assetRevision;
   let total = 0;
   for (const head of manifest.chunks) {
     total += head.byteLength;
     if (total > 128 * 1024 * 1024) throw new Error('chunk_shadow_publication_too_large');
+    if (trustSamePublication) {
+      const prev = trustedPrevious.heads.get(`${head.cx}:${head.cy}`);
+      if (prev !== undefined && prev.contentHash === head.contentHash && prev.byteLength === head.byteLength) continue;
+    }
     const bytes = readBlob(head.contentHash);
     if (!bytes) throw new Error('chunk_shadow_blob_missing');
     // The decoded chunk is validated and discarded immediately; borrow avoids copying

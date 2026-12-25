@@ -1,6 +1,6 @@
 import {
-  applyMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentDelta,
-  terrainPlacementRefusal, type MapDocumentV3,
+  applyMapDocumentDelta, mapDocumentSemanticHash, mapDocumentSemanticHashNormalized, parseMapDocumentDelta,
+  terrainPlacementRefusal, type MapDocumentDelta, type MapDocumentV3,
 } from '@orchard/sim';
 
 // Native authored island art brings the reviewed 832×832 map to ~5.5 MB.
@@ -25,6 +25,11 @@ interface LiveMapPublicationHead {
   readonly document: MapDocumentV3;
 }
 
+export interface FastLiveMapDeltaHooks {
+  readonly apply: (base: MapDocumentV3, delta: MapDocumentDelta) => { readonly document: MapDocumentV3; readonly changedCellKeys?: readonly string[] };
+  readonly validateDocument: (document: MapDocumentV3, changedCellKeys?: readonly string[]) => MapDocumentV3;
+}
+
 function checkPlacement(current: LiveMapPublicationHead | null, document: MapDocumentV3): MapDocumentV3 {
   if (current !== null) {
     const refusal = terrainPlacementRefusal(current.document, document);
@@ -41,6 +46,7 @@ export function prepareLiveMapPublication(
   clientMutationId: string,
   head: () => LiveMapPublicationHead | null,
   validate: (documentJson: string) => MapDocumentV3,
+  fastDelta?: FastLiveMapDeltaHooks,
 ): MapDocumentV3 | null {
   if (payload.length < 2 || payload.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) {
     throw new Error('invalid_live_map_size');
@@ -58,10 +64,19 @@ export function prepareLiveMapPublication(
   const current = head();
   if (current === null) throw new Error('live_map_delta_base_unavailable');
   if (current.clientMutationId === clientMutationId) {
-    if (mapDocumentSemanticHash(current.document) === delta.targetHash) return null;
+    const currentHash = fastDelta !== undefined
+      ? mapDocumentSemanticHashNormalized(current.document)
+      : mapDocumentSemanticHash(current.document);
+    if (currentHash === delta.targetHash) return null;
     throw new Error('live_map_mutation_id_reused');
   }
   if (current.revision !== expectedRevision) throw new Error('live_map_revision_conflict');
+  if (fastDelta !== undefined) {
+    const applied = fastDelta.apply(current.document, delta);
+    const document = fastDelta.validateDocument(applied.document, applied.changedCellKeys);
+    if (mapDocumentSemanticHashNormalized(document) !== delta.targetHash) throw new Error('live_map_delta_target_mismatch');
+    return checkPlacement(current, document);
+  }
   const documentJson = applyMapDocumentDelta(current.document, delta);
   if (documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) throw new Error('invalid_live_map_size');
   const document = validate(documentJson);

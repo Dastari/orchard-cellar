@@ -7,15 +7,19 @@ const height = (value: unknown): boolean => Number.isInteger(value) && Number(va
 const family = (value: unknown): boolean => typeof value === 'string' && /^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(value);
 
 /** Validate bounded data, not terrain design. No contour compilation, neighbour
- * repair, art/topology matching, or map-wide footprint check belongs here. */
-export function validateLiveMapShape(document: MapDocumentV3): void {
+ * repair, art/topology matching, or map-wide footprint check belongs here.
+ * When `cellKeys` is provided (for a delta applied onto an already-validated
+ * committed base), only those cells are re-checked. */
+export function validateLiveMapShape(document: MapDocumentV3, cellKeys?: Iterable<string>): void {
  if (!height(document.baseElevation)) throw new Error('map_height_invalid');
  // Avoid allocating a key/value pair and two coordinate arrays per override.
- for (const key of Object.keys(document.cells)) {
+ const keys = cellKeys ?? Object.keys(document.cells);
+ for (const key of keys) {
+  const cell = document.cells[key];
+  if (cell === undefined) continue;
   if (!/^\d+,\d+$/u.test(key)) throw new Error('map_cell_invalid');
   const comma = key.indexOf(',');
   const x = Number(key.slice(0, comma)), y = Number(key.slice(comma + 1));
-  const cell = document.cells[key]!;
   if (!Number.isInteger(x) || !Number.isInteger(y)
    || x < 0 || y < 0 || x >= document.width || y >= document.height
    || (cell.elevation !== undefined && !height(cell.elevation))

@@ -106,10 +106,19 @@ export interface AuthorityCollisionBounds {
 /** An extra per-cell channel a caller also wants copied (the server's biomes). */
 export interface AuthorityExtraChannel { readonly type: 'u8' | 'i16'; readonly fill: number }
 
+/** Verified whole-island arrays and per-chunk records retained from an earlier
+ * complete assembly so the next publication can patch only changed chunks. */
+export interface AuthorityCollisionBuilderSeed {
+  readonly arrays: Readonly<Record<string, Uint8Array | Int16Array>>;
+  readonly chunkRecords: ReadonlyMap<string, readonly WorldChunkRecord[]>;
+}
+
 export interface AuthorityCollisionOptions {
   /** Record kinds kept besides the collision ones (the server's static view). */
   readonly extraRecordKinds?: readonly string[];
   readonly extraChannels?: Readonly<Record<string, AuthorityExtraChannel>>;
+  /** Optional verified arrays + per-chunk records to clone before patching changed chunks. */
+  readonly seed?: AuthorityCollisionBuilderSeed;
 }
 
 /**
@@ -144,7 +153,8 @@ export class AuthorityCollisionBuilder {
   readonly #manifest: WorldChunkManifest;
   readonly #meta: ChunkAuthorityManifestMetadata;
   readonly #wanted: ReadonlySet<string>;
-  readonly #records = new Map<string, WorldChunkRecord[]>();
+  readonly #chunkRecords = new Map<string, WorldChunkRecord[]>();
+  #recordsByKind: Map<string, WorldChunkRecord[]> | null = null;
   readonly #orderIssues: string[] = [];
   #order: AuthorityRecordOrderCheck = 'none';
 
@@ -159,21 +169,49 @@ export class AuthorityCollisionBuilder {
     const channelSpecs = record(manifest.metadata['channels']) ? manifest.metadata['channels'] : {};
     const planeSpec = channelSpecs['authority.ground.terrainPlaneBlocked'];
     const planes = record(planeSpec) && Number.isSafeInteger(planeSpec['planes']) && (planeSpec['planes'] as number) >= 1 ? planeSpec['planes'] as number : 1;
-    // Void and solid until a verified chunk overwrites its cells.
-    const arrays: Record<string, Uint8Array | Int16Array> = {
-      'authority.ground.blocked': new Uint8Array(cells).fill(1),
-      'authority.ground.elevations': new Int16Array(cells),
-      'authority.ground.terrainPlaneBlocked': new Uint8Array(cells * planes).fill(1),
-      'authority.ground.horseJumpableTerrain': new Uint8Array(cells),
-      'authority.water.blocked': new Uint8Array(cells).fill(1),
-      medium: new Uint8Array(cells).fill(WORLD_CHUNK_VOID),
-      solidBlocked: new Uint8Array(cells).fill(1),
+    const expectedSpecs: Record<string, { readonly type: 'u8' | 'i16'; readonly length: number; readonly fill: number }> = {
+      'authority.ground.blocked': { type: 'u8', length: cells, fill: 1 },
+      'authority.ground.elevations': { type: 'i16', length: cells, fill: 0 },
+      'authority.ground.terrainPlaneBlocked': { type: 'u8', length: cells * planes, fill: 1 },
+      'authority.ground.horseJumpableTerrain': { type: 'u8', length: cells, fill: 0 },
+      'authority.water.blocked': { type: 'u8', length: cells, fill: 1 },
+      medium: { type: 'u8', length: cells, fill: WORLD_CHUNK_VOID },
+      solidBlocked: { type: 'u8', length: cells, fill: 1 },
     };
     for (const [name, spec] of Object.entries(options.extraChannels ?? {})) {
-      arrays[name] = (spec.type === 'i16' ? new Int16Array(cells) : new Uint8Array(cells)).fill(spec.fill);
+      expectedSpecs[name] = { type: spec.type, length: cells, fill: spec.fill };
+    }
+    const seed = options.seed;
+    const arrays: Record<string, Uint8Array | Int16Array> = {};
+    if (seed !== undefined) {
+      for (const [name, spec] of Object.entries(expectedSpecs)) {
+        const source = seed.arrays[name];
+        const expectedCtor = spec.type === 'i16' ? Int16Array : Uint8Array;
+        if (source === undefined || source.constructor !== expectedCtor || source.length !== spec.length) {
+          throw new Error(`chunk_collision_seed_mismatch:${name}`);
+        }
+        arrays[name] = source.slice();
+      }
+      for (const [key, list] of seed.chunkRecords) {
+        this.#chunkRecords.set(key, [...list]);
+      }
+    } else {
+      // Void and solid until a verified chunk overwrites its cells.
+      for (const [name, spec] of Object.entries(expectedSpecs)) {
+        const array = spec.type === 'i16' ? new Int16Array(spec.length) : new Uint8Array(spec.length);
+        if (spec.fill !== 0) array.fill(spec.fill);
+        arrays[name] = array;
+      }
     }
     this.arrays = arrays;
     this.#wanted = new Set([...COLLISION_RECORD_KINDS, ...(options.extraRecordKinds ?? [])]);
+  }
+
+  /** Immutable snapshot of arrays and per-chunk records for incremental reuse. */
+  snapshot(): AuthorityCollisionBuilderSeed {
+    const chunkRecords = new Map<string, readonly WorldChunkRecord[]>();
+    for (const [key, list] of this.#chunkRecords) chunkRecords.set(key, list);
+    return { arrays: this.arrays, chunkRecords };
   }
 
   /** Validates every channel shape, then copies the chunk's interior cells inside
@@ -199,17 +237,32 @@ export class AuthorityCollisionBuilder {
         (target as Uint8Array).set((data as Uint8Array).subarray(from, from + x1 - x0), plane * cells + (tileY - originY) * width + x0 - originX);
       }
     }
+    const kept: WorldChunkRecord[] = [];
     for (const item of chunk.records) {
       if (!this.#wanted.has(item.kind)) continue;
-      const list = this.#records.get(item.kind);
-      if (list === undefined) this.#records.set(item.kind, [item]); else list.push(item);
+      kept.push(item);
     }
+    this.#chunkRecords.set(`${cx}:${cy}`, kept);
+    this.#recordsByKind = null;
     return undefined;
+  }
+
+  #groupedRecords(): Map<string, WorldChunkRecord[]> {
+    if (this.#recordsByKind !== null) return this.#recordsByKind;
+    const byKind = new Map<string, WorldChunkRecord[]>();
+    for (const list of this.#chunkRecords.values()) {
+      for (const item of list) {
+        const bucket = byKind.get(item.kind);
+        if (bucket === undefined) byKind.set(item.kind, [item]); else bucket.push(item);
+      }
+    }
+    this.#recordsByKind = byKind;
+    return byKind;
   }
 
   /** One kind's record values in stream order, checked per `order`. */
   records<T>(kind: string): T[] {
-    const list = this.#records.get(kind) ?? [];
+    const list = this.#groupedRecords().get(kind) ?? [];
     if (this.#order === 'exact') {
       // Whole publications require a permutation of 0..length-1. Place values
       // directly, bounding the index before writing even for malformed ordinals.

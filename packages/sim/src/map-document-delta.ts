@@ -1,4 +1,9 @@
-import { mapDocumentV3Hash, normalizeMapDocumentV3, type MapDocumentV3 } from './map-document-v3.js';
+import { MAP_BIOME_IDS, type MapBiomeId } from './biomes.js';
+import type { SpaceLandmarkDefinition } from './content/world-definition.js';
+import { cellPartContourLevel, parseCellParts } from './map-cell-parts.js';
+import { canonicalCell, mapDocumentUsesSurvivalIslandBase, type MapCellOverride } from './map-document.js';
+import { mapDocumentV3Hash, normalizeMapDocumentV3, parseMapDocumentV3Value, type MapDocumentV3, type MapDocumentV3CellOverride } from './map-document-v3.js';
+import { hashMapText } from './map-text-hash.js';
 import { settleMapRegions, type MapRegion } from './map-regions.js';
 
 /** Keys, never array offsets: unrelated objects/terrain are absent from uploads. */
@@ -31,6 +36,26 @@ export function mapDocumentSemanticHash(document: MapDocumentV3): string {
     delete authored.role;
     return authored;
   }) });
+}
+
+/** Semantic hash for an already-normalized `MapDocumentV3` (just returned by
+ * `parseMapDocumentV3` or `normalizeMapDocumentV3` without mutation): stripping
+ * `role` preserves landmark sort order and setting `revision: 0` changes no
+ * collections, so a second whole-island normalization is unnecessary. */
+export function mapDocumentSemanticHashNormalized(document: MapDocumentV3): string {
+  let hasRole = false;
+  for (let i = 0; i < document.landmarks.length; i += 1) {
+    if (document.landmarks[i]!.role !== undefined) { hasRole = true; break; }
+  }
+  const landmarks = hasRole
+    ? document.landmarks.map(landmark => {
+      if (landmark.role === undefined) return landmark;
+      const authored = { ...landmark };
+      delete authored.role;
+      return authored;
+    })
+    : document.landmarks;
+  return hashMapText(`${JSON.stringify({ ...document, revision: 0, landmarks }, null, 2)}\n`);
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -148,6 +173,111 @@ export function applyMapDocumentDelta(base: MapDocumentV3, delta: MapDocumentDel
     result[collection] = collection === 'cells' ? Object.fromEntries(values) : [...values.values()];
   }
   return JSON.stringify(result);
+}
+
+function validateAndCanonicalizeDeltaCell(
+  value: Record<string, unknown>,
+  generated: boolean,
+  baseBiome: MapBiomeId,
+): MapDocumentV3CellOverride | null {
+  if ('parts' in value && value['parts'] !== undefined) {
+    const parts = parseCellParts(value['parts']);
+    if (parts === null) throw new Error('Map cell parts are invalid');
+    if (value['terrainOverride'] !== undefined && parts.some(({ slot }) => cellPartContourLevel(slot) !== null)) {
+      throw new Error('Map cell has both a terrain override and a contour part');
+    }
+  }
+  const biome = value['biome'];
+  if (biome !== undefined && !MAP_BIOME_IDS.includes(biome as MapBiomeId)) {
+    throw new TypeError('Map V3 biome override is invalid');
+  }
+  const cell: MapCellOverride & { biome?: MapBiomeId } = canonicalCell(value as MapCellOverride);
+  if (biome !== undefined && (generated || biome !== baseBiome)) {
+    cell.biome = biome as MapBiomeId;
+  } else if (Object.keys(cell).length === 0) {
+    return null;
+  }
+  return cell;
+}
+
+/**
+ * Applies a parsed delta onto an already-parsed, normalized `base` document
+ * without serializing and re-parsing the entire 10 MB island.
+ * - Cell-only deltas validate and canonicalize every changed cell directly and
+ *   preserve untouched cell references (`changedCellKeys` returned so callers
+ *   can scope shape validation to modified cells).
+ * - Any metadata or non-cell collection change runs full `parseMapDocumentV3Value`
+ *   in memory (still skipping the 10 MB `JSON.stringify` + `JSON.parse` round-trip).
+ */
+export function applyMapDocumentDeltaToNormalized(
+  base: MapDocumentV3,
+  delta: MapDocumentDelta,
+  authoredLandmarks?: readonly SpaceLandmarkDefinition[],
+): { readonly document: MapDocumentV3; readonly changedCellKeys?: readonly string[] } {
+  delta = parseMapDocumentDelta(delta);
+  if (mapDocumentSemanticHashNormalized(base) !== delta.baseHash) throw new Error('live_map_delta_base_mismatch');
+  const collectionNames = Object.keys(delta.collections ?? {});
+  const cellOnly = (delta.metadata === undefined || Object.keys(delta.metadata).length === 0)
+    && collectionNames.every(name => name === 'cells');
+  if (cellOnly) {
+    const changes = delta.collections?.cells;
+    if (changes === undefined || Object.keys(changes).length === 0) {
+      return { document: base, changedCellKeys: [] };
+    }
+    const generated = mapDocumentUsesSurvivalIslandBase(base);
+    const cells: Record<string, MapDocumentV3CellOverride> = { ...base.cells };
+    const changedCellKeys: string[] = [];
+    let addedNewKey = false;
+    for (const [key, raw] of Object.entries(changes)) {
+      const existed = Object.prototype.hasOwnProperty.call(cells, key);
+      if (raw === null) {
+        if (!existed) throw new Error('live_map_delta_missing_key');
+        delete cells[key];
+      } else {
+        const canonical = validateAndCanonicalizeDeltaCell(raw as Record<string, unknown>, generated, base.baseBiome);
+        if (canonical === null) {
+          if (existed) delete cells[key];
+        } else {
+          if (!existed) addedNewKey = true;
+          cells[key] = canonical;
+          changedCellKeys.push(key);
+        }
+      }
+    }
+    if (addedNewKey) {
+      const sorted: Record<string, MapDocumentV3CellOverride> = {};
+      for (const key of Object.keys(cells).sort((left, right) => left.localeCompare(right))) {
+        sorted[key] = cells[key]!;
+      }
+      return { document: { ...base, cells: sorted }, changedCellKeys };
+    }
+    return { document: { ...base, cells }, changedCellKeys };
+  }
+  const result: Record<string, unknown> = { ...base, ...delta.metadata };
+  for (const [name, changes] of Object.entries(delta.collections ?? {})) {
+    const collection = name as Collection;
+    if (collection === 'cells') {
+      const cells: Record<string, unknown> = { ...base.cells };
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === null) {
+          if (!Object.prototype.hasOwnProperty.call(cells, key)) throw new Error('live_map_delta_missing_key');
+          delete cells[key];
+        } else {
+          cells[key] = value;
+        }
+      }
+      result['cells'] = cells;
+      continue;
+    }
+    const values = entries(base, collection);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) {
+        if (!values.delete(key)) throw new Error('live_map_delta_missing_key');
+      } else values.set(key, value);
+    }
+    result[collection] = [...values.values()];
+  }
+  return { document: parseMapDocumentV3Value(result, authoredLandmarks) };
 }
 
 export interface MergedMapDocument {

@@ -152,7 +152,12 @@ import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, sho
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
-import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
+import {
+  chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, hintPublicationMapHead, publicationMapHead,
+  repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument,
+  verifiedChunkHistoryDocumentIncremental, type VerifiedPreviousArchive,
+} from './live-map-chunk-history.js';
+import { applyMapDocumentDeltaToNormalized, liveMapHeadDetails } from '@orchard/sim';
 import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe, nextDelveRecord, rogueUpgradeModifiers, type DelveOutcome } from '@orchard/sim';
 import { orchardHarvestResult, hangingFruit, fruitTaken, fruitYield, fallenFruitPlace } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
@@ -14727,20 +14732,25 @@ function liveMapGeneratedResourceSuppressed(
 function validatedLiveMapDocument(
   ctx: WorldReducerContext,
   mapId: string,
-  documentJson: string,
+  documentJson: string | MapDocumentV3,
+  changedCellKeys?: readonly string[],
 ): MapDocumentV3 {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/u.test(mapId)) throw new SenderError('invalid_live_map_id');
-  if (documentJson.length < 2 || documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) {
-    throw new SenderError('invalid_live_map_size');
-  }
   let document: MapDocumentV3;
-  try {
-    document = parseMapDocumentV3(
-      documentJson,
-      mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined,
-    );
-  } catch {
-    throw new SenderError('invalid_live_map_document');
+  if (typeof documentJson === 'string') {
+    if (documentJson.length < 2 || documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) {
+      throw new SenderError('invalid_live_map_size');
+    }
+    try {
+      document = parseMapDocumentV3(
+        documentJson,
+        mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined,
+      );
+    } catch {
+      throw new SenderError('invalid_live_map_document');
+    }
+  } else {
+    document = documentJson;
   }
   if (document.id !== mapId) throw new SenderError('live_map_id_mismatch');
   if (mapId === LIVE_ISLAND_MAP_ID && (document.width !== SURVIVAL_WORLD_SIZE
@@ -14759,7 +14769,10 @@ function validatedLiveMapDocument(
     || document.anchors.length > LIVE_MAP_MAX_ANCHORS) {
     throw new SenderError('live_map_content_limit');
   }
-  try { validateLiveMapShape(document); }
+  try {
+    if (changedCellKeys === undefined) validateLiveMapShape(document);
+    else validateLiveMapShape(document, changedCellKeys);
+  }
   catch { throw new SenderError('invalid_live_map_document'); }
   // Geometry conventions are authoring assistance, never a publication gate.
   if (document.anchors.some(({ kind }) => !LIVE_MAP_ANNOTATION_ANCHOR_KINDS.has(kind))) {
@@ -18530,9 +18543,32 @@ function liveMapRevisionDocument(ctx: Pick<WorldReducerContext, 'db'>, revision:
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
 }
 
+/** Verified committed chunk archive matching the current live topside map head, if any. */
+function verifiedLiveTopsideArchive(
+  ctx: Pick<WorldReducerContext, 'db'>,
+  readHead: (json: string) => MapDocumentV3,
+): VerifiedPreviousArchive | undefined {
+  const existing = ctx.db.live_map_document.mapId.find(LIVE_ISLAND_MAP_ID);
+  const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  if (existing === null || shadow === null) return undefined;
+  let archiveManifest: string | undefined;
+  for (const row of ctx.db.live_map_revision.by_map.filter(LIVE_ISLAND_MAP_ID)) {
+    if (row.revision === existing.revision && row.contentHash === existing.contentHash) {
+      const archived = ctx.db.live_map_chunk_revision.id.find(row.id);
+      if (archived !== null && archived.manifestJson === shadow.manifestJson) {
+        archiveManifest = archived.manifestJson;
+        break;
+      }
+    }
+  }
+  if (archiveManifest === undefined) return undefined;
+  return { document: readHead(existing.documentJson), manifestJson: archiveManifest };
+}
+
 /** Restore/undo never advances the topside document alone. Old blobs are repinned, not regenerated. */
 function commitRestoredLiveMapSnapshot(ctx: WorldReducerContext, document: MapDocumentV3,
-  expectedRevision: number, clientMutationId: string, revisionId: bigint): void {
+  expectedRevision: number, clientMutationId: string, revisionId: bigint,
+  restoreContext?: { readonly blobs?: ChunkBlobReader; readonly readHead?: (json: string) => MapDocumentV3; readonly alreadyNormalized?: boolean }): void {
   if (document.id !== LIVE_ISLAND_MAP_ID) {
     commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, { preserveUnspecifiedPolicy: false });
     return;
@@ -18540,17 +18576,33 @@ function commitRestoredLiveMapSnapshot(ctx: WorldReducerContext, document: MapDo
   const history = ctx.db.live_map_chunk_revision.id.find(revisionId);
   if (history === null) throw new SenderError('chunk_history_not_backfilled');
   const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
-  const manifestJson = repinChunkHistoryManifest(history.manifestJson, document, expectedRevision + 1);
+  const blobs = restoreContext?.blobs ?? publicationBlobReader(historyBlobReader(ctx));
+  const readHead = restoreContext?.readHead ?? publicationHeadReader(json => parseMapDocumentV3(json, activeTopsideLandmarks(ctx)));
+  const nextRevision = expectedRevision + 1;
+  const precomputed = liveMapHeadDetails(document, nextRevision, restoreContext?.alreadyNormalized === true);
+  if (precomputed.documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) throw new SenderError('invalid_live_map_size');
+  const documentSha256 = worldChunkHash(new TextEncoder().encode(precomputed.prettyJson));
+  const manifestJson = repinChunkHistoryManifest(history.manifestJson, document, nextRevision, {
+    contentHash: precomputed.contentHash, documentSha256,
+  });
+  const previous = verifiedLiveTopsideArchive(ctx, readHead);
+  hintPublicationMapHead(document, {
+    alreadyNormalized: true,
+    precomputed: { revision: nextRevision, ...precomputed },
+    ...(previous === undefined ? {} : { previous }),
+  });
   const before = islandBeforePublication(ctx);
   try {
     commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, {
       preserveUnspecifiedPolicy: false,
       authoredRestoreRetry: true,
+      publicationBlobs: blobs,
+      readHead,
       afterHead: () => {
         requireSameChunkAssetRevision(ctx, manifestJson);
-        commitWorldChunkShadow(ctx, { manifestJson, mapId: document.id,
+        commitWorldChunkShadow(ctx, { blobs, manifestJson, mapId: document.id,
           contentHash: history.registryContentHash, expectedRevision: shadow?.revision ?? 0 });
-        requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx));
+        requireIslandHarmsNobody(ctx, before, requireServableChunkPublication(ctx, blobs));
       },
     });
   } catch (error) { chunkAuthorityDispatcher.release(); throw error; }
@@ -19904,16 +19956,32 @@ function requireLiveMapPublisher(ctx: WorldReducerContext, purpose: 'write' | 'r
 function preparedLiveMapPublication(ctx: WorldReducerContext, mapId: string, expectedRevision: number,
   documentJson: string, clientMutationId: string) {
   try {
-    const readHead = publicationHeadReader(json => parseMapDocumentV3(json,
-      mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined));
+    const landmarks = mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined;
+    const readHead = publicationHeadReader(json => parseMapDocumentV3(json, landmarks));
     const document = prepareLiveMapPublication(documentJson, expectedRevision, clientMutationId, () => {
       const head = ctx.db.live_map_document.mapId.find(mapId);
       return head === null ? null : {
         revision: head.revision, clientMutationId: head.clientMutationId,
         document: readHead(head.documentJson),
       };
-    }, json => validatedLiveMapDocument(ctx, mapId, json));
-    return document === null ? null : { document, readHead };
+    }, json => validatedLiveMapDocument(ctx, mapId, json), {
+      apply: (base, delta) => applyMapDocumentDeltaToNormalized(base, delta, landmarks),
+      validateDocument: (next, changedCellKeys) => validatedLiveMapDocument(ctx, mapId, next, changedCellKeys),
+    });
+    if (document === null) return null;
+    if (mapId === LIVE_ISLAND_MAP_ID) {
+      const existing = ctx.db.live_map_document.mapId.find(mapId);
+      const nextRevision = (existing?.revision ?? 0) + 1;
+      const precomputed = liveMapHeadDetails(document, nextRevision, true);
+      if (precomputed.documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) throw new Error('invalid_live_map_size');
+      const previous = existing === null ? undefined : verifiedLiveTopsideArchive(ctx, readHead);
+      hintPublicationMapHead(document, {
+        alreadyNormalized: true,
+        precomputed: { revision: nextRevision, ...precomputed },
+        ...(previous === undefined ? {} : { previous }),
+      });
+    }
+    return { document, readHead };
   } catch (error) {
     throw new SenderError(error instanceof Error ? error.message : 'invalid_live_map_document');
   }
@@ -20072,12 +20140,35 @@ export const nameLiveMap = spacetimedb.reducer(
 function restoreLiveMapFromHistory(ctx: WorldReducerContext, { revisionId, expectedRevision, clientMutationId }: { readonly revisionId: bigint; readonly expectedRevision: number; readonly clientMutationId: string }): void {
   const revision = ctx.db.live_map_revision.id.find(revisionId);
   if (revision === null) throw new SenderError('live_map_revision_not_found');
-  const archivedJson = liveMapRevisionDocument(ctx, revision);
-  const validateRuntime = (documentJson: string): MapDocumentV3 => validatedLiveMapDocument(ctx, revision.mapId, documentJson);
-  const document = revision.mapId === LIVE_ISLAND_MAP_ID
-    ? validatedChunkHistoryRestoreDocument(archivedJson, validateRuntime)
-    : validateRuntime(archivedJson);
-  commitRestoredLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, revisionId);
+  if (revision.mapId === LIVE_ISLAND_MAP_ID) {
+    const history = ctx.db.live_map_chunk_revision.id.find(revision.id);
+    if (history === null) {
+      if (revision.documentJson.length === 0) throw new SenderError('chunk_history_not_backfilled');
+      const validateRuntime = (documentJson: string): MapDocumentV3 => validatedLiveMapDocument(ctx, revision.mapId, documentJson);
+      const document = validatedChunkHistoryRestoreDocument(revision.documentJson, validateRuntime);
+      commitRestoredLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, revisionId);
+    } else {
+      const blobs = publicationBlobReader(historyBlobReader(ctx));
+      const landmarks = activeTopsideLandmarks(ctx);
+      const readHead = publicationHeadReader(json => parseMapDocumentV3(json, landmarks));
+      const currentArchive = verifiedLiveTopsideArchive(ctx, readHead);
+      let archived: MapDocumentV3;
+      try {
+        archived = currentArchive !== undefined
+          ? verifiedChunkHistoryDocumentIncremental(revision, history.manifestJson, blobs, currentArchive)
+          : verifiedChunkHistoryDocument(revision, history.manifestJson, blobs);
+      } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
+      const validateRuntime = (doc: MapDocumentV3): MapDocumentV3 => validatedLiveMapDocument(ctx, revision.mapId, doc);
+      const document = validatedChunkHistoryRestoreDocument(archived, validateRuntime);
+      commitRestoredLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, revisionId, {
+        blobs, readHead, alreadyNormalized: true,
+      });
+    }
+  } else {
+    const archivedJson = liveMapRevisionDocument(ctx, revision);
+    const document = validatedLiveMapDocument(ctx, revision.mapId, archivedJson);
+    commitRestoredLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, revisionId);
+  }
   insertLegacyAdminAudit(ctx, {
     id: 0n,
     actor: ctx.sender,
@@ -30479,9 +30570,20 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   if (!Number.isSafeInteger(raw?.spaceId) || raw?.spaceId !== TOPSIDE_SPACE_ID || input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
   const spaceId = BigInt(raw.spaceId);
   const previous = ctx.db.world_chunk_shadow.spaceId.find(spaceId);
+  const trustedPrevious = previous === null ? undefined : (() => {
+    try {
+      const parsed = JSON.parse(previous.manifestJson) as { spaceId?: unknown; assetRevision?: unknown } | null;
+      if (parsed?.spaceId !== raw.spaceId || typeof parsed.assetRevision !== 'string') return undefined;
+      const heads = new Map<string, { readonly contentHash: string; readonly byteLength: number }>();
+      for (const row of ctx.db.world_chunk_head.by_space.filter(spaceId)) {
+        heads.set(`${row.cx}:${row.cy}`, { contentHash: row.contentHash, byteLength: row.byteLength });
+      }
+      return heads.size > 0 ? { spaceId: raw.spaceId, assetRevision: parsed.assetRevision, heads } : undefined;
+    } catch { return undefined; }
+  })();
   const pictures = publishedTerrainPictures(ctx.db);
   const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: map.revision, mapHash: map.contentHash,
-    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx), pictures.look));
+    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx), pictures.look, trustedPrevious));
   if (input.expectedRevision === 0xffffffff) throw new SenderError('chunk_shadow_revision_exhausted');
   const revision = input.expectedRevision + 1;
   for (const row of ctx.db.world_chunk_head.by_space.filter(spaceId)) ctx.db.world_chunk_head.id.delete(row.id);

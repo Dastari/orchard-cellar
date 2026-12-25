@@ -658,7 +658,7 @@ export interface ChunkBlobReader {
  * retain the reader across transactions. Larger publications stream the excess. */
 export function publicationBlobReader(read: ChunkBlobReader): ChunkBlobReader {
   const rows = new Map<string, Uint8Array>();
-  let remaining = 40 * 1024 * 1024;
+  let remaining = 64 * 1024 * 1024;
   return Object.assign((hash: string) => {
     const hit = rows.get(hash);
     if (hit) return hit;

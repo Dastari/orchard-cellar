@@ -4,16 +4,21 @@
  * main Studio bundle.
  */
 import {
-  activeSurvivalLandmarks, bootstrapContentRegistry, buildContentRegistry, liveMapHeadSource, parseMapDocumentV3, TOPSIDE_SPACE_ID,
-  type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3,
+  activeSurvivalLandmarks, bootstrapContentRegistry, buildContentRegistry, defaultBiomeForSurface, liveMapHeadSource,
+  mapDocumentUsesSurvivalIslandBase, parseMapDocumentV3, SURVIVAL_BIOMES, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION,
+  survivalBiomeAt, TOPSIDE_SPACE_ID,
+  type CellPart, type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3, type MapSurfaceKind, type SurvivalBiome,
 } from '@orchard/sim';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
 import { liveIslandTerrain, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
+import { terrainForWorld } from '@orchard/engine/terrain';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
+import type { GroundTerrain } from '@orchard/engine/map-painting/ground-pictures';
 import { assertLooksWanted } from '@orchard/engine/map-painting/land-tiles';
+import { keepWoodPictures, type WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
 import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
-import { repaint } from './repaint.js';
+import { currentRepaintBase, repaint } from './repaint.js';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { assertMapRecordsReach, captureWorldChunkSnapshot, materializeWorldChunks, verifyWorldChunkParity } from './materialize.js';
 import {
@@ -27,14 +32,63 @@ export function publicationRegistry(contentRows: readonly ContentDefinitionRow[]
   return built.registry;
 }
 
-/**
- * The head `publishLiveMapWithChunks` commits for this edit, derived exactly as the server derives it:
- * `prepareLiveMapPublication` over the head parsed with the active topside landmarks, the previous
- * combat policy kept when the edit leaves it unspecified (`commitLiveMapSnapshot`), then
- * `liveMapHeadSource` at the next revision.
- */
-export function predictLiveMapHead(input: Pick<LiveMapPublicationInput, 'head' | 'deltaJson' | 'expectedRevision' | 'clientMutationId'>,
-  registry: ContentRegistry): LiveMapDocumentRow {
+const BIOME_INDEX = new Map<string, number>(SURVIVAL_BIOMES.map((biome, index) => [biome, index]));
+
+function survivalSurfaceForBiome(biome: SurvivalBiome): MapSurfaceKind {
+  if (biome === 'water' || biome === 'freshwater' || biome === 'waterfall' || biome === 'oasis_water') return 'water';
+  if (biome === 'beach' || biome === 'desert_shore' || biome === 'black_beach') return 'sand';
+  if (biome === 'highland' || biome === 'ridge' || biome === 'desert_ridge' || biome === 'coastal_cliff') return 'stone';
+  if (biome === 'dirt_terrace' || biome === 'dirt_ridge') return 'dirt';
+  return 'grass';
+}
+
+/** Fast terrain projection with exact `biomes`, `elevations` and `cellParts` for fail-fast picture/look checks
+ * before compiling collisions or painting squares. */
+export function terrainForPictureChecks(document: MapDocumentV3): GroundTerrain & WoodTerrain {
+  const { width, height } = document;
+  const length = width * height;
+  const generatedIsland = mapDocumentUsesSurvivalIslandBase(document);
+  const seed = document.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED;
+  const generatorVersion = document.provenance.generatorVersion ?? SURVIVAL_WORLD_VERSION;
+  let biomes: Uint8Array;
+  let elevations: Int16Array;
+  if (generatedIsland) {
+    const generated = terrainForWorld(seed, generatorVersion);
+    biomes = generated.biomes.slice();
+    elevations = generated.elevations.slice();
+  } else {
+    biomes = new Uint8Array(length).fill(BIOME_INDEX.get(document.baseBiome) ?? 0);
+    elevations = new Int16Array(length).fill(document.baseElevation);
+  }
+  let cellParts: Map<number, readonly CellPart[]> | undefined;
+  for (const [key, cell] of Object.entries(document.cells)) {
+    const sep = key.indexOf(',');
+    if (sep <= 0) continue;
+    const tileX = Number(key.slice(0, sep));
+    const tileY = Number(key.slice(sep + 1));
+    if (!Number.isInteger(tileX) || !Number.isInteger(tileY) || tileX < 0 || tileY < 0 || tileX >= width || tileY >= height) continue;
+    const index = tileY * width + tileX;
+    if (cell.elevation !== undefined) elevations[index] = cell.elevation;
+    if (cell.biome !== undefined) {
+      biomes[index] = BIOME_INDEX.get(cell.biome) ?? 0;
+    } else if (cell.surface !== undefined || cell.feature !== undefined) {
+      const surface = cell.feature === 'river' ? 'water'
+        : cell.feature === 'path' ? 'dirt'
+          : cell.surface ?? (generatedIsland ? survivalSurfaceForBiome(survivalBiomeAt(seed, tileX, tileY)) : document.baseSurface);
+      biomes[index] = BIOME_INDEX.get(defaultBiomeForSurface(surface)) ?? 0;
+    }
+    if (cell.parts !== undefined && cell.parts.length > 0) {
+      cellParts ??= new Map();
+      cellParts.set(index, cell.parts);
+    }
+  }
+  return { width, height, biomes, elevations, dirtTerraces: new Uint8Array(0), ...(cellParts === undefined ? {} : { cellParts }) };
+}
+
+function predictLiveMapHeadDocuments(
+  input: Pick<LiveMapPublicationInput, 'head' | 'deltaJson' | 'expectedRevision' | 'clientMutationId'>,
+  registry: ContentRegistry,
+): { readonly previous: MapDocumentV3; readonly document: MapDocumentV3; readonly row: LiveMapDocumentRow } {
   if (input.head.revision !== input.expectedRevision) throw new Error('live_map_revision_conflict');
   const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
   const previous = parseMapDocumentV3(input.head.documentJson, landmarks);
@@ -45,7 +99,27 @@ export function predictLiveMapHead(input: Pick<LiveMapPublicationInput, 'head' |
   if (document.id !== LIVE_ISLAND_PUBLICATION_MAP_ID) throw new Error('live_map_id_mismatch');
   if (document.combatRegions === undefined && previous.combatRegions !== undefined) document = { ...document, combatRegions: previous.combatRegions };
   const head = liveMapHeadSource(document, input.expectedRevision + 1);
-  return { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.expectedRevision + 1, documentJson: head.documentJson, contentHash: head.contentHash };
+  return {
+    previous,
+    document: head.document,
+    row: { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.expectedRevision + 1, documentJson: head.documentJson, contentHash: head.contentHash },
+  };
+}
+
+/**
+ * The head `publishLiveMapWithChunks` commits for this edit, derived exactly as the server derives it:
+ * `prepareLiveMapPublication` over the head parsed with the active topside landmarks, the previous
+ * combat policy kept when the edit leaves it unspecified (`commitLiveMapSnapshot`), then
+ * `liveMapHeadSource` at the next revision.
+ */
+export function predictLiveMapHead(input: Pick<LiveMapPublicationInput, 'head' | 'deltaJson' | 'expectedRevision' | 'clientMutationId'>,
+  registry: ContentRegistry): LiveMapDocumentRow {
+  return predictLiveMapHeadDocuments(input, registry).row;
+}
+
+export interface MaterializeLiveMapPublicationOptions {
+  /** Derive the repaint base from `input.head` lazily after fail-fast checks pass. */
+  readonly repaintBaseFromHead?: boolean;
 }
 
 /**
@@ -54,10 +128,11 @@ export function predictLiveMapHead(input: Pick<LiveMapPublicationInput, 'head' |
  * parity check against the server reference. Throws rather than return an unverified publication.
  */
 export function materializeLiveMapPublication(input: LiveMapPublicationInput,
-  onPhase: (phase: LiveMapPublicationPhase) => void = () => undefined): MaterializedLiveMapPublication {
+  onPhase: (phase: LiveMapPublicationPhase) => void = () => undefined,
+  options: MaterializeLiveMapPublicationOptions = {}): MaterializedLiveMapPublication {
   onPhase('predicting');
   const registry = publicationRegistry(input.contentRows);
-  const row = predictLiveMapHead(input, registry);
+  const { previous: previousDocument, document: nextDocument, row } = predictLiveMapHeadDocuments(input, registry);
   assertMapRecordsReach(row, registry);
   const atlasIndex = JSON.parse(input.atlasIndexSource) as { readonly assetPacks?: Readonly<Record<string, unknown>> };
   const atlasPackIdsForAssets = (assetIds: readonly string[]): readonly string[] => assetIds.map(id => {
@@ -66,14 +141,29 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
     return pack;
   });
   const assetRevision = worldChunkHash(new TextEncoder().encode(input.atlasIndexSource));
+  const previous = [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []];
+  // Fail fast: every refusal that needs no painting or full collision compilation runs first.
+  const nextCheckTerrain = terrainForPictureChecks(nextDocument);
+  let baseCheckTerrainCache: (GroundTerrain & WoodTerrain) | undefined;
+  const baseCheckTerrain = () => (baseCheckTerrainCache ??= terrainForPictureChecks(previousDocument));
+  assertLooksWanted(baseCheckTerrain, nextCheckTerrain, [], input.newLooks);
+  if (input.repaint) {
+    keepWoodPictures(nextCheckTerrain, previous, options.repaintBaseFromHead ? baseCheckTerrain() : currentRepaintBase());
+  }
   onPhase('materialising');
   const raw = captureWorldChunkSnapshot(row, registry);
-  const previous = [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []];
   const lives: LiveMapDocumentRow = { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.head.revision, documentJson: input.head.documentJson, contentHash: worldChunkHash(new TextEncoder().encode(input.head.documentJson)) };
   const wanted = (stale: Parameters<typeof assertLooksWanted>[2]): void => { assertLooksWanted(() => liveIslandTerrain(lives, registry), raw.terrain, stale, input.newLooks); };
-  // Painting takes long, so an island that nobody said yes to is refused before it. What is painted here is never missing.
-  if (input.repaint) { wanted([]); onPhase('painting'); }
-  const painted = input.repaint ? repaint(raw.terrain, previous) : null;
+  let repaintBase = currentRepaintBase();
+  if (input.repaint) {
+    if (options.repaintBaseFromHead) {
+      const base = liveIslandTerrain(lives, registry);
+      if (!base) throw new Error('terrain_picture_base_missing');
+      repaintBase = base;
+    }
+    onPhase('painting');
+  }
+  const painted = input.repaint ? repaint(raw.terrain, previous, repaintBase) : null;
   const { snapshot, fit } = painted
     ? { snapshot: { ...raw, records: [...raw.records, ...painted.pictures.map(terrainPictureRecord)] }, fit: { stale: [] } }
     : withMapPictures(raw, previous);
