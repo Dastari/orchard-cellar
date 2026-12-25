@@ -816,7 +816,7 @@ export class AudioBus implements GameAudio {
           return;
         }
         const previous = this.activePlayback;
-        if (previous) this.retirePlayback(previous, this.recordingTransitionFadeOut(previous, rule));
+        if (previous) this.retirePlayback(previous, skipPhrases ? fadeSeconds : this.recordingTransitionFadeOut(previous, rule));
         this.activePlayback = recording;
         this.saveMusicPlayback();
         return;

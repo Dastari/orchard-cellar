@@ -340,7 +340,8 @@ describe('recorded music playback', () => {
     const bus = new AudioBus({ ambienceEnabled: false, mediaHost: rig.mediaHost });
     bus.setMusicContext({ scene: 'title', tags: [] });
     await bus.unlock();
-    await vi.advanceTimersByTimeAsync(20);
+    // The director starts the lazy module import outside unlock's promise.
+    await vi.waitFor(() => expect(rig.createdAudio[0]?.playCount).toBe(1));
     expect(rig.fetchedUrls).toContain('/generated/music/soundplan/s011.song.json');
     expect(rig.createdAudio.map(el => el.src)).toEqual(['/generated/music/recordings/title.mp3']);
     expect(bus.getStatus()).toMatchObject({ song: 'title', source: 'recording' });

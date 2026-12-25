@@ -3,11 +3,13 @@ import { releaseFile } from '@orchard/ui/release-file';
 import type { MusicPlayback, RecordedCueEntry } from './cue-playback.js';
 
 const root = '/generated/music/soundplan/';
-// Trim to the shipped music levels after the layers add up. The extended
-// stay measures -17.6 LUFS before the same -20 LUFS camp target.
-const trimDb: Record<string, number> = { s101: -2.4, s002: -2.8 };
+// Measured full-intensity levels, before applying the recording manifest's
+// target. All other mapped performances measure -20 LUFS.
+const performanceLufs: Record<string, number> = { s101: -17.6, s002: -13.2, s004: -21.1 };
 const scores = new Map([
   ['title.mp3', 's011'], ['camp.mp3', 's101'], ['cavern_guardian.mp3', 's002'],
+  ['willowharbour.mp3', 's003'], ['night_island.mp3', 's004'], ['cave.mp3', 's005'],
+  ['island_day.mp3', 's006'], ['farm.mp3', 's007'], ['houses.mp3', 's008'], ['full_sail.mp3', 's210'],
 ]);
 
 interface Options {
@@ -42,7 +44,7 @@ export class SoundplanPlayback implements MusicPlayback {
   readonly tonic: number;
   private readonly output: GainNode;
   private current: Player;
-  private incoming?: Player;
+  private incoming: Player | undefined;
   private swapAt = Infinity;
   private timer?: ReturnType<typeof setInterval>;
   private intensity: number;
@@ -91,7 +93,8 @@ export class SoundplanPlayback implements MusicPlayback {
       ready.throwIfAborted();
       const at = context.currentTime + 0.04;
       deck.output.gain.setValueAtTime(0, at);
-      const gain = 10 ** ((trimDb[id] ?? 0.5) / 20);
+      const level = performanceLufs[id] ?? -20;
+      const gain = 10 ** (((entry.integratedLufs ?? level) - level) / 20);
       deck.output.gain.linearRampToValueAtTime(gain, at + Math.max(0.005, options.fade));
       deck.play(deck.current, at, from);
       deck.timer = setInterval(() => deck.tick(), 200);

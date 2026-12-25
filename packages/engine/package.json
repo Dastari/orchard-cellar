@@ -15,7 +15,7 @@
     "@orchard/sim": "*",
     "@orchard/terrain-painter": "*",
     "@orchard/ui": "*",
-    "soundplan": "https://github.com/Dastari/soundplan/releases/download/v0.11.1/soundplan-0.11.1.tgz"
+    "soundplan": "https://github.com/Dastari/soundplan/releases/download/v0.12.0/soundplan-0.12.0.tgz"
   },
   "devDependencies": {
     "vite": "^8.4.5"
