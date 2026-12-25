@@ -308,6 +308,169 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:beat_chain_links",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:chain_links",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 280
+  },
+  {
+    "id": "process:beat_copper_plate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:copper_bar",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:beat_iron_plate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:iron_plate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:beat_iron_rods",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:iron_rod",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:beat_nails",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_piece",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:nails",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:burn_bricks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:clay",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:brick",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
+    "id": "process:burn_glass_panes",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:sand",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:glass_pane",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
+    "id": "process:burn_glass_tubes",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:glass_pane",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:glass_tube",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
     "id": "process:cook_beef",
     "kind": "process",
     "schemaVersion": 1,

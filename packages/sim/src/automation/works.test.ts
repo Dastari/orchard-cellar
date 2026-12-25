@@ -254,6 +254,35 @@ describe('a belt furnace and a drum tannery', () => {
   });
 });
 
+describe('a foundry, a tunnel kiln and a trip hammer', () => {
+  it('pours the bronze of a crucible, as fast', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const pot = s.put('foundry', 0, 0);
+    s.feed(pot, 'copper_bar', 6); s.feed(pot, 'tin_bar', 1); s.feed(pot, 'coal', 1); s.run(1300);
+    expect([held(s.at(pot), 'bronze_bar'), held(s.at(pot), 'copper_bar'), s.at(pot).state]).toEqual([4, 3, 'needs_input']);
+  });
+  it('burns three bricks in the time and with the coal of three furnaces', () => {
+    const made = (kind: string, many: number) => {
+      const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const fire = s.put(kind, 0, 0);
+      s.feed(fire, 'clay', many * 4); s.feed(fire, 'coal', many); s.run(40_000);
+      return [held(s.at(fire), 'brick') / many, s.at(fire).state];
+    };
+    expect(made('tunnel_kiln', 3)).toEqual(made('fed_furnace', 1));
+    const ticks = (kind: string, id: string) => machines.machines.get(kind)!.processes.find((p) => p.id === `process:${id}`)!.ticks;
+    expect(ticks('tunnel_kiln', 'burn_bricks')).toBe(ticks('fed_furnace', 'smelt_clay'));
+  });
+  it('beats out of a bar exactly what the anvil makes of it, whatever is chosen', () => {
+    const registry = bootstrapContentRegistry(), pieces = (list: readonly { item: string; count: number }[]) => Object.fromEntries(list.map(({ item, count }) => [item, count]));
+    for (const [process, good] of [['beat_iron_plate', 'iron_plate'], ['beat_copper_plate', 'copper_plate'], ['beat_iron_rods', 'iron_rod'], ['beat_chain_links', 'chain_links'], ['beat_nails', 'nails']] as const) {
+      const beat = registry.processes.get(`process:${process}`)!, hand = registry.recipes.get(`recipe:${good}`)!, needs: Record<string, number> = {};
+      for (const cell of hand.recipeKind === 'shaped' ? hand.pattern.flat() : []) if (typeof cell === 'string') needs[cell] = (needs[cell] ?? 0) + 1;
+      expect([pieces([beat.input]), pieces(beat.outputs)], process).toEqual([needs, pieces([hand.output])]);
+    }
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const hammer = s.put('trip_hammer', 0, 0);
+    s.feed(hammer, 'iron_piece', 2); s.feed(hammer, 'iron_bar', 1); s.run(500);
+    expect([held(s.at(hammer), 'nails'), held(s.at(hammer), 'iron_plate')]).toEqual([4, 1]);
+  });
+});
+
 describe('packing and grinding', () => {
   it('turns grain into flour and flour into sacks, and loses nothing', () => {
     const s = shop('-2/-1', '-2/-2'), wheel = s.put('waterwheel', -1, -1), stone = s.put('millstone', 0, 0), belt = s.put('belt_straight', 2, 0), table = s.put('packing_table', 3, 0), out = s.put('bin', 5, 0);

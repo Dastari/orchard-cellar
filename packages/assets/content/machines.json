@@ -1253,6 +1253,134 @@
     }
   },
   {
+    "id": "machine:foundry",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Foundry",
+    "description": "Melts copper and tin together and pours bronze",
+    "order": 92,
+    "cost": [
+      {
+        "item": "item:brick",
+        "count": 24
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 8
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 6
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.crucible",
+      "speedPermille": 1000,
+      "defaultProcess": "process:pour_bronze"
+    },
+    "power": {
+      "need": 4
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "burnPermille": 1000
+    },
+    "look": {
+      "asset": "automation_foundry",
+      "icon": "item_foundry"
+    }
+  },
+  {
     "id": "machine:gearbox",
     "kind": "machine",
     "schemaVersion": 1,
@@ -2096,7 +2224,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Millstone",
-    "description": "Grinds grain into flour and bark into tannin",
+    "description": "Grinds grain into flour",
     "order": 72,
     "cost": [
       {
@@ -3722,6 +3850,249 @@
     "look": {
       "asset": "automation_storm_jar",
       "icon": "automation_storm_jar_icon"
+    }
+  },
+  {
+    "id": "machine:trip_hammer",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Trip Hammer",
+    "description": "Beats metal into plates, rods, nails and chain links",
+    "order": 96,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 6
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 8
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 6
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.trip_hammer",
+      "speedPermille": 1000,
+      "defaultProcess": "process:beat_iron_plate"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_trip_hammer",
+      "icon": "item_trip_hammer"
+    }
+  },
+  {
+    "id": "machine:tunnel_kiln",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Tunnel Kiln",
+    "description": "Burns three bricks or panes at a time",
+    "order": 94,
+    "cost": [
+      {
+        "item": "item:brick",
+        "count": 48
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 8
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.tunnel_kiln",
+      "speedPermille": 1000,
+      "defaultProcess": "process:burn_bricks"
+    },
+    "power": {
+      "need": 4
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "burnPermille": 3000
+    },
+    "look": {
+      "asset": "automation_tunnel_kiln",
+      "icon": "item_tunnel_kiln"
     }
   },
   {

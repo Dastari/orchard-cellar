@@ -1,0 +1,75 @@
+{
+  "name": "item_tunnel_kiln",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...00.0990.00...",
+        "..09900bb00990..",
+        "..0bbb7774bbb0..",
+        ".38778777447743.",
+        ".38718811441743.",
+        ".38118122141143.",
+        "3812812dd2142143",
+        "312582dddd245213",
+        "312582cccc245213",
+        "312582cjcc245213",
+        "3195195555915913",
+        "09eeff666666ee90",
+        "0hheff666666eii0",
+        "0kg0aaaaaaaa0gg0",
+        ".00..........00."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#4a1f24",
+    "2": "#1f2138",
+    "3": "#32141e",
+    "4": "#b7653e",
+    "5": "#7c0916",
+    "6": "#8a5638",
+    "7": "#dc9059",
+    "8": "#ffe0b8",
+    "9": "#eef0ee",
+    "a": "#32191c",
+    "b": "#17162a",
+    "c": "#ed7614",
+    "d": "#b51f1c",
+    "e": "#4a2a26",
+    "f": "#c48a4e",
+    "g": "#44475f",
+    "h": "#190e1c",
+    "i": "#ffcb3a",
+    "j": "#ffc825",
+    "k": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_tunnel_kiln.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_tunnel_kiln.hd2.png"
+}
