@@ -771,6 +771,9 @@
       },
       {
         "item": "item:loom_plans"
+      },
+      {
+        "item": "item:yard_plans"
       }
     ],
     "currency": {

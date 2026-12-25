@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { HEARTH_INTERIORS } from './hearth-interiors.js';
+import { listedHouses } from './listed-houses.fixture.js';
 import { FORECAST_TAG, roomHasClock, roomHasInstrument, type RoomClockRow, type RoomClockSpace } from './room-clock.js';
 
 const registry = bootstrapContentRegistry();
@@ -51,11 +51,12 @@ describe('a clock in the room', () => {
   });
 
   it('works for the clocks of the village, room by room', () => {
+    const { registry: listed, interiors } = listedHouses();
     const seen = (kind: string) => {
-      const interior = HEARTH_INTERIORS.find(entry => entry.kind === kind)!;
+      const interior = interiors.find(entry => entry.kind === kind)!;
       const space: RoomClockSpace = { spaceId: interior.spaceId, generator: 'village_interior' };
       const [main, other] = [interior.rooms[0]!, interior.rooms[1]!];
-      return [main, other].map(([left, top]) => roomHasClock(registry, space, at(left, top), []));
+      return [main, other].map(([left, top]) => roomHasClock(listed, space, at(left, top), []));
     };
     // The common room of the inn has the clock; the room behind it has none.
     expect(seen('inn')).toEqual([true, false]);
