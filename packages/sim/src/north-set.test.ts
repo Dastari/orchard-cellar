@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
+import { CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
 
 const props = new URL('../../assets/props/', import.meta.url);
@@ -106,6 +106,52 @@ describe('what is painted over tiles', () => {
   });
   it('closes a cliff above and below in every look, never twice the same side by side', () => {
     for (const look of NORTH_LOOKS) for (const piece of [brinkPieceAt, screePieceAt]) for (let x = -9; x < 9; x += 1) for (let y = -3; y < 3; y += 1) { const here = piece(look, { tileX: x, tileY: y }); complete([here]); expect(here.solid).toBe(true); expect(here.visual).not.toEqual(piece(look, { tileX: x + 1, tileY: y }).visual); }
+  });
+});
+
+describe('further crossings', () => {
+  it('puts a stone in every tile of the way, and never the same twice in a row', () => {
+    for (const along of [false, true]) for (const [tileX, tileY] of [[3, 7], [-4, -9]] as const) {
+      const stones = steppingStonePieces({ along, tileX, tileY, span: 12 }); complete(stones);
+      expect(stones.map(at)).toEqual(Array.from({ length: 12 }, (_, step) => along ? `${tileX},${tileY + step}` : `${tileX + step},${tileY}`));
+      stones.slice(1).forEach((stone, step) => expect(stone.visual.name).not.toBe(stones[step]!.visual.name));
+    }
+  });
+  it('covers all of a flight of drowned steps, with an edge on both sides', () => {
+    for (const wide of [2, 3, 5]) { const steps = wetStepPieces({ tileX: 2, tileY: 2, wide, long: 4 }); complete(steps); expect(new Set(steps.map(at)).size).toBe(wide * 4); for (const { tileX, visual } of steps) expect(visual.name[0]).toBe(tileX === 2 ? 'l' : tileX === 1 + wide ? 'r' : 'm'); }
+    expect(() => wetStepPieces({ tileX: 0, tileY: 0, wide: 1, long: 2 })).toThrow(RangeError);
+  });
+  it('hangs a lift on every wall from three storeys on, with rope from its head to its cage', () => {
+    for (const steps of [3, 4, 5, 8]) {
+      const { top, wall } = liftPieces({ tileX: 6, tileY: 20, steps }); complete([top, ...wall]); expect(top.solid).toBe(true); expect(wall.some(({ solid }) => solid)).toBe(false);
+      // The head stands on the tile over the edge, which one sees `steps` rows higher; the cage covers the three lowest rows.
+      expect(wall.filter(({ asset }) => asset === 'prop_north_lift_rope').map(({ tileY }) => tileY)).toEqual(Array.from({ length: steps - 3 }, (_, row) => 20 - steps + row));
+      for (const { tileY } of wall) { expect(tileY).toBeGreaterThanOrEqual(20 - steps); expect(tileY).toBeLessThan(20); }
+    }
+    expect(() => liftPieces({ tileX: 0, tileY: 0, steps: LIFT_LEAST - 1 })).toThrow(RangeError);
+  });
+  it('draws the rope of the baskets level and whole between its posts', () => {
+    for (const span of [4, 9, 20]) {
+      const pieces = basketLinePieces({ tileX: 10, tileY: 8, span, at: 2 }), rope = pieces.filter(({ asset }) => asset === 'prop_north_zip_rope'); complete(pieces);
+      expect(rope.map(({ tileX }) => tileX)).toEqual(Array.from({ length: span - 3 }, (_, step) => 12 + step));
+      for (const { tileY, visual } of rope) { const [, fall, above] = /^e(\d+)h(\d+)$/u.exec(visual.name)!; expect(fall).toBe('0'); expect((tileY + 1) * 16 - Number(above)).toBe(9 * 16 - ZIP_HIGH); }
+    }
+    for (const where of [1, 8, 3.5]) expect(() => basketLinePieces({ tileX: 0, tileY: 0, span: 9, at: where })).toThrow(RangeError);
+  });
+  it('has a tile of causeway for every shape, whole towards the land and with an edge towards the fire', () => {
+    for (const look of CAUSEWAY_LOOKS) for (let mask = 0; mask < 16; mask += 1) {
+      const fire = new Set(([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).filter((_, bit) => (mask & 1 << bit) !== 0).map(([x, y]) => `${x},${y}`)), here = (x: number, y: number) => x === 0 && y === 0;
+      const piece = causewayPieceAt(look, here, (x, y) => fire.has(`${x},${y}`), 0, 0)!; complete([piece]); expect(piece.visual).toMatchObject({ frameIndex: mask * 4 });
+    }
+    expect(causewayPieceAt('hot', () => false, () => true, 0, 0)).toBeNull();
+    const negative = causewayPieceAt('glass', () => true, () => false, -3, -6)!; complete([negative]); expect(negative.visual).toMatchObject({ frameIndex: 1 });
+  });
+  it('leaves every tile of a stalk and of a bridge of light open from bank to bank', () => {
+    for (const span of [1, 4, 11]) for (const pieces of [stalkBridgePieces({ tileX: 5, tileY: 5, span }), lightBridgePieces({ tileX: 5, tileY: 5, span })]) {
+      complete(pieces); const under = new Set(pieces.filter(({ layer }) => layer === 'ground').map(at)), shut = new Set(pieces.filter(({ solid }) => solid).map(at));
+      const rows = pieces.some(({ asset }) => asset === 'prop_north_fork') ? LIGHT_BRIDGE_WIDTH : 1;
+      for (let row = 0; row < rows; row += 1) for (let step = 0; step < span; step += 1) { expect(under.has(`${5 + step},${5 + row}`)).toBe(true); expect(shut.has(`${5 + step},${5 + row}`)).toBe(false); }
+    }
   });
 });
 

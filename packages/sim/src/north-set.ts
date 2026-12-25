@@ -190,3 +190,55 @@ const rowDrawing = (tileX: number, tileY: number): number => (((tileX * 3 + tile
 export const brinkPieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_brink_${look}`, rowDrawing(tileX, tileY), tileX, tileY, 'objects', true);
 /** Scree and fallen blocks that close the foot below it. */
 export const screePieceAt = (look: NorthLook, { tileX, tileY }: NorthPlace): NorthPiece => still(`prop_north_scree_${look}`, rowDrawing(tileX, tileY), tileX, tileY, 'objects', true);
+
+// ---------------------------------------------------------------- stones and steps in the water
+export const STEPPING_STONES = 5;
+/** One stone in every tile of a way through flat water, from west to east or from north to south. No two alike follow each other. */
+export function steppingStonePieces({ along, tileX, tileY, span }: NorthPlace & { readonly along: boolean; readonly span: number }): readonly NorthPiece[] {
+  length(span, 1, 'a row of stones'); const start = (tileX * 2 + tileY) % STEPPING_STONES + STEPPING_STONES;
+  return Array.from({ length: span }, (_, at) => moving('prop_north_stepping_stone', `k${(start + at * 3) % STEPPING_STONES}`, along ? tileX : tileX + at, along ? tileY + at : tileY, 'ground'));
+}
+/** Broad old steps with a hand of water over them, for walkers from north to south. */
+export function wetStepPieces({ tileX, tileY, wide, long }: NorthPlace & { readonly wide: number; readonly long: number }): readonly NorthPiece[] {
+  length(wide, 2, 'the side of drowned steps'); length(long, 1, 'a flight of drowned steps');
+  return Array.from({ length: wide * long }, (_, at) => { const x = at % wide, y = Math.floor(at / wide); return moving('prop_north_wet_step', `${x === 0 ? 'l' : x === wide - 1 ? 'r' : 'm'}${(x * 3 + y) % 4}`, tileX + x, tileY + y, 'ground'); });
+}
+
+// ---------------------------------------------------------------- lift, baskets
+/** Storeys a lift needs at the least: its cage alone is three high. */
+export const LIFT_LEAST = 3;
+/** A lift on a wall of `steps` storeys, its cage at rest below. `tileX`, `tileY` is the tile at the foot of the wall; `top` belongs to the height above. The cage has a front, so that somebody can stand in it. */
+export function liftPieces({ tileX, tileY, steps }: NorthPlace & { readonly steps: number }): { readonly top: NorthPiece; readonly wall: readonly NorthPiece[] } {
+  length(steps, LIFT_LEAST, 'a lift');
+  return { top: moving('prop_north_lift_head', 'base', tileX, tileY - 1, 'objects', true), wall: [moving('prop_north_lift_weight', 'base', tileX + 2, tileY - steps + 1), ...Array.from({ length: steps - LIFT_LEAST }, (_, at) => moving('prop_north_lift_rope', 'base', tileX, tileY - steps + at)),
+    moving('prop_north_lift_cage', 'base', tileX, tileY - 1), moving('prop_north_lift_cage_front', 'base', tileX, tileY - 1)] };
+}
+/** Baskets on a level rope between two places of the same height. `tileX` is the western post, `at` how many tiles east of it the basket hangs. */
+export function basketLinePieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at: number }): readonly NorthPiece[] {
+  length(span, 4, 'a line for baskets'); if (!Number.isInteger(at) || at < 2 || at > span - 2) throw new RangeError('the basket hangs between the posts');
+  const top = 16 - ZIP_HIGH, foot = Math.ceil(top / 16);
+  return [moving('prop_north_zip_head', 'e', tileX, tileY, 'objects', true), moving('prop_north_zip_head', 'w', tileX + span, tileY, 'objects', true), ...Array.from({ length: span - 3 }, (_, tile) => moving('prop_north_zip_rope', `e0h${foot * 16 - top}`, tileX + tile + 2, tileY + foot - 1)),
+    moving('prop_north_basket', 'base', tileX + at, tileY), moving('prop_north_basket_front', 'base', tileX + at, tileY)];
+}
+
+// ---------------------------------------------------------------- over hot rock, over a gorge
+/** Basalt that is still warm at its edge, or black glass. */
+export const CAUSEWAY_LOOKS = ['hot', 'glass'] as const;
+/** One tile of a causeway, or null: it may be painted in any shape. An edge falls to what flows wherever the causeway ends and `flow` begins. */
+export function causewayPieceAt(look: typeof CAUSEWAY_LOOKS[number], way: NorthTiles, flow: NorthTiles, tileX: number, tileY: number): NorthPiece | null {
+  if (!way(tileX, tileY)) return null;
+  const mask = SIDES.reduce((sum, [x, y], side) => !way(tileX + x, tileY + y) && flow(tileX + x, tileY + y) ? sum | 1 << side : sum, 0);
+  return still(`prop_north_causeway_${look}`, mask * 4 + ((tileX * 3 + tileY * 5) % 4 + 4) % 4, tileX, tileY, 'ground');
+}
+/** The stalk of a fallen giant cap over a gorge, one tile wide, from west to east. `tileX` is the first tile over the gorge. One steps on at its foot and off beside the cap. */
+export function stalkBridgePieces({ tileX, tileY, span }: NorthPlace & { readonly span: number }): readonly NorthPiece[] {
+  length(span, 1, 'a fallen stalk');
+  return [still('prop_north_stalk_foot', 0, tileX - 1, tileY, 'ground'), ...Array.from({ length: span + 1 }, (_, at) => still('prop_north_stalk', at % 4, tileX + at, tileY, 'ground')), still('prop_north_stalk_cap', 0, tileX + span + 1, tileY, 'objects', true)];
+}
+export const LIGHT_BRIDGE_WIDTH = 3;
+/** A bridge of light over a gorge, three tiles wide, from west to east, with a fork that sounds at each end. `tileX`, `tileY` is the first tile over the gorge in its north row. */
+export function lightBridgePieces({ tileX, tileY, span }: NorthPlace & { readonly span: number }): readonly NorthPiece[] {
+  length(span, 1, 'a bridge of light');
+  return [...(['far', 'mid', 'near'] as const).flatMap((row, side) => Array.from({ length: span }, (_, at) => moving('prop_north_light_deck', `${row}${at % 4}`, tileX + at, tileY + side, 'ground'))),
+    moving('prop_north_fork', 'on', tileX - 2, tileY - 1, 'objects', true), moving('prop_north_fork', 'on', tileX + span + 1, tileY - 1, 'objects', true)];
+}

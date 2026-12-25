@@ -1,0 +1,2 @@
+- More ways to get about in the lands to come: a lift on a rock wall, baskets on a level rope, stepping stones and drowned steps through still water, paths of dark rock and glass over fire, the stalk of a fallen giant mushroom, and a bridge made of light.
+- New doors to walk through: a toll arch, a cave under the roots of a tree, and an old chimney that is still hot.
