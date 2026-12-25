@@ -56,7 +56,7 @@ export class Delver {
       if (goal(at.tileX, at.tileY)) { await this.still(); return true; }
       const way = Delver.way(blocked, at, goal, now === null ? undefined : (x, y) => now.layout.fixtures.some(f => isDelveTrap(f) && (f.kind === 'darts' ? f.tileX === x && y > f.tileY && y <= f.tileY + f.reach : f.tileX === x && f.tileY === y)) ? 3 : 0);
       if (way === null || way.length < 2) { await this.still(); return false; }
-      const next = way[1]!, safe = !minding || now === null || [0, 3, 6, 9, 12].every(ahead => delveTrapStrikes(now.layout, next.tileX, next.tileY, seen.tick + ahead) === null) || delveTrapStrikes(now.layout, at.tileX, at.tileY, seen.tick + 4) !== null;
+      const next = way[1]!, safe = !minding || now === null || [0, 3, 6, 9, 12].every(ahead => delveTrapStrikes(now.layout, next.tileX, next.tileY, seen.tick + ahead, now.marks) === null) || delveTrapStrikes(now.layout, at.tileX, at.tileY, seen.tick + 4, now.marks) !== null;
       const toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y, keys: string[] = [];
       if (safe) { if (Math.abs(toX) > TILE * .12) keys.push(toX > 0 ? KEYS.right : KEYS.left); if (Math.abs(toY) > TILE * .12) keys.push(toY > 0 ? KEYS.down : KEYS.up); }
       await this.hold(keys);

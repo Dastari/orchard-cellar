@@ -13,7 +13,7 @@ export type DelvePuzzle = typeof DELVE_PUZZLES[number];
 export type DelveFixtureKind =
   | 'spikes' | 'darts' | 'stones'
   | 'gate' | 'lever' | 'plate' | 'block' | 'reset' | 'lamp' | 'mirror' | 'eye' | 'valve'
-  | 'chest' | 'vein' | 'fire' | 'spring' | 'stall';
+  | 'chest' | 'vein' | 'fire' | 'spring' | 'stall' | 'seal';
 export type DelveDecorKind = 'torch' | 'glow' | 'drip' | 'bats' | 'bones' | 'pillar' | 'cluster' | 'rubble' | 'dust';
 
 export interface DelveFixture extends RogueTilePoint {
@@ -30,6 +30,8 @@ export interface DelveFixture extends RogueTilePoint {
   readonly solid: boolean;
   /** What its mark says when the room is new. */
   readonly initial: number;
+  /** A trap that sleeps until this seal glows. Without it a trap never rests. */
+  readonly seal?: number;
 }
 export const isDelveRoomKind = (value: unknown): value is DelveRoomKind => (DELVE_ROOM_KINDS as readonly unknown[]).includes(value);
 export interface DelveDecor extends RogueTilePoint { readonly kind: DelveDecorKind; readonly variant: number }
@@ -482,6 +484,31 @@ function furnish(dig: Dig, kind: DelveRoomKind): boolean {
   return true;
 }
 
+/** What wakes in the hall of a guardian when it gets up the first and the second time. */
+const HALL_TRAPS: Readonly<Record<DelveTheme, readonly ['spikes' | 'stones', 'spikes' | 'stones']>> = {
+  cave: ['stones', 'stones'], volcanic: ['spikes', 'stones'], dungeon: ['spikes', 'spikes'], roots: ['spikes', 'spikes'], ice: ['stones', 'spikes'], drowned: ['spikes', 'stones'],
+};
+/** Every hall has two seals in its middle, and each of them a figure of traps on the floor: a ring that runs round, bands
+ * from wall to wall, or a board of squares. Offsets stay short, so that everything rests when a seal begins to glow. */
+function layHallTraps(dig: Dig, theme: DelveTheme): void {
+  const figures = dig.dice.shuffled(['ring', 'bands', 'board'] as const);
+  const seals = [1, 2].map(() => dig.put('seal', 16, 14));
+  const doors = dig.cells((x, y) => dig.underWall(x, y));
+  for (const [index, seal] of seals.entries()) {
+    const kind = HALL_TRAPS[theme][index]!, figure = figures[index]!;
+    const beatAt = (x: number, y: number): number | null => {
+      const dx = (x - 16) / 7.5, dy = (y - 14) / 5.5, away = Math.sqrt(dx * dx + dy * dy);
+      if (figure === 'ring') return Math.abs(away - 1) < 0.11 ? Math.floor(eighthsAround(dx, dy) * 2 % 8 * 5) : null;
+      if (figure === 'bands') return (y - 9) % 3 === 0 && y >= 9 && y <= 21 ? (y - 9) / 3 % 2 * 24 : null;
+      return Math.abs(x - 16) > 2 || Math.abs(y - 14) > 2 ? (x >> 1) % 2 === 0 && (y >> 1) % 2 === 0 ? ((x >> 2) + (y >> 2)) % 2 * 24 : null : null;
+    };
+    for (const cell of dig.cells((x, y) => dig.open(x, y) && y <= 21)) {
+      const beat = beatAt(cell.tileX, cell.tileY);
+      if (beat !== null && !doors.some((door) => door.tileX === cell.tileX && door.tileY === cell.tileY)) dig.put(kind, cell.tileX, cell.tileY, { beat, seal: seal.id });
+    }
+  }
+}
+
 const PUZZLE_SALT = 0x2c1b3c6d;
 export function delvePuzzleFor(seed: number, roomNumber: number): DelvePuzzle {
   return new Dice(createRng((seed ^ Math.imul(roomNumber + 1, 0x9e3779b1) ^ PUZZLE_SALT) >>> 0)).pick(DELVE_PUZZLES);
@@ -514,6 +541,7 @@ function attempt(seed: number, roomNumber: number, kind: DelveRoomKind, theme: D
     }
     if (enemySpawns.length < (kind === 'treasure' ? 1 : 5)) return null;
   }
+  if (kind === 'boss') layHallTraps(dig, theme);
   const layout: DelveRoomLayout = {
     id: `${theme}_${kind}_${salt}`, width: SIZE, height: SIZE, blocked, elevations, terrainTransitions: [],
     hazards: theme === 'volcanic' ? dig.cells((x, y) => dig.liquid[at(x, y)] === 2) : [],

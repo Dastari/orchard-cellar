@@ -105,6 +105,8 @@ export class DelveRoomStage {
         case 'vein': { const shake = since < 6 ? (Math.floor(since) % 2 === 0 ? 1 : -1) : 0; stand(tie, x, y, at('prop_delve_vein', theme, Math.min(3, mark), x + shake, y)); break; }
         case 'fire': stand(tie, x, y, at('prop_delve_fire', 'base', loop(4, 3), x, y)); break;
         case 'spring': stand(tie, x, y, at('prop_delve_spring', 'base', loop(6, 3), x, y)); break;
+        // Two seals in one another, cut into the floor of a hall. They glow when the guardian gets up.
+        case 'seal': { const inner = layout.fixtures.find(other => other.kind === 'seal') === fixture; items.push({ footY: y - 1e4, mapY: LAID_FIRST, elevationLayer: 0, depthPhase: 'surface', tie: `delve:${tie}`, draw: at(`prop_delve_seal_${inner ? 'inner' : 'outer'}`, theme, mark === 0 ? 0 : 1 + loop(6, 4), x, y - 7) }); break; }
         case 'stall': stand(tie, x, y, at('prop_delve_stall', 'base', loop(4, 6), x, y)); break;
       }
     }
@@ -154,15 +156,15 @@ export class DelveRoomStage {
   }
 
   private trap(scene: DelveRoomScene, fixture: DelveFixture & { readonly kind: 'spikes' | 'darts' | 'stones' }, x: number, y: number, on: Painter): void {
-    const { tick, context } = scene, state = delveTrapState(fixture, tick), { part } = state, tie = `${fixture.kind}:${fixture.id}`;
+    const { tick, context } = scene, { marks, layout: { theme } } = scene.room, state = delveTrapState(fixture, tick, marks), { part } = state, tie = `${fixture.kind}:${fixture.id}`;
     if (fixture.kind === 'spikes') {
       if (state.phase === 'strike') {
         const frame = part < 0.12 ? 2 : part < 0.24 ? 3 : part > 0.9 ? 6 : 4 + Math.floor(tick / 5) % 2;
-        on.stand(tie, x, y - 3, on.at('prop_delve_spikes', 'base', frame, x, y));
+        on.stand(tie, x, y - 3, on.at('prop_delve_spikes', theme, frame, x, y));
       } else {
         // The tips look out and tremble before they rise.
         const tremble = state.phase === 'warn' && part > 0.4 && Math.floor(tick) % 2 === 0 ? 0.5 : 0;
-        on.lie(tie, y, on.at('prop_delve_spikes', 'base', state.phase === 'warn' ? 1 : 0, x + tremble, y));
+        on.lie(tie, y, on.at('prop_delve_spikes', theme, state.phase === 'warn' ? 1 : 0, x + tremble, y));
       }
     } else if (fixture.kind === 'darts') {
       on.stand(`${tie}:slit`, x, (fixture.tileY + 1) * 16, on.at('prop_delve_dart_slit', 'base', state.phase === 'warn' ? 1 + Math.min(2, Math.floor(part * 3)) : 0, x, y - 1));
@@ -176,6 +178,8 @@ export class DelveRoomStage {
       });
     } else {
       const falls = state.phase === 'warn' ? clamp((part - 0.5) / 0.5) : 0, { strike, beat, warn } = DELVE_TRAP_BEATS.stones, rest = beat - warn - strike;
+      // Where the seal is dark, or has only begun to glow, nothing has fallen yet.
+      const fresh = fixture.seal !== undefined && (marks[fixture.seal] === 0 || this.since(fixture.seal, tick) < rest);
       // The broken floor shows where the roof is loose, long before anything falls.
       const shadow = state.phase === 'warn' ? Math.min(3, Math.floor(part * 4)) : 0;
       on.lie(tie, y, () => { context.globalAlpha = state.phase === 'warn' ? 1 : 0.42; on.at('prop_delve_stone_shadow', 'base', shadow, x, y)(); context.globalAlpha = 1; });
@@ -183,9 +187,9 @@ export class DelveRoomStage {
         const drop = (part * 2.2 + share(fixture.id, grain, 21)) % 1;
         on.stand(`${tie}:grain:${grain}`, x, y, () => on.rect(x - 5 + share(fixture.id, grain, 22) * 10, y - 60 + drop * 58, 1, 1.5, '#d9c4a4', 0.6));
       }
-      if (falls > 0) on.stand(`${tie}:falling`, x, y + 1, on.at('prop_delve_stone', 'base', fixture.id % 3, x, y - 104 * (1 - falls * falls)));
-      const after = state.phase === 'strike' ? part * strike : state.phase === 'rest' ? strike + part * rest : 1e6;
-      if (after < 16) on.stand(`${tie}:burst`, x, y, () => { context.globalAlpha = clamp((16 - after) / 5); on.at('prop_delve_stone_burst', 'base', Math.min(3, Math.floor(after / 2.5)), x, y + 1)(); context.globalAlpha = 1; });
+      if (falls > 0) on.stand(`${tie}:falling`, x, y + 1, on.at('prop_delve_stone', theme, fixture.id % 3, x, y - 104 * (1 - falls * falls)));
+      const after = state.phase === 'strike' ? part * strike : state.phase === 'rest' && !fresh ? strike + part * rest : 1e6;
+      if (after < 16) on.stand(`${tie}:burst`, x, y, () => { context.globalAlpha = clamp((16 - after) / 5); on.at('prop_delve_stone_burst', theme, Math.min(3, Math.floor(after / 2.5)), x, y + 1)(); context.globalAlpha = 1; });
     }
   }
 
@@ -253,6 +257,7 @@ export class DelveRoomStage {
       else if (kind === 'lamp' && mark === 1) shine(id + 201, tileX, tileY, 14, 3.5, layout.puzzle === 'mirrors' ? LIGHTS.amber : colour, true);
       else if (kind === 'eye' && beam?.eye === true) shine(id + 201, tileX, tileY, 10, 4, colour, false);
       else if (kind === 'chest' && mark === 1) shine(id + 201, tileX, tileY, 6, 3, LIGHTS.amber, false, 760);
+      else if (kind === 'seal' && mark > 0) shine(id + 201, tileX, tileY, 2, 4.5, colour, false, 620);
       else if (kind === 'vein' && mark > 0) shine(id + 201, tileX, tileY, 6, 2, colour, false, 520);
       else if (kind === 'darts' && delveTrapState({ ...fixture, kind }, tick).phase === 'warn') shine(id + 201, tileX, tileY + 1, 8, 1.6, { r: 255, g: 96, b: 48 }, false, 700);
     }

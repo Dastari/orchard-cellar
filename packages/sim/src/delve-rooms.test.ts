@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { DELVE_ROOM_KINDS, DELVE_THEMES, delveReach, generateDelveRoom, type DelveRoomKind, type DelveRoomLayout } from './delve-rooms.js';
-import { delveBeam, delveBlocked, delveFixtureTile, delveSolved, readDelveMarks, useDelveFixture, writeDelveMarks, type DelveMarks } from './delve-marks.js';
+import { delveBeam, delveBlocked, delveFixtureTile, delveSealsLit, delveSolved, readDelveMarks, useDelveFixture, writeDelveMarks, type DelveMarks } from './delve-marks.js';
 import { DELVE_TRAP_BEATS, delveTrapState, delveTrapStrikes, isDelveTrap } from './delve-traps.js';
 import { DELVE_FLOORS, DELVE_ROOMS, delveDifficulty, delveFindRolls, delveIsDeep, delveLootId, delveRoomIsBoss, DELVE_DEEP_LOOT_ID, delveThemePlan, delveWaveCount, generateDelveExits, generateDelveWave } from './delve-run.js';
 import { ROGUE_ROOM_SIZE_TILES as SIZE, type RogueTilePoint } from './roguelike.js';
@@ -161,6 +161,26 @@ describe('the rooms of a Delve', () => {
       }
     }
     expect(met.size).toBeGreaterThan(5); expect(sudden).toEqual([]);
+  });
+
+  it('leaves a safe place within two steps of everywhere in the hall of a guardian, also when both seals glow', () => {
+    for (const layout of [...rooms('boss')].slice(0, 24)) {
+      const asleep = readDelveMarks(layout, ''), half = delveSealsLit(layout, asleep, 1, 70n), awake = delveSealsLit(layout, half, 2, 130n), traps = layout.fixtures.filter(isDelveTrap);
+      expect(traps.length, layout.id).toBeGreaterThan(30); expect(traps.every((trap) => trap.seal !== undefined)).toBe(true);
+      expect(readDelveMarks(layout, writeDelveMarks(layout, awake))).toEqual(awake); expect(delveSealsLit(layout, awake, 0, 200n)).toEqual(asleep);
+      for (const trap of traps) for (const tick of [0, 33, 71]) expect(delveTrapState(trap, tick, asleep).phase).toBe('rest');
+      for (const trap of traps) if (trap.seal === traps[0]!.seal) for (let tick = 70; tick < 78; tick += 1) expect(delveTrapState(trap, tick, half).phase, 'it begins with a rest').toBe('rest');
+      const blocked = delveBlocked(layout, awake), walked = delveReach(blocked, layout.playerSpawn);
+      for (let tick = 130; tick < 130 + 480; tick += 8) {
+        const struck = new Uint8Array(SIZE * SIZE);
+        for (const trap of traps) for (let ahead = 0; ahead < 24; ahead += 4) if (delveTrapState(trap, tick + ahead, awake).phase === 'strike') struck[at(trap)] = 1;
+        for (const trap of traps) {
+          let safe = false;
+          for (let dy = -2; dy <= 2 && !safe; dy += 1) for (let dx = -2; dx <= 2 && !safe; dx += 1) { const cell = at(trap) + dx + dy * SIZE; safe = Math.abs(dx) + Math.abs(dy) <= 2 && walked[cell] === 1 && struck[cell] === 0; }
+          expect(safe, `${layout.id} ${trap.tileX},${trap.tileY} at ${tick}`).toBe(true);
+        }
+      }
+    }
   });
 
   it('is put together anew for every run and the same for everybody in it', () => {

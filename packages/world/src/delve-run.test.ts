@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
-import { delveOwnState, delveRoomWon, delveFall, delveState, forgetDelveRun, leaveDelve, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
+import { delveOwnState, delveRoomWon, delveFall, delveState, forgetDelveRun, leaveDelve, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, spawnDelveWave, workDelveFixture } from './delve-run.js';
 
 vi.mock('spacetimedb/server', () => ({ SenderError: class extends Error {}, table: () => ({}), t: new Proxy({}, { get: () => () => new Proxy({}, { get: () => () => ({}) }) }) }));
 
@@ -123,6 +123,17 @@ describe('a run of several through the Delve', () => {
     const trap = f.room().layout.fixtures.find(fixture => fixture.kind === 'spikes')!; f.stand(ada, trap.tileX, trap.tileY); let blows = 0, health = 9_000;
     for (let step = 0; step < sim.DELVE_TRAP_BEATS.spikes.beat; step += 1) { f.pass(1); stepDelves(f.ctxOf(ada), f.services, f.tick); const now = f.db.player_stats.rows.get('ada')!['healthCenti'] as number; if (now < health) { blows += 1; expect(health - now).toBe(1_100); health = now; } }
     expect(blows).toBe(1);
+  });
+
+  it('wakes the hall with its guardian, warns first, and puts it to sleep when the guardian lies still', () => {
+    const f = delve(['ada']), [ada] = f.people as [Person]; f.set({ roomNumber: 3, roomKind: 'boss', theme: 'dungeon', phase: 'combat' });
+    const { layout } = f.room(), seals = layout.fixtures.filter(fixture => fixture.kind === 'seal'), trap = layout.fixtures.find(fixture => fixture.seal === seals[0]!.id)!, beat = sim.DELVE_TRAP_BEATS.spikes; f.stand(ada, trap.tileX, trap.tileY);
+    const lose = (ticks: number): number => { const before = f.db.player_stats.rows.get('ada')!['healthCenti'] as number; for (let step = 0; step < ticks; step += 1) { f.pass(1); stepDelves(f.ctxOf(ada), f.services, f.tick); } return before - (f.db.player_stats.rows.get('ada')!['healthCenti'] as number); };
+    const wave = (number: number): void => { f.set({ wave: number }); spawnDelveWave(f.ctxOf(ada), f.services, f.run() as never, number, f.tick); };
+    wave(0); expect(lose(beat.beat)).toBe(0);
+    wave(1); expect(seals.map(({ id }) => f.room().marks[id]! > 0)).toEqual([true, false]); expect(lose(beat.warn)).toBe(0); expect(lose(beat.beat)).toBe(660);
+    const first = f.room().marks[seals[0]!.id]; wave(2); expect(seals.map(({ id }) => f.room().marks[id]! > 0)).toEqual([true, true]); expect(f.room().marks[seals[0]!.id]).toBe(first);
+    f.win(); expect(seals.map(({ id }) => f.room().marks[id])).toEqual([0, 0]); expect(lose(beat.beat)).toBe(0);
   });
 
   it('asks for a key or embers at the vault, and never opens it for nothing', () => {
