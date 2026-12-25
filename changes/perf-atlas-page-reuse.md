@@ -1,0 +1,1 @@
+- For authors: building the pictures again after a small change compresses only the pages that changed.

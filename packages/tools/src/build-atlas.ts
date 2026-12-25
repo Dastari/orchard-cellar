@@ -16,6 +16,7 @@ import { stableAssetId } from './assets/asset-id.js';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { loadAssets, loadPalette, readJson, workspaceRoot } from './assets/load.js';
 import { setPixel } from './assets/png.js';
+import { pageMemory } from './assets/page-memory.js';
 import { PngWriter } from './assets/png-writer.js';
 import { composeDetailBand, detailBandPeers, detailBands, loadDetailArt, type DetailArt, type DetailPlacement, type DetailTreatment } from './assets/detail-art.js';
 import type { AssetSource, BuiltFrame, BuiltPageAsset, BuiltPageDescriptor, PixelGrid } from './assets/types.js';
@@ -451,12 +452,22 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
   console.log(`Built ${assets.length} assets across ${categories.length} atlas categories (${Object.keys(pageRecords).length} pages per season).`);
 }
 
+/** The folder of an earlier build whose unchanged pages are taken over; CI puts its last build there, so that nothing
+ * old stays in the output. */
+function earlierBuild(): URL {
+  const folder = process.env['ORCHARD_ATLAS_EARLIER'];
+  return folder ? new URL(`${folder.replace(/\/$/, '')}/`, workspaceRoot) : outputRoot;
+}
+
 export async function buildAtlases(): Promise<void> {
   const detailArt = await loadDetailArt(await loadAssets());
-  const detailPages: DetailPages = {}, writer = new PngWriter(outputRoot);
+  const detailPages: DetailPages = {}, memory = pageMemory(earlierBuild(), new URL('packages/assets/.atlas-pages.json', workspaceRoot));
+  const writer = new PngWriter(outputRoot, memory);
   await buildAtlasMode('legacy', detailArt, detailPages, writer);
   await buildAtlasMode('packs', detailArt, detailPages, writer);
   await writer.settle();
+  await memory.save();
+  console.log(`Compressed ${writer.counts.compressed} pages, took ${writer.counts.reused} from the last build.`);
   // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
   await writeFile(new URL('atlas.detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages: detailPages }));
   console.log(`Built detail art for ${Object.keys(detailPages).length} pages.`);

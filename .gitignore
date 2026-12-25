@@ -6,6 +6,7 @@ coverage/
 .vitest/
 build/
 packages/assets/generated/
+packages/assets/.atlas-pages.json
 packages/assets/review/
 # Raw source captures and licensed asset packs are local-only. Their terms do not
 # permit redistribution.
