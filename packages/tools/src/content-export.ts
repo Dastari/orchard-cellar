@@ -49,6 +49,7 @@ const FILE_BY_KIND = {
   spell_trail: 'spell-trails.json',
   place: 'places.json',
   land_rules: 'land-rules.json',
+  town_law: 'town-law.json',
   guild: 'guilds.json',
   combat_ability: 'combat-abilities.json',
   zone: 'zones.json',

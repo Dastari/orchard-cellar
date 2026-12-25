@@ -1,6 +1,7 @@
 import type { ProgressionContentDefinition } from './progression-definition.js';
 import type { WorldRulesContentDefinition } from './world-rules-definition.js';
 import type { LandRulesContentDefinition } from './land-rules-definition.js';
+import type { TownLawDefinition } from './town-law-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
 import type { CombatAbilityContentDefinition } from './combat-ability-definition.js';
@@ -121,6 +122,8 @@ export interface ContentRegistry {
   readonly places: ReadonlyMap<string, PlaceContentDefinition>;
   /** Action permissions by land and role: `checkLandAction` (land-rules.ts) reads them. */
   readonly landRules: ReadonlyMap<string, LandRulesContentDefinition>;
+  /** What belongs to whom in a town, who watches it and what it costs: `town-law.ts` reads it. */
+  readonly townLaws: ReadonlyMap<string, TownLawDefinition>;
   /** Authored guild definitions. */
   readonly guilds: ReadonlyMap<string, GuildContentDefinition>;
   /** What enemies and fighting people can do: `combat-ability.ts` reads them. */
@@ -240,6 +243,7 @@ export function buildContentRegistry(
   const spellTrails = shown.filter((definition): definition is SpellTrailContentDefinition => definition.kind === 'spell_trail');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
+  const townLaws = shown.filter((definition): definition is TownLawDefinition => definition.kind === 'town_law');
   const seas = shown.filter((definition): definition is SeaContentDefinition => definition.kind === 'sea');
   const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
   const combatAbilities = shown.filter((definition): definition is CombatAbilityContentDefinition => definition.kind === 'combat_ability');
@@ -279,6 +283,7 @@ export function buildContentRegistry(
     spellTrails: new ImmutableMap(spellTrails.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
+    townLaws: new ImmutableMap(townLaws.map(definition => [definition.id, definition] as const)),
     seas: new ImmutableMap(seas.map(definition => [definition.id, definition] as const)),
     guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
     combatAbilities: new ImmutableMap(combatAbilities.map(definition => [definition.id, definition] as const)),

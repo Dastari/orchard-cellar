@@ -2,6 +2,7 @@ import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
+import { askedPrice, paidPrice } from '@orchard/sim/town-law';
 import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
 import { plainestFirst, STARS_MAXIMUM, starredSale } from '@orchard/sim/stars';
 import { villageOrderDefinition } from '@orchard/sim/village-orders';
@@ -44,6 +45,8 @@ export interface NpcInteractionModel {
     /** Effective player capacity already projected from equipment and unlocks. */
     readonly backpackSlotCapacity?: number;
     readonly sellPriceOverrides?: Readonly<Record<string, number>>;
+    /** What this shop asks more and pays less now, in thousandths, because it remembers the player. The overrides hold it already. */
+    readonly dearerPermille?: number;
     /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
     readonly shopSale?: ShopSaleState;
     /** Changes whenever the carried inventory does; the Sell tab's work is cached by it (0 or omitted: never cached). */
@@ -573,7 +576,7 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: definition.economy.buy,
+                            unitPrice: askedPrice(definition.economy.buy, this.model?.dearerPermille ?? 0),
                             maximumQuantity: definition.maxStack,
                         }];
                 });
@@ -613,7 +616,7 @@ export class NpcInteractionUi {
                 return [{
                         itemKind,
                         name: definition.displayName,
-                        unitPrice: this.model?.sellPriceOverrides?.[itemKind] ?? definition.economy.sell,
+                        unitPrice: this.model?.sellPriceOverrides?.[itemKind] ?? paidPrice(definition.economy.sell, this.model?.dearerPermille ?? 0),
                         maximumQuantity: quantity,
                         ownedQuantity: quantity,
                     }];
@@ -645,7 +648,7 @@ export class NpcInteractionUi {
     /** The Sell tab's rows and pane model, rebuilt only when the inventory, capacity, content or prices change. */
     private sellWork(): { readonly rows: ShopRow[]; readonly inventory: UiMerchantSellInventory } {
         const model = this.model, revision = model?.inventoryRevision;
-        const key = revision ? `${revision}:${model!.backpackSlotCapacity ?? ''}:${model!.contentRegistry?.contentHash ?? ''}:${JSON.stringify(model!.sellPriceOverrides ?? {})}:${model!.selectedSlot ?? -1}` : '';
+        const key = revision ? `${revision}:${model!.backpackSlotCapacity ?? ''}:${model!.contentRegistry?.contentHash ?? ''}:${JSON.stringify(model!.sellPriceOverrides ?? {})}:${model!.dearerPermille ?? 0}:${model!.selectedSlot ?? -1}` : '';
         if (key && this.sellCache?.key === key) return this.sellCache;
         const rows = this.computeSellRows(), inventory = this.buildSellInventory(rows);
         this.sellCache = key ? { key, rows, inventory } : null;

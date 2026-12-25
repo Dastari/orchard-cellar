@@ -1,6 +1,7 @@
 import progressionJson from '../../../assets/content/progression.json' with { type: 'json' };
 import worldRulesJson from '../../../assets/content/world-rules.json' with { type: 'json' };
 import landRulesJson from '../../../assets/content/land-rules.json' with { type: 'json' };
+import townLawJson from '../../../assets/content/town-law.json' with { type: 'json' };
 import balanceGroupsJson from '../../../assets/content/balance-groups.json' with { type: 'json' };
 import balanceJson from '../../../assets/content/balance.json' with { type: 'json' };
 import creaturesJson from '../../../assets/content/creatures.json' with { type: 'json' };
@@ -48,7 +49,7 @@ const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   effectsJson, enemiesJson, encountersJson, framesJson, gearJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
   questsJson, recipesJson, resourcesJson, seasJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
-  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson, combatAbilitiesJson, zonesJson,
+  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson, combatAbilitiesJson, zonesJson, townLawJson,
 ]);
 
 let cachedDefinitions: readonly SupportedContentDefinition[] | undefined;

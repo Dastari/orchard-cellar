@@ -1733,6 +1733,18 @@ export class OverworldConnection {
   plantCare(resourceId: bigint) { return this.gameplayReady ? this.connection?.db.plantCare.resourceId.find(resourceId) : undefined; }
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
+  ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
+  ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
+  beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
+  setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
+  easeTownLock(): Promise<void> { return this.reducer((c) => c.reducers.easeTownLock({})); }
+  askForTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.askForTownGood({ good })); }
+  takeTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.takeTownGood({ good })); }
+  letGoOfTownGood(): Promise<void> { return this.reducer((c) => c.reducers.letGoOfTownGood({})); }
+  putTownGoodBack(good: string): Promise<void> { return this.reducer((c) => c.reducers.putTownGoodBack({ good })); }
+  settleWithTownGuard(way: string): Promise<void> { return this.reducer((c) => c.reducers.settleWithTownGuard({ way })); }
+  sellTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.sellTownGood({ good })); }
+  clearTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.clearTownGood({ good })); }
   hangClimbingRope(): Promise<void> { return this.reducer((c) => c.reducers.hangClimbingRope({})); }
   takeClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeClimbingRope({ rope })); }
   sendChatMessage(channelId: bigint, body: string): Promise<void> {
@@ -2054,6 +2066,8 @@ export class OverworldConnection {
       tables.ownShown,
       tables.ownScene,
       tables.ownRoomsSeen,
+      tables.ownTownLaw,
+      tables.ownTownLock,
       tables.ownSeaKnown,
       tables.shipOutfit,
       tables.seaDrift,
