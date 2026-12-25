@@ -53,7 +53,7 @@ export function checkDraft(plan: LandPlan, zoneIds: readonly string[], { documen
   let waters = 0; for (let i = 0; i < water.length; i += 1) if (water[i] === -1 && wet(i)) {
     const queue = [i]; water[i] = waters; for (const index of queue) for (const [dx, dy] of STEPS) { const x = index % width + dx, y = Math.floor(index / width) + dy, next = y * width + x; if (x >= 0 && x < width && y >= 0 && y < height && water[next] === -1 && wet(next)) { water[next] = waters; queue.push(next); } } waters += 1;
   }
-  const atSea = (i: number): boolean => { for (let dy = -5; dy <= 5; dy += 1) for (let dx = -5; dx <= 5; dx += 1) if (document.cells[`${i % width + dx},${Math.floor(i / width) + dy}`] === undefined) return true; return false; };
+  const atSea = (i: number): boolean => { for (let dy = -10; dy <= 10; dy += 1) for (let dx = -10; dx <= 10; dx += 1) if (document.cells[`${i % width + dx},${Math.floor(i / width) + dy}`] === undefined) return true; return false; };
   for (const { id, width: wide, line } of plan.rivers) {
     const own = new Set<number>(), done = new Set<string>(); alongLine(line, wide / 2 + 1, box, (i) => { if (water[i]! >= 0) own.add(i); });
     for (const i of own) for (let dy = -10; dy <= 10; dy += 1) for (let dx = -10; dx <= 10; dx += 1) {
