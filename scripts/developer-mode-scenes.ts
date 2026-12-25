@@ -122,8 +122,11 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   /** The same way with a finger: the button of the menu, the tools, and back. */
   async phone(stage) {
     await desk(stage); const phone = await stage.join(`Pip${tag}`, 'phone'); await phone.lever('admin'); await phone.until('switch', `window.__orchardOverworld.snapshot().membership?.role === 'admin'`); await phone.until('calm', calm, 60_000);
-    const tap = async (x: number, y: number) => { await phone.page.touchscreen.tap(x, y); await phone.settle(700); };
-    await tap(95, 362); await phone.shot('developer-phone-menu'); const [x = 0, y = 0] = (process.env['DEVELOPER_TAP'] ?? '').split(',').map(Number); if (x > 0) { await tap(x, y); await phone.until('desk', `(${look})?.parts.some(part => part.id === 'studio.game')`, 40_000); }
-    const hand = new Editor(phone); if (x === 0) { await phone.page.keyboard.press('Escape'); await phone.settle(400); await hand.open(false); } await phone.settle(1500); await phone.shot('developer-phone-land'); await hand.tool('rules'); await phone.settle(300); await phone.shot('developer-phone-rules');
+    // Where to tap, one after another: the gear, "Developer" in the menu, and "Change the world" there.
+    const taps = (process.env['DEVELOPER_TAPS'] ?? '25,362;422,330').split(';').map(tap => tap.split(',').map(Number) as [number, number]);
+    for (const [index, [x, y]] of taps.entries()) { await phone.page.touchscreen.tap(x, y); await phone.settle(900); await phone.shot(`developer-phone-tap-${index}`); }
+    if (taps.length < 3) return;
+    await phone.until('desk', `(${look})?.parts.some(part => part.id === 'studio.game')`, 40_000);
+    const hand = new Editor(phone); await phone.settle(1500); await phone.shot('developer-phone-land'); await hand.tool('rules'); await phone.settle(300); await phone.shot('developer-phone-rules');
   },
 };
