@@ -17,6 +17,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     lookout      buoys, the turning light, dolphins, whales, jellyfish: one picture each
  *     adrift       goods are hauled aboard in passing, a wreck is dived empty
  *     workships    the ships of the trades at sea, one picture each (TRAVEL_PHONE=phone or tall for small screens)
+ *     serpent      a helmsman and an archer against the sea serpent: it rises, circles, warns, rams, lies dazed and is beaten; one with 150 ms delay
  *     seachart     a voyage, and the chart of it
  */
 const registry = bootstrapContentRegistry(), packet = seaPassages(registry)[0]!, tag = Date.now().toString(36).slice(-4);
@@ -78,6 +79,26 @@ export const CROSSING_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
       await one.who.shot(`ship-${kind}-${screen}-still`); await one.who.key('KeyW'); await stage.sleep(2500); await one.who.shot(`ship-${kind}-${screen}-half`); await one.who.key('KeyW'); while (Date.now() < end + 4_000) { most = Math.max(most, one.row!.speed); await stage.sleep(100); }
       await one.who.shot(`ship-${kind}-${screen}-full`); say(`${kind}: ${Math.round(most / top * 100)} per cent of its speed`, one.tells); await one.who.light(22); await stage.sleep(900); await one.who.shot(`ship-${kind}-${screen}-night`); await one.who.page.context().close();
     }
+  },
+  async serpent(stage) {
+    await sea(stage); await wind(stage, 'e'); const slow = await line(stage, 150), max = await captain(stage, 'Ole', 'desktop', OUT.ada), kim = await stage.join(`Ase${tag}`, 'desktop', slow.url), hunt = () => stage.owner.db.seaHunt.boatId.find(max.boatId), beast = () => stage.owner.db.worldNpc.id.find(hunt()?.npcId ?? 0n);
+    await kim.lever('hotbar', 'bow', 1, 0); await kim.lever('bag', 'arrow', 60, 3); await max.place(near(await sea(stage), [222, 402], HEADING_TURN / 4)); await kim.to(219, 401); await max.who.settled(); await kim.settled(); await stage.sleep(600);
+    await kim.key('KeyE'); await waitFor(stage, 'aboard', () => rider(stage, kim) !== undefined, 8_000); await max.place({ ...tileCenterFixed(490, 72), heading: HEADING_TURN / 4 }); await max.who.settled(); await kim.settled(); for (const who of [max.who, kim]) await who.light(21); await kim.key('Digit1');
+    const cameras = [await Camera.on(max.who, 'serpent-helm'), await Camera.on(kim, 'serpent-bow')]; await max.sail(1); await max.who.lever('serpent' as never); await waitFor(stage, 'the serpent', () => hunt() !== undefined, 5_000); say('it rises', hunt()!.lair);
+    const seen = new Map<string, number>(), hull = () => max.boat?.health ?? 0, whole = hull(), end = Date.now() + 240_000; let last = '', least = Infinity, shots = 0;
+    while (Date.now() < end && hunt() !== undefined && hunt()!.phase !== 'gone') {
+      const { phase, toX, toY, fromX, fromY } = hunt()!, npc = beast(), row = max.row!;
+      if (phase !== last) { seen.set(phase, (seen.get(phase) ?? 0) + 1); last = phase; say(`  ${phase}`, { serpent: npc?.health, hull: hull() }); if (seen.get(phase)! <= 2) void Promise.all([max.who.shot(`serpent-${phase}-${seen.get(phase)}`), kim.shot(`serpent-${phase}-${seen.get(phase)}-150ms`)]).catch(() => undefined); }
+      // The first ram is taken; after that the helmsman turns out of the line and the archer uses the time it lies dazed.
+      const across = (row.x - fromX) * (toY - fromY) - (row.y - fromY) * (toX - fromX); await max.hold((phase === 'warn' || phase === 'ram') && (seen.get('warn') ?? 0) > 1 ? across > 0 ? 'KeyA' : 'KeyD' : null);
+      if (npc !== undefined && npc !== null && (phase === 'dazed' || phase === 'circle')) {
+        least = Math.min(least, npc.health); const at = kim.at()!, { width, height } = kim.page.viewportSize(), zoom: number = await kim.page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 2'); const limit = (value: number, most: number) => Math.max(40, Math.min(most - 120, value));
+        await kim.page.mouse.move(limit(width / 2 + (npc.x / TILE_SIZE_FIXED - at.tileX) * 16 * zoom, width), limit(height / 2 + (npc.y / TILE_SIZE_FIXED - at.tileY) * 16 * zoom, height)); await kim.page.mouse.down(); await stage.sleep(900); await kim.page.mouse.up(); shots += 1; await stage.sleep(350);
+      } else await stage.sleep(50);
+    }
+    await max.hold(null); await stage.sleep(1500); await Promise.all([max.who.shot('serpent-after'), kim.shot('serpent-after-150ms')]);
+    say(`${hunt()?.phase === 'gone' || hunt() === undefined ? 'PASS' : 'FAIL'} the hunt ended`, { phases: Object.fromEntries(seen), least, shots, hull: [whole, hull()] }); say(`${least < 260 ? 'PASS' : 'FAIL'} arrows from the deck reach it`, least);
+    for (const camera of cameras) await camera.cut(stage.out);
   },
   async seachart(stage) {
     await sea(stage); await wind(stage, 'e'); const gus = await captain(stage, 'Gus', 'desktop', OUT.ada), { who } = gus; await who.lever('hotbar', 'sea_chart', 1, 2); await who.lever('bag', 'ink', 5, 5); await who.lever('bag', 'parchment', 5, 6);

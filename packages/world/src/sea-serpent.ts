@@ -42,6 +42,16 @@ function letGo(db: Db, at: Place, many: number, tick: bigint): void {
   }
 }
 
+/** It comes up beside a ship. False where there is no room for it. */
+export function beginHunt(db: Db, lair: NonNullable<ReturnType<typeof lairAt>>, boat: Pick<Under, 'id'>, target: Hunted, spaceId: number, water: CollisionMap, seed: readonly (string | number | bigint)[], tick: bigint): boolean {
+  const at = huntPlace(seed, target), npcId = FIRST_ID + boat.id % 1_000_000_000n;
+  if (!wet(at, water) || db.world_npc.id.find(npcId) !== null) return false;
+  db.world_npc.insert({ id: npcId, kind: SERPENT, displayName: lair.name, x: at.x, y: at.y, homeX: at.x, homeY: at.y, chunkX: chunkAt(at.x), chunkY: chunkAt(at.y), facing: at.x < target.x ? 'right' : 'left', moving: true, rider: undefined,
+    wanderDirection: 'idle', nextDecisionTick: tick, authorityTick: tick, health: lair.health, spaceId: spaceId, lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '' });
+  db.sea_hunt.insert({ npcId, boatId: boat.id, spaceId: spaceId, lair: lair.id, phase: 'rise', sinceTick: tick, fromX: 0, fromY: 0, toX: 0, toY: 0, missed: 0, struck: false, maximumHealth: lair.health, seenTick: tick });
+  return true;
+}
+
 /** One tick of a ship with somebody at the helm. */
 export function stepSeaHunt(db: Db, registry: ContentRegistry, boat: Under, ship: Ship, state: Pick<Sailing, 'x' | 'y' | 'heading' | 'speed'>, from: Place, water: CollisionMap, calendarTick: bigint, tick: bigint, services: HuntServices): void {
   const sea = seaOf(registry, from.spaceId), row = db.sea_hunt.boatId.find(boat.id);
@@ -53,11 +63,7 @@ export function stepSeaHunt(db: Db, registry: ContentRegistry, boat: Under, ship
     if (before[0] === piece[0] && before[1] === piece[1]) return;
     const lair = lairAt(sea, state, calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour), seed = ['sea.hunt', boat.id, tick] as const;
     if (lair === null || statelessRoll([...seed, 'hunt.any'], MEETS) !== 0) return;
-    const at = huntPlace(seed, target), npcId = FIRST_ID + boat.id % 1_000_000_000n;
-    if (!wet(at, water) || db.world_npc.id.find(npcId) !== null) return;
-    db.world_npc.insert({ id: npcId, kind: SERPENT, displayName: lair.name, x: at.x, y: at.y, homeX: at.x, homeY: at.y, chunkX: chunkAt(at.x), chunkY: chunkAt(at.y), facing: at.x < state.x ? 'right' : 'left', moving: true, rider: undefined,
-      wanderDirection: 'idle', nextDecisionTick: tick, authorityTick: tick, health: lair.health, spaceId: from.spaceId, lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '' });
-    db.sea_hunt.insert({ npcId, boatId: boat.id, spaceId: from.spaceId, lair: lair.id, phase: 'rise', sinceTick: tick, fromX: 0, fromY: 0, toX: 0, toY: 0, missed: 0, struck: false, maximumHealth: lair.health, seenTick: tick });
+    beginHunt(db, lair, boat, target, from.spaceId, water, seed, tick);
     return;
   }
   if (row.phase === 'gone') { if (row.sinceTick + PEACE < tick) db.sea_hunt.npcId.delete(row.npcId); return; }
