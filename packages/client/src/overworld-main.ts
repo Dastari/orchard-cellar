@@ -1890,7 +1890,7 @@ function updateMarketStall(): void {
   const view = marketRead === null || predicted === null || !boardAvailable() ? null : marketView();
   if (view === null || stallHere(view)?.stall.id !== marketRead) marketRead = null;
   const [width, height] = touchControlViewport();
-  marketStall.update(marketRead === null ? null : marketModel({ ...view!, goods: network.marketGoods, guilds: latestSnapshot.ownGuilds, purseBronze: latestSnapshot.wallet?.balanceBronze ?? 0n, cells: latestSnapshot.playerCells.carried() }), { width, height }, toastTicks > 0 ? toast : null);
+  marketStall.update(marketRead === null ? null : marketModel({ ...view!, goods: network.marketGoods, guilds: ownGuilds(latestSnapshot), purseBronze: latestSnapshot.wallet?.balanceBronze ?? 0n, cells: latestSnapshot.playerCells.carried() }), { width, height }, toastTicks > 0 ? toast : null);
 }
 function boardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;
