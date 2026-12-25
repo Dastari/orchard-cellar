@@ -32,7 +32,7 @@ export const STATISTICS_BOOK_GROUPS: readonly { readonly id: string; readonly la
 ];
 const groupOf = (category: PlayerStatisticCategory): string => STATISTICS_BOOK_GROUPS.find(group => group.categories.includes(category))?.id ?? 'general';
 const recordId = (row: StatisticsScreenRow): string => `statistics.record:${row.statisticKind}:${row.subjectKind}`;
-const valueOf = (row: StatisticsScreenRow, value: bigint): string => formatPlayerStatisticValue(value, row.definition).replace(/^(\d+h) 0m$/u, '$1').replace(/^(\d+m) 0s$/u, '$1');
+const valueOf = (row: StatisticsScreenRow, value: bigint): string => formatPlayerStatisticValue(value, row.definition).replace(/^(\d+h) 0m$/u, '$1').replace(/^(\d+m) 0s$/u, '$1').replace(/(?<=\d[gs]) 0b$/u, '').replace(/(?<=\dg) 0s$/u, '');
 const wonCount = (row: StatisticsScreenRow): number => row.definition.milestones.filter(milestone => milestone <= row.value).length;
 const nextOf = (row: StatisticsScreenRow): bigint | undefined => row.definition.milestones.find(milestone => milestone > row.value);
 /** How far it is from the last milestone to the next one. */
@@ -54,7 +54,9 @@ export function uiStatistics(options: UiStatisticsOptions): UiStatisticsElement 
   const subjectOf = (row: StatisticsScreenRow): string => model.subjectName?.(row) ?? playerStatisticSubjectName(row.subjectKind, model.contentRegistry);
   const inGroup = (id: string) => rows.filter(row => groupOf(row.definition.category) === id);
   const wonLately = (): readonly Won[] => (model.milestones ?? []).flatMap((entry): Won[] => { const row = rows.find(row => row.statisticKind === entry.statisticKind && row.subjectKind === entry.subjectKind); if (!row || !isDeed(row)) return [];
-    return [{ row, threshold: entry.threshold, tick: entry.achievedTick, index: Math.max(0, row.definition.milestones.findIndex(milestone => milestone === entry.threshold)) }]; }).sort((a, b) => a.tick === b.tick ? 0 : a.tick > b.tick ? -1 : 1);
+    return [{ row, threshold: entry.threshold, tick: entry.achievedTick, index: Math.max(0, row.definition.milestones.findIndex(milestone => milestone === entry.threshold)) }]; }).sort((a, b) => a.tick === b.tick ? b.index - a.index : a.tick > b.tick ? -1 : 1)
+    // One line for a record, with its newest medal: a good harvest wins several at once.
+    .filter(({ row }, index, all) => all.findIndex(other => other.row === row) === index);
   const nearly = (): readonly StatisticsScreenRow[] => { const near = (row: StatisticsScreenRow) => Number(row.value) / Number(nextOf(row)!), begun = rows.filter(row => isDeed(row) && row.value > 0n && nextOf(row) !== undefined).sort((a, b) => near(b) - near(a));
     const first = FIRST_MEDALS.filter(kind => !rows.some(row => row.statisticKind === kind)).slice(0, Math.max(0, 3 - begun.length)); return [...begun, ...first.flatMap(statisticKind => visiblePlayerStatisticRows({ ...model, statistics: [{ statisticKind, subjectKind: '', value: 0n }] }))]; };
   const when = (tick: bigint): string => model.now === undefined ? '' : agoWords(Number(model.now - tick) / AUTHORITY_HZ);

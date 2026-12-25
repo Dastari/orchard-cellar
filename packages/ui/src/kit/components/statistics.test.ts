@@ -26,13 +26,21 @@ it('shows the medals won lately, newest first, and what is nearest to its next o
   const root = new UiRoot({ scale: 1 }); root.resize(640, 480);
   const frame = uiStatistics({ page: { width: 280, height: 248, single: false }, model: { contentRegistry, now: 20n * 3600n * 50n, statistics: [
     { statisticKind: 'crops_harvested', subjectKind: 'strawberry', value: harvest[1]! - 1n }, { statisticKind: 'items_obtained', subjectKind: 'wood', value: items[0]! }, { statisticKind: 'connections_opened', subjectKind: '', value: 1n }],
-    milestones: [{ statisticKind: 'crops_harvested', subjectKind: 'strawberry', threshold: harvest[0]!, achievedTick: 20n }, { statisticKind: 'items_obtained', subjectKind: 'wood', threshold: items[0]!, achievedTick: 20n * 3600n * 47n },
+    milestones: [{ statisticKind: 'crops_harvested', subjectKind: 'strawberry', threshold: harvest[0]!, achievedTick: 20n },
+      // Two medals of one record: only the newest has a line.
+      { statisticKind: 'items_obtained', subjectKind: 'wood', threshold: 0n, achievedTick: 20n * 3600n * 46n }, { statisticKind: 'items_obtained', subjectKind: 'wood', threshold: items[0]!, achievedTick: 20n * 3600n * 47n },
       // A visit is counted, but it is no deed; and a medal without its record is not shown.
       { statisticKind: 'connections_opened', subjectKind: '', threshold: 1n, achievedTick: 900n }, { statisticKind: 'items_obtained', subjectKind: 'gone', threshold: 1n, achievedTick: 900n }] } });
   root.mount(frame); root.arrange(); const labels = (from: string) => root.entries().map(({ element }) => element).filter(({ id }) => new RegExp(`^${from}\\.\\d$`, 'u').test(id)).map(({ label }) => label);
   const won = labels('statistics\\.lately'); expect(won).toHaveLength(2); expect(won[0]).toContain('Wood'); expect(won[0]).toContain('3 hours ago'); expect(won[1]).toContain('Strawberry');
   expect(labels('statistics\\.near')[0]).toContain(`Strawberry, ${harvest[1]! - 1n} of ${harvest[1]!}`);
   root.dispose();
+});
+
+it('writes a sum of coins without the coins that are not in it', () => {
+  const root = new UiRoot({ scale: 1 }); root.resize(640, 480);
+  root.mount(uiStatistics({ page: { width: 280, height: 248, single: false }, model: { statistics: [{ statisticKind: 'bronze_earned', subjectKind: '', value: 82_300n }] } })); root.arrange();
+  expect(root.entries().find(({ element }) => element.id === 'statistics.near.0')!.element.label).toBe('Bronze Earned, 8g 23s of 10g'); root.dispose();
 });
 
 it('keeps the counters of the house out of the book, and gives a player who has just begun three medals to go after', () => {
