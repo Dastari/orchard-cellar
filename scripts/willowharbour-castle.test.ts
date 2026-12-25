@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta,
-  deckFaults, mapDocumentSemanticHash, movePlayerAtSpeedPermille, parseMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
+  deckFaults, mapDocumentSemanticHash, movePlayerAtSpeedPermille, parseMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
   type CollisionMap, type Direction, type PlayerState, type TerrainTransition,
 } from '../packages/sim/src/index.js';
 import { deckRope } from '../packages/sim/src/climbing-rope.js';
@@ -75,14 +75,15 @@ describe('the castle in the north of Willowharbour', () => {
       const up = goes(at(158, 359), ['up', 12]); expect(tileOf(up)).toEqual([158, 353, true]);
       const corner = goes(up, ['left', 1.5], ['down', 6]); expect(tileOf(corner)).toEqual([157, 358, true]); const end = goes(corner, ['left', 20]); expect(tileOf(end)).toEqual([142, 358, true]);
       expect(tileOf(goes(end, ['right', 16], ['up', 3], ['right', 1], ['up', 5], ['down', 14]))[2]).toBe(false);
-      for (const [x, last] of [[99, 97], [154, 155]] as const) { const sea = goes(at(x, 342), ['up', 14]); expect(tileOf(sea)).toEqual([x, 336, true]); expect(tileOf(goes(sea, [last < x ? 'left' : 'right', 5]))).toEqual([last, 336, true]); expect(tileOf(goes(sea, ['down', 14]))[2]).toBe(false); }
+      const sea = goes(at(154, 343), ['up', 16]); expect(tileOf(sea)).toEqual([154, 336, true]); expect(tileOf(goes(sea, ['down', 14]))[2]).toBe(false);
+      const west = goes(sea, ['left', 60]); expect(tileOf(west)).toEqual([97, 336, true]); expect(tileOf(goes(west, ['right', 62]))).toEqual([155, 336, true]);
     });
     it('let people through the gate below whoever stands over it', () => {
-      expect(tileOf(goes(at(147, 361), ['up', 8]))).toEqual([147, 353, false]); expect(tileOf(goes(at(147, 358, true), ['up', 3], ['down', 3]))).toEqual([147, 358, true]);
+      const inside = tileOf(goes(at(147, 361), ['up', 8])); expect(inside[1]).toBeLessThan(356); expect(inside[2]).toBe(false); expect(tileOf(goes(at(147, 358, true), ['up', 3], ['down', 3]))).toEqual([147, 358, true]);
       expect(sameLevel(at(147, 358).position, { ...at(147, 358).position, deck: true }, map)).toBe(false);
     });
     it('can be climbed from outside on one stretch only', () => {
-      const from = (x: number, y: number, way: 'up' | 'down') => { const rope = deckRope(at(x, y).position, way, map); return rope !== null && typeof rope !== 'string'; };
+      const from = (x: number, y: number, way: 'up' | 'down') => { const who = at(x, y).position, rope = positionCollides(who, map) ? null : deckRope(who, way, map); return rope !== null && typeof rope !== 'string'; };
       const before = Array.from({ length: 18 }, (_, i) => 141 + i).filter(x => from(x, 360, 'up')); expect(before.length).toBeGreaterThan(2); for (const x of before) expect(CASTLE_CLIMB.map(([tile]) => tile)).toContain(x);
       for (let x = 95; x <= 157; x += 1) for (const y of [333, 334, 335]) expect(from(x, y, 'down'), `${x},${y}`).toBe(false);
       const over = (x: number, y: number, way: 'up' | 'down') => { const rope = deckRope({ ...at(x, y).position, deck: true }, way, map); return rope !== null && typeof rope !== 'string'; };

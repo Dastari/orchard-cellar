@@ -64,9 +64,9 @@ export function castleWay(x: number, y: number): CastleWay | null {
   if (oval(x, y, 104.5, 356.6, 11.6 + 0.6 * noise(x, y, 5, 21), 5.4 + 0.3 * noise(x, y, 5, 22))) return 'village_yard';
   return null;
 }
-/** Way up from the court to the great door, and from the training ground to the left wing. The one below the gate is there today. */
+/** Way up from the court to the great door, from the training ground to the left wing, and from the court to the stair of the wall over the sea. */
 export const CASTLE_STAIRS: readonly { readonly from: number; readonly to: number; readonly lower: number; readonly level: number }[] = [
-  { from: 136, to: 140, lower: 345, level: 2 }, { from: 104, to: 106, lower: 347, level: 2 },
+  { from: 136, to: 140, lower: 345, level: 2 }, { from: 104, to: 106, lower: 347, level: 2 }, { from: 151, to: 152, lower: 345, level: 2 },
 ];
 /** The way up to the gate: a ramp for horses and carts, as wide as the arch, in place of the stair of today. */
 export const GATE_STAIR = { from: 146, to: 149, lower: 360 } as const, GATE_RAMP = { from: 147, to: 148, lower: 361 } as const, GATE_LANDING: Box = [145, 360, 150, 360];
@@ -77,8 +77,8 @@ export const OLD_TRAIL: Tile = [155, 345];
 const F = 'prop_fortress_';
 interface Joined { readonly art: string; readonly tiles: readonly Tile[]; /** People do not bump into it. */ readonly open?: true }
 export const CASTLE_WALLS: readonly Joined[] = [
-  // The wall over the sea: a way on top, with a stair at each end.
-  { art: `${F}walk`, tiles: row(337, 97, 155).filter(([x]) => ![99, 100, 154, 155].includes(x)) },
+  // The wall over the sea: a way on top, with a stair at its eastern end. In the west the houses stand too near for one.
+  { art: `${F}walk`, tiles: row(337, 97, 153) },
   { art: `${F}wall`, tiles: [...row(338, 160, 184), ...row(364, 93, 114), ...row(362, 118, 122), [117, 363], [117, 362], ...column(123, 360, 362), ...row(359, 123, 134), ...column(158, 360, 361), ...row(363, 160, 184)] },
   // The two long sides, as wide as the wall over the gate, from tower to tower.
   { art: `${F}walk`, tiles: [...field([90, 346, 91, 362]), ...field([186, 341, 187, 361])] },
@@ -98,9 +98,9 @@ export interface CastleDeck {
   /** Floor over a way for people below; everywhere else the ground below is the inside of the wall. */ readonly hollow?: Box;
 }
 export const CASTLE_DECKS: readonly CastleDeck[] = [
-  { id: 'castle-gate-wall', height: 4, floor: [...row(358, 142, 157), ...field([156, 353, 157, 357])], open: field([158, 353, 159, 354]), teeth: row(359, 142, 157), over: row(360, 146, 149), stairs: [[158, 355, 159, 357]], hollow: [146, 358, 149, 360] },
-  { id: 'castle-sea-wall', height: 5, floor: row(336, 97, 155), open: [[99, 337], [100, 337], [154, 337], [155, 337]], teeth: row(337, 97, 155).filter(([x]) => ![99, 100, 154, 155].includes(x)),
-    over: [...field([97, 334, 155, 335]), ...field([95, 334, 96, 337]), ...field([156, 334, 157, 337])], stairs: [[99, 338, 100, 340], [154, 338, 155, 340]] },
+  { id: 'castle-gate-wall', height: 4, floor: [...row(358, 142, 157), ...field([156, 353, 157, 357])], open: field([158, 353, 159, 354]), teeth: row(359, 142, 157), over: [[142, 360], ...row(360, 146, 149)], stairs: [[158, 355, 159, 357]], hollow: [146, 358, 149, 360] },
+  { id: 'castle-sea-wall', height: 5, floor: row(336, 97, 155), open: [[154, 337], [155, 337]], teeth: row(337, 97, 153),
+    over: [...field([97, 334, 155, 335]), ...field([95, 334, 96, 337]), ...field([156, 334, 157, 337])], stairs: [[154, 338, 155, 340]] },
 ];
 /** Where an intruder with a rope gets up: the last tile of the ground before the wall. */
 export const CASTLE_CLIMB: readonly Tile[] = row(360, 153, 157);
@@ -203,5 +203,5 @@ export const CASTLE_GOALS: readonly { readonly at: Tile; readonly what: string }
   { at: CASTLE_DOOR, what: 'the great door' }, { at: CASTLE_DOORSTEP, what: 'the head of the great stair' }, { at: [120, 341], what: 'in the left covered way' }, { at: [120, 344], what: 'before the left covered way' },
   { at: WING_DOOR, what: 'the door of the left wing' }, { at: WING_DOORSTEP, what: 'the head of the stair to the left wing' }, { at: [104, 357], what: 'in the training ring' }, { at: [97, 353], what: 'before the targets' }, { at: [94, 358], what: 'on the riding track' }, { at: [121, 360], what: 'before the stable' },
   { at: [160, 344], what: 'in the right covered way' }, { at: LOFT_DOOR, what: 'the door of the right wing' }, { at: LOFT_DOORSTEP, what: 'before the right wing' }, { at: [170, 353], what: 'the garden' }, { at: [163, 354], what: 'the first small house' }, { at: [183, 354], what: 'the second small house' }, { at: [167, 359], what: 'the third small house' }, { at: [173, 359], what: 'the fourth small house' }, { at: [177, 359], what: 'the fifth small house' },
-  { at: [110, 339], what: 'behind the left wing' }, { at: [170, 340], what: 'behind the right wing' }, { at: [130, 338], what: 'behind the main house' }, { at: GATE_DOOR, what: 'the door of the house at the gate' }, { at: GATE_DOORSTEP, what: 'before the house at the gate' }, { at: [140, 333], what: 'the shore behind the castle' },
+  { at: [110, 339], what: 'behind the left wing' }, { at: [170, 340], what: 'behind the right wing' }, { at: [130, 338], what: 'behind the main house' }, { at: GATE_DOOR, what: 'the door of the house at the gate' }, { at: GATE_DOORSTEP, what: 'before the house at the gate' }, { at: [140, 333], what: 'the shore behind the castle' }, { at: [154, 342], what: 'the foot of the stair to the wall over the sea' }, { at: [158, 359], what: 'the foot of the stair to the wall at the gate' },
 ];
