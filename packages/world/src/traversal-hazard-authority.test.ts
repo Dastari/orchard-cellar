@@ -103,7 +103,7 @@ function sinkFixture(rogue = false, role = 'guard') {
     advancePlayerStats: () => stats, resolvedStatsForRow: () => ({ maxHealthCenti: 100 }),
     traversalHazardDamage: () => incoming, mountedNpcFor: () => null,
     landRuntime: () => null, liveIslandCombatPolicy: () => ({}), collisionForSpace: () => ({}),
-    TOPSIDE_SPACE_ID: 1, outdoorRecoveryPosition: () => ({x:0,y:0}),
+    TOPSIDE_SPACE_ID: 1, outdoorRecoveryPosition: () => ({x:0,y:0}), campRecoveryAt: () => undefined, activeHearthEncounterDefinitions: () => [], TILE_SIZE_FIXED: 256,
     cancelFishingCastFor: () => events.push('cancel_fishing'), noteFight: () => events.push('note_fight'), clearTraversalHazards: () => events.push('clear_hazards'),
     /* Whoever falls ends this run: the newer Delve has its own tests. */ delveFall: () => false, delveServices: {}, finishRogueRun: () => events.push('finish_run'), recoverOutdoorKnockout: () => events.push('recover'),
     runtimeNpcMount: () => null,

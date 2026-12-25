@@ -561,7 +561,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(new Set(receivers)).toEqual(new Set(['runtime?.combatPolicy', 'runtime?.combatRegions', 'spaceId)?.combatPolicy',
         'topsideLiveMapRuntime?.combatPolicy', 'tickLiveMapRuntime?.combatPolicy']));
       // Of the island and of every land beside it, by the one way to a published ground.
-      expect(functionText('liveIslandCombatPolicy')).toContain('return publishedRuntime(ctx, spaceId)?.combatPolicy;');
+      expect(functionText('liveIslandCombatPolicy')).toContain('const policy = publishedRuntime(ctx, spaceId)?.combatPolicy;\n  return spaceId === TOPSIDE_SPACE_ID ? withCampGrounds(ctx, policy) : policy;');
       expect(functionText('publishedRuntime')).toContain('return spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : landRuntime(ctx, spaceId);');
       const tick = text.slice(text.indexOf('export const stepWorld ='));
       expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);');

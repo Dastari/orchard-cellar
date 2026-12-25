@@ -99,7 +99,7 @@ describe('lifecycle registration versus production raise coverage', () => {
       secondary: { registrations: 387, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
-      useWith: { registrations: 172, production: 'raised' },
+      useWith: { registrations: 177, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 31, production: 'raised' },
       place: { registrations: 135, production: 'raised' },
@@ -115,10 +115,10 @@ describe('lifecycle registration versus production raise coverage', () => {
       leaveSpace: { registrations: 0, production: 'raised' },
       // NPC 1 is now the authored fixed starter horse and owns a spawn
       // registration; generated wild horses still resolve the mount by kind.
-      spawn: { registrations: 18, production: 'raised' },
+      spawn: { registrations: 35, production: 'raised' },
       despawn: { registrations: 0, production: 'raised' },
       tick: { registrations: 1, production: 'raised' },
-      dialogueChoice: { registrations: 16, production: 'raised' },
+      dialogueChoice: { registrations: 33, production: 'raised' },
       questState: { registrations: 0, production: 'raised' },
       statistic: { registrations: 0, production: 'raised' },
       stateEnter: { registrations: 0, production: 'raised' },

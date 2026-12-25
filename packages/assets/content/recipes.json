@@ -24559,10 +24559,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        null,
         "item:wood"
       ],
       [
-        "item:wood"
+        "item:wood",
+        null
       ]
     ]
   },

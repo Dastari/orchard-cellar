@@ -51,7 +51,9 @@ it('uses every drawing of the wardrobe for some item or villager, except the few
   const { wardrobe } = await localWardrobe(), kinds = [...bootstrapContentRegistry().items.keys()].map(id => id.slice('item:'.length));
   const pieces = new Set(kinds.map(kind => wornItemLook(kind)?.[1].piece)), designs = new Set(kinds.map(kind => heldItemLook(kind)?.design));
   const looks = [...villagers.values()].flatMap(({ work, doing }) => [work, ...doing.values()]).map(({ figure }) => figure), ofVillagers = new Set(looks.flatMap(({ worn = {} }) => Object.values(worn).map(({ piece }) => piece)));
-  expect(Object.entries(wardrobe!.pieces).filter(([piece, { people }]) => people ? !ofVillagers.has(piece) || pieces.has(piece) : !pieces.has(piece))).toEqual([]);
+  // People of the roads and those who rob them wear what their row says.
+  const registry = bootstrapContentRegistry(), ofPeople = new Set([...registry.npcs.values(), ...registry.enemies.values()].flatMap(row => 'outfit' in row && row.outfit ? Object.values(row.outfit.wears ?? {}).map(worn => worn?.piece) : []));
+  expect(Object.entries(wardrobe!.pieces).filter(([piece, { people }]) => people ? !ofVillagers.has(piece) || pieces.has(piece) : !pieces.has(piece) && !ofPeople.has(piece))).toEqual([]);
   expect(new Set(looks.flatMap(({ task }) => task ?? []))).toEqual(new Set(Object.keys(wardrobe!.tasks)));
   expect(Object.keys(wardrobe!.held).filter(design => !designs.has(design)).sort()).toEqual(['basket_fruit', 'book_quill', 'bucket_milk', 'butterfly_net']);
   expect(Object.keys(wardrobe!.quivers).filter(quiver => !kinds.includes(quiver))).toEqual([]);

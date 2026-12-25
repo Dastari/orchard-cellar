@@ -36,7 +36,12 @@ if (wanted.length === 0) throw new Error('Usage: import:weapons -- <art/hd folde
 const module = async <T>(path: string): Promise<T> => await import(pathToFileURL(join(art, 'families', path)).href) as T;
 const rows = async (name: string): Promise<Row[]> => JSON.parse(await readFile(new URL(`packages/assets/content/${name}.json`, workspaceRoot), 'utf8')) as Row[];
 const { armedFrame, DESIGNS } = await module<{ armedFrame(name: string, group: string, index: number, options: { R: number; back: boolean }): Picture; DESIGNS: Record<string, unknown> }>('weapons/armed.mjs');
+// The later sets of clothes (`import-clothes.ts`) join the list of worn pieces when their registers are read, and the sheets are made from that list.
+for (const register of ['clothes/register.mjs', 'people/register.mjs']) await module(register);
 const { SHEETS } = await module<{ SHEETS: Record<string, (group: string, index: number) => Picture | null | undefined> }>('player/bake-poses.mjs');
+// An orb floats beside the free hand, in a blow too.
+const { ORBS } = await module<{ ORBS: Record<string, object> }>('spells-tools/tools.mjs'), { frameOf } = await module<{ frameOf(design: object, group: string, index: number): Picture }>('wardrobe/pieces.mjs');
+for (const [name, orb] of Object.entries(ORBS)) SHEETS[`worn_shield_${name}`] = (group, index) => frameOf(orb, group, index);
 const ALL = await module<{
   shieldFrame(name: string, group: string, index: number): Picture; carryFrame(name: string, group: string, index: number): Picture;
   groupsOf(name: string): Record<string, number>; carryOf(name: string): string; wayText(name: string): string; itemIcon(name: string, scale: 2 | 4): Picture; PART_NAMES: readonly string[];

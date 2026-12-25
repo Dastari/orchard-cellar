@@ -19,7 +19,7 @@ function rowsBy(key: string, index?: readonly [name: string, column: string]) {
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 /** The functions of index.ts that bring people home and count their wins, as they stand there. */
 function homeward(dependencies: Record<string, unknown>) {
-  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'bringRogueMemberHome', 'finishRogueRun'];
+  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'dropDelveWeapon', 'bringRogueMemberHome', 'finishRogueRun'];
   const text = names.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
   return new Function(...Object.keys(dependencies), ts.transpileModule(`${text}\nreturn {${names.join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText)(...Object.values(dependencies));
 }

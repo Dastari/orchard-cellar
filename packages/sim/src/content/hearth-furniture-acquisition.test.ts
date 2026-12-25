@@ -215,7 +215,7 @@ describe('furniture acquisition', () => {
     expect(recipeKnowledgeRequirementText(registry, 'furniture_townhouse_piano'))
       .toBe('Read Upright Piano Plan (sold by Ada)');
     expect(recipeKnowledgeRequirementText(registry, 'weather_glass'))
-      .toBe('Read Weather Glass Plan (sold by Ada)');
+      .toBe('Read Weather Glass Plan (sold by Ada, Road Pedlar, Travelling Cartographer)');
     expect(recipeKnowledgeRequirementText(registry, 'delver_memorial_planter'))
       .toBe('Learn this recipe first');
   });
