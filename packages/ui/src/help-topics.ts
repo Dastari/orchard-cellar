@@ -155,6 +155,41 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
+  { title: 'Stars on your work', entries: [
+    'Cloth, leather, filigree, cut stones and the finished goods of a trade can have up to five stars. Skill in the trade gives one star at 3 ranks, a second at 6 and a third at 10.',
+    'Good materials add up to two more, so a five star saddle takes a skilled hand, fine leather and fine cloth. The finest goods in your bag are used first.',
+    'The bench shows the stars before you start. Luck has no part in it.',
+    'Shops pay the same for every star. Some village orders ask for two or three stars, and good work keeps its stars in your home.',
+  ], illustrations: [{ itemKind: 'saddle', caption: 'Saddle: as good as the hand and the leather.' }, { itemKind: 'fine_brooch', caption: 'Fine Brooch: wanted with three stars.' }] },
+  { title: 'Leather', entries: [
+    'Scrape a raw hide clean on a Fleshing Beam. Grind bark to tannin in a Quern and stir it into liquor in a Mixing Tub.',
+    'Lay up to four clean hides in a Tanning Vat. After 15 minutes a hide is soft leather, after 30 minutes leather, after an hour sole leather. You decide when to take it out, and liquor that was not used comes back.',
+    'At a Saddler\u2019s Bench you cut strips and sew purses and saddles. The bench works as long as you stand there. Walking away costs nothing.',
+    'Leather skills in the Journeyman tree make the vat and your hands quicker, save leather and buckles, and open the Fine Saddle and the Master\u2019s Saddle.',
+  ], illustrations: [{ itemKind: 'fleshing_beam', caption: 'Fleshing Beam: cleans hides.' }, { itemKind: 'tanning_vat', caption: 'Tanning Vat: turns hides into leather.' }] },
+  { title: 'Woodwork', entries: [
+    'Turn handles, long shafts and bowls on a Treadle Lathe, and bend wood in a Steam Box.',
+    'Fit chests, barrels and fine pieces together at a Joiner\u2019s Bench. The Fine Casket and the Master\u2019s Cabinet are for those who have learnt the trade.',
+    'Finished goods look well at home: hang a Banner, Curtains, a Coat Hook or a Lantern Bracket on a wall, and set a Turned Bowl or a Jewelled Egg on a table. The Fine Casket and the Master\u2019s Cabinet hold your things.',
+    'Woodwork skills in the Journeyman tree make every bench quicker, save planks, and turn one more handle now and then.',
+  ], illustrations: [{ itemKind: 'treadle_lathe', caption: 'Treadle Lathe: turns wood.' }, { itemKind: 'joiners_bench', caption: 'Joiner\u2019s Bench: fits the parts.' }] },
+  { title: 'Smithing skills', entries: [
+    'Smithing skills in the Journeyman tree keep metal bright longer and let a piece be finished with fewer blows. Weapons and tools have a skill of their own, and so has armour.',
+    'Others give one more nail, bolt, buckle or link, a second bronze bar, or one bar back from a large piece.',
+    'Begin with Coat Hooks at the anvil. The Fine Lantern Bracket and the Master\u2019s Iron Rose are for those who have learnt the trade.',
+  ], illustrations: [{ itemKind: 'forge_hearth', caption: 'Forge Hearth: keeps metal hot.' }, { itemKind: 'masters_rose', caption: 'Master\u2019s Iron Rose: the masterpiece of a smith.' }] },
+  { title: 'Tailoring', entries: [
+    'Spin wool, fiber and spider silk on a Spinning Wheel, and weave the thread into cloth on a Hand Loom. Spider silk hangs in old webs behind large rocks: break them and look. You can still do both at a workbench, but there no skill helps you.',
+    'Stir red dye from beetroot, yellow dye from sunflowers and blue dye from copper pieces in a Mixing Tub. Each time you need a little salt.',
+    'Sew linings, cushions, banners and curtains at a Tailor\u2019s Table. The Fine Cushion and the Master\u2019s Tapestry are for those who have learnt the trade.',
+    'Tailoring skills in the Journeyman tree make weaving quicker, give a second thread now and then, and save cloth on large pieces.',
+  ], illustrations: [{ itemKind: 'spinning_wheel', caption: 'Spinning Wheel: makes thread and yarn.' }, { itemKind: 'hand_loom', caption: 'Hand Loom: makes cloth.' }] },
+  { title: 'Jewels', entries: [
+    'Shake fourteen heaps of sand in a Sieve, and a piece of ruby stays behind.',
+    'Cut stones and draw gold and silver into filigree at a Jeweller\u2019s Bench. A ruby cut a second time with ruby dust becomes a Brilliant Ruby.',
+    'Wire Rings are for beginners. The Fine Brooch and the Master\u2019s Jewelled Egg are for those who have learnt the trade.',
+    'Jewel skills in the Journeyman tree make cutting and filigree quicker, give more chains and rings, and save cut stones.',
+  ], illustrations: [{ itemKind: 'jewellers_bench', caption: 'Jeweller\u2019s Bench: cuts stones.' }, { itemKind: 'sieve', caption: 'Sieve: finds ruby in sand.' }] },
   { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
     'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
     'Press E at it to sew a Spell Pouch from two leather and a string.',

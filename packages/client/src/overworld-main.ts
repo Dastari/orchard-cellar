@@ -1455,6 +1455,12 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   returnInventoryCursor: () => { void network.returnInventoryCursor().catch(() => undefined); },
   craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll).then(() => worldSounds.action('craft')), craftAll ? 'Stack crafted' : 'Item crafted'),
   makeAtStation: (recipeId, pieces) => showResult(network.makeAtStation(recipeId, pieces), null, undefined, BENCH_FAILURES),
+  benchWork: {
+    start: (recipeId, pieces) => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.startWork(bench.id, recipeId, pieces), null, undefined, BENCH_FAILURES); },
+    stop: () => showResult(network.stopWork(), null, undefined, BENCH_FAILURES),
+    lay: () => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.layHide(bench.id), null, undefined, BENCH_FAILURES); },
+    take: (place) => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.takeHide(bench.id, place), null, undefined, BENCH_FAILURES); },
+  },
   forging: {
     start: (recipeId) => showResult(network.startForging(recipeId), null, undefined, BENCH_FAILURES),
     pump: () => { playForgeSound('tool_swing', 0); showResult(network.pumpForge(), null, undefined, BENCH_FAILURES); },
@@ -7276,7 +7282,7 @@ function renderFrame(alpha = 1): void {
     tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || snapshot.activePlaceable === null ? null : {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
-      near: hotWorkStations(snapshot), hotWork: network.hotWork,
+      near: hotWorkStations(snapshot), hotWork: network.hotWork, benchWork: network.benchWork,
       grimoire: network.ownGrimoire() ?? null,
       bookbindingJob: network.ownBookbindingJobs().find((job) => job.placeableId === snapshot.activePlaceable?.id) ?? null,
     }),

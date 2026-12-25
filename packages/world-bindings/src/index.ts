@@ -167,6 +167,7 @@ import InviteChatMemberReducer from "./invite_chat_member_reducer";
 import InviteToPartyReducer from "./invite_to_party_reducer";
 import JoinChatChannelReducer from "./join_chat_channel_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
+import LayHideReducer from "./lay_hide_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
@@ -259,11 +260,14 @@ import StartChapterBindReducer from "./start_chapter_bind_reducer";
 import StartForgingReducer from "./start_forging_reducer";
 import StartPageMendReducer from "./start_page_mend_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
+import StartWorkReducer from "./start_work_reducer";
 import SteerShipReducer from "./steer_ship_reducer";
+import StopWorkReducer from "./stop_work_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
+import TakeHideReducer from "./take_hide_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
@@ -354,6 +358,7 @@ import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
 import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
+import OwnBenchWorkRow from "./own_bench_work_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
@@ -1447,6 +1452,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAnimalProduceRow),
+  ownBenchWork: __table({
+    name: 'own_bench_work',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnBenchWorkRow),
   ownBookbindingJobs: __table({
     name: 'own_bookbinding_jobs',
     indexes: [
@@ -2179,6 +2191,7 @@ const reducersSchema = __reducers(
   __reducerSchema("invite_to_party", InviteToPartyReducer),
   __reducerSchema("join_chat_channel", JoinChatChannelReducer),
   __reducerSchema("jump_horse", JumpHorseReducer),
+  __reducerSchema("lay_hide", LayHideReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
@@ -2271,11 +2284,14 @@ const reducersSchema = __reducers(
   __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_page_mend", StartPageMendReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
+  __reducerSchema("start_work", StartWorkReducer),
   __reducerSchema("steer_ship", SteerShipReducer),
+  __reducerSchema("stop_work", StopWorkReducer),
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
+  __reducerSchema("take_hide", TakeHideReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),

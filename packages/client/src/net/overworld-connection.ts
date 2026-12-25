@@ -30,7 +30,7 @@ import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSessio
 import type {
   DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, EnemyFight, EnemyPatch, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
-  WorldSurface, HotWork,
+  WorldSurface, BenchWork, HotWork,
 } from '@orchard/world-bindings/types';
 import type { WeatherMode, WindDirectionMode } from '@orchard/sim';
 import { ActivePlaceableSession } from './active-placeable-session.js';
@@ -1451,6 +1451,13 @@ export class OverworldConnection {
   strikeForging(blow: string): Promise<void> { return this.reducer((connection) => connection.reducers.strikeForging({ blow })); }
   quenchForging(): Promise<void> { return this.reducer((connection) => connection.reducers.quenchForging({})); }
   putDownForging(): Promise<void> { return this.reducer((connection) => connection.reducers.putDownForging({})); }
+  /** Work at a bench that takes its time (wiki: Systems/Trades). */
+  startWork(placeableId: bigint, recipeId: string, count: number): Promise<void> { return this.reducer((connection) => connection.reducers.startWork({ placeableId, recipeId, count })); }
+  stopWork(): Promise<void> { return this.reducer((connection) => connection.reducers.stopWork({})); }
+  layHide(placeableId: bigint): Promise<void> { return this.reducer((connection) => connection.reducers.layHide({ placeableId })); }
+  takeHide(placeableId: bigint, place: number): Promise<void> { return this.reducer((connection) => connection.reducers.takeHide({ placeableId, place })); }
+  /** What this character works on at a bench, or null. The row stays the same object until it changes. */
+  get benchWork(): BenchWork | null { return this.connection?.db.ownBenchWork.iter().next().value ?? null; }
   /** The piece this character forges hot, or null. The row stays the same object until it changes. */
   get hotWork(): HotWork | null {
     const row = this.connection?.db.ownHotWork.iter().next().value;
@@ -1965,6 +1972,7 @@ export class OverworldConnection {
       tables.ownAnimalFriends,
       tables.ownPlayerIndustry,
       tables.ownHotWork,
+      tables.ownBenchWork,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
       tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownFilledContainerCells,tables.ownShipment,

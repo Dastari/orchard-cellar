@@ -2318,6 +2318,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "webs",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "mining.spider_silk",
+              "comparison": "lt",
+              "threshold": 20,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "spider_silk",
+            "weight": 1,
+            "target": {
+              "item": "item:spider_silk",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },

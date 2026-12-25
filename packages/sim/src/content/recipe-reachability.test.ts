@@ -6,7 +6,7 @@ const registry = bootstrapContentRegistry();
 const graph = supplyGraph(registry);
 
 /** Legacy recipes whose raw material has no world source yet. This list may only shrink. */
-const LEGACY_UNREACHABLE_RECIPES: ReadonlySet<string> = new Set(['recipe:silk_thread']);
+const LEGACY_UNREACHABLE_RECIPES: ReadonlySet<string> = new Set<string>();
 
 /** Stations placed in the world (village/shared) even without crafting one for a farm. */
 const WORLD_STATIONS: ReadonlySet<string> = new Set([

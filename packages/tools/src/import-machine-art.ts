@@ -115,11 +115,12 @@ for (const name of names) {
   }
   // The stations of the five trades lie in a folder of their own.
   const first = (...paths: string[]) => paths.find((path) => existsSync(`${path}.hd2.png`)) ?? paths[0]!;
-  const machine = first(join(art, 'out/supply/new', name), join(art, 'out/trades', name)), icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`));
+  const machine = first(join(art, 'out/tradework', name), join(art, 'out/supply/new', name), join(art, 'out/trades', name));
+  const icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`), join(art, 'out/tradework', `icon_${name}`));
   const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
   // A station worked by hand is placed by its left tile, a machine of a workshop by the middle of its ground.
-  const placed = machine.includes('/trades/') || ['sawbench', 'cauldron', 'ore_mortar', 'bookbinders_bench'].includes(name);
+  const placed = /\/trade(s|work)\//u.test(machine) || ['sawbench', 'cauldron', 'ore_mortar', 'bookbinders_bench', 'tanning_vat', 'spinning_wheel', 'hand_loom', 'sieve', 'jewellers_bench', 'treadle_lathe'].includes(name);
   if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint: drawn, anchor: [x, y] }) => {
     // The mortar and its post stand on one tile and a half.
     const footprint: typeof drawn = name === 'ore_mortar' ? [2, 1] : drawn;

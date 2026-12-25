@@ -1,5 +1,5 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, BENCH_POSES, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
@@ -17,7 +17,7 @@ import { receiverColor } from './receiver-frame-source.js';
 import type { RgbColor } from './lighting.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
-import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
+import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, characterSheetFacing, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { runtimeCreaturePresentation } from '@orchard/sim/content/runtime';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -2379,7 +2379,9 @@ export function drawOverworldAvatar(
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
-  const look = appearanceLook(appearance, heldItemKind, heldLightLit);
+  // Whoever works at a bench has put down what they carried.
+  const { held, ...bare } = appearanceLook(appearance, heldItemKind, heldLightLit), atBench = acting && BENCH_POSES[figureAction(actionVisual, 0, holding).kind] !== undefined;
+  const look = atBench || held === undefined ? bare : { ...bare, held };
   const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast,
     hold: holding.hold ?? "rest", climbing: holding.climbing ?? false, low: holding.low ?? false, action: acting ? figureAction(actionVisual, actionFrame, holding) : null }, wardrobeArt.wardrobe);
   const figure = drawPlayerFigure(context, look, pose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
@@ -4019,6 +4021,11 @@ export function actionVisualForDirection(
   facing: Direction,
   authoredAsset?: LoadedAsset | null,
 ): ActionVisual | null {
+  if (BENCH_POSES[actionKind] !== undefined) {
+    // Work at a bench has no tool of its own: the bench shows it. The older figure keeps its arms still.
+    const animation = `${actionKind}_${characterSheetFacing(facing)}`;
+    return { asset: art.playerRig.base.action, animation, toolAnimation: animation, drawTool: false };
+  }
   const bodyOnly = actionKind === 'jump' || actionKind === 'sitting' || authoredAsset === null;
   const asset = bodyOnly
     ? art.playerRig.base.action

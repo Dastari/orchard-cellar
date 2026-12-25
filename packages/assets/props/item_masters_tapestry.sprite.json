@@ -1,0 +1,75 @@
+{
+  "name": "item_masters_tapestry",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "0055555555555500",
+        "dd688888888886de",
+        "0c566666666665e0",
+        ".02d37999974b20.",
+        "..2331111f1442..",
+        "..2311f11j1142..",
+        "..231911193142..",
+        "..23399kh33442..",
+        "..233199331442..",
+        "..23331aa14442..",
+        "..23331ig14442..",
+        "..21111aa11112..",
+        "..27777aa77772..",
+        "..0cbcb0bcbcb0..",
+        "..000000000000..",
+        "..000000000000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#0c3b40",
+    "2": "#0a2430",
+    "3": "#3cb64a",
+    "4": "#1f8f48",
+    "5": "#260f1c",
+    "6": "#331522",
+    "7": "#5a1a1c",
+    "8": "#b06436",
+    "9": "#86dc58",
+    "a": "#30162a",
+    "b": "#fffbe0",
+    "c": "#d9690c",
+    "d": "#ffcb3a",
+    "e": "#f99c1c",
+    "f": "#ff6a58",
+    "g": "#7d3e34",
+    "h": "#a81c38",
+    "i": "#a65c3e",
+    "j": "#db3540",
+    "k": "#fff0e4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_masters_tapestry.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_masters_tapestry.hd2.png"
+}

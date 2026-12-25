@@ -310,6 +310,12 @@ interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDef
   readonly experience?: number;
   /** The blows the piece needs when it is forged hot. Without them it is only made cold. */
   readonly blows?: BlowCounts;
+  /** Seconds one piece takes by hand at its station, with somebody standing there. Without it making is instant. */
+  readonly workSeconds?: number;
+  /** Seconds the goods lie by themselves, for example a hide in the vat. The station says what it does with them. */
+  readonly waitSeconds?: number;
+  /** Fine work: ranks needed in all skills of this trade together. */
+  readonly tradeRanks?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
   readonly output: ItemQuantity;
@@ -863,11 +869,16 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
   const trade = source.trade === undefined ? undefined : stringValue(source.trade, '$.trade');
   if (trade !== undefined && !(TRADES as readonly string[]).includes(trade)) fail('invalid_type', '$.trade', `unknown trade ${trade}`);
   if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
+  if ((source.workSeconds !== undefined || source.waitSeconds !== undefined) && station === undefined) fail('invalid_type', '$.workSeconds', 'a recipe that takes time needs a station');
+  if (source.tradeRanks !== undefined && trade === undefined) fail('invalid_type', '$.tradeRanks', 'fine work needs a trade');
   const shared = {
     ...base(source, 'recipe'),
     ...(trade === undefined ? {} : { trade: trade as TradeId }),
     ...(source.experience === undefined ? {} : { experience: integer(source.experience, '$.experience', 1) }),
     ...(source.blows === undefined ? {} : { blows: blowCounts(source.blows) }),
+    ...(source.workSeconds === undefined ? {} : { workSeconds: integer(source.workSeconds, '$.workSeconds', 1) }),
+    ...(source.waitSeconds === undefined ? {} : { waitSeconds: integer(source.waitSeconds, '$.waitSeconds', 1) }),
+    ...(source.tradeRanks === undefined ? {} : { tradeRanks: integer(source.tradeRanks, '$.tradeRanks', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {

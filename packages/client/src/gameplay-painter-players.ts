@@ -1,4 +1,4 @@
-import { wardrobeArt } from '@orchard/ui/wardrobe';
+import { BENCH_POSES, wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,outdoorSeatOfPlayer,hearthSeatedFrame} from './hearth-seating.js';
@@ -284,10 +284,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           // hand. Keep the body pose without inventing an unknown tool tier.
           : !local && equippedLight !== undefined ? null : undefined;
         const actionVisual = actionVisualForDirection(art, actionKind, facing, actionAsset);
-        const actionFrames = actionVisual === null
+        const benchPose = BENCH_POSES[actionKind];
+        const actionFrames = benchPose !== undefined ? benchPose.steps.length : actionVisual === null
           ? 4
           : actionVisual.asset.metadata.animations[actionVisual.toolAnimation]?.length ?? 4;
-        const actionFps = actionVisual === null
+        const actionFps = benchPose !== undefined ? benchPose.fps : actionVisual === null
           ? 10
           : actionVisual.asset.metadata.animationMeta?.[actionVisual.toolAnimation]?.fps ?? 10;
         const locomotionAsset = carriesInFront ? art.playerRig.base.action : art.playerRig.base.standing;

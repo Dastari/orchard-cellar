@@ -527,6 +527,7 @@ export interface OverworldUiCallbacks {
   readonly craftInventoryRecipe: (recipeId: string, craftAll: boolean) => void;
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
+  readonly benchWork?: { readonly start: (recipeId: string, pieces: number) => void; readonly stop: () => void; readonly lay: () => void; readonly take: (place: number) => void };
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
   /** Mending and binding spell pages at the Bookbinder's Bench (wiki: Roadmap/Grimoire and Spell Pages). */
   readonly bookbinding?: {
@@ -1534,6 +1535,8 @@ export class OverworldUi {
     this.tradeBench ??= new TradeBenchWindow(art, {
       make: (recipeId, pieces) => this.callbacks.makeAtStation?.(recipeId, pieces),
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
+      work: (recipeId, pieces) => this.callbacks.benchWork?.start(recipeId, pieces), stopWork: () => this.callbacks.benchWork?.stop(),
+      layHide: () => this.callbacks.benchWork?.lay(), takeHide: place => this.callbacks.benchWork?.take(place),
       forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),
       quench: () => this.callbacks.forging?.quench(), putDown: () => this.callbacks.forging?.putDown(),
       mendPage: (placeableId, trailSlug, pageNumber) => this.callbacks.bookbinding?.mendPage(placeableId, trailSlug, pageNumber),

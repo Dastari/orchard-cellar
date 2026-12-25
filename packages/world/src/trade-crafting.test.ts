@@ -40,6 +40,12 @@ describe('making pieces at a trade bench', () => {
     expect(made.pieces).toBe(2);
     expect(swords(made.containers)).toBe(2);
   });
+  it('counts what came out, with one more or one spared by skill', () => {
+    const lucky = { ...sword, output: { ...sword.output, quantity: sword.output.quantity + 1 } };
+    let piece = 0;
+    const made = makePieces(registry, goods(), sword, 2, () => piece++ === 0 ? lucky : sword);
+    expect([made.pieces, made.quantity, swords(made.containers)]).toEqual([2, 3, 3]);
+  });
   it('refuses when not even one can be made, and a silly number', () => {
     expect(() => makePieces(registry, carried(), sword, 1)).toThrow('recipe_inputs_missing');
     expect(() => makePieces(registry, goods(), sword, 0)).toThrow('invalid_quantity');

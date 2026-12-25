@@ -93,6 +93,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_industry: { identity: 'character' },
   workshop_stroke: { account: 'account' },
   hot_work: { identity: 'character' },
+  // Ends when the character leaves the world, so none is left when it is deleted.
+  bench_work: { identity: 'character' },
   animal_friend: { identity: 'character' },
   animal_produce: { identity: 'character' },
   player_known_recipe: { identity: 'character' },

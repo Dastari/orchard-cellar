@@ -18,20 +18,26 @@ export interface TradeDependencies {
  * refuses when not even one can be made. */
 export function makePieces(
   registry: ContentRegistry, containers: CarriedContainers, recipe: RecipeDefinition, count: number,
-): { readonly containers: CarriedContainers; readonly pieces: number } {
+  /** How each piece comes out, with the dice of the skills. */ comesOut: () => RecipeDefinition = () => recipe,
+  /** What the maker has learned: it gives the piece its stars. */ ranks: Readonly<Record<string, number>> = {},
+): { readonly containers: CarriedContainers; readonly pieces: number; readonly quantity: number } {
   if (count < 1 || count > tradeBalance(registry).benchBatchMaximum) throw new SenderError('invalid_quantity');
   const content = itemContainerContentResolver(registry);
-  let pieces = 0, carried = containers;
+  let pieces = 0, quantity = 0, carried = containers;
   while (pieces < count) {
-    const made = makePiece(carried, recipe, content, registry);
+    const lucky = comesOut();
+    let came = lucky, made = makePiece(carried, lucky, content, registry, ranks);
+    // Without room for the extra one, the ordinary piece still goes in the bag.
+    if (!made.ok && lucky !== recipe) { came = recipe; made = makePiece(carried, recipe, content, registry, ranks); }
     if (!made.ok) {
       if (pieces === 0) throw new SenderError(made.code);
       break;
     }
     carried = made.containers;
     pieces += 1;
+    quantity += came.output.quantity;
   }
-  return { containers: carried, pieces };
+  return { containers: carried, pieces, quantity };
 }
 
 /** Journeyman experience for pieces made by hand. The first piece of a kind is remembered with the first machines, so

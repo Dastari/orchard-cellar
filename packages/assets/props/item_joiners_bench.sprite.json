@@ -1,0 +1,76 @@
+{
+  "name": "item_joiners_bench",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".570000000eeee5.",
+        ".53073377300005.",
+        ".5h077777700005.",
+        ".53003333330005.",
+        ".5h00333330lk35.",
+        ".530000000gbb35.",
+        ".509999999gbb05.",
+        ".66444444444488.",
+        "d84448888ii8688d",
+        "d4ccc46666666j6d",
+        ".2ffc11111111a2.",
+        ".20fc11111111b2.",
+        ".2a1111111111a2.",
+        ".2a2222222222a2.",
+        ".222........222.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#331522",
+    "1": "#190e1c",
+    "2": "#160916",
+    "3": "#86412b",
+    "4": "#3a1a1c",
+    "5": "#260f1c",
+    "6": "#cb8430",
+    "7": "#5a2726",
+    "8": "#eeb24c",
+    "9": "#f0d093",
+    "a": "#1e0d1c",
+    "b": "#552a30",
+    "c": "#b06436",
+    "d": "#2a1218",
+    "e": "#3a0b2e",
+    "f": "#17162a",
+    "g": "#763f38",
+    "h": "#f3bb6b",
+    "i": "#ffdc82",
+    "j": "#9c5823",
+    "k": "#995a44",
+    "l": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_joiners_bench.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_joiners_bench.hd2.png"
+}

@@ -169,6 +169,17 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const BenchWork = __t.object("BenchWork", {
+  identity: __t.identity(),
+  placeableId: __t.u64(),
+  recipeId: __t.string(),
+  left: __t.u16(),
+  made: __t.u16(),
+  startTick: __t.u64(),
+  endsTick: __t.u64(),
+});
+export type BenchWork = __Infer<typeof BenchWork>;
+
 export const BookbindingJob = __t.object("BookbindingJob", {
   placeableId: __t.u64(),
   owner: __t.identity(),
@@ -1111,6 +1122,9 @@ export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 
 export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
 export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
+
+export const OwnBenchWork = __t.object("OwnBenchWork", {});
+export type OwnBenchWork = __Infer<typeof OwnBenchWork>;
 
 export const OwnBookbindingJobRecord = __t.object("OwnBookbindingJobRecord", {
   placeableId: __t.u64(),

@@ -254,7 +254,8 @@
         "cellar.bottles",
         "food.dish",
         "material.flour",
-        "material.dough"
+        "material.dough",
+        "stars.trade"
       ],
       "steps": [
         40,
@@ -1613,6 +1614,42 @@
     "value": 5,
     "unit": "count",
     "description": "How many times the first crafted piece of a kind counts for Journeyman experience. Set to 1 to turn off the first-piece bonus."
+  },
+  {
+    "id": "balance:trade_star_material_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 67,
+    "unit": "count",
+    "description": "How much of the average stars of its goods a finished piece of a trade gets on top of those for skill, in percent."
+  },
+  {
+    "id": "balance:trade_star_ranks_one",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 3,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the first star."
+  },
+  {
+    "id": "balance:trade_star_ranks_three",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 10,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the third star."
+  },
+  {
+    "id": "balance:trade_star_ranks_two",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 6,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the second star."
   },
   {
     "id": "balance:workshop_away_hours",

@@ -8,15 +8,15 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(1049);
-    expect(graph.methods).toHaveLength(798);
+    expect(graph.items).toHaveLength(1100);
+    expect(graph.methods).toHaveLength(864);
     expect(graph.residents).toHaveLength(16);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
-    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(15);
+    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(14);
     expect(graph.items.filter(i => i.disposition === 'dormant')).toHaveLength(7);
     expect(graph.items.find(i => i.id === 'item:homestead_deed')?.disposition).toBe('restricted');
     expect(materialGaps(graph, true)).not.toContain('item:field_map');
-    expect(materialGaps(graph, true).sort()).toEqual(['item:silk_thread']);
+    expect(materialGaps(graph, true)).toEqual([]);
     expect(materialGaps(graph, false)).toContain('item:carrot_seeds');
   });
 
