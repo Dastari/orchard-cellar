@@ -25405,7 +25405,8 @@ function placeFarmAnimal(ctx: WorldReducerContext, animal: FarmAnimalRow, door: 
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   ctx.db.world_npc.insert({
     id: animal.npcId, kind: animal.species, displayName: '', x: door.x, y: door.y, homeX: door.x, homeY: door.y, chunkX: chunkAt(door.x), chunkY: chunkAt(door.y),
-    facing: 'down', moving: false, rider: undefined, wanderDirection: 'rest', nextDecisionTick: authorityTick + 40n, authorityTick, health: 100, spaceId: animal.spaceId,
+    facing: 'down', moving: false, rider: undefined, wanderDirection: 'rest', nextDecisionTick: authorityTick + 40n, authorityTick,
+    health: Math.max(1, Math.ceil((runtimeResolveCreatureStats(contentRegistry(ctx), animal.species)?.maxHealthCenti ?? 100) / 100)), spaceId: animal.spaceId,
     lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '',
   });
 }

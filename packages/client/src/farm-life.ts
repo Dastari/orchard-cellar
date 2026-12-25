@@ -26,6 +26,8 @@ export interface FarmLifeView {
   readonly speciesOf: (npcId: bigint) => string | undefined;
   readonly placeables: Iterable<FarmPlaceable>;
   readonly hives: Iterable<FarmHive>;
+  /** What the flowers round a hive add to its pace, in percent. */
+  readonly beePace?: (hive: FarmPlaceable) => number;
   /** What the player holds, for the tub. */
   readonly held?: { readonly itemKind: string; readonly quantity: number; readonly label?: string | undefined } | null | undefined;
   readonly friends: Iterable<{ readonly npcId: bigint; readonly untilTick: bigint }>;
@@ -88,7 +90,7 @@ export function farmLifeInteractions(view: FarmLifeView, actions: FarmLifeAction
       if (row.spaceId !== view.spaceId || row.carriedBy !== undefined
         || !near((row.tileX + 0.5) * TILE_SIZE_FIXED, (row.tileY + 0.5) * TILE_SIZE_FIXED)) continue;
       const beehive = placeableObjectDefinition(view.registry, row)?.components.farming?.beehive;
-      if (beehive !== undefined) hive(true, row, beehiveHoneycombs(beehive, row.processStartTick ?? 0n, view.authorityTick, skills).combs);
+      if (beehive !== undefined) hive(true, row, beehiveHoneycombs(beehive, row.processStartTick ?? 0n, view.authorityTick, skills, view.beePace?.(row) ?? 0).combs);
     }
   }
   if (skills.herdKeeper > 0 || skills.animalFriend > 0) {
