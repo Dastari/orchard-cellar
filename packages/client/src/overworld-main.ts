@@ -1737,7 +1737,7 @@ function updateVillageBoard(): void {
   if (board === undefined || !besideBoardAt(board, predicted!.position)) boardRead = null;
   const [width, height] = touchControlViewport();
   const { villageWorks: works, villageThanks: thanks, villageGift, wallet } = latestSnapshot;
-  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze: wallet?.balanceBronze ?? 0n }) }, { width, height });
+  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, latestSnapshot.playerCells.carried(), BigInt(Date.now()) * 1_000n), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze: wallet?.balanceBronze ?? 0n }) }, { width, height }, toastTicks > 0 ? toast : null);
 }
 function boardAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen;
@@ -1777,11 +1777,13 @@ function updateCompany(): void {
   // Another window that opens takes its place.
   if (companyOpen && !companyAvailable()) companyOpen = false;
   const [width, height] = touchControlViewport();
-  company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height });
+  company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height }, toastTicks > 0 ? toast : null);
 }
 /** Once a frame: a line on the screen when somebody new asks something. */
 function tellCompanyNews(): void {
   if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && !companyOpen)) return;
+  // It waits while another window covers the screen.
+  if (!companyAvailable()) return;
   const news = companyNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, companyFacts());
   if (news !== null && !companyOpen) setToast(`${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`, 'info', 200);
 }

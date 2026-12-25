@@ -11,6 +11,7 @@ import { uiFixed } from '../kit/layout/box.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { villageGiftRows, type GameBoardGifts } from './village-gifts.js';
+import { WINDOW_SAID_HEIGHT, WindowSaid } from './window-said.js';
 
 export interface GameBoardRow {
   readonly id: string; readonly itemKind: string; readonly itemName: string; readonly quantity: number; readonly carried: number;
@@ -42,12 +43,13 @@ export class GameVillageBoard {
   private asked: bigint | null = null;
   private readonly pages = uiFlex({ id: 'village-board:pages', direction: 'row', gap: 4, width: 'grow', shrink: 0, padding: { bottom: 4 } });
   private readonly list = uiScrollArea({ id: 'village-board:list', width: 'grow', height: 'fit', gap: 6, maxHeight: uiFixed(240) });
+  private readonly said = new WindowSaid('village-board:said');
   private readonly window;
   private readonly stage: UiElement;
   constructor(art: UiKitArt, private readonly options: GameBoardOptions) {
     this.root = new UiRoot({ art, scale: 1, label: 'Notice board' });
     this.window = uiWindow({ id: 'village-board', title: 'Notice board', frame: 'notice', onClose: () => options.onClose(), layout: { direction: 'column' },
-      children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.pages, this.list])] });
+      children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.pages, this.list, this.said.element])] });
     this.window.focusable = true;
     this.window.setStyle({ visible: false, zLayer: 'modal' });
     this.stage = new UiElement({ id: 'village-board.stage', style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow' }, children: [this.window],
@@ -59,8 +61,8 @@ export class GameVillageBoard {
     this.root.mount(this.stage);
   }
   get open(): boolean { return this.model !== null; }
-  /** `null` closes the window. */
-  update(model: GameBoardModel | null, view: { readonly width: number; readonly height: number }): void {
+  /** `null` closes the window. `said` is what the game says now: the window lies over the place where it says it. */
+  update(model: GameBoardModel | null, view: { readonly width: number; readonly height: number }, said: string | null = null): void {
     const opened = this.model === null && model !== null;
     if (model === null && this.model !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.shown = ''; this.page = 'orders'; this.asked = null; }
     this.model = model;
@@ -68,8 +70,9 @@ export class GameVillageBoard {
     if (model === null) return;
     this.root.resize(view.width, view.height);
     this.window.setStyle({ maxWidth: uiFixed(Math.max(0, view.width - 8)), maxHeight: uiFixed(Math.max(0, view.height - 8)) });
-    this.list.setStyle({ maxHeight: uiFixed(Math.max(48, Math.min(300, view.height - (model.gifts === undefined ? 64 : 88)))) });
-    this.show();
+    this.list.setStyle({ maxHeight: uiFixed(Math.max(48, Math.min(300, view.height - (model.gifts === undefined ? 64 : 88) - WINDOW_SAID_HEIGHT))) });
+    const told = this.said.say(said);
+    this.show(); if (told) this.root.arrange();
     if (opened) this.root.focus.set(this.window);
   }
   draw(context: CanvasRenderingContext2D): void { if (this.model !== null) this.root.drawInContext(context); }

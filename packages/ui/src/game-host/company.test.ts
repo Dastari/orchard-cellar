@@ -46,6 +46,12 @@ describe('the window with friends and the party', () => {
     press('others:x:ask'); await settle(); expect(act).toHaveBeenCalledTimes(1); expect(node('party::leave')!.props['label']).toBe('Leave');
     press('party::leave'); press('party::leave'); expect(act).toHaveBeenLastCalledWith('party', null, 'leave');
   });
+  it('says at its foot what the game says, because it lies over the place for that, and nothing moves', () => {
+    const { made, screen } = company(), at = (id: string) => made.root.entries().find(({ element }) => element.id === id)?.element, before = { ...at('company')!.rect };
+    made.update(groups, screen, 'The party is full'); expect(at('company:said:text')?.props['text']).toBe('The party is full');
+    expect({ ...at('company')!.rect }).toEqual(before);
+    made.update(groups, screen, null); expect(at('company:said:text')).toBeUndefined();
+  });
   it('closes with Escape and fits a phone', () => {
     const { made, close } = company(undefined, { width: 320, height: 240 });
     const { x, y, width, height } = made.root.entries().find(({ element }) => element.id === 'company')!.element.rect;
