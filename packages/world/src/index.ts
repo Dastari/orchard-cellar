@@ -117,7 +117,7 @@ import {
 } from './filled-containers.js';
 import {
   buildCart, carryTeam, cartHold, cartObstacles, cartOfHold, coupleCart, harnessedForAnother, haulOf, hitchCart, horse_cart, horse_team, letOutAbsent, placeCart, pullsCart, repairCart,
-  setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
+  serviceCarts, setDriven, showLoad as showCartLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
 } from './horse-carts.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import {
@@ -29988,6 +29988,9 @@ export const stepWorld = spacetimedb.reducer(
         if (player && player.spaceId >= FIRST_HOMESTEAD_SPACE_ID) spaces.add(player.spaceId);
       }
       stepRailways(ctx, spaces);
+      serviceCarts(ctx.db, contentRegistry(ctx), spaces, authorityTick, (spaceId) =>
+        serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore(),
+      (spaceId, owner) => { const home = ctx.db.homestead.spaceId.find(spaceId); return home !== null && sameAccount(owner, home.owner); });
       for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
       stepWorkshops([...spaces].flatMap((spaceId) => ctx.db.workshop.spaceId.find(spaceId) ?? []), (spaceId) =>
         serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore());

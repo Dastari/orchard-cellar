@@ -3,9 +3,11 @@ import {
   cartForItem, cartGivesWay, cartHasRoom, cartLevel, cartMayStand, cartObstacle, cartPace, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, CARTS_OWNED, couple, COUPLE_REACH, directionStep, drive, harness, HITCHING_RAIL, horseGround, isCartRoad, lineUpWithRoom,
   type CartKind, type CartLink, type CartPart, type CartPuller, type CartTeam,
 } from '@orchard/sim/horse-cart';
+import { CART_LOAD_TICKS, serviceCart } from '@orchard/sim/cart-loading';
 import { table, t } from 'spacetimedb/server';
 import { ownHold, recoverShipCargo } from './ship-cargo.js';
-import { openHold } from './filled-containers.js';
+import { openHold, writeHold } from './filled-containers.js';
+import { caughtUp, workshopRow, workshopSite, type WorkshopStore } from './workshop.js';
 import type { WorldReducerContext } from './index.js';
 
 /**
@@ -357,4 +359,35 @@ export function showLoad(db: CartDb, registry: ContentRegistry, hold: { readonly
   if (row === null) return;
   const look = loadLook(registry, cells, hold.capacity);
   if (look.loadKind !== row.loadKind || look.loadLevel !== row.loadLevel) db.horse_cart.id.update({ ...row, ...look });
+}
+
+/** So long after its last turn of a wheel a cart stands. */
+const CART_RESTS = 20n;
+/** The carts that stand at workshops of their owners are filled by loaders and emptied by hoppers, every two seconds while somebody is there. */
+export function serviceCarts(
+  db: HoldDb, registry: ContentRegistry, spaces: Iterable<number>, tick: bigint,
+  storeOf: (spaceId: number) => WorkshopStore | null | undefined, theirs: (spaceId: number, owner: Identity) => boolean,
+): void {
+  for (const spaceId of spaces) {
+    if ((tick + BigInt(spaceId) * 2n) % BigInt(CART_LOAD_TICKS) !== 0n) continue;
+    const carts = [...db.horse_cart.by_chunk.filter(spaceId)].filter(cart => cartBuilt(cart) && tick - cart.authorityTick >= CART_RESTS);
+    const store = carts.length === 0 ? null : storeOf(spaceId);
+    if (!store?.row || !store.site.automated) continue;
+    let state: ReturnType<typeof caughtUp> | null = null, moved = false;
+    for (const cart of carts) {
+      const hold = db.ship_hold.boatId.find(cartHoldNumber(cart.id));
+      if (hold === null || !theirs(spaceId, hold.owner)) continue;
+      const open = openHold(db, hold); state ??= caughtUp(store);
+      const next = serviceCart(state.works, workshopSite(store), {
+        at: cart, spaceId, places: hold.capacity, cells: open.cells,
+        plain: ({ durability, lit, gear, contents, label }) => durability === 0 && !lit && gear === undefined && contents === undefined && label === undefined,
+        cell: (index, itemKind, quantity) => ({ index, itemKind, quantity, durability: 0, lit: false }),
+      });
+      if (next === null) continue;
+      state = { ...state, works: next.works }; moved = true;
+      writeHold(db, open, next.cells); showLoad(db, registry, hold, next.cells);
+    }
+    // Writing the row wakes a workshop that stood still.
+    if (moved && state !== null) store.commit(workshopRow(state.works, store.row.receipt), state.works, undefined, { made: state.made });
+  }
 }

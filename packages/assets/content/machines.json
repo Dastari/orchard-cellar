@@ -1439,7 +1439,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Hopper",
-    "description": "Holds goods and puts them on a belt",
+    "description": "Holds goods and puts them on a belt. Empties the cart at its back",
     "order": 130,
     "cost": [
       {
@@ -1859,7 +1859,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Loader",
-    "description": "Loads a freight car that stops in front of it",
+    "description": "Loads the freight car or the cart that stands in front of it",
     "order": 150,
     "cost": [
       {

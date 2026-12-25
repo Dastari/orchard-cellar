@@ -10,6 +10,7 @@
     "./game-name": "./src/game-name.ts",
     "./railway": "./src/railway/index.ts",
     "./horse-cart": "./src/carts/horse-cart.ts",
+    "./cart-loading": "./src/carts/cart-loading.ts",
     "./automation": "./src/automation/index.ts",
     "./industrial-layout": "./src/industrial-layout.ts",
     "./industrial-transfer": "./src/industrial-transfer.ts",
