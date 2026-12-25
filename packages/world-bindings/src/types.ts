@@ -1435,6 +1435,15 @@ export type OwnWallet = __Infer<typeof OwnWallet>;
 export const OwnWorkshop = __t.object("OwnWorkshop", {});
 export type OwnWorkshop = __Infer<typeof OwnWorkshop>;
 
+export const PassageRider = __t.object("PassageRider", {
+  identity: __t.identity(),
+  passage: __t.string(),
+  toEnd: __t.u8(),
+  place: __t.u8(),
+  paid: __t.u32(),
+});
+export type PassageRider = __Infer<typeof PassageRider>;
+
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),
   placeableId: __t.u64(),
@@ -2260,6 +2269,38 @@ export const SceneTrial = __t.object("SceneTrial", {
   startedTick: __t.u64(),
 });
 export type SceneTrial = __Infer<typeof SceneTrial>;
+
+export const SeaDrift = __t.object("SeaDrift", {
+  id: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  kind: __t.string(),
+  left: __t.u8(),
+  sinksAtTick: __t.u64(),
+  diveTick: __t.u64(),
+});
+export type SeaDrift = __Infer<typeof SeaDrift>;
+
+export const SeaHunt = __t.object("SeaHunt", {
+  npcId: __t.u64(),
+  boatId: __t.u64(),
+  spaceId: __t.u16(),
+  lair: __t.string(),
+  phase: __t.string(),
+  sinceTick: __t.u64(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  toX: __t.i32(),
+  toY: __t.i32(),
+  missed: __t.u8(),
+  struck: __t.bool(),
+  maximumHealth: __t.u32(),
+  seenTick: __t.u64(),
+});
+export type SeaHunt = __Infer<typeof SeaHunt>;
 
 export const SessionChatNotice = __t.object("SessionChatNotice", {
   id: __t.u64(),
