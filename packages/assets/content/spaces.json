@@ -2093,7 +2093,7 @@
           "object": "object:furniture_old_house_barrel",
           "at": [
             43,
-            170
+            157
           ]
         },
         {
@@ -2121,7 +2121,7 @@
           "object": "object:furniture_old_house_wash_stand",
           "at": [
             294,
-            170
+            155
           ]
         },
         {
@@ -2136,7 +2136,7 @@
           "object": "object:furniture_old_house_linen_shelf",
           "at": [
             258,
-            168
+            155
           ]
         },
         {
@@ -2524,6 +2524,28 @@
         },
         {
           "bounds": [
+            408,
+            144,
+            424,
+            176
+          ],
+          "floor": "old_boards",
+          "posts": "side",
+          "style": "castle"
+        },
+        {
+          "bounds": [
+            600,
+            144,
+            616,
+            176
+          ],
+          "floor": "old_boards",
+          "posts": "side",
+          "style": "castle"
+        },
+        {
+          "bounds": [
             208,
             192,
             256,
@@ -2730,6 +2752,13 @@
         {
           "object": "object:castle_reading_table",
           "at": [
+            478,
+            150
+          ]
+        },
+        {
+          "object": "object:castle_reading_table",
+          "at": [
             568,
             154
           ]
@@ -2744,15 +2773,8 @@
         {
           "object": "object:castle_writing_slope",
           "at": [
-            584,
-            189
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_label_drawers",
-          "at": [
-            461,
-            189
+            582,
+            179
           ]
         },
         {
@@ -2795,49 +2817,49 @@
           "object": "object:furniture_old_house_long_table",
           "at": [
             680,
-            157
+            150
           ]
         },
         {
           "object": "object:furniture_old_house_stool",
           "at": [
             654,
-            138
+            133
           ]
         },
         {
           "object": "object:furniture_old_house_stool",
           "at": [
             654,
-            173
+            163
           ]
         },
         {
           "object": "object:furniture_old_house_stool",
           "at": [
             680,
-            138
+            133
           ]
         },
         {
           "object": "object:furniture_old_house_stool",
           "at": [
             680,
-            173
+            163
           ]
         },
         {
           "object": "object:furniture_old_house_stool",
           "at": [
             706,
-            138
+            133
           ]
         },
         {
           "object": "object:furniture_old_house_stool",
           "at": [
             706,
-            173
+            163
           ]
         },
         {
@@ -2938,6 +2960,15 @@
           "radius": 64,
           "light": "warm",
           "strength": 900
+        },
+        {
+          "at": [
+            478,
+            134
+          ],
+          "radius": 42,
+          "light": "warm",
+          "strength": 700
         },
         {
           "at": [
@@ -3287,7 +3318,7 @@
           "object": "object:furniture_old_house_chest",
           "at": [
             112,
-            315
+            301
           ]
         },
         {
@@ -3330,7 +3361,7 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             155,
-            139
+            123
           ]
         },
         {
@@ -3348,26 +3379,19 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_stool",
+          "object": "object:furniture_old_house_chest",
           "at": [
-            240,
-            85
+            239,
+            83
           ]
         },
         {
           "object": "object:furniture_old_house_window",
           "at": [
-            240,
+            239,
             73
           ],
-          "up": 12
-        },
-        {
-          "object": "object:furniture_old_house_chest",
-          "at": [
-            206,
-            139
-          ]
+          "up": 14
         }
       ],
       "lamps": [
@@ -4253,14 +4277,14 @@
           "object": "object:furniture_old_house_label_drawers",
           "at": [
             61,
-            357
+            342
           ]
         },
         {
           "object": "object:castle_writing_slope",
           "at": [
             162,
-            357
+            347
           ]
         },
         {
@@ -4310,7 +4334,7 @@
           "object": "object:furniture_old_house_pantry_shelf",
           "at": [
             595,
-            221
+            206
           ]
         },
         {
@@ -4324,7 +4348,7 @@
           "object": "object:furniture_old_house_barrel",
           "at": [
             720,
-            221
+            205
           ]
         },
         {
@@ -4695,8 +4719,8 @@
         {
           "object": "object:furniture_old_house_trunk",
           "at": [
-            496,
-            571
+            498,
+            555
           ]
         },
         {
@@ -5593,7 +5617,7 @@
         {
           "object": "object:castle_guest_bed_anchor",
           "at": [
-            46,
+            42,
             123
           ]
         },
@@ -5657,7 +5681,7 @@
         {
           "object": "object:castle_guest_bed_corn",
           "at": [
-            398,
+            394,
             123
           ]
         },
@@ -5721,7 +5745,7 @@
         {
           "object": "object:castle_guest_bed_blocks",
           "at": [
-            574,
+            570,
             123
           ]
         },
@@ -5785,7 +5809,7 @@
         {
           "object": "object:castle_guest_bed_hammer",
           "at": [
-            46,
+            42,
             411
           ]
         },
@@ -5849,7 +5873,7 @@
         {
           "object": "object:castle_guest_bed_star",
           "at": [
-            222,
+            218,
             411
           ]
         },
@@ -5913,7 +5937,7 @@
         {
           "object": "object:castle_guest_bed_ring",
           "at": [
-            398,
+            394,
             411
           ]
         },
@@ -6468,21 +6492,21 @@
           "object": "object:furniture_old_house_trunk",
           "at": [
             266,
-            298
+            282
           ]
         },
         {
           "object": "object:furniture_old_house_coat_stand",
           "at": [
-            106,
-            294
+            107,
+            272
           ]
         },
         {
           "object": "object:furniture_old_house_barrel",
           "at": [
-            125,
-            298
+            128,
+            282
           ]
         },
         {
@@ -6517,8 +6541,8 @@
         {
           "object": "object:furniture_old_house_chest",
           "at": [
-            80,
-            149
+            129,
+            99
           ]
         },
         {
@@ -6553,15 +6577,8 @@
         {
           "object": "object:furniture_old_house_chest",
           "at": [
-            302,
-            149
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_stool",
-          "at": [
-            250,
-            104
+            254,
+            99
           ]
         }
       ],
@@ -7018,8 +7035,8 @@
         {
           "object": "object:furniture_old_house_bed",
           "at": [
-            43,
-            120
+            39,
+            115
           ]
         },
         {
@@ -7063,7 +7080,7 @@
           "object": "object:furniture_old_house_chest",
           "at": [
             43,
-            178
+            163
           ]
         },
         {
@@ -7127,7 +7144,7 @@
           "object": "object:furniture_old_house_dressing_table",
           "at": [
             616,
-            195
+            181
           ]
         },
         {
