@@ -109,7 +109,7 @@ export const HEARTBEAT_INTERVAL_MS = 10_000;
 export const HIDDEN_HEARTBEAT_LIMIT_MS = 4 * 60_000;
 const RTT_SAMPLE_CAPACITY = 256;
 const WORLD_REGION_RANGE_QUERIES = 22;
-const ROGUE_REGION_RANGE_QUERIES = 9;
+const ROGUE_REGION_RANGE_QUERIES = 11;
 export const MAX_VIEW_RADIUS = 9;
 export const REGION_CENTER_DEADBAND_TILES = 8;
 
@@ -2141,6 +2141,15 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    // Guardians below the ground play abilities as well.
+    const enemyFights = tables.enemyFight
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    const enemyPatches = tables.enemyPatch
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     const hives = tables.worldHive
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -2168,7 +2177,7 @@ export class OverworldConnection {
       this.content.state.registry,
     );
     const coreQueries = rogueInstance
-      ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
+      ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, enemyFights, enemyPatches, ...discoveryQueries]
       : [
           positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,

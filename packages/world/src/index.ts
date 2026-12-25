@@ -71,6 +71,7 @@ import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown }
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, delveFall, delveOwnState, delveRoomWon, delveSpaceMarks, delveState, forgetDelveRun, leaveDelve, ownDelveStateRow, requireDelveTurn, shareDelveHealing, spawnDelveWave, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
+import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -5166,6 +5167,7 @@ function clearRogueRoomRows(ctx: WorldReducerContext, run: RogueRunRow): void {
   for (const profile of [...ctx.db.rogue_enemy_profile.by_run.filter(run.id)]) {
     ctx.db.world_npc.id.delete(profile.npcId);
     ctx.db.enemy_attack.npcId.delete(profile.npcId);
+    endDelveFight(ctx, run.id, profile.npcId);
     ctx.db.rogue_enemy_profile.npcId.delete(profile.npcId);
   }
   for (const projectile of [...ctx.db.world_projectile.by_chunk.filter(run.spaceId)]) {
@@ -26530,7 +26532,8 @@ function damageRogueEnemy(
   const member = ctx.db.rogue_run_member.identity.find(attacker);
   if (run === null || member?.runId !== run.id || run.phase !== 'combat'
     || npc.spaceId !== run.spaceId || npc.health === 0) return 0;
-  const damage = Math.max(1, Math.ceil(damageCenti / 100));
+  const damage = delveTakes(ctx, delveServices, run, profile, Math.max(1, Math.ceil(damageCenti / 100)), authorityTick);
+  if (damage <= 0) return 0;
   const nextHealth = Math.max(0, npc.health - damage);
   const applied = npc.health - nextHealth;
   const attackerPosition = ctx.db.player_position.identity.find(attacker);
@@ -26546,7 +26549,7 @@ function damageRogueEnemy(
   const ground = collisionForSpace(ctx, npc.spaceId);
   const actorCollision = runtimeActorCollision(contentRegistry(ctx), ground, npcTraversalActor(ctx, npc), authorityTick,
     traversalSolidGeometry(ground, waterCollisionForSpace(ctx, npc.spaceId)));
-  const knocked = positionCollides(candidate, actorCollision)
+  const knocked = delveStands(ctx, npc.id) || positionCollides(candidate, actorCollision)
     ? { x: npc.x, y: npc.y }
     : candidate;
   updateWorldNpc(ctx, {
@@ -26565,6 +26568,7 @@ function damageRogueEnemy(
   });
   if (nextHealth === 0) {
     ctx.db.enemy_attack.npcId.delete(npc.id);
+    endDelveFight(ctx, run.id, npc.id);
     const rewarded = { ...run, currency: Math.min(65_535, run.currency + profile.rewardCurrency), updatedTick: authorityTick };
     ctx.db.rogue_run.id.update(rewarded);
     findDelveEssence(ctx, attacker, npc.id, authorityTick);
@@ -26687,6 +26691,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
       }
       if (rogue !== null) {
         const run = ctx.db.rogue_run.id.find(rogue.runId);
+        endDelveFight(ctx, rogue.runId, npc.id);
         if (run !== null && run.phase === 'combat') {
           const rewarded = { ...run, currency: Math.min(65_535, run.currency + rogue.rewardCurrency), updatedTick: tick };
           ctx.db.rogue_run.id.update(rewarded);
@@ -26830,6 +26835,8 @@ function stepRogueEnemy(
     }
     return;
   }
+  const moves=stepDelveMoves(ctx,delveServices,profile,{run,npc,tick:authorityTick,collision});
+  if(moves==='acts')return;
   const committed=ctx.db.enemy_attack.npcId.find(npc.id);
   if(committed!==null && stepCommittedRogueAttack(ctx,npc,committed,authorityTick,collision))return;
   if (enemyHeld(ctx.db, npc.id, authorityTick)) return;
@@ -26856,7 +26863,7 @@ function stepRogueEnemy(
   const facing = npcFacingTowardPoint(
     { x: npc.x, y: npc.y }, { x: target.x, y: target.y }, parseNpcFacing(npc.facing),
   );
-  if (distanceSquared <= attackRange * attackRange && authorityTick >= profile.nextAttackTick
+  if (moves === null && distanceSquared <= attackRange * attackRange && authorityTick >= profile.nextAttackTick
     && [...ctx.db.enemy_attack.by_target.filter(target.identity)].length < MAX_COMMITTED_ATTACKERS
     && combatElevationAt(collision,npc.x,npc.y)===combatElevationAt(collision,target.x,target.y)
     && !combatSegmentObstructed(npc,target,collision)) {
@@ -26873,6 +26880,11 @@ function stepRogueEnemy(
     }
   }
 
+  // Near enough: it waits for its next move and does not walk into whoever it fights.
+  if (moves === 'waits' && distanceSquared <= (1.1 * TILE_SIZE_FIXED) ** 2) {
+    if (npc.moving || npc.facing !== facing || npc.wanderDirection !== 'alert') updateWorldNpc(ctx, { ...npc, facing, moving: false, wanderDirection: 'alert', authorityTick });
+    return;
+  }
   let movementTarget = { x: target.x, y: target.y };
   if (ranged && distanceSquared < retreatRange * retreatRange) {
     movementTarget = { x: npc.x - dx, y: npc.y - dy };
@@ -26894,7 +26906,7 @@ function stepRogueEnemy(
     nextDecisionTick: Number(npc.nextDecisionTick),
   };
   if (!enemySteps(ctx.db, npc.id, authorityTick)) return;
-  const steps = Math.max(1, Math.min(3, Math.round(profile.speedPermille / 650)));
+  const steps = Math.max(1, Math.min(3, Math.round(delvePace(ctx, delveServices, run, profile) / 650)));
   for (let step = 0; step < steps; step += 1) {
     stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0);
   }
@@ -30942,7 +30954,7 @@ export type TravelServices = MagicServices;
 
 const delveServices = {
   contentRegistry, rogueRunForIdentity, playerPartyId, beginDescent, removePlayerCarriedItem, carriedCellsInSlotOrder, teleportPlayer, clearRogueRoomRows, placeRogueEnemies, insertRogueOffers, insertRogueExits,
-  beginRogueReward, finishRogueRun, bringRogueMemberHome, advancePlayerStats, resolvedStatsForRow,
+  beginRogueReward, finishRogueRun, bringRogueMemberHome, advancePlayerStats, resolvedStatsForRow, updateWorldNpc, resolveDefendedPlayerHit, rogueNpcId,
   noteFight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void => noteFight(ctx, identity, tick),
   /** Somebody who watches a scene is not hit. */
   protectedInScene: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): boolean => triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick),

@@ -1,3 +1,5 @@
+import { statelessRoll } from './checks.js';
+import type { CombatAbilityContentDefinition } from './content/combat-ability-definition.js';
 import { createRng, nextRng } from './rng.js';
 import { DELVE_THEMES, generateDelveRoom, type DelveRoomKind, type DelveTheme } from './delve-rooms.js';
 import { delveNumber } from './delve-traps.js';
@@ -127,6 +129,14 @@ export function generateDelveWave(
       damage: Math.max(1, Math.round(base.damage * blow * strength / 1_000 * damage / 1_000)),
     };
   });
+}
+
+/** The trick of an elite, or of whoever keeps a hoard (one of the abilities an elite of the island may have): the same for
+ * everybody who asks, another in the next room. */
+export function delveTrick(registry: Pick<ContentRegistry, 'combatAbilities'>, run: { readonly seed: number; readonly roomNumber: number; readonly roomKind: string }, wave: number): CombatAbilityContentDefinition | null {
+  if (run.roomKind !== 'elite' && run.roomKind !== 'treasure') return null;
+  const tricks = [...registry.combatAbilities.values()].filter((ability) => ability.elite !== undefined && ability.retired !== true).sort((a, b) => a.id < b.id ? -1 : 1);
+  return tricks[statelessRoll(['delve_trick', run.seed, run.roomNumber, wave], Math.max(1, tricks.length))] ?? null;
 }
 
 /** The loot table a place of the Delve draws from. */

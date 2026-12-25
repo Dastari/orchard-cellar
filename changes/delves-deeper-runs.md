@@ -2,6 +2,7 @@
 - Rooms have a purpose now. Fight, cross a passage of floor spikes, darts and falling stone, solve a riddle with levers, weights, mirrors or water, dig a vein, rest by a spring, open a chest that somebody guards, or pay to get into a locked vault.
 - You can hear the Delve: spikes that break out nearby, stones that fall, a gate that opens, and the seal when the guardian gets up.
 - A guardian's hall fights beside it. When it gets up, a seal in the floor begins to glow, and stone teeth, thorn roots, ice, spores, water or fire break out in a pattern you can read. It sleeps again when the guardian lies still.
+- Every guardian fights in its own way: falling rock and headlong charges, rains of embers, roots that hold your feet, breath of frost and shards, an undertow, rains of spores. The ground shows each blow before it lands. At half its Health it rises and learns something new. Elites and the keepers of hoards have a trick of their own.
 - At every stair you choose: go home with what you found, or go on. What you had when you passed a guardian is safe. If you fall, you lose only what you picked up after that.
 - Up to five friends go down together. If one falls, leaves or loses the connection, the others go on.
 - New finds: rime crystal, root amber, lantern spore and river pearl. Jewellers make a Rime Lamp, an Amber Lamp, a Spore Lamp and the Pearl String from them. Charts lead the next run to the ground you want.

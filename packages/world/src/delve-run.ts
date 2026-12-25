@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
-  delveBlocked, delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveSealsLit, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
+  delveBlocked, delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveSealsLit, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrick, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
   generateDelveExits, generateDelveRoom, generateDelveWave, isDelveRoomKind, isDelveTrap, playerHitboxBounds, rollLoot, tileTargetWithinFixedReach,
   useDelveFixture as turnFixture, writeDelveMarks, type DelveRoomKind, type DelveRoomNow, type RogueTilePoint,
 } from '@orchard/sim';
@@ -139,7 +139,9 @@ export function spawnDelveWave(ctx: Context, s: DelveServices, run: Run, wave: n
   // The guardian gets up, and its hall with it.
   if (run.roomKind === 'boss') lightSeals(ctx, run, wave, tick);
   const enemies = generateDelveWave(run.seed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
-  s.placeRogueEnemies(ctx, run, enemies, enemySpawns, wave, run.roomKind === 'boss' ? 12 : run.roomKind === 'elite' || run.roomKind === 'treasure' ? 6 : 2, tick);
+  // An elite says before its name what it can do.
+  const title = run.roomKind === 'elite' ? delveTrick(s.contentRegistry(ctx), run, wave)?.elite?.title : undefined;
+  s.placeRogueEnemies(ctx, run, title === undefined ? enemies : enemies.map((enemy, index) => index === 0 ? { ...enemy, displayName: `${title} ${enemy.displayName}` } : enemy), enemySpawns, wave, run.roomKind === 'boss' ? 12 : run.roomKind === 'elite' || run.roomKind === 'treasure' ? 6 : 2, tick);
 }
 
 function lightSeals(ctx: Context, run: Run, times: number, tick: bigint): void {

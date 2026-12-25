@@ -1,5 +1,392 @@
 [
   {
+    "id": "enemy:delve_guardian_cave",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_cave",
+    "displayName": "Cavern Guardian",
+    "npcKind": "delve_guardian_cave",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_shoulder",
+      "combat_ability:delve_rockfall",
+      "combat_ability:delve_quake"
+    ],
+    "phases": [
+      {
+        "name": "Watchful",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_rockfall"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "The ceiling gives",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_quake",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_rockfall",
+          "combat_ability:delve_quake"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
+    "id": "enemy:delve_guardian_volcanic",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_volcanic",
+    "displayName": "Caldera Guardian",
+    "npcKind": "delve_guardian_volcanic",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_shoulder",
+      "combat_ability:delve_ember_rain",
+      "combat_ability:delve_fire_ring"
+    ],
+    "phases": [
+      {
+        "name": "Smouldering",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_ember_rain"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "Ablaze",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_fire_ring",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_ember_rain",
+          "combat_ability:delve_fire_ring"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
+    "id": "enemy:delve_guardian_dungeon",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_dungeon",
+    "displayName": "Crypt Guardian",
+    "npcKind": "delve_guardian_dungeon",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_dread",
+      "combat_ability:delve_quake"
+    ],
+    "phases": [
+      {
+        "name": "Unsleeping",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_dread"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "The floor remembers",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_quake",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_dread",
+          "combat_ability:delve_quake"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
+    "id": "enemy:delve_guardian_roots",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_roots",
+    "displayName": "Hollow Guardian",
+    "npcKind": "delve_guardian_roots",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_root_line",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_thorns"
+    ],
+    "phases": [
+      {
+        "name": "Stirring",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_root_line",
+          "combat_ability:delve_crush"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "In thorns",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_thorns",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_root_line",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_thorns"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
+    "id": "enemy:delve_guardian_ice",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_ice",
+    "displayName": "Rime Guardian",
+    "npcKind": "delve_guardian_ice",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_ice_shards",
+      "combat_ability:delve_frost_breath",
+      "combat_ability:delve_black_ice"
+    ],
+    "phases": [
+      {
+        "name": "Cold",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_ice_shards",
+          "combat_ability:delve_frost_breath"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "Black ice",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_black_ice",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_ice_shards",
+          "combat_ability:delve_frost_breath",
+          "combat_ability:delve_black_ice"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
+    "id": "enemy:delve_guardian_drowned",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_drowned",
+    "displayName": "Drowned Guardian",
+    "npcKind": "delve_guardian_drowned",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_undertow",
+      "combat_ability:delve_breaker",
+      "combat_ability:delve_flood"
+    ],
+    "phases": [
+      {
+        "name": "Ebb",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_undertow",
+          "combat_ability:delve_shoulder"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "Flood",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_flood",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_undertow",
+          "combat_ability:delve_breaker",
+          "combat_ability:delve_flood"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
+    "id": "enemy:delve_guardian_caps",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_caps",
+    "displayName": "Threadbound Guardian",
+    "npcKind": "delve_guardian_caps",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "rank": "boss",
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_spore_rain",
+      "combat_ability:delve_puff",
+      "combat_ability:delve_mend"
+    ],
+    "phases": [
+      {
+        "name": "Dormant",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_spore_rain"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "In bloom",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "opens": "combat_ability:delve_puff",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_spore_rain",
+          "combat_ability:delve_puff",
+          "combat_ability:delve_mend"
+        ],
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ]
+  },
+  {
     "id": "enemy:caldera_warden",
     "kind": "enemy",
     "schemaVersion": 1,
