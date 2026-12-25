@@ -5,7 +5,7 @@
 | Words | What it does |
 |---|---|
 | `run.sh <folder> rehearse <live-state.json> <rows.json>` | offline, from kept files: the map, the ways of the residents, all pictures, the chunks, and `<folder>/world` for a private world |
-| `run.sh <folder> dry` | against a world, writes nothing there: the map around today's rows, every check, its pictures ahead |
+| `run.sh <folder> dry` | against a world, writes nothing there: the map around today's rows, every check, also what the world itself would refuse (`map-change-refusals.ts` names what only the world can see), its pictures ahead |
 | `run.sh <folder> live` | the same, then the map, the chunks, the pictures, and a last look |
 | `run.sh <folder> undo` | the map from before, with its pictures |
 | `run.sh <folder> check` | chunks served as published, no square without its picture |
