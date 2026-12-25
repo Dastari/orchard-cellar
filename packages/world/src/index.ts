@@ -946,8 +946,8 @@ import {
   type LegacyFarmRetirementSource,
 } from './legacy-farm-retirement.js';
 import { frameActionHandlerRegistrations } from '@orchard/sim';
-import { collisionOnLevel, deckAt, fliesUp, flightMeets, footTile, standsUp, tileAnchor, type Standing } from '@orchard/sim';
-import { arrived, atHeight, deckParts, setDownUp } from './decks.js';
+import { collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
+import { arrived, atHeight, deckParts, heightAt, reachesHull, setDownUp } from './decks.js';
 import {
   claimProcessJobBehaviour,
   planProcessJobInventoryGrant,
@@ -1203,6 +1203,10 @@ function campfireWithinReach(playerX: number, playerY: number, fire: { readonly 
 function deckBetween(ctx: WorldReducerContext, position: Standing & { readonly spaceId: number }, at: Standing): boolean {
   const ground = publishedRuntime(ctx, position.spaceId)?.ground;
   return ground?.decks !== undefined && deckParts(asBoatsGo(ctx, position), asBoatsGo(ctx, at), ground);
+}
+/** Where a blow meets somebody. */
+function metAt(ctx: WorldReducerContext, collision: CollisionMap, at: Standing): Standing {
+  return collision.decks === undefined ? at : asBoatsGo(ctx, at);
 }
 /** A boat, or somebody in one, is on the water, also right below a bridge. */
 function asBoatsGo(ctx: WorldReducerContext, at: Standing): Standing {
@@ -27703,9 +27707,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       continue;
     }
     const targets=players.filter(player=>outdoorInsideCamp(definition,player,2)&&!inMist(ctx.db,player,tick)
-      &&combatElevationAt(collision,player.x,player.y,player.deck)===definition.elevation
+      &&combatElevationAt(collision,player.x,player.y,player.deck,metAt(ctx,collision,player).afloat)===definition.elevation
       &&outdoorHostileSegment(policy,player,player));
-    const reachable=targets.filter(player=>members.some(({npc})=>npc!.health>0&&!combatSegmentObstructed(npc!,player,collision)));
+    const reachable=targets.filter(player=>{const at=metAt(ctx,collision,player);return members.some(({npc})=>npc!.health>0&&!combatSegmentObstructed(npc!,at,collision));});
     const moods:CampMoods|null=watchful&&camp.phase==='active'
       ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation,tick),targets,tick,player=>recordWhenKnown(ctx,player.identity,'times_noticed',tick,'')):null;
     const engaged=watchful?moods!==null&&[...moods.values()].some(({mood})=>mood==='awake')
@@ -27840,13 +27844,13 @@ function mapThingsNear(ctx:WorldReducerContext,definition:HearthEncounterDefinit
 /** What the island lends to a fight with abilities (`enemy-abilities.ts`). */
 function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,collision:CollisionMap,
   players:readonly PlayerPositionRow[],tick:bigint,enemyLevel:number):FightGround {
-  const registry=contentRegistry(ctx),level=(at:Standing)=>combatElevationAt(collision,at.x,at.y,at.deck)===definition.elevation;
+  const registry=contentRegistry(ctx),level=(at:Standing)=>combatElevationAt(collision,at.x,at.y,at.deck,at.afloat)===definition.elevation;
   let known:CollisionMap|undefined;
   const forBlows=()=>known??={...collision,obstacles:[...collision.obstacles??[],...mapThingsNear(ctx,definition)]};
   return {ctx,registry,tick,encounterId:definition.id,elevation:definition.elevation,players,
     mayWalk:(from,to)=>outdoorMovementAllowed(policy,definition,from,to,collision),
     mayStand:at=>outdoorMovementAllowed(policy,definition,at,at,collision),
-    reaches:(from,to)=>level(to)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,to,forBlows()),
+    reaches:(from,to)=>{const at=metAt(ctx,collision,to);return level(at)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,at,forBlows());},
     moveNpc:npc=>updateWorldNpc(ctx,npc),
     strike:(victim,{from,damageCenti,blockable})=>{
       if(triesScene(ctx,victim.identity)||protectedInScene(ctx,questServices,victim.identity,tick)||outdoorRecoveryPosition(ctx,policy,collision)===null)return false;
@@ -28287,11 +28291,8 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
   }
 }
 
-function combatElevationAt(collision: CollisionMap, x:number, y:number, deck = false): number {
-  if(collision.decks!==undefined&&standsUp({x,y},deck,collision))return deckAt(collision,...footTile({x,y}))!.height;
-  const tileX=Math.floor(x/TILE_SIZE_FIXED),tileY=Math.floor(y/TILE_SIZE_FIXED);
-  if(tileX<0||tileY<0||tileX>=collision.width||tileY>=collision.height)return -32768;
-  return collision.elevations?.[tileY*collision.width+tileX]??0;
+function combatElevationAt(collision: CollisionMap, x:number, y:number, deck = false, afloat = false): number {
+  return heightAt({x,y,deck,afloat},collision);
 }
 
 function projectilePlayerTarget(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spaceId: number) {
@@ -28364,10 +28365,11 @@ function stepCommittedRogueAttack(
       const victim=ctx.db.player_position.identity.find(member.identity);
       const radius=(attack.pattern==='pulse'||attack.pattern==='burst'?0.9:0.6)*TILE_SIZE_FIXED;
       if(victim===null||triesScene(ctx,victim.identity)||protectedInScene(ctx,questServices,victim.identity,authorityTick)||victim.spaceId!==attack.spaceId
-        ||combatElevationAt(collision,victim.x,victim.y,victim.deck)!==attack.elevation
         ||!combatPointWithinSegment(victim,segment.from,segment.to,radius))continue;
+      const met=metAt(ctx,collision,victim);
+      if(combatElevationAt(collision,met.x,met.y,met.deck,met.afloat)!==attack.elevation)continue;
       const contact=atHeight(closestCombatPointOnSegment(victim,segment.from,segment.to),attack.elevation,collision);
-      if(shotObstructed(contact,victim,collision)
+      if(shotObstructed(contact,met,collision)
         ||(outdoor!==undefined&&(!outdoorHostileSegment(outdoor.policy,contact,victim)
           ||outdoorRecoveryPosition(ctx,outdoor.policy,collision,undefined,outdoor.definition.ground?.recovery)===null)))continue;
       if(shotStopped(ctx.db,{npc,flies:attack.pattern==='bolt'||attack.pattern==='burst',from:{x:attack.originX,y:attack.originY},damageCenti:attack.damageCenti},victim,authorityTick)){
@@ -28771,9 +28773,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
           y: Math.max(bounds.top, Math.min(bounds.bottom, position.y)),
         };
         const reach = reaches(nearest) ? nearest : reaches(npc) ? npc : null;
-        if (reach !== null
-          && combatElevationAt(collision, position.x, position.y, position.deck) === combatElevationAt(collision, npc.x, npc.y)
-          && !combatSegmentObstructed(position, reach, boatLineOfSightCollision())) {
+        if (reach !== null && reachesHull(position, reach, collision, boatLineOfSightCollision())) {
           contacts.push({ kind: 'npc', id: npc.id });
           boatTargets.add(npc.id);
         }

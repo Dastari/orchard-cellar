@@ -1,5 +1,5 @@
 /** What the world adds to the walkable decks of the maps (`packages/sim/src/deck.ts`, wiki: Architecture/Decks): the level that a row keeps. */
-import { arrivesUp, deckAt, footTile, sameLevel, standsUp, stepped, type CollisionMap, type Standing, type Vec2Fixed } from '@orchard/sim';
+import { arrivesUp, combatSegmentObstructed, deckAt, footTile, sameLevel, standsUp, stepped, TILE_SIZE_FIXED, type CollisionMap, type Standing, type Vec2Fixed } from '@orchard/sim';
 
 /** The ground of a space without what stands on it, or nothing: what the level of somebody is read from. */
 type Ground = CollisionMap | null | undefined;
@@ -21,3 +21,14 @@ export function atHeight(at: Vec2Fixed, height: number, map: CollisionMap): Stan
   const [x, y] = footTile(at), ground = map.elevations?.[(y - (map.originY ?? 0)) * map.width + x - (map.originX ?? 0)] ?? 0;
   return { x: at.x, y: at.y, deck: deckAt(map, x, y)?.height === height && ground !== height };
 }
+/** The height at which somebody stands: that of the deck they are on, or of the ground. In a boat it is the water, also below a bridge. */
+export function heightAt(at: Standing, map: CollisionMap): number {
+  if (at.afloat !== true && map.decks !== undefined && standsUp(at, at.deck, map)) return deckAt(map, ...footTile(at))!.height;
+  const x = Math.floor(at.x / TILE_SIZE_FIXED), y = Math.floor(at.y / TILE_SIZE_FIXED);
+  return x < 0 || y < 0 || x >= map.width || y >= map.height ? -32768 : map.elevations?.[y * map.width + x] ?? 0;
+}
+/** Whether an axe reaches this place of a hull. A bridge lies between a boat below it and whoever stands on it. `line`: the map for what goes over water. */
+export const reachesHull = (from: Standing, { x, y }: Vec2Fixed, map: CollisionMap, line: CollisionMap): boolean => {
+  const hull: Standing = { x, y, afloat: true };
+  return heightAt(from, map) === heightAt(hull, map) && !combatSegmentObstructed(from, hull, line);
+};

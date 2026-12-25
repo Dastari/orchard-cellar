@@ -1,6 +1,6 @@
-import { deckLayer, footTile, PLAYER_HITBOX_FOOT_OFFSET, standsUp, TILE_SIZE_FIXED as T, type CollisionMap, type MapDeck } from '@orchard/sim';
+import { deckLayer, footTile, PLAYER_HITBOX_FOOT_OFFSET, projectileTraversalCollision, standsUp, TILE_SIZE_FIXED as T, type CollisionMap, type MapDeck } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
-import { arrived, atHeight, deckParts, setDownUp } from './decks.js';
+import { arrived, atHeight, deckParts, reachesHull, setDownUp } from './decks.js';
 import { advance, route, site, walk, type Point } from './resident-route.js';
 
 const SIZE = 24;
@@ -52,6 +52,25 @@ describe('the level of a row', () => {
   it('is known in a fight by the height of the blow', () => {
     const map = ground();
     expect([standsUp(atHeight(at(10, 12), 3, map), atHeight(at(10, 12), 3, map).deck, map), atHeight(at(10, 12), 0, map).deck, atHeight(at(3, 3), 3, map).deck]).toEqual([true, false, false]);
+  });
+});
+
+describe('a boat below a bridge', () => {
+  /** A river from north to south over the columns 9 to 12, and a bridge over it at this height. */
+  const river = (height: number): [CollisionMap, CollisionMap] => {
+    const map = ground([{ ...WALL, height }]), water = new Uint8Array(SIZE * SIZE).fill(1);
+    for (let y = 0; y < SIZE; y += 1) for (let x = 9; x < 13; x += 1) { map.blocked[y * SIZE + x] = 1; water[y * SIZE + x] = 0; }
+    return [map, projectileTraversalCollision(map, { ...map, decks: undefined as never, blocked: water })];
+  };
+  it.each([0, 3])('is out of reach of the axe of whoever stands on it (height %i), and within reach from the bank', height => {
+    const [map, line] = river(height);
+    // Right below, and a tile beside it but still below.
+    expect([reachesHull(at(10, 12, true), at(10, 12), map, line), reachesHull(at(9, 12, true), at(10, 12), map, line)]).toEqual([false, false]);
+    expect([reachesHull(at(8, 16), at(9, 16), map, line), reachesHull(at(8, 14), at(9, 13), map, line)]).toEqual([true, true]);
+  });
+  it('is reached from another boat below the same bridge', () => {
+    const [map, line] = river(3);
+    expect([reachesHull({ ...at(11, 12), afloat: true }, at(10, 12), map, line), reachesHull(at(11, 12), at(10, 12), map, line)]).toEqual([true, false]);
   });
 });
 

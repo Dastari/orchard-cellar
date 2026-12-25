@@ -14,7 +14,7 @@ it('a blow ends at the rocks and walls of the map itself, but nobody has to walk
   const rock = box(0, 1), bench = box(-4, 1), cells = 832 * 832, empty = { width: 832, height: 832, blocked: new Uint8Array(cells), elevations: new Uint8Array(cells).fill(camp.elevation), obstacles: [] as object[] };
   const island = { ground: { ...empty, obstacles: [rock, box(200, 0)] }, water: empty, baseObstacles: { ground: [], water: [] }, suppressedDecorationObstacleKeys: { ground: new Set<string>(), water: new Set<string>() } };
   const walked: unknown[] = [];
-  const dependencies = { ...sim, composeLiveIslandCollision, contentRegistry: () => null, liveIslandCollisionRuntime: () => island, outdoorHostileSegment: () => true, combatElevationAt: () => camp.elevation,
+  const dependencies = { ...sim, composeLiveIslandCollision, contentRegistry: () => null, liveIslandCollisionRuntime: () => island, outdoorHostileSegment: () => true, combatElevationAt: () => camp.elevation, metAt: (_ctx: unknown, _map: unknown, at: object) => at,
     outdoorMovementAllowed: (_policy: unknown, _camp: unknown, _from: unknown, _to: unknown, ground: sim.CollisionMap) => { walked.push(ground.obstacles); return true; } };
   const fightGround = new Function(...Object.keys(dependencies), ts.transpileModule(`${text('mapThingsNear')}\n${text('fightGround')}\nreturn fightGround;`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText)(...Object.values(dependencies)) as (...parts: unknown[]) => { reaches: (from: object, to: object) => boolean; mayWalk: (from: object, to: object) => boolean };

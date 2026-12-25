@@ -59,7 +59,7 @@ function fixture(ranks:Record<string,number>={}) {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={special:new WeakSet<object>(),strokes:[] as Record<string,unknown>[],run:false,mounted:false,rooted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={special:new WeakSet<object>(),strokes:[] as Record<string,unknown>[],run:false,mounted:false,boat:false,rooted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
@@ -81,7 +81,7 @@ function fixture(ranks:Record<string,number>={}) {
   const names=['activitySuppressesVigourRegen','advancePlayerStats','previewPlayerStats','resolvedStatsForRow','vitalStateFromRow',
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
-    'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
+    'projectilePlayerTarget','combatElevationAt','metAt','asBoatsGo','attackCommitmentFromRow','stepCommittedRogueAttack',
     'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireOffDeck','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit','shieldInHand','parries','pushingShield','applyWeaponBlow','leapLanding','startLeap',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
@@ -93,7 +93,7 @@ function fixture(ranks:Record<string,number>={}) {
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]}),
     applyToolSwingLifecycle:(_ctx:unknown,_mutate:boolean,stroke:Record<string,unknown>)=>{state.strokes.push(stroke);},accountOf:(who:unknown)=>who,
-    inputIsStale:()=>state.stale,mountedNpcFor:()=>state.mounted?{}:null,cancelFishingCastFor:()=>{},noteFight:()=>{},
+    inputIsStale:()=>state.stale,mountedNpcFor:()=>state.boat?{kind:'boat'}:state.mounted?{}:null,cancelFishingCastFor:()=>{},noteFight:()=>{},
     loadPlayerInventory:()=>({containers:containers()}),storedLit:(_kind:string,lit:boolean)=>lit,
     handsOccupiedFor:()=>false,requireUsableTool:()=>{},spendPlayerHunger:()=>{},recordPlayerStatistic:()=>{},
     rogueRunForIdentity:()=>state.run?{id:1n,phase:'combat',spaceId:0}:null,
@@ -248,6 +248,15 @@ describe('committed Delve attacks through production authority',()=>{
     const initial=f.stats.identity.find()!.healthCenti;
     for(let tick=101n;tick<=114n;tick++)f.step(tick);
     expect(f.stats.identity.find()!.healthCenti).toBe(initial);
+  });
+  it.each([[false,true],[true,false]])('an attack on a bridge meets whoever stands there, and nobody in a boat below (in a boat: %s)',(boat,hurt)=>{
+    const f=setup('bolt'),initial=f.stats.identity.find()!.healthCenti,cells=[2*32+3,3*32+3];
+    f.ctx.db.enemy_attack.npcId.update({...f.ctx.db.enemy_attack.npcId.find()!,elevation:2});f.collision.elevations[2*32+2]=2;f.collision.elevations[3*32+2]=2;
+    for(const cell of cells)f.collision.blocked[cell]=1;
+    Object.assign(f.collision,{decks:sim.deckLayer([{id:'bridge',tileX:3,tileY:2,height:2,rows:['.','.'],ends:[{tileX:3,tileY:3,side:'w',way:'level'}]}])});
+    f.state.boat=boat;f.position.identity.update({...f.position.identity.find()!,...{deck:!boat}});
+    for(let tick=101n;tick<129n;tick++)f.step(tick);
+    expect(f.stats.identity.find()!.healthCenti<initial).toBe(hurt);
   });
   it.each(['sidestep','wall','elevation','stale'] as const)('does not hit after %s invalidates a commitment',mode=>{
     const f=setup('pulse');const initial=f.stats.identity.find()!.healthCenti;
