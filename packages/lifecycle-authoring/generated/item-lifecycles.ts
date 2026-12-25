@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "b8207b2a7f29ff81638fec1f323fe7aa6d4c9a5d0af0a128f953b194ec8bba55" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "56461f690c3983fe301790dd5c777ab528cfac42cbf2819a0b1e9fed121e8db8" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1453,6 +1453,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   ...defineItemOnUseHandlers({
     itemId: "item:cucumber_seeds",
     id: "item.cucumber-seeds.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
+      context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:date_seed",
+    id: "item.date-seed.on-use",
     prompt: "PLANT SEEDS",
     triggers: ["place"] as const,
     run(context) {
@@ -5805,6 +5817,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:crystal_bed","event":"onUse","id":"item:crystal_bed.place","prompt":"PLACE CRYSTAL BED","triggers":["place"]}),
   Object.freeze({"itemId":"item:cucumber","event":"onUse","id":"item:cucumber.on_use","prompt":"EAT CUCUMBER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cucumber_seeds","event":"onUse","id":"item.cucumber-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:date_seed","event":"onUse","id":"item.date-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:dirk","event":"onUse","id":"item:dirk.on_use","prompt":"USE BRONZE DIRK","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:double_axe","event":"onUse","id":"item:double_axe.on_use","prompt":"USE DOUBLE AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:farm_sign","event":"onUse","id":"item:farm_sign.place","prompt":"PLACE FARM SIGN","triggers":["place"]}),

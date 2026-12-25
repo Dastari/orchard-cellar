@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 39,
+  "revision": 40,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -635,6 +635,16 @@
     {
       "itemId": "item:cucumber_seeds",
       "id": "item.cucumber-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
+      "itemId": "item:date_seed",
+      "id": "item.date-seed.on-use",
       "event": "onUse",
       "prompt": "PLANT SEEDS",
       "triggers": [

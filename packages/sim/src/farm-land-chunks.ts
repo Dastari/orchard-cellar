@@ -25,7 +25,7 @@ export const FARM_LAND_REACH = 12;
 const WILD = /^(?:tree|nature|resource|tile|scenery_village_(?:rock|pine)|prop_cf_cinder|prop_cf_cliff|prop_isle_bush)_/u;
 const WILD_LANDMARK = /tree|flower|grass|rock|stump|fallen_log|pond/u;
 const TREE_DRAWING = /^tree_cf_([a-z]+)_(?:mature|young|sapling)$/u;
-const TREE_KINDS: ReadonlySet<string> = new Set(['oak', 'birch', 'spruce', 'apple', 'cherry', 'peach', 'pear', 'palm', 'acacia', 'ashwood', 'cactus']);
+const TREE_KINDS: ReadonlySet<string> = new Set(['oak', 'birch', 'spruce', 'apple', 'cherry', 'peach', 'pear', 'palm', 'date', 'acacia', 'ashwood', 'cactus']);
 
 type Fields = Readonly<Record<string, ChunkJson>>;
 /** The first drawing of every authored object, by the name of its prefab. */

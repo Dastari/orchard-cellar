@@ -369,6 +369,17 @@
           ]
         },
         {
+          "item": "item:date",
+          "season": "autumn",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "oasis"
+          ]
+        },
+        {
           "item": "item:fireleaf",
           "season": "summer",
           "lands": [
@@ -1081,6 +1092,16 @@
             "effect:cranberry_rice_3_star",
             "effect:cranberry_rice_4_star",
             "effect:cranberry_rice_5_star"
+          ]
+        },
+        {
+          "item": "item:date_cake",
+          "stars": [
+            "effect:date_cake_1_star",
+            "effect:date_cake_2_star",
+            "effect:date_cake_3_star",
+            "effect:date_cake_4_star",
+            "effect:date_cake_5_star"
           ]
         }
       ]

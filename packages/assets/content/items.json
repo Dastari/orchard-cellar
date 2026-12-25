@@ -4187,6 +4187,124 @@
     }
   },
   {
+    "id": "item:date",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date",
+    "icon": {
+      "asset": "icon_farm_date"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "food": {
+      "restoreCenti": 700
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT DATE",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 700
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "date"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:date_cake",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date Cake",
+    "icon": {
+      "asset": "icon_farm_date_cake"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 560
+    },
+    "food": {
+      "restoreCenti": 4200
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT DATE CAKE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "date_cake"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4200
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "date_cake"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:date_seed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Date Seed",
+    "icon": {
+      "asset": "icon_farm_date_seed"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:daybreak_book",
     "kind": "item",
     "schemaVersion": 1,

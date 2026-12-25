@@ -2576,6 +2576,45 @@
     ]
   },
   {
+    "id": "recipe:date_cake",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:date_cake",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:date",
+        "count": 4
+      },
+      {
+        "item": "item:flour",
+        "count": 2
+      },
+      {
+        "item": "item:egg",
+        "count": 1
+      },
+      {
+        "item": "item:milk",
+        "count": 1
+      },
+      {
+        "item": "item:honeycomb",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:delver_memorial_planter",
     "kind": "recipe",
     "schemaVersion": 1,

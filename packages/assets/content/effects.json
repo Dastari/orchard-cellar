@@ -170,6 +170,115 @@
     "course": "meal"
   },
   {
+    "id": "effect:date_cake",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "family": "course.vigour_regen",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_1_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_2_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_3_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1800,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_4_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2100,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:date_cake_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Date Cake, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.date_cake_5_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
     "id": "effect:fine_apple_wine",
     "kind": "effect",
     "schemaVersion": 1,
