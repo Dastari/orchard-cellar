@@ -22,6 +22,7 @@ describe('the check of whole quests', () => {
   it('finds nothing in a good one', () => { expect(sample()).toEqual([]); });
   it('finds a name that points at nobody', () => { expect(sample((quest) => { quest.offer.pages[0]!.body = 'Ask {first:npc:nobody}.'; })).toEqual([expect.stringContaining('points at nothing')]); });
   it('finds a text that does not fit its window', () => { expect(sample((quest) => { quest.offer.pages[0]!.body = 'x'.repeat(261); })).toEqual([expect.stringContaining('261 letters')]); });
+  it('finds a letter that the game cannot write', () => { expect(sample((quest) => { quest.offer.pages[0]!.body = 'Bring 木.'; })).toEqual([expect.stringContaining('have no 木')]); });
   it('finds a number in words that is not the one it counts', () => { expect(sample((quest) => { quest.stages[0]!.text = 'Bring three {name:item:plank}.'; })).toEqual(['s1: says 3 and counts 2 of item:plank']); });
   it('finds a price nobody was told of', () => { expect(sample((quest) => { quest.stages[0]!.goals = []; })).toContain('s1: takes 2 of item:plank, which it did not ask for'); });
   it('finds an ending no road leads to', () => { expect(sample((quest) => { quest.endings.push({ id: 'b', outcome: 'success' }); })).toContain('no road leads to b'); });

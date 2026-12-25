@@ -3,7 +3,7 @@
  *   npx tsx scripts/quest-check.ts <folder with whole quests> [name...]
  *
  * The content check looks at one row. This one also plays every road to its end, plays every way through each scene,
- * reads how long every text is once the names are filled in, and compares the numbers in words with what a goal counts.
+ * reads how long every text is once the names are filled in and whether the letters of the game can write it, and compares the numbers in words with what a goal counts.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +19,7 @@ import { questShownTexts } from '../packages/sim/src/content/quest-shown.js';
 import { questRoads } from '../packages/sim/src/quest-engine/check.js';
 import { questGraphFromContent } from '../packages/sim/src/quest-engine/content.js';
 import { playQuestRoad } from '../packages/sim/src/quest-engine/play.js';
+import { hearthKnows } from '../packages/ui/src/hearth-font.js';
 
 /** The window of a talk holds this much; a bubble of a scene less. */
 export const LONGEST_TEXT = 260, LONGEST_SPOKEN = 130;
@@ -35,6 +36,7 @@ export function questProblems(quest: QuestContentDefinition, byId: ReadonlyMap<s
   const plain = questWords(quest).filter((text) => !text.startsWith('{"') && !text.startsWith('['));
   for (const [texts, most] of [[[...plain, ...shown, quest.summary, quest.title], LONGEST_TEXT], [spoken, LONGEST_SPOKEN]] as const) for (const text of texts) {
     for (const problem of nameReferenceProblems(text, byId)) add(problem);
+    const strange = [...new Set(text)].filter((letter) => !hearthKnows(letter, 'text')); if (strange.length > 0) add(`the letters of the game have no ${strange.join(' ')}: ${text.slice(0, 30)}…`);
     const { length } = fillNames(text, byId); if (length > most) add(`a text has ${length} letters, ${most} fit: ${text.slice(0, 30)}…`);
   }
   for (const name of questTellingNames(quest)) add(`the inner name ${name} gives away a word`);
