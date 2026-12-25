@@ -95,7 +95,7 @@ describe('furniture acquisition', () => {
     }
   });
   it('lets jewellers make the lamps of the Delve from its finds, at no gain and without a plan', () => {
-    const lamps = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith('furniture_delve_')); expect(lamps).toHaveLength(3);
+    const lamps = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith('furniture_delve_')); expect(lamps).toHaveLength(4);
     for (const id of lamps) {
       const item = registry.items.get(`item:${id}`)!, recipe = registry.recipes.get(`recipe:${id}`)!; if (recipe.recipeKind !== 'shaped') throw new Error('expected shaped recipe');
       expect(recipe.trade, id).toBe('jewels'); expect(['station.anvil', 'station.workbench'], id).toContain((recipe.stationRequirement as { objectTag: string }).objectTag); expect(item.economy.buy, id).toBeNull();
