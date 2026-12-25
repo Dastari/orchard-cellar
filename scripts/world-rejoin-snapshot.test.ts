@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   OBSERVER_EFFECT_STATISTICS,
   PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
+  PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
@@ -282,6 +283,7 @@ describe('world rejoin snapshot normalization', () => {
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
       'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene', 'ownNearbySpellPages',
       'ownBoardOrders',
+      'ownPartyInvites',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -380,6 +382,16 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
     expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, 28) }))
       .toThrow('invalid_world_rejoin_snapshot');
+  });
+
+  it('keeps friends and the party over an update, whoever plays at that moment, also for a world that had none', () => {
+    const friend = { id: 1n, name: 'Ada', state: 'friend' }, before = snapshot();
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFriends: rows, ownParty: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([{ ...friend, online: true }]), having([{ ...friend, online: false }]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([{ ...friend, online: true }]), having([])).map(({ table }) => table)).toEqual(expect.arrayContaining(['owner:ownFriends', 'owner:ownParty']));
+    const { ownFriends: _friends, ownParty: _party, ...older } = before.identities[0]!.tables;
+    const previous = parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FRIENDS_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] });
+    expect(compareWorldRejoinSnapshots(previous, having([friend]))).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before the orders on a notice board', () => {
