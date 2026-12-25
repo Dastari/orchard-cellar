@@ -6573,7 +6573,7 @@ function renderFrame(alpha = 1): void {
   }
   if (seaSheet) {
     if (seaSheet.memory !== explored || seaSheet.scope !== onlinePlayersScope() || !snapshot.connected || anotherModalBlocksIndustry()) seaSheet.close();
-    else seaSheet.refresh(ownX / 16, ownY / 16);
+    else seaSheet.refresh();
   }
   // Chunk window moves (S4c) drop only the ground chunks whose data changed.
   worldSource.drainGroundInvalidations((region) => {

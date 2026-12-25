@@ -26926,7 +26926,6 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     });
     return tickCollision=outdoorCollisionMap(ctx,undefined,undefined,TOPSIDE_SPACE_ID,covered);
   };
-  const visited=new Set(onlinePlayers.map(player=>player.spaceId));
   for(const definition of definitions) {
     // The camps of a land sleep while nobody is on it, and take turns to look whether they may fill up again.
     if(definition.spaceId!==TOPSIDE_SPACE_ID&&!visited.has(definition.spaceId))continue;
