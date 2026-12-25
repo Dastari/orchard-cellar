@@ -9,7 +9,7 @@ import { litHousePicture } from './window-lights.js';
 import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
-import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
+import { groupFrame, hitFrame, livelyAnimation, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -3247,6 +3247,8 @@ function resolveAuthoredWildlifeVisual(
   const hit = hitFrame(asset, wildlifeDirection(facing), hitAgeMs);
   if (hit !== null) return { asset, ...hit, flip };
   const preferred = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+  const lively = livelyAnimation(asset, preferred, activity, moving, wildlifeDirection(facing), facing.startsWith('up'));
+  if (lively !== null) return { asset, animation: lively, frameIndex: groupFrame(asset, lively, animationFrame), flip };
   const animation = availableAnimation(asset, presentation.animationProfile === 'quadruped'
     ? quadrupedAnimation(asset, preferred, wildlifeDirection(facing)) : preferred);
   return {

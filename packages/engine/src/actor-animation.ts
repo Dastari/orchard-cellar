@@ -40,3 +40,22 @@ export function quadrupedAnimation(asset: LoadedAsset, preferred: string, facing
   const standing = `idle_${facing}`;
   return asset.metadata.animations[preferred] === undefined && asset.metadata.animations[standing] !== undefined ? standing : preferred;
 }
+
+const FROM_BEHIND = '_alt';
+/** What only newer strips have. An animal with these pictures is startled, flees and lies down its own way. */
+function livelyGroups(activity: string, moving: boolean, look: string): readonly string[] {
+  if (activity === 'panic' || activity === 'alert') return moving ? (activity === 'panic' ? [`run_${look}`, 'run_side'] : []) : [`alert_${look}`, 'alert_side'];
+  return activity === 'rest' ? [`rest_${look}`] : [];
+}
+
+/**
+ * The group of an animal whose strip shows more than the older ones, or null where the older rule holds.
+ * `preferred` is what the older rule says. A bird on the water has the look `swim` whichever way it goes.
+ */
+export function livelyAnimation(asset: LoadedAsset, preferred: string, activity: string, moving: boolean, facing: Facing, away: boolean): string | null {
+  const has = (group: string): boolean => asset.metadata.animations[group] !== undefined, look = preferred.endsWith('_swim') ? 'swim' : facing;
+  // An older strip has one row for resting, in which the animal gets up; only a strip with all sides has it lying there.
+  const lively = livelyGroups(activity, moving, look).find((group) => has(group) && (activity !== 'rest' || has('rest_down')));
+  const group = lively ?? preferred;
+  return away && has(group + FROM_BEHIND) ? group + FROM_BEHIND : lively ?? null;
+}

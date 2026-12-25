@@ -101,14 +101,23 @@ describe('strips of today play as before', () => {
     for (let variant = 0; variant < wildlife[families[0]!]!.length; variant += 1) {
       for (const facing of DIRECTIONS) for (const moving of [false, true]) for (const activity of ['idle', 'graze', 'rest', 'sleep', 'panic']) for (const clock of CLOCK) {
         const list = wildlife[waters ? `${presentation.assetFamily}_${capybaraVisualAtFrame(clock + variant * 17, false)}` : families[0]!]!, asset = list[variant % list.length]!;
-        // The rule until now: the group of the activity or the first one, at its own speed, and never a hit picture.
-        const group = firstGroup(asset, authoredWildlifeAnimationName(presentation, facing, moving, activity));
-        const picture = presentation.staticActivities.includes(activity) ? 0
+        // The rule of the older strips: the group of the activity or the first one, at its own speed, and never a hit picture.
+        // A redrawn strip has more: it flees, starts and lies its own way, it has a side from behind, and it shows blows.
+        const has = (name: string): boolean => asset.metadata.animations[name] !== undefined;
+        const look = facing === 'up' || facing === 'down' ? facing : 'side', older = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+        const sides = older.endsWith('_swim') ? ['swim', 'side'] : [look, 'side'];
+        const newer = activity === 'panic' ? sides.map((side) => `${moving ? 'run' : 'alert'}_${side}`).find(has)
+          : activity === 'rest' && has('rest_down') ? `rest_${look}` : undefined;
+        const front = newer ?? older, behind = facing.startsWith('up') && has(`${front}_alt`), group = behind ? `${front}_alt` : newer ?? firstGroup(asset, older);
+        const picture = newer === undefined && !behind && presentation.staticActivities.includes(activity) ? 0
           : Math.floor(clock * asset.metadata.animationMeta![group]!.fps / 8) % asset.metadata.animations[group]!.length;
+        const blow = asset.tags!.includes(PLAYS_HITS) ? [`hit_${look}`, 'hit_side'].find(has) : undefined;
         for (const hitAge of [undefined, 130]) {
           const now = shown(asset, (on) => drawAuthoredOverworldWildlife(on, { wildlife } as unknown as OverworldArt, presentation, variant, activity,
             40, 40, facing, moving, clock, 0, 0, 1, false, hitAge));
-          if (now.group !== group || now.picture !== picture) expect({ asset: asset.name, facing, moving, activity, clock, hitAge, ...now }).toEqual({ group, picture });
+          const expected = blow === undefined || hitAge === undefined ? { group, picture }
+            : { group: blow, picture: Math.floor(hitAge * asset.metadata.animationMeta![blow]!.fps / 1000) };
+          if (now.group !== expected.group || now.picture !== expected.picture) expect({ asset: asset.name, facing, moving, activity, clock, hitAge, ...now }).toEqual(expected);
         }
       }
     }
@@ -200,6 +209,44 @@ describe('a four-legged animal with few groups', () => {
     expect(animal(newt, 'graze', 'down', 4)).toEqual({ group: 'idle_down', picture: 1 });
     expect(animal(newt, 'graze', 'up', 0).group).toBe('idle_up');
     expect(animal(newt, 'rest', 'left', 9)).toEqual({ group: 'idle_side', picture: 0 });
+  });
+});
+
+describe('an animal with more pictures than the older ones', () => {
+  const four = (name: string, count: number): Record<string, number> => Object.fromEntries(['side', 'down', 'up'].map((side) => [`${name}_${side}`, count]));
+  const cow = strip('cow', { frames: { ...four('idle', 2), ...four('walk', 8), ...four('alert', 2), ...four('run', 6), ...four('rest', 8) } });
+  const all = (asset: LoadedAsset, activity: string, moving = false, presentation = creature()): string[] =>
+    (['left', 'down', 'up', 'upRight'] as const).map((facing) => animal(asset, activity, facing, 0, { moving, presentation }).group);
+
+  it('starts, flees and lies down the way it looks', () => {
+    expect(all(cow, 'alert')).toEqual(['alert_side', 'alert_down', 'alert_up', 'alert_side']);
+    expect(all(cow, 'panic', true)).toEqual(['run_side', 'run_down', 'run_up', 'run_side']);
+    // Cornered, with nowhere to run.
+    expect(all(cow, 'panic')).toEqual(['alert_side', 'alert_down', 'alert_up', 'alert_side']);
+    expect(all(cow, 'rest')).toEqual(['rest_side', 'rest_down', 'rest_up', 'rest_side']);
+    expect(all(cow, 'alert', true)).toEqual(['walk_side', 'walk_down', 'walk_up', 'walk_side']);
+    expect(pictures((clock) => animal(cow, 'rest', 'left', clock), 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('keeps its older pictures where it has no new ones', () => {
+    const old = strip('old', { frames: { ...four('idle', 2), ...four('walk', 8), rest_side: 6 } });
+    expect(all(old, 'alert')).toEqual(['idle_side', 'idle_down', 'idle_up', 'idle_side']);
+    expect(all(old, 'panic', true)).toEqual(['walk_side', 'walk_down', 'walk_up', 'walk_side']);
+    expect(all(old, 'rest')).toEqual(['rest_side', 'rest_side', 'rest_side', 'rest_side']);
+    expect(pictures((clock) => animal(old, 'rest', 'left', clock), 4)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('is a bird that turns its back to us on the way up, on land and on the water', () => {
+    const frames = { idle_side: 2, idle_side_alt: 2, walk_side: 6, walk_side_alt: 6, run_side: 6, run_side_alt: 6, alert_side: 2, idle_swim: 2, idle_swim_alt: 2, paddle_swim: 4, alert_swim: 2, run_swim: 6, run_swim_alt: 6 };
+    const bird = strip('bird', { frames }), fowl = creature({ animationProfile: 'fowl' }), duck = creature({ animationProfile: 'waterfowl' });
+    expect(all(bird, 'idle', false, fowl)).toEqual(['idle_side', 'idle_side', 'idle_side_alt', 'idle_side_alt']);
+    expect(all(bird, 'idle', true, fowl)).toEqual(['walk_side', 'walk_side', 'walk_side_alt', 'walk_side_alt']);
+    expect(all(bird, 'panic', true, fowl)).toEqual(['run_side', 'run_side', 'run_side_alt', 'run_side_alt']);
+    expect(all(bird, 'alert', false, fowl)).toEqual(['alert_side', 'alert_side', 'alert_side', 'alert_side']);
+    expect(all(bird, 'idle', false, duck)).toEqual(['idle_swim', 'idle_swim', 'idle_swim_alt', 'idle_swim_alt']);
+    expect(all(bird, 'idle', true, duck)).toEqual(['paddle_swim', 'paddle_swim', 'paddle_swim', 'paddle_swim']);
+    expect(all(bird, 'alert', false, duck)).toEqual(['alert_swim', 'alert_swim', 'alert_swim', 'alert_swim']);
+    expect(all(bird, 'panic', true, duck)).toEqual(['run_swim', 'run_swim', 'run_swim_alt', 'run_swim_alt']);
   });
 });
 
