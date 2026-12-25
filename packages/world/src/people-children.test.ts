@@ -1,0 +1,60 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { bootstrapContentRegistry, childrenOf, hearthInteriorCollision, positionCollides, type CollisionMap } from '@orchard/sim';
+import { describe, expect, it } from 'vitest';
+import { houseDoors, stepRounds, stopAt, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
+import { route, same, site, type Site } from './resident-route.js';
+import { residentRoster } from './residents.js';
+
+const registry = bootstrapContentRegistry(), children = [...childrenOf(registry).values()], doors = houseDoors(registry);
+const meadow = (): CollisionMap => ({ width: 620, height: 620, blocked: new Uint8Array(620 * 620), obstacles: [] }) as never, open = meadow();
+const map = (spaceId: number) => spaceId === 0 ? open : hearthInteriorCollision(registry, spaceId)!;
+const standing = (id: string, { spaceId, x, y }: Site): WalkingPerson => ({ id: BigInt(id), spaceId, x, y, facing: 'down', moving: false, wanderDirection: 'stand' });
+
+describe.each(children.map(child => [child.displayName, child] as const))('%s', (_, child) => {
+  const home = site(child.home.spaceId, child.home.tileX, child.home.tileY), pair = doors(child.home.spaceId)!;
+  const moment = (tick: bigint, hour: number, person: Site, more: Partial<RoundsMoment> = {}): RoundsMoment => ({ tick, hour, map: map(person.spaceId), watched: () => true, doors, ...more });
+  it('has a place at home that is free, with a way to the door and back', () => {
+    expect(positionCollides(home, map(home.spaceId))).toBe(false);
+    expect(route(map(home.spaceId), home, pair.exit.from).length).toBeGreaterThan(0); expect(route(map(home.spaceId), pair.enter.to, home).length).toBeGreaterThan(0);
+  });
+  it('comes out of the door after three, and goes home by it at eight', () => {
+    const outside = stopAt(child, BigInt(child.runtimeId), 0n, 16)!; expect(outside.spaceId).toBe(0);
+    let person = standing(child.runtimeId, home), ticks = 0n, through = 0;
+    const walk = (hour: number, goal: Site) => {
+      for (; ticks < 40_000n && !(person.spaceId === goal.spaceId && same(person, goal)); ticks += 1n) {
+        // One stop for the whole walk, however long it is.
+        const next = stepRounds({ ...child, rounds: [{ ...child.rounds![0]!, stops: [outside.stop] }] }, person, moment(ticks, hour, person)); if (next === null) continue;
+        if (next.spaceId !== person.spaceId) { through += 1; expect(next).toMatchObject(person.spaceId === 0 ? pair.enter.to : pair.exit.to); }
+        person = { ...person, ...next };
+      }
+      expect(person).toMatchObject(goal);
+    };
+    walk(16, site(0, outside.stop.tileX, outside.stop.tileY)); expect(through).toBe(1); walk(20, home); expect(through).toBe(2);
+  });
+  it('is simply asleep at home when nobody looks, and comes out of the door when somebody does', () => {
+    const { stop } = stopAt(child, BigInt(child.runtimeId), 0n, 16)!, far = standing(child.runtimeId, site(0, stop.tileX, stop.tileY));
+    expect(unwatchedPlace(child, far, moment(0n, 23, far, { watched: () => false }))).toMatchObject({ ...home, wanderDirection: 'sleep' });
+    expect(unwatchedPlace(child, standing(child.runtimeId, home), moment(0n, 16, home))).toMatchObject({ ...pair.exit.to, moving: false });
+  });
+  it('has no wages, meals or errands', () => { expect(residentRoster(registry).some(({ definition }) => definition === child.id)).toBe(false); });
+});
+
+describe('the one rule', () => {
+  const folder = new URL('./', import.meta.url), files = readdirSync(folder).filter(file => file.endsWith('.ts') && !file.includes('.test.') && !file.includes('.fixture.'));
+  const read = (file: string) => readFileSync(new URL(file, folder), 'utf8');
+  it('nobody is written past the guard that keeps children whole', () => {
+    // Help for animals and the serpent write their own rows, and neither of them is ever a child.
+    expect(files.filter(file => /world_npc\.id\.update\(/u.test(read(file))).sort()).toEqual(['index.ts', 'sea-serpent.ts', 'spell-help.ts']);
+    const index = read('index.ts'); expect(index.match(/world_npc\.id\.update\(/gu)).toHaveLength(1);
+    expect(index).toMatch(/const row = keptWhole\(contentRegistry\(ctx\), asked\);\s+ctx\.db\.world_npc\.id\.update\(row\);/u);
+  });
+  it('no swing, no fire and no spikes ask for a child', () => {
+    const index = read('index.ts'), hazards = index.slice(index.indexOf('function stepTraversalHazards('));
+    expect(hazards.slice(0, 5_000)).toContain('if (isChild(registry, snapshot)) continue;'); expect(index).toMatch(/!isChild\(registry, npc\)\) include\('npc', npc\.id, npc\);/u);
+  });
+  it('no child is an enemy, and no enemy, camp or animal of the content is a child', () => {
+    const kinds = new Set(children.flatMap(({ runtimeKind, id }) => [runtimeKind, id.slice('npc:'.length)]));
+    for (const enemy of registry.enemies.values()) expect(kinds.has(enemy.id.slice('enemy:'.length)), enemy.id).toBe(false);
+    for (const creature of registry.creatures.values()) expect(kinds.has(creature.species), creature.id).toBe(false);
+  });
+});
