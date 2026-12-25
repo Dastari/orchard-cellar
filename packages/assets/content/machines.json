@@ -886,6 +886,111 @@
     }
   },
   {
+    "id": "machine:drum_tannery",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Drum Tannery",
+    "description": "Scrapes and tans four hides at a time",
+    "order": 90,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:plank",
+        "count": 16
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 5
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.drum_tannery",
+      "speedPermille": 1000,
+      "defaultProcess": "process:tan_four_hides"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_drum_tannery",
+      "icon": "item_drum_tannery"
+    }
+  },
+  {
     "id": "machine:essence_still",
     "kind": "machine",
     "schemaVersion": 1,
@@ -1023,6 +1128,128 @@
     "look": {
       "asset": "automation_essence_still",
       "icon": "item_still"
+    }
+  },
+  {
+    "id": "machine:fed_furnace",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Belt Furnace",
+    "description": "Smelts what a belt brings, with a bellows on the shaft",
+    "order": 88,
+    "cost": [
+      {
+        "item": "item:brick",
+        "count": 24
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      },
+      {
+        "item": "item:leather",
+        "count": 2
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 6
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.furnace",
+      "speedPermille": 1000,
+      "defaultProcess": "process:smelt_iron_ore"
+    },
+    "power": {
+      "need": 4
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "burnPermille": 1000
+    },
+    "look": {
+      "asset": "automation_fed_furnace",
+      "icon": "item_fed_furnace"
     }
   },
   {

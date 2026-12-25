@@ -230,6 +230,24 @@ describe('a lathe, a mixer and a paper mill', () => {
   });
 });
 
+describe('a belt furnace and a drum tannery', () => {
+  it('smelts what a hand furnace smelts, as fast, and burns as much', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const fire = s.put('fed_furnace', 0, 0); s.put('belt_straight', 2, 0); const out = s.put('bin', 3, 0);
+    s.feed(fire, 'iron_ore', 3); s.feed(fire, 'coal', 1); s.run(6200);
+    expect([held(s.at(out), 'iron_bar'), held(s.at(fire), 'iron_ore'), s.at(fire).state]).toEqual([2, 1, 'no_fuel']);
+    s.feed(fire, 'wood', 1); s.run(3100);
+    expect(held(s.at(out), 'iron_bar')).toBe(3);
+  });
+  it('tans four hides in the time a vat takes for its four', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const drum = s.put('drum_tannery', 0, 0);
+    s.feed(drum, 'raw_hide', 4); s.feed(drum, 'tan_liquor', 8); s.run(17_900);
+    expect(held(s.at(drum), 'leather')).toBe(0);
+    s.run(200); expect(held(s.at(drum), 'leather')).toBe(4);
+    const vat = [...bootstrapContentRegistry().recipes.values()].find(({ id }) => id === 'recipe:leather_vat')!;
+    expect(machines.machines.get('drum_tannery')!.processes[0]!.ticks).toBe(vat.waitSeconds! * AUTHORITY_HZ);
+  });
+});
+
 describe('packing and grinding', () => {
   it('turns grain into flour and flour into sacks, and loses nothing', () => {
     const s = shop('-2/-1', '-2/-2'), wheel = s.put('waterwheel', -1, -1), stone = s.put('millstone', 0, 0), belt = s.put('belt_straight', 2, 0), table = s.put('packing_table', 3, 0), out = s.put('bin', 5, 0);

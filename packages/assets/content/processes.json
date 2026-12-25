@@ -2349,6 +2349,29 @@
     "ticksPerUnit": 120
   },
   {
+    "id": "process:tan_four_hides",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.drum_tannery",
+    "input": {
+      "item": "item:raw_hide",
+      "count": 4
+    },
+    "moreInputs": [
+      {
+        "item": "item:tan_liquor",
+        "count": 8
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:leather",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 36000
+  },
+  {
     "id": "process:tan_hide",
     "kind": "process",
     "schemaVersion": 1,

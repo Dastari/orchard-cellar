@@ -1,4 +1,4 @@
-import type { PointLight } from '@orchard/engine/lighting';
+import { TORCH_LIGHT, type PointLight } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { terrainLyingMapY, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
@@ -179,11 +179,16 @@ export function machineFootLine(p: Plan, machines: MachineCatalogue): number | n
 }
 
 const STORM_LIGHT = { r: 158, g: 192, b: 255 };
-/** The light of the storm in every full jar, in world pixels. */
+/** The mouth of a furnace and of a boiler: as warm as a torch, and smaller, so that a works at night stays a dark place. */
+const FIRE_RADIUS = 2.4;
+/** What shines by itself, in world pixels: the storm in every full jar, and the fire in a furnace or a boiler at work. */
 export function workshopLights(works: Works, spaceId: number, catalogue: MachineCatalogue, heights?: LandHeights | null): PointLight[] {
-  return works.machines.filter((m) => m.spaceId === spaceId && catalogue.machines.get(m.kind)?.engine.type === 'jar' && !emptyJar(catalogue, m)).map((m) => {
+  return works.machines.flatMap((m): PointLight[] => {
+    const type = catalogue.machines.get(m.kind)?.engine.type; if (m.spaceId !== spaceId) return [];
+    const storm = type === 'jar' && !emptyJar(catalogue, m), fire = (type === 'process' || type === 'boiler') && m.burning !== null && turns(m);
+    if (!storm && !fire) return [];
     const { middle, bottom: line } = machineAnchor(m, catalogue), level = heights?.level(m) ?? 0, bottom = line - level * LEVEL_PIXELS;
-    return { worldX: middle, worldY: bottom - 14, receiverDirectionWorldY: bottom, radiusTiles: 3.4, color: STORM_LIGHT, strengthPerMille: 1000, profile: 'steady', elevationLayer: level };
+    return [{ worldX: middle, worldY: bottom - 14, receiverDirectionWorldY: bottom, radiusTiles: storm ? 3.4 : FIRE_RADIUS, color: storm ? STORM_LIGHT : TORCH_LIGHT, strengthPerMille: 1000, profile: storm ? 'steady' : 'flame', elevationLayer: level }];
   });
 }
 

@@ -1,0 +1,85 @@
+{
+  "name": "item_fed_furnace",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......1111111..",
+        "bbbb..1nnummhh1.",
+        "i8jjbb1dddddd1..",
+        "ig888jj2ccccc2..",
+        "igggg888000002..",
+        "ir000000ffffff2.",
+        ".2eee0055000002.",
+        ".2kk0n5665m00e2.",
+        ".2kk056696500c2.",
+        ".2e05699l965002.",
+        ".2s0569ll9650e2.",
+        ".4005aaaaaa5004.",
+        "17773333333p7771",
+        "1oo73333333p7qq1",
+        "1th4444444444hh1",
+        ".11..........11."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#4a2a26",
+    "1": "#120f1f",
+    "2": "#32191c",
+    "3": "#763f38",
+    "4": "#160916",
+    "5": "#17162a",
+    "6": "#b51f1c",
+    "7": "#1e0d1c",
+    "8": "#33121f",
+    "9": "#ed7614",
+    "a": "#7c0916",
+    "b": "#260f1c",
+    "c": "#8a5638",
+    "d": "#2b2c46",
+    "e": "#c48a4e",
+    "f": "#fff2c8",
+    "g": "#5b2024",
+    "h": "#44475f",
+    "i": "#260d1a",
+    "j": "#f3bb6b",
+    "k": "#f6dc9c",
+    "l": "#ffa214",
+    "m": "#62677f",
+    "n": "#bfc4cb",
+    "o": "#190e1c",
+    "p": "#552a30",
+    "q": "#ffcb3a",
+    "r": "#df8b4b",
+    "s": "#e6b96e",
+    "t": "#8b91a1",
+    "u": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fed_furnace.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fed_furnace.hd2.png"
+}

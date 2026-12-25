@@ -14,6 +14,8 @@
     "automation_crusher": { "line": 0, "height": 24, "feet": [[-16, -28, 16, 0]] },
     "automation_crystal_bed": { "line": 0, "feet": [[-7, -9, 7, 0]], "use": [["south", -4, 4]] },
     "automation_horse_walk": { "line": 0, "height": 19, "feet": [[-24, -44, 24, 0]] },
+    "automation_drum_tannery": { "line": 0, "height": 24, "feet": [[-16, -28, 16, 0]] },
+    "automation_fed_furnace": { "line": 0, "height": 31, "feet": [[-16, -28, 16, 0]] },
     "automation_essence_still": { "line": 0, "height": 34, "feet": [[-24, -28, 24, 0]] },
     "automation_forge_hearth": { "line": -2, "height": 33, "feet": [[-7, -14, 23, -2]], "use": [["south", -4, 20]] },
     "automation_gearbox": { "line": 0, "feet": [[-7, -12, 7, 0]] },
