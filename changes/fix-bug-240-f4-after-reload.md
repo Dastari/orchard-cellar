@@ -1,1 +1,0 @@
-- Developer Mode opens at once after the page was reloaded. Before, it could say for half a minute that the game was still open in another window.

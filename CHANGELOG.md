@@ -252,6 +252,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Steering a ship no longer makes the world slow for everybody: each order at the helm used to look at the whole map.
 - After a jump across the island the ground around you is painted first, and what lies outside the screen after it.
 - Coming back to the world takes a few seconds instead of up to twenty, and it no longer flickers between the world and the loading screen.
+- Developer Mode opens at once after the page was reloaded. Before, it could say for half a minute that the game was still open in another window.
 
 ### For authors and releases
 
