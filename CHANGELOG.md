@@ -16,7 +16,8 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Speed can be learnt: Hunter's Stride (walk and run faster) and Soft Step (walk low faster) in the Combat tree, Horsemanship (faster horses) in the Journeyman tree. Learnt to the end, a walk and a horse are as quick as they were for everybody before.
 - Skills, food, drink and gear together make nobody more than 30 % faster.
 - Whoever stands still on the low walk stays low. It used to end after two seconds.
-<!-- 0.112: here, when it is merged: a held key is not forgotten when the network changes -->
+- Whoever holds a key goes on walking when the network of the computer changes for a moment. Before, they stood still until
+  the key was pressed again.
 
 ### How you fight
 
@@ -74,7 +75,6 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Somebody who asks for a quiet moment no longer welcomes you in the same breath.
 - Whoever closed the game in the middle of a talk left that person standing there for good: no work, no way home, no sleep. Now they go back to their day about half a minute later.
 - Whoever is asleep no longer has a quest sign over their head. It is back when they get up.
-<!-- 0.112: only if it comes along: the bell on the green rings four times a day -->
 
 ### What belongs to somebody
 
@@ -89,7 +89,6 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - The smith sells picks and irons, and both can be made at an anvil.
 - Nothing of another player can ever be taken, and the chests and houses of players cannot be picked, by nobody and with nothing.
 - Seven locked chests stand in quiet corners of the islands: an old camp, a ruin, a moor, a hill, a lagoon, under the giant trees and beside a wreck. They belong to nobody, so nobody minds who opens them, and you do not have to walk low. What is inside is honestly yours. Each chest fills again for you every day.
-<!-- 0.112: only if it comes along: private places, told before the step -->
 
 ### Out on the islands
 
@@ -97,7 +96,8 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Two bands of robbers have made camp, one at the edge of the woods and one on the coast, each with a leader and weapons of their own. They say so before they start, and they give up and run before anybody comes to harm.
 - The mining camp has guards of its own: a spear, a bow and a captain.
 - Camps have fires, tents and crates that belong to them.
-<!-- 0.112: here, when it is merged: robbers who walked home can be fought again; a camp with a new number begins anew -->
+- Robbers and other camps out of doors who have walked home after a fight can be fought again at once. They no longer stand
+  there untouchable while somebody stays near, and they are all back in full Health, as before.
 - New clothes and tools, from the fur collar to the wide hat.
 - Bridges can be walked over and rowed under: the river goes on below them.
 - Places of the land can have a second level above the ground, such as a high bridge over a road. People, animals, horses and carts go over and under the same spot, and whoever is below sees the floor above them turn see-through.
@@ -107,14 +107,14 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
   across it to the hill of the mage tower, a third of the way round the lake. Boats go through below.
 - Rain falls again where you can see it, with drops and little splashes, by day and by night. On windy days gusts and
   leaves blow across the land, and clouds draw their shadows over fields and roofs.
-<!-- 0.112: here, when they are merged: the brick, setts and greenhouse bridges of Willowharbour -->
+- Boats pass below three bridges of Willowharbour: the brick bridge, the bridge of the cobbled road and the oak bridge to
+  the greenhouse. Before, they stopped on top of the back wall. The bridges look as they did, and people, horses and carts
+  go over them as before. Only the bridge to the field still stops a boat.
 - The Old Drains under Willowharbour have grown into a maze that takes some ten minutes to cross: channels with bridges, a cistern, warm pipes, old stones, and more than one way in. Look for two new hatches, by the brook and behind the smithy.
 - Three wheels move the water down there: one draws up a grate, two flood one way and dry out another. Nobody can be shut in, however they stand, and a wheel turns back by itself after a while.
 - You see what your eyes reach from where you stand. What lies round a corner is dark until you have been there, and afterwards you remember the place but not who is in it. People come out of the dark little by little.
 - Nobody has drawn a map of it. At some forks a chalk arrow points to the nearest way out, and here and there somebody has left something behind.
 - Whoever stands in the old tunnel when this comes finds its two ladders as they were.
-<!-- 0.112: only if it comes along: a castle on the north coast of Willowharbour -->
-<!-- 0.112: only if it comes along: at night standing things take the light around them -->
 
 ### Machines and workshops
 
@@ -165,6 +165,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Towers, gates, stairs, faces for terraces, ruins, things to hang on a wall, and joints to rock, water and lawn.
 - A person can have a family name. A text says it with `{family:npc:…}`, and the page of names in Cellar Studio renames a whole family in one step.
 - The base speeds and the limit are content rows (`balance:travel_*`), so others can be tried in a running world.
+- A camp that is given more or fewer people no longer stands still for good. It begins anew with its new number as soon as nobody is near; a beaten one still waits as long as before. The people of a camp that is taken out go away.
 
 ## Root 0.111.0 / Game 0.83.0 / World 0.58.0 / Sim 0.61.0 / Engine 0.52.0 / Assets 0.50.0 / UI 0.75.0 / Studio 0.37.0 — A farm that lives, trades with a name, and letters in the box
 
