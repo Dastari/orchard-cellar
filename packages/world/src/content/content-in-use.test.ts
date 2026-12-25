@@ -27,6 +27,7 @@ const GOODS: readonly (readonly [Rows, string])[] = [
   [{ world_item: [apples(6)] }, '6 on the ground'],
   [{ world_projectile: [{ ammunitionItemKind: 'try_apple' }] }, '1 on the ground'],
   [{ ship_hold: [{ cells: [apples(8), { itemKind: 'apple', quantity: 1 }] }] }, '8 on ships'],
+  [{ parcel: [{ ...apples(5), sender: 'one', recipient: 'two' }, { itemKind: 'apple', quantity: 9 }] }, '5 on the way or in a warehouse'],
   [{ player_trade_offer: [apples(2)] }, '2 offered in a trade'],
   [{ player_cooking_job: [{ inputKind: 'raw_fish', outputKind: 'try_apple', quantity: 2 }] }, '2 being made'],
   [{ outdoor_reward_claim: [{ claimed: false, itemsJson: JSON.stringify([apples(3)]) }, { claimed: true, itemsJson: JSON.stringify([apples(50)]) }] }, '3 waiting to be collected'],
@@ -109,6 +110,8 @@ describe('the world as a whole', () => {
   });
   it('knows every table with goods in it: a new one is read here, or named with the reason why not', () => {
     const NOT_READ: Readonly<Record<string, string>> = {
+      board_order: 'what a village asks for, which nobody has given yet', village_store: 'the stock of a village, which holds nothing back like that of the towns',
+      fish_record: 'a note of what somebody has caught', heaviest_fish: 'a note of the heaviest catch of all',
       bow_charge: 'the bow in the hand, which is in the bag', player_process_job_receipt: 'a note of a job that is done', quest_world_item: 'things of a quest, which names them itself',
       shop_spared: 'a number of goods that are counted where they lie',
     };

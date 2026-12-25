@@ -26,7 +26,7 @@ export function spyglassWindowBounds(centerX: number, centerY: number, radius: n
   return { centerX, centerY, tileBounds, chunkBounds: chunkBoundsForTileBounds(tileBounds, worldSizeTiles), fixedBounds: fixedBoundsForTileBounds(tileBounds) };
 }
 export function spyglassQueries(centre: readonly [number, number], worldSizeTiles: number) {
-  const moving = buildTopsideDynamicQueries(spyglassWindowBounds(...centre, SPYGLASS_DYNAMIC_RADIUS_TILES, worldSizeTiles));
+  const moving = buildTopsideDynamicQueries(spyglassWindowBounds(...centre, SPYGLASS_DYNAMIC_RADIUS_TILES, worldSizeTiles), [], true);
   const fixed = buildTopsideStaticQueries(spyglassWindowBounds(...centre, SPYGLASS_STATIC_RADIUS_TILES, worldSizeTiles), worldSizeTiles);
   return [...moving.core, ...moving.auxiliary, ...fixed.core, ...fixed.auxiliary];
 }
