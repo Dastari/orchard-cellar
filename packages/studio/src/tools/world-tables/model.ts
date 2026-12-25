@@ -1,4 +1,5 @@
 import {
+  MAX_CONTENT_DEFINITION_COUNT,
   SUPPORTED_CONTENT_KINDS,
   bootstrapContentDefinitions,
   buildContentRegistry,
@@ -136,7 +137,7 @@ export function parseWorldPack(value: string): readonly SupportedContentDefiniti
   const source = Array.isArray(decoded) ? decoded
     : typeof decoded === 'object' && decoded !== null && Array.isArray((decoded as { definitions?: unknown }).definitions)
       ? (decoded as { definitions: readonly unknown[] }).definitions : null;
-  if (source === null || source.length > 5_000) throw new Error('invalid_or_oversized_content_pack');
+  if (source === null || source.length > MAX_CONTENT_DEFINITION_COUNT) throw new Error('invalid_or_oversized_content_pack');
   const definitions = source.map(parseDefinition);
   const state = canonical(definitions);
   if (!state.validation.valid) throw new Error(`content_pack_invalid:${state.validation.errors[0]?.code ?? 'unknown'}`);

@@ -1,0 +1,1 @@
+- After the makers of the world change its content, your browser now remembers the new content instead of fetching it again on every visit.
