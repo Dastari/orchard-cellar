@@ -1,7 +1,7 @@
 /** Pictures of painted terrain (wiki: Roadmap/Cliffs), stored beside the map chunks that name them. */
 import { SenderError } from 'spacetimedb/server';
-import { TERRAIN_PICTURE_RECORD, terrainPictureHash, terrainPictureImages } from '@orchard/sim/terrain-pictures';
-import type { WorldChunk } from '@orchard/sim/world-chunk';
+import { terrainPictureHash } from '@orchard/sim/terrain-pictures';
+import type { CheckedChunk } from './content/checked-chunks.js';
 import { planChunkStage } from './content/chunk-shadow-runtime.js';
 import type { WorldReducerContext } from './index.js';
 
@@ -35,25 +35,24 @@ export function stageTerrainPictures(ctx: { readonly db: PictureTables; readonly
   }
 }
 
-/** Looks at every chunk of a publication: each picture it names must be here. `commit` then makes them readable, for good. */
-export function publishedTerrainPictures(db: PictureTables): { readonly look: (chunk: Pick<WorldChunk, 'records'>) => void; readonly commit: () => void } {
+/** Looks at every chunk of a publication: each picture it names must be here. `commit` then makes them readable, for good, so a chunk that is
+ * `shown` now (a head of the space names it) has all of its own. */
+export function publishedTerrainPictures(db: PictureTables, shown: ReadonlySet<string> = new Set()): { readonly look: (chunk: Pick<CheckedChunk, 'contentHash' | 'picturesJson'>) => void; readonly commit: () => void } {
   const seen = new Map<string, number>(), waiting: string[] = [];
   return {
     look: chunk => {
-      for (const record of chunk.records) {
-        if (record.kind !== TERRAIN_PICTURE_RECORD) continue;
-        const images = terrainPictureImages(record);
-        if (images === null) throw new SenderError('terrain_picture_record');
-        for (const { hash, byteLength } of images) {
-          let length = seen.get(hash);
-          if (length === undefined) {
-            const row = db.terrain_picture.contentHash.find(hash);
-            if (row === null) throw new SenderError('terrain_picture_missing');
-            seen.set(hash, length = row.byteLength);
-            if (!row.published) waiting.push(hash);
-          }
-          if (length !== byteLength) throw new SenderError('terrain_picture_record');
+      if (shown.has(chunk.contentHash)) return;
+      const images = JSON.parse(chunk.picturesJson) as readonly { readonly hash: string; readonly byteLength: number }[] | null;
+      if (images === null) throw new SenderError('terrain_picture_record');
+      for (const { hash, byteLength } of images) {
+        let length = seen.get(hash);
+        if (length === undefined) {
+          const row = db.terrain_picture.contentHash.find(hash);
+          if (row === null) throw new SenderError('terrain_picture_missing');
+          seen.set(hash, length = row.byteLength);
+          if (!row.published) waiting.push(hash);
         }
+        if (length !== byteLength) throw new SenderError('terrain_picture_record');
       }
     },
     commit: () => {
