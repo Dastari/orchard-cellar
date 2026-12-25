@@ -20,9 +20,9 @@ export function mapDrafts(connection: LiveGame['connection']): GameMapFrame['dra
   };
 }
 
-/** Hold writes here as well as on the world so a draft never starts a repaint or upload. */
-export function gameMapAdapter(adapter: StudioLiveAdapter): StudioLiveAdapter {
-  if (DEVELOPER_MAP_PUBLISHING) return adapter;
+/** With publishing off, writes are held here as well as on the world, so a draft never starts a repaint or upload. */
+export function gameMapAdapter(adapter: StudioLiveAdapter, publishing: boolean = DEVELOPER_MAP_PUBLISHING): StudioLiveAdapter {
+  if (publishing) return adapter;
   const paused = async () => { throw new Error('Map publishing is paused in Developer Mode.'); };
   return { ...adapter, publishMap: paused, bringBackMap: paused, nameMap: paused };
 }
