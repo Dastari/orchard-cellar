@@ -82,9 +82,9 @@ function activeEncountersByRuntimeId(registry:ContentRegistry):ReadonlyMap<strin
 }
 
 /** Only what is written, so that an enemy of the old kind stays as it was. */
-function fightFields({abilities,phases,rank,level,group,resist,onDeath}:EnemyContentDefinition):EnemyFightFields {
+function fightFields({abilities,phases,rank,level,group,resist}:EnemyContentDefinition):EnemyFightFields {
   return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),...(level===undefined?{}:{level}),
-    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist}),...(onDeath===undefined?{}:{onDeath})};
+    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist})};
 }
 
 /** Explicit definition references never fall back to a same-slug bootstrap
@@ -175,10 +175,14 @@ export function runtimeHearthEncounterDefinition(registry:ContentRegistry,refere
   return definition===undefined||definition.retired===true?null:projectEncounter(registry,definition);
 }
 
+const ACTIVE_ENCOUNTERS=new WeakMap<ContentRegistry,readonly HearthEncounterDefinition[]>();
+/** Asked in every tick of the world, so each content is read once. */
 export function activeHearthEncounterDefinitions(registry:ContentRegistry):readonly HearthEncounterDefinition[] {
-  return Object.freeze([...registry.encounters.values()].filter(definition=>definition.retired!==true)
+  const known=ACTIVE_ENCOUNTERS.get(registry);if(known!==undefined)return known;
+  const definitions=Object.freeze([...registry.encounters.values()].filter(definition=>definition.retired!==true)
     .sort((left,right)=>left.runtimeIndex-right.runtimeIndex)
     .flatMap(definition=>{const projected=projectEncounter(registry,definition);return projected===null?[]:[projected];}));
+  ACTIVE_ENCOUNTERS.set(registry,definitions);return definitions;
 }
 
 /** Bootstrap projections are explicit accessors so importing @orchard/sim is

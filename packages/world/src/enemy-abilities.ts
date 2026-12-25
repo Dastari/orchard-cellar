@@ -1,9 +1,10 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, chooseAbility, commitAbility, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, statelessRoll,
-  TILE_SIZE_FIXED as T, type AbilityCast, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
+  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, statelessRoll,
+  TILE_SIZE_FIXED as T, type AbilityCast, type AbilityStatus, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
+import { npcSubject, spellState } from './spell-state.js';
 
 /**
  * Plays the abilities of enemies (`combat_ability` rows, wiki: Systems/Enemy Abilities). An enemy that names none never
@@ -26,6 +27,8 @@ export const enemy_fight = table(
     hasteUntil: t.u64(), hastePermille: t.u16(), powerUntil: t.u64(), powerPermille: t.u16(),
     /** It has called helpers since this phase began. */
     called: t.bool(),
+    /** Hurt and running to its friends. 0: it has not yet. */
+    fleeUntil: t.u64(),
     /** The home of the enemy, so that the row does not change with every step. */
     spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
   },
@@ -75,6 +78,8 @@ export interface FightGround {
   readonly strike: (victim: Player, blow: { readonly from: CombatPoint; readonly damageCenti: number; readonly blockable: boolean; readonly flies: boolean }) => boolean;
   /** Moves a player towards (`tiles` below 0) or away from a point, as far as the ground allows. */
   readonly shove: (victim: Player, from: CombatPoint, tiles: number) => void;
+  /** Leaves a status on somebody a blow has touched; `blowCenti` is the whole blow, which burning and poison are a part of. */
+  readonly afflict: (victim: Player, status: AbilityStatus, from: CombatPoint, blowCenti: number, npcId: bigint | null) => void;
   /** Sets a helper on the ground beside its master. False when there is no room. */
   readonly callHelper: (master: Npc, enemy: string, at: CombatPoint, target: Player) => boolean;
 }
@@ -89,7 +94,7 @@ const chunkOf = (value: number): number => Math.floor(value / (16 * T));
 export function fightOf(ctx: Context, npc: Npc, tick: bigint): EnemyFight {
   return ctx.db.enemy_fight.npcId.find(npc.id) ?? ctx.db.enemy_fight.insert({
     npcId: npc.id, phase: 0, phaseSince: tick, cueUntil: 0n, resting: [], restUntil: [], openUntil: 0n, openPermille: 1000, shieldCenti: 0, shieldUntil: 0n,
-    hiddenUntil: 0n, reflectUntil: 0n, hasteUntil: 0n, hastePermille: 1000, powerUntil: 0n, powerPermille: 1000, called: false,
+    hiddenUntil: 0n, reflectUntil: 0n, hasteUntil: 0n, hastePermille: 1000, powerUntil: 0n, powerPermille: 1000, called: false, fleeUntil: 0n,
     spaceId: npc.spaceId, chunkX: chunkOf(npc.homeX), chunkY: chunkOf(npc.homeY),
   });
 }
@@ -111,6 +116,9 @@ export function fightTakes(ctx: Context, npcId: bigint, damage: number, tick: bi
   ctx.db.enemy_fight.npcId.update({ ...fight, shieldCenti: fight.shieldCenti - held });
   return whole - Math.floor(held / 100);
 }
+/** An elite plays one ability more. One of the old kind keeps its own way to fight beside it. */
+export const withElite = (authored: HearthEnemyProfile, elite: string): HearthEnemyProfile =>
+  elite === '' ? authored : { ...authored, abilities: [...authored.abilities ?? [], `combat_ability:${elite}` as const] };
 /** How fast it walks now, in permille of its speed. */
 export const fightPace = (ctx: Context, npcId: bigint, tick: bigint): number => {
   const fight = ctx.db.enemy_fight.npcId.find(npcId);
@@ -146,7 +154,13 @@ function friendsWithin(ground: FightGround, npc: Npc, tiles: number): readonly {
  */
 export function takeTurn(ground: FightGround, npc: Npc, profile: Profile, authored: HearthEnemyProfile, target: Player): 'acts' | 'waits' {
   const { ctx, registry, tick } = ground;
+  const begins = authored.phases?.[0]?.enterClip !== undefined && ctx.db.enemy_fight.npcId.find(npc.id) === null;
   let fight = fightOf(ctx, npc, tick);
+  // One that lay still until now gets up first, and cannot be hit while it does.
+  if (begins) {
+    ctx.db.enemy_fight.npcId.update(fight = { ...fight, cueUntil: tick + BigInt(authored.phases![0]!.cueTicks ?? 20) });
+    ground.moveNpc({ ...npc, moving: false, wanderDirection: 'phase_1', authorityTick: tick });
+  }
   if (tick < fight.cueUntil || tick < fight.openUntil) return 'acts';
   if (tick < profile.nextAttackTick) return 'waits';
   const healthPermille = Math.ceil(npc.health * 1000 / profile.maximumHealth), adds = helpersOf(ctx, ground.encounterId);
@@ -197,6 +211,23 @@ function mayBegin(ground: FightGround, npc: Npc, target: Player, ability: Abilit
   return ability.form === 'leap' ? ground.mayStand({ x: cast.targetX, y: cast.targetY }) : ground.reaches(npc, target);
 }
 
+/** Where an enemy walks that wants only away, or null: hurt and running to its friends once in a fight, or afraid of whoever
+ * frightened it. */
+export function flight(ctx: Context, npc: Npc, profile: Profile, authored: HearthEnemyProfile, friends: readonly Npc[], tick: bigint): CombatPoint | null {
+  const fear = spellState(ctx.db, npcSubject(npc.id), 'afraid', tick);
+  if (fear !== null) {
+    const [dx, dy] = DIRECTION_VECTORS_OF[fear.amount % 8]!;
+    return { x: npc.x + dx * T, y: npc.y + dy * T };
+  }
+  const below = authored.group?.fleeBelowPermille;
+  if (below === undefined || npc.health * 1000 >= below * profile.maximumHealth) return null;
+  let fight = fightOf(ctx, npc, tick);
+  if (fight.fleeUntil === 0n) ctx.db.enemy_fight.npcId.update(fight = { ...fight, fleeUntil: tick + BigInt(FLEE_TICKS) });
+  return tick >= fight.fleeUntil ? null : fleeTarget(npc, friends.filter(friend => friend.id !== npc.id && friend.health > 0));
+}
+/** Clockwise from the north, as `flightNumber` counts. */
+const DIRECTION_VECTORS_OF = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as const;
+
 /** One tick of what it began. False when it is over and the enemy may do something else. */
 export function stepAbility(ground: FightGround, npc: Npc, attack: Attack): boolean {
   const { ctx, tick } = ground, ability = abilityOf(ground.registry, attack.ability), cast: AbilityCast = attack;
@@ -246,6 +277,7 @@ function blowLands(ground: FightGround, npc: Npc, ability: Ability, row: Attack,
     // A knockout carried them away.
     const now = ctx.db.player_position.identity.find(player.identity);
     if (now === null || now.x !== player.x || now.y !== player.y) continue;
+    if (hit.status !== undefined) ground.afflict(now, hit.status, npc, row.damageCenti, npc.id);
     if (hit.pushTiles !== undefined) ground.shove(now, from, hit.pushTiles);
     if (hit.pullTiles !== undefined) ground.shove(now, npc, -hit.pullTiles);
   }
@@ -312,6 +344,9 @@ export function stepPatches(ground: FightGround): void {
     const age = tick - patch.since;
     if (age === 0n || age % BigInt(authored.everyTicks) !== 0n) continue;
     for (const player of ground.players) if (Math.hypot(player.x - patch.x, player.y - patch.y) <= patch.radius && ground.reaches(patch, player))
-      ground.strike(player, { from: patch, damageCenti: patch.damageCenti, blockable: false, flies: false });
+      if (ground.strike(player, { from: patch, damageCenti: patch.damageCenti, blockable: false, flies: false }) && authored.status !== undefined) {
+        const now = ctx.db.player_position.identity.find(player.identity);
+        if (now !== null && now.x === player.x && now.y === player.y) ground.afflict(now, authored.status, patch, authored.damagePermille === undefined ? 0 : Math.round(patch.damageCenti * 1000 / authored.damagePermille), null);
+      }
   }
 }

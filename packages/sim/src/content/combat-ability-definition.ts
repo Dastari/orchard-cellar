@@ -87,6 +87,14 @@ export interface AbilityOpening {
   readonly damageTakenPermille: number;
 }
 
+/** It may make an ordinary enemy an elite. */
+export interface AbilityElite {
+  /** The word before the name of the enemy. */
+  readonly title: string;
+  /** The kinds of land where it may happen, all when it is left out. */
+  readonly biomes?: readonly string[];
+}
+
 export interface CombatAbilityFields {
   readonly name: string;
   readonly form: AbilityForm;
@@ -129,6 +137,7 @@ export interface CombatAbilityFields {
   readonly projectile?: string;
   /** Whether a Power Swing stops the wind-up, true when it is left out. */
   readonly stoppable?: boolean;
+  readonly elite?: AbilityElite;
 }
 export interface CombatAbilityContentDefinition extends CombatAbilityFields {
   readonly id: CombatAbilityDefinitionId;
@@ -192,6 +201,14 @@ const parseOpening = (part: Reader): AbilityOpening => ({
   when: part.one('when', ['always', 'blocked']), ticks: part.whole('ticks', 1, 400), damageTakenPermille: part.whole('damageTakenPermille', 1_000, 5_000),
 });
 
+const parseElite = (part: Reader): AbilityElite => ({
+  title: part.text('title', /^\S(?:.{0,18}\S)?$/u, '1 to 20 characters'),
+  ...part.maybe('biomes', key => {
+    const biomes = part.raw(key);
+    return Array.isArray(biomes) && biomes.length > 0 && biomes.every((biome): biome is string => typeof biome === 'string' && SLUG.test(biome)) ? biomes : fail('$.elite.biomes', 'expected a list of slugs');
+  }),
+});
+
 export function parseCombatAbilityFields(source: Record<string, unknown>): CombatAbilityFields {
   const row = Reader.of(source, '$');
   row.allow(BASE_KEYS);
@@ -211,7 +228,7 @@ export function parseCombatAbilityFields(source: Record<string, unknown>): Comba
     ...row.maybe('patch', key => row.part(key, parsePatch)), ...row.maybe('self', key => row.part(key, parseSelf)),
     ...row.maybe('summon', key => row.part(key, parseSummon)), ...row.maybe('opening', key => row.part(key, parseOpening)),
     ...row.maybe('clip', key => row.text(key, SLUG, 'snake_case name')), ...row.maybe('projectile', key => row.text(key, SLUG, 'snake_case name')),
-    ...row.maybe('stoppable', key => row.bool(key)),
+    ...row.maybe('stoppable', key => row.bool(key)), ...row.maybe('elite', key => row.part(key, parseElite)),
   };
   row.end();
   if ((ability.hit !== undefined || ability.patch !== undefined) && ability.windUpTicks < LEAST_WIND_UP_TICKS) {

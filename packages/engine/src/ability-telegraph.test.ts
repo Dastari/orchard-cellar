@@ -41,6 +41,8 @@ describe('the warning of an ability', () => {
     expect(drawn({ form: 'volley', count: 3, degrees: 40, widthTiles: 0.5 }, 100n)).toHaveLength(6);
     const flying = drawn({ form: 'shot', widthTiles: 0.5 }, 121n);
     expect(flying).toHaveLength(2); expect(flying[1]!.arcs[0]).toMatchObject({ x: pixels(2), radius: 3 });
+    // What has a drawing of its own needs no dot.
+    expect(drawn({ form: 'shot', widthTiles: 0.5, projectile: 'foe_stone' }, 121n)).toHaveLength(1);
   });
   it('shows where each stone falls until it has fallen, and nothing for what harms nobody', () => {
     const stones = { form: 'lob', count: 3, everyTicks: 10, widthTiles: 1, activeTicks: 30 } as const;
