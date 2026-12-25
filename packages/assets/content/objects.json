@@ -35330,7 +35330,7 @@
         "radiusTiles": 4,
         "intensityPerMille": 2400,
         "profile": "steady",
-        "offsetY": -116
+        "offsetY": -80
       },
       "lighting": {
         "receivesGlobal": true,
