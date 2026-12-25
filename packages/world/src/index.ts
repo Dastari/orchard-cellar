@@ -198,7 +198,7 @@ import { benchWorkTerms, sluiceOfWheel, placeableWithinTiles, placeableWorkedAt,
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { worldTimers } from './world-timers.js';
-import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
+import { roomSightCollision, stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland, walkChangedGround } from './map-change-check.js';
@@ -729,6 +729,7 @@ import {
   createAuthoritySpaceCollisionMap,
   decodeDirection,
   inputIsStale,
+  staysLow,
   itemDropPosition,
   itemWithinPickupReach,
   isFarmBedTile,
@@ -31451,7 +31452,7 @@ export const stepWorld = spacetimedb.reducer(
         authorityTick,
         actionKind: nextActionKind,
         actionStartedTick: defended?.actionStartedTick ?? (clearAction || climb !== null || (atEdge && row.actionKind !== 'edge') ? authorityTick : row.actionStartedTick),
-        low: mayWalkLow && input.low && !stale && !jumpActive && defended === null,
+        low: mayWalkLow && staysLow(input, stale) && !jumpActive && defended === null,
       };
       if (moved && (Math.floor(row.x / TILE_SIZE_FIXED) !== Math.floor(nextPosition.x / TILE_SIZE_FIXED)
         || Math.floor(row.y / TILE_SIZE_FIXED) !== Math.floor(nextPosition.y / TILE_SIZE_FIXED))) {
@@ -31830,7 +31831,7 @@ export const stepWorld = spacetimedb.reducer(
       if (collision === undefined || space === undefined) return null;
       const open = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))?.staticView;
       return {
-        collision, map: open ?? null,
+        collision, map: open ?? null, tall: () => roomSightCollision(contentRegistry(ctx), spaceId),
         radiance: space.ambient === 'clock' ? skyRadiance(calendarTick) : roomRadiance(space.ambient),
         raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit,
         biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,

@@ -60,6 +60,24 @@ export function roomPlanCollisionForSpace(registry: ContentRegistry, spaceId: nu
   collisions.set(found.plan, { registry, collision });
   return collision;
 }
+/** A thing that rises at most this many pixels above its back edge is low: a counter, a table, a barrel. One looks over it. */
+export const ROOM_LOW_HEIGHT = 34;
+const seenOver = new WeakMap<RoomPlan, { readonly registry: ContentRegistry; readonly collision: CollisionMap }>();
+/** What stops the eye of somebody in a room: the walls and every tall thing in it. What states no height counts as tall. */
+export function roomSightCollision(registry: ContentRegistry, spaceId: number): CollisionMap | null {
+  const found = roomPlanForSpace(registry, spaceId);
+  if (found === null) return null;
+  const known = seenOver.get(found.plan);
+  if (known?.registry === registry) return known.collision;
+  const tall = (found.plan.things ?? []).filter(({ object }) => {
+    const asset = registry.objects.get(object)?.components?.sprite?.asset, height = asset === undefined ? undefined : objectBounds(asset)?.height;
+    return height === undefined || (typeof height === 'number' ? height : Math.max(...height)) > ROOM_LOW_HEIGHT;
+  });
+  const walls = roomPlanCollision(found.plan, found.sizeTiles), U = FIXED_UNITS_PER_PIXEL, collision = { ...walls, obstacles: [...walls.obstacles ?? [],
+    ...joinedBoxes(roomThingBoxes(registry, { ...found.plan, things: tall })).map(([left, top, right, bottom]) => ({ left: left * U, top: top * U, right: right * U - 1, bottom: bottom * U - 1 }))] };
+  seenOver.set(found.plan, { registry, collision });
+  return collision;
+}
 /** Someone saved where a wall now stands gets the doormat; anyone standing clear gets null. */
 export function roomPlanRescueTile(registry: ContentRegistry, position: { readonly spaceId: number; readonly x: number; readonly y: number }): { readonly tileX: number; readonly tileY: number } | null {
   const collision = roomPlanCollisionForSpace(registry, position.spaceId);
