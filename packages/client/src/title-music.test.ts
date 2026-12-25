@@ -1,11 +1,11 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { keepCampUntilWorld, worldTookOver } from './camp-session.js';
 import { titleMusic } from './title-music.js';
 
 const buses = vi.hoisted(() => [] as unknown[]);
 vi.mock('@orchard/engine/audio/audio-bus', () => ({
   AudioBus: class {
-    constructor() { buses.push(this); }
+    constructor(readonly options: unknown) { buses.push(this); }
     setMusicContext = vi.fn();
     unlock = vi.fn(async () => undefined);
   },
@@ -41,4 +41,16 @@ it('starts directly in camp when sign-in transitions before first audio unlock',
     [{ scene: 'title', tags: ['camp'] }],
   ]);
   titleMusic.claim();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('only supplies the alternate player on explicit opt-in, including a direct world start', () => {
+  vi.stubGlobal('location', { search: '' });
+  expect(titleMusic.claim()).toMatchObject({ options: false });
+  vi.stubGlobal('location', { search: '?soundplan=1' });
+  titleMusic.wake('camp');
+  const optedIn = { options: { ambienceEnabled: false, startPerformance: expect.any(Function) } };
+  expect(titleMusic.claim()).toMatchObject(optedIn);
+  expect(titleMusic.claim()).toMatchObject(optedIn);
 });

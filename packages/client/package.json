@@ -19,6 +19,7 @@
     "@orchard/terrain-painter": "*",
     "@orchard/ui": "*",
     "@orchard/world-bindings": "*",
+    "soundplan": "https://github.com/Dastari/soundplan/releases/download/v0.12.0/soundplan-0.12.0.tgz",
     "spacetimedb": "2.19.0"
   },
   "devDependencies": {

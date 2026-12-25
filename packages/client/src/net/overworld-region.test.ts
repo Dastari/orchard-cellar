@@ -197,8 +197,15 @@ describe('overworld regional subscriptions', () => {
     expect(time).toContain('this.subscribeGlobals(connection, identity)');
     expect(globals).not.toContain('tables.worldClock');
     expect(globals).not.toContain('tables.worldEnvironment');
-    expect(globals.indexOf('this.hydrateGlobals(connection)'))
-      .toBeLessThan(globals.indexOf('this.subscribeSelf(connection, identity)'));
+    // The own rows come after the globals are read. When the content is missing, they wait for its rows as well.
+    const own = 'this.subscribeSelf(connection, identity)', later = `() => ${own}`, now = `if (!missing) ${own}`;
+    expect(globals.split(own)).toHaveLength(3);
+    expect(globals).toContain(`if (missing) this.subscribeContentRows(connection, ${later});`);
+    expect(globals.indexOf('this.hydrateGlobals(connection)')).toBeGreaterThan(-1);
+    expect(globals.indexOf('this.hydrateGlobals(connection)')).toBeLessThan(globals.indexOf(now));
+    const rows = globals.slice(globals.indexOf('private subscribeContentRows'));
+    expect(rows.indexOf('.onApplied(')).toBeLessThan(rows.indexOf('next?.()'));
+    expect(rows.indexOf('next?.()')).toBeLessThan(rows.indexOf('.onError('));
   });
 
   it('Architecture/Netcode: reduces settled 1080p query count from the stage-1 baseline', () => {

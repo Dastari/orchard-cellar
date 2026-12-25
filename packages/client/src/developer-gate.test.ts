@@ -58,6 +58,22 @@ describe('game shortcut', () => {
     const test = fixture(); test.unsettle(); expect(test.frame.ready()).toBe(true); expect(test.press()).toBe(false); expect(test.notice).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('try again'), 'info'); expect(test.callReducer).not.toHaveBeenCalled();
     const friend = fixture('friend'); friend.unsettle(); friend.press(); expect(friend.notice).not.toHaveBeenCalled();
   });
+  it('says that the content is on its way, and opens by itself when it is here', async () => {
+    const test = fixture();
+    let arrive!: () => void, here = false;
+    const arrival = new Promise<void>(resolve => { arrive = () => { here = true; resolve(); }; });
+    Object.assign(test.game, { contentArrival: () => here ? null : arrival });
+    test.press(); test.press();
+    expect(test.notice.mock.calls).toEqual(Array.from({ length: 2 }, () => [expect.stringContaining('opens by itself'), 'info']));
+    expect(test.callReducer).not.toHaveBeenCalled();
+    arrive();
+    await vi.waitFor(() => expect(test.start).toHaveBeenCalledOnce()); expect(test.callReducer).toHaveBeenCalledOnce();
+    // The player lost the right meanwhile: nothing opens.
+    const lost = fixture(); let done!: () => void;
+    Object.assign(lost.game, { contentArrival: () => new Promise<void>(resolve => { done = resolve; }) });
+    lost.press(); lost.disable(); done(); await Promise.resolve(); await Promise.resolve();
+    expect(lost.callReducer).not.toHaveBeenCalled();
+  });
   it('says why the world keeps the desk closed at this place, and downloads nothing', async () => {
     const test = fixture();
     test.callReducer.mockRejectedValueOnce(new Error('developer_mode_unsafe'));
