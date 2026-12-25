@@ -22596,7 +22596,7 @@
     "schemaVersion": 1,
     "displayName": "Orchard Sloop",
     "icon": {
-      "asset": "vehicle_cf_boat"
+      "asset": "icon_ship_orchard_sloop"
     },
     "quality": "uncommon",
     "maxStack": 1,
@@ -22610,6 +22610,145 @@
       "sell": 5
     },
     "containerSize": "vehicle"
+  },
+  {
+    "id": "item:fishing_smack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fishing Smack",
+    "icon": {
+      "asset": "icon_ship_fishing_smack"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 2600,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
+    "id": "item:trading_ketch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trading Ketch",
+    "icon": {
+      "asset": "icon_ship_trading_ketch"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 9000,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
+    "id": "item:mail_cutter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mail Cutter",
+    "icon": {
+      "asset": "icon_ship_mail_cutter"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 7200,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
+    "id": "item:storm_sail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Sail",
+    "icon": {
+      "asset": "icon_ship_storm_sail"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1800,
+      "sell": 120
+    }
+  },
+  {
+    "id": "item:broad_rudder",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Broad Rudder",
+    "icon": {
+      "asset": "icon_ship_broad_rudder"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1200,
+      "sell": 90
+    }
+  },
+  {
+    "id": "item:copper_sheathing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Sheathing",
+    "icon": {
+      "asset": "icon_ship_copper_sheathing"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 3200,
+      "sell": 260
+    }
+  },
+  {
+    "id": "item:stern_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stern Lantern",
+    "icon": {
+      "asset": "icon_ship_stern_lantern"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1400,
+      "sell": 140
+    }
   },
   {
     "id": "item:orchard_tea",

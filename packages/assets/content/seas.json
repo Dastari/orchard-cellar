@@ -214,6 +214,115 @@
           ]
         ]
       }
+    ],
+    "grounds": [
+      {
+        "id": "harbour_bank",
+        "name": "Harbour Bank",
+        "at": [
+          196,
+          506
+        ],
+        "radius": 11,
+        "seasons": [
+          "spring",
+          "summer"
+        ],
+        "from": 5,
+        "until": 12
+      },
+      {
+        "id": "sound_bank",
+        "name": "Sound Bank",
+        "at": [
+          290,
+          212
+        ],
+        "radius": 10,
+        "seasons": [
+          "spring",
+          "autumn"
+        ],
+        "from": 15,
+        "until": 21
+      },
+      {
+        "id": "north_bank",
+        "name": "North Bank",
+        "at": [
+          360,
+          180
+        ],
+        "radius": 14,
+        "seasons": [
+          "summer",
+          "autumn"
+        ],
+        "from": 4,
+        "until": 10
+      },
+      {
+        "id": "quay_bank",
+        "name": "Quay Bank",
+        "at": [
+          548,
+          300
+        ],
+        "radius": 11,
+        "seasons": [
+          "summer",
+          "winter"
+        ],
+        "from": 16,
+        "until": 22
+      },
+      {
+        "id": "night_bank",
+        "name": "Night Bank",
+        "at": [
+          630,
+          310
+        ],
+        "radius": 12,
+        "seasons": [
+          "autumn",
+          "winter"
+        ],
+        "from": 20,
+        "until": 4
+      },
+      {
+        "id": "south_bank",
+        "name": "South Bank",
+        "at": [
+          440,
+          600
+        ],
+        "radius": 14,
+        "seasons": [
+          "winter",
+          "spring"
+        ],
+        "from": 8,
+        "until": 16
+      },
+      {
+        "id": "far_bank",
+        "name": "Far Bank",
+        "at": [
+          550,
+          110
+        ],
+        "radius": 14,
+        "seasons": [
+          "spring",
+          "summer",
+          "autumn",
+          "winter"
+        ],
+        "from": 7,
+        "until": 19
+      }
     ]
   }
 ]

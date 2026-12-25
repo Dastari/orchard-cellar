@@ -311,6 +311,120 @@
     "runtimeKind": "orchard_sloop"
   },
   {
+    "id": "npc:fishing_smack",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966907",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Fishing Smack",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 1024
+    },
+    "questGiver": [],
+    "health": 6,
+    "runtimeKind": "fishing_smack"
+  },
+  {
+    "id": "npc:trading_ketch",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966908",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Trading Ketch",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 1280
+    },
+    "questGiver": [],
+    "health": 14,
+    "runtimeKind": "trading_ketch"
+  },
+  {
+    "id": "npc:mail_cutter",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966909",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Mail Cutter",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 1024
+    },
+    "questGiver": [],
+    "health": 7,
+    "runtimeKind": "mail_cutter"
+  },
+  {
     "id": "npc:willow_archivist",
     "kind": "npc",
     "schemaVersion": 1,

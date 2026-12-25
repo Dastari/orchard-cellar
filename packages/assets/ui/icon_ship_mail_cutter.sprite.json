@@ -1,0 +1,65 @@
+{
+  "name": "icon_ship_mail_cutter",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......8aaa.....",
+        ".....228aaa.....",
+        "....2dc792......",
+        "...2d14792......",
+        "...21147962.....",
+        "..2411474492....",
+        "..2114476112....",
+        ".2411447611422..",
+        ".241161761169928",
+        "2c4116d861161168",
+        "2c111c28822297b0",
+        "0b22000000000bb0",
+        "055555555555550.",
+        ".0333333333330..",
+        "..033333333300..",
+        "...000000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#35908a",
+    "2": "#3a2c26",
+    "3": "#552a30",
+    "4": "#f8efd2",
+    "5": "#763f38",
+    "6": "#e8d8b4",
+    "7": "#331522",
+    "8": "#260f1c",
+    "9": "#1d6a6c",
+    "a": "#3a1018",
+    "b": "#bd7d58",
+    "c": "#fffbea",
+    "d": "#6cbcae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_mail_cutter.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_mail_cutter.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

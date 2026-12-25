@@ -1,0 +1,66 @@
+{
+  "name": "icon_ship_storm_sail",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "333333533b33b33.",
+        "39955555555a55c3",
+        ".11008008005e3a3",
+        ".12002002002001.",
+        "1824027720620461",
+        "1220020020000221",
+        ".17004006000041.",
+        ".17002002060041.",
+        ".12002002000021.",
+        ".17002002000061.",
+        ".16004044044061.",
+        "..1d0446444001..",
+        "..100611162001..",
+        "...111...1111...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1418",
+    "1": "#260c14",
+    "2": "#64262a",
+    "3": "#260f1c",
+    "4": "#b85e40",
+    "5": "#331522",
+    "6": "#8f3d32",
+    "7": "#dc8a5a",
+    "8": "#f4bd8c",
+    "9": "#5a2726",
+    "a": "#b06436",
+    "b": "#4e3848",
+    "c": "#d68d49",
+    "d": "#fffbe0",
+    "e": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_storm_sail.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_storm_sail.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

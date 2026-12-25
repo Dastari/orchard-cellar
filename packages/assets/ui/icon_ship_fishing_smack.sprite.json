@@ -1,0 +1,75 @@
+{
+  "name": "icon_ship_fishing_smack",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......66666....",
+        "...cccc6kk66....",
+        "...88bbc36......",
+        "..8111993a......",
+        "..8111dd37a.....",
+        "..8111dd377a....",
+        ".822222d3f77a...",
+        ".8m111dd3ff77a..",
+        ".82222223ff77a..",
+        ".c9999993ggagg00",
+        "0cbbbbbb3a000n0.",
+        "05hh000030hhll0.",
+        ".0555555555ii0..",
+        ".04jjeeeeee440..",
+        ".0j4444444ei0...",
+        "..0000000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#18080f",
+    "1": "#f2b84e",
+    "2": "#b05c22",
+    "3": "#331522",
+    "4": "#4a1e26",
+    "5": "#4a9fe2",
+    "6": "#2c081c",
+    "7": "#f8ebd0",
+    "8": "#32100f",
+    "9": "#4a1a18",
+    "a": "#392a38",
+    "b": "#d68d49",
+    "c": "#260f1c",
+    "d": "#d98a30",
+    "e": "#9c4a34",
+    "f": "#fffaee",
+    "g": "#e2cdb0",
+    "h": "#ffffff",
+    "i": "#742f2a",
+    "j": "#c47046",
+    "k": "#b52a36",
+    "l": "#2b70bf",
+    "m": "#ffe08a",
+    "n": "#d1d2d6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_fishing_smack.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_fishing_smack.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
