@@ -152,9 +152,12 @@ function sayRoom({ gone, moves, left }: WoodRoom, out: string, taken: boolean): 
 /** Says which ground of a forest is open and what stands on it, or writes the map with it closed and cleared. */
 function closeGround(map: object, contentRows: readonly ContentDefinitionRow[] | null, out: string, terrain: TerrainArray, forest: readonly WoodSquare[], edges: WoodEdges, inBox: (square: SquarePlace) => boolean): void {
   const document = documentOf(map, contentRows), to = option('close'), rows = option('rows'), changes = groundToClose(document.cells, terrain, forest, edges, inBox);
-  const room = makeWoodRoom(document, publicationRegistry(contentRows), rows === undefined ? undefined : (JSON.parse(readFileSync(rows, 'utf8')) as { tables: { world_resource: WoodRow[] } }).tables.world_resource);
-  sayRoom(room, out, to !== undefined);
-  if (to !== undefined) writeFileSync(resolve(to), serializeMapDocumentV3(withCells(room.document, changes)));
+  // Beside the island, the land starts without the island's generated trees,
+  // stones or decorations. Closing its painted trunks only changes the cells.
+  const room = Number(option('space') ?? TOPSIDE_SPACE_ID) !== TOPSIDE_SPACE_ID ? undefined :
+    makeWoodRoom(document, publicationRegistry(contentRows), rows === undefined ? undefined : (JSON.parse(readFileSync(rows, 'utf8')) as { tables: { world_resource: WoodRow[] } }).tables.world_resource);
+  if (room !== undefined) sayRoom(room, out, to !== undefined);
+  if (to !== undefined) writeFileSync(resolve(to), serializeMapDocumentV3(withCells(room?.document ?? document, changes)));
   if (changes.size > 0) console.log(JSON.stringify(to === undefined ? { notClosedAsPainted: changes.size } : { closed: changes.size, map: resolve(to) }));
 }
 

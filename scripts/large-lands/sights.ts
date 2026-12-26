@@ -26,7 +26,8 @@ const AREAS: Readonly<Record<string, readonly NorthPiece[]>> = {
   'area:sh_reed_lake': [still(`${S}leaning_birch`, 0, 0)],
   'area:sh_tin_downs': sightPieces('tin_scars', middle),
   'area:sh_wet_cove': sightPieces('lost_pier', middle),
-  'area:sh_tower': [still(`${S}watch_tower`, 0, 0)],
+  // What fell from the tower lies where it fell, most of it on one side, with brambles between.
+  'area:sh_tower': [still(`${S}watch_tower`, 0, 0), ...([[-4, 1, 2], [-6, -1, 3], [-3, 3, 1], [-8, 2, 2], [5, 2, 3], [7, -1, 1]] as const).map(([x, y, frame]) => still('prop_north_fallen', x, y, frame)), ...([[-5, 2, 0], [-7, 0, 2], [4, 1, 4], [6, 1, 1], [-3, -1, 3]] as const).map(([x, y, frame]) => still('prop_north_bramble', x, y, frame)), still('prop_north_lying_stone', -6, 5)],
   'area:sh_clover': sightPieces('bee_field', middle),
   'area:sh_hazel': [still(`${S}hazel`, 0, 0)],
   'area:sh_boar_downs': sightPieces('ploughed_hill', middle),
