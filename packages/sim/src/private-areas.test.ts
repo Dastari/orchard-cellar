@@ -246,7 +246,7 @@ it('lets friends cross only their own lines, with the block list first and quest
     welcomeTo(local, { everywhere: false, business, owesTown, standing: holder => holder === 'castle' ? word : undefined, facts: () => ({} as never) });
   expect(knows('Known').areas.size).toBe(0);
   expect(knows('Friend').areas.has(area.id)).toBe(true);
-  expect(knows('One of ours', true).blocked.has(area.id)).toBe(true);
+  expect(knows('One of ours', true).blocked?.has(area.id)).toBe(true);
   expect(knows('Known', true, new Set([BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId)])).areas.has(area.id)).toBe(true);
   expect(() => parsePrivateAreaDefinition({ ...area, block: [allowed] })).toThrow();
 });

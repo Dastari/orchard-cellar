@@ -1,4 +1,4 @@
-import { localDiscount } from '@orchard/sim';
+import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';

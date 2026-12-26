@@ -58,7 +58,7 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
 
 it('captures the legacy public map through SQL and all remaining continuity views through the SDK', async () => {
   const world = fixture();
-  expect(REQUIRED_REJOIN_TABLES).toHaveLength(80);
+  expect(REQUIRED_REJOIN_TABLES).toHaveLength(81);
   const cells = [{ index: 7, itemKind: 'wood', quantity: 3, durability: 0, lit: false }];
   world.connection.db['ownShipHolds'] = { iter: () => [{ id: 8n, boatId: 101n, owner: actor, capacity: 8, cells }] };
   const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);

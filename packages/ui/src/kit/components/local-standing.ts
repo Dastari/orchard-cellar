@@ -1,4 +1,4 @@
-import { STANDING_WORDS } from '@orchard/sim';
+import { STANDING_WORDS } from '@orchard/sim/local-standing';
 import type { UiRect } from '../../geometry.js';
 import { uiBookHost, type UiBookHostElement } from './book/host.js';
 import { bookHeading, bookScroll, bookSpot } from './book/parts.js';

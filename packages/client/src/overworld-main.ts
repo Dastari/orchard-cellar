@@ -1,4 +1,4 @@
-import { standingRules } from '@orchard/sim';
+import { standingRules } from '@orchard/sim/local-standing';
 import { editorShortcut } from './developer-gate.js';
 import type { Game as DeveloperGame } from './developer-mode.js';
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
