@@ -1,5 +1,5 @@
 /**
- * Can every resident reach everything their day asks for, and every child each stop of its round? Walks from bed to work, meals, drinks and rest and back over a map, with the way finder the
+ * Can every resident reach everything their day asks for, every child each stop of its round, and everybody whose round names a house their bed and their work? Walks from bed to work, meals, drinks and rest and back over a map, with the way finder the
  * world itself uses, ferry and doors included. Reads a map file, changes nothing.
  *
  *   npx tsx scripts/resident-ways.ts <map.json> [<another map> ...]      ends with 1 when somebody cannot get through
@@ -124,6 +124,25 @@ export function childFaults(registry: ContentRegistry, ground: CollisionMap, sou
   return { people: children.length, ways, faults };
 }
 
+/** Everybody whose round names a house (`spaceId`): out of its door to each stop outdoors and back, and within it from the door to each stop there and back. */
+export function lodgerFaults(registry: ContentRegistry, ground: CollisionMap, sources: readonly SourcedObstacle[] = [], walked?: (at: Point) => void): WaysWalked {
+  const fault = wayFinder(registry, ground, sources, walked), faults: ResidentFault[] = [], doors = houseDoors(registry); let ways = 0;
+  const lodgers = [...registry.npcs.values()].filter(({ rounds = [], retired }) => retired !== true && rounds.some(({ spaceId }) => spaceId !== undefined));
+  for (const { id, home, rounds = [] } of lodgers) {
+    const placed = rounds.flatMap(({ spaceId = home.spaceId, stops }) => stops.map(({ tileX, tileY }) => site(spaceId, tileX, tileY)));
+    for (const house of new Set(placed.map(({ spaceId }) => spaceId).filter(spaceId => spaceId !== 0))) {
+      const door = doors(house);
+      if (door === null) { faults.push({ who: id, way: 'home', from: '', to: '', because: 'has no way out of the house' }); continue; }
+      for (const here of placed) {
+        if (here.spaceId !== 0 && here.spaceId !== house) continue;
+        const [arrive, leave] = here.spaceId === 0 ? [door.exit.to, door.enter.from] : [door.enter.to, door.exit.from];
+        for (const [way, from, to] of [['there', arrive, here], ['back', here, leave]] as const) { ways += 1; const because = fault(from, to); if (because) faults.push({ who: id, way, from: place(from), to: place(to), because }); }
+      }
+    }
+  }
+  return { people: lodgers.length, ways, faults };
+}
+
 /** The ground for the test: every tile within this many of a way somebody walks or of a gift to a village. All else counts as solid. */
 const NEAR = 6;
 const SAMPLE = fileURLToPath(new URL('./fixtures/resident-ground.json', import.meta.url));
@@ -174,8 +193,8 @@ async function main(argv: readonly string[]): Promise<void> {
     const island = islandCollision(file), { registry, map, water, sources } = island, walked: Point[] = [];
     // What a village wishes for, and every post box, stands beside the ways, so the ground there belongs to the sample too (village-gifts.test.ts).
     for (const { tileX, tileY } of [...villageBoards(registry).flatMap(({ fields }) => fields.gifts.flatMap(({ things }) => things)), ...mailFields(registry)?.boxes ?? []]) walked.push({ x: (tileX + 0.5) * tile, y: (tileY + 0.5) * tile + foot });
-    const ground = residentGround(registry, map, () => water), residents = residentFaults(registry, ground, sources, at => walked.push(at)), children = childFaults(registry, ground, sources, at => walked.push(at));
-    return { island, walked, people: residents.people, children: children.people, ways: residents.ways + children.ways, faults: [...residents.faults, ...children.faults] };
+    const ground = residentGround(registry, map, () => water), residents = residentFaults(registry, ground, sources, at => walked.push(at)), children = childFaults(registry, ground, sources, at => walked.push(at)), lodgers = lodgerFaults(registry, ground, sources, at => walked.push(at));
+    return { island, walked, people: residents.people, children: children.people, lodgers: lodgers.people, ways: residents.ways + children.ways + lodgers.ways, faults: [...residents.faults, ...children.faults, ...lodgers.faults] };
   };
   const key = ({ who, way, from, to }: ResidentFault) => [who, way, from, to].join('|'), known = new Set<string>();
   if (values.before !== undefined) {
@@ -185,8 +204,8 @@ async function main(argv: readonly string[]): Promise<void> {
   }
   const shut: string[] = [];
   for (const file of positionals) {
-    const { island, walked, people, children, ways, faults } = look(file), fresh = faults.filter(fault => !known.has(key(fault)));
-    console.log(`${file}: ${people} residents and ${children} children, ${ways} ways, ${fresh.length} shut${known.size > 0 ? ` (and ${known.size} before)` : ''}`);
+    const { island, walked, people, children, lodgers, ways, faults } = look(file), fresh = faults.filter(fault => !known.has(key(fault)));
+    console.log(`${file}: ${people} residents, ${children} children and ${lodgers} with a bed in a house, ${ways} ways, ${fresh.length} shut${known.size > 0 ? ` (and ${known.size} before)` : ''}`);
     shut.push(...fresh.map(({ who, way, from, to, because }) => `${who}, ${way}: from ${from} to ${to}: ${because}`));
     if (values.save && faults.length === 0) { writeFileSync(SAMPLE, `${JSON.stringify(cutOut(island, walked))}\n`); console.log(`wrote ${SAMPLE}`); }
   }

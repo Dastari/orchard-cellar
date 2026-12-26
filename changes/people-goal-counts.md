@@ -1,1 +1,0 @@
-- The list of quests no longer says "Done" about something you have not done yet. It could happen when a quest had two tasks one after the other.

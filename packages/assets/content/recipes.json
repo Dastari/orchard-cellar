@@ -17131,6 +17131,312 @@
     ]
   },
   {
+    "id": "recipe:furniture_tide_blanket_window",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_blanket_window",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_piece",
+        "item:plank",
+        "item:iron_piece"
+      ],
+      [
+        "item:plank",
+        "item:wool_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_dial",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_dial",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_piece",
+        "item:glass_pane",
+        "item:copper_piece"
+      ],
+      [
+        "item:copper_piece",
+        "item:blue_dye",
+        "item:copper_piece"
+      ],
+      [
+        "item:iron_piece",
+        "item:string",
+        "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_dinghy_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_dinghy_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:lantern",
+        "item:plank",
+        "item:feather"
+      ],
+      [
+        "item:plank",
+        "item:wool_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:canvas",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_galley_stove",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_galley_stove",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_piece",
+        "item:copper_pipe",
+        "item:iron_piece"
+      ],
+      [
+        "item:iron_piece",
+        "item:cooking_fire",
+        "item:iron_piece"
+      ],
+      [
+        "item:iron_piece",
+        "item:stone",
+        "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_goose",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_goose",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:plank",
+        "item:feather"
+      ],
+      [
+        "item:plank",
+        "item:yellow_dye",
+        "item:plank"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_gull_window",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_gull_window",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_piece",
+        "item:copper_piece",
+        "item:copper_piece"
+      ],
+      [
+        "item:copper_piece",
+        "item:glass_pane",
+        "item:copper_piece"
+      ],
+      [
+        "item:feather",
+        "item:raw_fish",
+        "item:feather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_hatch_dining_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_hatch_dining_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:paper",
+        "item:lantern",
+        "item:clay"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:barrel",
+        null,
+        "item:barrel"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_mug_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_mug_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:clay",
+        "item:red_dye",
+        "item:clay"
+      ],
+      [
+        "item:clay",
+        "item:blue_dye",
+        "item:clay"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tide_thwart_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_tide_thwart_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tide_house_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:feather",
+        null
+      ],
+      [
+        "item:plank",
+        "item:blue_dye",
+        "item:plank"
+      ],
+      [
+        "item:stone",
+        null,
+        "item:stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_tower_arch_desk",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -29809,6 +30115,206 @@
     ]
   },
   {
+    "id": "recipe:raven_boots",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 93,
+    "output": {
+      "item": "item:raven_boots",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        null,
+        "item:feather"
+      ],
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ],
+      [
+        "item:bone",
+        null,
+        "item:bone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_cape",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 105,
+    "output": {
+      "item": "item:raven_cape",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:cut_amethyst",
+        "item:feather"
+      ],
+      [
+        "item:feather",
+        "item:spider_silk",
+        "item:feather"
+      ],
+      [
+        "item:feather",
+        "item:feather",
+        "item:feather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_gloves",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 87,
+    "output": {
+      "item": "item:raven_gloves",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bone",
+        "item:spider_silk",
+        "item:bone"
+      ],
+      [
+        "item:wool_cloth",
+        null,
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_hood",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 92,
+    "output": {
+      "item": "item:raven_hood",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:bone",
+        "item:feather"
+      ],
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_robe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 107,
+    "output": {
+      "item": "item:raven_robe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        "item:amethyst_piece",
+        "item:feather"
+      ],
+      [
+        "item:bone",
+        "item:spider_silk",
+        "item:bone"
+      ],
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:raven_wraps",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 95,
+    "output": {
+      "item": "item:raven_wraps",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool_cloth",
+        "item:spider_silk",
+        "item:wool_cloth"
+      ],
+      [
+        "item:wool_cloth",
+        null,
+        "item:wool_cloth"
+      ],
+      [
+        "item:feather",
+        null,
+        "item:feather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:recurve_bow",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -33037,6 +33543,211 @@
       ],
       [
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_gloves",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 97,
+    "output": {
+      "item": "item:star_gloves",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:silk_thread",
+        null,
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_hat",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 105,
+    "output": {
+      "item": "item:star_hat",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:cut_sapphire",
+        null
+      ],
+      [
+        "item:gold_filigree",
+        "item:silk_thread",
+        "item:gold_filigree"
+      ],
+      [
+        "item:silk_thread",
+        "item:wool_cloth",
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_mantle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 115,
+    "output": {
+      "item": "item:star_mantle",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:charged_dust",
+        "item:cut_sapphire",
+        "item:charged_dust"
+      ],
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:silk_thread",
+        "item:wool_cloth",
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_robe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 117,
+    "output": {
+      "item": "item:star_robe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silk_thread",
+        "item:cut_amethyst",
+        "item:silk_thread"
+      ],
+      [
+        "item:gold_filigree",
+        "item:silk_thread",
+        "item:gold_filigree"
+      ],
+      [
+        "item:silk_thread",
+        "item:wool_cloth",
+        "item:silk_thread"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_slippers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 103,
+    "output": {
+      "item": "item:star_slippers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:feather",
+        null,
+        "item:feather"
+      ],
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:star_trousers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 105,
+    "output": {
+      "item": "item:star_trousers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silk_thread",
+        "item:gold_filigree",
+        "item:silk_thread"
+      ],
+      [
+        "item:silk_thread",
+        null,
+        "item:silk_thread"
+      ],
+      [
+        "item:charged_dust",
+        null,
+        "item:charged_dust"
       ]
     ]
   },

@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_star_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        ".....01020......",
+        "..0003132000....",
+        "..02232420210...",
+        "..024445502100..",
+        "..0444556244070.",
+        "..0337444211410.",
+        "..0444444444410.",
+        "..046665555440..",
+        "..04888888840...",
+        "..9aabcccbdd0...",
+        ".9aaaccccbdd9...",
+        ".9aabccccdddd9..",
+        ".9aabccccdbdd9..",
+        "96666eeee555d9..",
+        ".9999999999999.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#7341a4",
+    "2": "#a068cc",
+    "3": "#f2dcfd",
+    "4": "#2a1448",
+    "5": "#f99c1c",
+    "6": "#fff0a0",
+    "7": "#d0a0ec",
+    "8": "#16204e",
+    "9": "#10163a",
+    "a": "#d6f3ff",
+    "b": "#214488",
+    "c": "#4a9fe2",
+    "d": "#2b70bf",
+    "e": "#ffcb3a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

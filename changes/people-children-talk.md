@@ -1,2 +1,0 @@
-- One can talk to the children of Willowharbour now. Whoever talks to a child has their time, and nobody can wake one who is asleep.
-- Between three and eight in the afternoon some of them have a dare for you. A dare takes a few minutes, needs no strength and no coins, and if it goes wrong you simply try again. Whoever does it gets a button.
