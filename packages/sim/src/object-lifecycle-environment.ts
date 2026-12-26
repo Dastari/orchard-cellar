@@ -1,3 +1,4 @@
+import { calendarAt, tickAtCalendar, type CalendarPace } from './calendar-pace.js';
 import {
   AUTHORITY_TICKS_PER_DAY,
   DAYS_PER_SEASON,
@@ -45,23 +46,28 @@ function resolveIntervals(
   seasonTicks: bigint,
   boundaries: readonly bigint[],
   rainFn: (mode: WeatherMode, calendarTick: bigint) => boolean,
+  paces: readonly CalendarPace[] = [],
 ): readonly ObjectEnvironmentInterval[] {
   if (through <= from) return [];
   if (epochs.length === 0) throw new Error('object_environment_history_missing');
   const ordered = [...epochs].sort((a, b) => a.atTick < b.atTick ? -1 : a.atTick > b.atTick ? 1 : 0);
+  // Until the length of the day changed for the first time, the epochs say themselves how far ahead the calendar was.
+  const changed = paces[1]?.atTick;
   let cursor = from;
   const result: ObjectEnvironmentInterval[] = [];
   while (cursor < through && result.length < limit) {
     const sampleTick = cursor + 1n;
     const epoch = [...ordered].reverse().find(row => row.atTick <= sampleTick);
     if (epoch === undefined) throw new Error('object_environment_history_missing');
-    const calendar = sampleTick + epoch.calendarOffset;
+    const paced = changed !== undefined && sampleTick >= changed ? paces.filter(row => row.atTick <= sampleTick) : null;
+    const calendar = calendarAt(paced ?? epoch.calendarOffset, sampleTick);
     const safeCalendar = calendar < 0n ? 0n : calendar;
     const dayStart = safeCalendar / dayTicks * dayTicks;
     const boundary = boundaries.map(tick => dayStart + tick).find(tick => tick > safeCalendar) ?? dayStart + dayTicks;
     const nextEpoch = ordered.find(row => row.atTick > sampleTick)?.atTick ?? through + 1n;
-    const weatherEnd = sampleTick + (boundary - safeCalendar);
-    const end = [through, nextEpoch - 1n, weatherEnd - 1n].reduce((a, b) => a < b ? a : b);
+    const weatherEnd = paced === null || safeCalendar !== calendar ? sampleTick + (boundary - safeCalendar) : tickAtCalendar(paced, boundary);
+    const nextPace = paces.find(row => row.atTick > sampleTick)?.atTick ?? through + 1n;
+    const end = [through, nextEpoch - 1n, nextPace - 1n, weatherEnd - 1n].reduce((a, b) => a < b ? a : b);
     result.push({ throughTick: end, environment: { ...local,
       season: SEASONS[Number((safeCalendar / seasonTicks) % BigInt(SEASONS.length))]!,
       raining: rainFn(epoch.weatherMode, safeCalendar) } });
@@ -75,9 +81,9 @@ function resolveIntervals(
  * the completed growth sweep, matching the kernel's discrete growth contract. */
 export function objectEnvironmentIntervals(
   epochs: readonly ObjectEnvironmentEpoch[], from: bigint, through: bigint,
-  local: GrowthEnvironment = {}, limit = 512,
+  local: GrowthEnvironment = {}, limit = 512, paces: readonly CalendarPace[] = [],
 ): readonly ObjectEnvironmentInterval[] {
-  return resolveIntervals(epochs, from, through, local, limit, DAY, SEASON, WEATHER_BOUNDARIES, rainForWeatherMode);
+  return resolveIntervals(epochs, from, through, local, limit, DAY, SEASON, WEATHER_BOUNDARIES, rainForWeatherMode, paces);
 }
 
 /** Legacy 15-minute / 7-day-season historical intervals, used once during World-D4 migration to settle objects before
