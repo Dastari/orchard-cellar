@@ -477,6 +477,7 @@ import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
 import OwnLettersRow from "./own_letters_table";
+import OwnLocalStandingRow from "./own_local_standing_table";
 import OwnLockCrackRow from "./own_lock_crack_table";
 import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMarketTillRow from "./own_market_till_table";
@@ -2033,6 +2034,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnLettersRow),
+  ownLocalStanding: __table({
+    name: 'own_local_standing',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnLocalStandingRow),
   ownLockCrack: __table({
     name: 'own_lock_crack',
     indexes: [

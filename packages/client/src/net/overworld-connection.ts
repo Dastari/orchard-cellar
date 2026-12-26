@@ -1852,6 +1852,7 @@ export class OverworldConnection {
   /** Pebbles thrown near here in the last minute. */
   nearLures() { return this.gameplayReady ? this.connection?.db.nearLures.iter() ?? [] : []; }
   throwLure(aim: { readonly x: number; readonly y: number }): Promise<void> { return this.reducer((c) => c.reducers.throwLure({ x: aim.x, y: aim.y })); }
+  ownLocalStanding() { return this.gameplayReady ? [...this.connection?.db.ownLocalStanding.iter() ?? []] : []; }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
   ownPrivateAreas() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownPrivateAreas.iter() ?? []) return row; return undefined; }
   ownNightShop() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownNightShop.iter() ?? []) return row; return undefined; }
@@ -2250,7 +2251,7 @@ export class OverworldConnection {
       tables.ownShown,
       tables.ownScene,
       tables.ownRoomsSeen,
-      tables.ownTownLaw,
+      tables.ownLocalStanding, tables.ownTownLaw,
       tables.nearDarts,
       tables.ownTownLock,
       tables.ownLockCrack,

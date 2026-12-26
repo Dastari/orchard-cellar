@@ -9,6 +9,7 @@ import { questConditionMet, type QuestFacts } from './quest-engine/conditions.js
 import { questCondition } from './quest-engine/content.js';
 import { mapPrivateRegionAt, type MapRegion } from './map-regions.js';
 import { roomHolds, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { STANDING_WORDS, type StandingWord } from './local-standing.js';
 import { onWatch } from './town-law.js';
 
 /**
@@ -95,12 +96,14 @@ export const mayBeThere = (area: Pick<PrivateAreaDefinition, 'id' | 'open' | 'an
 /** What happens to this player there. The red line is that of `strike`, so whoever is only led out sees a yellow one. */
 export const answerTo = (area: Pick<PrivateAreaDefinition, 'id' | 'answer'>, { newcomer, gentle }: Welcome): AreaAnswer => area.answer === 'strike' && (newcomer === true || gentle?.has(area.id) === true) ? 'throw_out' : area.answer;
 /** What there is to know about somebody who stands before a private door. */
-export interface AreaGuest { /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; /** Areas that somebody has opened for them just now, as a shopkeeper does after a knock. */ readonly letIn?: ReadonlySet<string>; readonly facts: () => QuestFacts }
+export interface AreaGuest { readonly standing?: (holder: string) => StandingWord | undefined; /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; /** Areas that somebody has opened for them just now, as a shopkeeper does after a knock. */ readonly letIn?: ReadonlySet<string>; readonly facts: () => QuestFacts }
 export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome {
   const areas = new Set<string>(), blocked = new Set<string>(), gentle = new Set<string>(), newcomer = guest.newcomer === true;
   if (guest.everywhere) return { everywhere: true, newcomer, areas, blocked, gentle };
   const expected = (npc: string): boolean => { const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId; return id !== undefined && guest.business.has(BigInt(id)); };
-  const met = (written: PrivateAreaDefinition['allow'][number]): boolean => 'owesTown' in written ? guest.owesTown === true : questConditionMet(questCondition(written), guest.facts());
+  const met = (written: PrivateAreaDefinition['allow'][number]): boolean => 'localStanding' in written
+    ? STANDING_WORDS.indexOf(guest.standing?.(written.localStanding.holder) ?? 'Stranger') >= STANDING_WORDS.indexOf(written.localStanding.atLeast)
+    : 'owesTown' in written ? guest.owesTown === true : questConditionMet(questCondition(written), guest.facts());
   for (const area of registry.privateAreas.values()) {
     const sent = area.belongs.some(expected);
     // A quest never sends anybody before a closed door, whatever else is true of them.

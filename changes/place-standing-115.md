@@ -1,0 +1,3 @@
+- Willowharbour, the castle and the Farmers’ Union remember the work you do and the trouble they see. The jobs you already did at the inn still count.
+- Look for the house with a heart in your book. You can also see where you stand when you talk to someone.
+- Friends get better prices and can visit some places after hours. If you wear out your welcome, lend a hand or give it time.

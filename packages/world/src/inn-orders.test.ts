@@ -31,7 +31,9 @@ function world() {
   const cook = { ...plan.post, health: 100, moving: false, wanderDirection: 'working' };
   const clock = { calendarTick: BigInt(plan.start) };
   const conversations = new Map<string, bigint>();
+  const rememberLocal = vi.fn();
   const deps = {
+    rememberLocal,
     takingOrderInDialogue,
     townServiceAttending,
     cropCalendarTick: () => clock.calendarTick,
@@ -98,7 +100,7 @@ function world() {
     reduce(ctx, { action, revision });
   }
   return {
-    act, cook, clock, plan, conversations,
+    act, cook, clock, plan, conversations, rememberLocal,
     state,
     balances, hunger,
     debit,
@@ -140,7 +142,7 @@ describe('Willowharbour inn reducer', () => {
     expect(() => act('accept', kitchen, 'bob')).toThrow('kitchen is unstaffed');
   });
   it('persists one shared consignment, checks both spaces, pays once and cooks before reordering', () => {
-    const { act, state, balances, advance, debit } = world();
+    const { act, state, balances, advance, debit, rememberLocal } = world();
     act('check');
     act('accept');
     expect(() => act('accept', kitchen, 'bob', 1)).toThrow('changed');
@@ -157,7 +159,8 @@ describe('Willowharbour inn reducer', () => {
     expect(() => act('receipt', kitchen, 'alice', saved.revision)).toThrow('changed');
     expect(() => act('receipt')).toThrow('No open');
     expect(balances.get('alice')).toBe(30n);
-    expect(state()).toMatchObject({ reputation: { alice: 1 } });
+    expect(state()).not.toHaveProperty('reputation');
+    expect(rememberLocal).toHaveBeenCalledExactlyOnceWith(expect.anything(), registry, expect.anything(), { kind: 'work', town: 'willowharbour' });
     expect(state().fish.accounts[0]?.bronze).toBe(470);
     expect(state().fish.bins.map((b) => b.units)).toEqual([3, 3]);
     advance(2399);

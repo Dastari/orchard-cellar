@@ -6,7 +6,7 @@ import type { OverworldConnection } from './net/overworld-connection.js';
 import { boardAction, readWorkNotice } from './shortage-contracts.js';
 import { townStores, workCart, workJob, workPlaces, workSupper, type WorkOrder } from './work-board-model.js';
 
-type Network = Pick<OverworldConnection, 'innBoard' | 'innOrder' | 'shipment' | 'shipFreight' | 'view'>;
+type Network = Pick<OverworldConnection, 'ownLocalStanding' | 'innBoard' | 'innOrder' | 'shipment' | 'shipFreight' | 'view'>;
 /** Where the places of the work are in Willowharbour. They only decide when the board offers itself: the world looks up the real
  * places and checks who stands there. */
 const PLACES = { landing: [204, 400], farm: [128, 457], kitchen: [165, 390], stable: [109, 445] } as const;
@@ -69,9 +69,9 @@ export class WorkDesk {
   /** What hangs on the board now. `speaker` is the person who was asked: their jobs come first. */
   model(speaker?: string): UiWorkBoardModel | null {
     const data = this.network.innBoard; if (!data) return null;
-    const { registry } = this.network.view().content, { position } = data, { notice, offers, reputation } = this.board.work, { supper, tick } = this, live = this.live();
+    const { registry } = this.network.view().content, { position } = data, { notice, offers } = this.board.work, { supper, tick } = this, live = this.live();
     const { stores, news } = townStores(notice, registry);
-    return { title: supper ? supper.innName : 'Willowharbour', standing: `Good name: ${reputation}`,
+    return { title: supper ? supper.innName : 'Willowharbour', standing: this.network.ownLocalStanding().find(row => row.holder === 'willowharbour')?.word ?? 'Stranger',
       jobs: [...live].sort((a, b) => Number(b.issuer === speaker) - Number(a.issuer === speaker)).map(offer => workJob(offer, registry, tick, offer.status === 'open' && this.aside.has(offer.shortageId))),
       supper: supper && workSupper(supper, speaker), cart: position.spaceId === 0 ? workCart(this.network.shipment, this.near('stable')) : null,
       places: workPlaces(registry, place => this.near(place) || place === 'kitchen' && position.spaceId === INN), stores, news: [...news, ...(live.length < offers.length ? ['The time of a job has run out. Look again for new work.'] : [])], busy: this.busy, said: this.said };

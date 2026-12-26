@@ -63,13 +63,14 @@ export function uiPageRow(options: { readonly id?: string; readonly label: strin
 }
 
 /** The player's book: one set of chapter tabs shared by the character, looks, skills, quests and records hosts. */
-export type UiGameBookChapter = 'character' | 'look' | 'skills' | 'quests' | 'statistics';
+export type UiGameBookChapter = 'character' | 'look' | 'skills' | 'quests' | 'statistics' | 'standing';
 export const UI_GAME_BOOK_CHAPTERS: readonly { readonly id: UiGameBookChapter; readonly label: string; readonly icon: string; readonly hotkey?: string }[] = [
   { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P' },
   { id: 'look', label: 'Looks', icon: 'chapter.character' },
   { id: 'skills', label: 'Skills', icon: 'chapter.skills', hotkey: 'K' },
   { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L' },
   { id: 'statistics', label: 'Records', icon: 'chapter.statistics' },
+  { id: 'standing', label: 'Standing', icon: 'chapter.character' },
 ];
 export interface UiGameBookPage extends UiBookPage { readonly single: boolean }
 /** The one size of the player's book. Its tabs are pages of one book, so every page takes its size and its place from here and from
@@ -106,9 +107,34 @@ export interface UiGameBookOptions extends Omit<UiGameBookNavigation, 'onKey'> {
   readonly left: UiElement; readonly right: UiElement;
   readonly page: UiBookPage; readonly first?: (height: number) => number;
 }
+const houseHeart: UiBookMark = (context, { x, y }) => {
+  const colors: Record<string, string> = { o: '#3f2832', r: '#b54636', l: '#f39b5f', w: '#ffe6ab', s: '#c28a57', h: '#d5363d' };
+  const rows = [
+    '.......oo.......',
+    '......ollo..oo..',
+    '.....olrrlo.oso.',
+    '....olrrrrlooso.',
+    '...olrrrrrrloso.',
+    '..olrrrrrrrrloo.',
+    '.olrrrrrrrrrrlo.',
+    'oooooooooooooooo',
+    '..oswwwwwwwwso..',
+    '..oswoowwoowso..',
+    '..osohhoohhoso..',
+    '..osohhhhhhoso..',
+    '..oswohhhhowso..',
+    '..oswwohhowwso..',
+    '..ossssoosssso..',
+    '..oooooooooooo..',
+  ];
+  rows.forEach((line, j) => [...line].forEach((pixel, i) => {
+    if (pixel !== '.') { context.fillStyle = colors[pixel]!; context.fillRect(x + 1 + i, y + 1 + j, 1, 1); }
+  }));
+  return true;
+};
 /** One open spread of the player's book. Other chapters are tabs that ask the host to navigate. */
 export function uiGameBook(options: UiGameBookOptions): UiBookWindowElement {
-  const chapters = UI_GAME_BOOK_CHAPTERS.map(chapter => ({ ...chapter, ...(chapter.id === 'look' && options.face ? { mark: options.face } : {}), ...(chapter.id === 'skills' && options.points ? { points: options.points } : {}),
+  const chapters = UI_GAME_BOOK_CHAPTERS.map(chapter => ({ ...chapter, ...(chapter.id === 'standing' ? { mark: houseHeart } : {}), ...(chapter.id === 'look' && options.face ? { mark: options.face } : {}), ...(chapter.id === 'skills' && options.points ? { points: options.points } : {}),
     left: () => chapter.id === options.active ? options.left : uiFlex({}, []), right: () => chapter.id === options.active ? options.right : uiFlex({}, []) }));
   return uiBookWindow({ id: options.id, chapters, active: options.active, page: options.page, first: options.first,
     onChapter: id => { if (id !== options.active) options.onNavigate?.(id as UiGameBookChapter); }, onClose: options.onClose });
