@@ -130,7 +130,9 @@ describe('the Alchemy Bench on the server', () => {
     expect(count('parsley')).toBe(before - 1);
     teachObservation(ctx, me);
     expect(Object.keys(seen().known.traits)).toHaveLength(2);
+    expect(seen().known.herbalComplete).toBeUndefined();
     study('herbal');
+    expect(seen().known.herbalComplete).toBe(true);
     expect(count('herbal')).toBe(0);
     expect(Object.keys(seen().known.traits)).toHaveLength(4);
     study('compost');

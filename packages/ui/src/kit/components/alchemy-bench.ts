@@ -86,11 +86,12 @@ export const ALCHEMY_SIGNS = {
   lively: ['.......###','.....##**o#','....#**oo#','....#*oo#','.##.#o##','#**###','#ooo##','.####.###','....##**o#','.....#oo#','.....###'],
   binding: ['.###...###','#**o#.#**o#','#o.#o#o#.o#','#o..#o#..o#','.###o#o###','...#o#o#','.###o#o###','#o..#o#..o#','#o.#o#o#.o#','#ooo#.#ooo#','.###...###'],
   biting: ['.........##','....#...#o#','....##.#o#','.#..#o#o#','..###oo#','...#oo####','..#oo#','.#oo#..#','.#o####','#o#','##'],
-  numbing: ['..#######','.##*****##','.#o#####o#','.##.....##','........o#','..######o#','.#o*****##','.#o#####','.#o#....#','..######','...oooo'],
+  numbing: ['...#.#.#','..#o#*#o#.#','..#o#*#o##o','..#o#*#o#o#','#.#ooooooo#','#o#ooooooo#','.#oo***oo#','.#ooooooo#','..#ooooo#','...#ooo#','...#####'],
 } as const satisfies Record<AlchemyProperty, readonly string[]>;
 
 export const ALCHEMY_METHODS = {
   mortar: ['.........##','........#*#','.......#o#','......#o#','###########','#*********#','.#ooooooo#','..#ooooo#','...#####','..#ooooo#','..#######'],
+  burner: ['.#########','.#******o#','..#ooooo#','...#####','###########','.#...#...#','.#..#o#..#','.#.#*oo#.#','.#.#*oo#.#','.#..###..#','###.....###'],
   still: ['..####','..#*o#####','..#o#...#o#','..#o#....#o','..#*#.....#','.#*oo#','#*oooo#...#','#*oooo#..#o#','#ooooo#..#o#','.#####....#'],
   leaf: ['........###','.....###*o#','...##**oo#','..#**oo#o#','.#*ooo#oo#','.#ooo#oo#','.#oo#oo#','.#o#o##','..###','.#','#'],
 } as const;
@@ -101,7 +102,7 @@ export function paintAlchemySign(context: CanvasRenderingContext2D, x: number, y
     context.fillRect(x + 2, y + 5, 7, 1);
     return;
   }
-  const method = kind === 'mortar' || kind === 'still' || kind === 'leaf';
+  const method = kind === 'mortar' || kind === 'burner' || kind === 'still' || kind === 'leaf';
   const rows = method ? ALCHEMY_METHODS[kind] : ALCHEMY_SIGNS[kind];
   const [edge, fill, glint] = method ? INKS[kind === 'leaf' ? 'binding' : 'feeding'] : INKS[kind];
   rows.forEach((row, j) => {

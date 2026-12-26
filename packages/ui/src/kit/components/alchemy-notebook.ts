@@ -39,24 +39,31 @@ const words = (line: string) => uiText(line, { wrap: true, layout: { alignSelf: 
 const row = (children: UiElement[]) => uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 }, children);
 const ink = (label: string, height: number, paint: NonNullable<ConstructorParameters<typeof UiElement>[0]['paint']>) =>
   new UiElement({ kind: 'alchemy-note', label, style: { height: uiFixed(height), alignSelf: 'stretch', shrink: 0, grow: 1 }, paint });
-const methods = [['mortar', 'Ground'], ['warm', 'Heated'], ['still', 'Distilled']] as const;
+const methods = [['mortar', 'Ground'], ['burner', 'Heated'], ['still', 'Distilled']] as const;
 const names = (gifts: Gifts) => gifts.map((gift) => gift ? uiPropertyName(gift) : 'Unknown').join(', ');
 
 /** Each property has a distinct silhouette and a written name. Blank entries never infer a hidden property. */
-function ruled(gifts: Gifts, name: string, right = '', clean = false, strike = false): UiElement {
-  return ink([name, names(gifts), right].join(' '), 31, (element, { context, art }) => {
+function ruled(gifts: Gifts, name: string, right = '', clean = false, faded = false, narrow = false): UiElement {
+  const baseLine = narrow && !!right;
+  const top = !name ? 0 : baseLine ? 26 : 13;
+  const signsOnly = narrow && gifts.length === 3;
+  return ink([name, names(gifts), right].join(' '), top + 18, (element, { context, art }) => {
     if (!art) return;
     const { x, y, width } = element.rect;
-    const room = right ? bookText(context, art, right, x + width, y + 1, { align: 'right', color: BOOK_PAPER.muted }) + 4 : 0;
-    bookText(context, art, name, x, y + 1, { font: 'bold', room: width - room, color: clean ? BOOK_GOOD : BOOK_PAPER.text });
+    if (baseLine) bookText(context, art, right, x, y + 13, { color: BOOK_PAPER.muted, room: width });
+    const room = right && !baseLine ? bookText(context, art, right, x + width, y + 1, { align: 'right', color: BOOK_PAPER.muted }) + 4 : 0;
+    if (name) bookText(context, art, name, x, y + 1, { font: 'bold', room: width - room, color: clean ? BOOK_GOOD : BOOK_PAPER.text });
     const step = Math.floor(width / gifts.length);
+    context.save();
+    if (faded) context.globalAlpha *= .65;
     gifts.forEach((gift, index) => {
       const at = x + index * step;
-      paintAlchemySign(context, at, y + 13, gift);
-      if (gift) bookText(context, art, uiPropertyName(gift), at + 13, y + 14, { room: step - 14 });
+      paintAlchemySign(context, signsOnly ? at + Math.floor((step - 11) / 2) : at, y + top, gift);
+      if (gift && !signsOnly) bookText(context, art, uiPropertyName(gift), at + 13, y + top + 1, { room: step - 14 });
     });
-    context.fillStyle = strike ? '#843d32' : '#c8a675';
-    context.fillRect(x, y + (strike ? 19 : 28), width, 1);
+    context.restore();
+    context.fillStyle = '#c8a675';
+    context.fillRect(x, y + top + 15, width, 1);
   });
 }
 
@@ -80,6 +87,7 @@ export function uiAlchemyNotebook(options: NotebookOptions): UiElement {
     width: Math.min(254, Math.floor((options.width - (single ? 34 : 58)) / (single ? 1 : 2))),
     height: Math.min(single ? 528 : 286, options.height - 60), single,
   };
+  const narrow = page.width < 222;
   const art = uiSlotArt({ artwork: options.artwork });
   const back = () => uiButton({ id: 'alchemy.back', label: 'Back to the bench', size: 'sm', onPress: onClose });
   const leaf = (id: string, title: string, contents: UiElement[], right = false) =>
@@ -94,11 +102,17 @@ export function uiAlchemyNotebook(options: NotebookOptions): UiElement {
     slot.focusable = false; slot.pointerMode = 'passthrough';
     return slot;
   };
-  const heads = () => ink('Ground, heated and distilled', 15, (element, { context, art: kit }) => {
+  const heads = (study = false) => ink('Ground, heated and distilled', narrow && !study ? 27 : 15, (element, { context, art: kit }) => {
     if (!kit) return;
-    const { x, y, width } = element.rect, step = Math.floor((width - 32) / 3);
+    const { x, y, width } = element.rect, offset = study ? 0 : 32, step = Math.floor((width - offset) / 3);
     methods.forEach(([sign, word], index) => {
-      const at = x + 32 + step * index;
+      const at = x + offset + step * index;
+      if (narrow) {
+        const centre = at + Math.floor(step / 2);
+        paintAlchemySign(context, centre - 5, y + 1, sign);
+        if (!study) bookText(context, kit, ['Grind', 'Heat', 'Still'][index]!, centre, y + 14, { align: 'center', color: BOOK_PAPER.muted });
+        return;
+      }
       paintAlchemySign(context, at, y + 1, sign);
       bookText(context, kit, word, at + 13, y + 2, { room: step - 13, color: BOOK_PAPER.muted });
     });
@@ -125,28 +139,31 @@ export function uiAlchemyNotebook(options: NotebookOptions): UiElement {
       row([picture(item, true), uiFlex({ direction: 'column', gap: 4, grow: 1, shrink: 1 }, [
         uiText(item.name, { role: 'header', wrap: true }), words(`In your bag  ${item.quantity}`),
       ])]),
-      ...(item.gifts.length ? [ruled(item.gifts, taste ? 'Your discoveries' : 'Known pair')] : []),
+      ...(taste ? [uiText('Your discoveries', { role: 'header' }), heads(true)] : []),
+      ...(item.gifts.length ? [ruled(item.gifts, taste ? '' : 'Known pair', '', false, false, narrow)] : []),
       words(item.done ? 'Nothing left to learn from this one.' : numb ? 'Your tongue is still numb.'
-        : taste ? 'Learn its ground gift.' : book ? 'Study the gifts of three plants.' : 'Learn the mixture inside this vial.'),
+        : taste ? 'See what grinding brings out.' : book ? 'Study the gifts of three plants.' : 'Learn the mixture inside this vial.'),
       ...(!item.done ? [words(`Uses 1 of your ${item.quantity}.`)] : []),
       uiButton({ id: 'alchemy.confirm', label: action, disabled: item.done || numb, onPress: () => options.onStudy(item.itemKind) }),
     ];
   }
   return uiBookWindow({
-    id: 'alchemy.notes', page, active: options.study ? 'study' : 'notes', onChapter: (id) => options.onChapter(id === 'study'), onClose,
+    id: 'alchemy.notes', page,
+    first: (height) => Math.round((height - 12) / 2) - (options.study ? 44 : 0),
+    active: options.study ? 'study' : 'notes', onChapter: (id) => options.onChapter(id === 'study'), onClose,
     chapters: [
       { id: 'notes', label: 'Notebook', icon: 'leaf', mark: mark('leaf'),
         left: () => leaf('plants', 'Ingredients', [
           heads(),
-          ...model.plants.map((good) => row([picture(good), ruled(good.properties, good.name)])),
+          ...model.plants.map((good) => row([picture(good), ruled(good.properties, good.name, '', false, false, narrow)])),
           ...(!model.plants.length ? [words('Taste an ingredient or try it at the bench. Your discoveries will appear here.')] : []),
           pressedLeaf(),
         ]),
         right: () => leaf('mixtures', 'Mixtures', [
           ...(model.coating ? [words(model.coating)] : []),
-          ...model.mixtures.map((good) => row([picture(good), ruled(good.pair, good.name, good.bases, good.clean)])),
+          ...model.mixtures.map((good) => row([picture(good), ruled(good.pair, good.name, good.bases, good.clean, false, narrow)])),
           ...(model.trials.length ? [uiHeading('Unsuccessful pairs')] : []),
-          ...model.trials.map((trial) => ruled(trial.pair, trial.wrongBase ? 'Try another base' : 'Dregs', trial.base, false, true)),
+          ...model.trials.map((trial) => ruled(trial.pair, trial.wrongBase ? 'Try another base' : 'Dregs', trial.base, false, true, narrow)),
           ...model.stirs.map((one) => words(`${uiPropertyName(one)} stirs with something else.`)),
         ], true),
       },
