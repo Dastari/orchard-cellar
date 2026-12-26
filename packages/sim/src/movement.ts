@@ -366,14 +366,15 @@ export function playerInteractionOrigin(position: Vec2Fixed): Vec2Fixed {
 /** A step up or down the screen. On the drawn steps of a stair it is shortened so that the figure keeps its walking pace there;
  * a step over the edge of the stair is shortened only for the part on it. */
 function verticalStep(step: number, position: Vec2Fixed, map: CollisionMap): number {
-  const transitions = map.terrainTransitions;
-  if (step === 0 || transitions === undefined || transitions.length === 0 || map.fixedTerrainPlane !== undefined) return step;
-  // The stairs of the ground are not on the deck over them.
-  if (map.onDeck === true && deckAt(map, ...footTile(position)) !== undefined) return step;
-  const flights = terrainStairFlights(transitions), tileX = Math.floor(position.x / TILE_SIZE_FIXED);
+  const transitions = map.terrainTransitions, own = map.onDeck === true && map.decks!.flights.size > 0 ? map.decks!.flights : undefined;
+  if (step === 0 || map.fixedTerrainPlane !== undefined || own === undefined && (transitions === undefined || transitions.length === 0)) return step;
+  // The stairs of the ground are not on the deck over them; a deck may have its own.
+  const up = map.onDeck === true && deckAt(map, ...footTile(position)) !== undefined;
+  if (up && own === undefined) return step;
+  const flights = up ? own! : terrainStairFlights(transitions ?? []), tileX = Math.floor(position.x / TILE_SIZE_FIXED);
   const from = position.y - PLAYER_HITBOX_FOOT_OFFSET - 1, to = from + step;
   const flight = terrainStairFlightAt(flights, tileX, Math.floor(from / TILE_SIZE_FIXED))
-    ?? terrainStairFlightAt(flights, tileX, Math.floor(to / TILE_SIZE_FIXED));
+    ?? terrainStairFlightAt(flights, tileX, Math.floor(to / TILE_SIZE_FIXED)) ?? (own === undefined || up ? null : terrainStairFlightAt(own, tileX, Math.floor(to / TILE_SIZE_FIXED)));
   if (flight === null) return step;
   const pace = terrainStairPacePermille(flight);
   if (pace === 1_000) return step;

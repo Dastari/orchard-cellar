@@ -6,7 +6,7 @@
 import { bridgePrefab, bridgePrefabId } from './bridge-prefabs.js';
 import type { BridgeDeck } from './bridge-set.js';
 import type { HousePicture } from './house-prefabs.js';
-import { DECK_SIDES, DECK_SIZE_MAX, DECK_STEP, DECKS_MAX, deckEndOutside, deckTiles, type DeckEnd, type MapDeck } from './map-decks.js';
+import { DECK_SIDES, DECK_SIZE_MAX, DECK_STEP, DECKS_MAX, deckEndOutside, deckStairs, deckTiles, deckWalkable, type DeckEnd, type MapDeck } from './map-decks.js';
 import { mapCellKey, resolvedMapCellAt } from './map-document.js';
 import { terrainDocumentForMapV3, type MapDocumentV3, type MapObjectInstance } from './map-document-v3.js';
 import type { MapPoint } from './map-editing.js';
@@ -41,7 +41,7 @@ export const deckFloorId = (tileX: number, tileY: number): string => `${FLOOR}${
 function ownTiles(document: MapDocumentV3): { readonly tiles: Map<string, Own>; readonly ends: DeckEnd[] } {
   const tiles = new Map<string, Own>(), ends: DeckEnd[] = [];
   for (const deck of document.decks ?? []) {
-    for (const { tileX, tileY, floor } of deckTiles(deck)) tiles.set(mapCellKey(tileX, tileY), { char: floor ? '.' : '#', height: deck.height, id: deck.id, bears: deck.bears });
+    for (const { tileX, tileY, floor, step } of deckTiles(deck)) tiles.set(mapCellKey(tileX, tileY), { char: step ? '/' : floor ? '.' : '#', height: deck.height, id: deck.id, bears: deck.bears });
     ends.push(...deck.ends);
   }
   return { tiles, ends };
@@ -59,7 +59,7 @@ function gather(tiles: ReadonlyMap<string, Own>, ends: readonly DeckEnd[]): read
     if (id === null) { const base = `deck-${tileX}-${tileY}`; id = base; for (let more = 2; names.has(id) || keeps.has(id); more += 1) id = `${base}-${more}`; }
     names.add(id);
     const all = new Set(group), bears = group.map(key => tiles.get(key)!.bears), rows = Array.from({ length: high }, (_, down) => Array.from({ length: wide }, (_unused, across) => { const key = mapCellKey(tileX + across, tileY + down); return all.has(key) ? tiles.get(key)!.char : ' '; }).join(''));
-    const own = ends.filter(end => { const out = deckEndOutside(end), outside = all.has(mapCellKey(out.tileX, out.tileY)); return all.has(mapCellKey(end.tileX, end.tileY)) && tiles.get(mapCellKey(end.tileX, end.tileY))!.char === '.' && (end.way === 'door' ? !outside || tiles.get(mapCellKey(out.tileX, out.tileY))!.char === '#' : !outside); });
+    const own = ends.filter(end => { const out = deckEndOutside(end), outside = all.has(mapCellKey(out.tileX, out.tileY)); return all.has(mapCellKey(end.tileX, end.tileY)) && deckWalkable(tiles.get(mapCellKey(end.tileX, end.tileY))!.char) && (end.way === 'door' ? !outside || tiles.get(mapCellKey(out.tileX, out.tileY))!.char === '#' : !outside); });
     decks.push({ id, tileX, tileY, height, rows, ends: own, ...(bears.includes('foot') ? { bears: 'foot' as const } : bears.includes('horse') ? { bears: 'horse' as const } : {}) });
   }
   return decks.length > DECKS_MAX ? `A map has ${DECKS_MAX} decks at most.` : decks;
@@ -120,7 +120,7 @@ export function paintDeck(document: MapDocumentV3, points: readonly MapPoint[], 
 
 /** Opens or closes the edge between two tiles: from lower ground first stairs, then a ladder, then nothing; from land of the same height a way or none. */
 export function turnDeckEnd(document: MapDocumentV3, from: MapPoint, to: MapPoint): DeckStroke {
-  const { tiles, ends } = ownTiles(document), floor = ({ tileX, tileY }: MapPoint): boolean => tiles.get(mapCellKey(tileX, tileY))?.char === '.';
+  const { tiles, ends } = ownTiles(document), floor = ({ tileX, tileY }: MapPoint): boolean => deckWalkable(tiles.get(mapCellKey(tileX, tileY))?.char);
   let inside = from, outside = to;
   if (from.tileX === to.tileX && from.tileY === to.tileY) {
     const free = DECK_SIDES.map(side => ({ tileX: from.tileX + DECK_STEP[side][0], tileY: from.tileY + DECK_STEP[side][1] })).filter(({ tileX, tileY }) => !tiles.has(mapCellKey(tileX, tileY)));
@@ -138,7 +138,7 @@ export function turnDeckEnd(document: MapDocumentV3, from: MapPoint, to: MapPoin
 }
 
 /** One deck out of floor and parapet, by tile, with the ways over to land of its height; null when it is not one piece. */
-export function deckOfTiles(document: MapDocumentV3, chars: ReadonlyMap<string, '.' | '#'>, height: number, name: string): MapDeck | null {
+export function deckOfTiles(document: MapDocumentV3, chars: ReadonlyMap<string, '.' | '#' | '/'>, height: number, name: string): MapDeck | null {
   const tiles = new Map([...chars].map(([key, char]): [string, Own] => [key, { char, height, id: name, bears: undefined }])), decks = tiles.size === 0 ? [] : gather(tiles, levelEnds(deckGround(document), tiles, tiles.keys()));
   return typeof decks === 'string' || decks.length !== 1 ? null : decks[0]!;
 }
@@ -151,6 +151,9 @@ export function deckFaults(document: MapDocumentV3): readonly { readonly id: str
     const all = [...deckTiles(deck)], say = (words: string, tiles: readonly MapPoint[]): void => { if (tiles.length > 0) faults.push({ id: deck.id, words, tiles: tiles.map(({ tileX, tileY }) => ({ tileX, tileY })) }); };
     if (deck.ends.length === 0) say('Nobody gets onto this deck. Let it touch land of its height, or draw a way up over its edge.', all);
     say('Land grows through this deck.', all.filter(({ tileX, tileY }) => { const below = ground(tileX, tileY); return below !== null && (below.elevation > deck.height || (below.elevation === deck.height && !below.water)); }));
+    const stairs = deckStairs(deck), steps = new Set(stairs.flatMap(stair => stair.tiles.map(({ tileX, tileY }) => mapCellKey(tileX, tileY))));
+    say('No way leads up these steps. A stair begins at a way up over the edge of the deck.', all.filter(({ step, tileX, tileY }) => step === true && !steps.has(mapCellKey(tileX, tileY))));
+    say('This stair does not reach the ground: it needs one tile for each step.', stairs.filter(({ end, from }) => { const out = deckEndOutside(end); return ground(out.tileX, out.tileY)?.elevation !== from; }).map(({ end }) => end));
     say('This way onto the deck leads nowhere.', deck.ends.filter(end => {
       if (end.way === 'door') return false;
       const out = deckEndOutside(end), below = ground(out.tileX, out.tileY);

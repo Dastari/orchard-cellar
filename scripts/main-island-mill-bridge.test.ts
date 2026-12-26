@@ -7,6 +7,7 @@ import {
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import type { RowTables } from './map-change-rows.js';
 import { boatFaultLine, boatReport } from './boat-ways.js';
+import { deckWalks } from './deck-walks.js';
 import { buildMillBridge, MILL_BRIDGE } from './main-island/mill-bridge.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
@@ -30,6 +31,10 @@ describe('the first bridge of the main island', () => {
     expect([over(base), over(build())]).toEqual([396, 404]);
     // Nobody steps over its walls into the river.
     const { walk } = createIslandWalker(build()); expect([walk(399, 401, 0, -1), walk(399, 402, 0, 1)]).toEqual([false, false]);
+  });
+
+  it('is gone over at each of its ends, in and out, on foot, on a horse and with a cart', () => {
+    const walks = deckWalks(build()); expect(walks.filter(({ ok }) => !ok)).toEqual([]); expect(['foot', 'horse', 'cart'].map(who => walks.filter(({ by }) => by === who).length)).toEqual([8, 8, 4]);
   });
 
   it('lets boats through below: the river stays the river', () => {

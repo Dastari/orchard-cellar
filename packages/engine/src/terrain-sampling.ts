@@ -38,6 +38,7 @@ import {
   terrainTransitionLaneAt,
   terrainStairAt,
   terrainStairFlightAt,
+  stairKey,
   terrainStairFlights,
   terrainWalkingStepAllowed,
   type TerrainStairFlight,
@@ -1016,6 +1017,14 @@ function stairFlightsOf(terrain: TerrainArray): ReadonlyMap<number, TerrainStair
     stairFlightCache.set(terrain, flights);
   }
   return flights;
+}
+
+/** Lays the stairs of the decks over those of the ground: below a deck the ground keeps its own, and on the deck they are not there. */
+export function layStairFlights(terrain: TerrainArray, ground: TerrainArray, flights: ReadonlyMap<number, TerrainStairFlight>, covered: Iterable<{ readonly tileX: number; readonly tileY: number }>): void {
+  const all = new Map(stairFlightsOf(ground));
+  for (const { tileX, tileY } of covered) all.delete(stairKey(tileX, tileY));
+  for (const [tile, flight] of flights) all.set(tile, flight);
+  stairFlightCache.set(terrain, all);
 }
 
 export function terrainStairFlightAtTile(terrain: TerrainArray, tileX: number, tileY: number): TerrainStairFlight | null {
