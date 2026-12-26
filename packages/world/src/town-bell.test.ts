@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { bootstrapContentRegistry, DEBUG_SPACE_ID, FIRST_HOMESTEAD_SPACE_ID, TOWN_ALARM } from '@orchard/sim';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ringTownAlarm } from './town-bell.js';
 
 const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
@@ -36,10 +36,10 @@ describe('the alarm of the town bell', () => {
     expect(view).toContain('world_speech.by_space.filter(TOWN_ALARM.spaceId)');
   });
   it('cannot be spoken by a player, by no kind and in no space', () => {
-    const { lines, ctx } = town(), me = { spaceId: 0, x: 7, y: 9 };
+    const { lines, ctx } = town(), makeNoise = vi.fn(), me = { spaceId: 0, x: 7, y: 9 };
     const speech = file.statements.find((part): part is ts.VariableStatement => ts.isVariableStatement(part) && part.declarationList.declarations[0]?.name.getText(file) === 'sendWorldSpeech')!;
     const reducer = speech.declarationList.declarations[0]!.initializer as ts.CallExpression, speak = real(reducer.arguments[1]!.getText(file), {
-      SenderError: Refused, requireAuthorizedSender: () => undefined, accountOf: (who: unknown) => who, normalizeChatMessage: (body: string) => body, CHAT_SEND_COOLDOWN_MICROS: 0n, recordPlayerStatistic: () => undefined,
+      makeNoise, SenderError: Refused, requireAuthorizedSender: () => undefined, accountOf: (who: unknown) => who, normalizeChatMessage: (body: string) => body, CHAT_SEND_COOLDOWN_MICROS: 0n, recordPlayerStatistic: () => undefined,
     }) as (ctx: unknown, said: { kind: string; body: string }) => void;
     const one = <T>(row: T) => ({ identity: { find: () => row }, id: { find: () => row } });
     const player = { ...ctx, senderAuth: { jwt: null }, timestamp: { microsSinceUnixEpoch: 1n }, db: { world_speech: { ...ctx.db.world_speech, by_speaker: { filter: () => [] } }, membership: one(null), character_profile: one({ nameChosen: true }),
@@ -47,6 +47,7 @@ describe('the alarm of the town bell', () => {
     for (const kind of [TOWN_ALARM.speech, 'Bell', ' bell', '']) expect(() => speak(player, { kind, body: TOWN_ALARM.words })).toThrow(Refused);
     expect(lines.size).toBe(0);
     for (const kind of ['say', 'shout']) speak(player, { kind, body: TOWN_ALARM.words });
+    expect(makeNoise.mock.calls).toEqual([[player.db, player.sender, me, 'shout', 1n]]);
     expect([...lines.values()].map(({ kind, spaceId }) => [kind, spaceId])).toEqual([['say', me.spaceId], ['shout', me.spaceId]]);
   });
   it('has a space for itself: no farm, house or run is ever given its number', () => {
