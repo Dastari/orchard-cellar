@@ -34,7 +34,7 @@ import {
   type SocialMemory,
   type SocialRelationship,
 } from '../../sim/src/living/social.js';
-import { site, type Site } from './resident-route.js';
+import { present, site, type Site } from './resident-route.js';
 
 import type { ResidentClimate } from './resident-climate.js';
 
@@ -62,6 +62,7 @@ export interface SocialEncounterEvent {
   stance: RelationshipStance;
   topic: string;
   valence: number;
+  recovery: number;
   destination: Site;
 }
 export interface EnterpriseResidentTarget {
@@ -108,6 +109,10 @@ export interface ResidentHooks {
   care?: (npcId: bigint, tick: number, destination: Site) => boolean;
   /** Changes in actual coverage, including interruptions and resumption. */
   staffing?: (event: { npcId: bigint; role: string; tick: number; attending: boolean; post: Site }) => void;
+  /** Public place open to this off-duty visitor. */
+  meetingSpace?: number;
+  /** A reserved approach to a seat or a standing place in the public room. */
+  meetingPlace?: import('./inn-company.js').Place;
   /** A stationary, available conversation partner. Rechecked throughout the visit. */
   companion?: (npcId: bigint) => SocialPeer | undefined;
   /** Optional bounded local candidate set (at most 4 evaluated, no global scans). */
@@ -268,8 +273,9 @@ function remember(a: Autonomy, tick: number, cause: string, counterpart: string,
 
 export function failed(a: Autonomy, p: Resident, activity: Activity, reason: string) {
   // A neighbour can finish a short break while a visitor is in transit.
-  // Allow two game hours for a new window before leaving work again.
-  const wait = activity === 'drink' || activity === 'meal' || activity === 'visit' ? 1500 : 300;
+  // Try another local partner soon, but give blocked routes time to clear.
+  const wait = activity === 'visit' && reason === 'My neighbour left' ? 60
+    : activity === 'drink' || activity === 'meal' || activity === 'visit' ? 1500 : 300;
   a.retry[activity] = p.tick + wait;
   for (const g of a.desires) if (g.target === activity && g.status === 'active') g.blocked = reason;
   remember(a, p.tick, reason, '', -20);
@@ -399,6 +405,7 @@ export function settleAttendance(
           stance,
           topic: resolution.topic,
           valence: resolution.valence,
+          recovery: resolution.belongingRecovery,
           destination,
         });
       } else {
@@ -517,7 +524,7 @@ export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint, a?: A
   return p.urgent.some((n) => {
     if (n === 'health') return careAvailable(p, hooks, id, a);
     // A missing companion or book must not close a station indefinitely.
-    // An available urgent visit or reading break still wins in chooseTrip.
+    // Visits wait until a break or the end of the shift.
     if (n === 'purpose' || n === 'belonging' || n === 'enjoyment') return false;
     if (n !== 'satiety' && n !== 'hydration') return true;
     return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink', true) ?? true);
@@ -547,7 +554,8 @@ function collectPeers(
   const seen = new Set<bigint>();
   const add = (peer: SocialPeer | undefined) => {
     if (!peer || peer.id === npc.id || seen.has(peer.id)) return;
-    if (peer.spaceId !== post.spaceId && peer.spaceId !== homeSpaceId) return;
+    if (hooks.meetingSpace !== undefined ? peer.spaceId !== hooks.meetingSpace
+      : peer.spaceId !== post.spaceId && peer.spaceId !== homeSpaceId) return;
     seen.add(peer.id);
     list.push(peer);
   };
@@ -635,13 +643,16 @@ export function chooseTrip(
   for (const g of a.desires) if ((a.retry[g.target as Activity] ?? 0) <= p.tick) delete g.blocked;
   const profile = residentPersonality(p.seed, a);
   const peers =
-    mode === 'night' || (mode === 'duty' && !p.urgent.includes('belonging'))
+    mode === 'night' || mode === 'duty'
       ? []
       : collectPeers(npc, post, sites.sleep[0]?.spaceId, hooks);
   const chosenPeer = selectSocialPartner(p, a, profile, peers, hooks, collision);
   const partner = chosenPeer?.partner;
   const partnerEval = chosenPeer?.evaluation;
-  const visit = chosenPeer?.points ?? [];
+  const place = hooks.meetingPlace;
+  const visit = chosenPeer && place
+    ? [{ x: place.x, y: place.y, spaceId: place.spaceId }]
+    : chosenPeer?.points ?? [];
   const destinations: Partial<Record<Activity, Site[]>> = {
     ...sites,
     service: [post],
@@ -670,15 +681,19 @@ export function chooseTrip(
   const urgent = choices.filter((id) => needed(id) && available(id));
   // Attend to physical needs before optional visits and reading, including
   // when an unmet social need has no reachable destination for several days.
+  const seekingCompany = hooks.meetingSpace !== undefined && p.urgent.includes('belonging');
   const essentials = choices.filter(
     (id) =>
       (commute(id) ||
         (needed(id) && !['visit', 'read'].includes(id)) ||
-        (mode !== 'duty' &&
+        (mode !== 'duty' && !seekingCompany &&
           ['meal', 'drink', 'wash', 'toilet'].includes(id) &&
           p.levels[routines[id][0]] < 550)) &&
       available(id),
   );
+  // Wait at the meeting place for company. Only a completed visit
+  // restores belonging, and urgent physical needs still come first.
+  if (seekingCompany && !essentials.length && !mustSleep && !available('visit')) return;
   const offers: Opportunity[] = [];
   for (const id of essentials.length ? essentials : urgent.length ? urgent : choices) {
     if (!available(id)) continue;
@@ -742,7 +757,10 @@ export function chooseTrip(
   const offer = winner.offer;
   const points = destinations[offer.activity]!;
   const map = collision(points[0]!.spaceId);
-  const start = (a.approach?.[offer.activity] ?? 0) % points.length;
+  const here = offer.activity === 'visit' ? points.findIndex(point => present(point, npc)) : -1;
+  // Spread arrivals around a listener instead of all taking the same side.
+  const side = offer.activity === 'visit' && hooks.meetingSpace !== undefined ? Number(npc.id % 4n) : 0;
+  const start = here >= 0 ? here : (side + (a.approach?.[offer.activity] ?? 0)) % points.length;
   const destination =
     map && [...points.slice(start), ...points.slice(0, start)].find((point) => !positionCollides(point, map));
   if (!destination) {
