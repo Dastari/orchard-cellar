@@ -1,1 +1,0 @@
-- Whoever is asleep no longer has a quest sign over their head. It is back when they get up.

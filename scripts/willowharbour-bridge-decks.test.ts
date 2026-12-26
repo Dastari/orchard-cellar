@@ -6,10 +6,12 @@ import {
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { rowsUnderMapChange } from '../packages/engine/src/map-change-rows.js';
+import { deckWalks } from './deck-walks.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
 import { buildBridgeDeck, RIVER_BRIDGES } from './willowharbour-village/bridge-decks.js';
 import { CROSSINGS } from './willowharbour-village/bridges.js';
+import { cartRoadFaults, cartTiles } from './willowharbour-village/cart-road.js';
 import { CHANGES } from './willowharbour-village/publish.js';
 
 const landmarks = activeSurvivalLandmarks(bootstrapContentRegistry(), TOPSIDE_SPACE_ID), parse = (json: string): MapDocumentV3 => parseMapDocumentV3(json, landmarks);
@@ -29,13 +31,17 @@ function stands(crossing: number): MapDocumentV3 {
 const walkOver = (map: MapDocumentV3, from: number, to: number, y: number): number => { const { walk } = createIslandWalker(map); let x = from; while (x < to && walk(x, y, 1, 0) && walk(x + 1, y, -1, 0)) x += 1; return x; };
 const water = (map: MapDocumentV3, x: number, from: number, to: number): number => { let y = from; while (y < to && resolvedMapBiomeAt(map, x, y + 1) === 'freshwater') y += 1; return y; };
 
-describe.each([['brick', 0], ['setts', 1], ['greenhouse', 3]] as const)('the %s bridge of Willowharbour as a deck (BUG-218)', (which, crossing) => {
+describe.each([['brick', 0], ['setts', 1], ['greenhouse', 3], ['field', 2]] as const)('the %s bridge of Willowharbour as a deck (BUG-218)', (which, crossing) => {
   const base = stands(crossing), build = (map = base): MapDocumentV3 => parse(JSON.stringify(buildBridgeDeck(map, which))), { at: [middle, way] } = RIVER_BRIDGES[which], { tileX: left, span } = CROSSINGS[crossing]!, right = left + span - 1;
   it('lets the river and its boats through below, where they stopped on the back wall, and people over it as before', () => {
     const target = build(), stops = (map: MapDocumentV3) => [left, middle, right].map(x => water(map, x, way - 4, way + 6));
     expect([stops(base), stops(target)]).toEqual([[way - 1, way - 1, way - 1], [way + 6, way + 6, way + 6]]);
     expect([base, target].map(map => walkOver(map, left - 3, right + 3, way + 1))).toEqual([right + 3, right + 3]);
     const { walk } = createIslandWalker(target); expect([walk(middle, way, 0, -1), walk(middle, way + 1, 0, 1)]).toEqual([false, false]);
+  });
+
+  it('is gone over at each of its ends, in and out, on foot, on a horse and with a cart', () => {
+    const walks = deckWalks(build()); expect(walks.filter(({ ok }) => !ok)).toEqual([]); expect(['foot', 'horse', 'cart'].map(who => walks.filter(({ by }) => by === who).length)).toEqual([8, 8, 4]);
   });
 
   it('looks as before: no piece of it comes, goes or moves', () => {
@@ -61,9 +67,20 @@ describe.each([['brick', 0], ['setts', 1], ['greenhouse', 3]] as const)('the %s 
     expect(() => build(parse(JSON.stringify({ ...base, cells })))).toThrow('does not run through');
   });
 
-  it('is a step of the release and needs no new picture', async () => { expect(RELEASE_STEPS).toContain(`willow-${which}-deck`); expect((await CHANGES[`willow-${which}-deck`].pieces()).size).toBe(0); });
+  it('is a step of the next release only until it is live, and needs no new picture', async () => { expect(RELEASE_STEPS.includes(`willow-${which}-deck` as never)).toBe(which === 'field'); expect((await CHANGES[`willow-${which}-deck`].pieces()).size).toBe(0); });
 });
 
-it('leaves the bridge to the field alone: the freight cart drives over it and does not know decks', () => {
-  expect(() => buildBridgeDeck(stands(2), 'field', { name: 'the bridge to the field', at: [127, 430], banks: [[122, 430], [133, 430]], river: [[127, 426], [127, 435]] })).toThrow('the freight cart would stop: 124,430: freshwater instead of paving');
+describe('the freight cart on the bridge to the field', () => {
+  const base = stands(2), target = buildBridgeDeck(base, 'field'), onBridge = (map: MapDocumentV3) => cartRoadFaults(map).filter(fault => /^12[4-9],|^130,/u.test(fault));
+  it('has its road over the deck from bank to bank, though the river runs below it', () => {
+    const tiles = cartTiles().filter(([x, y]) => x >= 124 && x <= 130 && y > 425 && y < 435); expect(tiles.length).toBeGreaterThanOrEqual(14);
+    for (const [x, y] of tiles) expect(resolvedMapBiomeAt(target, x, y)).toBe('freshwater');
+    expect([onBridge(base), onBridge(target)]).toEqual([[], []]);
+    expect(onBridge({ ...target, decks: [] })[0]).toContain('freshwater instead of paving');
+  });
+
+  it('is stopped by a deck that does not carry it, or lies higher than its road', () => {
+    const [deck] = target.decks!;
+    for (const other of [{ ...deck!, bears: 'horse' as const }, { ...deck!, height: 2 }]) expect(onBridge({ ...target, decks: [other] })[0]).toContain('a deck that does not carry the cart');
+  });
 });

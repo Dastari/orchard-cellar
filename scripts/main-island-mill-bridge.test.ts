@@ -7,6 +7,7 @@ import {
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import type { RowTables } from './map-change-rows.js';
 import { boatFaultLine, boatReport } from './boat-ways.js';
+import { deckWalks } from './deck-walks.js';
 import { buildMillBridge, MILL_BRIDGE } from './main-island/mill-bridge.js';
 import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
@@ -32,6 +33,10 @@ describe('the first bridge of the main island', () => {
     const { walk } = createIslandWalker(build()); expect([walk(399, 401, 0, -1), walk(399, 402, 0, 1)]).toEqual([false, false]);
   });
 
+  it('is gone over at each of its ends, in and out, on foot, on a horse and with a cart', () => {
+    const walks = deckWalks(build()); expect(walks.filter(({ ok }) => !ok)).toEqual([]); expect(['foot', 'horse', 'cart'].map(who => walks.filter(({ by }) => by === who).length)).toEqual([8, 8, 4]);
+  });
+
   it('lets boats through below: the river stays the river', () => {
     const target = build(), lines = (map: MapDocumentV3) => boatReport(map).faults.map(boatFaultLine);
     for (let y = 400; y <= 403; y += 1) for (let x = 397; x <= 400; x += 1) expect(target.cells[`${x},${y}`]).toMatchObject({ surface: 'water', biome: 'freshwater' });
@@ -55,8 +60,8 @@ describe('the first bridge of the main island', () => {
     expect(() => build(paved)).toThrow('is not as it was');
   });
 
-  it('is a step of the release, and names the pictures that its world has to know', async () => {
-    expect(RELEASE_STEPS).toContain('mill-bridge');
+  it('is live and no step of the next release, and names the pictures that its world has to know', async () => {
+    expect(RELEASE_STEPS).not.toContain('mill-bridge');
     for (const piece of await CHANGES['mill-bridge'].pieces()) expect(art.assets.some(({ name }) => name === piece), piece).toBe(true);
   });
 });

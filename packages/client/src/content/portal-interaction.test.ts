@@ -96,8 +96,8 @@ describe('authored space portal prompts', () => {
 
 it('labels every village building entrance and exit from its active authored name',()=>{
   const interiors=authoredSpaces.filter(space=>space.id.startsWith('space:willow_'));
-  // Eighteen houses of the village, and the watch room.
-  expect(interiors).toHaveLength(19);
+  // Nineteen houses of the village, and the watch room.
+  expect(interiors).toHaveLength(20);
   for(const interior of interiors){
     for(const portal of interior.portals??[]){
       const entering=portal.toSpace===interior.id;

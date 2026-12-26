@@ -548,7 +548,7 @@ export interface TerrainStairFlight {
 }
 
 /** Whole tiles of any map or window, also just outside it. */
-const stairKey = (tileX: number, tileY: number): number => (tileY + 0x8000) * 0x1_0000 + tileX + 0x8000;
+export const stairKey = (tileX: number, tileY: number): number => (tileY + 0x8000) * 0x1_0000 + tileX + 0x8000;
 const stairFlightCaches = new WeakMap<readonly TerrainTransition[], ReadonlyMap<number, TerrainStairFlight>>();
 
 /** The flight on every tile of a stair. Kept per list of transitions; a changed map brings a new list. */
@@ -595,6 +595,12 @@ export function terrainStairFlights(transitions: readonly TerrainTransition[]): 
   stairFlightCaches.set(transitions, flights);
   return flights;
 }
+
+/** The flight of a stair that rises evenly over whole tiles, one level on each: no strip of grass at its top. `start`: its lowest tile. */
+export const evenStairFlight = (start: { readonly tileX: number; readonly tileY: number }, direction: TerrainTransitionDirection, tiles: number, topLevel: number): TerrainStairFlight => ({
+  direction, bottomLevel: topLevel - tiles, topLevel, runPixels: tiles * STAIR_TILE_PIXELS,
+  startPixel: (direction === 'up' ? start.tileY + 1 : direction === 'down' ? start.tileY : direction === 'left' ? start.tileX + 1 : start.tileX) * STAIR_TILE_PIXELS,
+});
 
 export function terrainStairFlightAt(flights: ReadonlyMap<number, TerrainStairFlight>, tileX: number, tileY: number): TerrainStairFlight | null {
   return flights.size === 0 ? null : flights.get(stairKey(tileX, tileY)) ?? null;

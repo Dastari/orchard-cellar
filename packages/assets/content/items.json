@@ -17960,6 +17960,186 @@
     }
   },
   {
+    "id": "item:furniture_tide_blanket_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blanket over a Window",
+    "icon": {
+      "asset": "prop_tide_blanket_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_tide_dial",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dial of the Tides",
+    "icon": {
+      "asset": "prop_tide_dial"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 37
+    }
+  },
+  {
+    "id": "item:furniture_tide_dinghy_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed in a Dinghy",
+    "icon": {
+      "asset": "prop_tide_dinghy_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 193
+    }
+  },
+  {
+    "id": "item:furniture_tide_galley_stove",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Galley Stove",
+    "icon": {
+      "asset": "prop_tide_galley_stove"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 122
+    }
+  },
+  {
+    "id": "item:furniture_tide_goose",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Goose from a Bow",
+    "icon": {
+      "asset": "prop_tide_goose"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tide_gull_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Window with a Gull",
+    "icon": {
+      "asset": "prop_tide_gull_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 35
+    }
+  },
+  {
+    "id": "item:furniture_tide_hatch_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hatch Table",
+    "icon": {
+      "asset": "prop_tide_hatch_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 186
+    }
+  },
+  {
+    "id": "item:furniture_tide_mug_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mugs of the Boats",
+    "icon": {
+      "asset": "prop_tide_mug_wall"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_tide_thwart_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Seat of a Rowing Boat",
+    "icon": {
+      "asset": "prop_tide_thwart_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
     "id": "item:furniture_tower_arch_desk",
     "kind": "item",
     "schemaVersion": 1,
@@ -36711,6 +36891,98 @@
     }
   },
   {
+    "id": "item:raven_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Boots",
+    "icon": {
+      "asset": "icon_wardrobe_raven_boots"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_boots.sprint",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -600,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_boots.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 36
+    }
+  },
+  {
+    "id": "item:raven_cape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Cape",
+    "icon": {
+      "asset": "icon_wardrobe_raven_cape"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_cape.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_cape.poison",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_cape.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 140
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 39
+    }
+  },
+  {
     "id": "item:raven_crossbow",
     "kind": "item",
     "schemaVersion": 1,
@@ -36779,6 +37051,197 @@
       "slot": "hand",
       "itemLevel": 58,
       "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:raven_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Claws",
+    "icon": {
+      "asset": "icon_wardrobe_raven_gloves"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_gloves.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_gloves.critical",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 41
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 36
+    }
+  },
+  {
+    "id": "item:raven_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Hood",
+    "icon": {
+      "asset": "icon_wardrobe_raven_hood"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_hood.poison",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_hood.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 43
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 37
+    }
+  },
+  {
+    "id": "item:raven_robe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Robe",
+    "icon": {
+      "asset": "icon_wardrobe_raven_robe"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_robe.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_robe.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_robe.healthRegen",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 50,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_robe.poison",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 1200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 61
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 40
+    }
+  },
+  {
+    "id": "item:raven_wraps",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Wraps",
+    "icon": {
+      "asset": "icon_wardrobe_raven_wraps"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "raven_wraps.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_wraps.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 800,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_wraps.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 70
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 37
     }
   },
   {
@@ -41602,6 +42065,98 @@
     }
   },
   {
+    "id": "item:star_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_star_gloves"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "star_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "star_gloves.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "star_gloves.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 198
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 41
+    }
+  },
+  {
+    "id": "item:star_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Hat",
+    "icon": {
+      "asset": "icon_wardrobe_star_hat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "star_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "star_hat.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1100,
+        "source": "equipment"
+      },
+      {
+        "id": "star_hat.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 459
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 42
+    }
+  },
+  {
     "id": "item:star_knife_belt",
     "kind": "item",
     "schemaVersion": 1,
@@ -41670,6 +42225,197 @@
       "slot": "hand",
       "itemLevel": 55,
       "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:star_mantle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Night Mantle",
+    "icon": {
+      "asset": "icon_wardrobe_star_mantle"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "star_mantle.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "star_mantle.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "star_mantle.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 372
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 44
+    }
+  },
+  {
+    "id": "item:star_robe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Robe",
+    "icon": {
+      "asset": "icon_wardrobe_star_robe"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "star_robe.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 20,
+        "source": "equipment"
+      },
+      {
+        "id": "star_robe.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "equipment"
+      },
+      {
+        "id": "star_robe.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 70,
+        "source": "equipment"
+      },
+      {
+        "id": "star_robe.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 478
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 45
+    }
+  },
+  {
+    "id": "item:star_slippers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Slippers",
+    "icon": {
+      "asset": "icon_wardrobe_star_slippers"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "star_slippers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "star_slippers.sprint",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -800,
+        "source": "equipment"
+      },
+      {
+        "id": "star_slippers.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 195
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 41
+    }
+  },
+  {
+    "id": "item:star_trousers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_star_trousers"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "star_trousers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "star_trousers.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "star_trousers.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 50,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 222
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 42
     }
   },
   {
@@ -43746,6 +44492,50 @@
       "buy": null,
       "sell": 0
     }
+  },
+  {
+    "id": "item:tide_house_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Tide House",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tide_blanket_window",
+              "recipe:furniture_tide_dial",
+              "recipe:furniture_tide_dinghy_bed",
+              "recipe:furniture_tide_galley_stove",
+              "recipe:furniture_tide_goose",
+              "recipe:furniture_tide_gull_window",
+              "recipe:furniture_tide_hatch_dining_table",
+              "recipe:furniture_tide_mug_wall",
+              "recipe:furniture_tide_thwart_bench"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:timber_frame",

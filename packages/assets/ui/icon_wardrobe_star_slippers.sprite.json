@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_star_slippers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        ".............010",
+        "............0210",
+        ".......00..02134",
+        "....005565522134",
+        "....066771141334",
+        "....566331171378",
+        "....576331773373",
+        "....597777a43740",
+        "....579bbaa77c5.",
+        "..557d77baa7cc5.",
+        "55ee7d7bbaa7cc5.",
+        "52ee777bbaa7ccc5",
+        "ccccccccccc7775.",
+        "55555555555555..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#d9690c",
+    "2": "#fff0a0",
+    "3": "#f99c1c",
+    "4": "#5a1a1c",
+    "5": "#1c0c34",
+    "6": "#ffcb3a",
+    "7": "#2a1448",
+    "8": "#9c3812",
+    "9": "#d0a0ec",
+    "a": "#7341a4",
+    "b": "#a068cc",
+    "c": "#4a2678",
+    "d": "#a35bec",
+    "e": "#f2dcfd"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_slippers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_slippers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

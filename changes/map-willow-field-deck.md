@@ -1,0 +1,1 @@
+- Boats pass below the bridge to the field of Willowharbour as well, so that the whole river of the village is open to them. The freight cart drives over it as before: it waits for people on the bridge, and not for a boat below it.

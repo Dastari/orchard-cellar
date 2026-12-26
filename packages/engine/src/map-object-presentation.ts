@@ -36,6 +36,7 @@ import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { standIn } from '@orchard/sim/hiding-places';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
+import { TOWN_BELL } from './town-bell.js';
 import { litHouseLightComponents, litHousePicture, windowHour } from './window-lights.js';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
@@ -193,6 +194,8 @@ export interface MapObjectRenderOptions {
   /** Gameplay draws authoritative placeables; editor/offline previews use auto. */
   readonly materializedStreetlamps?: boolean;
   readonly calendarTick?: bigint;
+  /** The picture of the town's bell while it swings (town-bell.ts); without one it hangs still. */
+  readonly bellPicture?: number | null;
   readonly context: CanvasRenderingContext2D;
   readonly cameraX: number;
   readonly cameraY: number;
@@ -487,7 +490,8 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   const windows = placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n), options.calendarTick ?? 0n);
   const lamp = windows === null && isClockLampAsset(placement.assetName);
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
-  const visual = windows !== null
+  const bell = placement.assetName === TOWN_BELL.asset, swing = bell ? options.bellPicture ?? null : null;
+  const visual = swing !== null ? { ...placement.visual, kind: 'variant' as const, name: TOWN_BELL.ringing, frameIndex: swing } : windows !== null
     ? { ...placement.visual, name: windows }
     : lamp
       ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
@@ -513,7 +517,7 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
     minLocalX: local.minLocalX, maxLocalX: local.maxLocalX,
     minLocalY: local.minLocalY, maxLocalY: local.maxLocalY,
   };
-  if (!lamp && windows === null && visual.kind !== 'animation') stamp.fixed = result;
+  if (!lamp && !bell && windows === null && visual.kind !== 'animation') stamp.fixed = result;
   return result;
 }
 

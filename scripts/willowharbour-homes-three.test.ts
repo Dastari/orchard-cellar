@@ -56,6 +56,16 @@ describe('the house on the square, the house by the river and the rope walk', ()
     expect(SQUARE[0] * 16 + 8 + right).toBeLessThanOrEqual(162 * 16);
   });
 
+  it('can be made again after an undo, which leaves the trodden way at an open door', () => {
+    const target = parse(JSON.stringify(build().document)), [x, y] = RIVER_DOOR, left = [`${x},${y}`, `${x},${y + 1}`];
+    for (const at of left) expect(target.cells[at]?.parts?.[0]?.family, at).toBe('village_worn');
+    const after = parse(JSON.stringify({ ...base, cells: { ...base.cells, ...Object.fromEntries(left.map(at => [at, target.cells[at]])) } }));
+    expect(mapDocumentSemanticHash(parse(JSON.stringify(build({}, after).document)))).toBe(mapDocumentSemanticHash(target));
+    // Other ground than this way still stops it, and so does a slope with the way on it.
+    for (const cell of [{ elevation: 0, surface: 'stone', parts: [{ slot: 'surface', family: 'village_setts' }], biome: 'paving' }, { ...target.cells[left[0]!], elevation: 1 }])
+      expect(() => build({}, { ...base, cells: { ...base.cells, [left[0]!]: cell } } as typeof base)).toThrow('no level grass');
+  });
+
   it('refuses when somebody has settled there, on a slope and when it is built twice', () => {
     expect(() => build({ world_chest: [{ id: 1, spaceId: 0, tileX: 160, tileY: 437 }] })).toThrow('somebody has settled');
     expect(() => build({}, { ...base, cells: { ...base.cells, '148,414': { elevation: 1, surface: 'grass', biome: 'meadow' } } } as typeof base)).toThrow('no level grass');
@@ -71,7 +81,7 @@ describe('the house on the square, the house by the river and the rope walk', ()
       expect(portals.filter(({ fromTileX, fromTileY, toSpace }) => fromTileX === x && fromTileY === y && toSpace === id)).toHaveLength(1);
       expect(portals.filter(({ toTileX, toTileY, fromSpace }) => toTileX === x && toTileY === y + 1 && fromSpace === id)).toHaveLength(1);
     }
-    expect(RELEASE_STEPS).toContain('village-houses');
+    expect(RELEASE_STEPS).not.toContain('village-houses');
   });
 
   it('gives everybody who lives there a bed and a free tile to work on, and the rope walk a wheel that makes rope', () => {
