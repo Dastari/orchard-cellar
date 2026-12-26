@@ -73,6 +73,12 @@ describe('the list of a release', () => {
     for (const [index, stack] of Object.entries(RIGHT)) w.give(alice, 'crafting', Number(index), stack);
     w.attempt(); expect(w.known()).toEqual([]);
   });
+  it('keeps the recipe list, retry timer and recipe book off the public subscription', () => {
+    const received = JSON.parse(readFileSync(new URL('../client-receives.json', import.meta.url), 'utf8'));
+    for (const table of ['untold_recipe', 'untold_try', 'player_known_recipe']) expect(received.tables).not.toHaveProperty(table);
+    expect(received.views.own_untold_recipes).toEqual({ columns: ['id', 'json'], perCaller: true });
+    expect(received.views.own_known_recipes.perCaller).toBe(true);
+  });
   it('lies in tables nobody can read, and one view shows what the caller found', () => {
     const tables = readFileSync(new URL('./untold-recipes.ts', import.meta.url), 'utf8'), source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
     expect(tables).toContain("table({ name: 'untold_recipe' }, {"); expect(tables).toContain("table({ name: 'untold_try' }, {"); expect(tables).not.toContain('public');

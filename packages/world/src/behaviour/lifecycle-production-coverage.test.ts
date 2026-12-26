@@ -95,8 +95,8 @@ describe('lifecycle registration versus production raise coverage', () => {
       use: { registrations: 135, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // A hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out.
-      secondary: { registrations: 401, production: 'raised' },
+      // Four kinds of drawing, the plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out.
+      secondary: { registrations: 405, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
       useWith: { registrations: 177, production: 'raised' },

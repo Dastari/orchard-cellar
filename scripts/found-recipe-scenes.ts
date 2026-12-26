@@ -38,7 +38,7 @@ export const FOUND_RECIPE_SCENES: Readonly<Record<string, (stage: Stage) => Prom
     await reader.key('Digit1');
     await reader.settle(900);
     await reader.shot('holding-drawing');
-    await reader.key('Space');
+    await reader.key('KeyF');
     await reader.until('drawing-read', `[...${view}.knownRecipes].some(row => row.recipeId === 'travellers_pack')`);
     await reader.shot('drawing-read');
   },
