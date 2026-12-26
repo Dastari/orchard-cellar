@@ -1,3 +1,4 @@
+import { chance, type ChanceDb } from '../chance.js';
 import {
   barrelCellarBatchCapacity,
   contentsOf,
@@ -241,7 +242,7 @@ function processorOptions(
       ...shared,
       ...(rates === undefined ? {} : { rates }),
       ...(pour === 0 ? {} : { freeUnits: (definition: ProcessContentDefinition, completed: number) =>
-        cleanBars(dependencies.contentRegistry(ctx), placeable.id, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, definition, completed, pour) }),
+        cleanBars(ctx.db, dependencies.contentRegistry(ctx), placeable.id, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, definition, completed, pour) }),
     };
   }
   return shared;
@@ -254,13 +255,13 @@ function fireOwner(placeable: WorldPlaceableRow, adapter: ProcessAdapter): World
 
 /** Clean Pour: every finished bar has its own small chance to cost no ore. */
 function cleanBars(
-  registry: ContentRegistry, placeableId: bigint, tick: bigint, definition: ProcessContentDefinition, completed: number, rank: number,
+  db: ChanceDb, registry: ContentRegistry, placeableId: bigint, tick: bigint, definition: ProcessContentDefinition, completed: number, rank: number,
 ): number {
   const bar = definition.outputs[0]?.item;
   if (bar === undefined || registry.items.get(bar)?.tags.includes('material.bar') !== true) return 0;
   let free = 0;
   for (let unit = 0; unit < completed; unit += 1) {
-    if (statelessRoll([placeableId.toString(), tick.toString(), unit, 'clean_pour'], 100) < cleanPourPercent(rank)) free += 1;
+    if (statelessRoll(chance(db, [placeableId.toString(), tick.toString(), unit, 'clean_pour']), 100) < cleanPourPercent(rank)) free += 1;
   }
   return free;
 }
