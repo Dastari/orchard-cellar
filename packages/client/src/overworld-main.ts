@@ -1268,7 +1268,7 @@ function rainLandsAt(terrain: TerrainArray, place: WetPlace, liftAt: (x: number,
   if (wetTileAt(terrain, tileX, tileY) !== WetTile.Water || bridgeSurface(topsideMapRecords(latestSnapshot)?.objects, tileX, tileY) !== undefined) return { kind: Landing.Ground, lift };
   return ringHasRoom(terrain, x, y) ? { kind: Landing.Water, lift } : NO_LANDING;
 }
-const lureThrows = new LureThrows({ rows: () => network.thrownLures(), lureOf: kind => latestSnapshot.content.registry.items.get(`item:${kind}`)?.lure, nameOf: kind => liveItemLabel(latestSnapshot, kind),
+const lureThrows = new LureThrows({ rows: () => network.nearLures(), lureOf: kind => latestSnapshot.content.registry.items.get(`item:${kind}`)?.lure, nameOf: kind => liveItemLabel(latestSnapshot, kind),
   throwAt: aim => { facePredictedTowardTile({ tileX: Math.floor(aim.x / TILE_SIZE_FIXED), tileY: Math.floor(aim.y / TILE_SIZE_FIXED) }); showResult(network.throwLure(aim), null, startLocalPresentation('drop', 0)); }, sound: (sound, place, space) => worldSounds.at(sound, place, space) });
 /** The place on the ground under the pointer, or without one a few tiles ahead. */
 function lureAim(pointer = worldPointer): { readonly x: number; readonly y: number } | null {
@@ -3982,7 +3982,7 @@ function update(): void {
       casts: [...network.magicCasts()].filter(({ owner }) => owner.toHexString() === snapshot.identityHex),
       threwTick: [...network.climbingRopes()].find(rope => rope.owner.toHexString() === snapshot.identityHex && rope.hungTick + 20n > tick && standsAt === String(Object.values(ropeFoot(rope as never))))?.hungTick,
     }, performance.now());
-    lureThrows.listen({ own: snapshot.identityHex, space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, walls: worldCollision.obstacles ?? [] });
+    lureThrows.listen({ space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, walls: worldCollision.obstacles ?? [] });
     othersHeard.observe(otherPlayers(snapshot), {
       space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, registry: snapshot.content.registry,
       raining: weather.raining, walls: worldCollision.obstacles ?? [],
@@ -7755,7 +7755,7 @@ function renderFrame(alpha = 1): void {
     )) renderItems += 1;
   if (!interfaceHidden && !debugEntitiesHidden) {
     const scene: LureScene = { context, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, tick: renderTickClock.renderTick, projectedY: (x, y, deck) => y - projectionOn(x, y, deck) };
-    renderItems += lureThrows.drawRings(scene, snapshot.identityHex, reducedMotionPreference.matches || readReducedMotion());
+    renderItems += lureThrows.drawRings(scene, reducedMotionPreference.matches || readReducedMotion());
     if (far === null && !touchControls.available && overworldUi.openWindow === null && !chatOverlay.isOpen && !homesteadBuildMode && localMount(snapshot) === null && worldPointer !== null
       && lureThrows.drawAim(scene, selectedItem(snapshot), ownStanding(), lureAim(), worldCollision)) renderItems += 1;
   }

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED as TILE, type CollisionMap } from '@orchard/sim';
 import { LureThrows, lurePoint, lureRings, RING_TICKS, type LureRow, type LureScene } from './lure-throw.js';
 
-const SIZE = 40, pebble = bootstrapContentRegistry().items.get('item:pebble')!.lure!, me = { toHexString: () => 'me' }, other = { toHexString: () => 'other' };
+const SIZE = 40, pebble = bootstrapContentRegistry().items.get('item:pebble')!.lure!;
 const at = (x: number, y: number) => ({ x: x * TILE, y: y * TILE });
-const row = (more: Partial<LureRow> = {}): LureRow => ({ id: 1n, owner: other, item: 'pebble', spaceId: 0, fromX: 10 * TILE, fromY: 10 * TILE, ...at(15, 10), deck: false, thrownTick: 100n, landsTick: 110n, ...more });
+const row = (more: Partial<LureRow> = {}): LureRow => ({ id: 1n, own: false, item: 'pebble', spaceId: 0, fromX: 10 * TILE, fromY: 10 * TILE, ...at(15, 10), deck: false, thrownTick: 100n, landsTick: 110n, ...more });
 function thrown(rows: LureRow[]) {
   const throwAt = vi.fn(), sound = vi.fn();
   return { throwAt, sound, lures: new LureThrows({ rows: () => rows, lureOf: kind => kind === 'pebble' ? pebble : undefined, nameOf: () => 'Pebble', throwAt, sound }) };
@@ -39,12 +39,12 @@ describe('a pebble in the air', () => {
   });
 });
 describe('the clack', () => {
-  const from = (x: number, tick = 111n) => ({ own: 'me', space: 0, listener: at(x, 10), tick, walls: [] });
+  const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [] });
   it('is heard once, six tiles round, and by the one who threw it from any distance', () => {
     const { lures, sound } = thrown([row()]); lures.listen(from(20, 109n)); expect(sound).not.toHaveBeenCalled();
     lures.listen(from(20)); lures.listen(from(20, 112n)); expect(sound).toHaveBeenCalledTimes(1); expect(sound.mock.calls[0]![0]).toMatchObject({ recording: 'stone' });
     const far = thrown([row()]); far.lures.listen(from(22)); expect(far.sound).not.toHaveBeenCalled();
-    const own = thrown([row({ owner: me })]); own.lures.listen(from(23)); expect(own.sound).toHaveBeenCalledTimes(1);
+    const own = thrown([row({ own: true })]); own.lures.listen(from(23)); expect(own.sound).toHaveBeenCalledTimes(1);
   });
   it('is not heard by whoever arrives later, nor from another space', () => {
     const late = thrown([row()]); late.lures.listen(from(15, 200n)); const away = thrown([row({ spaceId: 4 })]); away.lures.listen(from(15));
@@ -53,7 +53,7 @@ describe('the clack', () => {
   it('sends rings out as far as it is heard, for the one who threw it; others see small ones', () => {
     expect(lureRings(-1, 96)).toEqual([]); expect(lureRings(RING_TICKS, 96)).toEqual([]);
     expect(lureRings(RING_TICKS - .01, 96)[0]!.radius).toBeCloseTo(96, 0); expect(lureRings(3, 96, true)).toMatchObject([{ radius: 96 }]);
-    const wide = (own: string) => { const { lures } = thrown([row({ owner: me })]), { fills, scene } = picture(); lures.drawRings(scene(123), own, false); return Math.max(...fills.map(([x]) => x!)) - 15 * 16; };
-    expect(wide('me')).toBeGreaterThan(85); expect(wide('other')).toBeLessThanOrEqual(16);
+    const wide = (own: boolean) => { const { lures } = thrown([row({ own })]), { fills, scene } = picture(); lures.drawRings(scene(123), false); return Math.max(...fills.map(([x]) => x!)) - 15 * 16; };
+    expect(wide(true)).toBeGreaterThan(85); expect(wide(false)).toBeLessThanOrEqual(16);
   });
 });

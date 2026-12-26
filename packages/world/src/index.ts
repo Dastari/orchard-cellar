@@ -124,7 +124,7 @@ import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
-import { landLures, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
+import { landLures, nearLureRow, nearLureRows, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
 import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
@@ -9923,6 +9923,11 @@ export const ownNightShop = spacetimedb.view(
 );
 
 /** The lock the caller works at. */
+export const nearLures = spacetimedb.view(
+  { name: 'near_lures', public: true }, t.array(nearLureRow),
+  (view) => nearLureRows(view as unknown as WorldReducerContext),
+);
+
 export const ownTownLock = spacetimedb.view(
   { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
   (view) => ownTownLockRows(view as unknown as WorldReducerContext),
