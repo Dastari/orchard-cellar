@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
-import { equipmentDescriptionLines, equipmentModifierLabel } from './equipment-description.js';
+import { courseNote, equipmentDescriptionLines, equipmentModifierLabel } from './equipment-description.js';
 import type { Modifier } from '@orchard/sim';
 import { EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 const registry=bootstrapContentRegistry();
@@ -73,4 +73,13 @@ describe('equipment inspection',()=>{
       expect(equipmentModifierLabel(mod).split(' ')[0]).toBe(legacy(mod).split(' ')[0]);
     }
   });
+});
+
+it('names the other wines and shows only the two leading benefits in the bag', () => {
+  const note = courseNote(registry, 'select_grape_wine', '4|1|Maker|cherry_wine|apple_wine');
+  expect(note).toContain('Blended with Cherry Wine and Apple Wine');
+  expect(note).toContain('+14% max mana');
+  expect(note).toContain('+7.7% melee power');
+  expect(note).not.toContain('running speed');
+  expect(note).toContain('One drink at a time');
 });
