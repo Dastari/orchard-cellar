@@ -1,0 +1,61 @@
+{
+  "name": "icon_utility_sleeping_cloth",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....3....3......",
+        "....33...33.....",
+        "....323..63.....",
+        "...363..323.....",
+        "....93..03......",
+        "....33305100....",
+        "....005522210...",
+        "..005566222210..",
+        "005556622221110.",
+        ".048862222114440",
+        ".00411211144210.",
+        "...041114412210.",
+        "....04445417270.",
+        ".....050000110..",
+        "......0....010..",
+        "............0..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a2c3e",
+    "1": "#f8ebd0",
+    "2": "#92c8ee",
+    "3": "#122244",
+    "4": "#5a4550",
+    "5": "#fffaee",
+    "6": "#ffffff",
+    "7": "#bfa28e",
+    "8": "#e2cdb0",
+    "9": "#c8e8fb"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_sleeping_cloth.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_sleeping_cloth.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

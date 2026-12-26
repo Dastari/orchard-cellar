@@ -10,7 +10,7 @@ export const ALARM_MARK_MS = 1_200;
 export const CALM_ACTIVITIES: ReadonlySet<string> = new Set(['watching', 'turning', 'strolling', 'suspicious']);
 const WONDERS: ReadonlySet<string> = new Set(['suspicious', 'searching']);
 /** Moments that say nothing about whether it has noticed somebody. */
-const SILENT: ReadonlySet<string> = new Set(['idle', 'dormant', 'defeated', 'returning']);
+const SILENT: ReadonlySet<string> = new Set(['idle', 'dormant', 'defeated', 'returning', 'asleep']);
 
 export interface Watcher { readonly id: bigint; readonly health: number; readonly wanderDirection: string }
 

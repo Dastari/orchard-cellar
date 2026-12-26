@@ -1173,6 +1173,25 @@
     }
   },
   {
+    "id": "item:blowpipe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blowpipe",
+    "icon": {
+      "asset": "icon_utility_blowpipe"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.quiet_tool"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:blue_dye",
     "kind": "item",
     "schemaVersion": 1,
@@ -5199,6 +5218,24 @@
     }
   },
   {
+    "id": "item:cosh",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cosh",
+    "icon": {
+      "asset": "icon_utility_cosh"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.quiet_tool"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:cottage_plans",
     "kind": "item",
     "schemaVersion": 1,
@@ -6297,6 +6334,102 @@
       "slot": "feet",
       "itemLevel": 14
     }
+  },
+  {
+    "id": "item:dart_plain",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plain Dart",
+    "icon": {
+      "asset": "icon_utility_dart_plain"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "utility.dart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:dart_poison",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Poison Dart",
+    "icon": {
+      "asset": "icon_utility_dart_poison"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "utility.dart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:dart_sleep",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sleep Dart",
+    "icon": {
+      "asset": "icon_utility_dart_sleep"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "utility.dart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:darts_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Hunter's Blowpipe",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:blowpipe",
+              "recipe:dart_plain",
+              "recipe:dart_sleep",
+              "recipe:dart_poison",
+              "recipe:sleeping_cloth"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:date",
@@ -9020,6 +9153,25 @@
     "economy": {
       "buy": null,
       "sell": 49
+    }
+  },
+  {
+    "id": "item:fork_pick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fork Pick",
+    "icon": {
+      "asset": "icon_utility_fork_pick"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.crafted",
+      "utility.lock_pick"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 45
     }
   },
   {
@@ -29823,6 +29975,152 @@
     }
   },
   {
+    "id": "item:key_camp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Old Camp Key",
+    "icon": {
+      "asset": "icon_utility_key_iron"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:key_giants",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Giants' Key",
+    "icon": {
+      "asset": "icon_utility_key_brass"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:key_hill",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hill Key",
+    "icon": {
+      "asset": "icon_utility_key_brass"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:key_lagoon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lagoon Key",
+    "icon": {
+      "asset": "icon_utility_key_brass"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:key_moor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moor Key",
+    "icon": {
+      "asset": "icon_utility_key_iron"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:key_ring",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Key Ring",
+    "icon": {
+      "asset": "icon_utility_key_ring"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    },
+    "containerSize": "small",
+    "holds": {
+      "places": 24,
+      "columns": 6,
+      "words": "Keys",
+      "takes": [
+        "item.key"
+      ],
+      "gathers": true
+    }
+  },
+  {
+    "id": "item:key_ruin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ruin Key",
+    "icon": {
+      "asset": "icon_utility_key_iron"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:key_wreck",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wreck Key",
+    "icon": {
+      "asset": "icon_utility_key_steel"
+    },
+    "maxStack": 9,
+    "tags": [
+      "item.key"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:kilt",
     "kind": "item",
     "schemaVersion": 1,
@@ -30841,6 +31139,99 @@
       "slot": "body",
       "itemLevel": 3
     }
+  },
+  {
+    "id": "item:lock_rake",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lock Rake",
+    "icon": {
+      "asset": "icon_utility_lock_rake"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.crafted",
+      "utility.lock_pick"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 45
+    }
+  },
+  {
+    "id": "item:lock_rake_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Drawing: Lock Rake",
+    "icon": {
+      "asset": "icon_craft_parchment"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:lock_rake"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:locks_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Locksmith's Handbook",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:fork_pick",
+              "recipe:pick_roll",
+              "recipe:oil_flask"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:long_ash_bow",
@@ -32760,6 +33151,24 @@
     }
   },
   {
+    "id": "item:oil_flask",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oil Flask",
+    "icon": {
+      "asset": "icon_utility_oil_flask"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.crafted",
+      "utility.oil"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:oil_gloves",
     "kind": "item",
     "schemaVersion": 1,
@@ -34245,6 +34654,34 @@
     "fish": {
       "leastGrams": 150,
       "mostGrams": 1900
+    }
+  },
+  {
+    "id": "item:pick_roll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Thief's Roll",
+    "icon": {
+      "asset": "icon_utility_pick_roll"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    },
+    "containerSize": "small",
+    "holds": {
+      "places": 12,
+      "columns": 6,
+      "words": "Lock picks, tension irons",
+      "takes": [
+        "utility.lock_pick",
+        "utility.tension_iron"
+      ]
     }
   },
   {
@@ -40839,6 +41276,25 @@
     }
   },
   {
+    "id": "item:sleeping_cloth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sleeping Cloth",
+    "icon": {
+      "asset": "icon_utility_sleeping_cloth"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "utility.quiet_tool"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
     "id": "item:slime_gel",
     "kind": "item",
     "schemaVersion": 1,
@@ -45862,6 +46318,44 @@
     }
   },
   {
+    "id": "item:vial_poison",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vial of Poison",
+    "icon": {
+      "asset": "icon_alchemy_vial_poison"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.vial"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
+    "id": "item:vial_sleep",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vial of Sleep",
+    "icon": {
+      "asset": "icon_alchemy_vial_sleep"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.vial"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:wader_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -46726,6 +47220,61 @@
       "buy": 18,
       "sell": 4
     }
+  },
+  {
+    "id": "item:whisper_pick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Whisper Pick",
+    "icon": {
+      "asset": "icon_utility_whisper_pick"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.crafted",
+      "utility.lock_pick"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 300
+    }
+  },
+  {
+    "id": "item:whisper_pick_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Drawing: Whisper Pick",
+    "icon": {
+      "asset": "icon_craft_parchment"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:whisper_pick"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:white_grape",

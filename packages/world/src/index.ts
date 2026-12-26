@@ -101,6 +101,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_pursuit } from './private-answers.js';
+import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
@@ -118,13 +119,15 @@ import { campHasOtherPeople, campIsSeen, campsToSettle, type CampsToSettle } fro
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
-import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import { drivenOffBy } from './driven-off.js';
 import { player_standing } from './standing.js';
 import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
+import { launchDart, nearDartRow, nearDartRows, quiet_dart, quiet_source } from './quiet-darts.js';
+import { beginDrag, beginQuiet, dragsSomebody, endQuiet, quiet_rest, quiet_work, stepQuietTools, type QuietServices } from './quiet-tools.js';
 import { landLures, nearLureRow, nearLureRows, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
 import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
@@ -144,7 +147,7 @@ import { hurtSerpent, sea_hunt, serpentOpen, SERPENT, stepSeaHunt, sweepSeaHunts
 import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, tickPassages, type CrewedShip } from './sea-passage.js';
 import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
-  containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
+  containerClaims, containerHoldsSpellChapter, filledCellsInSight, gatheringPouch, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import {
@@ -4166,8 +4169,8 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
-  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack,
-  trespass, area_welcome, area_pursuit, night_guest,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack, quiet_work, quiet_rest, quiet_dart, quiet_source,
+  trespass, area_welcome, area_pursuit, night_guest, known_crime, town_deed,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -6373,7 +6376,8 @@ function handsOccupiedFor(
 ): boolean {
   return carriedChestFor(ctx, identity) !== null
     || carriedCombatTargetFor(ctx, identity) !== null
-    || carriedPlaceableFor(ctx, identity) !== null;
+    || carriedPlaceableFor(ctx, identity) !== null
+    || dragsSomebody(ctx.db, identity);
 }
 
 function mountedNpcFor(
@@ -8642,6 +8646,10 @@ function migrateWorldForOceanExpansion(ctx: WorldReducerContext, installedVersio
   // module migration; dropping them avoids translating an in-flight trace.
   ctx.db.magic_cast.clear();
   ctx.db.spell_state.clear();
+  ctx.db.quiet_work.clear();
+  ctx.db.quiet_rest.clear();
+  ctx.db.quiet_dart.clear();
+  ctx.db.quiet_source.clear();
   ctx.db.world_projectile.clear();
   ctx.db.projectile_charge.clear();
   for (const row of ctx.db.world_chest.iter()) {
@@ -9926,6 +9934,12 @@ export const ownPrivateAreas = spacetimedb.view(
 export const ownNightShop = spacetimedb.view(
   { name: 'own_night_shop', public: true }, t.array(ownNightShopRow),
   (view) => ownNightShopRows(view as unknown as WorldReducerContext),
+);
+
+/** Anonymous flights in this viewer's vicinity. */
+export const nearDarts = spacetimedb.view(
+  { name: 'near_darts', public: true }, t.array(nearDartRow),
+  (view) => nearDartRows(view as unknown as WorldReducerContext),
 );
 
 /** Pebbles landing near the caller. */
@@ -22731,6 +22745,19 @@ function requirePlaceablePlacementTile(
   requireWayOut(ctx, position.spaceId, tileX, tileY, reference);
 }
 
+/** Lays goods into a pouch in the bag that gathers such things by itself, such as keys onto their ring. Returns how many
+ * it took. With `whole` it takes all of them or none. */
+function gatherIntoPouch(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], stack: ItemStack, whole: boolean): number {
+  const registry = contentRegistry(ctx);
+  if (!hotbarAndBackpackCells(ctx, identity).some(cell => runtimeItemHolds(registry, cell.itemKind)?.gathers === true)) return 0;
+  const inventory = loadPlayerInventory(ctx, identity), { hotbar, backpack } = inventory.containers;
+  const found = gatheringPouch(ctx.db, { hotbar, backpack }, registry, stack, activeItemContainerContent(ctx));
+  if (found === null || (whole && found.taken < stack.quantity)) return 0;
+  const after = withSenderErrors(() => settlePouches(ctx.db, [found.pouch], { hotbar, backpack, [found.after.id]: found.after }, identity, runtimeStoredStackCodec(registry), () => false));
+  writePlayerInventory(ctx, inventory, { hotbar, backpack }, { hotbar: after.hotbar!, backpack: after.backpack! });
+  return found.taken;
+}
+
 function insertPlayerCarriedItem(
   ctx: WorldReducerContext,
   itemKind: string,
@@ -22738,6 +22765,7 @@ function insertPlayerCarriedItem(
   metadata: { readonly lit?: boolean; readonly durability?: number; readonly label?: string } = {},
   identity = ctx.sender,
 ): boolean {
+  if (gatherIntoPouch(ctx, identity, { itemKind, quantity, ...metadata }, true) > 0) return true;
   const inventory = loadPlayerInventory(ctx, identity);
   const sourceId = 'placeable-pickup';
   const moved = quickMoveItemStack({
@@ -26400,6 +26428,21 @@ export const pickupWorldItem = spacetimedb.reducer(
     if (!itemWithinPickupReach(position.x, position.y, item.x, item.y) || deckBetween(ctx, position, item)) throw new SenderError('item_out_of_range');
     const maximum = runtimeMaxStack(contentRegistry(ctx), item.itemKind);
     if (maximum === null) throw new SenderError('unknown_item_kind');
+    const pickedUp = (rows: readonly { readonly row: WorldItemRow; readonly quantity: number }[]): void => {
+      const total = BigInt(rows.reduce((sum, { quantity }) => sum + quantity, 0));
+      recordPlayerStatistic(ctx, ctx.sender, 'items_picked_up', total, clock.authorityTick, item.itemKind);
+      recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', total, clock.authorityTick, item.itemKind);
+      for (const { row, quantity } of rows) {
+        if (quantity === row.quantity) ctx.db.world_item.id.delete(row.id);
+        else ctx.db.world_item.id.update({ ...row, quantity: row.quantity - quantity });
+      }
+    };
+    const gathered = gatherIntoPouch(ctx, ctx.sender, { itemKind: item.itemKind, quantity: item.quantity, lit: item.lit, ...contentsOf(item) }, false);
+    if (gathered > 0) {
+      ctx.db.player_position.identity.update({ ...position, actionKind: 'pickup', actionStartedTick: nextActionStartedTick(position.actionStartedTick, clock.authorityTick) });
+      pickedUp([{ row: item, quantity: gathered }]);
+      return;
+    }
     const inventory = loadPlayerInventory(ctx, ctx.sender);
     const carried = carriedPickupContainer(inventory);
     const candidates: WorldItemRow[] = maximum === 1
@@ -26453,17 +26496,7 @@ export const pickupWorldItem = spacetimedb.reducer(
       actionKind: 'pickup',
       actionStartedTick: nextActionStartedTick(position.actionStartedTick, clock.authorityTick),
     });
-    recordPlayerStatistic(
-      ctx, ctx.sender, 'items_picked_up', BigInt(totalInserted), clock.authorityTick, item.itemKind,
-    );
-    recordPlayerStatistic(
-      ctx, ctx.sender, 'items_obtained', BigInt(totalInserted), clock.authorityTick, item.itemKind,
-    );
-    for (const entry of consumed) {
-      const remainder = entry.row.quantity - entry.quantity;
-      if (remainder === 0) ctx.db.world_item.id.delete(entry.row.id);
-      else ctx.db.world_item.id.update({ ...entry.row, quantity: remainder });
-    }
+    pickedUp(consumed);
   },
 );
 
@@ -27725,7 +27758,7 @@ function campWatchers(ctx:WorldReducerContext,definition:HearthEncounterDefiniti
   if(definition.activation==='interact')return [];
   return [...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].flatMap(profile=>{
     const npc=ctx.db.world_npc.id.find(profile.npcId),authored=runtimeHearthEnemyDefinition(contentRegistry(ctx),profile.enemyKind);
-    return npc===null||authored===null||npc.health===0||profile.generation!==generation?[]:[{npc,senses:authored.senses,
+    return npc===null||authored===null||npc.health===0||profile.generation!==generation||isAsleep(ctx.db,npc.id,tick)?[]:[{npc,senses:authored.senses,
       ...(profile.level===0?{}:{noticeOf:({identity}:PlayerPositionRow)=>isUnseen(ctx.db,identity,tick)?0:levelMeeting(ctx,contentRegistry(ctx),profile.level,identity,tick).notice}),
       ...(authored.group?.callTiles===undefined?{}:{callTiles:authored.group.callTiles})}];
   });
@@ -28133,7 +28166,8 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
 
 function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
   damageCenti:number,critical:boolean,tick:bigint,attackOrigin?:Standing,
-  xpTrack: 'combat' | 'magic' = 'combat'):number {
+  xpTrack: 'combat' | 'magic' = 'combat',
+  /** Nobody hears it but those right beside. */ unheard = false):number {
   if(!outdoorEnemyDamageAllowed(ctx,npc,attacker,attackOrigin))return 0;
   if(npc.kind===SERPENT){
     noteFight(ctx,attacker,tick);
@@ -28149,12 +28183,12 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   // Spells and companions have no first blow; an arrow comes with the place it was shot from.
   const target=rank==='elite'||rank==='common'&&profile.elite!==''?'strong':rank;
   const permille=xpTrack==='magic'?1000:firstBlow(ctx,npc,attacker,{by:attackOrigin===undefined?'melee':'bow',target,
-    alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=permille>1000;
+    alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=unheard||permille>1000;
   const blow=fightTakes(ctx,npc.id,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)*dealt/100_000)),tick,attackOrigin!==undefined,phaseOf(ctx,npc.id,authored)?.takenPermille);
   if(blow<=0)return 0;
   showThemself(ctx.db,attacker);
   const hit=Math.min(npc.health,blow),taken=quiet?quietApplied(target,npc.health,hit):hit;
-  const {applied,gaveUp}=finishingBlow(npc.health,profile.maximumHealth,taken,authored.givesUpBelowPermille,
+  const {applied,gaveUp}=finishingBlow(npc.health,profile.maximumHealth,taken,unheard?undefined:authored.givesUpBelowPermille,
     quiet&&(target==='strong'||target==='boss'));
   if(!isHelper(profile)){
     const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
@@ -32068,6 +32102,7 @@ export const stepWorld = spacetimedb.reducer(
       noises: noisesNow(ctx.db, authorityTick),
     });
     watch.settleCovers();
+    stepQuietTools(ctx, quietServices, { tick: authorityTick, players: outdoorPlayers, watch, collision: spaceId => collisionBySpace.get(spaceId) });
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);
     const occupiedNpcs = [...npcsBySpace.values()].flat();
@@ -33230,6 +33265,8 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
   ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
     facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
 });
+/** So long after the last blow a guard waits before they lead somebody away. */
+const LED_AFTER_FIGHT_SECONDS = 5;
 const lureServices: LureServices = {
   registry: contentRegistry,
   requireReady: ropeServices.requireReady,
@@ -33255,10 +33292,15 @@ const townServices: TownServices = {
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
     if (protectedInScene(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)) throw new SenderError('player_unavailable');
   },
+  mayBeLed: (ctx, identity) => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (mountedNpcFor(ctx, identity) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
+    try { requireCombatActionReady(ctx, identity, tick); return true; } catch { return false; }
+  },
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,
   give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
-  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0),
+  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0) || goodsInPouches(ctx, ctx.sender, itemKind).length > 0,
   spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
   find: (ctx, identity, lootId) => {
     const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -33304,6 +33346,32 @@ const inTown = (ctx: WorldReducerContext): void => {
 };
 /** A knock at a shop that is closed, or the bell at the inn. */
 export const callForShopkeeper = spacetimedb.reducer({ npcId: t.u64() }, (ctx, { npcId }) => { inTown(ctx); callShopkeeper(ctx, contentRegistry(ctx), nightShopServices, npcId); });
+const quietServices: QuietServices = {
+  registry: contentRegistry,
+  requireReady: (ctx, position) => {
+    townServices.requireReady(ctx, position);
+    if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  },
+  inHand: ctx => { const row = ctx.db.player_survival.identity.find(ctx.sender); return (row === null ? null : selectedInventorySlot(ctx, ctx.sender, row.selectedSlot))?.itemKind ?? 'empty'; },
+  has: (ctx, identity, itemKind) => hotbarAndBackpackCells(ctx, identity).some(cell => cell.itemKind === itemKind && cell.quantity > 0) || goodsInPouches(ctx, identity, itemKind).length > 0,
+  spend: (ctx, identity, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1, identity),
+  mayFight: (ctx, npc, identity, from) => outdoorEnemyDamageAllowed(ctx, npc, identity, from),
+  clear: (ctx, spaceId, from, to) => !shotObstructed(from, to, collisionForSpace(ctx, spaceId)),
+  hurt: (ctx, npc, identity, damageCenti, tick, from) => { damageOutdoorEnemy(ctx, npc, identity, damageCenti, false, tick, from); },
+  // More than anybody has. The place is their own, so that nothing stands between by then.
+  fell: (ctx, npc, identity, tick) => { damageOutdoorEnemy(ctx, npc, identity, 5_000_000, false, tick, npc, 'combat', true); },
+  intelligence: (ctx, identity, tick) => resolvedStatsForRow(ctx, ensurePlayerStats(ctx, identity, tick), identity, tick).attributes.int,
+  mayLie: (ctx, npc, to, collision) => {
+    const profile = ctx.db.outdoor_enemy_profile.npcId.find(npc.id), definition = profile === null ? null : runtimeHearthEncounterDefinition(contentRegistry(ctx), profile.encounterId), policy = liveIslandCombatPolicy(ctx, npc.spaceId);
+    return definition !== null && policy !== undefined && outdoorMovementAllowed(policy, definition, npc, to, collision);
+  },
+  launch: launchDart,
+  write: updateWorldNpc,
+};
+/** The blowpipe, the cosh and the cloth, each on somebody who is close enough. `item`: the dart. */
+export const useQuietTool = spacetimedb.reducer({ npcId: t.u64(), item: t.string() }, (ctx, { npcId, item }) => { inTown(ctx); beginQuiet(ctx, quietServices, npcId, item); });
+export const dragSleeper = spacetimedb.reducer({ npcId: t.u64() }, (ctx, { npcId }) => { inTown(ctx); beginDrag(ctx, quietServices, npcId); });
+export const letGoOfSleeper = spacetimedb.reducer({}, ctx => { inTown(ctx); endQuiet(ctx, ctx.sender); });
 export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
 export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
 export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });

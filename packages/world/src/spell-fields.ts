@@ -1,4 +1,4 @@
-import { FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED as T } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL as U, isUndead, TILE_SIZE_FIXED as T } from '@orchard/sim';
 import { distance, readStrikes, wallPlaces, writeStrikes, type Point, type Strike } from '@orchard/sim/pixel-magic';
 import type { SpellBehaviour, SpellMoment } from './spell-kinds.js';
 import { elementsMeet, fireFalls } from './spell-elements.js';
@@ -10,8 +10,7 @@ import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, resistedTicks, st
 const aimOf = ({ cast }: SpellMoment): Point => ({ x: cast.aimX, y: cast.aimY });
 type Enemy = ReturnType<typeof enemiesNear>[number];
 
-/** Bones and spirits: daylight hurts them. */
-export const isUndead = (kind: string): boolean => /^(?:rogue_)?skeleton|skull|ghost|wraith/u.test(kind);
+export { isUndead };
 
 /** The enemies of a ring that the caster may harm, the nearest first. */
 export const inRing = (moment: SpellMoment, at: Point, reach: number): Enemy[] => enemiesNear(moment, at, reach)

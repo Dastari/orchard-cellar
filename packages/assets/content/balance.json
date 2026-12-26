@@ -1851,6 +1851,60 @@
     "description": "World ticks that whoever strikes out of a mist can be seen by everybody."
   },
   {
+    "id": "balance:quiet_dart_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.quiet",
+    "value": 300,
+    "unit": "count",
+    "description": "What a plain dart from a blowpipe hurts, in hundredths of Health."
+  },
+  {
+    "id": "balance:quiet_dart_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.quiet",
+    "value": 7,
+    "unit": "count",
+    "description": "How many tiles a dart flies."
+  },
+  {
+    "id": "balance:quiet_drag_slow",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.quiet",
+    "value": 67,
+    "unit": "count",
+    "description": "How much slower somebody walks who drags a sleeper, in percent."
+  },
+  {
+    "id": "balance:quiet_guard_rest_minutes",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.quiet",
+    "value": 30,
+    "unit": "count",
+    "description": "For so many minutes the same guard cannot be put to sleep again."
+  },
+  {
+    "id": "balance:quiet_sleep_seconds",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.quiet",
+    "value": 60,
+    "unit": "count",
+    "description": "So many seconds somebody sleeps after a sleep dart, a cosh or a sleeping cloth."
+  },
+  {
+    "id": "balance:quiet_venom_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.quiet",
+    "value": 150,
+    "unit": "count",
+    "description": "What a poison dart hurts each second for four seconds, in hundredths of Health."
+  },
+  {
     "id": "balance:residence_construction_v1",
     "kind": "balance",
     "schemaVersion": 1,

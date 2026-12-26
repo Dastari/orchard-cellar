@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, easingTicks, heldKey, heldLongEnough, insideTown, hearthInteriorCollision, hearthInteriorNativePlacements, lockedGoods, lockPin, parseTownLawDefinition, PIN_TOP, pinHeight, pinSets, positionCollides, reachesGood, roomPlanCollisionForSpace, roomPlanForSpace,
-  runtimeHearthInteriorForSpace, TILE_SIZE_FIXED, TOWN_LOCK_KINDS, townLawOf, wildChest } from './index.js';
+import { bootstrapContentRegistry, easingTicks, heldKey, heldLongEnough, insideTown, hearthInteriorCollision, hearthInteriorNativePlacements, lockedGoods, lockPin, lockTool, lockWear, parseTownLawDefinition, PICK_WORN_OUT, pickFor, pickNoise, PIN_TOP, pinHeight, pinSets, positionCollides, reachesGood, roomPlanCollisionForSpace, roomPlanForSpace,
+  runtimeHearthInteriorForSpace, runtimeItemHolds, slipWear, TILE_SIZE_FIXED, TOWN_LOCK_KINDS, townLawOf, wildChest } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
@@ -21,6 +21,41 @@ describe('a pin', () => {
   });
   it('cannot have been held for longer than the time that passed', () => { expect([heldLongEnough(1_000, 0n, 20n), heldLongEnough(1_500, 0n, 20n), heldLongEnough(1_501, 0n, 20n), heldLongEnough(-1, 0n, 20n), heldLongEnough(.5, 0n, 20n)]).toEqual([true, true, false, false, false]); });
   it('takes longer without the game than with a good hand', () => { for (const kind of TOWN_LOCK_KINDS) { const { pins, riseTenths } = law.picking.kinds[kind]; expect(easingTicks(law, kind) / 20).toBeGreaterThan(pins * riseTenths / 10 * 1.5); } });
+});
+describe('a pick', () => {
+  const having = (...kinds: string[]) => (kind: string) => kinds.includes(kind), named = (kind: string) => law.picking.picks!.find(({ item }) => item === `item:${kind}`)!;
+  it('still opens with a hook pick while the previous content is live', () => {
+    const { kinds, slipTenths, easyPermille } = law.picking;
+    const picking = { kinds, slipTenths, easyPermille, slipsAPick: 3 };
+    const old = parseTownLawDefinition({ ...law, picking });
+    expect(old.picking).toEqual(picking);
+    expect(pickFor(old, 'iron', 'empty', having('hook_pick'))).toMatchObject({ item: 'item:hook_pick', slips: 3 });
+    expect(() => parseTownLawDefinition({ ...law, picking: { ...law.picking, slipsAPick: 3 } })).toThrow('either');
+  });
+  it('is the plainest one that suits the lock, unless somebody holds another', () => {
+    const all = having('hook_pick', 'fork_pick', 'lock_rake', 'whisper_pick'), taken = (kind: 'iron' | 'brass' | 'steel', hand = 'empty', has = all) => pickFor(law, kind, hand, has)?.item;
+    expect([taken('iron'), taken('brass'), taken('steel')]).toEqual(['item:hook_pick', 'item:fork_pick', 'item:fork_pick']);
+    expect(taken('steel', 'whisper_pick')).toBe('item:whisper_pick'); expect(taken('brass', 'oil_flask')).toBe('item:fork_pick');
+    expect(taken('steel', 'empty', having('hook_pick'))).toBe('item:hook_pick'); expect(taken('iron', 'empty', having('whisper_pick'))).toBe('item:whisper_pick'); expect(taken('iron', 'empty', having())).toBeUndefined();
+  });
+  it('lasts as long as its kind does', () => {
+    const slips = (kind: string) => PICK_WORN_OUT / slipWear(named(kind)), locks = (kind: string) => PICK_WORN_OUT / lockWear(named(kind));
+    expect([slips('hook_pick'), slips('fork_pick'), slips('lock_rake')]).toEqual([3, 6, 3]); expect(slipWear(named('whisper_pick'))).toBe(0);
+    expect([locks('lock_rake'), locks('whisper_pick')]).toEqual([3, 10]); expect([lockWear(named('hook_pick')), lockWear(named('fork_pick'))]).toEqual([0, 0]);
+  });
+  it('is heard as far as its kind is, and oil hushes the lock', () => {
+    const tiles = (kind: string, way: 'slip' | 'slow', oiled = false) => pickNoise(law, named(kind), way, oiled) / TILE_SIZE_FIXED;
+    expect([tiles('hook_pick', 'slip'), tiles('fork_pick', 'slip'), tiles('lock_rake', 'slip'), tiles('whisper_pick', 'slip')]).toEqual([4, 4, 8, 1]);
+    expect([tiles('hook_pick', 'slow'), tiles('lock_rake', 'slow'), tiles('whisper_pick', 'slow')]).toEqual([0, 6, 0]); expect([tiles('hook_pick', 'slip', true), tiles('lock_rake', 'slow', true)]).toEqual([1, 1.5]);
+  });
+  it('that is a rake takes half the time of the slow way', () => { for (const kind of TOWN_LOCK_KINDS) expect(easingTicks(law, kind, named('lock_rake'))).toBeCloseTo(easingTicks(law, kind) / 2, -1); });
+  it('has a place in the roll, and each key one on the ring', () => {
+    const takes = (pouch: string, kind: string) => registry.items.get(`item:${kind}`)!.tags.some(tag => runtimeItemHolds(registry, pouch)!.takes!.includes(tag));
+    for (const { item } of law.picking.picks!) { expect(takes('pick_roll', lockTool(item))).toBe(true); expect(takes('key_ring', lockTool(item))).toBe(false); }
+    const keys = law.locked.flatMap(({ key }) => key === undefined ? [] : [key]); expect(new Set(keys).size).toBe(law.locked.filter(wildChest).length);
+    for (const key of keys) { expect(takes('key_ring', lockTool(key))).toBe(true); expect([...registry.loots.values()].some(loot => JSON.stringify(loot).includes(`"${key}"`))).toBe(true); }
+    expect(takes('key_ring', 'found_keys')).toBe(false);
+  });
 });
 describe('the locks of the town', () => {
   it.each(law.locked.filter(lock => !wildChest(lock)).map(lock => [lock.id, lock] as const))('%s is a piece of furniture one can stand before, with something in it', (_id, lock) => {
