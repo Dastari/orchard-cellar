@@ -205,6 +205,25 @@ describe('guards', () => {
     let seconds = 0; while (it.sought()?.['stage'] !== 'held' && seconds < 60) { it.step(20); seconds += 1; }
     expect(it.sought()).toMatchObject({ stage: 'held', guard: WEST }); expect(seconds).toBeLessThan(55);
   });
+  it('finish the last stretch round a house without turning back for another street', () => {
+    // At the last stop the goal is 14 tiles away. Going north around the house puts it beyond
+    // straight reach again, where a fresh street search would send the guard to another stop.
+    const round = [[155, 410], [155, 390], [169, 390], [169, 410]].map(([tileX, tileY]) => ({ tileX: tileX!, tileY: tileY! }));
+    const guard = law.guards.find(({ npc }) => npc === 'npc:town_guard_west')!;
+    const streets = { ...law, guards: [{ npc: guard.npc, fromHour: guard.fromHour, untilHour: guard.untilHour, rest: guard.rest, round }] };
+    const it = town({ registry: { ...registry, townLaws: new Map([[law.id, streets]]) } });
+    for (let x = 156; x <= 166; x += 1) for (let y = 404; y <= 420; y += 1) it.shut(x, y);
+    it.knows('ran_away'); it.stand({ ...site(STREET, 169, 410), low: false }); it.person(WEST, STREET, 155, 410, 'right');
+    it.db.town_sought.held.set('me', { identity: it.ctx['sender'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), ...site(STREET, 169, 410), seenTick: it.now(), besideTick: 0n, guard: 0n });
+    let north = 410;
+    for (let n = 0; n < 300 && it.sought()?.['stage'] !== 'held'; n += 1) {
+      it.step();
+      north = Math.min(north, Math.floor((it.guard(WEST)['y'] as number) / TILE_SIZE_FIXED));
+      expect(it.db.town_guard.held.get(String(WEST))!['via']).toBe(-1);
+    }
+    expect(north).toBeLessThan(404);
+    expect(it.sought()).toMatchObject({ stage: 'held', guard: WEST });
+  });
   it('come however far it is: the time of the search begins when they are there, or have seen somebody', () => {
     const short = { ...law, chase: { ...law.chase, giveUpSeconds: 15 } }, far = law.guards.find(({ npc }) => npc === 'npc:town_guard_west')!.round.filter(({ space }) => space === undefined).reduce((a, b) => a.tileX - a.tileY < b.tileX - b.tileY ? a : b);
     const called = (more: Record<string, unknown> = {}) => {
@@ -217,6 +236,14 @@ describe('guards', () => {
     const gone = called(); gone.stand({ spaceId: STREET, x: tiles(300), y: tiles(300) }); gone.step(20 * (seconds + law.chase.searchSeconds + 5)); expect(gone.sought()).toBeUndefined();
     // And no search is longer than three times that in all, also if they never get there.
     const never = called({ spaceId: 9_999_999 }); never.step(20 * 44); expect(never.sought()).toMatchObject({ stage: 'called' }); never.step(20 * 2); expect(never.sought()).toBeUndefined();
+  });
+  it('end a call at three minutes even if no guard was free, and still remember the deed', () => {
+    const it = town(); it.knows('took_hand', GOBLET);
+    it.db.town_sought.held.set('me', { identity: it.ctx['sender'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), ...site(SMITHY, 15, 24), seenTick: it.now(), besideTick: 0n, guard: 0n });
+    it.minutes(2); it.step(1_199);
+    expect(it.sought()).toMatchObject({ stage: 'called' });
+    it.step();
+    expect(it.sought()).toBeUndefined(); expect(it.deeds()).toHaveLength(1);
   });
   it('hold nobody through a deck: from below they go round to its end, and up', () => {
     const way = (ends: MapDeck['ends']): MapDeck => ({ id: 'way', tileX: 8, tileY: 23, height: 3, rows: ['#########', '.........', '#########'], ends });
@@ -392,6 +419,7 @@ describe('settling', () => {
     expect(100_000n - it.purseNow()).toBe(BigInt(took.bronze + law.crimes.picked_brass.bronze));
     expect(it.taken()).toMatchObject({ carried: false }); expect([it.deeds(), it.sought()]).toEqual([[], undefined]);
     expect(it.db.player_position.held.get('me')).toMatchObject({ spaceId: SMITHY }); expect(townDearer(it.ctx, registry, SMITH)).toBe(0);
+    expect([...it.db.world_speech.held.values()]).toMatchObject([{ speakerNpcId: EAST, speaker: 'the world' }]);
   });
   it('makes good what is gone, in money, also for whoever sits', () => {
     const gone = (way: string, purse = 100_000n) => { const it = town({ calendarTick: MIDNIGHT, purse }), quay = registry.npcs.get(law.buyer.npc)!.home; it.caught();
@@ -548,6 +576,11 @@ it('tells a player only what they may know: not from where they are being looked
   expect(ownTownLawRows(it.ctx)).toMatchObject([{ carriedGoods: [GOBLET], soughtStage: 'sought', soughtDueTick: 0n, guard: 0n }]);
   expect(townGood(law, GOBLET)?.owner).toBe('npc:willow_smith');
   it.knows('ran_away'); expect(ownTownLawRows(it.ctx)).toMatchObject([{ knownKinds: ['ran_away'], knownWhat: [''], knownOwed: [0] }]);
+  const other = { db: it.db, sender: 'other' } as never;
+  expect(ownTownLawRows(other)).toEqual([]);
+  it.db.known_crime.insert({ id: 0n, identity: 'other', kind: 'took_small', what: 'ring', owedBronze: 30, waived: false });
+  expect(ownTownLawRows(other)).toMatchObject([{ knownKinds: ['took_small'], knownWhat: ['ring'], knownOwed: [30], carriedGoods: [], soughtStage: '' }]);
+  expect(ownTownLawRows(it.ctx)).toMatchObject([{ knownKinds: ['ran_away'], carriedGoods: [GOBLET] }]);
 });
 
 describe('where one should not be', () => {

@@ -136,7 +136,8 @@ const SPEECH_SECONDS = 4;
 export function say(ctx: Context, law: TownLawDefinition, npc: Npc, word: TownWord, tick: bigint): void {
   for (const speech of [...ctx.db.world_speech.by_space.filter(npc.spaceId)]) if (speech.speakerNpcId === npc.id) ctx.db.world_speech.id.delete(speech.id);
   const lines = law.words[word];
-  ctx.db.world_speech.insert({ id: 0n, speaker: ctx.sender, speakerNpcId: npc.id, speakerDisplayName: npc.displayName, kind: word === 'call' || word === 'intruder' ? 'shout' : 'say', body: lines[Number((tick / 20n + npc.id) % BigInt(lines.length))]!,
+  // A reply can come from a player's reducer. Only the NPC speaks to bystanders.
+  ctx.db.world_speech.insert({ id: 0n, speaker: ctx.databaseIdentity, speakerNpcId: npc.id, speakerDisplayName: npc.displayName, kind: word === 'call' || word === 'intruder' ? 'shout' : 'say', body: lines[Number((tick / 20n + npc.id) % BigInt(lines.length))]!,
     x: npc.x, y: npc.y, createdTick: tick, expiresTick: tick + second(SPEECH_SECONDS), spaceId: npc.spaceId });
 }
 
@@ -573,6 +574,8 @@ function seek(ctx: Context, one: Position, tick: bigint, dueTick: bigint): void 
   else if (before.stage === 'called' || before.stage === 'chase') ctx.db.town_sought.identity.update({ ...before, ...seen });
 }
 
+const searchOver = (law: TownLawDefinition, row: Sought, tick: bigint): boolean => tick - row.sinceTick >= second(3 * law.chase.giveUpSeconds);
+
 function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, guards: readonly { readonly plan: TownGuard; readonly id: bigint }[], about: readonly Position[], player: ReadonlyMap<string, Position>): void {
   const wanted = [...ctx.db.town_sought.iter()].filter(({ stage }) => stage !== 'sitting'), { tick } = env;
   if (about.length === 0 && wanted.length === 0) return;
@@ -589,6 +592,8 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
   const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000;
   for (const sought of wanted) {
     if (sought.stage !== 'called' || crew.some(({ state }) => state.target?.isEqual(sought.identity))) continue;
+    // Time spent waiting for a free guard counts too.
+    if (searchOver(law, sought, tick)) { ctx.db.town_sought.identity.delete(sought.identity); continue; }
     const takes = ({ npc, duty }: (typeof crew)[number]): number => { const seconds = far(registry, npc, sought) / pace; return duty ? seconds > law.chase.giveUpSeconds / 3 ? seconds : 0 : seconds + law.chase.wakeSeconds; };
     const first = crew.filter(({ state }) => state.target === undefined).sort((a, b) => takes(a) - takes(b) || far(registry, a.npc, sought) - far(registry, b.npc, sought))[0];
     if (first !== undefined && tick < sought.dueTick + (first.duty ? 0n : second(law.chase.wakeSeconds))) continue;
@@ -680,7 +685,7 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
   } else if (row.besideTick !== 0n) keep({ besideTick: 0n });
   const outside = npc.spaceId === TOPSIDE_SPACE_ID && !insideTown(law, npc);
   // While nobody of the watch has been there or seen them, the time of the search does not run: it is a long way through the town. Only the whole of it has an end.
-  if ((row.stage !== 'called' && lost >= second(chase.giveUpSeconds)) || tick - row.sinceTick >= second(3 * chase.giveUpSeconds) || outside) return lose();
+  if ((row.stage !== 'called' && lost >= second(chase.giveUpSeconds)) || searchOver(law, row, tick) || outside) return lose();
   const last: Site = { spaceId: row.spaceId, x: row.x, y: row.y, ...(fresh && one.deck ? { deck: true } : {}) };
   if (apart(npc, last) <= BESIDE_TILES && !fresh) {
     // Nobody here. They look round, and speak while they do.

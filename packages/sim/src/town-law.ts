@@ -141,8 +141,8 @@ interface Stop { readonly tileX: number; readonly tileY: number; /** Up on a dec
 /** The rounds are drawn along open ways. Between two other stops there may be a house, so such a cut counts for a third more than its bare length. */
 const CUT = 4 / 3;
 /** The next stop on the way to `goal`, as its place in all rounds one after the other, or null when the rest is walked straight. The rounds of all
- * guards together are the streets of the town: each is a circle, and between any two stops that are at most `across` apart it goes straight, also within one
- * round. Whoever is called takes the short way, not the whole round. */
+ * guards together are the streets of the town. A shortcut can join two stops at street level up to `across` apart.
+ * On a wall, follow the round to the stair. Repeated stops at the same place join the routes in both directions. */
 export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal: Stop, straight = 14, across = 24): number | null {
   const far = (a: Stop, b: Stop): number => Math.abs(a.tileX - b.tileX) + Math.abs(a.tileY - b.tileY), stops = rounds.flat(), level = (a: Stop, b: Stop): boolean => (a.deck === true) === (b.deck === true);
   if (level(from, goal) && far(from, goal) <= straight) return null;
@@ -159,7 +159,7 @@ export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal:
     open.delete(at);
     for (const one of open) {
       const a = circle[at]!, b = circle[one]!, step = Math.abs(a.at - b.at), known = a.number === b.number && (step === 1 || step === a.long - 1), bare = far(stops[at]!, stops[one]!);
-      if (!known && (bare > across || !level(stops[at]!, stops[one]!))) continue;
+      if (!known && (bare > across || !level(stops[at]!, stops[one]!) || (bare > 0 && stops[at]!.deck))) continue;
       const way = known ? bare : bare * CUT;
       if (cost[at]! + way < cost[one]!) { cost[one] = cost[at]! + way; next[one] = bare === 0 ? next[at]! : at; }
     }

@@ -169,14 +169,18 @@ describe('guards', () => {
     const doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ toSpace, fromSpace }) => fromSpace === 'space:island' && law.goods.some(({ space }) => space === toSpace));
     expect(doors.length).toBeGreaterThan(4);
     // Also from the farthest stop they are there while it still helps.
-    const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000; let worst = 0;
+    const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000; let street = 0, wall = 0;
     for (const from of stops) for (const { fromTileX: tileX, fromTileY: tileY } of doors) {
       let here = from, legs = 0, tiles = 0;
       for (let leg = roundLeg(rounds, here, { tileX, tileY }); leg !== null; leg = roundLeg(rounds, here, { tileX, tileY })) { tiles += Math.abs(here.tileX - stops[leg]!.tileX) + Math.abs(here.tileY - stops[leg]!.tileY); here = stops[leg]!; legs += 1; expect(legs).toBeLessThan(stops.length); }
       expect(Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY), `${from.tileX},${from.tileY} to ${tileX},${tileY}`).toBeLessThanOrEqual(20);
-      worst = Math.max(worst, (tiles + Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY)) / pace);
+      const seconds = (tiles + Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY)) / pace;
+      if (from.deck) wall = Math.max(wall, seconds); else street = Math.max(street, seconds);
     }
-    expect(worst).toBeLessThan(45);
+    expect(street).toBeLessThan(45);
+    // The sea wall extends beyond the old rounds, with just one stair at the far end.
+    expect(wall).toBeGreaterThan(street);
+    expect(wall).toBeLessThan(law.chase.giveUpSeconds);
   });
 });
 
@@ -191,6 +195,14 @@ describe('the row of the law', () => {
     expect(townLawIssues(there)).toEqual([]);
     expect(townLawIssues(there.filter(({ id }) => id !== 'item:jade_owl'))).toEqual([expect.objectContaining({ message: 'item:jade_owl is not there' })]);
     expect(townLawIssues([...there, { ...law, id: 'town_law:second' }]).some(({ message }) => message.startsWith('only one'))).toBe(true);
+  });
+  it('reads the previous release with the new prices and retains its own way out', () => {
+    const out = { tileX: 160, tileY: 405 };
+    const older = { ...law, crimes: undefined, settle: { backPermille: 100, payPermille: 2_000, pursePermille: 250, sitSeconds: 120, room: law.settle.room, out },
+      memory: { ...law.memory, settledMinutes: 60, soughtMinutes: 120 } };
+    expect(parseTownLawDefinition(JSON.stringify(older))).toEqual({ ...law, settle: { ...law.settle, out } });
+    expect(() => parseTownLawDefinition({ ...older, memory: law.memory })).toThrow('memory.settledMinutes');
+    expect(() => parseTownLawDefinition({ ...law, crimes: undefined })).toThrow('crimes');
   });
   it('is read as it was before there were private areas: a new module lives with the old content until the new one is out', () => {
     // The nine words of 0.112, whose law knew nothing of areas.

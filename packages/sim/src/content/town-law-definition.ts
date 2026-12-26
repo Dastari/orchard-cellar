@@ -1,3 +1,4 @@
+import townLaws from '../../../assets/content/town-law.json' with { type: 'json' };
 import { ContentParseError } from './parse-contract.js';
 import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 
@@ -222,10 +223,27 @@ function fromBeforeAreas(json: unknown): unknown {
   return { ...law, trespass: BEFORE_AREAS, ...(typeof words !== 'object' || words === null ? {} : { words: { ...Object.fromEntries(since.map(word => [word, ['...']])), ...words } }) };
 }
 
+/** During a rolling update the live 0.113 law still charges a share of the purse.
+ * Recognise only that complete format. Keep its places and use the new prices for this town. */
+function fromBeforePrices(json: unknown): unknown {
+  if (typeof json !== 'object' || json === null) return json;
+  const law = json as Source, old = law['settle'];
+  if (law['kind'] !== 'town_law' || law['crimes'] !== undefined || typeof old !== 'object' || old === null || !('pursePermille' in old)) return json;
+  const current = townLaws.find(row => row.id === law['id']);
+  if (current === undefined) return json;
+  const settle = record(old, 'settle', ['backPermille', 'payPermille', 'pursePermille', 'sitSeconds', 'room', 'out']);
+  whole(settle, 'settle', 'backPermille', 0, 1_000);
+  whole(settle, 'settle', 'payPermille', 0, 4_000);
+  whole(settle, 'settle', 'pursePermille', 0, 1_000);
+  whole(settle, 'settle', 'sitSeconds', 5, 600);
+  const { warnedMinutes, dearerPermille, manyADay } = numbers(law['memory'], 'memory', { warnedMinutes: 1_440, settledMinutes: 1_440, soughtMinutes: 1_440, dearerPermille: 500, manyADay: 100 });
+  return { ...law, crimes: current.crimes, settle: { ...current.settle, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
+}
+
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
-  json = fromBeforeAreas(json);
+  json = fromBeforePrices(fromBeforeAreas(json));
   const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'visits', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
