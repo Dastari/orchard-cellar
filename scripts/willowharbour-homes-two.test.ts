@@ -47,6 +47,16 @@ describe('the new homes of Willowharbour', () => {
     for (let y = 392; y <= 393; y += 1) for (let x = 144; x <= 151; x += 1) expect(seen.has(`${x},${y}`), `${x},${y}`).toBe(true);
   });
 
+  it('can be made again after an undo, which leaves the trodden way at an open door', () => {
+    const target = parse(JSON.stringify(build().document)), [x, y] = SCHOOL_DOOR, left = [`${x},${y}`, `${x},${y + 1}`];
+    for (const at of left) expect(target.cells[at]?.parts?.[0]?.family, at).toBe('village_worn');
+    const after = parse(JSON.stringify({ ...base, cells: { ...base.cells, ...Object.fromEntries(left.map(at => [at, target.cells[at]])) } }));
+    expect(mapDocumentSemanticHash(parse(JSON.stringify(build({}, after).document)))).toBe(mapDocumentSemanticHash(target));
+    // Other ground than this way still stops it, and so does a slope with the way on it.
+    for (const cell of [{ elevation: 0, surface: 'stone', parts: [{ slot: 'surface', family: 'village_setts' }], biome: 'paving' }, { ...target.cells[left[0]!], elevation: 1 }])
+      expect(() => build({}, { ...base, cells: { ...base.cells, [left[0]!]: cell } } as typeof base)).toThrow('no level grass');
+  });
+
   it('refuses when somebody has settled there, on a slope and when it is built twice', () => {
     expect(() => build({ world_chest: [{ id: 1, spaceId: 0, tileX: 160, tileY: 377 }] })).toThrow('somebody has settled');
     expect(() => build({}, { ...base, cells: { ...base.cells, '163,379': { elevation: 1, surface: 'grass', biome: 'meadow' } } } as typeof base)).toThrow('no level grass');

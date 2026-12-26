@@ -63,7 +63,9 @@ export function buildHouses(map: MapDocumentV3, tables: RowTables, registry: Con
   });
   for (const { at: [x, y] } of HOUSES_THINGS) if (plan.level(x, y) !== 0) throw new Error(`the ground is not level at ${key(x, y)}`);
   for (let y = 414; y <= 440; y += 1) for (let x = 144; x <= 170; x += 1) if (isWorn(x, y)) {
-    if (plan.level(x, y) !== 0 || plan.ground(x, y) !== 'grass') throw new Error(`there is no level grass at ${key(x, y)}`);
+    // An undo leaves the trodden way at a door that is open already (`wayBackFrom`): the step can be made again on it.
+    const trodden = cells[key(x, y)]?.parts?.some(({ family }) => family === 'village_worn') === true;
+    if (plan.level(x, y) !== 0 || (plan.ground(x, y) !== 'grass' && !trodden)) throw new Error(`there is no level grass at ${key(x, y)}`);
     cells[key(x, y)] = { elevation: 0, surface: 'stone', parts: [{ slot: 'surface', family: 'village_worn' }], biome: 'paving' };
   }
   return { ...buildSmallPlace({ ...map, objects }, cells, tables, registry, artOf, assetRegistryRevision, HOUSES), felled };
