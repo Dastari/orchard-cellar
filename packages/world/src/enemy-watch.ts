@@ -68,7 +68,7 @@ export function watchCamp(ctx: Context, watch: Watch, watchers: readonly Watcher
       forgetEverybody(ctx, npc.id);
       return [npc.id, { mood: 'calm' }];
     }
-    if (last !== undefined && looksAtTick(npc.id, tick)) alarmEnemy(ctx, npc.id, last, tick);
+    if (last !== undefined && (last.x !== alarm.x || last.y !== alarm.y || looksAtTick(npc.id, tick))) alarmEnemy(ctx, npc.id, last, tick);
     return [npc.id, { mood: 'awake', place: last ?? alarm, target: seen ?? null }];
   }));
 }
