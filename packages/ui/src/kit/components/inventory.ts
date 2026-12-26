@@ -157,13 +157,16 @@ function fitIcon(well: UiRect, source: { readonly width: number; readonly height
 }
 /** An item's bare picture where the approved machine drawings show a thing rather than a place: beside "One bar needs",
  * on a belt card, over the fire or the bench. It has no face, count or input, so it can never pass for a slot. Item art
- * is still resolved here only. `dim` fades it; `from` shows only the part below that share of its height. */
-export function paintUiItemPicture(context: CanvasRenderingContext2D, slotArt: UiSlotArt, itemKind: string, x: number, y: number, size = 16, options: { readonly dim?: number; readonly from?: number } = {}): void {
+ * is still resolved here only. `dim` fades it; `from` shows only the part below that share of its height; `ink` shows its shape
+ * alone in that colour, for a thing nobody has seen yet. */
+export function paintUiItemPicture(context: CanvasRenderingContext2D, slotArt: UiSlotArt, itemKind: string, x: number, y: number, size = 16, options: { readonly dim?: number; readonly from?: number; readonly ink?: string } = {}): void {
   const icon = resolveUiSlotIcon(slotArt, { itemKind }); if (!icon) return; const { image, source } = icon, fit = Math.min(size / source.width, size / source.height);
   const scale = size >= 32 ? Math.max(1, Math.floor(fit)) : Math.min(1, fit), width = Math.round(source.width * scale), height = Math.round(source.height * scale);
   context.save(); if (options.dim !== undefined) context.globalAlpha *= options.dim;
   if (options.from !== undefined) { context.beginPath(); context.rect(x, y + size * options.from, size, size * (1 - options.from)); context.clip(); }
-  drawArt(context, image, source.x, source.y, source.width, source.height, x + Math.floor((size - width) / 2), y + Math.floor((size - height) / 2), width, height); context.restore();
+  const shape = options.ink === undefined ? null : itemSilhouette(image, source, width, height, artSurfaceDensity(context, image), options.ink), left = x + Math.floor((size - width) / 2), top = y + Math.floor((size - height) / 2);
+  if (shape) context.drawImage(shape, left, top, width, height); else if (options.ink === undefined) drawArt(context, image, source.x, source.y, source.width, source.height, left, top, width, height);
+  context.restore();
 }
 /** Slots that would refuse the held stack fade to this while it is carried (owner decision 2026-09-27, render 02 B). */
 export const UI_SLOT_REFUSER_ALPHA = .45;

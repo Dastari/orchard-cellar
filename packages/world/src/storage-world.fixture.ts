@@ -95,10 +95,10 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     'stashOverflow', 'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'putInventoryCell', 'writeInventorySlot', 'selectedInventorySlot',
     'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'insertPlayerCarriedItem',
     'setTradeOfferItem', 'insertEscrowStacksIntoInventory', 'tradeStack', 'tradeOfferId', 'carriedPlaceableFor',
-    'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
+    'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'craftInventoryRecipe', 'closeCrafting', 'merchantContent', 'itemsWithPlayer',
     'requirePostUser', 'sendParcel', 'takeParcel', 'payPost', 'sendLetter', 'openLetter', 'dropLetter', 'payLetterBill', 'shutOutWriter', 'letInWriter', 'setLettersFromFriendsOnly', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
-    ...sim, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
+    ...sim, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, requireRecipeAllowed: nothing, recordCrafted: nothing,
     // Nobody here has a skill, so every piece comes out as the recipe says.
     piecesOf: (_registry: unknown, recipe: unknown) => () => recipe, playerSkillRanks: () => ({}), hotWork: { now: () => 0n },
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),

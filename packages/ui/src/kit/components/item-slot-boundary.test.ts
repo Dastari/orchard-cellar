@@ -75,8 +75,6 @@ const ALLOWLIST: Readonly<Record<string, Counts>> = {
   'ui/src/kit/components/item-tooltip.ts': { 'item-art-pixels': 1 },
   // Merchant rows (S6).
   'ui/src/kit/components/merchant.ts': { 'slot-internals': 2, 'item-art-lookup': 1, 'item-art-pixels': 1 },
-  // Recipe list rows and ingredients (S6).
-  'ui/src/kit/components/recipe-book.ts': { 'slot-internals': 3, 'item-art-lookup': 2, 'item-art-pixels': 4 },
   // Trade builds its own missing-art fallback for its slots (found by this scan; UiSlotArt owns the fallback, S6).
   'ui/src/kit/components/trade.ts': { 'item-art-lookup': 3 },
   // Lab design sheets: item art resolved through assets.get(...iconKey); the one
