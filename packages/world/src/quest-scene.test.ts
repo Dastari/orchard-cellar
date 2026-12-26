@@ -337,7 +337,8 @@ describe('screen effects, holds, safety and skipping', () => {
     const slice = (from: string, until: string) => { const at = src.indexOf(from); expect(at, from).toBeGreaterThan(0); return src.slice(at, src.indexOf(until, at)); };
     expect(slice('function acceptMovementIntent(', '\n}\n')).toContain('heldInScene(');
     expect(slice('function spendPlayerHunger(', '\n}\n')).toContain('heldInScene(');
-    expect(slice('function recoverOutdoorKnockout(', '\n}\n')).toContain('pauseScenesFor(');
+    expect(slice('function recoverOutdoorKnockout(', '\n}\n')).toContain('wakeAfterKnockout(');
+    expect(slice('function wakeAfterKnockout(', '\n}\n')).toContain('pauseScenesFor(');
     expect(slice('function finishRogueRun(', '\n}\n')).toContain('bringRogueMemberHome(');
     expect(slice('function bringRogueMemberHome(', '\n}\n')).toContain('pauseScenesFor(');
     expect(slice('const outdoorPlayers =', 'const watch =')).toContain('protectedInScene(');
