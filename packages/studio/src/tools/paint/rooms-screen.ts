@@ -93,7 +93,7 @@ function makeNewRoomSpace(existing: readonly SpaceContentDefinition[], name: str
 /** Room editor for `room_plan` spaces: renders as the game draws it (day/night), edits outline, patterns, furniture, lamps, doors, dark flag, and checks live rules. */
 export class RoomsScreen implements ContentPage {
   readonly name = 'rooms';
-  readonly about = 'rooms and interiors';
+  readonly about = 'rooms and private places';
   job: RoomsJob = 'rooms';
   panel: 'publish' | 'before' | null = null;
   news: ContentPage['news'] = null;
@@ -148,8 +148,15 @@ export class RoomsScreen implements ContentPage {
   toggle(panel: 'publish' | 'before'): void { this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
   opens(diff: DefinitionDiff): (() => void) | null {
     const entry = diff.after ?? diff.before;
+    if (entry?.kind === 'private_area') return this.session?.definitions.has(entry.id) ? () => this.showPrivate(entry.id) : null;
     if (entry?.kind !== 'space' || entry.roomPlan === undefined) return null;
     return () => this.show(entry.id);
+  }
+  /** Opens the Private tool on this area: in its room, or on the map. */
+  showPrivate(id: string): void {
+    const area = this.privacy.rows().find(entry => entry.id === id), room = area?.places.find(place => 'space' in place); this.panel = null; if (!area) return;
+    if (room && 'space' in room) { this.show(room.space); this.job = 'private'; this.privacy.choose(id); this.app.go('rooms'); return; }
+    const { map } = this.app; if (!map) return; this.app.go('map'); map.job('regions'); map.privacy.open = true; map.privacy.choose(id);
   }
   unready(): ReturnType<NonNullable<ContentPage['unready']>> { return []; }
 
@@ -622,7 +629,7 @@ export class RoomsScreen implements ContentPage {
             showGuides: this.showGuides && this.job !== 'private',
           },
         });
-        if (this.job === 'private') drawPrivateRoom(context, bounds, camera, registry, space, this.privacy.areas(space), this.privacy.chosen, this.privacy.look(), this.privacy.hand());
+        if (this.job === 'private') drawPrivateRoom(context, bounds, camera, registry, space, this.privacy.areas(space), this.privacy.chosen, this.privacy.look(), this.privacy.hand(), this.privacy.caught);
       },
       hand: {
         press: (point, keys) => this.#press(point, keys.button),

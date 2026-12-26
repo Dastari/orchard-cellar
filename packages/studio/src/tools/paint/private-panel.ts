@@ -1,9 +1,10 @@
 import { answerTo, areaLine, mayBeThere, type AreaAnswer, type AreaConditionContent, type AreaHours, type PrivateAreaDefinition, type Welcome } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, type UiElement } from '@orchard/ui/studio';
+import { onlyWho } from './private-rows.js';
 import { paintPrivateSample, PRIVATE_SAMPLE, type PrivateLineLook } from '../map/paint-overlays.js';
 
 /** Whom one looks at an area as. */
-export const PRIVATE_EYES = [{ id: 'stranger', name: 'Stranger' }, { id: 'member', name: 'Let in' }, { id: 'new', name: 'New' }, { id: 'kept', name: 'Kept out' }] as const;
+export const PRIVATE_EYES = [{ id: 'stranger', name: 'Stranger' }, { id: 'member', name: 'Let in' }, { id: 'new', name: 'New player' }, { id: 'kept', name: 'Kept out' }] as const;
 export type PrivateEyes = typeof PRIVATE_EYES[number]['id'];
 /** The answers of the game's own functions for somebody who is only imagined. */
 export function privateWelcome(eyes: PrivateEyes, id: string): Welcome { const own = new Set([id]), none = new Set<string>(); return { everywhere: false, newcomer: eyes === 'new', areas: eyes === 'member' ? own : none, blocked: eyes === 'kept' ? own : none, gentle: none }; }
@@ -18,11 +19,11 @@ export interface PrivatePanelHost {
   /** Whether it needs a place to lead people to, because no door of a house does it. */ readonly needsOut: boolean; /** The next press on the picture is that place. */ readonly pointing: boolean;
   guilds(): readonly (Choice & { readonly ranks: readonly Choice[] })[]; quests(): readonly Choice[]; memories(): readonly Choice[]; people(): readonly Choice[];
   change(name: string, row: PrivateAreaDefinition, more?: boolean): void;
-  /** Back to the list. */ leave(): void; pointOut(): void; wayOut(): void; remove(): void; refresh(): void;
+  /** Back to the list. */ leave(): void; pointOut(): void; /** Out of the door again, when another place was chosen for a room. */ noOut?(): void; wayOut(): void; remove(): void; refresh(): void;
 }
 
 export const PRIVATE_ANSWERS: readonly { readonly id: AreaAnswer; readonly name: string; readonly words: string }[] = [
-  { id: 'guard', name: 'Call the guard', words: 'They ask one to leave, then call the guard.' }, { id: 'throw_out', name: 'Throw out', words: 'They ask one to leave, then lead one out.' }, { id: 'strike', name: 'Attack', words: 'On sight, without a word.' }];
+  { id: 'guard', name: 'Call the guard', words: 'They ask you to leave, then call the guard.' }, { id: 'throw_out', name: 'Throw out', words: 'They ask you to leave, then lead you out.' }, { id: 'strike', name: 'Attack', words: 'On sight, without a word.' }];
 const WIDE = 228, wide = { width: 'grow' } as const, DAY = 24;
 const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
 const named = (list: readonly Choice[], id: string): string => list.find(entry => entry.id === id)?.name ?? id;
@@ -54,31 +55,31 @@ export class PrivatePanel {
   /** What the one who is looked as finds there at the chosen hour, and in which line. */
   seen(area: PrivateAreaDefinition): { readonly line: PrivateLineLook | null; readonly words: string } {
     const welcome = privateWelcome(this.eyes, area.id), answer = answerTo(area, welcome); if (mayBeThere(area, this.hour, welcome)) return { line: null, words: this.eyes === 'new' ? 'Nobody minds somebody new. No line.' : 'Welcome now. No line.' };
-    return { line: areaLine(answer), words: answer === 'guard' ? 'Asked to leave, then the guard comes.' : answer === 'throw_out' ? 'Asked to leave, then led out.' : 'Attacked on sight.' };
+    return { line: areaLine(answer), words: answer === 'guard' ? 'If somebody sees you: asked to leave, then the guard comes.' : answer === 'throw_out' ? 'If somebody sees you: asked to leave, then led out.' : 'If somebody sees you: attacked.' };
   }
 
   window(): UiElement {
-    const host = this.host(), { row: area } = host, frame = (title: string, onClose: () => void, children: UiElement[]) => ui.window({ id: 'private.panel', title, frame: 'glass', onClose, layout: { width: uiFixed(WIDE), gap: 4 }, children });
+    const host = this.host(), { row: area } = host, frame = (title: string, onClose: () => void, children: UiElement[]) => ui.window({ id: 'private.panel', title, frame: 'glass', onClose, layout: { width: uiFixed(WIDE), gap: host.tall < 330 ? 2 : 4 }, children });
     if (area === null) return frame('Private', () => host.leave(), [ui.text('Choose an area, or make a new one.', { wrap: true, layout: wide })]); if (this.page === null) return frame('Private', () => host.leave(), this.#main(host, area));
-    return frame(this.page === 'allow' ? 'Who may come in' : this.page === 'block' ? 'Who never may' : 'Whose place it is', () => this.open(null), [...(this.page === 'allow' ? [...this.#hours(host, area), ...this.#list(host, area, 'allow')] : this.page === 'block' ? this.#list(host, area, 'block') : this.#people(host, area)), ui.button({ id: 'private.back', label: 'Done', icon: 'check', size: 'md', layout: wide, onPress: () => this.open(null) })]);
+    return frame(this.page === 'allow' ? 'Who may come in' : this.page === 'block' ? 'Who may never come in' : 'Whose place it is', () => this.open(null), [...(this.page === 'allow' ? [...this.#hours(host, area), ...this.#list(host, area, 'allow')] : this.page === 'block' ? this.#list(host, area, 'block') : this.#people(host, area)), ui.button({ id: 'private.back', label: 'Done', icon: 'check', size: 'md', layout: wide, onPress: () => this.open(null) })]);
   }
 
   #main(host: PrivatePanelHost, area: PrivateAreaDefinition): UiElement[] {
     const { studio } = ui, answer = PRIVATE_ANSWERS.find(({ id }) => id === area.answer)!, line = areaLine(area.answer), low = host.tall < 330, alone = area.belongs.length === 0;
     const allow = [...area.open.map(span => `Everybody, ${hours(span)}`), ...area.allow.map(entry => privateEntryWords(host, entry))], block = area.block.map(entry => privateEntryWords(host, entry)), people = area.belongs.map(id => named(host.people(), id));
-    const fact = (id: string, label: string, words: string, onPress: () => void, tone?: 'warn' | 'accent') => studio.row({ id: `private.${id}`, label, ...(low ? { after: words } : { words, after: '>' }), ...(tone ? { tone } : {}), onPress }), seen = this.looking ? this.seen(area) : null;
+    const fact = (id: string, label: string, words: string, onPress: () => void, tone?: 'warn' | 'accent', children: UiElement[] = []) => studio.row({ id: `private.${id}`, label, ...(low ? { after: words } : { words, after: '>' }), ...(tone ? { tone } : {}), onPress, ...(children.length > 0 ? { children } : {}) }), seen = this.looking ? this.seen(area) : null;
     return [
       ui.input({ id: 'private.name', label: 'Its name, as the sign says it', placeholder: 'the store room', editor: this.#editor(area), layout: wide }),
       ...(host.place.length > 0 ? [row([...host.place])] : []),
       row(PRIVATE_ANSWERS.map(({ id, name }) => studio.word({ id: `private.answer.${id}`, label: name, chosen: area.answer === id, disabled: !host.writable || (alone && id !== 'guard'), onPress: () => host.change(name.toLowerCase(), { ...area, answer: id }) })), 2),
       row([sample(line), studio.quiet(alone ? 'Without an owner only the guards mind it.' : answer.words, { layout: wide })]),
-      fact('allow', 'Who may come in', allow.join('. ') || 'Nobody else', () => this.open('allow')), fact('block', 'Who never may', block.join('. ') || 'Nobody on this list', () => this.open('block')),
+      fact('allow', 'Who may come in', allow.join('. ') || onlyWho(area), () => this.open('allow')), fact('block', 'Who may never come in', block.join('. ') || 'Nobody on this list', () => this.open('block')),
       fact('belongs', 'Whose place it is', people.join(', ') || (area.minds === 'guards' ? 'The guards' : 'Choose somebody'), () => this.open('belongs')),
-      fact('out', 'Where one is led', host.pointing ? 'Press the place on the map' : area.out ? `${area.out.tileX}, ${area.out.tileY}` : host.needsOut ? 'Choose a place' : 'The door of the house', () => host.pointOut(), host.pointing ? 'accent' : host.needsOut && !area.out ? 'warn' : undefined),
-      row([ui.text('A look at it', { role: 'header', layout: wide }), ...this.#steps('private.hour', `at ${this.hour}`, by => { this.hour = (this.hour + by + DAY) % DAY; this.looking = true; host.refresh(); })], 2),
+      fact('out', 'Where you end up', host.pointing ? 'Press the place on the map' : area.out ? `${area.out.tileX}, ${area.out.tileY}` : host.needsOut ? 'Choose a place' : 'The door of the house', () => host.pointOut(), host.pointing ? 'accent' : host.needsOut && !area.out ? 'warn' : undefined, host.noOut ? [studio.word({ id: 'private.out.away', label: 'x', bold: true, disabled: !host.writable, onPress: () => host.noOut!() })] : []),
+      row([ui.text('See it as', { role: 'header', layout: wide }), ...this.#steps('private.hour', `at ${this.hour}`, by => { this.hour = (this.hour + by + DAY) % DAY; this.looking = true; host.refresh(); })], 2),
       row(PRIVATE_EYES.filter(({ id }) => id !== 'kept' || area.block.length > 0).map(({ id, name }) => studio.word({ id: `private.as.${id}`, label: name, chosen: this.looking && this.eyes === id, onPress: () => { this.looking = !(this.looking && this.eyes === id); this.eyes = id; host.refresh(); } })), 2),
       ...(seen ? [row([...(seen.line ? [sample(seen.line)] : []), studio.quiet(seen.words, { layout: wide })])] : []),
-      row([ui.button({ id: 'private.way', label: 'Does one get out?', size: 'md', layout: wide, onPress: () => host.wayOut() }), ui.button({ id: 'private.away', label: this.sure ? 'Yes, delete' : 'Delete', tone: this.sure ? 'danger' : 'neutral', size: 'md', disabled: !host.writable, onPress: () => { if (this.sure) { this.rest(); host.remove(); } else { this.sure = true; host.refresh(); } } })]),
+      row([ui.button({ id: 'private.way', label: 'Can you get out?', size: 'md', layout: wide, onPress: () => host.wayOut() }), ui.button({ id: 'private.away', label: this.sure ? 'Yes, delete' : 'Delete', tone: this.sure ? 'danger' : 'neutral', size: 'md', disabled: !host.writable, onPress: () => { if (this.sure) { this.rest(); host.remove(); } else { this.sure = true; host.refresh(); } } })]),
     ];
   }
   #steps(id: string, label: string, onPress: (by: 1 | -1) => void): UiElement[] {
@@ -100,13 +101,13 @@ export class PrivatePanel {
     const { studio } = ui, list = area[side], put = (entries: readonly AreaConditionContent[], name: string) => { this.#adding = null; host.change(name, { ...area, [side]: entries, ...(side === 'block' && entries.length === 0 ? { open: area.open.filter(({ from, to }) => from !== 0 || to !== DAY) } : {}) }); };
     const add = (kind: Adding, label: string) => studio.word({ id: `private.${side}.add.${kind}`, label, picture: { icon: 'plus' }, chosen: this.#adding === kind, disabled: !host.writable, onPress: () => { this.#adding = this.#adding === kind ? null : kind; this.#find = this.#finder(); host.refresh(); } });
     const from = this.#adding === 'guild' ? host.guilds() : this.#adding === 'quest' ? host.quests() : this.#adding === 'memory' ? host.memories() : [], words = this.#find.snapshot().value.trim().toLowerCase(), found = from.filter(({ name }) => name.toLowerCase().includes(words));
-    const made = (id: string): AreaConditionContent => this.#adding === 'guild' ? { guild: { id: id as `guild:${string}`, membership: 'member' } } : this.#adding === 'quest' ? { questState: { quest: id as `quest:${string}`, state: 'active' } } : { memory: { key: id } };
+    const made = (id: string): AreaConditionContent => this.#adding === 'guild' ? { guild: { id: id as `guild:${string}`, membership: 'member' } } : this.#adding === 'quest' ? { questState: { quest: id as `quest:${string}`, state: 'active' } } : { memory: { key: id, equals: true } };
     return [studio.quiet(side === 'allow' ? 'At any hour, one of these is enough:' : 'One of these is enough, and it always wins:'),
       ...(list.length === 0 ? [ui.text('Nobody yet.')] : list.map((entry, at) => { const next = this.#next(host, entry); return studio.row({ id: `private.${side}.${at}`, label: privateEntryWords(host, entry), picture: { icon: 'guild' in entry ? 'bag' : 'questState' in entry ? 'list' : 'owesTown' in entry ? 'warn' : 'info' }, disabled: !host.writable,
         // A press goes through the ranks of a guild, or from "on the way" to "done".
         ...(next ? { onPress: () => put(list.map(other => other === entry ? next : other), privateEntryWords(host, next)) } : {}), children: [studio.word({ id: `private.${side}.${at}.away`, label: 'x', bold: true, disabled: !host.writable, onPress: () => put(list.filter(other => other !== entry), 'one less on the list') })] }); })),
       row([add('guild', 'Guild'), add('quest', 'Quest'), add('memory', 'Invitation')], 2), ...(side === 'block' && !list.some(entry => 'owesTown' in entry) ? [row([studio.word({ id: 'private.block.add.debt', label: 'Whoever owes the town', picture: { icon: 'plus' }, disabled: !host.writable, onPress: () => put([...list, { owesTown: true }], 'whoever owes the town') })])] : []),
-      ...(this.#adding === null ? [] : from.length === 0 ? [studio.quiet('There is none yet.')] : [...(from.length > 6 ? [ui.input({ id: 'private.find', label: 'Find', placeholder: 'part of the name', editor: this.#find, layout: wide })] : []), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, found.length)) * 20) }, found.slice(0, 60).map(({ id, name }) => studio.row({ id: `private.pick.${id}`, label: name, onPress: () => put([...list, made(id)], name) })))]),
+      ...(this.#adding === null ? [] : from.length === 0 ? [studio.quiet(this.#adding === 'memory' ? 'None yet. A quest writes one down when somebody is invited.' : 'There is none yet.', { layout: wide })] : [...(from.length > 6 ? [ui.input({ id: 'private.find', label: 'Find', placeholder: 'part of the name', editor: this.#find, layout: wide })] : []), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, found.length)) * 20) }, found.slice(0, 60).map(({ id, name }) => studio.row({ id: `private.pick.${id}`, label: name, onPress: () => put([...list, made(id)], name) })))]),
     ];
   }
   #next(host: PrivatePanelHost, entry: AreaConditionContent): AreaConditionContent | null {
@@ -118,8 +119,7 @@ export class PrivatePanel {
     const { studio } = ui, words = this.#find.snapshot().value.trim().toLowerCase(), people = host.people(), has = (id: string) => area.belongs.some(other => other === id), list = [...people.filter(({ id }) => has(id)), ...people.filter(({ id, name }) => !has(id) && name.toLowerCase().includes(words))].slice(0, 60);
     const put = (belongs: PrivateAreaDefinition['belongs']) => host.change('whose place it is', { ...area, belongs, minds: belongs.length === 0 ? area.minds === 'own' ? 'guards' : area.minds : area.belongs.length === 0 && area.minds === 'guards' ? 'own' : area.minds, ...(belongs.length === 0 ? { answer: 'guard' as const } : {}) });
     const mind = (minds: PrivateAreaDefinition['minds'], label: string) => studio.word({ id: `private.minds.${minds}`, label, chosen: area.minds === minds, disabled: !host.writable || (minds === 'own' && area.belongs.length === 0), onPress: () => host.change('who minds it', { ...area, minds }) });
-    return [ui.input({ id: 'private.find', label: 'Find somebody', placeholder: 'part of the name', editor: this.#find, layout: wide }), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(6, Math.max(1, list.length)) * 26) }, list.map(({ id, name, words: work }) => studio.row({ id: `private.person.${id}`, label: name, words: work ?? plainWork(id), chosen: has(id), after: has(id) ? 'Yes' : '', disabled: !host.writable, onPress: () => put(has(id) ? area.belongs.filter(other => other !== id) : [...area.belongs, id as `npc:${string}`]) }))),
+    return [ui.input({ id: 'private.find', label: 'Find somebody', placeholder: 'part of the name', editor: this.#find, layout: wide }), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(6, Math.max(1, list.length)) * 26) }, list.map(({ id, name, words: work }) => studio.row({ id: `private.person.${id}`, label: name, ...(work ? { words: work } : {}), chosen: has(id), after: has(id) ? 'Yes' : '', disabled: !host.writable, onPress: () => put(has(id) ? area.belongs.filter(other => other !== id) : [...area.belongs, id as `npc:${string}`]) }))),
       studio.quiet('Who minds it? Guards always do.'), row([mind('own', 'These'), mind('anybody', 'Anybody'), mind('guards', 'Only guards')], 2)];
   }
 }
-const plainWork = (id: string): string => { const words = id.replace(/^npc:/u, '').replaceAll('_', ' '); return `${words[0]!.toUpperCase()}${words.slice(1)}`; };

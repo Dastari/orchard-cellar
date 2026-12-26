@@ -1,9 +1,10 @@
-import { parsePrivateAreaDefinition, type ContentRegistry, type MapPoint, type PrivateAreaDefinition, type PrivateAreaPlace, type SpaceContentDefinition, type Welcome } from '@orchard/sim';
+import { type ContentRegistry, type MapPoint, type PrivateAreaDefinition, type PrivateAreaPlace, type SpaceContentDefinition, type Welcome } from '@orchard/sim';
 import { roomHolds } from '@orchard/sim/room-plan';
 import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
+import { without } from './content-session.js';
 import { PrivatePanel, privateWelcome, type PrivatePanelHost } from './private-panel.js';
-import { privateFloorOf, privateRoomName, strokePrivateTiles, type PrivateShape } from './private-rooms.js';
-import { freshPrivateRow, privateChoices, privateRowsOf, tilesOfRows } from './private-rows.js';
+import { doorsOut, privateFloorOf, privateRoomName, roomWithoutWayOut, strokePrivateTiles, type PrivateShape } from './private-rooms.js';
+import { freshPrivateRow, keepPrivateRow, privateChoices, privateInShort, privateRowsOf, tilesOfRows } from './private-rows.js';
 import type { RoomsScreen } from './rooms-screen.js';
 
 const isHouse = (place: PrivateAreaPlace, space: string): boolean => 'space' in place && place.space === space && place.room === undefined && place.area === undefined;
@@ -12,9 +13,10 @@ const isHouse = (place: PrivateAreaPlace, space: string): boolean => 'space' in 
 export class PrivateRooms {
   readonly panel = new PrivatePanel(() => this.host()); chosen: string | null = null; shape: PrivateShape = 'brush'; size = 1; hover: MapPoint | null = null; /** The next press gives a whole room to the area, or takes it back. */ wholeRoom = false;
   /** A new area is no row yet: a row needs a place. */ #fresh: PrivateAreaDefinition | null = null; #stroke: { readonly from: MapPoint; readonly path: MapPoint[] } | null = null; #laid: { readonly base: ContentRegistry; readonly rows: readonly PrivateAreaDefinition[]; readonly registry: ContentRegistry } | null = null;
+  /** Floor nobody gets away from, from the last look. */ caught: readonly MapPoint[] = [];
   constructor(readonly screen: RoomsScreen) {}
   get busy(): boolean { return this.#stroke !== null; }
-  rest(): void { this.chosen = null; this.wholeRoom = false; this.#stroke = null; this.#fresh = null; this.panel.rest(); }
+  rest(): void { this.chosen = null; this.wholeRoom = false; this.#stroke = null; this.#fresh = null; this.caught = []; this.panel.rest(); }
   cancel(): void { this.#stroke = null; }
   choose(id: string | null): void { this.rest(); this.chosen = id; this.screen.app.refresh(); }
 
@@ -50,11 +52,10 @@ export class PrivateRooms {
     this.#write(`${this.shape === 'rub' ? 'rubbing out' : 'painting'} ${row.name}`, { ...row, places }, { ...space, roomPlan: { ...plan, ...(next.length > 0 ? { areas: next } : {}) } });
   }
   #write(name: string, row: PrivateAreaDefinition, space?: SpaceContentDefinition, more = false): void {
-    const { screen } = this, { session } = screen; if (!session || !screen.writable) return;
-    const known = session.definitions.has(row.id), spaces = space ? [space] : []; let done = true;
-    if (row.places.length > 0) { try { done = session.change(name, [parsePrivateAreaDefinition(row), ...spaces], { more }); } catch (error: unknown) { done = false; session.error = error instanceof Error ? error.message : String(error); } if (done) this.#fresh = null; }
-    // Its last tile is gone: the row waits here until it has a place again.
-    else { if (known) done = session.change(name, spaces, { removed: [row.id] }); this.#fresh = row; }
+    const { screen } = this, { session } = screen; if (!session || !screen.writable) return; this.caught = [];
+    const born = this.#fresh?.id === row.id && !session.definitions.has(row.id), done = keepPrivateRow(session, name, row, more, space ? [space] : []);
+    // Without its last tile the rule waits here until it has a place again; so does a new one whose first step is taken back.
+    if (done && (born || row.places.length === 0)) this.#fresh = { ...row, places: [] };
     if (!done) screen.news = { state: 'needs', title: 'Could not save', words: session.error ?? '' }; screen.app.refresh();
   }
 
@@ -63,9 +64,25 @@ export class PrivateRooms {
 
   host(): PrivatePanelHost {
     const { screen } = this, { studio } = ui, row = this.row(), whole = (on: boolean) => () => { this.wholeRoom = on; this.panel.looking = false; screen.app.refresh(); };
-    return { row, writable: screen.writable, tall: screen.app.root.viewport.height - 130, needsOut: false, pointing: false, ...privateChoices(screen.app, screen.session),
+    return { row, writable: screen.writable, tall: screen.app.root.viewport.height - 130, needsOut: !this.#hasDoor(), pointing: false, ...privateChoices(screen.app, screen.session),
       place: [studio.word({ id: 'private.whole', label: 'The whole room', picture: { glyph: 'fill' }, chosen: this.wholeRoom, disabled: !screen.writable, onPress: whole(true) }), studio.word({ id: 'private.part', label: 'Paint a part', picture: { glyph: 'brush' }, chosen: !this.wholeRoom, disabled: !screen.writable, onPress: whole(false) })],
-      change: (name, next, more) => this.#write(name, next, undefined, more), leave: () => this.choose(null), pointOut: () => undefined, wayOut: () => undefined, refresh: () => screen.app.refresh(), remove: () => this.#remove() };
+      change: (name, next, more) => this.#write(name, next, undefined, more), leave: () => this.choose(null), pointOut: () => this.#pointOut(), ...(row?.out && this.#hasDoor() ? { noOut: () => this.#write('out of the door again', without(row, 'out') as unknown as PrivateAreaDefinition) } : {}), wayOut: () => this.wayOut(), refresh: () => screen.app.refresh(), remove: () => this.#remove() };
+  }
+  #hasDoor(): boolean { const { screen } = this, space = screen.currentSpace(), registry = screen.registry(); return !space || !registry || doorsOut(registry, space).length > 0; }
+  /** The place lies outside, so one points at it on the map and comes back here. */
+  #pointOut(): void {
+    const { screen, chosen } = this, { app } = screen, space = screen.currentSpace(), row = this.row(); if (chosen === null || !row || !space || !app.map) return;
+    if (row.places.length === 0) { screen.news = { state: 'needs', title: 'Give it a room first', words: 'Press a room, or paint a part of one.' }; app.refresh(); return; }
+    app.go('map'); app.map.job('regions'); app.map.privacy.pointFor(chosen, () => { app.map!.privacy.show(false); screen.show(space.id); screen.job = 'private'; this.choose(chosen); app.go('rooms'); });
+  }
+  /** Whether everybody who stands in the area can walk to a door. */
+  wayOut(): void {
+    const { screen, chosen } = this, space = screen.currentSpace(), registry = screen.registry(), row = this.row(); this.caught = []; if (!space || !registry || !row || chosen === null) return;
+    if (!row.places.some(place => 'space' in place && place.space === space.id)) screen.news = { state: 'needs', title: 'Give it a room first', words: 'Press a room, or paint a part of one.' };
+    else if (!this.#hasDoor()) screen.news = { state: 'needs', title: 'No door leads out of here', words: 'Make one under Doors, and say where people end up.' };
+    else { const caught = roomWithoutWayOut(registry, space, chosen); this.caught = caught ?? [];
+      screen.news = caught === null ? { state: 'needs', title: 'This room cannot be read yet', words: 'Check says what is wrong.' } : caught.length === 0 ? { state: 'ready', title: 'Everybody can get out', words: 'From every spot one can walk to a door.' } : { state: 'needs', title: 'Somebody could be caught', words: 'The red floor has no way to a door. Move what stands in the way, or leave it out.' }; }
+    screen.app.refresh();
   }
   #remove(): void {
     const { chosen, screen } = this, { session } = screen, space = screen.currentSpace(); if (chosen === null || !session) return; const word = chosen.replace(/^private_area:/u, '');
@@ -80,4 +97,3 @@ export class PrivateRooms {
       ui.button({ id: 'private.new', label: 'New', icon: 'plus', tone: 'success', size: 'md', disabled: !this.screen.writable, layout: { width: 'grow' }, onPress: () => this.create() })] });
   }
 }
-export function privateInShort({ open, allow }: Pick<PrivateAreaDefinition, 'open' | 'allow'>): string { const hours = open.map(({ from, to }) => from === 0 && to === 24 ? 'all day' : `${from} to ${to}`).join(' and '); return [...(hours ? [`Everybody, ${hours}`] : []), ...(allow.length > 0 ? ['Some at any hour'] : [])].join('. ') || 'Nobody else'; }

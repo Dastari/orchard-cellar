@@ -23,7 +23,7 @@ const NAMED: readonly RuleGroup[] = [
 const late = RULES_DRAFT_KINDS.filter(kind => !NAMED.some(({ kinds }) => kinds.includes(kind)));
 export const RULE_GROUPS: readonly RuleGroup[] = [...NAMED, ...(late.length > 0 ? [{ id: 'more', name: 'More', icon: 'list', kinds: late } as const] : []), { id: 'elsewhere', name: 'Not here', icon: 'info', kinds: [] }];
 /** Kinds with a page of their own in this frame. */
-export const OWN_PAGE: Readonly<Partial<Record<SupportedContentKind, 'items' | 'people' | 'talk' | 'quests'>>> = { item: 'items', recipe: 'items', npc: 'people', dialogue: 'talk', quest: 'quests' };
+export const OWN_PAGE: Readonly<Partial<Record<SupportedContentKind, 'items' | 'people' | 'talk' | 'quests' | 'rooms'>>> = { item: 'items', private_area: 'rooms', recipe: 'items', npc: 'people', dialogue: 'talk', quest: 'quests' };
 /** What cannot be changed inside the game, and why. */
 export const ELSEWHERE: readonly { readonly name: string; readonly why: string; readonly where: string; readonly kinds?: readonly SupportedContentKind[] }[] = [
   { name: 'Tile sets', kinds: ['tileset'], where: 'Studio site, Tile sets', why: 'New ground needs new pictures, and the game only loads those with a release.' },

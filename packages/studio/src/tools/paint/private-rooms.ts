@@ -1,5 +1,6 @@
-import { answerTo, areaLine, FIXED_UNITS_PER_PIXEL, mapRegionRows, privateAreasAt, roomAreaEdges, terrainBrush, type ContentRegistry, type MapPoint, type PrivateAreaDefinition, type SpaceContentDefinition, type Welcome } from '@orchard/sim';
+import { answerTo, areaLine, FIXED_UNITS_PER_PIXEL, mapRegionRows, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, privateAreasAt, roomAreaEdges, terrainBrush, tilesWithoutWayOut, type ContentRegistry, type MapPoint, type PrivateAreaDefinition, type SpaceContentDefinition, type Welcome } from '@orchard/sim';
 import { roomHolds } from '@orchard/sim/room-plan';
+import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
 import type { UiRect } from '@orchard/ui/studio';
 import { drawPaintTiles, drawPrivateLine, drawPrivateTiles, type PaintView } from '../map/paint-overlays.js';
 import type { RoomCamera } from './room-picture.js';
@@ -17,10 +18,11 @@ export function privateFloorOf(registry: ContentRegistry, space: SpaceContentDef
 }
 const CELL = 4;
 /** The areas of a room while they are painted, or the line as a player sees it. */
-export function drawPrivateRoom(context: CanvasRenderingContext2D, viewport: UiRect, camera: RoomCamera, registry: ContentRegistry, space: SpaceContentDefinition, areas: readonly PrivateAreaDefinition[], chosen: string | null, look: { readonly hour: number; readonly welcome: Welcome } | null, hand: { readonly at: MapPoint; readonly size: number; readonly bad: boolean } | null): void {
+export function drawPrivateRoom(context: CanvasRenderingContext2D, viewport: UiRect, camera: RoomCamera, registry: ContentRegistry, space: SpaceContentDefinition, areas: readonly PrivateAreaDefinition[], chosen: string | null, look: { readonly hour: number; readonly welcome: Welcome } | null, hand: { readonly at: MapPoint; readonly size: number; readonly bad: boolean } | null, caught: readonly MapPoint[] = []): void {
   const view: PaintView = { viewport, camera, terrain: null }; if (look !== null) { const at = (x: number, y: number) => ({ x: viewport.x + (x - camera.x) * camera.zoom, y: viewport.y + (y - camera.y) * camera.zoom });
     for (const { area, left, top, right, bottom } of roomAreaEdges(registry, space.spaceId, space.roomPlan!, space.sizeTiles, look.hour, look.welcome)) drawPrivateLine(context, areaLine(answerTo(area, look.welcome)), at(left, top), at(right, bottom), camera.zoom, true); return; }
   for (const area of areas) if (chosen === null || area.id === chosen) drawPrivateTiles(context, { ...view, camera: { x: camera.x * 16 / CELL, y: camera.y * 16 / CELL, zoom: camera.zoom * CELL / 16 } }, areaLine(area.answer), privateFloorOf(registry, space, area.id, CELL), area.id === chosen);
+  if (caught.length > 0) drawPaintTiles(context, { ...view, camera: { x: camera.x * 16 / CELL, y: camera.y * 16 / CELL, zoom: camera.zoom * CELL / 16 } }, caught, 'bad');
   if (hand !== null) drawPaintTiles(context, view, terrainBrush(hand.at, hand.size, 'square'), hand.bad ? 'bad' : 'hand');
 }
 /** The tiles of an area after a stroke, as rows. Only floor is painted. */
@@ -31,3 +33,14 @@ export function strokePrivateTiles(space: SpaceContentDefinition, before: readon
 }
 /** What a room is called on the sign until somebody writes better: "the guest room", "the kitchen". */
 export const privateRoomName = (id: string): string => { const words = id.replaceAll('_', ' '); return `the ${words}${/(?:room|kitchen|hall|shop|house|store|loft|cellar|pantry|study|parlour|forge|dairy|barn|workshop|archive|library|attic)$/u.test(words) ? '' : ' room'}`; };
+/** The doors that lead out of a space, as the world looks for them: whichever space of the content names them. */
+export const doorsOut = (registry: ContentRegistry, space: SpaceContentDefinition) => [...registry.spaces.values()].flatMap(other => other.retired === true ? [] : (other.portals ?? []).filter(({ fromSpace, toSpace }) => fromSpace === space.id && toSpace !== space.id));
+/** Squares of an area from which nobody comes to a door, however they walk; null when the plan of the room cannot be read. Whoever stands before a door is out. */
+export function roomWithoutWayOut(registry: ContentRegistry, space: SpaceContentDefinition, id: string): readonly MapPoint[] | null {
+  const collision = roomPlanCollisionForSpace(registry, space.spaceId); if (collision === null) return null; const across = space.sizeTiles * 16 / CELL, inside = new Set(privateFloorOf(registry, space, id, CELL).map(({ tileX, tileY }) => tileY * across + tileX)), stood = new Map<number, boolean>();
+  const middle = (at: number) => (at + .5) * CELL, stands = (cell: number): boolean => { let free = stood.get(cell); if (free === undefined) stood.set(cell, free = !positionCollides({ x: middle(cell % across) * FIXED_UNITS_PER_PIXEL, y: middle(Math.floor(cell / across)) * FIXED_UNITS_PER_PIXEL + PLAYER_HITBOX_FOOT_OFFSET + 1 }, collision)); return free; };
+  const doors = doorsOut(registry, space).map(({ fromTileX, fromTileY }) => ({ left: fromTileX * 16 - DOORSTEP, top: fromTileY * 16 - DOORSTEP, right: fromTileX * 16 + 16 + DOORSTEP, bottom: fromTileY * 16 + 16 + DOORSTEP }));
+  return tilesWithoutWayOut({ width: across, height: across }, () => true, cell => inside.has(cell), stands, cell => { const x = middle(cell % across), y = middle(Math.floor(cell / across)); return doors.some(({ left, top, right, bottom }) => x >= left && x <= right && y >= top && y <= bottom); }).map(cell => ({ tileX: cell % across, tileY: Math.floor(cell / across) }));
+}
+/** So many pixels before a door one can already use it. */
+const DOORSTEP = 12;

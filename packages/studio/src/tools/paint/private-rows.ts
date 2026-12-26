@@ -1,6 +1,7 @@
-import { type MapPoint, type PrivateAreaDefinition, type SupportedContentDefinition } from '@orchard/sim';
+import { parsePrivateAreaDefinition, type MapPoint, type PrivateAreaDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import type { StudioFrameApp } from './app.js';
 import { definitionName, freshWord, plainName, type ContentSession } from './content-session.js';
+import { placeName } from './people-session.js';
 import type { PrivatePanelHost } from './private-panel.js';
 
 type Definitions = ReadonlyMap<string, SupportedContentDefinition>;
@@ -20,7 +21,15 @@ export function freshPrivateRow(definitions: Definitions, name: string, places: 
 /** The lists one chooses from, the same for the map and for the rooms. */
 export function privateChoices(app: StudioFrameApp, session: ContentSession | null): Pick<PrivatePanelHost, 'guilds' | 'quests' | 'memories' | 'people'> {
   const definitions: Definitions = session?.definitions ?? new Map(), of = (kind: 'quest' | 'npc') => [...definitions.values()].filter(entry => entry.kind === kind && (entry as { retired?: boolean }).retired !== true).map(entry => ({ id: entry.id, name: definitionName(entry, entry.id) })).sort((a, b) => a.name.localeCompare(b.name));
-  return { guilds: () => [...app.registry?.guilds.values() ?? []].map(({ id, displayName, ranks }) => ({ id, name: displayName, ranks: ranks.map(rank => ({ id: rank.id, name: rank.name })) })), quests: () => of('quest'), memories: () => privateMemories(definitions).map(key => ({ id: key, name: plainName(`x.${key}`) })), people: () => of('npc') };
+  return { guilds: () => [...app.registry?.guilds.values() ?? []].map(({ id, displayName, ranks }) => ({ id, name: displayName, ranks: ranks.map(rank => ({ id: rank.id, name: rank.name })) })), quests: () => of('quest'), memories: () => privateMemories(definitions).map(key => ({ id: key, name: plainName(`x.${key}`) })), people: () => of('npc').map(person => { const npc = definitions.get(person.id); return { ...person, words: app.registry && npc?.kind === 'npc' ? placeName(app.registry, npc.home.spaceId) : '' }; }) };
 }
 /** The tiles of rows as a list. */
 export const tilesOfRows = (rows: readonly (readonly number[])[]): readonly MapPoint[] => rows.flatMap(([tileY, ...spans]) => spans.flatMap((from, at) => at % 2 === 1 ? [] : Array.from({ length: spans[at + 1]! - from + 1 }, (_, step) => ({ tileX: from + step, tileY: tileY! }))));
+/** Puts a rule into the draft, with the rooms whose plan holds its tiles: one step for both. A rule without a place is no rule, so it leaves the draft with its last tile. */
+export function keepPrivateRow(session: ContentSession, name: string, row: PrivateAreaDefinition, more = false, spaces: readonly SupportedContentDefinition[] = []): boolean {
+  if (row.places.length === 0) return session.definitions.has(row.id) ? session.change(name, spaces, { removed: [row.id] }) : true;
+  try { return session.change(name, [parsePrivateAreaDefinition(row), ...spaces], { more }); } catch (error: unknown) { session.error = error instanceof Error ? error.message : String(error); return false; }
+}
+/** Who comes in when nobody else is let in. */
+export const onlyWho = ({ belongs }: Pick<PrivateAreaDefinition, 'belongs'>): string => belongs.length > 0 ? 'Only who lives here' : 'Only the guards';
+export function privateInShort({ open, allow, belongs }: Pick<PrivateAreaDefinition, 'open' | 'allow' | 'belongs'>): string { const hours = open.map(({ from, to }) => from === 0 && to === 24 ? 'all day' : `${from} to ${to}`).join(' and '); return [...(hours ? [`Everybody, ${hours}`] : []), ...(allow.length > 0 ? ['Some at any hour'] : [])].join('. ') || onlyWho({ belongs }); }

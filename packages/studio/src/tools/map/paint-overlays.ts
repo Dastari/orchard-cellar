@@ -1,7 +1,8 @@
 import { TILE_SIZE_PIXELS, type MapPoint, type SpaceContentDefinition } from '@orchard/sim';
 import type { RoomShape } from '@orchard/sim/room-plan';
 import { terrainElevationAt, terrainProjectedDepthForElevation, type TerrainArray } from '@orchard/engine';
-import { paintPrivateLine, type UiRect } from '@orchard/ui/studio';
+import { drawPrivateLineOnFloor as drawPrivateLine } from '@orchard/engine/private-line';
+import type { UiRect } from '@orchard/ui/studio';
 import { MAP_SPATIAL_COLOURS, PAINT_MARKS, PRIVATE_LINE_COLOURS, REGION_COLOURS } from './spatial-colours.js';
 
 /** Marks that stand on the map while painting: what the hand covers, what stays, what no tile can draw. */
@@ -189,7 +190,18 @@ export function drawRoomPlanOverlay(
 
 export type PrivateLineLook = keyof typeof PRIVATE_LINE_COLOURS;
 /** One stretch of the line as the game draws it, in device dots. */
-export function drawPrivateLine(context: CanvasRenderingContext2D, line: PrivateLineLook, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale: number, mark: boolean): void { context.save(); paintPrivateLine(context, from, to, scale, mark, line === 'red' ? 'attacked' : 'asked'); context.restore(); }
+export { drawPrivateLine };
+/** A line on the land, as high as the floor on which it lies, tile by tile: it climbs with the ground. `side`: the floor is right of it or below it (1), or on the other side. */
+export function drawPrivateEdge(context: CanvasRenderingContext2D, view: PaintView, line: PrivateLineLook, edge: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly side: 1 | -1 }): void {
+  const flat = edge.top === edge.bottom, first = (flat ? edge.left : edge.top) / TILE_SIZE_PIXELS, tiles = (edge.right - edge.left + edge.bottom - edge.top) / TILE_SIZE_PIXELS, across = (flat ? edge.top : edge.left) / TILE_SIZE_PIXELS, { viewport } = view;
+  const lift = (at: number) => { const tileX = flat ? first + at : across - (edge.side === 1 ? 0 : 1), tileY = flat ? across - (edge.side === 1 ? 0 : 1) : first + at, { x, y, size } = paintTileCorner(view, tileX, tileY); return flat ? { x, y: y + (edge.side === 1 ? 0 : size), size } : { x: x + (edge.side === 1 ? 0 : size), y, size }; };
+  context.save(); context.beginPath(); context.rect(viewport.x, viewport.y, viewport.width, viewport.height); context.clip();
+  for (let at = 0; at < tiles;) {
+    const from = lift(at); let to = at + 1; while (to < tiles && (flat ? lift(to).y === from.y : Math.abs(lift(to).y - from.y - (to - at) * from.size) < .5)) to += 1;
+    const long = (to - at) * from.size; drawPrivateLine(context, line, from, flat ? { x: from.x + long, y: from.y } : { x: from.x, y: from.y + long }, view.camera.zoom, to - at > 1); at = to;
+  }
+  context.restore();
+}
 /** The line as a small picture beside what it means. */
 export const PRIVATE_SAMPLE = Object.freeze({ width: 36, height: 12, density: 2 });
 export function paintPrivateSample(canvas: HTMLCanvasElement, line: PrivateLineLook): void {
