@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { renderOperationCounters, resetRenderOperationCounters } from '@orchard/ui';
+import { describe, expect, it, vi } from 'vitest';
 import { celestialLightingAtCalendar } from './celestial-lighting.js';
 import { ACTIVE_MASK_BUDGETS, DirectionalShadowCache, groundedSpriteCaster, projectDirectionalCaster, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
-import { CelestialReceiverScene, resolveReceiverLight } from './receiver-lighting.js';
+import { CelestialReceiverScene, LevelsGivenWay, resolveReceiverLight } from './receiver-lighting.js';
 
 const skyAt = (clockHours: number, lunarIllumination = 1) => celestialLightingAtCalendar({ clockHours, continuousDay: 3.5, lunarProgress: 0, lunarIllumination });
 const column: DirectionalCaster = { owner: 'tree', worldX: 100, worldY: 100, baseHeightSubunits: 0, heightSubunits: 8,
@@ -55,12 +56,21 @@ describe('directional shadow geometry and receiver resolve', () => {
     const cache = new DirectionalShadowCache(64 * 1024), scene = new CelestialReceiverScene(4, cache), sky = skyAt(12);
     const crowd = Array.from({ length: 12 }, (_, i): DirectionalCaster => ({ ...column, owner: `${i}`, worldX: i * 16, heightSubunits: 60 + i / 16 }));
     const draw = (on: CelestialReceiverScene, level: number) => on.rasterize(0, 0, 160, 60, level * 4, 4).pixels;
-    scene.prepare(sky, crowd);
+    scene.prepare(sky, crowd); resetRenderOperationCounters(); const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     for (let sweep = 0; sweep < 2; sweep++) for (let level = 0; level < 12; level++) {
       const alone = new CelestialReceiverScene(4); alone.prepare(sky, crowd);
       expect(draw(scene, level)).toEqual(draw(alone, level));
       expect(scene.retainedMaskBytes - cache.bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
     }
+    // It is counted, and said once and not in every frame.
+    expect(renderOperationCounters.shadowLevelsGivenWay).toBeGreaterThan(2); expect(warn).toHaveBeenCalledTimes(1); warn.mockRestore();
+  });
+  it('says that levels give way only when it happens more than once a second, and then once a minute', () => {
+    let now = 0; const said: number[] = [], watch = new LevelsGivenWay(() => now, () => said.push(now));
+    for (now = 0; now < 10_000; now += 1_000) watch.note();
+    expect(said).toEqual([]);
+    for (now = 20_000; now < 90_000; now += 500) watch.note();
+    expect(said).toEqual([20_500, 80_500]);
   });
 
   it('grounds contact and directional geometry on the body rather than transparent anchor padding', () => {

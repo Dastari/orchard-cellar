@@ -45,7 +45,7 @@ function half({ width, height, data }) {
 async function worker(browser, queue) {
   const page = await browser.newPage({ viewport: { width: PART * 32, height: PART * 32 }, serviceWorkers: 'block' });
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); else if (message.text().startsWith('Shadow levels')) console.log(message.text()); });
   await openHarness(page, code, { width: PART * 32, height: PART * 32, assetsDir: resolveGeneratedAssetsDir(option('assets', undefined)),
     mapPath: resolveDefaultLiveMapPath(option('map', undefined)), picturesDir: option('pictures', undefined), onError: (message) => errors.push(message) });
   let ready = null, last = Date.now();

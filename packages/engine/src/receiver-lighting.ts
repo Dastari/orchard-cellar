@@ -66,6 +66,21 @@ interface CoveragePlane extends ReceiverCoverageBounds {
   usedFrame: number;
   bytes: number;
 }
+/** Counts the levels that give way because the shadows of a view need more than they may take, and says so when it happens more than once a second:
+ * then somebody has built higher or more crowded than the budget was measured for (wiki: Roadmap/Shadows on Phones). */
+export class LevelsGivenWay {
+  private since = -Infinity;
+  private inSecond = 0;
+  private said = -Infinity;
+  constructor(private readonly clock: () => number = () => performance.now(),
+    private readonly say: () => void = () => console.warn('Shadow levels give way more than once a second: this view needs more than the budget of its shadows')) {}
+  note(): void {
+    renderOperationCounters.shadowLevelsGivenWay++;
+    const now = this.clock();
+    if (now - this.since >= 1_000) { this.since = now; this.inSecond = 0; }
+    if (++this.inSecond > 1 && now - this.said >= 60_000) { this.said = now; this.say(); }
+  }
+}
 interface PreparedPlane {
   readonly fixed: PreparedCaster[]; readonly moving: PreparedCaster[];
   uprightRows?: Map<number, PreparedCaster[]> | null;
@@ -144,6 +159,7 @@ export class CelestialReceiverScene {
   private readonly moonTable = new Float64Array(768);
   private tableSkyRevision = -1;
   private prepared = new Map<number, PreparedPlane>();
+  private readonly givenWay = new LevelsGivenWay();
   private preparedBytes = 0;
   private generation = 0;
   /** Any input change, including moving bodies: raw GPU fields. */
@@ -424,7 +440,7 @@ export class CelestialReceiverScene {
       // A low sun over many levels: the level prepared first gives way and is prepared again when it is needed.
       for (const other of this.prepared.keys()) {
         if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) break;
-        if (other !== height) { this.prepared.delete(other); bytes = this.activeMaskBytes(); }
+        if (other !== height) { this.givenWay.note(); this.prepared.delete(other); bytes = this.activeMaskBytes(); }
       }
       if (bytes > this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
       this.preparedBytes = bytes;
