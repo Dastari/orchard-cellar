@@ -173,7 +173,7 @@
     "own_studio_scope_grants": {"columns":["id","identity","scope","granted_by","granted_at","revoked_at","reason"],"perCaller":true},
     "own_support_grant": {"columns":["identity","granted_by","granted_at","revoked_at"],"perCaller":true},
     "own_survival": {"columns":["identity","spawn_slot","wood","stone","selected_slot","debug_backpack_slots","hunger_centi","hunger_updated_tick"],"perCaller":true},
-    "own_town_law": {"columns":["taken_goods","taken_days","carried_goods","hand_good","hand_stage","hand_since_tick","hand_due_tick","sought_stage","sought_due_tick","guard","warned_until","settled_until","sought_until","dearer_until","keeper","day","cleared_today","sold_to","sold_days","sold_bronze","trust"],"perCaller":true},
+    "own_town_law": {"columns":["taken_goods","taken_days","carried_goods","hand_good","hand_stage","hand_since_tick","hand_due_tick","sought_stage","sought_due_tick","guard","warned_until","dearer_until","day","cleared_today","sold_to","sold_days","sold_bronze","trust","known_kinds","known_what","known_owed","known_until"],"perCaller":true},
     "own_town_lock": {"columns":["lock","pin","slips","tries","seed","since_tick"],"perCaller":true},
     "own_trade_offers": {"columns":["id","trade_id","owner","slot","item_kind","quantity","durability","lit","contents","label"],"perCaller":true},
     "own_trade_session": {"columns":["id","requester","recipient","state","requester_accepted","recipient_accepted","requester_bronze","recipient_bronze","revision","created_tick"],"perCaller":true},

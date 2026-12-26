@@ -13,7 +13,7 @@ describe('the price list', () => {
     ]);
   });
   it('needs a price for every deed the town can know, and takes others beside them', () => {
-    const { struck_guard: _gone, ...less } = law.crimes, sung = { bronze: 5, seconds: 10, remembersMinutes: 10, says: 'Sang at night' };
+    const less = Object.fromEntries(Object.entries(law.crimes).filter(([kind]) => kind !== 'struck_guard')), sung = { bronze: 5, seconds: 10, remembersMinutes: 10, says: 'Sang at night' };
     expect(() => parseTownLawDefinition({ ...law, crimes: less })).toThrow(/struck_guard/u);
     expect(parseTownLawDefinition({ ...law, crimes: { ...law.crimes, sang: sung } }).crimes['sang']).toEqual(sung);
   });
