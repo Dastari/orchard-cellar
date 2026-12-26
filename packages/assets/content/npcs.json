@@ -3147,10 +3147,10 @@
     "familyName": "Eriksen",
     "home": {
       "spaceId": 0,
-      "tileX": 153,
-      "tileY": 379
+      "tileX": 148,
+      "tileY": 393
     },
-    "facing": "down",
+    "facing": "left",
     "ai": {
       "kind": "stationary"
     },
@@ -3191,6 +3191,9 @@
           "piece": "feet_soft_shoes"
         }
       }
+    },
+    "work": {
+      "act": "feed"
     }
   },
   {

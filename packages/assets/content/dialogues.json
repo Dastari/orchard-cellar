@@ -1884,7 +1884,7 @@
       {
         "id": "advice",
         "speaker": "{name:npc:hut_son}",
-        "body": "The river comes past here all day, and it is never the same bit of it. My brothers are building a boat inside. I hold the glue.",
+        "body": "The river comes past here all day, and it is never the same bit of it. My brothers are building a boat at home. I bring the planks, and I hold the glue.",
         "mode": "dialogue",
         "choices": [
           {

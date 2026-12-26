@@ -25,6 +25,7 @@ import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation,
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import { readReducedMotion } from '@orchard/ui';
 import { townBellPicture } from './town-bell.js';
+import { standsStill } from './village-saw.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
@@ -159,6 +160,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       calendarTick: calendarTickForSnapshot(snapshot),
       bellPicture: readReducedMotion() || reducedMotionPreference.matches ? null : townBellPicture(performance.now(), calendarTickForSnapshot(snapshot)),
       materializedStreetlamps: true,
+      standsStill: standsStill(snapshot),
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
