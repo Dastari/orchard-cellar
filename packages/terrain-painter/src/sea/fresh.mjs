@@ -38,8 +38,8 @@ function reach(w, h, is) { const FAR = 1e8, D = new Float64Array(w * h); for (le
  * Returns water: for each px 0 land, 1 fresh water, 2 the sea, 3 fresh water below things that the ground's picture has there: its bank, reeds and stones.
  */
 export function freshSquare({ x0, y0, kind, quiet, depth, climate: climateAt, flow: flowAt, mouth: mouthAt, under = () => false, shown = null, sea = null }, data) {
-  const X0 = x0 * T, Y0 = y0 * T, KX = x0 - NEAR, KY = y0 - NEAR, O = { width: W, height: W, data: new Uint8ClampedArray(W * W * 4) };
-  const G = ground(O, { x0: KX, y0: KY, w: N, h: N, kind: (x, y) => kind(x + KX, y + KY), level: () => 0, ...(quiet ? { quiet: (x, y) => quiet(x + KX, y + KY) } : {}) }, { game: true });
+  const X0 = x0 * T, Y0 = y0 * T, KX = x0 - NEAR, KY = y0 - NEAR, O = shown ? null : { width: W, height: W, data: new Uint8ClampedArray(W * W * 4) };
+  const G = ground(O, { x0: KX, y0: KY, w: N, h: N, kind: (x, y) => kind(x + KX, y + KY), level: () => 0, keep: [BACK, BACK, BACK + S, BACK + S], ...(quiet ? { quiet: (x, y) => quiet(x + KX, y + KY) } : {}) }, { game: true, shape: !!shown });
   // Way to the bank, from the foot of its wall. Below a bridge the water runs on.
   const back = (i, j) => (j + BACK) * W + i + BACK, dry = new Uint8Array(W * W), bridge = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (under(x + KX, y + KY)) { bridge[y * N + x] = 1; if (y < N - 1 && kind(x + KX, y + KY + 1) === 'fresh') bridge[(y + 1) * N + x] = 1; }
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const o = j * W + i; if (!(G.mat[o] === MAT.sea || G.mat[o] === MAT.fresh && G.up[o] >= 100 || bridge[Math.floor(j / T) * N + Math.floor(i / T)])) dry[o] = 1; }
