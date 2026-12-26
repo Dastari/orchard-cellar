@@ -7,9 +7,9 @@ import type { WorldReducerContext } from './index.js';
 type Database = Pick<WorldReducerContext['db'], 'fish_record' | 'heaviest_fish'>;
 
 /** Season, night and rain as everybody sees them now. */
-export function fishingHour(ctx: Pick<WorldReducerContext, 'db'>, calendarTick: bigint): FishingHour {
+export function fishingHour(ctx: Pick<WorldReducerContext, 'db'>, calendarTick: bigint, dayMinutes: number): FishingHour {
   const mode = ctx.db.world_environment.id.find(0)?.weatherMode ?? 'auto';
-  return fishingHourAt(calendarTick, isWeatherMode(mode) ? mode : 'auto');
+  return fishingHourAt(calendarTick, isWeatherMode(mode) ? mode : 'auto', dayMinutes);
 }
 
 /** Weighs the fish of one catch and writes down what is new. Fish without a weight are only fish. */

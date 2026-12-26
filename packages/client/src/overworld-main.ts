@@ -1366,7 +1366,7 @@ let helmExplained = false;
 const seaNews = new SeaNews(), seaChartNews = new SeaChartNews();
 const tilePlace = (x: number, y: number): Vec2Fixed => ({ x: Math.round(x * TILE_SIZE_FIXED), y: Math.round(y * TILE_SIZE_FIXED) });
 const seaHere = (snapshot: OverworldView) => seaOf(snapshot.content.registry, activeSpaceDefinition.spaceId);
-const helmWeather = (snapshot: OverworldView) => sailingWeather(seaHere(snapshot), worldWeatherMode(), worldWindDirection(), calendarTickForSnapshot(snapshot), sailingSkills(snapshot));
+const helmWeather = (snapshot: OverworldView) => sailingWeather(seaHere(snapshot), worldWeatherMode(), worldWindDirection(), calendarTickForSnapshot(snapshot), sailingSkills(snapshot), worldDayMinutes());
 /** Shows the helm of the ship this player steers, and gives the thumbs its controls. */
 function presentHelm(snapshot: OverworldView, width: number, height: number): void {
   const { state, ship } = shipHelm;
@@ -1399,7 +1399,7 @@ function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number
   if (sea === null) return NO_SEA;
   const { season, hour } = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK), open = (x: number, y: number) => { const at = collisionCellIndex(water, Math.floor(x), Math.floor(y)); return at >= 0 && water.blocked[at] === 0; };
   const nets = [...snapshot.npcs].filter(({ id, kind }) => netOut(kind, network.shipHelmOf(id) as Parameters<typeof netOut>[1])).map(({ x, y }) => ({ x: x / TILE_SIZE_FIXED, y: y / TILE_SIZE_FIXED }));
-  return seaScene(view, { sea, spaceId: activeSpaceDefinition.spaceId, seconds, season, hour, foul: foulWeather(worldWeatherMode(), calendarTick), calm: reducedMotionPreference.matches,
+  return seaScene(view, { sea, spaceId: activeSpaceDefinition.spaceId, seconds, season, hour, foul: foulWeather(worldWeatherMode(), calendarTick, worldDayMinutes()), calm: reducedMotionPreference.matches,
     deep: (x, y) => open(x, y) && open(x - 3, y) && open(x + 3, y) && open(x, y - 3) && open(x, y + 3), drifting: network.seaDrift(), nets });
 }
 /** How full a ship looks. The world says so, except for one that was loaded before it began to. */
@@ -2042,7 +2042,7 @@ function readTreasureMap(): void {
 let fishBookOpen = false;
 const fishBook = new GameFishBook(kitArt, { artwork: itemArt, contentRegistry: () => latestSnapshot.content.registry, onClose: () => { fishBookOpen = false; updateFishBook(); } });
 /** Season, night and rain at the fishing pools now. */
-function fishingHourNow(): FishingHour { return fishingHour(worldCalendarTick(), worldWeatherMode()); }
+function fishingHourNow(): FishingHour { return fishingHour(worldCalendarTick(), worldWeatherMode(), worldDayMinutes()); }
 function updateFishBook(): void {
   if (fishBookOpen && (selectedItem(latestSnapshot) !== ANGLERS_NOTEBOOK || !boardAvailable() || villageBoard.open || mail.open || company.open)) fishBookOpen = false;
   const [width, height] = touchControlViewport();
@@ -2678,6 +2678,9 @@ function worldCalendarTick(): bigint {
   return calendarTickForSnapshot(latestSnapshot);
 }
 
+/** Real minutes of a day. The showers and the wind come by the clock of the people. */
+function worldDayMinutes(): number { return dayMinutesOf(cropCalendarOffsetForSnapshot(latestSnapshot)); }
+
 function worldWeatherMode(): WeatherMode {
   const mode = latestSnapshot.environment?.weatherMode ?? 'auto';
   return isWeatherMode(mode) ? mode : 'auto';
@@ -2947,7 +2950,7 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   const mount = localMount(snapshot);
   const ship = mount !== null ? shipShown(snapshot, mount) : null;
   const helmState = ship === null ? null : (shipHelm.state ?? (mount !== null ? network.watchHelm(mount.id) : null));
-  const [windX, windY] = windVectorForMode(worldWindDirection(), calendarTickForSnapshot(snapshot));
+  const [windX, windY] = windVectorForMode(worldWindDirection(), calendarTickForSnapshot(snapshot), worldDayMinutes());
   const windBlowing = Math.hypot(windX, windY) > 0;
   const inHarbourMouth = player !== null && topside
     && keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), TOPSIDE_SPACE_ID)
@@ -3881,7 +3884,7 @@ function update(): void {
     authorityDayProgress(weatherTick),
     activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.audioBed === 'debug' ? 'cellar' : 'estate',
   );
-  const activeWeather = weatherVisualState(worldWeatherMode(), weatherTick, worldWindDirection());
+  const activeWeather = weatherVisualState(worldWeatherMode(), weatherTick, worldWindDirection(), worldDayMinutes());
   const weather = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.weather
     ? activeWeather
     : { ...activeWeather, raining: false, cloudShadow: 0, cloudCover: 0, wind: 0 };
@@ -4098,7 +4101,7 @@ function update(): void {
     const { direction: stepped, permille: stepPermille } = stepWithStatus(mounted ? [] : ownStatuses(network.spellStates(), snapshot.identityHex, activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n),
       direction === 'idle' ? null : direction, pacePermille);
     const ridePermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
-      windVectorForMode(worldWindDirection(), calendarTickForSnapshot(snapshot)), direction === 'idle' ? null : direction, fairWindPercent(snapshot.content.registry, snapshot.effects, snapshot.clock?.authorityTick ?? 0n))
+      windVectorForMode(worldWindDirection(), calendarTickForSnapshot(snapshot), worldDayMinutes()), direction === 'idle' ? null : direction, fairWindPercent(snapshot.content.registry, snapshot.effects, snapshot.clock?.authorityTick ?? 0n))
       : mounted ? horsePermille(explorerSkills(snapshot).horsemanship) : 1_000;
     if (carried !== null) presentationCorrection.clear();
     predicted = carried !== null ? { ...predicted, position: { x: Math.round(carried.x), y: Math.round(carried.y) }, facing: carried.facing, moving: false }
@@ -7014,7 +7017,7 @@ function renderFrame(alpha = 1): void {
   const renderWeatherTick = calendarTickForSnapshot(snapshot);
   const renderAuthorityTick = snapshot.clock?.authorityTick ?? 0n;
   const weatherVisualTick = weatherTickClock.advance(renderStarted, renderWeatherTick);
-  const activeWeather = weatherVisualState(worldWeatherMode(), renderWeatherTick, worldWindDirection());
+  const activeWeather = weatherVisualState(worldWeatherMode(), renderWeatherTick, worldWindDirection(), worldDayMinutes());
   const renderWeather = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.weather
     ? activeWeather
     : { ...activeWeather, raining: false, cloudShadow: 0, cloudCover: 0, wind: 0 };
@@ -7045,7 +7048,7 @@ function renderFrame(alpha = 1): void {
     }
     try {
       if (groundWidth && groundHeight) {
-        const seaAround = seaHere(snapshot), foul = foulWeather(worldWeatherMode(), renderWeatherTick), seaMs = weatherVisualTick * AUTHORITY_TICK_MS, seaWind = { x: renderWeather.windDirectionX, y: renderWeather.windDirectionY, strength: renderWeather.wind };
+        const seaAround = seaHere(snapshot), foul = foulWeather(worldWeatherMode(), renderWeatherTick, worldDayMinutes()), seaMs = weatherVisualTick * AUTHORITY_TICK_MS, seaWind = { x: renderWeather.windDirectionX, y: renderWeather.windDirectionY, strength: renderWeather.wind };
         groundCache.moveSea(seaMs, seaWind);
         renderItems += groundCache.draw(context, art, terrain, groundX, groundY, scale, groundWidth, groundHeight);
         renderItems += seaWaves.draw(context, terrain, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, seaMs, seaWind, seaAround === null ? undefined : { quiet: (x, y) => (seaAround.streamAt(tilePlace(x, y))?.part ?? 0) >= 380, swell: (x, y) => seaAround.swellAt(tilePlace(x, y), foul) / 1_000 });
@@ -7986,7 +7989,7 @@ function renderFrame(alpha = 1): void {
   // Keep the authored dialogue and the E/F action labels intact. Selection
   // also reaches residents who have no merchant interaction.
   const remarkOf = (npc: Parameters<typeof runtimeNpcDefinition>[1] & { readonly id: bigint; readonly wanderDirection: string } | undefined) => npc && personRemark(runtimeNpcDefinition(snapshot.content.registry, npc), npc, {
-    authorityTick: snapshot.clock?.authorityTick ?? 0n, calendarTick, season: calendar.season, sky: weatherVisualState(weatherMode, calendarTick, worldWindDirection()), statistics: snapshot.playerStatistics, quests: snapshot.quests,
+    authorityTick: snapshot.clock?.authorityTick ?? 0n, calendarTick, season: calendar.season, sky: weatherVisualState(weatherMode, calendarTick, worldWindDirection(), worldDayMinutes()), statistics: snapshot.playerStatistics, quests: snapshot.quests,
   });
   const speaker = interaction?.payload?.kind === 'merchant' ? interaction.payload.npc
     : selectedEntityTarget?.kind === 'npc' ? snapshot.npcs.get(selectedEntityTarget.id) : undefined;
@@ -8639,7 +8642,7 @@ function renderFrame(alpha = 1): void {
         const definition = target.kind === 'crop' ? cropDefinitionForSnapshot(snapshot, target.row.cropKind) : null;
         const soil = target.kind === 'crop' ? snapshot.soil.get(target.row.id) : undefined;
         const timing = target.kind === 'resource'
-          ? projectResourceTiming(snapshot.content.registry, target.row, authorityTick, rainForWeatherMode(worldWeatherMode(), calendarTick), cropCalendarOffsetForSnapshot(snapshot))
+          ? projectResourceTiming(snapshot.content.registry, target.row, authorityTick, rainForWeatherMode(worldWeatherMode(), calendarTick, worldDayMinutes()), cropCalendarOffsetForSnapshot(snapshot))
           : definition === null || soil === undefined ? null
             : projectTiming({ kind: 'crop', definition, storedGrowthTicks: target.row.growthTicks,
               growthUpdatedAtTick: target.row.growthUpdatedAtTick, wateredAtTick: soil.wateredAtTick,

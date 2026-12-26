@@ -13,9 +13,9 @@ import type { LootEntryDefinition, LootScalar } from './content/loot-definition.
 export type FishingHour = { readonly season: Season; readonly night: boolean; readonly rain: boolean };
 
 /** Night is when the moon is up: from 21:00 to 5:00. `calendarTick` is the calendar of the world in authority ticks. */
-export function fishingHour(calendarTick: bigint, weather: WeatherMode): FishingHour {
+export function fishingHour(calendarTick: bigint, weather: WeatherMode, dayMinutes?: number): FishingHour {
   const { season, hour } = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK);
-  return { season, night: hour >= 21 || hour < 5, rain: rainForWeatherMode(weather, calendarTick) };
+  return { season, night: hour >= 21 || hour < 5, rain: rainForWeatherMode(weather, calendarTick, dayMinutes) };
 }
 
 export interface FishKind {
