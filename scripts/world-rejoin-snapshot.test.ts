@@ -7,6 +7,7 @@ import {
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   PRE_FISH_REJOIN_EXCLUSIONS,
+  PRE_DART_REJOIN_EXCLUSIONS,
   PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_CROSSING_REJOIN_EXCLUSIONS,
@@ -295,7 +296,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmhands',
       'ownRest', 'ownDelveState',
       'ownTownLock',
-      'ownPrivateAreas', 'ownNightShop',
+      'ownPrivateAreas', 'ownNightShop', 'nearDarts',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -433,6 +434,11 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(having([reaching]), having([]))).toEqual([]);
     const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownTownLaw'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_TOWN_LAW_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('accepts a snapshot from before dart flights were visible', () => {
+    const before = snapshot();
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_DART_REJOIN_EXCLUSIONS }), before)).toEqual([]);
   });
 
   it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {

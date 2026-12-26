@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { easingTicks, heldKey, heldLongEnough, HOOK_PICK, lockedGoods, lockPin, pinSets, realDay, TENSION_IRON, TILE_SIZE_FIXED, townLock, wildChest, type TownLawDefinition } from '@orchard/sim';
+import { easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
 import { carriedBy, forgetOldDays, handsBefore, hearNoise, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -8,16 +8,24 @@ import type { WorldReducerContext as Context } from './index.js';
  * Only what the content names has such a lock, in a house or in the wild: a chest or a house of a player is not in this list and can never be.
  */
 export const town_lock = table({ name: 'town_lock' }, {
-  identity: t.identity().primaryKey(), /** Empty while nobody works at one. The slips of the pick in the hand stay. */ lock: t.string(),
-  pin: t.u8(), slips: t.u8(), /** Counts all slips at this lock, so that the band moves each time. */ tries: t.u8(), seed: t.u32(), sinceTick: t.u64(),
+  identity: t.identity().primaryKey(), /** Empty while nobody works at one. The wear of the pick stays. */ lock: t.string(),
+  pin: t.u8(), /** How worn the pick is, up to `PICK_WORN_OUT`. */ slips: t.u8(), /** Counts all slips at this lock, so that the band moves each time. */ tries: t.u8(), seed: t.u32(), sinceTick: t.u64(),
+  /** The lock this player has oiled, and until when. */ oiled: t.string().default(''), oiledTick: t.u64().default(0n),
 });
-export const ownTownLockRow = t.row('TownLockView', { lock: t.string(), pin: t.u8(), slips: t.u8(), tries: t.u8(), seed: t.u32(), sinceTick: t.u64() });
+export const ownTownLockRow = t.row('TownLockView', { lock: t.string(), pin: t.u8(), slips: t.u8(), tries: t.u8(), seed: t.u32(), sinceTick: t.u64(), oiled: t.string(), oiledTick: t.u64() });
 type Identity = Context['sender'];
 type Work = NonNullable<ReturnType<Context['db']['town_lock']['identity']['find']>>;
 const PATIENCE_SECONDS = 90;
 
 function keep(ctx: Context, row: Work): void { if (ctx.db.town_lock.identity.find(row.identity) === null) ctx.db.town_lock.insert(row); else ctx.db.town_lock.identity.update(row); }
-/** Begins to work at a lock, or opens it at once with its key. */
+/** Uses the pick once more. False when that was the end of it. */
+function wearPick(ctx: Context, services: TownServices, work: Work, pick: TownPick, wear: number): { readonly slips: number; readonly whole: boolean } {
+  const slips = work.slips + wear, whole = slips < PICK_WORN_OUT;
+  if (!whole) services.spend(ctx, lockTool(pick.item));
+  return { slips: whole ? slips : 0, whole };
+}
+const oiledNow = (work: Pick<Work, 'oiled' | 'oiledTick'> | null, id: string, tick: bigint): boolean => work?.oiled === id && work.oiledTick > tick;
+/** Begins to work at a lock, or opens it at once with its key. Whoever holds a flask of oil oils it first. */
 export function beginLock(ctx: Context, services: TownServices, id: string): void {
   const { law, good: lock, position } = handsBefore(ctx, services, one => townLock(one, id)), tick = tickOf(ctx), mine = carriedBy(ctx, ctx.sender), opened = ctx.db.town_taken.id.find(takenId(ctx.sender, id));
   if (opened !== null && opened.day === realDay(nowOf(ctx))) throw new SenderError('town_lock_open_today');
@@ -25,38 +33,51 @@ export function beginLock(ctx: Context, services: TownServices, id: string): voi
   // The key itself leaves the coat, so it makes room for one thing.
   if (!wildChest(lock) && mine.length - (key === null ? 0 : 1) >= law.taking.mostCarried) throw new SenderError('town_coat_full');
   if (key !== null) { ctx.db.town_taken.id.update({ ...mine.find(({ good }) => good === key.id)!, carried: false }); openLock(ctx, services, law, ctx.sender, id); return; }
-  if (!services.has(ctx, TENSION_IRON) || !services.has(ctx, HOOK_PICK)) throw new SenderError('town_no_picks');
+  if (lock.key !== undefined && services.has(ctx, lockTool(lock.key))) { openLock(ctx, services, law, ctx.sender, id); return; }
+  const before = ctx.db.town_lock.identity.find(ctx.sender), { oil } = law.picking;
+  if (oil !== undefined && position.equippedKind === lockTool(oil.item) && !oiledNow(before, id, tick)) {
+    services.spend(ctx, lockTool(oil.item));
+    keep(ctx, { ...(before ?? { identity: ctx.sender, pin: 0, slips: 0, tries: 0, seed: 0, sinceTick: tick }), lock: '', oiled: id, oiledTick: tick + second(oil.minutes * 60) });
+    return;
+  }
+  if (!services.has(ctx, TENSION_IRON) || pickFor(law, lock.lock, position.equippedKind, kind => services.has(ctx, kind)) === null) throw new SenderError('town_no_picks');
   if (position.moving) throw new SenderError('town_stand_still');
-  keep(ctx, { identity: ctx.sender, lock: lock.id, pin: 0, slips: ctx.db.town_lock.identity.find(ctx.sender)?.slips ?? 0, tries: 0, seed: Math.floor(ctx.random() * 0x1_0000_0000) >>> 0, sinceTick: tick });
+  keep(ctx, { identity: ctx.sender, lock: lock.id, pin: 0, slips: before?.slips ?? 0, tries: 0, seed: Math.floor(ctx.random() * 0x1_0000_0000) >>> 0, sinceTick: tick, oiled: before?.oiled ?? '', oiledTick: before?.oiledTick ?? 0n });
   keepHand(ctx, { identity: ctx.sender, good: lock.id, stage: 'picking', sinceTick: tick, dueTick: tick + second(PATIENCE_SECONDS), x: position.x, y: position.y });
 }
 function atLock(ctx: Context, services: TownServices) {
   const work = ctx.db.town_lock.identity.find(ctx.sender), hand = ctx.db.town_hand.identity.find(ctx.sender);
   if (work === null || work.lock === '' || hand === null || hand.stage !== 'picking' || hand.good !== work.lock) throw new SenderError('town_no_lock');
   const { registry, law, good: lock, position } = handsBefore(ctx, services, one => townLock(one, work.lock));
-  return { registry, law, lock, position, work, hand, tick: tickOf(ctx) };
+  const pick = pickFor(law, lock.lock, position.equippedKind, kind => services.has(ctx, kind));
+  if (pick === null) throw new SenderError('town_no_picks');
+  return { registry, law, lock, position, work, hand, pick, tick: tickOf(ctx) };
 }
-/** Lets go of a pin after so long. In the band it stays; otherwise it slips, which can be heard, and the third slip breaks the pick. */
+/** Lets go of a pin after so long. In the band it stays; otherwise it slips, which can be heard and wears the pick. */
 export function setPin(ctx: Context, services: TownServices, heldMs: number): void {
-  const { registry, law, lock, position, work, tick } = atLock(ctx, services);
+  const { registry, law, lock, position, work, pick, tick } = atLock(ctx, services);
   if (!heldLongEnough(heldMs, work.sinceTick, tick)) throw new SenderError('town_too_quick');
   if (pinSets(lockPin(law, lock.lock, work.seed, work.pin, work.tries), heldMs)) {
-    if (work.pin + 1 >= law.picking.kinds[lock.lock].pins) { openLock(ctx, services, law, ctx.sender, lock.id); return; }
+    if (work.pin + 1 >= law.picking.kinds[lock.lock].pins) {
+      keep(ctx, { ...work, slips: wearPick(ctx, services, work, pick, lockWear(pick)).slips });
+      openLock(ctx, services, law, ctx.sender, lock.id);
+      return;
+    }
     keep(ctx, { ...work, pin: work.pin + 1, sinceTick: tick });
     return;
   }
-  hearNoise(ctx, law, registry, new Set(), position, law.picking.slipTenths * TILE_SIZE_FIXED / 10, tick);
-  const breaks = work.slips + 1 >= law.picking.slipsAPick;
-  if (breaks) services.spend(ctx, HOOK_PICK);
-  const goesOn = !breaks || services.has(ctx, HOOK_PICK);
-  keep(ctx, { ...work, slips: breaks ? 0 : work.slips + 1, tries: (work.tries + 1) % 256, sinceTick: tick, lock: goesOn ? work.lock : '' });
+  hearNoise(ctx, law, registry, new Set(), position, pickNoise(law, pick, 'slip', oiledNow(work, lock.id, tick)), tick);
+  const { slips, whole } = wearPick(ctx, services, work, pick, slipWear(pick));
+  const goesOn = whole || pickFor(law, lock.lock, position.equippedKind === lockTool(pick.item) ? '' : position.equippedKind, kind => services.has(ctx, kind)) !== null;
+  keep(ctx, { ...work, slips, tries: (work.tries + 1) % 256, sinceTick: tick, lock: goesOn ? work.lock : '' });
   if (!goesOn) ctx.db.town_hand.identity.delete(ctx.sender);
 }
-/** Without the game: slowly, and nothing slips. */
+/** Without the game: slowly, and nothing slips. A rough pick is heard all the same. */
 export function easeLock(ctx: Context, services: TownServices): void {
-  const { law, lock, position, work, hand, tick } = atLock(ctx, services);
-  keep(ctx, { ...work, sinceTick: tick });
-  keepHand(ctx, { ...hand, stage: 'easing', sinceTick: tick, dueTick: tick + BigInt(easingTicks(law, lock.lock)), x: position.x, y: position.y });
+  const { registry, law, lock, position, work, hand, pick, tick } = atLock(ctx, services), reach = pickNoise(law, pick, 'slow', oiledNow(work, lock.id, tick));
+  if (reach > 0) hearNoise(ctx, law, registry, new Set(), position, reach, tick);
+  keep(ctx, { ...work, slips: wearPick(ctx, services, work, pick, lockWear(pick)).slips, sinceTick: tick });
+  keepHand(ctx, { ...hand, stage: 'easing', sinceTick: tick, dueTick: tick + BigInt(easingTicks(law, lock.lock, pick)), x: position.x, y: position.y });
 }
 /** It springs open, and what lies in it goes under the coat, as much as fits. */
 export function openLock(ctx: Context, services: TownServices, law: TownLawDefinition, identity: Identity, id: string): void {
@@ -74,6 +95,6 @@ export function openLock(ctx: Context, services: TownServices, law: TownLawDefin
 export function ownTownLockRows(ctx: Context) {
   const work = ctx.db.town_lock.identity.find(ctx.sender);
   if (work === null) return [];
-  const { lock, pin, slips, tries, seed, sinceTick } = work;
-  return [{ lock, pin, slips, tries, seed, sinceTick }];
+  const { lock, pin, slips, tries, seed, sinceTick, oiled, oiledTick } = work;
+  return [{ lock, pin, slips, tries, seed, sinceTick, oiled, oiledTick }];
 }

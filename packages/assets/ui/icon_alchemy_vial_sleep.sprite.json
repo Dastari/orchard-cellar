@@ -1,0 +1,67 @@
+{
+  "name": "icon_alchemy_vial_sleep",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......acba......",
+        ".....aecbba.....",
+        ".....a33338.....",
+        "......3333f8....",
+        "......022088....",
+        "......022088....",
+        "......0220......",
+        ".....012220.....",
+        "....09179990....",
+        "...0117766140...",
+        "...0771665540...",
+        "...0761155540...",
+        "...0066115d40...",
+        "....09655790....",
+        ".....044440.....",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#ffffff",
+    "2": "#2f6f80",
+    "3": "#1a0a16",
+    "4": "#86ccc8",
+    "5": "#5a9ad2",
+    "6": "#92c8ee",
+    "7": "#c8e8fb",
+    "8": "#392a38",
+    "9": "#1c4458",
+    "a": "#100610",
+    "b": "#5e2038",
+    "c": "#8c3448",
+    "d": "#30609c",
+    "e": "#eca4a0",
+    "f": "#f8ebd0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_alchemy_vial_sleep.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_alchemy_vial_sleep.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

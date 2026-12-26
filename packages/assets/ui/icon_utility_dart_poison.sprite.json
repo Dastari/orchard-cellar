@@ -1,0 +1,62 @@
+{
+  "name": "icon_utility_dart_poison",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........00....",
+        ".........020....",
+        ".........0200...",
+        "........022240..",
+        ".........0442000",
+        "........3a842220",
+        ".......35550200.",
+        ".......3833.0...",
+        "......1733......",
+        "...1.161........",
+        "...1161.........",
+        "..16720.........",
+        "..199220........",
+        "..11110.........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#081c10",
+    "1": "#15152b",
+    "2": "#eaffb4",
+    "3": "#090814",
+    "4": "#0c2c14",
+    "5": "#0f0e1e",
+    "6": "#ffffff",
+    "7": "#1d2140",
+    "8": "#50536c",
+    "9": "#7f98c0",
+    "a": "#7b8094"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_dart_poison.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_dart_poison.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

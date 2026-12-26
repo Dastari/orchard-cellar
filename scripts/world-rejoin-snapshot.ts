@@ -129,7 +129,7 @@ export const PRE_TOWN_LAW_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownRest', reason: 'the extra experience that waits for somebody who was away; it grows with every hour out of the world' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_DART_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
   { accessor: 'ownDelveState', reason: 'the run one is in: its rooms, waves and finds go on with the clock and with friends; what is brought home is in the inventory and in ownDelveRecord' },
   { accessor: 'ownTownLock', reason: 'the lock somebody works at just now; letting go or leaving ends it, and what came out of it is covered by ownTownLaw' },
@@ -137,8 +137,13 @@ export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownNightShop', reason: 'the shopkeeper somebody has just called out of bed; leaving the game ends it, and one knocks again' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_DART_REJOIN_EXCLUSIONS,
+  { accessor: 'nearDarts', reason: 'nearby darts in flight disappear on landing and carry no character information' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_DART_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */

@@ -1,6 +1,6 @@
 import type { GameplayCelestialPass } from './gameplay-celestial-pass.js';
 import type { generateSurvivalDecorations, CollisionMap, Direction, PlayerState, SpaceDefinition, MiningNodeClass, GeneratedSurvivalDecoration, MapLandmarkInstance, RuntimeObjectProcessor } from '@orchard/sim';
-import type { WorldPlaceable, WorldResource } from '@orchard/world-bindings/types';
+import type { NearDart, WorldPlaceable, WorldResource } from '@orchard/world-bindings/types';
 import type { OverworldView } from './net/overworld-connection.js';
 import type { PlayerCellRow } from './net/player-container-cells.js';
 import type { AvatarAnimationController, LocalActionPresentation, RenderTickClock, VisualTickClock, SampledProjectile, SampledRemote } from './net/netcode.js';
@@ -110,6 +110,7 @@ export interface GameplayPainterInputs {
   readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => import("@orchard/sim/calendar-pace").CalendarLead;
   readonly cropGreenhouseProtectedForSnapshot: (snapshot: Pick<OverworldView, "homesteads" | "placeables" | "content">, spaceId: number) => boolean;
   readonly liveItemContentDefinition: (snapshot: OverworldView, itemKind: string) => import("@orchard/sim").ItemContentDefinition | null;
+  readonly darts?: Iterable<NearDart>;
   readonly projectileDisplay: Map<bigint, SampledProjectile>;
   readonly projectileFlightTicks: Map<bigint, number>;
   readonly projectileHitProgress: Map<bigint, number>;

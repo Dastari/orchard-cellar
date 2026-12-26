@@ -10,6 +10,7 @@ import { openLock } from './town-locks.js';
 import { belongs, isLedOut, minds, seenInside, tickPrivateAreas, type AreaServices, type Trespasser } from './private-areas.js';
 import { goAfter, isPursuing, stepPursuits } from './private-answers.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
+import { ASLEEP, BOTH_LOOK_ROUND, finds, wake, wondersAt } from './sleep.js';
 import type { Watch } from './watching.js';
 import { deckParts } from './decks.js';
 import { ringTownAlarm } from './town-bell.js';
@@ -489,7 +490,13 @@ export function awakeNear(ctx: Context, registry: ContentRegistry, one: Position
   for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const npc of ctx.db.world_npc.by_chunk.filter([TOPSIDE_SPACE_ID, one.chunkX + dx, one.chunkY + dy])) if (awake(known, npc)) near.set(npc.id, npc);
   return [...near.values()];
 }
-const awake = (known: ReadonlySet<string>, npc: Npc): boolean => known.has(String(npc.id)) && npc.health > 0 && npc.wanderDirection !== 'sleep' && npc.rider === undefined;
+const awake = (known: ReadonlySet<string>, npc: Npc): boolean => known.has(String(npc.id)) && npc.health > 0 && npc.wanderDirection !== 'sleep' && npc.wanderDirection !== ASLEEP && npc.rider === undefined;
+const guardsOf = new WeakMap<ContentRegistry, ReadonlySet<bigint>>();
+export function guardIds(registry: ContentRegistry): ReadonlySet<bigint> {
+  let known = guardsOf.get(registry);
+  if (known === undefined) guardsOf.set(registry, known = new Set((townLawOf(registry)?.guards ?? []).flatMap(({ npc }) => { const id = npcIdOf(registry, npc); return id === null ? [] : [id]; })));
+  return known;
+}
 const people = new WeakMap<ContentRegistry, ReadonlySet<string>>();
 function peopleOf(registry: ContentRegistry): ReadonlySet<string> {
   let known = people.get(registry);
@@ -531,10 +538,11 @@ function seek(ctx: Context, one: Position, tick: bigint, dueTick: bigint): void 
 function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, guards: readonly { readonly plan: TownGuard; readonly id: bigint }[], about: readonly Position[], player: ReadonlyMap<string, Position>): void {
   const wanted = [...ctx.db.town_sought.iter()].filter(({ stage }) => stage !== 'sitting'), { tick } = env;
   if (about.length === 0 && wanted.length === 0) return;
-  const hour = gameHour(env.calendarTick), now = nowOf(ctx), crew: { plan: TownGuard; npc: Npc; state: Guard; duty: boolean }[] = [];
+  const hour = gameHour(env.calendarTick), now = nowOf(ctx), crew: { plan: TownGuard; npc: Npc; state: Guard; duty: boolean }[] = [], asleep: Npc[] = [];
   for (const { plan, id } of guards) {
     const npc = ctx.db.world_npc.id.find(id);
     if (npc === null) continue;
+    if (npc.wanderDirection === ASLEEP) { asleep.push(npc); continue; }
     let state = ctx.db.town_guard.npcId.find(id);
     if (state === null) ctx.db.town_guard.insert(state = { npcId: id, leg: 0, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
     crew.push({ plan, npc, state, duty: onWatch(hour, plan) });
@@ -561,13 +569,44 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
       Object.assign(state, { target: undefined, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 });
     }
     if (state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
-    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty, () => visitTaken(registry, law, member, crew));
+    else npc = looksAfter(ctx, law, env, registry, member.plan, npc, state, asleep) ?? waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty, () => visitTaken(registry, law, member, crew));
     if (npc !== member.npc && (npc.x !== member.npc.x || npc.y !== member.npc.y || npc.spaceId !== member.npc.spaceId || npc.facing !== member.npc.facing || npc.moving !== member.npc.moving || npc.wanderDirection !== member.npc.wanderDirection)) {
       env.write({ ...npc, chunkX: chunkAt(npc.x), chunkY: chunkAt(npc.y), authorityTick: tick });
     }
     if (JSON.stringify([state.leg, state.via, state.target?.toHexString(), state.goal, state.path, String(state.retryTick), String(state.waitTick), state.misses])
       !== JSON.stringify([before.leg, before.via, before.target?.toHexString(), before.goal, before.path, String(before.retryTick), String(before.waitTick), before.misses])) ctx.db.town_guard.npcId.update(state);
   }
+}
+/** So near a guard notices somebody on the ground whichever way they look, also in the dark. */
+const SURE_TILES = 2;
+/** How long a guard shakes somebody who sleeps. */
+const SHAKE_SECONDS = 3;
+/** A guard who finds another on the ground runs there and wakes them, and rings the bell of the town. Afterwards both look round, as does one who woke alone. Null: nothing is wrong. */
+function looksAfter(ctx: Context, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, asleep: readonly Npc[]): Npc | null {
+  const { tick } = env, standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
+  if (npc.wanderDirection !== 'sleep' && looksAtTick(npc.id, tick)) {
+    const found = asleep.find(mate => finds(env.watch, npc, law.senses.guards, mate, SURE_TILES)), known = ctx.db.npc_doubt.npcId.find(npc.id);
+    if (found !== undefined) {
+      if (known === null || known.x !== found.x || known.y !== found.y) {
+        if (known === null) { say(ctx, law, npc, 'wonder', tick); if (npc.spaceId === TOPSIDE_SPACE_ID) ringTownAlarm(ctx, tick); }
+        Object.assign(state, { path: [], goal: '', via: -1, waitTick: 0n, misses: 0 });
+      }
+      wondersAt(ctx, npc.id, found, tick + second(20));
+    }
+  }
+  const doubt = ctx.db.npc_doubt.npcId.find(npc.id);
+  // Only waking makes a guard look round in place. Leave sightings and noises elsewhere
+  // to the patrol, including trespassers on the castle wall.
+  const mate = doubt === null ? undefined : asleep.find(one => one.spaceId === npc.spaceId && Math.hypot(one.x - doubt.x, one.y - doubt.y) <= TILE_SIZE_FIXED);
+  if (doubt === null || mate === undefined && (doubt.seen || doubt.x !== npc.x || doubt.y !== npc.y)) return null;
+  if (mate === undefined) {
+    if (tick >= doubt.dueTick) { ctx.db.npc_doubt.npcId.delete(npc.id); return null; }
+    return standing((['down', 'left', 'up', 'right'] as const)[Number((tick + npc.id) / second(1.5) % 4n)]!);
+  }
+  if (apart(npc, mate) > BESIDE_TILES) { state.waitTick = 0n; return go(env, registry, plan, npc, state, site(mate.spaceId, tileOf(mate).tileX, tileOf(mate).tileY), law.chase.runPermille, mate) ?? standing(facingOf(npc, mate)); }
+  if (state.waitTick === 0n) state.waitTick = tick + second(SHAKE_SECONDS);
+  if (tick >= state.waitTick) { state.waitTick = 0n; wake(ctx, mate, tick, BOTH_LOOK_ROUND, env.write); wondersAt(ctx, npc.id, npc, tick + BOTH_LOOK_ROUND); }
+  return standing(facingOf(npc, mate));
 }
 /** How far it is for a guard, with a guess for a way through doors. */
 function far(registry: ContentRegistry, npc: Site, to: Site): number {

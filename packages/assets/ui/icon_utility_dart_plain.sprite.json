@@ -1,0 +1,62 @@
+{
+  "name": "icon_utility_dart_plain",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........111...",
+        "..........1331..",
+        ".........133841.",
+        ".........278441.",
+        "........2a67411.",
+        ".......255221...",
+        ".......2622.....",
+        "......0922......",
+        ".....030........",
+        "....030.........",
+        "...030..........",
+        "..000...........",
+        "..00............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#4e3848",
+    "2": "#200c16",
+    "3": "#ffffff",
+    "4": "#f8ebda",
+    "5": "#30141c",
+    "6": "#aa6640",
+    "7": "#7c5a68",
+    "8": "#fffaf0",
+    "9": "#1d2140",
+    "a": "#d39460"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_dart_plain.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_dart_plain.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
