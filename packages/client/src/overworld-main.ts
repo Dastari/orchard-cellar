@@ -7139,7 +7139,8 @@ function renderFrame(alpha = 1): void {
   let weatherStageMs = 0;
   const weatherFollowStartedAt = performance.now();
   // The rain goes on by the clock of the world also while the player is under a roof.
-  const rainLook = shownRain.follow(rainLookAt(worldWeatherMode(), renderWeatherTick), Number(renderWeatherTick) / AUTHORITY_TICKS_PER_DAY * 24);
+  const rainLook = shownRain.follow(rainLookAt(worldWeatherMode(), renderWeatherTick, worldDayMinutes()), Number(renderWeatherTick) / AUTHORITY_TICKS_PER_DAY * 24,
+    Number(steadyCalendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick)) / AUTHORITY_TICKS_PER_DAY * 24);
   const rainsHere = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.weather, wetShown = rainsHere && dynamicLighting ? rainLook : null;
   wetSkins.begin(wetShown, rainDaylight, renderStarted); setWetSkins(context, wetSkins.active ? wetSkins : null);
   weatherStageMs += performance.now() - weatherFollowStartedAt;

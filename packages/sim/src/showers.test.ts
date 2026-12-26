@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { showerFalls, showersOfDay, windTurnAt } from './showers.js';
 import { AUTHORITY_TICKS_PER_DAY, clockMinutesAtDayProgress } from './time.js';
-import { scheduledRainAtTick, shortSeasonRainDays, windSlotAtTick } from './weather.js';
+import { scheduledRainAtTick, shortSeasonRainDays } from './weather.js';
 
 const DAY = AUTHORITY_TICKS_PER_DAY;
 const clock = (tick: number) => { const at = clockMinutesAtDayProgress(tick / DAY); return `${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`; };
@@ -39,7 +39,7 @@ describe('showers', () => {
   });
 
   it('turns the wind as often in real time on a longer day', () => {
-    for (let tick = 0; tick < DAY * 3; tick += 997) expect(windTurnAt(BigInt(tick))).toBe(windSlotAtTick(BigInt(tick)));
+    for (let tick = 0; tick < DAY * 3; tick += 997) expect(windTurnAt(BigInt(tick))).toBe(BigInt(Math.floor(tick / (DAY / 3))));
     // 46 real minutes of a day of 200 are 12,696 ticks of the calendar.
     expect(windTurnAt(12_696n * 10n, 200)).toBe(30n);
   });

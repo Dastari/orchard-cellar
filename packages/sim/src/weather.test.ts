@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
-import { isWeatherMode, isWindDirectionMode, nextWeatherMode, nextWindDirectionMode, rainForWeatherMode, scheduledRainAtTick, variedRainDays, weatherModeAtTick, weatherModeName, weatherModeToStore, weatherVisualState, windVectorAtTick } from './weather.js';
+import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from './time.js';
+import { isWeatherMode, isWindDirectionMode, nextWeatherMode, nextWindDirectionMode, rainForWeatherMode, scheduledRainAtTick, shortSeasonRainDays, variedRainDays, weatherModeAtTick, weatherModeName, weatherModeToStore, weatherVisualState, windVectorAtTick } from './weather.js';
 
 describe('shared server weather', () => {
   it('validates and cycles all persisted modes', () => {
@@ -46,6 +46,15 @@ describe('shared server weather', () => {
       windDirectionX: first[0],
       windDirectionY: first[1],
     });
+  });
+
+  it('has grey minutes between two showers of a longer day, and dry fields only then', () => {
+    const day = shortSeasonRainDays(0, 0)[0]!, at = (hour: number, minute = 0) => BigInt(Math.round((day + dayProgressAtClockTime(hour, minute)) * AUTHORITY_TICKS_PER_DAY));
+    const sky = (hour: number, minute = 0) => weatherVisualState('auto_short', at(hour, minute), 'auto', 200);
+    expect(sky(10)).toMatchObject({ raining: true, cloudShadow: 0.86 });
+    expect(sky(11, 30)).toMatchObject({ raining: false, cloudShadow: 0.7 });
+    expect(rainForWeatherMode('auto_short', at(11, 30))).toBe(true); expect(rainForWeatherMode('auto_short', at(11, 30), 200)).toBe(false);
+    expect(sky(18).cloudShadow).toBeLessThan(0.5);
   });
 
   it('validates, cycles, and applies owner wind direction overrides', () => {

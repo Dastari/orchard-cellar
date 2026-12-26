@@ -31,9 +31,11 @@ export function showersOfDay(season: number, dayMinutes = REAL_MINUTES_PER_GAME_
 export const showerFalls = (season: number, tickOfDay: number, dayMinutes?: number): boolean =>
   showersOfDay(season, dayMinutes).some(({ from, until }) => tickOfDay >= from && tickOfDay <= until);
 
+/** The wind turns three times on a day of 46 minutes: at 06:00, 14:00 and 22:00 (World-D4). */
+const WIND_TURNS_PER_DAY = 3n;
 /** Which turn of the wind this is, counted from the first day on: three on each day of 46 minutes, as many in the same real
  * time on a longer one. */
 export function windTurnAt(calendarTick: bigint, dayMinutes = REAL_MINUTES_PER_GAME_DAY): bigint {
   const safe = calendarTick < 0n ? 0n : calendarTick;
-  return safe * 3n * BigInt(dayMinutes) / BigInt(DAY * REAL_MINUTES_PER_GAME_DAY);
+  return safe * WIND_TURNS_PER_DAY * BigInt(dayMinutes) / BigInt(DAY * REAL_MINUTES_PER_GAME_DAY);
 }
