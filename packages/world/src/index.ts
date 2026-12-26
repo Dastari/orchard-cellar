@@ -5592,7 +5592,8 @@ function insertRogueExits(ctx: WorldReducerContext, run: RogueRunRow): void {
 
 function insertRogueOffers(ctx: WorldReducerContext, run: RogueRunRow): void {
   const kind = isRogueRoomKind(run.roomKind) ? run.roomKind : 'combat';
-  for (const offer of generateRogueUpgradeOffers(run.seed, run.roomNumber, kind,contentRegistry(ctx))) {
+  const offerSeed = chanceNumber(ctx.db, ['delve.offers', run.id, run.roomNumber]);
+  for (const offer of generateRogueUpgradeOffers(offerSeed, run.roomNumber, kind, contentRegistry(ctx))) {
     ctx.db.rogue_reward_offer.insert({
       id: `${run.id}:${run.roomNumber}:${offer.slot}`,
       runId: run.id,
@@ -5618,7 +5619,8 @@ function spawnRogueWave(
 ): void {
   const kind = isRogueRoomKind(run.roomKind) ? run.roomKind : 'combat';
   const layout = generateRogueRoomLayout(run.seed, run.roomNumber, kind);
-  const enemies = generateRogueWave(run.seed, run.roomNumber, kind, wave, contentRegistry(ctx));
+  const waveSeed = chanceNumber(ctx.db, ['rogue.wave', run.id, run.roomNumber, wave]);
+  const enemies = generateRogueWave(waveSeed, run.roomNumber, kind, wave, contentRegistry(ctx));
   placeRogueEnemies(ctx, run, enemies, layout.enemySpawns, wave, kind === 'boss' ? 12 : kind === 'elite' ? 6 : 2, authorityTick);
 }
 
