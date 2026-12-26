@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANYBODYS_BUYER, askedAnswer, askedPrice, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
+  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -47,14 +47,9 @@ describe('the second press', () => {
 });
 
 describe('what it costs', () => {
-  it('is never more than a quarter of the purse, and nothing for whoever sits', () => {
-    expect([settleBill(law, 'give_back', 1_000, 9_999), settleBill(law, 'pay', 1_000, 99_999), settleBill(law, 'pay', 1_000, 400), settleBill(law, 'sit', 1_000, 400), settleBill(law, 'pay', 1_000, 0)]).toEqual([100, 2_000, 100, 0, 0]);
-  });
-  it('makes the shop of the owner dearer after giving back only, for an hour', () => {
-    const back = settledName(law, GOOD_NAME, 'give_back', 'npc:willow_smith', NOW), paid = settledName(law, GOOD_NAME, 'pay', 'npc:willow_smith', NOW), later = NOW + BigInt(law.memory.settledMinutes) * MINUTE;
-    expect([dearerPermille(law, back, 'npc:willow_smith', NOW), dearerPermille(law, back, 'npc:willow_cook', NOW), dearerPermille(law, back, 'npc:willow_smith', later), dearerPermille(law, paid, 'npc:willow_smith', NOW)]).toEqual([law.memory.dearerPermille, 0, 0, 0]);
-    let name = GOOD_NAME; for (let time = 0; time < law.memory.manyADay; time += 1) name = settledName(law, name, 'pay', '', NOW);
-    expect([dearerPermille(law, name, 'npc:willow_cook', NOW), dearerPermille(law, name, 'npc:willow_cook', NOW + 86_400_000_000n)]).toEqual([law.memory.dearerPermille, 0]);
+  it('makes all shops dearer until the next day for whoever is held too often on one', () => {
+    let name = GOOD_NAME; for (let time = 0; time < law.memory.manyADay; time += 1) { expect(dearerPermille(law, name, NOW)).toBe(0); name = settledName(law, name, NOW); }
+    expect([dearerPermille(law, name, NOW), dearerPermille(law, name, NOW + 86_400_000_000n)]).toEqual([law.memory.dearerPermille, 0]);
   });
   it('is rounded against the player and changes nothing for a good name', () => {
     const economy = { buyPriceBronze: 15, sellPriceBronze: 15 };

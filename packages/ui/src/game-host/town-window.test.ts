@@ -27,3 +27,11 @@ it('keeps its buttons on the paper of a small window', () => {
   expect(frame.width).toBeLessThan(296); expect(buttons).toHaveLength(2);
   for (const { rect } of buttons) expect(rect.x + rect.width).toBeLessThanOrEqual(frame.x + frame.width - 16); window.dispose();
 });
+it.each([[844, 390], [390, 844], [1280, 720]])('reads out a long list on a screen of %i x %i, and both answers stay in sight', (width, height) => {
+  const deeds = Array.from({ length: 14 }, (_, at) => ({ id: `deed.${at}`, name: `Took the Gold Goblet ${at}`, note: '200 bronze or 1 minute.', actions: [] }));
+  const window = new GameTownWindow({ model: model({ rows: [...deeds, ...model().rows] }), picture: () => undefined, onAction: vi.fn(), onClose: vi.fn() }); window.resize(width, height, 2, 1, true);
+  const all = window.root.entries().map(({ element }) => element), { zoom } = window.root, facts = all.find(({ id }) => id === 'town:facts')!, frame = all.find(({ id }) => id === 'town')!.rect, buttons = all.filter(({ id }) => id?.startsWith('town.choose.'));
+  expect(facts.scroll.maxY).toBeGreaterThan(0); expect(buttons).toHaveLength(2); expect((frame.y + frame.height) * zoom).toBeLessThanOrEqual(height); expect(frame.y).toBeGreaterThanOrEqual(0);
+  for (const { rect } of buttons) { expect(rect.y).toBeGreaterThanOrEqual(facts.rect.y + facts.rect.height); expect(rect.y + rect.height).toBeLessThanOrEqual(frame.y + frame.height); }
+  window.update(model()); expect(facts.visible).toBe(false); window.dispose();
+});

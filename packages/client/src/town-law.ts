@@ -1,7 +1,7 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { ANYBODYS_BUYER, AUTHORITY_HZ, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, HOOK_PICK, lockedGoods, lockPin, nameToday, onWatch, reachesGood, realDay, settleBill, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
-  type ContentRegistry, type TownBuyer, type TownGood, type TownLawDefinition, type TownTrade, type Vec2Fixed } from '@orchard/sim';
+import { ANYBODYS_BUYER, AUTHORITY_HZ, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, HOOK_PICK, lockedGoods, lockPin, nameToday, onWatch, openDeeds, reachesGood, realDay, settlement, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+  type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
 import type { TownLawView, TownLockView } from '@orchard/world-bindings/types';
@@ -51,16 +51,35 @@ function carried(law: TownLawDefinition, record: TownRecord, view: TownView): re
 }
 const listed = (names: readonly string[]): string => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
 
-/** What a guard asks, and what each answer costs before one gives it. */
+/** What the guards know, as it stands on the own row. */
+function known(record: TownRecord | undefined, micros: bigint): readonly KnownDeed[] {
+  return record === undefined ? [] : openDeeds(record.knownKinds.map((kind, at) => ({ kind, what: record.knownWhat[at] ?? '', owedBronze: record.knownOwed[at] ?? 0, untilMicros: record.knownUntil[at] ?? 0n, waived: false })), micros);
+}
+/** So long, as one says it: half minutes in words. */
+export function lasting(all: number): string {
+  const minutes = Math.floor(all / 60), rest = all % 60, whole = minutes === 0 ? '' : `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  if (rest === 0) return minutes === 0 ? 'no time' : whole;
+  if (rest === 30) return minutes === 0 ? 'half a minute' : `${minutes} and a half minutes`;
+  return `${whole === '' ? '' : `${whole} and `}${rest} ${rest === 1 ? 'second' : 'seconds'}`;
+}
+const COUNTS = ['nothing', 'one thing', 'two things', 'three things', 'four things', 'five things', 'six things'];
+/** What a guard reads out, and what each answer costs before one gives it. The world counts the same way. */
 export function guardModel(law: TownLawDefinition, record: TownRecord, view: TownView, guard: string): GameTownModel {
-  const things = carried(law, record, view), worth = things.reduce((sum, thing) => sum + thing.worth, 0), purse = Number(view.purse), cost = (way: 'give_back' | 'pay'): string => { const bill = settleBill(law, way, worth, purse); return bill === 0 ? 'free' : coins(bill); };
-  const back = cost('give_back'), pay = cost('pay'), sit = Math.round(law.settle.sitSeconds / 60);
-  return { title: guard, words: `You have something that is not yours: ${listed(things.map(({ name }) => name))}. It goes back. How do we settle this?`,
-    rows: [
-      { id: 'give_back', name: 'Give it back', note: `${back === 'free' ? 'Free' : back}. The owner asks more of you for one real hour.`, actions: [{ id: 'choose', label: 'Give', says: `Give it back for ${back}`, tone: 'success' }] },
-      { id: 'pay', name: 'Pay for the trouble', note: `${pay === 'free' ? 'Free' : pay}. Then it is forgotten.`, actions: [{ id: 'choose', label: 'Pay', says: `Pay ${pay}` }] },
-      { id: 'sit', name: 'Sit it out', note: `Free. ${sit} minutes in the watch room, then it is forgotten.`, actions: [{ id: 'choose', label: 'Sit', says: `Sit for ${sit} minutes` }] },
-    ], notice: `If you say nothing, the things go back and it costs nothing. ${seconds(record.soughtDueTick, view.tick)} s` };
+  const deeds = known(record, view.micros), purse = Number(view.purse), pay = settlement(law, deeds, 'pay', purse), sit = settlement(law, deeds, 'sit', purse), things = carried(law, record, view), all = settlement(law, deeds, 'pay', Number.MAX_SAFE_INTEGER).bronze;
+  const costs = ({ bronze, seconds: long }: Settlement): string => [...(bronze > 0 ? [coins(bronze)] : []), ...(long > 0 ? [`${lasting(long)} in the watch room`] : [])].join(', and ') || 'Nothing';
+  const rows = deeds.flatMap((deed, at) => {
+    const good = townGood(law, deed.what), lock = townLock(law, deed.what), crime = law.crimes[deed.kind], kind = good === null ? undefined : kindOf(good);
+    const what = kind !== undefined ? view.itemName(kind) : lock !== null ? `${lock.name.toLowerCase()} of ${lock.owner === undefined ? 'somebody' : ownerOf(view, lock.owner)}` : view.registry.privateAreas.get(deed.what as `private_area:${string}`)?.name ?? 'a private place';
+    return [
+      { id: `deed.${at}`, ...(kind === undefined ? {} : { item: kind }), name: (crime?.says ?? 'Broke the law').replace('{what}', what), note: `${coins(crime?.bronze ?? 0)} or ${lasting(crime?.seconds ?? 0)}.`, actions: [] },
+      ...(deed.owedBronze === 0 ? [] : [{ id: `gone.${at}`, name: kind === undefined ? 'What was in it is gone' : `The ${what} is gone`, note: `Its worth has to be made good: ${coins(deed.owedBronze)}.`, actions: [] }]),
+    ];
+  });
+  return { title: guard, words: `I know of ${COUNTS[deeds.length] ?? `${deeds.length} things`} you did here. We settle ${deeds.length === 1 ? 'it' : 'them all'} today.${things.length === 0 ? '' : ` What is under your coat goes back: ${listed(things.map(({ name }) => name))}.`}`,
+    rows: [...rows,
+      { id: 'pay', name: 'Pay for all of it', note: pay.bronze < all ? `${costs(pay)}. You do not have ${coins(all)}.` : `${costs(pay)}. Then it is forgotten.`, actions: [{ id: 'choose', label: 'Pay', says: `Pay: ${costs(pay)}`, tone: 'success' }] },
+      { id: 'sit', name: 'Sit it out', note: `${costs(sit)}.`, actions: [{ id: 'choose', label: 'Sit', says: `Sit: ${costs(sit)}` }] },
+    ], notice: `If you say nothing, you sit. ${seconds(record.soughtDueTick, view.tick)} s` };
 }
 const TRADES: Readonly<Record<TownTrade, string>> = { jewellery: 'jewellery and gold', arms: 'weapons and armour', learning: 'books and things of magic', household: 'good food, drink and cloth', curios: 'pictures and curious things' };
 /** What was sold to this buyer today, at the full price. */
@@ -104,7 +123,7 @@ export class TownLawClient {
   dearer(view: Pick<TownView, 'registry' | 'micros'>, npcId: bigint): number {
     const record = this.host.calls.own(); if (record === undefined) return 0;
     const npc = [...view.registry.npcs.values()].find(({ runtimeId }) => runtimeId === String(npcId));
-    return npc === undefined ? 0 : dearerPermille(townLawOf(view.registry), { ...GOOD_NAME, ...record }, npc.id, view.micros);
+    return npc === undefined ? 0 : dearerPermille(townLawOf(view.registry), record, view.micros);
   }
 
   interactions(view: TownView, player: { readonly position: Vec2Fixed; readonly low: boolean }, people: Iterable<TownPerson>): WorldInteraction<never>[] {
@@ -163,7 +182,8 @@ export class TownLawClient {
       else if (now.carried > before.carried && record !== undefined) { const good = townGood(law, before.good); host.sound('taken'); host.tell(`${good === null ? 'It' : view.itemName(kindOf(good))} is under your coat. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
       if (now.sought === 'sought' && before.sought === '') { host.sound('seen'); if (host.signed?.() !== true) host.tell('They called a guard. Leave, hide, or wait and speak with them.', 'failure'); }
       if (before.sought === 'sitting' && now.sought === '') host.tell('You may go. It is forgotten.', 'success');
-      if (before.sought === 'sought' && now.sought === '' && now.carried > 0) host.tell('They lost you. The guards know your face for a while.', 'info');
+      if (before.sought === 'sought' && now.sought === '' && known(record, view.micros).length > 0) host.tell('They lost you. The guards know your face for a while.', 'info');
+      else if (before.sought === 'sought' && now.sought === '' && now.carried < before.carried) host.tell('What was under your coat goes back. This time it is only a word.', 'info');
     }
     this.showLock(law, record, view);
     if (now.sought !== 'held') { this.shut = false; if (this.open === 'guard') this.closeWindow(); }

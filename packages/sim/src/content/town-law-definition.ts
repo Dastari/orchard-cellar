@@ -65,6 +65,16 @@ export interface TownFence {
   readonly restPermille: number;
   readonly afterPermille: number;
 }
+/** What the town itself can come to know. A law may name others beside them. */
+export const CRIME_KINDS = ['would_not_leave', 'took_small', 'took_hand', 'took_large', 'took_heavy', 'picked_iron', 'picked_brass', 'picked_steel', 'broke_iron', 'broke_brass', 'broke_steel', 'ran_away', 'broke_out', 'struck_guard'] as const;
+export type CrimeKind = (typeof CRIME_KINDS)[number];
+/** The fixed price of one deed: in money, or in time. */
+export interface TownCrime {
+  readonly bronze: number;
+  /** Real seconds. */ readonly seconds: number;
+  /** Real minutes it stays on the list. */ readonly remembersMinutes: number;
+  /** What the guard reads out. `{what}` is the thing, the lock or the place. */ readonly says: string;
+}
 export interface TownLawDefinition {
   readonly id: TownLawDefinitionId;
   readonly kind: 'town_law';
@@ -102,13 +112,12 @@ export interface TownLawDefinition {
     /** Without an answer the things go back and that is all. */
     readonly chooseSeconds: number;
   };
+  readonly crimes: Readonly<Record<CrimeKind, TownCrime>> & Readonly<Record<string, TownCrime | undefined>>;
   readonly settle: {
-    /** Thousandths of the honest worth. */
-    readonly backPermille: number;
-    readonly payPermille: number;
-    /** Never more than this share of the coins somebody carries. */
-    readonly pursePermille: number;
-    readonly sitSeconds: number;
+    /** So much that somebody cannot pay is one more real minute. */
+    readonly bronzeAMinute: number;
+    /** Nobody sits longer than this for one list, in real seconds. */
+    readonly mostSeconds: number;
     readonly room: TownPlace;
     /** Where one comes out again. */
     readonly out: TownPlace;
@@ -116,8 +125,6 @@ export interface TownLawDefinition {
   readonly memory: {
     /** Real minutes. */
     readonly warnedMinutes: number;
-    readonly settledMinutes: number;
-    readonly soughtMinutes: number;
     /** What a shop asks more, and pays less, while it remembers. */
     readonly dearerPermille: number;
     /** So many times on one day, and all shops of the town remember until the next. */
@@ -203,14 +210,16 @@ const trade = (value: unknown, path: string): TownTrade => TOWN_TRADES.find(one 
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
-  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'chase', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
+  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const edge = numbers(source['edge'], 'edge', { left: 4_095, top: 4_095, right: 4_095, bottom: 4_095 });
   if (edge.right <= edge.left || edge.bottom <= edge.top) fail('edge', 'expected a box');
   const senses = record(source['senses'], 'senses', ['people', 'guards']);
   const taking = record(source['taking'], 'taking', ['tenths', 'dearFromBronze', 'dearTenths', 'mostCarried', 'warnSeconds']);
-  const settle = record(source['settle'], 'settle', ['backPermille', 'payPermille', 'pursePermille', 'sitSeconds', 'room', 'out']);
+  const settle = record(source['settle'], 'settle', ['bronzeAMinute', 'mostSeconds', 'room', 'out']);
+  const crimes = source['crimes'], priced = record(crimes, 'crimes', typeof crimes === 'object' && crimes !== null ? Object.keys(crimes) : []);
+  for (const kind of CRIME_KINDS) if (priced[kind] === undefined) fail(`crimes.${kind}`, 'every deed the town can know needs a price');
   const trespass = record(source['trespass'], 'trespass', ['askSeconds', 'closingSeconds', 'forgetMinutes', 'newcomerMinutes', 'nearTiles', 'strike']), strike = record(trespass['strike'], 'trespass.strike', ['damagePermille', 'everyTenths']);
   const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay']);
   const words = record(source['words'], 'words', TOWN_WORDS);
@@ -256,9 +265,13 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
         round: list(guard['round'], `${path}.round`, 2).map((stop, at) => place(stop, `${path}.round[${at}]`)), rest: place(guard['rest'], `${path}.rest`) };
     }),
     chase: numbers(source['chase'], 'chase', { walkPermille: 2_000, runPermille: 2_000, callSeconds: 60, wakeSeconds: 60, searchSeconds: 300, giveUpSeconds: 600, holdTenths: 100, chooseSeconds: 300 }),
-    settle: { backPermille: whole(settle, 'settle', 'backPermille', 0, 1_000), payPermille: whole(settle, 'settle', 'payPermille', 0, 4_000), pursePermille: whole(settle, 'settle', 'pursePermille', 0, 1_000),
-      sitSeconds: whole(settle, 'settle', 'sitSeconds', 5, 600), room: place(settle['room'], 'settle.room'), out: place(settle['out'], 'settle.out') },
-    memory: numbers(source['memory'], 'memory', { warnedMinutes: 1_440, settledMinutes: 1_440, soughtMinutes: 1_440, dearerPermille: 500, manyADay: 100 }),
+    crimes: Object.fromEntries(Object.entries(priced).map(([kind, entry]) => {
+      const path = `crimes.${kind}`, crime = record(entry, path, ['bronze', 'seconds', 'remembersMinutes', 'says']);
+      if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(kind)) fail(path, 'expected a plain name');
+      return [kind, { bronze: whole(crime, path, 'bronze', 0, 1_000_000), seconds: whole(crime, path, 'seconds', 0, 3_600), remembersMinutes: whole(crime, path, 'remembersMinutes', 1, 43_200), says: text(crime['says'], `${path}.says`, 80) }];
+    })) as unknown as TownLawDefinition['crimes'],
+    settle: { bronzeAMinute: whole(settle, 'settle', 'bronzeAMinute', 1, 1_000_000), mostSeconds: whole(settle, 'settle', 'mostSeconds', 30, 3_600), room: place(settle['room'], 'settle.room'), out: place(settle['out'], 'settle.out') },
+    memory: numbers(source['memory'], 'memory', { warnedMinutes: 1_440, dearerPermille: 500, manyADay: 100 }),
     trespass: {
       // Nobody is called for somebody who was never asked, or who had no time to go.
       askSeconds: list(trespass['askSeconds'], 'trespass.askSeconds').map((seconds, at) => typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 5 && seconds <= 120 ? seconds : fail(`trespass.askSeconds[${at}]`, 'expected integer 5..120')),
