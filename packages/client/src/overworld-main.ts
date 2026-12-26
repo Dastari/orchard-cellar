@@ -127,7 +127,7 @@ import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hear
 import { furnishingPreview, furnitureAtTile, furniturePickupFailure } from './hearth-furnishing.js';
 import { furniturePlacementPlace, furniturePlacementPrompt, furniturePlacementRefusal } from './furniture-placement-guidance.js';
 import { FurnitureMoveController } from './furniture-move-controller.js';
-import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldObject, drawOverworldItem } from '@orchard/engine/overworld-art';
 import {activeHearthLobbyDefinition,cellarLadderApproachClear,cellarLadderPortal,
   hearthLobbyPortalApproachClear,
   runtimeHearthLobbyDefinition,runtimeSpaceDefinition} from '@orchard/sim';
@@ -407,6 +407,7 @@ import { blowAction, shieldGuard, specialVolley, weaponBlows, weaponDraw, weapon
 import { BlowInput, type BlowBook, WEAPON_ART_KEY } from './blow-input.js';
 import { blowSounds, ownHitStop } from './blow-trails.js';
 import { OwnNoise } from './noise-sign.js';
+import { LureThrows, type LureScene } from './lure-throw.js';
 import { OthersHeard, type OtherPlayer } from './others-heard.js';
 import { agoWords, QuestTracker, type QuestLogReward, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
@@ -1233,6 +1234,16 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   hang: () => showPickup(network.hangClimbingRope(), 'The rope hangs. Push against the wall to climb', 'rope_cast'),
   climb: id => showResult(network.climbClimbingRope(id), null),
   take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
+const lureThrows = new LureThrows({ rows: () => network.thrownLures(), lureOf: kind => latestSnapshot.content.registry.items.get(`item:${kind}`)?.lure, nameOf: kind => liveItemLabel(latestSnapshot, kind),
+  throwAt: aim => { facePredictedTowardTile({ tileX: Math.floor(aim.x / TILE_SIZE_FIXED), tileY: Math.floor(aim.y / TILE_SIZE_FIXED) }); showResult(network.throwLure(aim), null, startLocalPresentation('drop', 0)); }, sound: (sound, place, space) => worldSounds.at(sound, place, space) });
+/** The place on the ground under the pointer, or without one a few tiles ahead. */
+function lureAim(pointer = worldPointer): { readonly x: number; readonly y: number } | null {
+  if (predicted === null) return null;
+  const { x, y } = predicted.position;
+  if (pointer === null) { const [dx, dy] = directionUnitVector(predicted.facing); return { x: Math.round(x + dx * 5 * TILE_SIZE_FIXED), y: Math.round(y + dy * 5 * TILE_SIZE_FIXED) }; }
+  const depth = terrainProjectedDepthAtFoot(ownGround(renderTerrainFor(latestSnapshot)), x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(y / FIXED_UNITS_PER_PIXEL));
+  return { x: Math.round((latestCameraX + pointer.x / latestRenderedZoom) * FIXED_UNITS_PER_PIXEL), y: Math.round((latestCameraY + pointer.y / latestRenderedZoom + depth) * FIXED_UNITS_PER_PIXEL) };
+}
 /** Where the player stands, with the level. */
 const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
 const ownClimber = () => predicted === null ? null : { position: ownStanding()!, facing: predicted.facing };
@@ -3906,6 +3917,7 @@ function update(): void {
       casts: [...network.magicCasts()].filter(({ owner }) => owner.toHexString() === snapshot.identityHex),
       threwTick: [...network.climbingRopes()].find(rope => rope.owner.toHexString() === snapshot.identityHex && rope.hungTick + 20n > tick && standsAt === String(Object.values(ropeFoot(rope as never))))?.hungTick,
     }, performance.now());
+    lureThrows.listen({ own: snapshot.identityHex, space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, walls: worldCollision.obstacles ?? [] });
     othersHeard.observe(otherPlayers(snapshot), {
       space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, registry: snapshot.content.registry,
       raining: weather.raining, walls: worldCollision.obstacles ?? [],
@@ -7388,6 +7400,8 @@ function renderFrame(alpha = 1): void {
   }
   climbingRopes.enqueue({ context, terrain: painterInput.decks?.terrain ?? terrain, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, enqueue: painter.enqueueWorldDepth, parapet: (x, y) => worldCollision.decks?.tiles.get(deckTileKey(x, y))?.floor === false,
     visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible) });
+  for (const { row, x, y, up } of lureThrows.flying(activeSpaceDefinition.spaceId, renderTickClock.renderTick)) if (art !== null && inSight(x, y) && worldPointVisible(x, y, painter.visible))
+    painter.enqueueWorldDepth(x, y, { footY: y, tie: `lure:${row.id}`, draw: () => drawOverworldItem(context, art!, row.item, x, y - up, 0, cameraX, cameraY, scale) });
   const town = townView(snapshot); townLaw.update(town, snapshot.npcs, predicted?.position ?? null);
   townLaw.enqueue(town, { context, cameraX, cameraY, scale, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null,
     enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
@@ -7655,6 +7669,12 @@ function renderFrame(alpha = 1): void {
       scale,
       projectionAt,
     )) renderItems += 1;
+  if (!interfaceHidden && !debugEntitiesHidden) {
+    const scene: LureScene = { context, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, tick: renderTickClock.renderTick, projectedY: (x, y, deck) => y - projectionOn(x, y, deck) };
+    renderItems += lureThrows.drawRings(scene, snapshot.identityHex, reducedMotionPreference.matches || readReducedMotion());
+    if (far === null && !touchControls.available && overworldUi.openWindow === null && !chatOverlay.isOpen && !homesteadBuildMode && localMount(snapshot) === null && worldPointer !== null
+      && lureThrows.drawAim(scene, selectedItem(snapshot), ownStanding(), lureAim(), worldCollision)) renderItems += 1;
+  }
   if (!debugEntitiesHidden) for (const look of network.spyglassLooks()) {
     const at = renderedPlayerAnchors.get(look.identity.toHexString());
     if (at === undefined || look.spaceId !== activeSpaceDefinition.spaceId) continue;
@@ -7878,6 +7898,7 @@ function renderFrame(alpha = 1): void {
     selectedContentDefinition,
   ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
     ?? ropePrompt
+    ?? (localMount(snapshot) === null ? lureThrows.prompt(selectedItem(snapshot)) : null)
     ?? (isSpyglass(selectedContentDefinition) ? `[F] Look through the ${selectedContentDefinition!.displayName}` : null);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
@@ -9549,6 +9570,7 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'anglers_notebook') { readFishBook(); event.preventDefault(); return; }
     if (selectedUseKind === 'treasure_map') { readTreasureMap(); event.preventDefault(); return; }
     if (climbingRopes.use(selectedUseKind)) { event.preventDefault(); return; }
+    if (lureThrows.use(selectedUseKind, lureAim())) { event.preventDefault(); return; }
     if (isSpyglass(selectedUseDefinition)) { raiseSpyglass(); event.preventDefault(); return; }
     if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
@@ -10461,6 +10483,7 @@ function performWorldPointerAction(
       const aimedUse = selectedAimedUseAction(latestSnapshot) !== null;
       const fishingTool = selectedFishingToolAction(equippedDefinition);
       const farmTool = selectedFarmToolAction(equippedDefinition);
+      if (nextTarget === null && lureThrows.use(equipped, lureAim())) { event.preventDefault(); return; }
       if (nextTarget !== null && fishingTool === null) {
         selectedEntityTarget = nextTarget;
         if (!aimedUse) {

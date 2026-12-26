@@ -1837,6 +1837,9 @@ export class OverworldConnection {
   plantCare(resourceId: bigint) { return this.gameplayReady ? this.connection?.db.plantCare.resourceId.find(resourceId) : undefined; }
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
+  /** Pebbles thrown near here in the last minute. */
+  thrownLures() { return this.gameplayReady ? this.connection?.db.thrownLure.iter() ?? [] : []; }
+  throwLure(aim: { readonly x: number; readonly y: number }): Promise<void> { return this.reducer((c) => c.reducers.throwLure({ x: aim.x, y: aim.y })); }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
@@ -2410,6 +2413,10 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    const thrownLures = tables.thrownLure
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     const hives = tables.worldHive
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -2437,10 +2444,10 @@ export class OverworldConnection {
       this.content.state.registry,
     );
     const coreQueries = rogueInstance
-      ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, enemyFights, enemyPatches, ...discoveryQueries]
+      ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, enemyFights, enemyPatches, thrownLures, ...discoveryQueries]
       : [
           positions, playerJumps, ...horseCarts, resources, soil, crops, plantCare, farmAnimals, farmhands, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
-          placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
+          placeables, npcs, wildlifeProfiles, enemyAttacks, thrownLures, hives, surfaces, ...discoveryQueries,
           ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId)), tables.farmStair.where((row) => row.spaceId.eq(spaceId))] : []),
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];

@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { AUTHORITY_HZ, LURE_REMEMBERED_TICKS, lureFlightTicks, lureLanding, lureTurn, TILE_SIZE_FIXED, type CollisionMap, type ContentRegistry, type Vec2Fixed } from '@orchard/sim';
+import { AUTHORITY_HZ, directionFromAim, LURE_REMEMBERED_TICKS, lureFlightTicks, lureLanding, lureTurn, TILE_SIZE_FIXED, type CollisionMap, type ContentRegistry, type Vec2Fixed } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
 import { makeLureNoise, makeNoise } from './noises.js';
 import { chunkAt } from './world-rules.js';
@@ -40,7 +40,8 @@ export function throwLure(ctx: Context, services: LureServices, aim: Vec2Fixed):
   services.take(ctx, item);
   const { spaceId, x: fromX, y: fromY, deck } = position;
   ctx.db.thrown_lure.insert({ id: 0n, owner: ctx.sender, item, spaceId, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), fromX, fromY, x: to.x, y: to.y, deck, thrownTick: tick, landsTick: tick + BigInt(lureFlightTicks(position, to)) });
-  // The arm itself makes next to no noise.
+  // Everybody sees the arm, and it makes next to no noise.
+  ctx.db.player_position.identity.update({ ...position, facing: directionFromAim(to.x - fromX, to.y - fromY) ?? position.facing, actionKind: 'drop', actionStartedTick: tick });
   makeNoise(ctx.db, ctx.sender, position, 'take', tick);
 }
 

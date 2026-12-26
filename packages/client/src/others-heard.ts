@@ -35,11 +35,11 @@ export interface HeardFrom {
 }
 
 /** People hear like anybody else who is awake. */
-const EARS = { sightTiles: 0, sightDegrees: 0, hearingPermille: 1_000 };
+export const EARS = { sightTiles: 0, sightDegrees: 0, hearingPermille: 1_000 };
 /** A noise is at its faintest where its reach ends, not silent: the sound itself runs out a little further. */
-const FADES = 1.6;
+export const FADES = 1.6;
 /** Nothing older than this is heard any more, so that whoever arrives does not hear the last blow of everybody there. */
-const FRESH_TICKS = 6n;
+export const FRESH_TICKS = 6n;
 /** Tiles between two footfalls, as for the own feet. */
 const STRIDE = .81, HOOF_STRIDE = .69, SWIM_STRIDE = 1.3;
 const RUN_TILES_PER_TICK = RUN_PIXELS_PER_SECOND * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED * AUTHORITY_TICK_MS / 1_000;

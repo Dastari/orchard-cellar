@@ -39,11 +39,13 @@ describe('World/Spaces & Interiors: two-client space isolation', () => {
     const client = readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8');
     const topside = readFileSync(new URL('./topside-fog-subscriptions.ts', import.meta.url), 'utf8');
     const authority = readFileSync(new URL('../../../world/src/index.ts', import.meta.url), 'utf8');
-    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(31);
+    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(32);
     // A guardian below the ground is seen by those in its own hall and by nobody else.
     for (const table of ['enemyFight', 'enemyPatch']) expect(client).toMatch(new RegExp(`tables\\.${table}\\s*\\.where\\(\\(row\\) => row\\.spaceId\\.eq\\(spaceId\\)\\)`));
+    // A pebble is thrown under a roof as well as outside.
+    for (const source of [client, topside]) expect(source).toMatch(/tables\.thrownLure\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/);
     // The open ground asks for the land one stands on: the island, or a land beside it. No query is bound to the island alone.
-    expect(topside.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(28); expect(topside).not.toMatch(/\.eq\(TOPSIDE_SPACE_ID\)/);
+    expect(topside.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(29); expect(topside).not.toMatch(/\.eq\(TOPSIDE_SPACE_ID\)/);
     // Ropes hang on walls under the open sky and nowhere else.
     expect(topside).toMatch(/tables\.climbingRope\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/); expect(client).not.toContain('tables.climbingRope');
     expect(topside).toContain('row.fromSpace.eq(spaceId)');

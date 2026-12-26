@@ -9,17 +9,18 @@ const person = (name: string) => ({ toHexString: () => name }), hazel = person('
 function world() {
   const thrown = memoryTable('id', { by_owner: row => row['owner'], by_landing: row => row['landsTick'], by_space: row => row['spaceId'] }), noises = memoryTable('id', { by_maker: row => row['maker'] });
   const places = new Map<string, Row>(), state = { held: 'pebble', left: 5, busy: false, ready: true, tick: 100n, map: { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE) } as CollisionMap };
-  const db = { thrown_lure: thrown, world_noise: noises, player_position: { identity: { find: (who: unknown) => places.get(textOf(who)) ?? null } }, world_clock: { id: { find: () => ({ authorityTick: state.tick }) } } };
+  const db = { thrown_lure: thrown, world_noise: noises, player_position: { identity: { find: (who: unknown) => places.get(textOf(who)) ?? null, update: (row: Row) => { places.set(textOf(row['identity']), row); } } }, world_clock: { id: { find: () => ({ authorityTick: state.tick }) } } };
   const services: LureServices = { registry: () => registry, requireReady: () => { if (!state.ready) throw new Error('combat_recovery'); }, busyHands: () => state.busy, collision: () => state.map, held: () => state.held,
     take: () => { if (state.left === 0) throw new Error('build_item_missing'); state.left -= 1; } };
-  for (const [who, x] of [[hazel, 10], [rowan, 30]] as const) places.set(textOf(who), { identity: who, spaceId: 0, x: x * TILE, y: 10 * TILE, deck: false });
-  return { thrown, noises, state, throws: (who: object, x: number, y = 10) => throwLure({ sender: who, db } as never, services, { x: x * TILE, y: y * TILE }), lands: (tick: bigint) => landLures(db as never, registry, tick) };
+  for (const [who, x] of [[hazel, 10], [rowan, 30]] as const) places.set(textOf(who), { identity: who, spaceId: 0, x: x * TILE, y: 10 * TILE, deck: false, facing: 'up', actionKind: 'none', actionStartedTick: 0n });
+  return { thrown, noises, state, places, throws: (who: object, x: number, y = 10) => throwLure({ sender: who, db } as never, services, { x: x * TILE, y: y * TILE }), lands: (tick: bigint) => landLures(db as never, registry, tick) };
 }
 
 describe('throwing a pebble', () => {
   it('takes it out of the bag, and it flies from the hand to where one aims', () => {
     const w = world(); w.throws(hazel, 15);
     expect([w.state.left, w.thrown.all()]).toEqual([4, [{ id: 1n, owner: hazel, item: 'pebble', spaceId: 0, chunkX: 0, chunkY: 0, fromX: 10 * TILE, fromY: 10 * TILE, x: 15 * TILE, y: 10 * TILE, deck: false, thrownTick: 100n, landsTick: 110n }]]);
+    expect(w.places.get('hazel')).toMatchObject({ facing: 'right', actionKind: 'drop', actionStartedTick: 100n, x: 10 * TILE });
   });
   it('is hardly heard at the hand, and six tiles round the place where it lands, in that tick and once', () => {
     const w = world(); w.throws(hazel, 15);

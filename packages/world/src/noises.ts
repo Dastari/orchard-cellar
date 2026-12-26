@@ -8,7 +8,7 @@ export const world_noise = table({ name: 'world_noise', indexes: [{ accessor: 'b
   /** In fixed units, as on a dry day. */ reach: t.u32(),
   madeTick: t.u64(),
   /** Something thrown on purpose: 1 draws whoever hears it, 2 only turns the head, 3 gives away where it came from. 0 is any other noise. */
-  lure: t.u8(), fromX: t.i32(), fromY: t.i32(),
+  lure: t.u8().default(0), fromX: t.i32().default(0), fromY: t.i32().default(0),
 });
 export interface StandingNoise extends PlacedNoise { readonly maker: Context['sender']; readonly lure: number; readonly fromX: number; readonly fromY: number }
 type Db = Pick<Context['db'], 'world_noise'>;
