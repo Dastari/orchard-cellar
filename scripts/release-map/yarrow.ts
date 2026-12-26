@@ -65,7 +65,7 @@ export function layFold(map: MapDocumentV3, tables: RowTables): MapDocumentV3 {
     for (; x <= end; x++) {
       const tile = key(x, y), cell = cells[tile];
       if (cell?.parts?.some(p => p.family === 'village_trail')) continue;
-      if (cell?.collision || cell?.elevation || cell && cell.surface !== 'grass') throw Error('Changed ground at ' + tile);
+      if (cell?.collision || cell?.elevation || (cell?.surface ?? map.baseSurface) !== 'grass') throw Error('Changed ground at ' + tile);
       cells[tile] = { elevation: 0, ...cell, surface: 'grass', biome: 'meadow',
         parts: [...(cell?.parts ?? []), { slot: 'surface', family: 'village_trail' }] };
     }
