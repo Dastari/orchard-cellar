@@ -7,7 +7,7 @@ import type { Stage, Traveller } from './travel-connected.js';
 const TILE = 256, tag = Date.now().toString(36).slice(-4), registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
 const [EAST = '', WEST = ''] = law.guards.map(({ npc }) => registry.npcs.get(npc)!.runtimeId);
 /** `QUIET_FROM=0,6`: blow from so many tiles beside and below them, else from behind. */
-const FROM = process.env['QUIET_FROM']?.split(',').map(Number);
+const FROM = (process.env['QUIET_FROM'] ?? '0,6').split(',').map(Number);
 const HOURS = (process.env['QUIET_HOURS'] ?? '12,23').split(',').map(Number);
 interface Somebody { readonly id: string; readonly name: string; readonly x: number; readonly y: number; readonly facing: string; readonly doing: string; readonly health: number; readonly foe: boolean }
 interface Seen { readonly x: number; readonly y: number; readonly low: boolean; readonly doing: string; readonly shots: number; readonly bell: string; readonly states: string[]; readonly people: Somebody[] }
@@ -35,13 +35,14 @@ async function behind(who: Traveller, one: Somebody, tiles: number): Promise<voi
 }
 async function until(who: Traveller, ms: number, good: (seen: Seen) => boolean): Promise<Seen | null> { for (const end = Date.now() + ms; Date.now() < end;) { const seen = await look(who); if (good(seen)) return seen; await who.settle(80); } return null; }
 
-/** Everything the page draws for so long, as pictures `<name>-000.png` and on in `QUIET_FILM`: a dart is too fast for single pictures. */
+/** Everything the page draws for so long, as pictures `<name>-000.jpg` and on in `QUIET_FILM`: a dart is too fast for single pictures. */
 async function film(who: Traveller, name: string, ms: number): Promise<number> {
   const folder = process.env['QUIET_FILM']; if (folder === undefined) return 0;
   const shots = await who.page.evaluate(`(async () => { const from = document.querySelector('#game'), kept = [], end = performance.now() + ${ms}; let last = 0;
-    while (performance.now() < end) { const now = await new Promise(requestAnimationFrame); if (now - last < 45) continue; last = now; const copy = new OffscreenCanvas(from.width, from.height); copy.getContext('2d').drawImage(from, 0, 0); kept.push(copy); }
-    const words = []; for (const one of kept) { const bytes = new Uint8Array(await (await one.convertToBlob()).arrayBuffer()); let text = ''; for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192)); words.push(btoa(text)); } return words; })()`) as string[];
-  await mkdir(folder, { recursive: true }); for (const [nth, shot] of shots.entries()) await writeFile(join(folder, `${name}-${String(nth).padStart(3, '0')}.png`), Buffer.from(shot, 'base64')); return shots.length;
+    while (performance.now() < end) { const now = await new Promise(requestAnimationFrame); if (now - last < 45) continue; last = now;
+      kept.push(from.toDataURL('image/jpeg', .96).split(',')[1]); }
+    return kept; })()`) as string[];
+  await mkdir(folder, { recursive: true }); for (const [nth, shot] of shots.entries()) await writeFile(join(folder, `${name}-${String(nth).padStart(3, '0')}.jpg`), Buffer.from(shot, 'base64')); return shots.length;
 }
 
 /** Presses E until it has done something, twice at most: as somebody does who sees nothing happen. */
@@ -50,25 +51,27 @@ async function press(who: Traveller, good: (seen: Seen) => boolean): Promise<boo
 export const QUIET_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
   /** A camp: a sleep dart from afar, the sleeper dragged away, and a friend who finds them. */
   async quietcamp(stage) {
-    const who = await stage.join(`Kim${tag}`); await who.look(3);
+    const who = await stage.join(`Kim${tag}`); await who.look(2);
     for (const at of HOURS) {
       // With `QUIET_LIGHT` only this screen has that hour, and others may play at another one.
       if (process.env['QUIET_LIGHT'] === 'own') await who.light(at); else await hour(stage, at); await who.to(505, 478); await who.settled(); await low(who); await hold(who, 'blowpipe', ['dart_sleep', 9], ['dart_poison', 9]); const first = await look(who); say({ at, camp: first.people.filter(({ foe }) => foe) });
       await who.shot(`camp-${at}-0-before`);
-      for (const one of first.people.filter(({ foe, name }) => foe && (process.env['QUIET_WHOM'] ?? 'Archer|Smoker|Swordhand|Spearhand').split('|').some(part => name.includes(part)))) {
+      let slept = false;
+      for (const one of first.people.filter(({ foe, name }) => foe && (process.env['QUIET_WHOM'] ?? 'Swordhand').split('|').some(part => name.includes(part)))) {
         const now = own(await look(who), one.id); if (now === undefined) continue;
-        await (FROM === undefined ? behind(who, now, 5) : who.to(Math.floor(now.x) + FROM[0]!, Math.floor(now.y) + FROM[1]!)).catch(error => say(String(error))); await low(who); const begun = await press(who, seen => seen.doing === 'quiet_pipe'); say({ to: now.name, begun }); if (!begun) { await who.shot(`camp-${at}-refused`); continue; }
+        await (FROM.length !== 2 ? behind(who, now, 5) : who.to(Math.floor(now.x) + FROM[0]!, Math.floor(now.y) + FROM[1]!)).catch(error => say(String(error))); await low(who); const begun = await press(who, seen => seen.doing === 'quiet_pipe'); say({ to: now.name, begun }); if (!begun) { await who.shot(`camp-${at}-refused`); continue; }
         const shot = film(who, `dart-${at}`, 3000);
         let flew = false;
         for (const start = Date.now(); Date.now() - start < 9000;) { const seen = await look(who); if (seen.shots > 0 && !flew) { flew = true; await who.shot(`camp-${at}-1-flight`); } if (own(seen, one.id)?.doing === 'asleep') break; await stage.sleep(20); }
         say({ pictures: await shot }); await stage.sleep(400); const after = own(await look(who), one.id); say({ at, target: after, flew, who: { ...(await look(who)), people: 0 } }); await who.shot(`camp-${at}-2-asleep`); if (after?.doing !== 'asleep') continue;
+        slept = true;
         if (process.env['QUIET_FRIEND'] === 'yes') {
           // A camp mate comes into view. Leave noticing, approaching and waking to the camp itself.
           const friend = first.people.find(other => other.foe && other.id !== one.id && Math.hypot(other.x - after.x, other.y - after.y) < 9);
           if (!friend) throw new Error('no friend in camp');
           const x = Math.floor(after.x), y = Math.floor(after.y);
           const recording = film(who, 'friend', 4000);
-          await who.lever('quiet-place', friend.id + ',friend', x + 2, y);
+          await who.lever('quiet-place', friend.id + ',friend', x + 1, y);
           const woke = await until(who, 15000, seen => own(seen, one.id)?.doing === 'suspicious');
           say({ woke: woke !== null, friend: woke && own(woke, friend.id), pictures: await recording });
           await who.shot('friend-in-camp');
@@ -82,6 +85,7 @@ export const QUIET_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
         // Out of their sight, so that only the sleeper is there to be found.
         await who.to(Math.floor(end.x) - 1, Math.floor(end.y) + 7).catch(error => say(String(error))); await low(who); const woke = await until(who, 100_000, seen => own(seen, one.id)?.doing !== 'asleep'); say({ woke: woke === null ? null : own(woke, one.id), friends: woke?.people.filter(({ foe }) => foe).map(({ name, doing }) => `${name} ${doing}`) }); await who.shot(`camp-${at}-5-awake`); break;
       }
+      if (!slept) throw new Error('nobody fell asleep in the camp');
     }
   },
   /** A guard of the town is struck down in the evening, and the other one, who begins their round close by, finds them. */
