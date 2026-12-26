@@ -1,3 +1,4 @@
+import { chooseWine, fair_entry, fair_shelf, vintner, wineHost, winePage, WINE_MENU } from './vintner.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
 import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
 import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
@@ -4210,6 +4211,7 @@ const spacetimedb = schema({
   active_placeable,
   player_seat,
   active_dialogue,
+  vintner, fair_entry, fair_shelf,
   resident_routine,
   town_routine,
   staged_town,
@@ -9936,7 +9938,13 @@ export const ownQuestTalk = spacetimedb.view(
     if (active === null) return [];
     const inMenu = active.dialogueId === QUEST_OWN_DIALOGUE ? active.nodeId === QUEST_OWN_MENU : runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
     const lead = calendarLead(ctx.db);
-    return [questTalkShown(ctx, { ...questServices, calendarTick: () => calendarAt(lead, active.judgedTick) }, active, inMenu, () => active.judgedTick)];
+    const talk = questTalkShown(ctx, { ...questServices, calendarTick: () => calendarAt(lead, active.judgedTick) }, active, inMenu, () => active.judgedTick);
+    if (talk.standIn !== undefined || (!inMenu && !active.nodeId.startsWith('wine:'))) return [talk];
+    const npc = ctx.db.world_npc.id.find(active.npcId);
+    const host = npc && wineHost(contentRegistry(ctx), active.npcId, npc.spaceId);
+    if (!host) return [talk];
+    if (inMenu) return [{ ...talk, menu: [...talk.menu, { id: WINE_MENU, label: 'Wine and the Saturday fair.', sign: undefined }] }];
+    return [{ ...talk, page: winePage(ctx, host) }];
   },
 );
 
@@ -24329,11 +24337,41 @@ export const chooseDialogueOption = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const own = ctx.db.active_dialogue.identity.find(ctx.sender);
     if (own !== null && isQuestOwnNpcId(own.npcId)) { chooseWithOwn(ctx, own, choiceId); return; }
-    const { active, seen } = activeMerchantSession(ctx, false);
+    const { active, seen, npc } = activeMerchantSession(ctx, false);
     const definition = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     refreshPlayerQuests(ctx, ctx.sender, authorityTick);
+    if (active.nodeId.startsWith('wine:') || choiceId.startsWith('wine:')) {
+      const registry = contentRegistry(ctx);
+      if (seen.standIn || !wineHost(registry, active.npcId, npc.spaceId) || keeperAsleep(registry, npc)) {
+        throw new SenderError('dialogue_choice_unavailable');
+      }
+      requirePersistentInventoryAvailable(ctx, ctx.sender);
+      const inventory = loadPlayerInventory(ctx, ctx.sender);
+      const cells = inventory.cells.filter(cell => (cell.container === 'hotbar' || cell.container === 'backpack')
+        && cell.index < inventory.containers[cell.container].capacity && cell.quantity > 0);
+      const slot = (cell: PlayerCellRow) => `${cell.container}:${cell.index}`;
+      const nodeId = chooseWine(ctx, registry, active.nodeId, definition.initialNodeId, choiceId, {
+        maker: ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? '',
+        year: yearAtCalendarTick(cropCalendarTick(ctx)),
+        wines: () => cells.map(cell => ({ slot: slot(cell), itemKind: cell.itemKind, label: cell.label })),
+        take: bottle => {
+          const cell = cells.find(row => slot(row) === bottle.slot)!;
+          writeInventorySlot(ctx, { ...cell, quantity: cell.quantity - 1 });
+        },
+        give: bottle => insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...bottle, id: 'blend', quantity: 1, durability: 0, lit: true }], false, 'inventory_full'),
+        award: amount => {
+          const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+          if (!wallet) throw new SenderError('wallet_not_ready');
+          ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze + amount });
+          recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', amount, authorityTick);
+        },
+      });
+      ctx.db.active_dialogue.identity.update({ ...active, nodeId, socialGreeting: '', judgedTick: authorityTick });
+      refreshPlayerQuests(ctx, ctx.sender, authorityTick);
+      return;
+    }
     if (readQuestTalkNode(active.nodeId) !== null || readQuestTalkNode(choiceId) !== null) {
       const { nodeId: said, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
       // An answer can send them away, or bring them back. Then the player speaks to nobody until they turn to whoever is there.
