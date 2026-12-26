@@ -54,7 +54,24 @@ export class ContentGoLive {
     const last = this.#last; if (last === null || this.sending) return null; const { session, after, back } = last, { model } = session, entry = model.history().find(({ parentRevision }) => parentRevision === after); if (!entry || session.changes.length > 0 || model.snapshot().access !== 'write') return null;
     try { const { diffs } = model.previewRevision(entry.revision, 'restore_inverse'); return diffs.length > 0 && wipedOut(diffs).length === 0 && wipedOut(diffs, 'quest').length === 0 ? { session, revision: entry.revision, note: entry.note || `Change ${entry.revision}`, again: back } : null; } catch { return null; }
   }
-  undo(): void { const { undoable } = this; if (undoable) void this.takeBack(undoable.session, undoable.revision, undoable.note); }
+  #refusal: ContentPage['news'] = null;
+  get undoRefused(): boolean { return this.#refusal !== null && this.screen.news === this.#refusal; }
+  private refused(words: string): void {
+    this.screen.news = this.#refusal = { state: 'needs', title: 'It was not taken back', words };
+  }
+  undo(shown: NonNullable<ContentGoLive['undoable']>): void {
+    const current = this.undoable;
+    if (current && current.session === shown.session && current.revision === shown.revision) {
+      void this.takeBack(current.session, current.revision, current.note);
+      return;
+    }
+    const { session } = shown;
+    this.refused(this.sending ? 'Another change is on its way. Wait for it to arrive.'
+      : session.changes.length ? 'Your draft has changes. Publish or discard them first.'
+      : session.model.snapshot().access !== 'write' ? 'You need the right to publish this.'
+      : 'The change is no longer available here. Check the history in Changes before.');
+    this.screen.app.refresh();
+  }
   /** `leaves`: whoever sent it goes back to playing as soon as everybody has it. */
   async go(session: ContentSession, words: string, leaves = false): Promise<void> {
     const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changeTitle(session, session.changes);
@@ -75,7 +92,7 @@ export class ContentGoLive {
   }
   async takeBack(session: ContentSession, revision: bigint, words: string): Promise<void> {
     this.sending = true; this.error = null; this.#waits = session.model.snapshot().headRevision; this.#leaves = false; this.#last = { session, after: this.#waits, back: true }; this.screen.app.refresh();
-    try { await session.model.restoreRevision(revision, `${this.screen.name}.${crypto.randomUUID()}`, `${words} taken back`.slice(0, 480)); this.arrived(); } catch (error: unknown) { this.sending = false; this.#last = null; this.screen.news = { state: 'needs', title: 'It was not taken back', words: contentRefusal(error) }; this.#waits = null; this.error = contentRefusal(error); }
+    try { await session.model.restoreRevision(revision, `${this.screen.name}.${crypto.randomUUID()}`, `${words} taken back`.slice(0, 480)); this.arrived(); } catch (error: unknown) { this.sending = false; this.#last = null; this.refused(contentRefusal(error)); this.#waits = null; this.error = contentRefusal(error); }
     this.screen.app.refresh();
   }
 }
@@ -88,7 +105,7 @@ export const wipedOut = (diffs: readonly DefinitionDiff[], kind: 'item' | 'quest
 /** The note at the foot of a page. After going live it holds the one press that takes it back. */
 export function contentNews(screen: ContentPage, news: NonNullable<ContentPage['news']>, width = 260): UiElement {
   const { undoable } = screen.goLive, away = () => { screen.news = null; screen.app.refresh(); };
-  return ui.studio.note({ id: `${screen.name}.news`, width, state: news.state, title: news.title, words: news.words, ...(news.state === 'ready' && undoable ? { actions: [ui.button({ id: `${screen.name}.news.undo`, label: undoable.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => screen.goLive.undo() }), ui.button({ id: `${screen.name}.news.good`, label: 'Good', icon: 'check', size: 'sm', onPress: away })] } : {}) });
+  return ui.studio.note({ id: `${screen.name}.news`, width, state: news.state, title: news.title, words: news.words, ...(news.state === 'ready' && undoable ? { actions: [ui.button({ id: `${screen.name}.news.undo`, label: undoable.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => screen.goLive.undo(undoable) }), ui.button({ id: `${screen.name}.news.good`, label: 'Good', icon: 'check', size: 'sm', onPress: away })] } : screen.goLive.undoRefused ? { actions: [ui.button({ id: `${screen.name}.news.close`, label: 'Close', size: 'sm', onPress: away })] } : {}) });
 }
 /** Who changed it, when the world says so. */
 const byWhom = (screen: ContentPage, actor: string): string => { const name = screen.app.controller.liveAdapter()?.nameOf?.(actor); return name ? ` by ${name}` : ''; };
