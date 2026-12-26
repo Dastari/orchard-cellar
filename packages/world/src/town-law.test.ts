@@ -1225,3 +1225,52 @@ describe('local standing', () => {
     expect(words()).toEqual(['Stranger', 'Stranger', 'Stranger']);
   });
 });
+describe('away from the town watch', () => {
+  const place = (it: ReturnType<typeof town>) => it.db.player_position.held.get('me')!['spaceId'];
+  const farmhouse = bootstrap.spaces.get('space:bob_farmhouse')!.spaceId, bob = BigInt(bootstrap.npcs.get('npc:farmer_bob')!.runtimeId);
+  const observatory = bootstrap.spaces.get('space:mage_tower_observatory')!.spaceId, wizard = BigInt(bootstrap.npcs.get('npc:tower_observatory')!.runtimeId);
+  it('leaves the kitchen free and lets Bob see a visitor out of his bedroom after two requests', () => {
+    const it = town({ calendarTick: MIDNIGHT });
+    it.person(bob, farmhouse, 4, 7, 'down');
+    it.stand({ spaceId: farmhouse, x: tiles(10.5), y: tiles(8.5), low: false });
+    it.step(60); expect(it.inside()).toBeUndefined();
+    it.stand({ x: tiles(4.5) }); it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: bob });
+    expect(until(it, () => it.inside()?.['asked'] === 2)).toBe(true);
+    expect(until(it, () => place(it) === STREET)).toBe(true);
+    expect(it.name()).toMatchObject({ ledBy: bob, warnedUntil: 0n, dearerUntil: 0n });
+    expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+  });
+  it('lets the wizard cough once, then takes a lingering visitor outside', () => {
+    const it = town(); it.person(wizard, observatory, 13, 14, 'down');
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
+    expect(until(it, () => place(it) === STREET)).toBe(true);
+    expect(it.name()).toMatchObject({ ledBy: wizard }); expect(it.deeds()).toEqual([]);
+  });
+  it.each(['rank', 'quest', 'newcomer'])('keeps the observatory open by %s', reason => {
+    const it = town(); it.person(wizard, observatory, 13, 14, 'down');
+    it.welcome({ newcomer: reason === 'newcomer', business: new Set(reason === 'quest' ? [wizard] : []),
+      facts: () => ({ guildMembership: () => 'member', guildRankAtLeast: () => reason === 'rank', statistic: () => 0n, itemCount: () => 0 }) as never });
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(80); expect(it.inside()).toBeUndefined();
+  });
+  it('welcomes somebody sent for an offer before they have a running quest', () => {
+    const it = town(); it.person(wizard, observatory, 13, 14, 'down');
+    const offers = vi.fn(() => true);
+    Object.assign(it.services.areas, { offers });
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(80);
+    expect(offers).toHaveBeenCalled(); expect(it.inside()).toBeUndefined();
+    offers.mockReturnValue(false); it.welcome({ business: new Set([wizard]) }); it.step(200);
+    expect(it.inside()).toBeUndefined();
+    it.welcome({ business: new Set() }); it.step(500);
+    expect(it.said()).toEqual([]); expect(place(it)).toBe(observatory);
+    expect(ownPrivateAreasRows(it.ctx)[0]).toMatchObject({ area: '', stage: '', welcome: expect.arrayContaining(['private_area:tower_observatory']) });
+    expect(until(it, () => it.inside()?.['asked'] === 1)).toBe(true);
+  });
+  it('does not interrupt a conversation to send a visitor out', () => {
+    const it = town(); it.person(wizard, observatory, 13, 14, 'down');
+    it.db.active_dialogue.held.set('me', { npcId: wizard });
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(600);
+    expect(place(it)).toBe(observatory); expect(it.inside()).toBeUndefined();
+  });
+});

@@ -5422,6 +5422,7 @@ function nearbyCraftingStations(snapshot: OverworldView): readonly CraftingStati
 /** The ground as the footstep sounds and the dust under the feet know it. */
 function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: number, tileY: number, up = false): { readonly biome: string; readonly ground: string } {
   const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
+  if (activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined) return { biome, ground: 'stone' };
   const tile = terrainIndexAt(terrain, tileX, tileY);
   return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? floorOf(snapshot.content.registry, activeSpaceDefinition.spaceId, tileX, tileY)
     // Below a deck one walks on the ground, whatever the deck is made of.
