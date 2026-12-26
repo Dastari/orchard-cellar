@@ -1,9 +1,9 @@
 import {
   freightFrame,
-  occupiedFreight,
   type Freight,
 } from "@orchard/sim/living/freight";
-import { combatSegmentObstructed, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, tileTargetBounds, type CollisionMap } from "@orchard/sim";
+import { freightBody } from "@orchard/sim/living/freight-road";
+import { combatSegmentObstructed, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type CollisionMap } from "@orchard/sim";
 import { paintCart } from "@orchard/ui/willow-cart-render";
 import type { WorldInteraction } from "./world-interactions.js";
 import bramble from "../../assets/characters/horse_cf_bramble.sprite.json";
@@ -51,9 +51,7 @@ let previous:
 export function freightCollision(row: Row | null, map: CollisionMap) {
   const view = freightView(row);
   if (!view) return map;
-  const body = occupiedFreight(view.vehicle).map(([tileX, tileY]) =>
-    tileTargetBounds({ tileX, tileY }),
-  );
+  const body = freightBody(view.vehicle, map);
   const key = JSON.stringify(body);
   if (previous?.map === map && previous.key === key) return previous.result;
   const result = { ...map, obstacles: [...(map.obstacles ?? []), ...body] };

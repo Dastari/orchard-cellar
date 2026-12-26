@@ -1,6 +1,7 @@
 import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
 import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL } from '../packages/sim/src/index.js';
+import { freightFrame, type Freight } from '../packages/sim/src/living/freight.js';
 import { cartPace } from '../packages/sim/src/carts/horse-cart.js';
 import { USUAL_TRAVEL_PACE } from '../packages/sim/src/travel-pace.js';
 import { MILL_BRIDGE } from './main-island/mill-bridge.js';
@@ -20,7 +21,8 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     deckfoe      foes run after a player over the low bridge, and through below the high one, where they leave whoever stands above alone
  *                  (play it last: its camp stays)
  *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
- *     brickbridge, settsbridge, greenhousebridge   three bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
+ *     freightbridge   the freight cart of Willowharbour over the bridge to the field: a boat passes below it, and it waits for somebody who stands on the bridge
+ *     brickbridge, settsbridge, greenhousebridge, fieldbridge   the bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -199,6 +201,22 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     } finally { clearInterval(heal); }
     await leaves(stage, vic, una);
   },
+  async freightbridge(stage) {
+    const { at: [middle, north], river: [[boatX, above], [, below]] } = RIVER_BRIDGES.field; await watch(stage); await hour(stage, 12); const [amy, tom] = await pair(stage, 'Amy', 'Tom');
+    await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([tables.willowCart]));
+    const cart = () => { const vehicle = JSON.parse(stage.owner.db.willowCart.id.find(0)!.motion) as Freight, { cart: [left], horse: [x] } = freightFrame(vehicle); return { stage: vehicle.stage, waits: vehicle.state.obstruction, cart: Math.round(left / 1.6) / 10, horse: Math.round(x / 1.6) / 10 }; };
+    const until = async (there: () => boolean, ms: number): Promise<boolean> => { for (const end = Date.now() + ms; Date.now() < end; await stage.sleep(50)) if (there()) return true; return false; };
+    if (cart().stage === 'idle') { await comes(amy, 111, 445); await lever(amy, 'bag', 'apple', 2, 8); await stage.sleep(400); await amy.key('KeyE'); }
+    check(await until(() => cart().stage !== 'idle', 8_000), 'the cart sets out', cart());
+    // One stands on the bridge before it comes, the other waits in a boat above it.
+    await comes(amy, middle + 1, north + 1); await comes(tom, boatX - 4, above); await lever(tom, 'afloat', '', boatX, above); await stage.sleep(600);
+    check(await until(() => cart().waits === 'traffic' && cart().horse > 122, 90_000), 'it waits before whoever stands on the bridge', { ...cart(), amy: place(stage, amy) }); await amy.shot('freight-waits');
+    await comes(amy, middle + 8, north + 3); check(await until(() => cart().waits === null && cart().horse > middle, 20_000), 'and goes on when they are gone', cart());
+    let stopped = 0; const count = setInterval(() => { if (cart().waits !== null) stopped += 1; }, 40);
+    try { await goes(stage, tom, 'KeyS', () => y(stage, tom) >= north + .6); const both = { ...cart(), boat: place(stage, tom) }; await tom.shot('freight-over-boat'); check(both.cart < middle + 5 && !both.boat.up, 'a boat is below it', both); await goes(stage, tom, 'KeyS', () => y(stage, tom) >= below - 1); } finally { clearInterval(count); }
+    check(y(stage, tom) >= below - 1, 'the boat is through', place(stage, tom)); check(stopped === 0, 'the cart did not wait for the boat', stopped); await tom.shot('freight-boat-through');
+    check(await until(() => cart().cart > middle + 6, 40_000), 'the cart is over the bridge', cart());
+  },
   async millbridge(stage) {
     const { from, to } = MILL_BRIDGE, line = from.tileY + 1, out = (who: Traveller) => goes(stage, who, 'KeyD', () => x(stage, who) >= to.tileX + 2), mid = (from.tileX + to.tileX + 1) / 2;
     for (const [when, at] of [['day', 12], ['night', 23]] as const) {
@@ -215,5 +233,5 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       for (const [index, who] of [ivy, joe, pia].entries()) await comes(who, from.tileX - 10 + index, line + 4);
     }
   },
-  brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'),
+  brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'), fieldbridge: stage => riverBridge(stage, 'field'),
 };
