@@ -734,6 +734,28 @@ export const EntityTimer = __t.object("EntityTimer", {
 });
 export type EntityTimer = __Infer<typeof EntityTimer>;
 
+export const FairEntry = __t.object("FairEntry", {
+  account: __t.identity(),
+  week: __t.u32(),
+  bottle: __t.string(),
+  stars: __t.u8(),
+  fruit: __t.u8(),
+  blend: __t.bool(),
+});
+export type FairEntry = __Infer<typeof FairEntry>;
+
+export const FairShelf = __t.object("FairShelf", {
+  week: __t.u32(),
+  account: __t.identity(),
+  bottle: __t.string(),
+  stars: __t.u8(),
+  fruit: __t.u8(),
+  blend: __t.bool(),
+  claimed: __t.bool(),
+  verdict: __t.string(),
+});
+export type FairShelf = __Infer<typeof FairShelf>;
+
 export const FarmActivity = __t.object("FarmActivity", {
   identity: __t.identity(),
   planted: __t.u32(),
@@ -3717,6 +3739,19 @@ export const VillageWork = __t.object("VillageWork", {
 });
 export type VillageWork = __Infer<typeof VillageWork>;
 
+export const Vintner = __t.object("Vintner", {
+  identity: __t.identity(),
+  tried: __t.array(__t.string()),
+  body: __t.string(),
+  get answers() {
+    return __t.array(WineAnswer);
+  },
+  get selected() {
+    return __t.array(WineSelection);
+  },
+});
+export type Vintner = __Infer<typeof Vintner>;
+
 export const VisibleChatMessages = __t.object("VisibleChatMessages", {});
 export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;
 
@@ -3752,6 +3787,19 @@ export const WillowCart = __t.object("WillowCart", {
   quantity: __t.u32(),
 });
 export type WillowCart = __Infer<typeof WillowCart>;
+
+export const WineAnswer = __t.object("WineAnswer", {
+  id: __t.string(),
+  label: __t.string(),
+});
+export type WineAnswer = __Infer<typeof WineAnswer>;
+
+export const WineSelection = __t.object("WineSelection", {
+  slot: __t.string(),
+  itemKind: __t.string(),
+  label: __t.option(__t.string()),
+});
+export type WineSelection = __Infer<typeof WineSelection>;
 
 export const Workshop = __t.object("Workshop", {
   spaceId: __t.u16(),
