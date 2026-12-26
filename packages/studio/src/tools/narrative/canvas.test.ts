@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { uiTestArt } from '../../../../ui/src/kit/lab/testing/art.js';
 import * as pixel from '../../../../ui/src/pixel-ui.js';
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
+import { openStudioDefinition } from '../../shell/content-navigation.js';
 import { StudioShellController } from '../../shell/controller.js';
 import { buildNarrativeCanvasTool } from './canvas.js';
 
@@ -14,6 +15,13 @@ function context(path: '/author/npcs' | '/author/dialogue' | '/author/quests'): 
   const bounds = { x: 286, y: 30, width: 760, height: 520 };
   return { bounds, controlsBounds: { x: 20, y: 30, width: 260, height: 520 }, workspaceBounds: bounds,
     route: controller.activeRoute(), controller, invalidate: vi.fn() };
+}
+
+/** A talk whose answers lead on to other pages, chosen by name so that new people do not change the test. */
+function talk(): StudioCanvasToolContext {
+  const toolContext = context('/author/dialogue');
+  openStudioDefinition(toolContext.controller, 'dialogue:bakery_baker');
+  return toolContext;
 }
 
 function expectCanvasContract(surface: StudioCanvasToolSurface): void {
@@ -49,7 +57,7 @@ describe('narrative authoring canvas tools', () => {
   });
 
   it('renders dialogue graph nodes and edges and advances deterministic playback choices', () => {
-    const toolContext = context('/author/dialogue');
+    const toolContext = talk();
     let surface = buildNarrativeCanvasTool(toolContext);
     expectCanvasContract(surface);
     const graph=kitElements(surface).find(element=>element.id.endsWith('narrative:graph'))!;
@@ -63,7 +71,7 @@ describe('narrative authoring canvas tools', () => {
   });
 
   it('grows touch replies to fit the narrow phone preview', () => {
-    const surface = buildNarrativeCanvasTool(context('/author/dialogue'));
+    const surface = buildNarrativeCanvasTool(talk());
     const root = new UiRoot({ scale: 2 });
     root.resize(200, 510);
     root.mount(surface.kit!.workspace!);

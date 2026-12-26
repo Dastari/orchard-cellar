@@ -1,5 +1,35 @@
 [
   {
+    "id": "shop:ashguard_toribio",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:torch"
+      },
+      {
+        "item": "item:bread"
+      },
+      {
+        "item": "item:hearth_common_shield"
+      },
+      {
+        "item": "item:sword"
+      },
+      {
+        "item": "item:hearth_common_head",
+        "membersOf": "guild:fighters"
+      },
+      {
+        "item": "item:hearth_common_body",
+        "membersOf": "guild:fighters"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:bakery_seller",
     "kind": "shop",
     "schemaVersion": 1,

@@ -12,6 +12,7 @@ export interface QuestFacts extends QuestProgressSource {
   readonly inAnyGuild?: boolean;
   /** Whether the player's rank is `rank` or above it. */
   readonly guildRankAtLeast?: (guildId: string, rank: string) => boolean;
+  readonly guildRankWhenLeft?: (guildId: string) => string | undefined;
   readonly guildTimesLeft?: (guildId: string) => number;
   readonly standing?: (holder: string) => number;
   readonly knowsSpell?: (spellId: string) => boolean;
@@ -52,12 +53,13 @@ function truth(condition: QuestCondition, facts: QuestFacts): boolean | undefine
   if ('questState' in condition) return facts.questState && facts.questState(condition.questState.questId) === condition.questState.state;
   if ('questEnding' in condition) return facts.questEnding && facts.questEnding(condition.questEnding.questId) === condition.questEnding.endingId;
   if ('guild' in condition) {
-    const { id, membership, rankAtLeast, timesLeftAtLeast, timesLeftAtMost } = condition.guild, asksTimes = timesLeftAtLeast !== undefined || timesLeftAtMost !== undefined;
+    const { id, membership, rankAtLeast, rankWhenLeft, timesLeftAtLeast, timesLeftAtMost } = condition.guild, asksTimes = timesLeftAtLeast !== undefined || timesLeftAtMost !== undefined;
     const parts: (boolean | undefined)[] = [], current = facts.guildMembership?.(id), left = facts.guildTimesLeft?.(id);
     // Asking only how often someone left does not also ask for a member.
     if (membership !== undefined) parts.push(current === undefined ? undefined : current === membership);
-    else if (!asksTimes || rankAtLeast !== undefined) parts.push(current === undefined ? undefined : current === 'member' || current === 'finished');
+    else if ((!asksTimes && rankWhenLeft === undefined) || rankAtLeast !== undefined) parts.push(current === undefined ? undefined : current === 'member' || current === 'finished');
     if (rankAtLeast !== undefined) parts.push(facts.guildRankAtLeast?.(id, rankAtLeast));
+    if (rankWhenLeft !== undefined) parts.push(facts.guildRankWhenLeft && facts.guildRankWhenLeft(id) === rankWhenLeft);
     if (asksTimes) parts.push(left === undefined ? undefined : left >= (timesLeftAtLeast ?? 0) && left <= (timesLeftAtMost ?? Infinity));
     return parts.includes(false) ? false : parts.includes(undefined) ? undefined : true;
   }

@@ -84,6 +84,7 @@ describe('NPC/dialogue/quest content definitions', () => {
     ]);
     // The people of the roads, of the town law, and of the houses the families live in: their ids are kept in the world, so they never change.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.outfit !== undefined).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
+      'ashguard_brigida 4294966653', 'ashguard_garci 4294966651', 'ashguard_judocus 4294966650', 'ashguard_polonia 4294966654', 'ashguard_toribio 4294966652',
       'bakery_baker 4294966862', 'bakery_old_baker 4294966861', 'bakery_old_cook 4294966860', 'bakery_seller 4294966863',
       'camp_cook 4294966811', 'camp_guard 4294966812', 'camp_smith 4294966803', 'cartographer 4294966808',
       'cottage_gardener 4294966865', 'cottage_seamstress 4294966866', 'cottage_weigher 4294966867',

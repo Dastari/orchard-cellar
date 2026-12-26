@@ -42,7 +42,7 @@ function fixture(kind = 'axe') {
     slot.durability = Math.max(0, slot.durability - count);
   });
   const dependencies = {
-    ...sim, parseDirection: decodeDirection, executeToolSwing, SenderError: Error,
+    ...sim, drillStrike: () => undefined, parseDirection: decodeDirection, executeToolSwing, SenderError: Error,
     selectedInventorySlot: production('selectedInventorySlot', { ...sim, ...playerCellDependencies }),
     TOOL_SWING_RESISTANCE: new Set(['target_not_ready']),
     requireAuthorizedSender: vi.fn(), requireUsableTool: vi.fn(), handsOccupiedFor: () => false,
@@ -347,7 +347,7 @@ describe('axe breaks an empty rowing boat', () => {
     };
     const homestead = options.homesteadOwner === undefined ? null : { spaceId, owner: identity(options.homesteadOwner) };
     const shared = { ENEMY_BODY_FIXED: 56,
-      ...sim, reachesHull,
+      ...sim, drillStrike: () => undefined, reachesHull,
       sailingShip,
       accountOf: (who: ReturnType<typeof identity>) => who,
       parseDirection: decodeDirection,

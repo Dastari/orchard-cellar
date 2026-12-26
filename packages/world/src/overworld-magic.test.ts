@@ -18,7 +18,7 @@ import {
 import { SPELL_BEHAVIOURS } from './spell-kinds.js';
 import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
 import type { MagicServices, WorldReducerContext } from './index.js';
-import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, throughWard } from './spell-state.js';
+import { challengedBy, enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, throughWard } from './spell-state.js';
 import { readStrikes } from '@orchard/sim/pixel-magic';
 
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
@@ -95,7 +95,9 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
       magic_practice: { insert: save, id: { find: (id: string) => marks.get(id), update: save } },
       player_position: { identity: { find: (id: object) => id === owner ? p : friend, update: (row: object) => Object.assign(p, row) } },
       rogue_enemy_profile: { npcId: { find: () => delve.enemy } },
-      outdoor_enemy_profile: { npcId: { find: () => delve.enemy ? null : {} } },
+      outdoor_enemy_profile: { npcId: { find: () => delve.enemy ? null : { enemyKind: npc.kind } } },
+      npc_doubt: { npcId: { delete: vi.fn() } },
+      enemy_alarm: { npcId: { find: () => null }, insert: vi.fn() },
       world_placeable: {
         id: { find: (id: bigint) => id === placed.id ? placed : null, update: (row: object) => Object.assign(placed, row) },
         by_chunk: { filter: ([, x, y]: number[]) => x === 0 && y === 0 ? [placed] : [] },
@@ -177,7 +179,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     handsOccupiedFor: () => false,
     instanceForSpace: () => null,
     activeSpaceDefinition: (_ctx: unknown, spaceId: number) => ({ environment: spaceId === 30_001 ? 'underground' : 'outdoor' }),
-    rogueRunForIdentity: () => delve.caster,
+    rogueRunForIdentity: () => delve.caster, rogueNpcId: () => npc.id,
     damageRogueEnemy: delveDamage,
     mountedNpcFor: () => null,
     advancePlayerStats: () => stats,
@@ -606,7 +608,7 @@ it('has the ingredient and its casts of the list for each spell, and leaves the 
     chain_of_light: ['moon_oil', 20], mirror: ['moon_powder', 10], spirit_friend: ['moon_oil', 5], quake: ['cinder_heart', 20], starfall: ['full_moon_draught', 15],
   });
   expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'calm', 'fire', 'hanging_lantern', 'hearth_recall', 'kindle', 'lift', 'mark', 'mend', 'portal',
-    'quicken_growth', 'rain', 'recall', 'spark', 'warm_breeze', 'wisp']);
+    'quicken_growth', 'rain', 'recall', 'spark', 'taunt', 'warm_breeze', 'wisp']);
 });
 
 it('hurts nobody in Willowharbour and still lights the way there', () => {
@@ -986,4 +988,38 @@ it('takes a spell ingredient from a carried pouch before the bag, and falls back
   f.step(Number(f.clock.authorityTick) + 60);
   expect(f.pouch[0]!.quantity).toBe(1);
   expect(f.supplies[bagIndex]!.quantity).toBe(2);
+});
+
+it('calls only one eligible enemy for four seconds without a staff, damage or a reveal', () => {
+  for (const inDelve of [false, true]) {
+    const f = fixture();
+    f.slot.quantity = 0;
+    if (inDelve) { f.delve.caster = { id: 8n }; f.delve.enemy = { runId: 8n }; }
+    expect(() => f.send('taunt')).toThrow('not learned');
+    f.know('taunt');
+    expect(() => f.send('taunt', undefined, { target: 0n })).toThrow('Aim at an enemy');
+    f.send('taunt'); f.step(16);
+    const state = f.states.get('npc:5|taunted')!;
+    expect(state.until - state.since).toBe(80n);
+    expect(f.ready('taunt')).toBe(state.since + 240n);
+    const caster = { identity: state.owner };
+    expect(challengedBy(f.db, 5n, [caster], state.until - 1n)).toBe(caster);
+    expect(challengedBy(f.db, 5n, [], state.since)).toBeUndefined();
+    expect(challengedBy(f.db, 5n, [caster], state.until)).toBeUndefined();
+    expect(challengedBy(f.db, 6n, [caster], state.since)).toBeUndefined();
+    expect([...f.states.keys()]).toEqual(['npc:5|taunted']);
+    expect(f.stats.manaCenti).toBe(5000);
+    expect(f.damage).not.toHaveBeenCalled();
+    expect(f.delveDamage).not.toHaveBeenCalled();
+  }
+});
+
+it('leaves the Warden and the Delve guardian alone', () => {
+  const f = fixture();
+  f.know('taunt');
+  f.npc.kind = 'caldera_warden';
+  expect(() => f.send('taunt')).toThrow('ignores');
+  f.delve.caster = Object.assign({ id: 8n }, { roomKind: 'boss' });
+  f.delve.enemy = { runId: 8n };
+  expect(() => f.send('taunt')).toThrow('ignores');
 });

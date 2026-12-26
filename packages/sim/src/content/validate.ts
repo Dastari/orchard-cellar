@@ -1784,6 +1784,9 @@ export function validateContentDefinitions(
     (definition): definition is Extract<SupportedContentDefinition, { readonly kind: 'spell_trail' }> => definition.kind === 'spell_trail',
   );
   const activeTrailSpells = new Set(spellTrails.filter((trail) => trail.retired !== true).map((trail) => trail.spell));
+  for (const quest of definitions) if (quest.kind === 'quest' && !quest.retired) {
+    for (const { effect } of questContentEffects(quest)) if (effect.kind === 'learnSpell') activeTrailSpells.add(effect.spell);
+  }
   for (const { id, path, message } of spellDefinitionIssues(
     definitions.filter(definition => definition.kind === 'spell'),
     definitions.flatMap(definition => definition.kind === 'skill_tree' && definition.retired !== true ? definition.nodes : []),
@@ -1806,6 +1809,29 @@ export function validateContentDefinitions(
     const space = byId.get(place.space);
     if (space?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${place.space}`, place.id, 'space'));
     for (const { path, message } of placeDefinitionIssues(place, space?.kind === 'space' ? space.sizeTiles : undefined)) errors.push(issue('error', 'invalid_place_definition', message, place.id, path));
+  }
+  const boards = new Map<string, Set<string>>(), orders = new Set<string>();
+  for (const guild of definitions) {
+    if (guild.kind !== 'guild' || guild.retired) continue;
+    for (const [path, id] of [['desk', guild.desk], ['board.npc', guild.board?.npc]] as const) {
+      if (!id) continue;
+      const person = byId.get(id);
+      if (person?.kind !== 'npc' || person.retired) errors.push(issue('error', 'unresolved_reference', 'expected a live person', guild.id, path));
+    }
+    if (guild.board) {
+      if (boards.has(guild.board.npc)) errors.push(issue('error', 'invalid_guild_definition', 'another guild already runs this board', guild.id, 'board.npc'));
+      boards.set(guild.board.npc, new Set(guild.board.grades.map(grade => grade.id)));
+    }
+  }
+  for (const quest of definitions) {
+    if (quest.kind !== 'quest' || quest.retired || !quest.contract) continue;
+    const { board, grade, order } = quest.contract;
+    if (board !== quest.giver || board !== quest.offer?.npc || !boards.get(board)?.has(grade)) {
+      errors.push(issue('error', 'unresolved_reference', 'expected a grade offered on the giver’s board', quest.id, 'contract'));
+    }
+    const slot = board + '/' + order;
+    if (orders.has(slot)) errors.push(issue('error', 'invalid_guild_definition', 'duplicate position on board', quest.id, 'contract.order'));
+    orders.add(slot);
   }
   for (const guild of definitions) {
     if (guild.kind !== 'guild') continue;

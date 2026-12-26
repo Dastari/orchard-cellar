@@ -1,5 +1,75 @@
 [
   {
+    "id": "place:ashguard_bed",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Your bed in Ashguard Hall",
+    "words": "Your bed in Ashguard Hall.",
+    "space": "space:ashguard_hall",
+    "at": {
+      "tileX": 4,
+      "tileY": 13
+    },
+    "radius": 1,
+    "shown": "never"
+  },
+  {
+    "id": "place:ashguard_bunk",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Your bed in the left wing",
+    "words": "Your bed in the left wing.",
+    "space": "space:castle_ashguard_beds",
+    "at": {
+      "tileX": 3,
+      "tileY": 19
+    },
+    "radius": 1,
+    "shown": "never"
+  },
+  {
+    "id": "place:ashguard_gate",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The gate by Ashguard Hall",
+    "words": "The gate by Ashguard Hall.",
+    "space": "space:island",
+    "at": {
+      "tileX": 675,
+      "tileY": 174
+    },
+    "radius": 3,
+    "shown": "never"
+  },
+  {
+    "id": "place:ashguard_post",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The straw figure in the yard",
+    "words": "The straw figure in the yard.",
+    "space": "space:island",
+    "at": {
+      "tileX": 677,
+      "tileY": 169
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:ashguard_ring",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The ring at Ashguard Hall",
+    "words": "The ring at Ashguard Hall.",
+    "space": "space:island",
+    "at": {
+      "tileX": 671,
+      "tileY": 160
+    },
+    "radius": 3,
+    "shown": "never"
+  },
+  {
     "id": "place:bob_farm",
     "kind": "place",
     "schemaVersion": 1,
