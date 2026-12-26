@@ -1,7 +1,7 @@
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockPin, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -166,10 +166,10 @@ function pickWords(pick: TownPick, worn: number, view: TownView): string {
 }
 /** The lock one works at, as its window shows it. */
 export function lockModel(law: TownLawDefinition, record: TownRecord, work: TownLockRecord, view: TownView): GameLockModel | null {
-  const lock = townLock(law, record.handGood); if (lock === null || (record.handStage !== 'picking' && record.handStage !== 'easing')) return null;
-  const pins = law.picking.kinds[lock.lock].pins, now = lockPin(law, lock.lock, work.seed, work.pin, work.tries), span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), pick = pickOf(law, lock, view), easy = Math.round(easingTicks(law, lock.lock, pick ?? undefined) / AUTHORITY_HZ);
+  const lock = townLock(law, record.handGood); if (lock === null || work.lock !== lock.id || (record.handStage !== 'picking' && record.handStage !== 'easing')) return null;
+  const pins = law.picking.kinds[lock.lock].pins, span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), pick = pickOf(law, lock, view), easy = Math.round(easingTicks(law, lock.lock, pick ?? undefined) / AUTHORITY_HZ);
   const easing = record.handStage === 'easing' ? Math.max(0, Math.min(1, (view.tick - Number(record.handSinceTick)) / span)) : null;
-  return { title: lock.owner === undefined ? lock.name : `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.pin, ...now, turn: `${work.pin}/${work.tries}`, easing, easySeconds: easy,
+  return { title: lock.owner === undefined ? lock.name : `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.completed, riseMs: work.riseMs, from: work.bandFrom, to: work.bandTo, turn: `${work.completed}/${work.tries}`, easing, easySeconds: easy,
     hint: easing === null ? `Hold, and let go in the light band. ${work.oiled === lock.id && Number(work.oiledTick) > view.tick ? 'The oil keeps a slip quieter.' : 'A slip can be heard.'}` : 'Slowly now. Nothing slips.', picks: pick === null ? '' : `${pickWords(pick, work.slips, view)}. Slowly takes ${easy} s` };
 }
 
@@ -358,12 +358,12 @@ export class TownLawClient {
   private leaving = '';
   private showLock(law: TownLawDefinition, record: TownRecord | undefined, view: TownView): void {
     const { host } = this, work = host.calls.lock(), model = record === undefined || work === undefined ? null : lockModel(law, record, work, view), last = this.turn;
-    this.turn = work === undefined ? undefined : { pin: work.pin, tries: work.tries, slips: work.slips, lock: work.lock };
-    if (last !== undefined && work !== undefined && last.lock !== '') { if (work.pin > last.pin) host.sound('set'); else if (work.tries !== last.tries) { const broke = work.slips < last.slips; host.sound(broke ? 'broken' : 'slip'); if (broke) host.tell(work.lock === '' ? 'Your last pick broke' : 'The pick broke', 'failure'); } }
-    if (model === null) { host.lockWindow.close(); this.leaving = ''; return; }
-    if (host.lockWindow.isOpen) { host.lockWindow.refresh(model); return; }
+    this.turn = work === undefined ? undefined : { pin: work.completed, tries: work.tries, slips: work.slips, lock: work.lock };
+    if (last !== undefined && work !== undefined && last.lock !== '') { if (work.completed > last.pin) host.sound('set'); else if (work.tries !== last.tries) { const broke = work.slips < last.slips; host.sound(broke ? 'broken' : 'slip'); if (broke) host.tell(work.lock === '' ? 'Your last pick broke' : 'The pick broke', 'failure'); } }
+    if (model === null) { host.lockWindow.close(); this.shownLock = this.leaving = ''; return; }
+    const key = `${record!.handGood}/${record!.handSinceTick}`;
+    if (host.lockWindow.isOpen) { this.shownLock = key; host.lockWindow.refresh(model); return; }
     // Shut by hand: the hands let go of the lock as well.
-    const key = `${record!.handGood}/${String(work!.seed)}`;
     if (this.leaving === key) return;
     if (this.shownLock === key) { this.leaving = key; host.calls.letGo(); return; }
     this.shownLock = key; host.suspend(); host.lockWindow.open(model, { held: ms => host.calls.pin(ms), ease: () => host.calls.ease() });
