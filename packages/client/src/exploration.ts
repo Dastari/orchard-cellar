@@ -1,6 +1,7 @@
+import { FOREST, forestAllows, mappedWood, type ForestSight } from './forest-path.js';
 import { WORLD_CHUNK_SIZE } from '@orchard/sim/world-chunk';
 import {
-  TILE_SIZE_FIXED,
+  PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
   TOWN_ALARM,
   runtimeObjectDefinition,
@@ -56,6 +57,7 @@ const FOG_FADE_TILES = 10,
 export const UNSEEN_LAND = UNKNOWN;
 
 export interface Sight {
+  forest?: ForestSight | undefined;
   x: number;
   y: number;
   /** In a place where rooms stay dark until somebody has been in them. It has no rim: only those rooms hide what is in them. */
@@ -88,6 +90,7 @@ export function terrainSight(terrain: TerrainArray, px: number, py: number, proj
 }
 
 export function within(sight: Sight, x: number, y: number) {
+  if (!forestAllows(sight.forest, x, y)) return false;
   if (sight.rooms) return !sight.rooms.hides(x * 16, y * 16);
   const dx2 = (x - sight.x) ** 2, radius2 = (sight.radius ?? SIGHT_TILES) ** 2;
   if (dx2 > radius2) return false;
@@ -105,7 +108,7 @@ export function within(sight: Sight, x: number, y: number) {
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
   let revision: number | undefined, x: number, y: number, radius: number | undefined;
-  let projection: Sight['projection'], rooms: Sight['rooms'];
+  let projection: Sight['projection'], rooms: Sight['rooms'], forest: Sight['forest'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
   return (
@@ -122,7 +125,7 @@ function selector<K, V>(key: (v: V) => K) {
       revision === source.revision &&
       x === sight.x &&
       y === sight.y &&
-      rooms === sight.rooms &&
+      forest === sight.forest && rooms === sight.rooms &&
       radius === sight.radius &&
       projection?.terrain === sight.projection?.terrain &&
       projection?.revision === sight.projection?.revision &&
@@ -139,7 +142,7 @@ function selector<K, V>(key: (v: V) => K) {
     y = sight.y;
     radius = sight.radius;
     projection = sight.projection;
-    rooms = sight.rooms;
+    rooms = sight.rooms; forest = sight.forest;
     previousActor = actor;
     previousPlayers = players;
     previousNpcs = npcs;
@@ -169,13 +172,14 @@ export class SightProjection {
     const at = (row: { spaceId: number; x: number; y: number }) =>
       row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
     const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
-      row.spaceId !== spaceId || within(still, row.tileX + 0.5, row.tileY + 0.5);
+      row.spaceId !== spaceId || (still.rooms ? within(still, row.tileX + 0.5, row.tileY + 0.5) : forestAllows(still.forest, row.tileX, row.tileY));
     const actor = view.identityHex;
     const players = this.players(
       view.players,
       sight,
       actor,
-      (p) => p.identity.toHexString() === actor || at(p),
+      (p) => p.identity.toHexString() === actor || (sight.forest
+        ? at({ ...p, y: p.y - PLAYER_HITBOX_FOOT_OFFSET - 1 }) : at(p)),
     );
     const npcs = this.npcs(
       view.npcs,
@@ -187,7 +191,7 @@ export class SightProjection {
       ...view,
       players,
       npcs,
-      ...(sight.rooms && {
+      ...((sight.rooms || sight.forest) && {
         placeables: this.placeables(view.placeables, still, actor, tileVisible),
         chests: this.chests(view.chests, still, actor, tileVisible),
         resources: this.resources(view.resources, still, actor, tileVisible),
@@ -204,7 +208,7 @@ export class SightProjection {
         // The alarm of the town bell comes from no place. Each screen works out whether one hears it.
         (s) =>
           s.kind === TOWN_ALARM.speech ||
-          (at(s) &&
+          (at(sight.forest && s.speakerNpcId === undefined ? { ...s, y: s.y - PLAYER_HITBOX_FOOT_OFFSET - 1 } : s) &&
             (s.speakerNpcId === undefined
               ? players.get(s.speaker.toHexString()) !== undefined
               : npcs.get(s.speakerNpcId) !== undefined)),
@@ -326,6 +330,9 @@ export class Exploration {
     structures?: Pick<OverworldView, 'placeables' | 'content'>,
     present?: ReadonlySet<string>,
   ) {
+    // A narrow strip of newly recorded tiles would draw the route on the chart.
+    if (sight.forest?.open.size) return;
+    const landSight = sight.forest ? { ...sight, forest: undefined } : sight;
     this.followSea(terrain);
     const cx = Math.floor(sight.x),
       cy = Math.floor(sight.y);
@@ -385,11 +392,11 @@ export class Exploration {
         if (!present || present.has(`${chunkX}:${chunkY}`)) {
           for (let y = startY; y < endY; y++) {
             for (let x = startX; x < endX; x++) {
-              if (!within(sight, x + 0.5, y + 0.5)) continue;
+              if (!within(landSight, x + 0.5, y + 0.5)) continue;
               const i = terrainIndexAt(terrain, x, y);
               if (i < 0 || i >= terrain.biomes.length) continue;
               const pos = y * 65536 + x;
-              const value = this.plots.get(pos) ?? authored.get(pos) ?? 1 + terrain.biomes[i]!;
+              const value = mappedWood(terrain, x, y) ? 1 + FOREST : this.plots.get(pos) ?? authored.get(pos) ?? 1 + terrain.biomes[i]!;
               if (this.put(x, y, value)) {
                 this.dirty.add(Math.floor(y / side) * 65536 + Math.floor(x / side));
                 changed = true;

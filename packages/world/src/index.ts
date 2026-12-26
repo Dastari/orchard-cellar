@@ -98,6 +98,7 @@ import { buyGood, layOut, market_good, market_stall, market_till, rentStall, tak
 import { memberSale } from '@orchard/sim/farmers-union';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
+import { ownForest, ownForestRow, player_forest_known, player_in_forest, rememberForest } from './forest-path.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
@@ -4167,6 +4168,7 @@ const spacetimedb = schema({
   player_skill_node,
   player_region_discovery,
   player_rooms_seen,
+  player_forest_known, player_in_forest,
   player_sea_known,
   player_industry,
   workshop_stroke,
@@ -4987,6 +4989,8 @@ function teleportPlayer(
   }
   ctx.db.player_position.identity.update(nextPosition);
   rememberRoom(ctx, contentRegistry(ctx), position.identity, position, nextPosition);
+  if (position.spaceId === TOPSIDE_SPACE_ID || spaceId === TOPSIDE_SPACE_ID)
+    rememberForest(ctx, publishedRuntime(ctx, TOPSIDE_SPACE_ID)?.staticView, position.identity, position, nextPosition);
   const input = ctx.db.player_input.identity.find(position.identity);
   if (input !== null) {
     ctx.db.player_input.identity.update({
@@ -9654,8 +9658,9 @@ export const ownFriends = spacetimedb.view(
 
 export const ownParty = spacetimedb.view(
   { name: 'own_party', public: true },
-  t.array(t.row('OwnPartyMember', { identity: t.identity().primaryKey(), name: t.string(), online: t.bool(), leads: t.bool() })),
-  (ctx) => ownPartyRows(ctx.db as unknown as WorldReducerContext['db'], ctx.sender),
+  t.array(t.row('OwnPartyMember', { identity: t.identity().primaryKey(), name: t.string(), online: t.bool(), leads: t.bool(), inForest: t.bool() })),
+  (ctx) => ownPartyRows(ctx.db as unknown as WorldReducerContext['db'], ctx.sender)
+    .map(member => ({ ...member, inForest: ctx.db.player_in_forest.identity.find(member.identity) !== null })),
 );
 
 export const ownPartyInvites = spacetimedb.view(
@@ -10053,6 +10058,11 @@ export const ownScene = spacetimedb.view(
   { name: 'own_scene', public: true }, t.array(ownSceneRow),
   (view) => ownSceneRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db) }),
 );
+export const ownForestPaths = spacetimedb.view(
+  { name: 'own_forest_paths', public: true }, t.array(ownForestRow),
+  view => ownForest(view as unknown as WorldReducerContext),
+);
+
 /** The rooms the caller has been in, of places where rooms stay dark until then. */
 export const ownRoomsSeen = spacetimedb.view(
   { name: 'own_rooms_seen', public: true }, t.array(ownRoomsSeenRow),
@@ -32107,6 +32117,7 @@ export const stepWorld = spacetimedb.reducer(
         actionStartedTick: defended?.actionStartedTick ?? (clearAction || climb !== null || (atEdge && row.actionKind !== 'edge') ? authorityTick : row.actionStartedTick),
         low: mayWalkLow && staysLow(input, stale) && !jumpActive && defended === null,
       };
+      if (moved && row.spaceId === TOPSIDE_SPACE_ID) rememberForest(ctx, tickLiveMapRuntime?.staticView, row.identity, row, nextPosition);
       if (moved && (Math.floor(row.x / TILE_SIZE_FIXED) !== Math.floor(nextPosition.x / TILE_SIZE_FIXED)
         || Math.floor(row.y / TILE_SIZE_FIXED) !== Math.floor(nextPosition.y / TILE_SIZE_FIXED))) {
         raisePlayerWalkOntoEvent(

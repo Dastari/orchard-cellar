@@ -1,3 +1,4 @@
+import { coveredForest } from '@orchard/sim/forest-path';
 import {
   CombatRegionPolicy, footSurface, surfaceGround, type StepGround, type CellPart, resolvedMapBiomeAt, worldChunkMapRegions, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION,
   type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapBiomeId, type MapRegion,
@@ -63,6 +64,7 @@ export interface LiveIslandStaticView {
   /** Names of the land, for `mapRegionAt`; empty on a map without any. */
   readonly regions: readonly MapRegion[];
   /** Undefined outside the map or in a missing chunk. */
+  covered?(tileX: number, tileY: number): boolean;
   paintedGround?(tileX: number, tileY: number): StepGround | undefined;
   biomeAt(tileX: number, tileY: number): MapBiomeId | undefined;
 }
@@ -259,7 +261,7 @@ const ISLAND_PARTS: AuthorityCollisionOptions = {
 };
 // One byte per painted tile in the decoded cache. A ground family cannot cover water or paving.
 const materials: readonly StepGround[] = ['soft', 'boards', 'hard', 'hushed', 'carpet'];
-const BASE_ONLY = 128;
+const BASE_ONLY = 128, COVERED = 64;
 function paintedSteps(chunk: WorldChunk): Uint8Array | undefined {
   if (!chunk.cellParts) return undefined;
   const steps = new Uint8Array(WORLD_CHUNK_SIZE ** 2);
@@ -268,6 +270,7 @@ function paintedSteps(chunk: WorldChunk): Uint8Array | undefined {
     if (!parts.every(part => typeof part?.slot === 'string' && (part.family === undefined || typeof part.family === 'string'))) continue;
     const surface = footSurface('', parts);
     if (surface) steps[Number(local)] = 1 + materials.indexOf(surfaceGround(surface)) + (footSurface('paving', parts) === 'paving' ? BASE_ONLY : 0);
+    if (coveredForest(parts)) steps[Number(local)] = (steps[Number(local)] ?? 0) | COVERED;
   }
   return steps;
 }
@@ -353,13 +356,17 @@ export function assembleChunkLiveIslandRuntime(
     combatRegions: meta.combatRegions,
     generatedSuppressions: meta.generatedSuppressions,
     regions: worldChunkMapRegions(manifest),
+    covered(tileX, tileY) {
+      const chunk = steps[Math.floor(tileY / WORLD_CHUNK_SIZE) * columns + Math.floor(tileX / WORLD_CHUNK_SIZE)];
+      return ((chunk?.[(tileY % WORLD_CHUNK_SIZE) * WORLD_CHUNK_SIZE + tileX % WORLD_CHUNK_SIZE] ?? 0) & COVERED) !== 0;
+    },
     paintedGround(tileX, tileY) {
       const biome = this.biomeAt(tileX, tileY);
       if (biome === undefined) return undefined;
       const chunk = steps[Math.floor(tileY / WORLD_CHUNK_SIZE) * columns + Math.floor(tileX / WORLD_CHUNK_SIZE)];
       const code = chunk?.[(tileY % WORLD_CHUNK_SIZE) * WORLD_CHUNK_SIZE + tileX % WORLD_CHUNK_SIZE];
       if (!code || (code >= BASE_ONLY && /water|paving/u.test(biome))) return undefined;
-      return materials[(code % BASE_ONLY) - 1];
+      return materials[(code % COVERED) - 1];
     },
     biomeAt(tileX, tileY) {
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY) || tileX < 0 || tileY < 0 || tileX >= width || tileY >= height) return undefined;
@@ -429,6 +436,7 @@ export function documentStaticView(document: MapDocumentV3): LiveIslandStaticVie
     combatRegions: document.combatRegions ?? [],
     generatedSuppressions: document.generatedSuppressions,
     regions: document.regions ?? [],
+    covered: (x, y) => coveredForest(document.cells[x + ',' + y]?.parts),
     paintedGround(tileX, tileY) {
       const biome = this.biomeAt(tileX, tileY);
       if (biome === undefined) return undefined;
