@@ -37,6 +37,8 @@ export * from './inventory-layout.js';
 export * from './recipes.js';
 export * from './crafting.js';
 export * from './smithing.js';
+export * from './alchemy.js';
+export * from './alchemy-lore.js';
 export * from './trades.js';
 export * from './bench-work.js';
 export * from './content/object-collision.js';
