@@ -2,7 +2,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { balanceShards, slowestFirst } from './test-schedule.js';
 import { LICENSED_ART_TESTS, testSuite, TEST_SUITES } from './test-suites.js';
-import { reportFiles, timingsOf } from './update-test-timings.js';
+import { reportFiles, shardTimings, timingsOf } from './update-test-timings.js';
 
 const timings = { 'a.test.ts': 90, 'b.test.ts': 60, 'c.test.ts': 40, 'd.test.ts': 30 };
 const paths = ['new.test.ts', 'd.test.ts', 'c.test.ts', 'b.test.ts', 'a.test.ts', 'other.test.ts'];
@@ -21,6 +21,19 @@ describe('test shards', () => {
     expect(slowestFirst(paths, timings).slice(0, 4)).toEqual(['a.test.ts', 'b.test.ts', 'c.test.ts', 'd.test.ts']);
     expect(balanceShards(paths, 2, timings)).toEqual([
       ['a.test.ts', 'd.test.ts'], ['b.test.ts', 'c.test.ts', 'new.test.ts', 'other.test.ts']]);
+  });
+
+  it('compares files at the same runner speed, keeping real outliers and new files', () => {
+    const group = (prefix: string, ms: number) => Array.from({ length: 11 }, (_, i) => ({
+      name: prefix + i, collectDuration: ms / 4, result: { duration: ms * 3 / 4 },
+    }));
+    const fast = group('f', 6000), slow = group('s', 12000);
+    const previous = Object.fromEntries([...fast, ...slow].map(file => [file.name, 9]));
+    slow[0]!.result.duration += 12000;
+    const next = shardTimings([fast, [...slow, { name: 'new', collectDuration: 4000 }]], previous);
+    expect(next).toEqual({ ...previous, s0: 18, new: 3 });
+    expect(shardTimings([slow, fast], {})).toEqual(timingsOf([...slow, ...fast]));
+    expect(shardTimings([fast, slow.slice(0, 2)], previous)).toEqual(timingsOf([...fast, ...slow.slice(0, 2)]));
   });
 
   it('reads the times of a vitest report', () => {
