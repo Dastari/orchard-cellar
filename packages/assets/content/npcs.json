@@ -7694,7 +7694,33 @@
     "dialogue": "dialogue:yarrow_barn",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "yarrow_barn"
+    "runtimeKind": "yarrow_barn",
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "auburn",
+        "skin": "fair",
+        "eyes": "green",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_straw_hat"
+        },
+        "body": {
+          "piece": "body_overalls"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_gumboots"
+        }
+      }
+    }
   },
   {
     "id": "npc:yarrow_cook",
@@ -7718,7 +7744,33 @@
     "dialogue": "dialogue:yarrow_cook",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "yarrow_cook"
+    "runtimeKind": "yarrow_cook",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "moustache"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_chefs_hat"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
   },
   {
     "id": "npc:yarrow_general_store",
@@ -7742,7 +7794,32 @@
     "dialogue": "dialogue:yarrow_general_store",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "yarrow_general_store"
+    "runtimeKind": "yarrow_general_store",
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "goatee"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_sleeveless_vest",
+          "way": "cloth.teal/cloth.linen/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.brown/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        }
+      }
+    }
   },
   {
     "id": "npc:yarrow_picker",
@@ -7766,7 +7843,38 @@
     "dialogue": "dialogue:yarrow_picker",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "yarrow_picker"
+    "runtimeKind": "yarrow_picker",
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "blonde",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_felt_cap",
+          "way": "cloth.green/cloth.linen/cloth.red/-"
+        },
+        "body": {
+          "piece": "body_linen_tunic",
+          "way": "cloth.linen/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      }
+    }
   },
   {
     "id": "npc:yarrow_porter",
@@ -7790,7 +7898,35 @@
     "dialogue": "dialogue:yarrow_porter",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "yarrow_porter"
+    "runtimeKind": "yarrow_porter",
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "umber",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.blue/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      }
+    }
   },
   {
     "id": "npc:yarrow_sorter",
@@ -7814,6 +7950,34 @@
     "dialogue": "dialogue:yarrow_sorter",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "yarrow_sorter"
+    "runtimeKind": "yarrow_sorter",
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
   }
 ]
