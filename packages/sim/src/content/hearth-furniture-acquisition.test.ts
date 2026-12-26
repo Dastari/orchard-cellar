@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, HEARTH_FURNITURE_SHAPES, runtimeRecipeDefinition, runtimeRecipeMatchesGrid,
+import { FORMER_BENCH_RECIPES, recipeWays, bootstrapContentRegistry, HEARTH_FURNITURE_SHAPES, runtimeRecipeDefinition, runtimeRecipeMatchesGrid,
   runtimeMatchingRecipeId, runtimeConsumeCraftingRecipe, runtimeRecipeIdsUnlockedByBook,
   runtimeRecipeBookSource, recipeKnowledgeRequirementText,
   fillCraftingRecipeFromInventory, itemContainerContentResolver, delveCompletionRecipe, type ContainerSnapshot } from '../index.js';
@@ -156,7 +156,7 @@ describe('furniture acquisition', () => {
     expect(runtimeRecipeMatchesGrid(retired, grid, id)).toBe(false);
   });
 
-  it('requires every closed recipe (outside non-book earned milestones) to have a book that somebody sells', () => {
+  it('requires a live seller for closed recipes taught by a shop book and a source for earned patterns', () => {
     // Non-book progression rewards that are earned directly rather than taught by a purchased book:
     // the Delve keepsake, Village Order legendary gear milestones, and village meal unlocks.
     const earnedWithoutBook = new Set<string>([
@@ -183,6 +183,7 @@ describe('furniture acquisition', () => {
       }
     }
 
+    const ways = recipeWays(registry);
     const closed = [...registry.recipes.values()].filter((recipe) => recipe.retired !== true && recipe.requiresKnowledge === true);
     expect(closed.length).toBeGreaterThanOrEqual(277);
 
@@ -192,6 +193,10 @@ describe('furniture acquisition', () => {
         continue;
       }
       const bookId = recipe.unlockHint?.book;
+      if (bookId === undefined && FORMER_BENCH_RECIPES.includes(recipe.id.slice(7))) {
+        expect(ways.get(recipe.id)?.some(way => ['quest', 'drawing', 'place', 'theft', 'skill', 'discovery'].includes(way)), recipe.id).toBe(true);
+        continue;
+      }
       expect(bookId, `${recipe.id} must declare unlockHint.book`).toBeDefined();
       const book = registry.items.get(bookId!);
       expect(book && book.retired !== true, `${recipe.id} book ${bookId} must be live`).toBe(true);
@@ -199,6 +204,11 @@ describe('furniture acquisition', () => {
       expect(runtimeRecipeIdsUnlockedByBook(registry, bookId!.slice('item:'.length)), `${bookId} must teach ${recipe.id}`)
         .toContain(shortId);
       const sellers = soldByShopkeeper.get(bookId!) ?? [];
+      if (bookId === 'item:marlow_book') {
+        expect([...registry.quests.values()].some(quest => !quest.retired && quest.endings.some(end =>
+          end.outcome === 'success' && end.reward?.items.some(item => item.item === bookId))), recipe.id).toBe(true);
+        continue;
+      }
       if (foundNotSold.has(recipe.id)) {
         expect(sellers, recipe.id).toEqual([]);
         expect(JSON.stringify([...registry.loots.values()]), `${bookId} must lie somewhere`).toContain(`"${bookId}"`);

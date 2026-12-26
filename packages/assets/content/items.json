@@ -47171,6 +47171,1016 @@
     ]
   },
   {
+    "id": "item:trade_book_boats_and_sails",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Boats and Sails",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:boat",
+              "recipe:broad_rudder",
+              "recipe:fishing_smack",
+              "recipe:mail_cutter",
+              "recipe:orchard_sloop",
+              "recipe:storm_sail",
+              "recipe:trading_ketch"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_fine_clothes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Clothes",
+    "icon": {
+      "asset": "icon_trade_book_fine"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 1750,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:crystal_mantle",
+              "recipe:feast_dress",
+              "recipe:leaf_cloak",
+              "recipe:oilskin_coat",
+              "recipe:raven_boots",
+              "recipe:raven_gloves",
+              "recipe:raven_hood",
+              "recipe:star_gloves",
+              "recipe:star_hat",
+              "recipe:star_slippers",
+              "recipe:star_trousers"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_fine_jewellery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Jewellery",
+    "icon": {
+      "asset": "icon_trade_book_fine"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 1450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:blue_vase",
+              "recipe:crown",
+              "recipe:gold_goblet",
+              "recipe:orb_moon",
+              "recipe:silver_branch_light",
+              "recipe:silver_teapot",
+              "recipe:staff_crystal",
+              "recipe:wand_moon",
+              "recipe:watch"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_fine_leatherwork",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Leatherwork",
+    "icon": {
+      "asset": "icon_trade_book_fine"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 500,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:braided_whip",
+              "recipe:fur_parka",
+              "recipe:wolf_pelt"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_fine_smithing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Smithing",
+    "icon": {
+      "asset": "icon_trade_book_fine"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 2100,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:bulwark_boots",
+              "recipe:bulwark_helm",
+              "recipe:bulwark_legs",
+              "recipe:crystal_greaves",
+              "recipe:crystal_helm",
+              "recipe:dune_hauberk",
+              "recipe:fang_daggers",
+              "recipe:flamberge",
+              "recipe:ram_hammer",
+              "recipe:silver_buckler",
+              "recipe:silver_knife_belt",
+              "recipe:winged_axe",
+              "recipe:winged_mace"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_fine_woodwork",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Woodwork",
+    "icon": {
+      "asset": "icon_trade_book_fine"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 1100,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:bow_vine",
+              "recipe:mantel_clock",
+              "recipe:painted_shield",
+              "recipe:rider_bow",
+              "recipe:serpent_staff",
+              "recipe:staff_brazier",
+              "recipe:staff_winged"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_first_things_in_cloth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "First Things in Cloth",
+    "icon": {
+      "asset": "icon_trade_book_first"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 200,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:bandana",
+              "recipe:boater",
+              "recipe:bobble_hat",
+              "recipe:breeches",
+              "recipe:chef_jacket",
+              "recipe:chefs_hat",
+              "recipe:cloth_hood",
+              "recipe:cook_apron",
+              "recipe:cooks_headscarf",
+              "recipe:dungarees",
+              "recipe:dye_vats",
+              "recipe:felt_cap",
+              "recipe:flannel",
+              "recipe:flat_cap",
+              "recipe:flower_garland",
+              "recipe:hand_loom",
+              "recipe:kilt",
+              "recipe:lantern_paper",
+              "recipe:linen_cloth",
+              "recipe:linen_tunic",
+              "recipe:long_skirt",
+              "recipe:mixing_tub",
+              "recipe:overalls",
+              "recipe:ragged_mantle",
+              "recipe:short_cape",
+              "recipe:soft_shoes",
+              "recipe:spinning_wheel",
+              "recipe:straw_hat",
+              "recipe:string",
+              "recipe:summer_shirt",
+              "recipe:summer_shorts",
+              "recipe:tailors_table",
+              "recipe:trousers",
+              "recipe:vest",
+              "recipe:wool_cloth",
+              "recipe:wool_from_fleece",
+              "recipe:wrap_coat",
+              "recipe:wrist_wraps",
+              "recipe:yarn"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_first_things_in_leather",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "First Things in Leather",
+    "icon": {
+      "asset": "icon_trade_book_first"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:backpack",
+              "recipe:brigandine",
+              "recipe:fingerless_gloves",
+              "recipe:fleshing_beam",
+              "recipe:fur_boots",
+              "recipe:gumboots",
+              "recipe:leather_bracers",
+              "recipe:leather_cap",
+              "recipe:leather_grip",
+              "recipe:leather_leggings",
+              "recipe:leather_whip",
+              "recipe:parchment",
+              "recipe:quiver_basket",
+              "recipe:quiver_hunter",
+              "recipe:saddlers_bench",
+              "recipe:sandals",
+              "recipe:sling",
+              "recipe:smith_apron",
+              "recipe:studded_jerkin",
+              "recipe:tanning_vat",
+              "recipe:work_boots",
+              "recipe:work_gloves"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_first_things_in_metal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "First Things in Metal",
+    "icon": {
+      "asset": "icon_trade_book_first"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 150,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:anvil",
+              "recipe:bellows",
+              "recipe:copper_axe",
+              "recipe:copper_hoe",
+              "recipe:copper_pickaxe",
+              "recipe:copper_shovel",
+              "recipe:copper_sword",
+              "recipe:crucible",
+              "recipe:forge_hearth",
+              "recipe:furnace",
+              "recipe:gold_axe",
+              "recipe:gold_hoe",
+              "recipe:gold_pickaxe",
+              "recipe:gold_shovel",
+              "recipe:gold_sword",
+              "recipe:iron_axe",
+              "recipe:iron_fittings",
+              "recipe:iron_hoe",
+              "recipe:iron_pickaxe",
+              "recipe:iron_shovel",
+              "recipe:quench_trough",
+              "recipe:silver_axe",
+              "recipe:silver_hoe",
+              "recipe:silver_pickaxe",
+              "recipe:silver_shovel",
+              "recipe:silver_sword"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_first_things_in_silver_and_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "First Things in Silver and Stone",
+    "icon": {
+      "asset": "icon_trade_book_first"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:compass",
+              "recipe:jewellers_bench",
+              "recipe:orb_glass",
+              "recipe:wand_bone",
+              "recipe:wisp_scroll"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_first_things_in_wood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "First Things in Wood",
+    "icon": {
+      "asset": "icon_trade_book_first"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 200,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:alchemy_bench",
+              "recipe:ash_staff",
+              "recipe:ash_wand",
+              "recipe:barrel",
+              "recipe:bow_long",
+              "recipe:bow_short",
+              "recipe:broom",
+              "recipe:bucket",
+              "recipe:chest",
+              "recipe:clogs",
+              "recipe:club",
+              "recipe:copper_bow",
+              "recipe:cosh",
+              "recipe:crossbow_light",
+              "recipe:gold_bow",
+              "recipe:hay_rack",
+              "recipe:hitching_rail",
+              "recipe:iron_bow",
+              "recipe:iron_shod_staff",
+              "recipe:joiners_bench",
+              "recipe:ladle",
+              "recipe:long_ash_bow",
+              "recipe:long_shaft",
+              "recipe:mailbox",
+              "recipe:mailbox_blue",
+              "recipe:mailbox_green",
+              "recipe:mailbox_red",
+              "recipe:nest_box",
+              "recipe:oak_buckler",
+              "recipe:oak_maul",
+              "recipe:quarterstaff",
+              "recipe:recurve_bow",
+              "recipe:rod_reel",
+              "recipe:sawbench",
+              "recipe:silver_bow",
+              "recipe:staff_crook",
+              "recipe:steam_box",
+              "recipe:tall_oak_shield",
+              "recipe:treading_tub",
+              "recipe:treadle_lathe",
+              "recipe:wand_spiral",
+              "recipe:weapon_handle"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_good_clothes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Good Clothes",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 850,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:feast_shawl",
+              "recipe:felt_hat",
+              "recipe:field_basket",
+              "recipe:greatcoat",
+              "recipe:hooded_cloak",
+              "recipe:knit_jumper",
+              "recipe:knit_mittens",
+              "recipe:lace_gloves",
+              "recipe:layered_skirt",
+              "recipe:long_scarf",
+              "recipe:plumed_beret",
+              "recipe:sand_cloak",
+              "recipe:shawl_blouse",
+              "recipe:silk_thread",
+              "recipe:sirwal",
+              "recipe:souwester",
+              "recipe:summer_dress",
+              "recipe:sun_bonnet",
+              "recipe:wizard_hat"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_good_jewellery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Good Jewellery",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_delve_amber_lamp",
+              "recipe:memory_stone",
+              "recipe:orb_ember",
+              "recipe:smoked_glass",
+              "recipe:staff_orb",
+              "recipe:wand_crystal",
+              "recipe:wand_ember"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_good_leatherwork",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Good Leatherwork",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 1100,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:archer_gloves",
+              "recipe:curled_boots",
+              "recipe:dance_shoes",
+              "recipe:fat_purse",
+              "recipe:fur_hood",
+              "recipe:fur_mitts",
+              "recipe:hide_trousers",
+              "recipe:lace_boots",
+              "recipe:oil_gloves",
+              "recipe:quiver_bolts",
+              "recipe:ranger_boots",
+              "recipe:ranger_hood",
+              "recipe:ranger_leggings",
+              "recipe:red_ledger",
+              "recipe:reed_pack",
+              "recipe:riding_boots",
+              "recipe:satchel",
+              "recipe:snow_boots",
+              "recipe:spell_book",
+              "recipe:swamp_waders",
+              "recipe:tool_belt",
+              "recipe:travellers_pack",
+              "recipe:tricorn",
+              "recipe:wader_boots"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_good_woodwork",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Good Woodwork",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 350,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:bow_horn",
+              "recipe:crossbow_heavy",
+              "recipe:dray_frame",
+              "recipe:farm_cart_frame",
+              "recipe:oval_portrait",
+              "recipe:pedlar_cart_frame",
+              "recipe:ship_in_a_bottle",
+              "recipe:staff_ringed"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_mills_presses_and_machines",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mills, Presses and Machines",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 650,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:apprentice_bookbinders_press",
+              "recipe:bookbinders_bench",
+              "recipe:bread_oven",
+              "recipe:camp_cooking_fire",
+              "recipe:campfire",
+              "recipe:cauldron",
+              "recipe:cooking_fire",
+              "recipe:crusher",
+              "recipe:fermentation_cask",
+              "recipe:fruit_press",
+              "recipe:ore_mortar",
+              "recipe:quern",
+              "recipe:sawmill",
+              "recipe:sieve"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_sheds_barns_and_glasshouses",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sheds, Barns and Glasshouses",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 250,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:barn",
+              "recipe:coop",
+              "recipe:farmhand_hut",
+              "recipe:shed",
+              "recipe:silo"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_the_long_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Long Table",
+    "icon": {
+      "asset": "icon_trade_book_good"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 150,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:orchard_tea",
+              "recipe:unpack_apple_crate",
+              "recipe:valerian_tea"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:trade_book_things_for_house_and_yard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Things for House and Yard",
+    "icon": {
+      "asset": "icon_trade_book_first"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "trade.book"
+    ],
+    "economy": {
+      "buy": 350,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:aether_primer",
+              "recipe:amethyst_ore",
+              "recipe:anglers_notebook",
+              "recipe:arrows",
+              "recipe:bed_straw",
+              "recipe:beehive",
+              "recipe:bow",
+              "recipe:candle",
+              "recipe:climbing_rope",
+              "recipe:compost",
+              "recipe:copper_ore",
+              "recipe:crystal_bed",
+              "recipe:dough",
+              "recipe:emerald_ore",
+              "recipe:farm_sign",
+              "recipe:fence",
+              "recipe:fence_gate",
+              "recipe:field_map",
+              "recipe:fishing_rod",
+              "recipe:flour",
+              "recipe:garden_bench",
+              "recipe:garden_bench_side",
+              "recipe:garden_gate",
+              "recipe:garden_low_wall",
+              "recipe:garden_pavilion",
+              "recipe:garden_rose_arch_red",
+              "recipe:garden_rose_arch_white",
+              "recipe:garden_urn",
+              "recipe:garden_wall",
+              "recipe:gold_ore",
+              "recipe:growers_notebook",
+              "recipe:hay",
+              "recipe:hearth_common_body",
+              "recipe:hearth_common_bow",
+              "recipe:hearth_common_feet",
+              "recipe:hearth_common_hands",
+              "recipe:hearth_common_head",
+              "recipe:hearth_common_legs",
+              "recipe:hearth_common_shield",
+              "recipe:hearth_common_sword",
+              "recipe:hedge",
+              "recipe:iron_ore",
+              "recipe:old_stone_low_wall",
+              "recipe:old_stone_wall",
+              "recipe:pruning_shears",
+              "recipe:rope",
+              "recipe:ruby_ore",
+              "recipe:rye_flour",
+              "recipe:sapphire_ore",
+              "recipe:sea_chart",
+              "recipe:sheep_shears",
+              "recipe:sign",
+              "recipe:standing_torch",
+              "recipe:stone",
+              "recipe:stone_axe",
+              "recipe:stone_foundation",
+              "recipe:stone_hoe",
+              "recipe:stone_pickaxe",
+              "recipe:stone_shovel",
+              "recipe:stone_sword",
+              "recipe:sword",
+              "recipe:timber_frame",
+              "recipe:topaz_ore",
+              "recipe:torch",
+              "recipe:unpack_brick_crate",
+              "recipe:unpack_flour_sack",
+              "recipe:unpack_plank_crate",
+              "recipe:wooden_sword"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:trading_ketch",
     "kind": "item",
     "schemaVersion": 1,
