@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, EMPTY_GRIMOIRE_RECORD, pageFoundKey, type ItemStack } from '@orchard/sim';
@@ -99,10 +99,18 @@ describe('the Bread Oven', () => {
     expect(stew.output.label).toBe('4'); expect(stew.line).toBe('4 of 5 stars'); expect(stew.gives).toContain('+17% max health');
   });
 
+  const ovenIcon = (kind: string) => {
+    const name = registry.items.get(`item:${kind}`)!.icon.asset;
+    return uiTestAsset(name, existsSync(new URL(`../../../assets/ui/${name}.sprite.json`, import.meta.url)) ? 'ui' : 'props');
+  };
+  it('loads the cranberry picture for the oven (BUG-280)', () => {
+    expect(ovenIcon('cranberry').name).toBe('item_crop_cranberry');
+  });
+
   // A picture for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/game-host/trade-bench.test.ts
   it.skipIf(process.env['DESIGN_RENDER'] !== '1')('draws its window', async () => {
     const oven = facts(larder, { station: 'oven', title: 'Bread Oven' }), kinds = new Set(tradeBenchPieces(oven).flatMap(({ output, needs }) => [output.itemKind, ...needs.map(({ itemKind }) => itemKind)]));
-    const pictures = Object.fromEntries([...kinds].map((kind) => { const name = registry.items.get(`item:${kind}`)!.icon.asset; return [kind, uiTestAsset(name, name.startsWith('item_') ? 'props' : 'ui')]; }));
+    const pictures = Object.fromEntries([...kinds].map(kind => [kind, ovenIcon(kind)]));
     useUiTestDetailArt();
     const window = new TradeBenchWindow(art, { make: vi.fn(), close: vi.fn(), key: () => true }, pictures), size = { width: 640, height: 360 };
     open.push(window); window.update(oven, { ...size, touch: false });

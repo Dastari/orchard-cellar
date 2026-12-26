@@ -658,6 +658,19 @@ describe('locks', () => {
   /** Holds the pin of now for exactly so long that it stands in the middle of its band, or far below it. */
   const hold = (it: ReturnType<typeof town>, good: boolean) => { const { riseMs, from, to } = pin(it), ms = good ? Math.round(riseMs * (from + to) / 2_000) : 10; it.step(Math.ceil(ms / 50)); setPin(it.ctx, it.services, ms); };
 
+  it('shows the current band after a slip and a set, and clears it when the hand lets go', () => {
+    const it = work(), shown = () => ownTownLockRows(it.ctx, it.services)[0];
+    const check = (completed: number, tries: number) => {
+      const { riseMs, from, to } = pin(it);
+      expect(shown()).toEqual({ lock: CUPBOARD, completed, tries, slips: expect.any(Number), riseMs, bandFrom: from, bandTo: to, oiled: '', oiledTick: 0n });
+    };
+    check(0, 0);
+    hold(it, false); check(0, 1);
+    hold(it, true); check(1, 1);
+    easeLock(it.ctx, it.services); check(1, 1);
+    letGoOfGood(it.ctx);
+    expect(shown()).toMatchObject({ lock: '', completed: 0, riseMs: 0, bandFrom: 0, bandTo: 0 });
+  });
   it('need an iron and a pick, and a steady hand for each pin; then all of it is under the coat, once a day', () => {
     const empty = before(); expect(() => beginLock(empty.ctx, empty.services, CUPBOARD)).toThrow('town_no_picks');
     const it = work(); for (let n = 0; n < law.picking.kinds.iron.pins; n += 1) hold(it, true);
@@ -668,7 +681,7 @@ describe('locks', () => {
   it('break the pick at the third slip, and slips are heard', () => {
     const it = work(); it.bag.push('hook_pick'); it.person(SMITH, SMITHY, 12, 15, 'down');
     hold(it, false); it.step(2); expect(it.hears('wonder')).toBe(true); expect(it.said()).toHaveLength(1); expect(it.bag.filter(item => item === 'hook_pick')).toHaveLength(2);
-    hold(it, false); hold(it, false); expect(it.bag.filter(item => item === 'hook_pick')).toHaveLength(1); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ lock: CUPBOARD, slips: 0, pin: 0 });
+    hold(it, false); hold(it, false); expect(it.bag.filter(item => item === 'hook_pick')).toHaveLength(1); expect(ownTownLockRows(it.ctx, it.services)[0]).toMatchObject({ lock: CUPBOARD, slips: 0, completed: 0 });
     hold(it, false); hold(it, false); hold(it, false); expect(it.bag).toEqual(['tension_iron']); expect(it.hand()).toBeUndefined();
   });
   it('open at once and without a sound with their own key, which stays', () => {
@@ -694,7 +707,7 @@ describe('locks', () => {
   it('wear a fork half as fast as a hook, and a whisper pick not by slips but by the locks it opened', () => {
     const it = work(); it.bag.push('fork_pick', 'whisper_pick'); it.stand({ equippedKind: 'fork_pick' });
     for (let n = 0; n < 5; n += 1) hold(it, false); expect(it.bag).toContain('fork_pick'); hold(it, false); expect(it.bag).not.toContain('fork_pick'); expect(it.hand()).toBeDefined();
-    it.stand({ equippedKind: 'whisper_pick' }); for (let n = 0; n < 7; n += 1) hold(it, false); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ slips: 0 });
+    it.stand({ equippedKind: 'whisper_pick' }); for (let n = 0; n < 7; n += 1) hold(it, false); expect(ownTownLockRows(it.ctx, it.services)[0]).toMatchObject({ slips: 0 });
     for (let n = 0; n < law.picking.kinds.iron.pins; n += 1) hold(it, true); expect(it.bag).toEqual(['tension_iron', 'hook_pick', 'whisper_pick']); expect(it.db.town_lock.held.get('me')).toMatchObject({ slips: 6, lock: '' });
     it.db.town_lock.held.set('me', { ...it.db.town_lock.held.get('me'), slips: 54 }); it.db.town_taken.held.clear(); beginLock(it.ctx, it.services, CUPBOARD); easeLock(it.ctx, it.services); expect(it.bag).toEqual(['tension_iron', 'hook_pick']);
   });
@@ -704,7 +717,7 @@ describe('locks', () => {
   });
   it('are oiled by whoever holds the flask; then a slip is hardly heard for a while, and only at that lock', () => {
     const it = before(); it.bag.push('tension_iron', 'hook_pick', 'oil_flask', 'oil_flask'); it.person(SMITH, SMITHY, 12, 15, 'down'); it.stand({ equippedKind: 'oil_flask' });
-    beginLock(it.ctx, it.services, CUPBOARD); expect(it.bag).toEqual(['tension_iron', 'hook_pick', 'oil_flask']); expect(it.hand()).toBeUndefined(); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ oiled: CUPBOARD, lock: '' });
+    beginLock(it.ctx, it.services, CUPBOARD); expect(it.bag).toEqual(['tension_iron', 'hook_pick', 'oil_flask']); expect(it.hand()).toBeUndefined(); expect(ownTownLockRows(it.ctx, it.services)[0]).toMatchObject({ oiled: CUPBOARD, lock: '' });
     beginLock(it.ctx, it.services, CUPBOARD); expect(it.bag).toHaveLength(3); expect(it.hand()).toMatchObject({ stage: 'picking' }); hold(it, false); it.step(2); expect(it.hears('wonder')).toBe(false);
     it.db.town_lock.held.set('me', { ...it.db.town_lock.held.get('me'), oiledTick: 0n }); hold(it, false); it.step(2); expect(it.hears('wonder')).toBe(true);
   });

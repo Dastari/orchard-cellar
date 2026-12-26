@@ -187,17 +187,22 @@ describe('the one who buys at night', () => {
 
 describe('a lock', () => {
   const chest = law.locked.find(({ id }) => id === 'smith_chest')!, before = { position: { x: chest.x * TILE / 16, y: chest.y * TILE / 16 }, low: true }, offers = (it: ReturnType<typeof screen>, at: TownView, who = before) => it.client.interactions(at, who, []).filter(({ kind }) => kind === 'town_lock');
-  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, pin: 0, slips: 0, tries: 0, seed: 77, sinceTick: 0n, oiled: '', oiledTick: 0n, ...more }), withTools = (kind: string) => ['tension_iron', 'hook_pick', 'fork_pick'].includes(kind) ? 2 : 0, tools = view({ carries: withTools });
+  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, completed: 0, slips: 0, tries: 0, riseMs: 1400, bandFrom: 480, bandTo: 645, oiled: '', oiledTick: 0n, ...more }), withTools = (kind: string) => ['tension_iron', 'hook_pick', 'fork_pick'].includes(kind) ? 2 : 0, tools = view({ carries: withTools });
   it('is only tried without tools, and worked at with them, and only from the low walk', () => {
     const it = screen(record()); expect(offers(it, tools, { ...before, low: false })).toEqual([]); offers(it, view())[0]!.activate(); expect(it.calls.begin).not.toHaveBeenCalled(); expect(it.tell).toHaveBeenCalledOnce();
     offers(it, tools)[0]!.activate(); expect(it.calls.begin).toHaveBeenCalledWith(chest.id); it.set(record({ takenGoods: [chest.id], takenDays: [DAY] })); expect(offers(it, tools)).toEqual([]);
   });
   it('shows its window while one works at it, sounds for each pin, and lets go when the window is shut', () => {
-    const it = screen(working()); it.work(row()); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true); expect(it.shownLocks[0]).toMatchObject({ metal: 'brass', pins: 4, pin: 0 });
-    it.work(row({ pin: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('set'); it.work(row({ pin: 1, slips: 1, tries: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('slip');
-    it.work(row({ pin: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
+    const it = screen(working()); it.work(row()); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true); expect(it.shownLocks[0]).toMatchObject({ metal: 'brass', pins: 4, pin: 0, riseMs: 1400, from: 480, to: 645 });
+    it.work(row({ completed: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('set'); it.work(row({ completed: 1, slips: 1, tries: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('slip');
+    it.work(row({ completed: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
     it.lockWindow.close(); it.client.update(tools, [], null); it.client.update(tools, [], null); expect(it.calls.letGo).toHaveBeenCalledOnce(); expect(it.lockWindow.isOpen).toBe(false);
-    it.set(record()); it.client.update(tools, [], null); it.set(working()); it.work(row({ seed: 78 })); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true);
+    it.set(record()); it.client.update(tools, [], null);
+    it.set(working({ handSinceTick: 80n })); it.work(row({ lock: 'another' })); it.client.update(tools, [], null);
+    expect(it.lockWindow.isOpen).toBe(false);
+    it.work(row({ bandFrom: 510, bandTo: 675 })); it.client.update(tools, [], null);
+    expect(it.lockWindow.isOpen).toBe(true);
+    expect(it.shownLocks.at(-1)).toMatchObject({ from: 510, to: 675 });
   });
   it('of a chest in the wild is offered to whoever stands upright, and the chest stands open for the rest of the day', () => {
     const wild = law.locked.find(({ loot }) => loot !== undefined)!, there = view({ spaceId: 0, carries: withTools }), upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, enqueue = vi.fn(), pictures: string[] = [];

@@ -122,6 +122,19 @@ describe('a fall is a part of its river', () => {
     expect((count[2]! + count[3]! + count[4]! + count[5]!) / all).toBeGreaterThan(.45);
   });
 
+  it('covers the two pixels beside each rock right up to the lip (BUG-235)', () => {
+    const river = { x: 723, y: 485, w: 2, from: 3, to: 1 };
+    const { left, wide } = place(river);
+    for (let frame = 0; frame < FRAMES; frame++) {
+      const rows = moment(river, frame);
+      for (const x of [left - 5, left - 4, left + wide + 4, left + wide + 5]) {
+        const top = Math.min(...[...rows].filter(([, row]) => row.has(x)).map(([y]) => y));
+        expect(top).toBeLessThan(place(river).lip - 6);
+        for (let dy = 0; dy < 9; dy++) expect(rows.get(top + dy)?.get(x)).toEqual(rampOf('fresh')[1]);
+      }
+    }
+  });
+
   it('has no line above the lip and none below the foot, whatever its width and height', () => {
     for (const one of sizes) {
       const at = place(one), rows = moment(one), name = `${one.w} wide, ${one.from} high`;
