@@ -789,6 +789,12 @@ export const FarmAnimal = __t.object("FarmAnimal", {
 });
 export type FarmAnimal = __Infer<typeof FarmAnimal>;
 
+export const FarmCave = __t.object("FarmCave", {
+  spaceId: __t.u16(),
+  seed: __t.u32(),
+});
+export type FarmCave = __Infer<typeof FarmCave>;
+
 export const FarmEntry = __t.object("FarmEntry", {
   identity: __t.identity(),
   spaceId: __t.u16(),
@@ -978,7 +984,6 @@ export const Homestead = __t.object("Homestead", {
   homeTileX: __t.u16(),
   homeTileY: __t.u16(),
   friendsWelcome: __t.bool(),
-  caveSeed: __t.u32(),
 });
 export type Homestead = __Infer<typeof Homestead>;
 
@@ -1629,6 +1634,9 @@ export type OwnBookbindingJobRecord = __Infer<typeof OwnBookbindingJobRecord>;
 
 export const OwnBookbindingJobs = __t.object("OwnBookbindingJobs", {});
 export type OwnBookbindingJobs = __Infer<typeof OwnBookbindingJobs>;
+
+export const OwnCellarCave = __t.object("OwnCellarCave", {});
+export type OwnCellarCave = __Infer<typeof OwnCellarCave>;
 
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),

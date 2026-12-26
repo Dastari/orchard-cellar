@@ -659,7 +659,7 @@ export class OverworldConnection {
   private readonly rogueEnemyProfiles = new KeyedStore<bigint, RogueEnemyProfile>();
   private readonly hives = new KeyedStore<bigint, WorldHive>();
   private readonly portals = new KeyedStore<number, SpacePortal>();
-  private readonly homesteads = new KeyedStore<number, Homestead>();
+  private readonly homesteads = new KeyedStore<number, Homestead & { caveSeed?: number }>();
   private readonly homesteadLayouts = new KeyedStore<number, HomesteadLayout>();
   private readonly activeFarmUpgrades = new KeyedStore<string, HomesteadUpgrade>();
   private readonly homesteadUpgrades = new KeyedStore<string, HomesteadUpgrade>();
@@ -795,7 +795,12 @@ export class OverworldConnection {
     this.recovery.resume();
   }
 
-  get gameplayReady(): boolean { return this.connected && this.inputReady && this.recovery.state === 'ready'; }
+  private get cellarPending(): boolean {
+    if (this.pendingCellarSpaceId !== null) return true;
+    return this.subscribedCellarSpaceId !== null
+      && instanceSpaceRowFor(this.subscribedCellarSpaceId, this.homesteads)?.caveSeed === undefined;
+  }
+  get gameplayReady(): boolean { return this.connected && this.inputReady && this.recovery.state === 'ready' && !this.cellarPending; }
   get recoveryState(): ConnectionRecoveryState { return this.recovery.state; }
   get recoveryWait(): RecoveryWait | null { return this.recovery.waiting; }
   pause(): void {
@@ -952,7 +957,7 @@ export class OverworldConnection {
     if (position !== null) {
       const definition = clientSpaceDefinition(this.content.state.registry, position.spaceId,
         instanceSpaceRowFor(position.spaceId, this.homesteads));
-      if (definition?.generator === 'cellar' && (this.pendingCellarSpaceId !== null
+      if (definition?.generator === 'cellar' && (this.cellarPending
         || this.subscribedCellarSpaceId !== position.spaceId)) return;
     }
     this.inputReady = true;
@@ -2292,6 +2297,7 @@ export class OverworldConnection {
       tables.ownCharacterProfile,
       tables.ownMembership,
       tables.ownCurrentHomestead,
+      tables.ownCellarCave,
       tables.ownHomesteadUpgrades,
       tables.activeFarmUpgrades,
       tables.ownHomesteadMembers,
@@ -2961,23 +2967,28 @@ export class OverworldConnection {
     connection.db.spacePortal.onInsert((context, row) => incoming(context.event.id, () => this.portals.set(row.id, row)));
     connection.db.spacePortal.onUpdate((context, _old, row) => incoming(context.event.id, () => this.portals.set(row.id, row)));
     connection.db.spacePortal.onDelete((context, row) => incoming(context.event.id, () => this.portals.delete(row.id)));
-    connection.db.homestead.onInsert((context, row) => resource(context.event.id, () => this.homesteads.set(row.spaceId, row)));
-    connection.db.homestead.onUpdate((context, _old, row) => resource(context.event.id, () => this.homesteads.set(row.spaceId, row)));
-    connection.db.homestead.onDelete((context, row) => resource(context.event.id, () => {
-      const current = connection.db.ownCurrentHomestead.spaceId.find(row.spaceId);
-      if (current === null) this.homesteads.delete(row.spaceId);
-      else this.homesteads.set(current.spaceId, current);
-    }));
+    const refreshHome = (eventId: string, row: { spaceId: number }): void => resource(eventId, () => {
+      const home = connection.db.ownCurrentHomestead.spaceId.find(row.spaceId)
+        ?? connection.db.homestead.spaceId.find(row.spaceId);
+      if (home === null) this.homesteads.delete(row.spaceId);
+      else this.setHome(connection, home);
+    });
+    connection.db.homestead.onInsert((context, row) => refreshHome(context.event.id, row));
+    connection.db.homestead.onUpdate((context, _old, row) => refreshHome(context.event.id, row));
+    connection.db.homestead.onDelete((context, row) => refreshHome(context.event.id, row));
     connection.db.homesteadLayout.onInsert((context, row) => resource(context.event.id, () => this.homesteadLayouts.set(row.spaceId, row)));
     connection.db.homesteadLayout.onUpdate((context, _old, row) => resource(context.event.id, () => this.homesteadLayouts.set(row.spaceId, row)));
     connection.db.homesteadLayout.onDelete((context, row) => resource(context.event.id, () => this.homesteadLayouts.delete(row.spaceId)));
-    connection.db.ownCurrentHomestead.onInsert((context, row) => resource(context.event.id, () => this.homesteads.set(row.spaceId, row)));
-    connection.db.ownCurrentHomestead.onUpdate((context, _old, row) => resource(context.event.id, () => this.homesteads.set(row.spaceId, row)));
-    connection.db.ownCurrentHomestead.onDelete((context, row) => resource(context.event.id, () => {
-      const regional = connection.db.homestead.spaceId.find(row.spaceId);
-      if (regional === null) this.homesteads.delete(row.spaceId);
-      else this.homesteads.set(regional.spaceId, regional);
+    connection.db.ownCurrentHomestead.onInsert((context, row) => resource(context.event.id, () => {
+      this.setHome(connection, row);
+      const position = this.ownPosition();
+      if (position && row.residenceSpaceId === position.spaceId - 1) this.subscribeRegion(connection, position, true);
     }));
+    connection.db.ownCurrentHomestead.onUpdate((context, _old, row) => refreshHome(context.event.id, row));
+    connection.db.ownCurrentHomestead.onDelete((context, row) => refreshHome(context.event.id, row));
+    connection.db.ownCellarCave.onInsert((context, row) => refreshHome(context.event.id, row));
+    connection.db.ownCellarCave.onUpdate((context, _old, row) => refreshHome(context.event.id, row));
+    connection.db.ownCellarCave.onDelete((context, row) => refreshHome(context.event.id, row));
     connection.db.cellarExcavation.onInsert((context, row) => resource(context.event.id, () => {
       this.cellarExcavations.set(row.id, row); this.cellarExcavationRevisionValue += 1;
     }));
@@ -3499,6 +3510,10 @@ export class OverworldConnection {
       if (position !== null) this.subscribeRegion(connection, position, true);
     }
   }
+  private setHome(connection: DbConnection, home: Homestead): void {
+    const cave = connection.db.ownCellarCave.spaceId.find(home.spaceId);
+    this.homesteads.set(home.spaceId, cave === null ? home : { ...home, caveSeed: cave.seed });
+  }
   private hydrateCellarExcavations(connection: DbConnection, spaceId: number): void {
     this.cellarExcavations.clear();
     for (const row of connection.db.cellarExcavation.iter()) {
@@ -3556,7 +3571,7 @@ export class OverworldConnection {
     this.forest = [...connection.db.ownForestPaths.iter()][0];
     this.activeDialogue = [...connection.db.ownActiveDialogue.iter()][0] ?? null; this.questTalk = [...connection.db.ownQuestTalk.iter()][0] ?? null; this.takeOwnShown(connection.db.ownShown.iter()); this.ownScene = [...connection.db.ownScene.iter()][0] ?? null; this.ownRoomsSeen = [...connection.db.ownRoomsSeen.iter()]; this.ownSeaKnown = [...connection.db.ownSeaKnown.iter()]; this.ownGuilds = [...connection.db.ownGuilds.iter()];
     const currentHomestead = [...connection.db.ownCurrentHomestead.iter()][0];
-    if (currentHomestead !== undefined) this.homesteads.set(currentHomestead.spaceId, currentHomestead);
+    if (currentHomestead !== undefined) this.setHome(connection, currentHomestead);
     this.activeFarmUpgrades.clear(); this.homesteadUpgrades.clear();
     for (const row of connection.db.ownHomesteadUpgrades.iter()) this.homesteadUpgrades.set(row.id, row);
     for (const row of connection.db.activeFarmUpgrades.iter()) this.activeFarmUpgrades.set(row.id, row);

@@ -2784,9 +2784,13 @@ const homestead = table(
     homeTileX: t.u16().default(0), homeTileY: t.u16().default(0),
     /** While the gate is closed: whether guests come in, as they always did, or only those who work here (`@orchard/sim/farm-visits`). */
     friendsWelcome: t.bool().default(true),
-    /** Zero preserves a pre-existing cellar. Rolled only at founding. */
-    caveSeed: t.u32().default(0),
   },
+);
+
+// Rolled once at founding. Farms from before caves have no row.
+const farm_cave = table(
+  { name: 'farm_cave', public: false },
+  { spaceId: t.u16().primaryKey(), seed: t.u32() },
 );
 
 /** The land of a farm, one row for each plot: where it lies on the island, what was paid, and the ground as it was made on that day
@@ -4148,6 +4152,7 @@ const spacetimedb = schema({
   homestead,
   homestead_layout,
   homestead_layout_due,
+  farm_cave,
   farm_plot,
   farm_stair,
   farm_entry,
@@ -4555,6 +4560,7 @@ function adminResolvedStack(ctx: Pick<WorldReducerContext, 'db'>, row: { readonl
 }
 type IndexedLookupContext = Readonly<{
   db: Readonly<{
+    farm_cave: { readonly spaceId: Pick<WorldReducerContext['db']['farm_cave']['spaceId'], 'find'> };
     homestead: Readonly<{
       spaceId: Pick<WorldReducerContext['db']['homestead']['spaceId'], 'find'>;
       by_owner: Pick<WorldReducerContext['db']['homestead']['by_owner'], 'filter'>;
@@ -5132,7 +5138,7 @@ function usePortalRow(
   }
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !farmLetsIn(ctx, destinationHomestead, position.identity)) {
     // A visit may have ended underground. The house door still leads out.
-    if (destinationHomestead.caveSeed && portal.fromSpace === destinationHomestead.residenceSpaceId) {
+    if (portal.fromSpace === destinationHomestead.residenceSpaceId && ctx.db.farm_cave.spaceId.find(destinationHomestead.spaceId) !== null) {
       showOut(ctx, destinationHomestead, position.identity);
       return;
     }
@@ -5219,7 +5225,7 @@ const onFarmOf = (home: HomesteadRow, spaceId: number): boolean =>
 function showOut(ctx: WorldReducerContext, home: HomesteadRow, identity: WorldReducerContext['sender']): void {
   const target = ctx.db.player_position.identity.find(identity);
   if (target === null || !onFarmOf(home, target.spaceId)) return;
-  if (home.caveSeed && isFarmLand(home)) return leaveFarm(ctx, target, home.spaceId);
+  if (isFarmLand(home) && ctx.db.farm_cave.spaceId.find(home.spaceId) !== null) return leaveFarm(ctx, target, home.spaceId);
   teleportPlayer(ctx, target, TOPSIDE_SPACE_ID, home.overworldTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     (home.overworldTileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET);
 }
@@ -5537,12 +5543,15 @@ function homesteadForOwner(ctx: IndexedLookupContext, owner: WorldReducerContext
   return firstIndexRow(ctx.db.homestead.by_owner.filter(accountOf(owner)));
 }
 
-function homesteadForSpace(ctx: IndexedLookupContext, spaceId: number) {
+function homesteadForSpace(ctx: IndexedLookupContext, spaceId: number): (HomesteadRow & { caveSeed?: number }) | null {
   const exterior = ctx.db.homestead.spaceId.find(spaceId);
   if (exterior !== null) return exterior;
   const residence = firstIndexRow(ctx.db.homestead.by_residence_space.filter(spaceId));
   if (residence !== null || spaceId === 0) return residence;
-  return firstIndexRow(ctx.db.homestead.by_residence_space.filter(spaceId - 1));
+  const home = firstIndexRow(ctx.db.homestead.by_residence_space.filter(spaceId - 1));
+  if (home === null) return null;
+  const cave = ctx.db.farm_cave.spaceId.find(home.spaceId);
+  return cave === null ? home : { ...home, caveSeed: cave.seed };
 }
 
 function rogueRunForSpace(ctx: WorldReducerContext, spaceId: number): RogueRunRow | null {
@@ -6324,7 +6333,7 @@ function visitorMayUseGate(
   position: PlayerPositionRow,
   gate: WorldPlaceableRow,
 ): boolean {
-  const cave = !!home.caveSeed && home.residenceSpaceId === position.spaceId - 1;
+  const cave = home.residenceSpaceId === position.spaceId - 1 && ctx.db.farm_cave.spaceId.find(home.spaceId) !== null;
   if ((!cave && position.spaceId !== home.spaceId) || gate.spaceId !== position.spaceId || gate.carriedBy !== undefined) {
     return false;
   }
@@ -9548,6 +9557,21 @@ export const ownCurrentHomestead = spacetimedb.view(
       ? undefined
       : ctx.db.homestead.spaceId.find(residenceExit.toSpace) ?? undefined;
   },
+);
+
+// Zero confirms a plain cellar. No result means the character is elsewhere.
+function currentCellarCave(ctx: Pick<WorldReducerContext, 'db' | 'sender'>) {
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null || position.spaceId <= FIRST_HOMESTEAD_SPACE_ID) return undefined;
+  const home = firstIndexRow(ctx.db.homestead.by_residence_space.filter(position.spaceId - 1));
+  if (home === null) return undefined;
+  return ctx.db.farm_cave.spaceId.find(home.spaceId) ?? { spaceId: home.spaceId, seed: 0 };
+}
+
+export const ownCellarCave = spacetimedb.view(
+  { name: 'own_cellar_cave', public: true },
+  t.option(farm_cave.rowType),
+  (ctx) => currentCellarCave(ctx as unknown as WorldReducerContext),
 );
 
 // The 30-second presence lease is the recently-seen grace window. These views
@@ -23458,8 +23482,8 @@ function planFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tileX
 function foundFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number): void {
   const { land, house, plot, door } = planFarmAt(ctx, position, tileX, tileY), registry = contentRegistry(ctx), ownerName = ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? 'Farmer';
   const spaceId = nextHomesteadSpaceId(ctx), residenceSpaceId = nextResidenceSpacePair(ctx), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  ctx.db.farm_cave.insert({ spaceId, seed: chanceNumber(ctx.db, ['farm.cave', spaceId, residenceSpaceId]) || 1 });
   ctx.db.homestead.insert({
-    caveSeed: chanceNumber(ctx.db, ['farm.cave', spaceId, residenceSpaceId]) || 1,
     spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY, sizeTier: FARM_LAND_TIER, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: tick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, ...farmDoorState(farmVisitRules(contentRegistry(ctx))?.firstWay ?? 'friends'), homeTileX: house.tileX, homeTileY: house.tileY,
   });
@@ -23548,8 +23572,8 @@ function establishHomesteadAt(
   const spaceId = nextHomesteadSpaceId(ctx);
   const residenceSpaceId = nextResidenceSpacePair(ctx);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  ctx.db.farm_cave.insert({ spaceId, seed: chanceNumber(ctx.db, ['farm.cave', spaceId, residenceSpaceId]) || 1 });
   ctx.db.homestead.insert({
-    caveSeed: chanceNumber(ctx.db, ['farm.cave', spaceId, residenceSpaceId]) || 1,
     spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY,
     sizeTier: 0, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, ...farmDoorState(farmVisitRules(contentRegistry(ctx))?.firstWay ?? 'friends'),
