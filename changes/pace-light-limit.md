@@ -1,0 +1,1 @@
+- On crowded places such as the village square, the light with shadows no longer switches itself off for good. Should it ever have to give up, it comes back by itself after a few seconds.

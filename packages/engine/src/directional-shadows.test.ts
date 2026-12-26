@@ -49,7 +49,8 @@ describe('directional shadow geometry and receiver resolve', () => {
     scene.prepare(skyAt(12), crowd(60)); scene.rasterize(0, 0, 40, 40, 0, 4); expect(cache.builds).toBe(builds);
     for (let sweep = 0; sweep < 20_000; sweep++) cache.get(column, skyAt(12).sun, 0, 4);
     cache.get({ ...column, heightSubunits: 5 }, skyAt(12).sun, 0, 4); expect(cache.bytes).toBeLessThanOrEqual(cache.budgetBytes);
-    expect(() => { scene.prepare(skyAt(12), crowd(400)); scene.rasterize(0, 0, 40, 40, 0, 4); }).toThrow('directional_receiver_plane_budget_exceeded');
+    expect(scene.diagnostics.shadowsLeftOut).toBe(0); scene.prepare(skyAt(12), crowd(400)); scene.rasterize(0, 0, 40, 40, 0, 4); expect(scene.diagnostics.shadowsLeftOut).toBeGreaterThan(0);
+    expect(scene.retainedMaskBytes - cache.bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
   });
 
   it('draws every level of a view whose levels together need more than the shapes may take', () => {
