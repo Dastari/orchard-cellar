@@ -17,10 +17,10 @@ const STATIONS: Readonly<Record<string, readonly string[]>> = {
   mill: ['tannin'], mixer: ['blue_dye', 'red_dye', 'tan_liquor', 'yellow_dye'], flesh: ['clean_hide'], tanning_vat: ['leather', 'soft_leather', 'sole_leather'],
   saddler: ['fine_saddle', 'leather_strip', 'masters_saddle', 'saddle', 'spell_pouch', 'stitched_purse'],
   spin: ['bowstring', 'linen_thread', 'silk_thread', 'string', 'yarn'], loom: ['canvas', 'linen_cloth', 'silk_cloth', 'wool_cloth'],
-  tailor: ['banner', 'curtains', 'cushion', 'fine_cushion', 'masters_tapestry', 'pin_cushion', 'quilted_lining'],
+  tailor: ['banner', 'curtains', 'cushion', 'fine_cushion', 'masters_tapestry', 'pick_roll', 'pin_cushion', 'quilted_lining'],
   sieve: ['ruby_piece'],
   jeweller: ['brilliant_ruby', 'cut_amethyst', 'cut_emerald', 'cut_ruby', 'cut_sapphire', 'cut_topaz', 'fine_brooch', 'fine_chain', 'gold_filigree', 'masters_egg', 'silver_filigree', 'wire_ring'],
-  lathe: ['long_shaft', 'turned_bowl', 'turned_handle'], steam_box: ['bent_wood'], joiner: ['barrel', 'chest', 'fine_casket', 'masters_cabinet'],
+  lathe: ['long_shaft', 'turned_bowl', 'turned_handle'], steam_box: ['bent_wood'], joiner: ['barrel', 'chest', 'dart_poison', 'dart_sleep', 'fine_casket', 'masters_cabinet'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
 };

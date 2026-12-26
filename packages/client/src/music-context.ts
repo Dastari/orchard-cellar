@@ -118,7 +118,7 @@ export function nearbyThreat(
   let elite = false;
   const limit = radius * radius;
   for (const enemy of enemies) {
-    if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant'
+    if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant' || enemy.wanderDirection === 'asleep'
       || CALM_ACTIVITIES.has(enemy.wanderDirection)) continue;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;

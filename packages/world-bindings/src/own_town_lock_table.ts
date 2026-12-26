@@ -17,4 +17,6 @@ export default __t.row({
   tries: __t.u8(),
   seed: __t.u32(),
   sinceTick: __t.u64().name("since_tick"),
+  oiled: __t.string(),
+  oiledTick: __t.u64().name("oiled_tick"),
 });

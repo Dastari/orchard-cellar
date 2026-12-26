@@ -296,6 +296,7 @@ export * from './sight-field.js';
 export * from './tile-light.js';
 export * from './hiding-places.js';
 export * from './quiet-blow.js';
+export * from './quiet-tools.js';
 export * from './watching.js';
 export * from './noises.js';
 export * from './lure.js';

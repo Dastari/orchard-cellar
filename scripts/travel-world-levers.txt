@@ -3,6 +3,16 @@
 export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), kind: t.string(), count: t.u32(), slot: t.u16() }, (ctx, { who, what, kind, count, slot }) => {
   const identity = Identity.fromString(who);
   if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: storedDurability(ctx, kind), lit: true });
+  // Stage a camp mate or a guard on an outdoor tile. The watch and the camp still do all noticing and waking.
+  else if (what === 'quiet-place') {
+    const [word, role] = kind.split(','), npcId = BigInt(word!), npc = ctx.db.world_npc.id.find(npcId)!;
+    const x = (count + .5) * TILE_SIZE_FIXED, y = (slot + .5) * TILE_SIZE_FIXED;
+    ctx.db.npc_doubt.npcId.delete(npcId);
+    if (role !== 'friend') ctx.db.town_guard.npcId.delete(npcId);
+    if (role === 'stand') ctx.db.npc_doubt.insert({ npcId, seen: false, dueTick: ctx.db.world_clock.id.find(0)!.authorityTick + 300n, x, y });
+    ctx.db.world_npc.id.update({ ...npc, x, y, spaceId: 0, chunkX: chunkAt(x), chunkY: chunkAt(y), moving: false, facing: role === 'stand' ? 'up' : 'left',
+      ...(role === 'friend' ? { homeX: x, homeY: y } : {}) });
+  }
   else if (what === 'skill') grantSkillExperience(ctx, identity, kind as never, BigInt(count));
   else if (what === 'rested') { const row = ctx.db.player_travel.identity.find(identity); if (row !== null) ctx.db.player_travel.identity.update({ ...row, journeyTick: 0n, fightTick: 0n }); }
   else if (what === 'door' || what === 'blink') {

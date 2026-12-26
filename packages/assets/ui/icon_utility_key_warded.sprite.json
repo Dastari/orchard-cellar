@@ -1,0 +1,64 @@
+{
+  "name": "icon_utility_key_warded",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........0000...",
+        "........02033...",
+        ".......02203b3..",
+        ".......02703930.",
+        ".......07770300.",
+        ".......07444550.",
+        "......81445550..",
+        "......1a10000...",
+        "...c00618.......",
+        "...02110........",
+        "...01120........",
+        "..2144060.......",
+        "...020660.......",
+        "....0600........",
+        ".....00........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0c0a1e",
+    "1": "#14122c",
+    "2": "#dcdcf4",
+    "3": "#1c0a42",
+    "4": "#6a68a2",
+    "5": "#26244c",
+    "6": "#403e74",
+    "7": "#a0a0cc",
+    "8": "#1c1b36",
+    "9": "#8a3cec",
+    "a": "#d3e0ec",
+    "b": "#c06cff",
+    "c": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_key_warded.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_key_warded.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
