@@ -1,15 +1,14 @@
-import { Player, type SongSource } from 'soundplan';
+import type { Player, SongSource } from 'soundplan';
 import { releaseFile } from '@orchard/ui/release-file';
 import type { MusicPlayback } from '@orchard/engine/audio/cue-playback';
 import type { PerformanceOptions } from '@orchard/engine/audio/audio-bus';
 
-// Measured full-intensity levels, before applying the recording manifest's
-// target. All other mapped performances measure -20 LUFS.
-const performanceLufs: Record<string, number> = { s101: -17.6, s002: -13.2, s004: -21.1 };
+// Only the three approved performances. Levels are measured at full intensity,
+// before matching the recording manifest's target.
 const scores = new Map([
-  ['title.mp3', 's011'], ['camp.mp3', 's101'], ['cavern_guardian.mp3', 's002'],
-  ['willowharbour.mp3', 's003'], ['night_island.mp3', 's004'], ['cave.mp3', 's005'],
-  ['island_day.mp3', 's006'], ['farm.mp3', 's007'], ['houses.mp3', 's008'], ['full_sail.mp3', 's210'],
+  ['title.mp3', { id: 's011', lufs: -20 }],
+  ['camp.mp3', { id: 's101', lufs: -17.6 }],
+  ['cavern_guardian.mp3', { id: 's002', lufs: -13.2 }],
 ]);
 
 function phraseUrl(id: string, file: string): string {
@@ -35,56 +34,78 @@ export class SoundplanPlayback implements MusicPlayback {
   private retired = false;
   private disposed = false;
 
-  private constructor(private options: PerformanceOptions, private id: string, private score: SongSource) {
+  private constructor(private options: PerformanceOptions, private id: string, private score: SongSource,
+    private PlayerClass: typeof Player) {
     const { context, destination, entry, song, rule, loop, intensity } = options;
     this.song = song;
     this.rule = rule;
     this.loop = loop;
     this.tonic = entry.tonic;
     this.output = context.createGain();
+    this.output.gain.value = 0;
     this.output.connect(destination);
     this.current = this.player();
     this.intensity = entry.loop && rule ? Math.min(1, Math.max(0, intensity / 3)) : 1;
   }
 
   private player(): Player {
-    return new Player(this.options.context, this.output, file => phraseUrl(this.id, file));
+    return new this.PlayerClass(this.options.context, this.output, file => phraseUrl(this.id, file));
   }
 
-  static async start(options: PerformanceOptions): Promise<SoundplanPlayback> {
+  static async start(options: PerformanceOptions): Promise<SoundplanPlayback | null> {
     const { context, entry, loop, position, signal, timeoutMs } = options;
-    const id = scores.get(entry.file);
-    if (!id) throw Error('No performance for cue');
+    const cue = scores.get(entry.file);
+    if (!cue) return null;
+    const { id, lufs } = cue;
     const ready = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
-    const response = await fetch(releaseFile(`/generated/music/soundplan/${id}.song.json`), { signal: ready });
-    if (!response.ok) throw Error('Score unavailable');
-    let score = await response.json() as SongSource;
     ready.throwIfAborted();
-    if (score.name !== id || !score.recording?.length) throw Error('Wrong performance');
-    if (loop && !entry.loop && !score.sections?.some(section => section.repeat)) {
-      score = { ...score, sections: [{ name: 'all', entry: 0, exit: score.loopBars, repeat: true }] };
-    }
-    const deck = new SoundplanPlayback(options, id, score);
-    const from = loop && entry.loop && position >= entry.loop.endSeconds - entry.loop.crossfadeSeconds
-      ? entry.loop.startSeconds : position;
+    let deck: SoundplanPlayback | undefined;
     let abort!: () => void;
     try {
       const cancelled = new Promise<never>((_, reject) => {
         abort = () => reject(ready.reason);
         ready.addEventListener('abort', abort, { once: true });
       });
-      await Promise.race([cancelled, deck.current.load(score, { ahead: 8, from })]);
+      // One deadline covers the lazy player chunk, score and first phrases.
+      const [{ Player }, response] = await Promise.race([cancelled, Promise.all([
+        import('soundplan'),
+        fetch(releaseFile(`/generated/music/soundplan/${id}.song.json`), { signal: ready }),
+      ])]);
+      if (!response.ok) throw Error('Score unavailable');
+      let score = await Promise.race([cancelled, response.json()]) as SongSource;
       ready.throwIfAborted();
-      const at = context.currentTime + 0.04;
+      if (score.name !== id || !score.recording?.length) throw Error('Wrong performance');
+      if (loop && !entry.loop && !score.sections?.some(section => section.repeat)) {
+        score = { ...score, sections: [{ name: 'all', entry: 0, exit: score.loopBars, repeat: true }] };
+      }
+      deck = new SoundplanPlayback(options, id, score, Player);
+      const from = loop && entry.loop && position >= entry.loop.endSeconds - entry.loop.crossfadeSeconds
+        ? entry.loop.startSeconds : position;
+      // The shortest opening is 5.45s. Start after just one phrase on a
+      // cold connection. Resumes can land near a join, so prime both sides.
+      const ahead = from === 0 ? 5 : 8;
+      // Camp queues five layers and ten minutes of automation in play().
+      // If wiring the graph ran past the downbeat, keep this deck muted and
+      // retry once from the cached phrases, still under the original deadline.
+      let lead = id === 's101' ? 0.15 : 0.04;
+      let at: number;
+      for (let attempt = 0; ; attempt++) {
+        await Promise.race([cancelled, deck.current.load(score, { ahead, from })]);
+        ready.throwIfAborted();
+        const now = context.currentTime;
+        at = now + lead;
+        deck.play(deck.current, at, from);
+        if (!deck.current.missed) break;
+        if (attempt > 0) throw Error('Late performance start');
+        lead = Math.max(0.3, 2 * (context.currentTime - now));
+      }
       deck.output.gain.setValueAtTime(0, at);
-      const level = performanceLufs[id] ?? -20;
-      const gain = 10 ** (((entry.integratedLufs ?? level) - level) / 20);
+      const gain = 10 ** (((entry.integratedLufs ?? lufs) - lufs) / 20);
       deck.output.gain.linearRampToValueAtTime(gain, at + Math.max(0.005, options.fade));
-      deck.play(deck.current, at, from);
-      deck.timer = setInterval(() => deck.tick(), 200);
+      deck.timer = setInterval(() => deck?.tick(), 200);
       return deck;
     } catch (error) {
-      deck.dispose();
+      deck?.dispose();
       throw error;
     } finally {
       ready.removeEventListener('abort', abort);
@@ -163,9 +184,14 @@ export class SoundplanPlayback implements MusicPlayback {
     this.retired = true;
     clearInterval(this.timer);
     const gain = this.output.gain;
-    gain.cancelScheduledValues(at);
-    gain.setValueAtTime(gain.value, at);
-    gain.linearRampToValueAtTime(0, at + seconds);
+    // A quick screen change can interrupt the incoming ramp.
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(at);
+    else {
+      const level = gain.value;
+      gain.cancelScheduledValues(at);
+      gain.setValueAtTime(level, at);
+    }
+    gain.linearRampToValueAtTime(0, at + Math.max(0.02, seconds));
   }
 
   dispose(): void {
