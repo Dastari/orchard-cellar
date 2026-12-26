@@ -289,6 +289,15 @@ export const CellarExcavation = __t.object("CellarExcavation", {
 });
 export type CellarExcavation = __Infer<typeof CellarExcavation>;
 
+export const ChanceKey = __t.object("ChanceKey", {
+  id: __t.u8(),
+  a: __t.u32(),
+  b: __t.u32(),
+  c: __t.u32(),
+  d: __t.u32(),
+});
+export type ChanceKey = __Infer<typeof ChanceKey>;
+
 export const CharacterProfile = __t.object("CharacterProfile", {
   identity: __t.identity(),
   nameChosen: __t.bool(),
