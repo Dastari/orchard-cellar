@@ -170,6 +170,7 @@ type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'>
   stationRole: string;
   /** Goes to bed later than the village tonight. */
   bedtime?: number;
+  trail?: readonly Site[];
   /** Got up for a customer, and goes to the counter whatever they need themselves. */
   called?: true;
 };
@@ -260,8 +261,11 @@ export function residentStreetRows(
   for (const group of additional) {
     for (const { id, home } of group.streets) {
       const npc = ctx.db.world_npc.id.find(id);
-      if (npc?.spaceId === 0) points.push(npc);
-      else if (npc?.spaceId === home.position.spaceId)
+      if (npc?.spaceId === 0) {
+        points.push(npc);
+        if (ferry && group.freight?.porter === id) for (const { from, to } of Object.values(ferry))
+          if (present(npc, from)) points.push({ chunkX: Math.floor(to.x / tile / SURVIVAL_CHUNK_TILES), chunkY: Math.floor(to.y / tile / SURVIVAL_CHUNK_TILES) });
+      } else if (npc?.spaceId === home.position.spaceId)
         points.push({
           chunkX: Math.floor(home.exit.toTileX / SURVIVAL_CHUNK_TILES),
           chunkY: Math.floor(home.exit.toTileY / SURVIVAL_CHUNK_TILES),
@@ -666,6 +670,7 @@ export function residentStep(
     return { ...stop('walking'), ...doormat };
   }
   if (portal && present(npc, portal.from)) {
+    if (ferry && plan.trail && (hooks.raining || hooks.ferryBusy?.(ferry.from, ferry.to))) return stop('waiting');
     const dest = collision(portal.to.spaceId);
     if (!dest || positionCollides(portal.from, map) || positionCollides(portal.to, dest))
       return stop('blocked');
@@ -675,7 +680,9 @@ export function residentStep(
     return { ...stop('walking'), ...portal.to, ...(npc.deck === true ? { deck: false } : {}) };
   }
   const leg =
-    plan.role === 'delve_quartermaster' &&
+    plan.trail?.length && !npc.spaceId && ferryNet && (ferry === ferryNet.inbound || (!ferry && !harbourSide(Math.floor(npc.x / tile), Math.floor(npc.y / tile))))
+      ? delveWaypoint(state, npc, target, !!ferry, plan.trail)
+      : plan.role === 'delve_quartermaster' &&
     !npc.spaceId &&
     home.ferry &&
     (ferry === home.ferry.inbound || (!ferry && dutyDoor && doorLeg === dutyDoor))

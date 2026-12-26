@@ -34,6 +34,7 @@ export interface Economy {
 }
 /** Whether players may bring this fish for guests off the ferry. Nothing the village eats goes to them. */
 export const FERRY_ORDER = 'ferry/';
+export const FERRY_WAGE = 30;
 export const isFerryOrder = (job: { readonly id: string }): boolean => job.id.startsWith(FERRY_ORDER);
 type Account = { bronze: number };
 const opening = { raw_fish: 6, carrot_seeds: 4, potato_seeds: 2 };
