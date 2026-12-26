@@ -266,7 +266,7 @@ describe('production continuity tooling', { timeout: 180_000 }, () => {
   });
 
   it('orders quiescence, checksum backup, isolated restore, no-delete publish, and parity verification', () => {
-    expect(backup.indexOf('systemctl stop "$service"')).toBeLessThan(backup.indexOf('tar --one-file-system'));
+    expect(backup.indexOf('systemctl stop "$service"')).toBeLessThan(backup.indexOf('world-archive.sh" pack "$repository" .spacetime-data "$archive"'));
     expect(backup).toContain("sha256sum -c SHA256SUMS");
     for (const maintenance of [backup, rehearsal, retirementRehearsal]) {
       expect(maintenance).toContain('WORLD_MAINTENANCE_NICE_LEVEL');
@@ -531,6 +531,30 @@ describe('production continuity tooling', { timeout: 180_000 }, () => {
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain('Chest retirement release dry-run passed');
       expect(`${result.stdout}${result.stderr}`).not.toContain('retirement-value-never-printed');
+    } finally { rmSync(directory, { recursive: true, force: true }); }
+  });
+
+  it('dry-runs the restore of a backup that the backup script packed with zstd, and refuses a changed one', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'orchard-restore-test-'));
+    try {
+      const backupDirectory = join(directory, 'backup'), data = join(directory, '.spacetime-data');
+      mkdirSync(data); mkdirSync(backupDirectory);
+      writeFileSync(join(data, 'fixture'), 'durable-world'); linkSync(join(data, 'fixture'), join(data, 'fixture-hard-link'));
+      const cwd = new URL('..', import.meta.url), archive = join(backupDirectory, 'spacetime-data.tar.zst');
+      const packed = spawnSync('bash', ['ops/orchard-runtime/bin/world-archive.sh', 'pack', directory, '.spacetime-data', archive], { cwd, encoding: 'utf8' });
+      expect(packed.status, packed.stderr).toBe(0);
+      const digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
+      writeFileSync(join(backupDirectory, 'SHA256SUMS'), `${digest}  spacetime-data.tar.zst\n`);
+      writeFileSync(join(backupDirectory, 'MANIFEST'), 'database=orchard-cellar-world\n');
+      const token = join(directory, 'tokens.json'); writeFileSync(token, '{"operator":"hidden"}\n', { mode: 0o600 });
+      const rehearse = () => spawnSync('bash', ['ops/orchard-runtime/bin/restore-world-rehearsal.sh', backupDirectory,
+        join(directory, 'pre.json'), join(directory, 'post.json')], { cwd, encoding: 'utf8',
+        env: { ...laneTestEnv(), WORLD_REJOIN_TOKENS_FILE: token, WORLD_RESTORE_REHEARSAL_DRY_RUN: 'true' } });
+      const good = rehearse();
+      expect(good.status, good.stderr).toBe(0); expect(good.stdout).toContain('Restore rehearsal dry-run passed');
+      writeFileSync(archive, Buffer.concat([readFileSync(archive), Buffer.from('x')]));
+      const changed = rehearse();
+      expect(changed.status).toBe(65); expect(changed.stdout).not.toContain('passed');
     } finally { rmSync(directory, { recursive: true, force: true }); }
   });
 

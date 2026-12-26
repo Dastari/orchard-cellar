@@ -85,7 +85,7 @@ candidate_repository=$(realpath "$candidate_repository")
 "$repository/scripts/assert-chest-retirement-source.sh" "$candidate_repository"
 "$repository/scripts/world-module-source-manifest.sh" verify "$source_manifest" "$candidate_repository" >/dev/null
 
-archive=$backup_directory/spacetime-data.tar.gz
+archive=$("$repository/ops/orchard-runtime/bin/world-archive.sh" locate "$backup_directory")
 program_inventory=$backup_directory/DEPLOYED-PROGRAMS.sha256
 restore_root=$(mktemp -d /tmp/orchard-world-retirement.XXXXXX)
 server_pid=''
@@ -98,7 +98,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-tar -C "$restore_root" -xzf "$archive"
+tar -C "$restore_root" -xf "$archive"
 restored_data=$restore_root/.spacetime-data
 [[ -d "$restored_data" && "$(realpath "$restored_data")" = "$restore_root/.spacetime-data" ]] || {
   printf 'Retirement rehearsal archive lacks the isolated data directory.\n' >&2

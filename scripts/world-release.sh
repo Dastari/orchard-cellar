@@ -285,6 +285,8 @@ fi
 printf 'Running repository and content gates...\n'
 npm run lifecycle:integrity
 npm run build --workspace @orchard/world
+# Here and not after the long tests: old ones would be made anew below, which changes this checkout.
+scripts/check-world-bindings.sh
 npm run typecheck
 npm run world:release:typecheck
 # Fixtures set their own client/history lane inputs; clear them only in the repository test child.

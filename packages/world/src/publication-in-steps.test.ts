@@ -87,7 +87,7 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
       spacetimedb: { reducer: (_input: unknown, run: (value: typeof tx, input: unknown) => void) => (input: unknown) => transaction(value => run(value, input)), procedure: (_input: unknown, _answer: unknown, run: (value: typeof ctx, input: unknown) => unknown) => (input: unknown) => { transactions = 0; return run(ctx, input); } },
       requireLiveMapPublisher: () => { if (!allow.publish) throw new SenderError('studio_scope_required:map'); },
       contentRegistry: (value: typeof tx) => { const hash = (value.db['content_head'] as MemoryTable & { packId: MemoryTable['id'] }).packId.find('live')!['contentHash'] as string; return hash === CONTENT ? registry : { ...registry, contentHash: hash }; },
-      contentDefinitionRows: () => [], activeTopsideLandmarks: () => undefined, runtimeTraversalPolicy: () => ({}), settleTownStreetlamps: () => undefined, liveIslandCollisionRuntime: () => null,
+      contentDefinitionRows: () => [], activeTopsideLandmarks: () => undefined, runtimeTraversalPolicy: () => ({}), settleTownStreetlamps: () => undefined, cropCalendarTick: () => 0n, liveIslandCollisionRuntime: () => null,
       insertLegacyAdminAudit: (value: typeof tx, row: Row) => (value.db['audit'] as MemoryTable).insert(row), validatedLiveMapDocument: (_: unknown, id: string, json: string) => { const map = sim.parseMapDocumentV3(json); if (map.id !== id) throw new SenderError('live_map_id_mismatch'); return map; } };
     return { dispatcher, ...new Function(...Object.keys(dependencies), javascript)(...Object.values(dependencies)) as Record<typeof ACTIONS[number], (input: Row) => unknown> };
   };
