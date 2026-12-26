@@ -1,6 +1,11 @@
 
 // ---- only in the disposable copy that scripts/travel-world.sh publishes ----
 export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), kind: t.string(), count: t.u32(), slot: t.u16() }, (ctx, { who, what, kind, count, slot }) => {
+  if (what === 'quest-letters') {
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    keepQuestLetters(ctx.db, kind);
+    return;
+  }
   const identity = Identity.fromString(who);
   if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: storedDurability(ctx, kind), lit: true });
   else if (what === 'crafting') putPlayerCell(ctx.db, identity, 'crafting', slot, { itemKind: kind, quantity: count, durability: 0, lit: false });
@@ -80,11 +85,19 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     if (what === 'clear') ctx.db.world_placeable.id.delete(row.id); else ctx.db.world_placeable.id.update({ ...row, stateJson: JSON.stringify({ ...JSON.parse(row.stateJson) as object, style: kind }) });
   }
   // No sloops left lying at the head of the quay, where the scenes launch theirs.
+  else if (what === 'wreck') {
+    const boat = [...ctx.db.world_npc.by_rider.filter(identity)][0]!;
+    sinkBoat(ctx, boat, ctx.db.world_clock.id.find(0)!.authorityTick);
+  }
+  else if (what === 'shore-knockout') {
+    const one = ctx.db.player_position.identity.find(identity)!, policy = liveIslandCombatPolicy(ctx, one.spaceId)!;
+    recoverOutdoorKnockout(ctx, one, ctx.db.world_clock.id.find(0)!.authorityTick, policy, collisionForSpace(ctx, one.spaceId));
+  }
   else if (what === 'sink') { for (const boat of [...ctx.db.world_npc.iter()]) if (ctx.db.ship_helm.boatId.find(boat.id) !== null && Math.abs(boat.x / TILE_SIZE_FIXED - 222) < 6 && Math.abs(boat.y / TILE_SIZE_FIXED - 402) < 6) { ctx.db.ship_helm.boatId.delete(boat.id); ctx.db.world_npc.id.delete(boat.id); } }
   // The ship one is on, at a place and a heading (`x,y,heading`, fixed units), at rest and with the anchor up.
   else if (what === 'ship') {
     const [x = 0, y = 0, heading = 0] = kind.split(',').map(Number), boat = [...ctx.db.world_npc.by_rider.filter(identity)][0]!, row = ctx.db.ship_helm.boatId.find(boat.id)!, tick = ctx.db.world_clock.id.find(0)!.authorityTick;
-    teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, 0, x, y);
+    teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, boat.spaceId, x, y);
     ctx.db.world_npc.id.update({ ...boat, rider: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y) });
     ctx.db.ship_helm.boatId.update({ ...row, pilot: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y), heading, partX: 0, partY: 0, speed: 0, rudder: 0, steer: 0, throttle: 0, pole: 0, anchor: 'up', anchorSteps: 0, touching: 0, authorityTick: tick });
   }
