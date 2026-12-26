@@ -43,7 +43,7 @@ describe('what does not fit', () => {
     expect(wrong({ portals: sample(at).portals.map((door) => ({ ...door, runtimeId: '5' })) })).toMatch(/door number 5 is taken/u);
   });
   it('is a place that would be sent to everybody, or that one cannot leave', () => {
-    expect(wrong({ surfaces: [] })).toContain('surfaces would be sent to everybody'); expect(wrong({ portals: [] })).toContain('no way out');
+    expect(() => wrong({ surfaces: [] })).toThrow('expected_a_quiet_room_plan'); expect(wrong({ portals: [] })).toContain('no way out');
     expect(wrong({ portals: [{ ...second().portals[0]!, fromSpace: 'space:mage_tower_first', toSpace: 'space:mage_tower_second' }] })).toContain('must lead in or out');
   });
   it('rejects isolated cycles and noncanonical numbers', () => {

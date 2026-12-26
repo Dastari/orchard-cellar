@@ -4,6 +4,7 @@ import { spatialFilters } from './spatial-visibility.js';
 
 // The client-receives check compares this list with the schema of a running world.
 const schema = JSON.parse(readFileSync(new URL('../client-receives.json', import.meta.url), 'utf8')) as {
+  readonly views: Record<string, { columns: readonly string[]; perCaller: boolean }>;
   readonly tables: Record<string, readonly string[]>;
 };
 
@@ -30,4 +31,8 @@ it('accounts for every public space column, including both ends of a crossing', 
   const columns = Object.entries(schema.tables).flatMap(([name, fields]) =>
     fields.filter(field => /(?:^|_)space(?:_|$)/u.test(field)).map(field => `${name}.${field}`));
   expect([...fixedSpaces, ...spatialFilters.map(name => `${name}.space_id`)].sort()).toEqual(columns.sort());
+});
+
+it.each(spatialFilters)('offers the same columns for %s only to the visitor', name => {
+  expect(schema.views[`room_${name}`]).toMatchObject({ columns: schema.tables[name], perCaller: true });
 });

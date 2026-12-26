@@ -66,7 +66,15 @@ try {
       });
       line.send(JSON.stringify({ Subscribe: { query_strings: queries, request_id: 1 } }));
     });
-    return new Map(tables.map(table => [table.table_name, table.updates.flatMap(update => update.inserts)]));
+    // The server can send a separate batch per query, including an empty
+    // region batch for the same table as the player's own row.
+    const received = new Map<string, string[]>();
+    for (const table of tables) {
+      const rows = received.get(table.table_name) ?? [];
+      for (const update of table.updates) for (const row of update.inserts) rows.push(row);
+      received.set(table.table_name, rows);
+    }
+    return received;
   };
 
   const one = await enter('Resident One'), friend = await enter('Resident Friend'), other = await enter('Somebody Else');

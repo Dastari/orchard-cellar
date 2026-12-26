@@ -3359,11 +3359,17 @@ export class OverworldConnection {
       this.visiblePlayers.set(id, position);
     } else this.visiblePlayers.delete(id);
   }
-  private clearSpaceScopedCaches(): void {
-    this.positions.clear(); this.visiblePlayers.clear(); this.playerJumps.clear(); this.fishingCasts.clear(); this.passedMagicCasts.clear();
+  private clearSpaceScopedCaches(destination?: number): void {
+    // A room view can deliver an item, jump or another visitor before our own
+    // position in the same transaction. Only discard rows from the previous space.
+    const leave = <K, R extends { spaceId: number }>(rows: KeyedStore<K, R>) => {
+      if (destination === undefined) { rows.clear(); return; }
+      for (const [key, row] of rows.entries()) if (row.spaceId !== destination) rows.delete(key);
+    };
+    leave(this.positions); leave(this.visiblePlayers); leave(this.playerJumps); this.fishingCasts.clear(); this.passedMagicCasts.clear();
     this.resources.clear(); this.soil.clear(); this.crops.clear();
-    this.worldItems.clear(); this.projectiles.clear(); this.combatTargets.clear(); this.campfires.clear();
-    this.chests.clear(); this.chestPlaceableSources.clear(); this.placeables.clear(); this.surfaces.clear(); this.cellarExcavations.clear(); this.npcs.clear();
+    leave(this.worldItems); leave(this.projectiles); leave(this.combatTargets); leave(this.campfires);
+    leave(this.chests); leave(this.chestPlaceableSources); leave(this.placeables); this.surfaces.clear(); this.cellarExcavations.clear(); leave(this.npcs);
     this.wildlifeProfiles.clear(); this.outdoorEnemyProfiles.clear(); this.rogueEnemyProfiles.clear(); this.enemyAttacks.clear(); this.enemyFights.clear(); this.enemyPatches.clear(); this.hives.clear(); this.worldSpeech.clear();
     this.resourceRevisionValue += 1;
     this.cellarExcavationRevisionValue += 1;
@@ -3373,7 +3379,7 @@ export class OverworldConnection {
     const ownRow = this.identity !== null && row.identity.isEqual(this.identity);
     if (ownRow && row.spaceId !== this.ownSpaceId) {
       this.ownSpaceId = row.spaceId;
-      this.clearSpaceScopedCaches();
+      this.clearSpaceScopedCaches(row.spaceId);
       // A land and the island number their tiles alike: a window of the one is none of the other.
       this.clearTopsideSubscriptions();
     }

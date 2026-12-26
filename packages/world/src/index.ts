@@ -4276,7 +4276,7 @@ export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatial
 // The visit belongs to the signed-in account. With no visit we depend only on its single key.
 function visiting<Row>(ctx: { sender: Identity; db: { private_visit: { account: { find(account: Identity): { spaceId: number } | null } } } },
   table: { by_space: { filter(spaceId: number): Iterable<Row> } }): Row[] {
-  const visit = ctx.db.private_visit.account.find(ctx.sender);
+  const visit = ctx.db.private_visit.account.find(accountOf(ctx.sender));
   return visit === null ? [] : [...table.by_space.filter(visit.spaceId)];
 }
 
