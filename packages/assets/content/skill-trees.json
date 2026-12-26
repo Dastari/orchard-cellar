@@ -4194,7 +4194,7 @@
         "iconAsset": "icon_skill_magic_rain_harvest_moon",
         "track": "magic",
         "name": "Harvest Moon",
-        "description": "Once a season, by night: every crop that stands within 5 tiles of you gives one more.",
+        "description": "Once a night: every crop that stands within 5 tiles of you gives one more.",
         "position": [
           0,
           -630
