@@ -1,0 +1,1 @@
+- Marlow’s book and the five First Things books each give you a way to start a trade. Making your first piece reveals the ordinary patterns for that trade at the workbench.
