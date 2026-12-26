@@ -8,7 +8,7 @@ import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type Com
 import { parseSeaFields, type SeaContentDefinition } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
-import { parseWeaponKindFields, type WeaponKindContentDefinition, type WeaponKindDefinitionId } from './weapon-kind-definition.js';
+import { lockForces, parseWeaponKindFields, type WeaponKindContentDefinition, type WeaponKindDefinitionId } from './weapon-kind-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
 import { parsePrivateAreaDefinition, type PrivateAreaDefinition } from './private-area-definition.js';
@@ -295,6 +295,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
   };
   /** Can be thrown to make a noise somewhere else. It hurts nobody. */
   readonly lure?: ItemLure;
+  /** A tool that levers locks open, and what it takes for each sort. One pull takes the `swingTicks` of the tool and its `vigour`. */
+  readonly force?: NonNullable<WeaponKindContentDefinition['force']>;
   readonly equip?: {
     readonly slot: string;
     /** How good a fixed piece is, 1 to 60 (Gear-D1). Sets its base strength; shown in the description. */
@@ -736,6 +738,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   const ranged = source.ranged === undefined ? undefined : record(source.ranged, '$.ranged');
   const light = source.light === undefined ? undefined : record(source.light, '$.light');
   const lure = source.lure === undefined ? undefined : itemLure(record(source.lure, '$.lure'));
+  if (source.force !== undefined && (tool?.swingTicks === undefined || vigour === undefined || durability === undefined)) fail('invalid_type', '$.force', 'needs tool.swingTicks, vigour and durability');
   const equip = source.equip === undefined ? undefined : record(source.equip, '$.equip');
   const combat = source.combat === undefined ? undefined : record(source.combat, '$.combat');
   if (combat !== undefined) {
@@ -878,6 +881,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       ...(light.offsetY === undefined ? {} : { offsetY: integer(light.offsetY, '$.light.offsetY', Number.MIN_SAFE_INTEGER) }),
     } }),
     ...(lure === undefined ? {} : { lure }),
+    ...(source.force === undefined ? {} : { force: lockForces(source.force) }),
     ...(equip === undefined ? {} : { equip: {
       slot: stringValue(equip.slot, '$.equip.slot'),
       ...(equip.itemLevel === undefined ? {} : { itemLevel: integer(equip.itemLevel, '$.equip.itemLevel', 1, MAX_ITEM_LEVEL) }),
