@@ -7,6 +7,7 @@ import { decodeDirection } from '../world-rules.js';
 import { reachesHull } from '../decks.js';
 import { executeToolSwing } from './tool-swing.js';
 import { playerCellDependencies } from '../player-cells.fixture.js';
+import { chance } from '../chance.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('../index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 function production(name: string, dependencies: Record<string, unknown>) {
@@ -174,10 +175,10 @@ describe('production server swing discovery', () => {
       world_npc: { id: { find: () => sheep } },
       world_wildlife_profile: { npcId: { find: () => ({ species: 'sheep' }) } },
       rogue_enemy_profile: { npcId: { find: () => null } },
-      world_seed: { id: { find: () => ({ seed: 1 }) } },
+      chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 1 }) } },
     } };
     const damage = vi.fn();
-    const apply = production('applySwordMeleeLifecycle', { ...f.dependencies,
+    const apply = production('applySwordMeleeLifecycle', { ...f.dependencies, chance,
       decodeDirection,
       outdoorEnemyDamageAllowed: () => false,
       advancePlayerStats: () => ({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }),

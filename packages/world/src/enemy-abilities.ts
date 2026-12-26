@@ -1,3 +1,4 @@
+import { chance } from './chance.js';
 import { table, t } from 'spacetimedb/server';
 import {
   abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, blowSource, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, shelteredBy, statelessRoll, travelPace, warningTicks,
@@ -186,7 +187,7 @@ export function takeTurn(ground: FightGround, npc: Npc, profile: Profile, author
       .map(friend => Math.ceil(friend.npc.health * 1000 / friend.profile.maximumHealth))),
   };
   const picked = opening.find(ability => mayBegin(ground, npc, target, ability))
-    ?? chooseAbility((phase?.abilities ?? authored.abilities ?? []).flatMap(known).filter(possible), situation, below => statelessRoll(['enemy_ability', npc.id, tick], below));
+    ?? chooseAbility((phase?.abilities ?? authored.abilities ?? []).flatMap(known).filter(possible), situation, below => statelessRoll(chance(ctx.db, ['enemy_ability', npc.id, tick]), below));
   if (picked === null) return 'waits';
   // The rows are timed for a pace of a thousand. Whoever walks more slowly is warned for longer, so that the way out of it stays as easy.
   const chosen: Ability = { ...picked, windUpTicks: warningTicks(travelPace(registry), picked.windUpTicks) };
@@ -332,7 +333,7 @@ function forItself(ground: FightGround, npc: Npc, ability: Ability, row: Attack)
   if (target === undefined) return;
   let alive = helpersOf(ctx, ground.encounterId), called = false;
   for (let index = 0; index < summon.count && alive < summon.maximum; index++) for (let trial = 0; trial < 6; trial++) {
-    const turn = statelessRoll(['enemy_helper', npc.id, tick, index, trial], 360) * Math.PI / 180, far = summon.radiusTiles * T * (trial < 3 ? 1 : 0.6);
+    const turn = statelessRoll(chance(ctx.db, ['enemy_helper', npc.id, tick, index, trial]), 360) * Math.PI / 180, far = summon.radiusTiles * T * (trial < 3 ? 1 : 0.6);
     if (!ground.callHelper(npc, summon.enemy, { x: Math.round(npc.x + Math.cos(turn) * far), y: Math.round(npc.y + Math.sin(turn) * far) }, target)) continue;
     alive++; called = true; break;
   }
