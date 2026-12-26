@@ -33,7 +33,6 @@ import {
 } from '../packages/sim/src/survival-rules.js';
 import { secondTownCandidate } from '../packages/sim/src/living/second-town.js';
 import { runtimeSuppressesGeneratedResource } from '../packages/world/src/content/live-island-composition.js';
-import { delveTrail } from '../packages/world/src/resident-housing.js';
 import { residentRoster } from '../packages/world/src/residents.js';
 import { compileTownRoster } from '../packages/world/src/town-authority.js';
 import { site, route } from '../packages/world/src/resident-route.js';
@@ -212,14 +211,22 @@ it.skipIf(!fixture)(
     const delveThreshold = site(0, HEARTH_DELVE_APPROACH.threshold.tileX, HEARTH_DELVE_APPROACH.threshold.tileY);
     const checkpoints = [
       site(0, orchard.arrival.tileX, orchard.arrival.tileY),
-      ...delveTrail,
+      // This fixture pins the December 18 island by hash. Keep its reviewed route
+      // through the town with it. Later islands use a different Delve trail (BUG-274).
+      site(0, 406, 305),
+      site(0, 429, 305),
+      site(0, 429, 351),
+      trail,
+      site(0, 485, 365),
+      site(0, 511, 375),
+      site(0, 511, 418),
       delveReturn,
       delveThreshold,
     ];
     const checkRoutes = (world: CollisionMap) => {
       for (let i = 1; i < checkpoints.length; i++) {
-        expect(route(world, checkpoints[i - 1]!, checkpoints[i]!).length).toBeGreaterThan(0);
-        expect(route(world, checkpoints[i]!, checkpoints[i - 1]!).length).toBeGreaterThan(0);
+        expect(route(world, checkpoints[i - 1]!, checkpoints[i]!).length, `outward leg ${i}`).toBeGreaterThan(0);
+        expect(route(world, checkpoints[i]!, checkpoints[i - 1]!).length, `return leg ${i}`).toBeGreaterThan(0);
       }
       for (const { plan } of compiled!.roster(0, () => true)) {
         const { enter, exit } = plan.home!;
@@ -242,18 +249,17 @@ it.skipIf(!fixture)(
     checkRoutes(island.ground);
     checkRoutes(fresh);
 
-    // 5. Legacy homes: every non-Yarrow exterior door & landing stays unobstructed.
-    let legacyDoorCount = 0;
-    for (const space of registry.spaces.values()) {
-      if (space.id.startsWith('space:yarrow_') || space.id === 'space:island') continue;
-      const enter = space.portals?.find((p) => p.fromSpace === 'space:island');
-      const exit = space.portals?.find((p) => p.toSpace === 'space:island');
-      if (!enter || !exit) continue;
-      legacyDoorCount++;
-      expect(positionCollides(site(0, enter.fromTileX, enter.fromTileY), fresh), space.id).toBe(false);
-      expect(positionCollides(site(0, exit.toTileX, exit.toTileY), fresh), space.id).toBe(false);
+    // 5. Every exterior doorway and landing of the archive (spaces.json at bca1d920).
+    // Later buildings have no doors on this island. Each original landing is one tile south.
+    const doors = [
+      ['barn', 117, 454], ['carpenter', 149, 405], ['furnisher', 164, 422], ['garden_cottage', 123, 379],
+      ['general_store', 191, 402], ['greenhouse', 142, 454], ['guild', 179, 382], ['inn', 165, 390],
+      ['orchard_cottage', 112, 427], ['smith', 187, 425],
+    ] as const;
+    for (const [home, x, y] of doors) {
+      expect(positionCollides(site(0, x, y), fresh), home + ' door').toBe(false);
+      expect(positionCollides(site(0, x, y + 1), fresh), home + ' landing').toBe(false);
     }
-    expect(legacyDoorCount).toBeGreaterThanOrEqual(10);
 
     // 6. Retained-obstruction fixture: compatible side-yard builds pass, blocking builds fail detection.
     const retainedCompatible: CollisionMap = {
