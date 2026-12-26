@@ -12,10 +12,10 @@ const source:ChunkRuntimeSource={contentHash:'content-1'};
 const view=[0,0,0,0] as const;
 
 /** One published revision: every chunk solid or open, pinned to the served asset revision. */
-function revision(solid:0|1,assetRev=assetRevision,coords:ReadonlyArray<readonly [number,number]>=[[0,0]]){
+function revision(solid:0|1,assetRev=assetRevision,coords:ReadonlyArray<readonly [number,number]>=[[0,0]],assetIds:readonly string[]=[]){
  const chunks=runtimeChunkFixture(coords).blobs.map(blob=>{
   const base=decodeWorldChunk(blob);
-  const bytes=encodeWorldChunk({...base,assetRevision:assetRev,arrays:{...base.arrays,solidBlocked:new Uint8Array(WORLD_CHUNK_STRIDE**2).fill(solid)}});
+  const bytes=encodeWorldChunk({...base,assetRevision:assetRev,assetIds,arrays:{...base.arrays,solidBlocked:new Uint8Array(WORLD_CHUNK_STRIDE**2).fill(solid)}});
   const decoded=decodeWorldChunk(bytes);
   return {bytes,head:{cx:decoded.cx,cy:decoded.cy,byteLength:bytes.length,contentHash:decoded.contentHash}};
  });
@@ -382,6 +382,19 @@ describe('spawn readiness (static world S4f)',()=>{
    await vi.waitFor(()=>expect(disabled.controller.status.state).toBe('on'));
    expect(disabled.controller.status.atlasPackFailures).toBe(0);
   }finally{disabled.controller.dispose();}
+ });
+
+ it('`on`: asks for the packs its pictures have in this build, not for the names the map was published with',async()=>{
+  const loads:string[][]=[],h=harness({authority:'on'});
+  const controller=new ChunkRuntimeController({buildMode:'on',authority:()=>'on',fetchBlob:h.fetchBlob,cache:null,
+   loadAtlasPacks:async ids=>{loads.push([...ids]);},
+   atlasPackOf:asset=>({prop_village_well:'props-village',prop_smithy_tub:'props-smithy'})[asset]});
+  try{
+   h.publish(1,revision(0,undefined,undefined,['prop_gone_since','prop_smithy_tub','prop_village_well']));controller.update(h.connection,0n,view,source);
+   await vi.waitFor(()=>expect(loads).toHaveLength(1));
+   expect(loads[0]).toEqual(['props-smithy','props-village']);
+   expect(controller.status.atlasPackFailures).toBe(0);
+  }finally{controller.dispose();}
  });
 
  it('checks the map against the pictures of its own release while the worker of the release before is in charge',async()=>{
