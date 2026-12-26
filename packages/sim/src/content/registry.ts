@@ -1,6 +1,7 @@
 import type { ProgressionContentDefinition } from './progression-definition.js';
 import type { WorldRulesContentDefinition } from './world-rules-definition.js';
 import type { LandRulesContentDefinition } from './land-rules-definition.js';
+import type { PrivateAreaDefinition } from './private-area-definition.js';
 import type { TownLawDefinition } from './town-law-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
@@ -129,6 +130,8 @@ export interface ContentRegistry {
   readonly landRules: ReadonlyMap<string, LandRulesContentDefinition>;
   /** What belongs to whom in a town, who watches it and what it costs: `town-law.ts` reads it. */
   readonly townLaws: ReadonlyMap<string, TownLawDefinition>;
+  /** Where not everybody may be at every hour: `private-areas.ts` reads it. */
+  readonly privateAreas: ReadonlyMap<string, PrivateAreaDefinition>;
   /** Authored guild definitions. */
   readonly guilds: ReadonlyMap<string, GuildContentDefinition>;
   /** Clothes that belong together: `gear-sets.ts` reads them. */
@@ -285,6 +288,7 @@ export function registryOf(sorted: readonly SupportedContentDefinition[], conten
   const weaponKinds = shown.filter((definition): definition is WeaponKindContentDefinition => definition.kind === 'weapon_kind');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
+  const privateAreas = shown.filter((definition): definition is PrivateAreaDefinition => definition.kind === 'private_area');
   const townLaws = shown.filter((definition): definition is TownLawDefinition => definition.kind === 'town_law');
   const seas = shown.filter((definition): definition is SeaContentDefinition => definition.kind === 'sea');
   const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
@@ -328,6 +332,7 @@ export function registryOf(sorted: readonly SupportedContentDefinition[], conten
     weaponKinds: new ImmutableMap(weaponKinds.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
+    privateAreas: new ImmutableMap(privateAreas.map(definition => [definition.id, definition] as const)),
     townLaws: new ImmutableMap(townLaws.map(definition => [definition.id, definition] as const)),
     seas: new ImmutableMap(seas.map(definition => [definition.id, definition] as const)),
     guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
