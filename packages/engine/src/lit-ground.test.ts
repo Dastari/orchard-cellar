@@ -81,6 +81,20 @@ it('lights ground that stands still once, and never again while its light stays'
   kept.reset(); expect(kept.bytes).toBe(0);
 });
 
+it('lights just the changed strips even when many share a sheet (BUG-200)', () => {
+  const a = sheet(), b = sheet(40);
+  markCanvasRevision(a, 1); markCanvasRevision(b, 1);
+  const { frame, kept } = pair(), places = [...rows(a).slice(0, 25), ...rows(b).slice(25)];
+  for (let i = 0; i < 3; i++) frame(places);
+  a.getContext('2d').drawImage(sheet(75), 0, 0); markCanvasRevision(a, 2);
+  const before = kept.litGround.builds;
+  const { draws } = frame(places);
+  expect(kept.litGround.builds - before).toBe(25);
+  expect(draws.filter(mode => mode === 'multiply')).toHaveLength(25);
+  expect(draws.filter(mode => mode === 'destination-in')).toHaveLength(1);
+  expect(frame(places).draws).toEqual([]);
+});
+
 it('shows the light of the moment, whatever the hour, and lights in one go', () => {
   const image = sheet(); markCanvasRevision(image);
   const { frame } = pair(), places = rows(image);
