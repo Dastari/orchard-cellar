@@ -41,6 +41,7 @@ export interface UiTradeBenchPiece {
   readonly unknown?: readonly string[];
 }
 export interface UiTradeBenchModel {
+  /** What the player has laid out makes this, whatever is chosen in the list. */ readonly laid?: UiTradeBenchPiece | null;
   readonly id: string; readonly title: string;
   readonly pieces: readonly UiTradeBenchPiece[]; readonly selected: string | null;
   /** The kinds of goods the list can be narrowed to, in their order. A piece names one in `group`. Without them the groups of
@@ -94,7 +95,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const { pattern } = options, { id } = options.model;
   let model = options.model, listed: UiTradeBenchModel | null = options.model, pieceKey = '', room = { width: LIST + PIECE + GAP + FRAME_WIDTH, height: BODY + FRAME_HEIGHT, touch: false }, shape: 'wide' | 'low' | 'page' = 'wide', tight = false;
   const items = uiSlotArt({ artwork: options.artwork, iconAnimation: options.iconAnimation });
-  const chosen = () => model.pieces.find(piece => piece.id === model.selected) ?? null;
+  const chosen = () => model.laid ?? model.pieces.find(piece => piece.id === model.selected) ?? null;
   const able = (piece: UiTradeBenchPiece | null) => !!piece && !piece.locked && !piece.unknown && !model.pending && piece.pieces > 0;
 
   // ---------- the left side ----------
@@ -123,7 +124,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const head = uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 });
   const status = new UiElement({ kind: 'bench-status', style: { height: uiFixed(18), alignSelf: 'stretch', shrink: 0 },
     paint(element, { context, art }) {
-      const piece = chosen(), said = piece ? stateOf(piece) : model.notice; if (!said || !art || art.missingArt) return; const r = element.rect;
+      const piece = chosen(), said = piece && !model.laid ? stateOf(piece) : model.notice; if (!said || !art || art.missingArt) return; const r = element.rect;
       paintUiStrip(context, art, r, said.state, true);
       // Where the low screen has no place for the experience, it stands here.
       const gain = shape === 'low' && piece && !piece.unknown && piece.experience > 0 ? `+${piece.experience}` : '', width = gain ? measurePixelText(gain, 1, 'bold') + 6 : 0;
@@ -140,7 +141,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     onPress: event => { const piece = chosen(); make(piece, event.shiftKey ? piece?.pieces ?? 0 : 1); } });
 
   const make = (piece: UiTradeBenchPiece | null, pieces: number) => { if (able(piece) && piece!.pieces >= pieces && pieces > 0) options.onMake(piece!.id, pieces); };
-  const lay = () => { const piece = chosen(); if (!pattern) return; if (pattern.blocked()) pattern.clear(); else if (piece && !piece.locked && !piece.unknown) pattern.place(piece.id); };
+  const lay = () => { const piece = chosen(); if (!pattern) return; if (model.laid || pattern.blocked()) pattern.clear(); else if (piece && !piece.locked && !piece.unknown) pattern.place(piece.id); };
   const compact: UiStyle = { padding: 0, minWidth: uiFixed(0), shrink: 0 };
   const makeAll = uiButton({ id: `${id}.make-all`, label: 'Make all', size: 'sm', tone: 'primary', layout: compact, onPress: () => { const piece = chosen(); make(piece, piece?.pieces ?? 0); } });
   const makeOne = uiButton({ id: `${id}.make`, label: 'Make', icon: 'tools', size: 'sm', tone: 'primary', layout: compact, onPress: () => make(chosen(), 1) });
@@ -187,11 +188,11 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const refill = (parent: UiElement, children: readonly UiElement[]) => { const old = [...parent.children]; parent.replaceChildren(children); for (const child of old) child.dispose(); };
   let shownId: string | undefined;
   const refreshPiece = () => {
-    const piece = chosen(), key = JSON.stringify([piece, shape, model.notice]);
+    const piece = chosen(), key = JSON.stringify([piece, shape, model.notice, !!model.laid]);
     if (key !== pieceKey) {
       if (shownId !== piece?.id) about.scroll.y = 0;
       shownId = piece?.id; pieceKey = key; refill(head, nameOf(piece)); refill(about, details(piece)); refill(facts, factsOf(piece));
-      status.label = piece ? stateOf(piece).text : model.notice?.text ?? ''; status.setStyle({ visible: !!piece || !!model.notice }); status.invalidate();
+      status.label = piece && !model.laid ? stateOf(piece).text : model.notice?.text ?? ''; status.setStyle({ visible: !!piece || !!model.notice }); status.invalidate();
     }
     const can = able(piece), known = !!piece && !piece.unknown;
     // Beside a hearth the hot work is what the smith came for; making it cold stays one press away.
@@ -201,13 +202,13 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     show(makeOne, known || !piece); makeOne.setDisabled(!can).setProps({ tone: can && !hot ? 'success' : 'primary', icon: hot || shape === 'low' ? undefined : 'tools' });
     show(makeAll, known && (piece?.pieces ?? 0) > 1); makeAll.setDisabled(!can); makeAll.setProps({ label: `${tight ? 'All' : 'Make all'} ${piece?.pieces ?? 0}` });
     if (pattern) {
-      const blocked = pattern.blocked(), any = pattern.any();
+      const blocked = !!model.laid || pattern.blocked(), any = pattern.any();
       show(place, known || any); place.setDisabled(!blocked && !any && (!known || !!piece?.locked)); place.setProps({ label: blocked || !known ? 'Clear' : 'Place', icon: blocked || !known ? 'collect' : 'load' });
       patternSide!.setStyle({ visible: !piece?.unknown, display: piece?.unknown ? 'none' : 'flex' });
     }
     result.setStyle({ visible: !piece?.unknown }); result.invalidate();
   };
-  const choose = (next: string) => { if (model.selected === next) return; model = { ...model, selected: next }; listed = null; options.onSelect(next); list.updateRecipeList({ rows: rows(), groups: groups(), selected: next }); refreshPiece(); };
+  const choose = (next: string) => { if (model.selected === next) return; model = { ...model, selected: next, laid: null }; listed = null; options.onSelect(next); list.updateRecipeList({ rows: rows(), groups: groups(), selected: next }); refreshPiece(); };
 
   // ---------- where things stand ----------
   const parts: readonly UiElement[] = [head, status, facts, aboutHost, result, ...(patternSide ? [patternSide] : []), ...buttons];

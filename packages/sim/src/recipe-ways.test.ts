@@ -85,8 +85,10 @@ describe('what the workbench may show as something still to find', () => {
 
   it('never names a recipe nobody can find', () => {
     expect(found.filter((id) => ways.get(`recipe:${id}`)!.length === 0)).toEqual([]);
-    const lost = { ...registry, shops: new Map(), npcs: new Map(), quests: new Map(), loots: new Map(), enemies: new Map(), encounters: new Map() };
-    expect(recipesToFind(lost, made, new Set()).length).toBeLessThan(found.length);
+    // In the same trade there are recipes without a way, and none of them is named.
+    const lost = RECIPES_WITHOUT_A_WAY.filter((id) => { const recipe = registry.compiled.recipes[id]; return recipe?.trade !== undefined && tradesBegun(registry, made).includes(recipe.trade) && recipeAtGrid(recipe.station); });
+    expect(lost.length).toBeGreaterThan(0);
+    expect(found.filter((id) => lost.includes(id))).toEqual([]);
   });
 
   it('gives a hint for a way that has one, and names the book with its seller', () => {

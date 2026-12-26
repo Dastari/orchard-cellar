@@ -57,11 +57,18 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
   /** Something lies where the chosen pattern wants something else. */
   const blocked = () => snapshot.pattern.some(Boolean) && places.some(({ index }) => { const stack = laid(index); return stack !== null && stack.itemKind !== snapshot.pattern[index]; });
 
+  /** Whoever lays things out sees what comes of it, until they pick a line of the list. */
+  let follow = true;
+  /** What lies there makes something else than the chosen piece, and that is what the page shows. */
+  const byHand = () => !!snapshot.output && follow && (snapshot.making ? snapshot.making !== snapshot.selected : snapshot.selected === null);
+  /** What the nine places make, unless the page shows another piece. */
+  const lying = () => snapshot.output && (byHand() || !snapshot.making || snapshot.making === snapshot.selected) ? snapshot.output : null;
+
   // What lies in the nine places comes out here. While they are empty the place shows the chosen piece, which a press makes.
   const chosen = () => snapshot.recipes.find(({ id }) => id === snapshot.selected) ?? null;
-  const straight = () => { const recipe = chosen(); return !snapshot.output && options.onMake && recipe && !recipe.unknown && (recipe.status ?? 'ready') === 'ready' && recipe.output ? recipe : null; };
-  const result = uiSlot({ label: 'Craft result', activateOn: 'up', ...common, controller: undefined, stack: () => snapshot.output ?? straight()?.output ?? null, ghost: () => { const recipe = chosen(); return recipe && !recipe.unknown ? recipe.output ?? null : null; },
-    onPress: event => { if (snapshot.requirement) return; const recipe = straight(); if (snapshot.output) options.onCraft(event.shiftKey === true); else if (recipe) options.onMake!(recipe.id, event.shiftKey === true ? piecesOf(recipe) : 1); } });
+  const straight = () => { const recipe = chosen(); return !lying() && options.onMake && recipe && !recipe.unknown && (recipe.status ?? 'ready') === 'ready' && recipe.output ? recipe : null; };
+  const result = uiSlot({ label: 'Craft result', activateOn: 'up', ...common, controller: undefined, stack: () => lying() ?? straight()?.output ?? null, ghost: () => { const recipe = chosen(); return recipe && !recipe.unknown ? recipe.output ?? null : null; },
+    onPress: event => { if (snapshot.requirement && lying()) return; const recipe = straight(); if (lying()) options.onCraft(event.shiftKey === true); else if (recipe) options.onMake!(recipe.id, event.shiftKey === true ? piecesOf(recipe) : 1); } });
   const slots = uiInventoryGrid({ ...common, id: `${definition.id}.pane.${grid?.id ?? 'grid'}`, container: at, columns: 3, fixedColumns: true, layout: { width: 'fit', shrink: 0 },
     ...(grid ? { cells: uiFramePaneCells(definition, grid, bindings(grid)).slice(0, PLACES) } : { count: PLACES }),
     // Under goods that do not fit it the pattern would only confuse.
@@ -76,26 +83,32 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
   const nameOf = (stack: ItemStack) => snapshot.recipes.find(({ output, unknown }) => !unknown && output?.itemKind === stack.itemKind)?.label ?? options.contentRegistry?.()?.items.get(`item:${stack.itemKind}`)?.displayName ?? itemDefinition(stack.itemKind)?.displayName ?? stack.itemKind;
   const notice = (): { readonly state: UiStatusState; readonly text: string } => snapshot.requirement ? { state: 'locked', text: snapshot.requirement } : snapshot.output ? { state: 'ready', text: `Ready: ${nameOf(snapshot.output)}` }
     : any() ? { state: 'needs', text: 'This makes nothing yet' } : { state: 'needs', text: 'Pick a recipe' };
+  const laidPiece = (): UiTradeBenchPiece | null => {
+    if (!byHand()) return null; const output = snapshot.output!, recipe = snapshot.recipes.find(({ id, unknown }) => id === snapshot.making && !unknown);
+    const stacks = places.flatMap(({ index }) => laid(index) ?? []), pieces = stacks.length ? Math.min(...stacks.map(({ quantity }) => quantity)) : 1;
+    const base: UiTradeBenchPiece = recipe ? pieceOf(recipe) : { id: snapshot.making ?? output.itemKind, name: nameOf(output), output, group: '', line: '', gives: [], experience: 0, firstBonus: 0, pieces, needs: [] };
+    const { locked: _locked, ...piece } = base; return { ...piece, output, pieces, ...(snapshot.requirement ? { locked: snapshot.requirement } : {}) };
+  };
   const model = (): UiTradeBenchModel => { if (from !== snapshot.recipes) { from = snapshot.recipes; pieces = snapshot.recipes.map(pieceOf); }
-    return { id: 'crafting', title: snapshot.byHand ? 'By Hand' : 'Workbench', pieces, selected: snapshot.selected ?? snapshot.making ?? null, ...(snapshot.groups ? { groups: snapshot.groups } : {}), notice: notice() }; };
+    return { id: 'crafting', title: snapshot.byHand ? 'By Hand' : 'Workbench', pieces, selected: byHand() ? null : snapshot.selected, laid: laidPiece(), ...(snapshot.groups ? { groups: snapshot.groups } : {}), notice: notice() }; };
 
   const controls = options.inventoryControls?.[bag], capacity = () => Math.min(bagSlots.length, controls?.capacity?.() ?? Infinity);
   const used = () => { let count = 0; for (let index = 0, end = capacity(); index < end; index++) if (controller?.model.stack({ container: bag, index })) count++; return count; };
   const bench = uiTradeBench({ model: model(), artwork: options.artwork, iconAnimation: options.iconAnimation, result: uiTooltip(() => snapshot.requirement ?? RESULT_HINT, result), query: options.recipeFilter, onQuery: options.onRecipeFilter, onClose: options.onClose,
     pattern: { slots, any, blocked, place: id => options.onRecipe(id), clear: () => { for (const { index } of places) if (laid(index)) controller?.quickMove({ container: at, index }); } },
-    onSelect: id => { snapshot = { ...snapshot, selected: id, pattern: chosenPattern(id) }; options.onLook?.(id); refresh(); },
-    // Without a way to make things from the bag, the nine places are the only one.
-    onMake: (id, count) => { if (options.onMake) options.onMake(id, count); else if (snapshot.output) options.onCraft(count > 1); },
+    onSelect: id => { follow = false; snapshot = { ...snapshot, selected: id, pattern: chosenPattern(id) }; options.onLook?.(id); refresh(); },
+    // One piece comes from what lies there. More of a known piece come from the bag as well, and what lies there goes last.
+    onMake: (id, count) => { if (lying() && (count === 1 || byHand() || !options.onMake)) options.onCraft(count > 1); else options.onMake?.(id, count); },
     ...(bagPane ? { bagCapacity: capacity, ...(options.slotActions ? { bagActions: options.slotActions } : {}), bag: ({ rows, columns, touch, onClose }) => uiMachineBackpack({ id: `${definition.id}.backpack`, rows, columns, touch, usable: item => bench.benchUses(item.itemKind), hint: () => touch ? 'Tap lays a stack out.' : 'Shift-click lays a stack out.',
       used: () => ({ count: used(), capacity: capacity() }), ...(options.slotActions ? { actions: options.slotActions } : {}), backpack: { ...common, ...controls, id: `${definition.id}.pane.${bagPane.id}`, container: bag, cells: uiFramePaneCells(definition, bagPane, bagSlots) },
       ...(belt ? { belt: { ...common, container: belt, selected: options.hotbarSelected ?? (() => -1), ...(options.hotbarStatus ? { cellStatus: options.hotbarStatus } : {}) } } : {}), ...(onClose ? { onClose } : {}) }) } : {}) });
   const chosenPattern = (id: string) => snapshot.recipes.find(recipe => recipe.id === id)?.pattern ?? [];
   let bagSize = capacity();
   const refresh = () => {
-    result.setDisabled(!snapshot.output && !straight() || Boolean(snapshot.requirement && snapshot.output)); result.invalidate(); slots.invalidate(); bench.updateBench(model());
+    result.setDisabled(!lying() && !straight() || Boolean(snapshot.requirement && lying())); result.invalidate(); slots.invalidate(); bench.updateBench(model());
     if (capacity() !== bagSize) { bagSize = capacity(); bench.invalidate(); }
   };
-  const updateCrafting = (next: UiCraftingSnapshot): void => { snapshot = next; refresh(); };
+  const updateCrafting = (next: UiCraftingSnapshot): void => { if (next.making !== snapshot.making || next.output?.itemKind !== snapshot.output?.itemKind) follow = true; snapshot = next; refresh(); };
   refresh();
   return Object.assign(bench, { updateCrafting, setCraftingViewport: (width: number, height: number, touch = false) => bench.arrangeBench(width, height, touch), updateState: () => {}, updateTiming: () => {} });
 }

@@ -177,3 +177,29 @@ it('shortens only the list to the search word (BUG-181)', () => {
   expect(root.entries().filter(({ element }) => element.kind === 'recipe-row').map(({ element }) => element.label.split('.')[0])).toEqual(['Stick']);
   root.dispose(); controller.dispose();
 });
+
+it('shows what the laid out things make, until the player picks a line, and makes that', () => {
+  const axe = { id: 'axe', label: 'Wooden Axe', status: 'missing' as const, output: { itemKind: 'wooden_axe', quantity: 1 }, pattern: ['plank'], ingredients: [{ itemKind: 'stick', name: 'Stick', need: 2, have: 0 }] };
+  const chosen: UiCraftingSnapshot = { recipes: [axe, PLANKS], selected: 'axe', pattern: ['plank'], output: null };
+  const one = bench(chosen, [1280, 720]), says = () => one.root.entries().find(({ element }) => element.kind === 'bench-status')!.element.label;
+  expect(says()).toBe('Missing 2 sticks');
+  // A backpack nobody has told about: its name comes from the goods, and Make takes what lies there.
+  const laid: UiCraftingSnapshot = { ...chosen, output: { itemKind: 'backpack', quantity: 1 }, making: 'backpack' };
+  one.frame.updateCrafting(laid); expect(says()).toMatch(/^Ready: .*Backpack$/u); expect(one.labels()).not.toContain('Missing 2 sticks');
+  expect(one.node('crafting.make')!.disabled).toBe(false); one.press('crafting.make'); expect(one.onCraft).toHaveBeenLastCalledWith(false); expect(one.onMake).not.toHaveBeenCalled();
+  expect(one.node('crafting.place')!.label).toBe('Clear');
+  // Picking a line shows that line again, although the things still lie there.
+  const { rect } = one.root.entries().find(({ element }) => element.kind === 'recipe-row' && element.label.startsWith('Wooden Planks'))!.element;
+  for (const type of ['down', 'up'] as const) one.root.pointer({ type, point: { x: rect.x + 30, y: rect.y + 8 }, button: 0, pointerId: 1 }); one.root.arrange();
+  expect(one.onLook).toHaveBeenLastCalledWith('planks'); expect(says()).toBe('Enough for 13'); one.onCraft.mockClear();
+  one.press('crafting.make'); expect(one.onMake).toHaveBeenLastCalledWith('planks', 1); expect(one.onCraft).not.toHaveBeenCalled();
+  // As soon as something else is laid out, that comes first again.
+  one.frame.updateCrafting({ ...laid, selected: 'planks', making: 'sticks', output: { itemKind: 'stick', quantity: 4 } }); expect(says()).toMatch(/^Ready: .*Stick$/u);
+  one.dispose();
+});
+
+it('makes one piece from what Place has laid out, and many from the bag as well', () => {
+  const one = bench({ recipes: [PLANKS], selected: 'planks', pattern: ['wood'], output: { itemKind: 'plank', quantity: 4 }, making: 'planks' }, [1280, 720]);
+  one.press('crafting.make'); expect(one.onCraft).toHaveBeenLastCalledWith(false); expect(one.onMake).not.toHaveBeenCalled();
+  one.press('crafting.make-all'); expect(one.onMake).toHaveBeenLastCalledWith('planks', 13); one.dispose();
+});
