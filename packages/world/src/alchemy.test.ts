@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, knownLore, parseAlchemyLore, type AlchemyTrack, type CarriedContainers, type ContentRegistry, type OwnAlchemy, type RecipeDefinition } from '@orchard/sim';
 
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
-import { beginAtBench, fillVials, handAtBench, HEALING_HAND, ownAlchemyRows, putAway, takeRepeated, upsertAlchemyLore, type AlchemyBegin, type AlchemyDependencies } from './alchemy.js';
+import { beginAtBench, fillVials, handAtBench, HEALING_HAND, knowsMixtures, ownAlchemyRows, putAway, takeRepeated, teachMixtures, upsertAlchemyLore, type AlchemyBegin, type AlchemyDependencies } from './alchemy.js';
 import type { WorldReducerContext } from './index.js';
 import type { Identity } from 'spacetimedb';
 
@@ -71,6 +71,11 @@ describe('the Alchemy Bench on the server', () => {
   it('forgives one slip to practised hands', () => {
     const { begin, grindAll, count, rows, seen } = bench(RICH), slip = () => { const before = count('health_potion_standard') + count('health_potion_minor'); begin(); grindAll(8); return count('health_potion_minor') - before; };
     const plain = slip(); rows.own = { ...rows.own!, notesJson: JSON.stringify({ ...JSON.parse(rows.own!.notesJson) as object, healed: HEALING_HAND }) }; expect(seen().forgiven).toEqual(['healing']); expect(slip()).toBeGreaterThanOrEqual(plain);
+  });
+  it('learns from a leaflet what it names and nothing more', () => {
+    const { ctx, seen, begin } = bench(RICH), known = () => seen().known.mixtures.map(({ id }) => id); expect(known()).toEqual(['lab_one']); expect(knowsMixtures(ctx.db, me, ['mixture:lab_two'])).toBe(false);
+    begin(); expect(teachMixtures(ctx, me, ['mixture:lab_two'])).toBe(1); expect(known()).toEqual(['lab_one', 'lab_two']); expect(seen().desk.work).not.toBeNull(); expect(seen().known.traits).toEqual({});
+    expect(teachMixtures(ctx, me, ['mixture:lab_two'])).toBe(0); expect(knowsMixtures(ctx.db, me, ['mixture:lab_two'])).toBe(true);
   });
   it('needs a bench, a lore and its glass', () => {
     const { begin, world, does, deps, ctx } = bench([['parsley', 90], ['garlic', 90], ['water', 9]]); world.near = false; expect(() => { begin(); }).toThrow('station_required'); world.near = true; begin();

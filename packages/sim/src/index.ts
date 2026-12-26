@@ -40,6 +40,7 @@ export * from './smithing.js';
 export * from './alchemy.js';
 export * from './alchemy-desk.js';
 export * from './alchemy-lore.js';
+export * from './potions.js';
 export * from './trades.js';
 export * from './recipe-ways.js';
 export * from './bench-work.js';

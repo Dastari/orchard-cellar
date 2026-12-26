@@ -92,13 +92,13 @@ export class AlchemyBench {
       const picks = one.pair.map((property) => this.waysTo(property, one.bases[0]!)[0] ?? null) as unknown as Pair, able = !picks.includes(null) && this.missing(this.needs(picks, one.bases[0]!, 0, one)) === null;
       return { id: one.id, name: this.nameOf(one.outputs[0]!), output: { itemKind: one.outputs[0]!, quantity: 1 }, able };
     })];
-    const unknown = mixture !== null && pair.includes(null), made = mixture === null ? null : alchemyYield(mixture, size, 0), found = mixture === null && pair[0] !== null && pair[1] !== null && this.trait(pair[0]) && this.trait(pair[1]) ? this.pairNote(own, pair as readonly [Pick, Pick], base) : null;
+    const unknown = mixture !== null && pair.includes(null), made = mixture === null ? null : alchemyYield(mixture, size, 0, base), found = mixture === null && pair[0] !== null && pair[1] !== null && this.trait(pair[0]) && this.trait(pair[1]) ? this.pairNote(own, pair as readonly [Pick, Pick], base) : null;
     const repeat = desk.repeat, wait = repeat === null ? 0 : Number(repeat.endsTick - now), glass = made === null ? 4 : made.quantity, glassShort = glass - facts.count(ALCHEMY_VIAL);
     const status = repeat !== null ? wait > 0 ? { state: 'working' as const, text: `As last time: ${seconds(wait)}` } : { state: 'ready' as const, text: 'Finished. Take it' }
       : this.news !== null && this.now() < this.news.until ? { state: 'ready' as const, text: this.news.text }
         : desk.jars.length >= 3 ? { state: 'needs' as const, text: 'All three jars are full' } : unknown ? { state: 'needs' as const, text: 'Find out what gives this' } : pair.includes(null) ? { state: 'off' as const, text: 'Choose two goods' }
           : short !== null ? { state: 'needs' as const, text: short } : glassShort > 0 ? { state: 'needs' as const, text: `Missing ${glassShort} ${this.nameOf(ALCHEMY_VIAL)}` } : found !== null ? { state: 'waiting' as const, text: found } : { state: 'ready' as const, text: 'You have all it needs' };
-    const level = mixture === null ? 0 : facts.level(mixture.track), clean = mixture !== null && 'clean' in mixture && mixture.clean === true, last = mixture === null || size > 1 ? null : alchemyRepeat(mixture, size);
+    const level = mixture === null ? 0 : facts.level(mixture.track), clean = mixture !== null && 'clean' in mixture && mixture.clean === true, last = mixture === null || size > 1 ? null : alchemyRepeat(mixture, size, base);
     return {
       choices, chosen: this.chosen, name: mixture === null ? 'Try something' : this.nameOf(mixture.outputs[size]!), line: mixture === null ? 'Two goods, one base. The notebook keeps what you find.' : `${made!.quantity} at once, when every step is clean`, output: made,
       goods: [goods(pair[0]), goods(pair[1])], ways: [ways(pair[0]), ways(pair[1])], way: [pair[0]?.way ?? '', pair[1]?.way ?? ''],
@@ -122,7 +122,7 @@ export class AlchemyBench {
 
   private working(own: OwnAlchemy, work: AlchemyWork): UiAlchemyWorking {
     const mixture = this.outcome(work), steps = alchemyStepsOf(work), slips = slipsOf(work), at = work.goods[work.at], trait = this.trait(at), hands = mixture !== null && own.forgiven.includes(mixture.hand) ? 1 : 0;
-    const promised = mixture === null ? null : alchemyYield(mixture, work.size, Math.max(0, slips - hands)), cooked = cookedBy(work, own.known, this.tick());
+    const promised = mixture === null ? null : alchemyYield(mixture, work.size, Math.max(0, slips - hands), work.base), cooked = cookedBy(work, own.known, this.tick());
     const goods = (index: 0 | 1): UiAlchemyGoods => { const one = work.goods[index]; return { itemKind: one.itemKind, name: this.nameOf(one.itemKind), count: alchemyPortion(this.priceOf(one.itemKind), work.base, work.size) ?? 1, property: this.trait(one)?.property ?? null, how: HOW[one.way], ...this.stateOf(work, index, cooked[index]) }; };
     const [aside, primary] = this.actions(work);
     return {

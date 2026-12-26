@@ -1290,6 +1290,26 @@
     ]
   },
   {
+    "id": "statistic:potions_drunk",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Potions Drunk",
+    "description": "Potions and draughts drunk, split by kind.",
+    "category": "items",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "item_kind",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000",
+      "10000"
+    ]
+  },
+  {
     "id": "statistic:press_cycles_completed",
     "kind": "statistic",
     "schemaVersion": 1,

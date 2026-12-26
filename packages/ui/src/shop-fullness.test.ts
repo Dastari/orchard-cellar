@@ -148,6 +148,11 @@ describe('the Sell window when shops get full', () => {
     expect(goodsNote(registry, 'fine_cherry_wine', '4|3|Ada')).toBe('3 of 5 stars\n+8% melee power\n+8% ranged power\nLasts 150 minutes\nOne drink at a time\nMade by Ada, year 3');
     expect(goodsNote(registry, 'apple', '2')).toBe('2 of 5 stars'); expect(goodsNote(registry, 'apple')).toBeNull();
   });
+  it('says what a potion does: at once, little by little, or for a while', () => {
+    expect(goodsNote(registry, 'health_potion_standard')).toBe('30 health at once\nOne potion every 20 seconds');
+    expect(goodsNote(registry, 'mending_potion_minor')).toBe('12 health over a minute\nOne potion every 20 seconds');
+    expect(goodsNote(registry, 'long_cooling_potion_greater')).toBe('+35% heat resistance\nLasts 6 minutes\nOne potion every 20 seconds');
+  });
 
   // Pictures for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/shop-fullness.test.ts
   it.skipIf(process.env['DESIGN_RENDER'] !== '1')('draws the window', async () => {

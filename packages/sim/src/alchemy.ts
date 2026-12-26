@@ -248,8 +248,11 @@ export function mixtureOf(lore: AlchemyLore, goods: readonly [Pick<AlchemyGoods,
   if (base === 'sunflower_oil' && goods.some(({ itemKind }) => !lore.oilGoods.includes(itemKind))) return null;
   return lore.mixtures.find((mixture) => pairKey(...mixture.pair) === pairKey(a, b) && mixture.bases.includes(base)) ?? null;
 }
+/** Clear Spirit in place of water makes a draught last half as long again. It is an item of its own. */
+export const longDraught = (itemKind: string): string => `long_${itemKind}`;
 /** What the work gives, by how many steps slipped. Never nothing. */
-export function alchemyYield(mixture: Pick<AlchemyMixture, 'outputs' | 'bases'>, size: AlchemySize, slips: number): { readonly itemKind: string; readonly quantity: number } {
+export function alchemyYield(mixture: Pick<AlchemyMixture, 'outputs' | 'bases'>, size: AlchemySize, slips: number, base: AlchemyBase = 'water'): { readonly itemKind: string; readonly quantity: number } {
+  if (base === 'clear_spirit') return alchemyYield({ ...mixture, outputs: mixture.outputs.map(longDraught) }, size, slips);
   if (mixture.outputs.length === 1) {
     const usual = mixture.bases.includes('sunflower_oil') ? ALCHEMY_FLASKS : ALCHEMY_VIALS;
     return { itemKind: mixture.outputs[0]!, quantity: Math.max(1, slips === 0 ? usual + 1 : slips === 1 ? usual : usual - 1) };
@@ -260,7 +263,7 @@ export function alchemyYield(mixture: Pick<AlchemyMixture, 'outputs' | 'bases'>,
   return { itemKind: mixture.outputs[0]!, quantity: ALCHEMY_VIALS - 1 };
 }
 /** The bench does it as last time: like one slip, and never the greatest size. */
-export const alchemyRepeat = (mixture: Pick<AlchemyMixture, 'outputs' | 'bases'>, size: AlchemySize) => alchemyYield(mixture, size > 1 ? 1 : size, 1);
+export const alchemyRepeat = (mixture: Pick<AlchemyMixture, 'outputs' | 'bases'>, size: AlchemySize, base: AlchemyBase = 'water') => alchemyYield(mixture, size > 1 ? 1 : size, 1, base);
 
 // ---- the notebook ----
 
@@ -285,6 +288,10 @@ export function notesAfter(notes: AlchemyNotes, lore: AlchemyLore, work: Pick<Al
   if (properties.length < 2) return known;
   return { ...known, barren: add(known.barren, `${pairKey(properties[0]!, properties[1]!)}@${work.base}`), stirs: add(known.stirs, ...properties.filter((property) => lore.mixtures.some(({ pair }) => pair.includes(property)))) };
 }
+/** Mixtures that a leaflet, a book or a lesson may teach, for content to name as `mixture:<id>`. Only the name is public:
+ * what goes into one is told by the world to whoever has learnt it. Not here means that nothing teaches it, not that there is none. */
+export const TAUGHT_MIXTURES: readonly string[] = ['slow_mending', 'mana', 'warming', 'cooling', 'spirit'];
+export const isTaughtMixture = (reference: string): boolean => reference.startsWith('mixture:') && TAUGHT_MIXTURES.includes(reference.slice('mixture:'.length));
 /** Which mixtures one can make: the first ones, and those one has found or been taught. */
 export const knowsMixture = (notes: Pick<AlchemyNotes, 'mixtures'>, mixture: Pick<AlchemyMixture, 'id' | 'first'>): boolean => mixture.first === true || notes.mixtures.includes(mixture.id);
 

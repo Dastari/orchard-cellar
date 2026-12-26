@@ -4041,6 +4041,98 @@
     }
   },
   {
+    "id": "item:clear_spirit",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Clear Spirit",
+    "icon": {
+      "asset": "item_alchemy_clear_spirit"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "item.resource",
+      "alchemy.mixture",
+      "alchemy.base"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:clear_spirit_leaflet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Clear Spirit at Home",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 180,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:spirit"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:clear_waters_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "On Clear Waters",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 320,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:mana"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:climbing_rope",
     "kind": "item",
     "schemaVersion": 1,
@@ -4733,6 +4825,174 @@
       "slot": "head",
       "itemLevel": 4
     }
+  },
+  {
+    "id": "item:cool_head_leaflet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Keep a Cool Head",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:cooling"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cooling_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greater Cooling Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_mana_flow_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GREATER COOLING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cooling_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "cooling_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cooling_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Minor Cooling Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_mana_flow_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MINOR COOLING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cooling_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "cooling_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:cooling_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cooling Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_mana_flow_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK COOLING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cooling_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "cooling_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:coop",
@@ -25166,16 +25426,41 @@
     "icon": {
       "asset": "icon_alchemy_potion_healing_greater"
     },
-    "maxStack": 20,
+    "maxStack": 16,
     "tags": [
       "item.crafted",
+      "item.consumable",
       "item.potion",
       "alchemy.mixture"
     ],
     "economy": {
       "buy": null,
       "sell": 96
-    }
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GREATER HEALTH POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "health_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "health_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:health_potion_minor",
@@ -25185,16 +25470,41 @@
     "icon": {
       "asset": "icon_alchemy_potion_healing_minor"
     },
-    "maxStack": 20,
+    "maxStack": 16,
     "tags": [
       "item.crafted",
+      "item.consumable",
       "item.potion",
       "alchemy.mixture"
     ],
     "economy": {
-      "buy": null,
+      "buy": 60,
       "sell": 24
-    }
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MINOR HEALTH POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "health_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "health_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:health_potion_standard",
@@ -25204,16 +25514,41 @@
     "icon": {
       "asset": "icon_alchemy_potion_healing_standard"
     },
-    "maxStack": 20,
+    "maxStack": 16,
     "tags": [
       "item.crafted",
+      "item.consumable",
       "item.potion",
       "alchemy.mixture"
     ],
     "economy": {
       "buy": null,
       "sell": 48
-    }
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK HEALTH POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "health_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "health_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:hearth_angler_pendant",
@@ -28613,6 +28948,42 @@
     }
   },
   {
+    "id": "item:herbalist_notes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Notes from the Marsh",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 260,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:slow_mending"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:hide_trousers",
     "kind": "item",
     "schemaVersion": 1,
@@ -30990,6 +31361,270 @@
     }
   },
   {
+    "id": "item:long_cooling_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Greater Cooling Draught",
+    "icon": {
+      "asset": "item_alchemy_long_cooling_potion_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG GREATER COOLING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_cooling_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_cooling_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_cooling_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Minor Cooling Draught",
+    "icon": {
+      "asset": "item_alchemy_long_cooling_potion_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG MINOR COOLING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_cooling_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_cooling_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_cooling_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Cooling Draught",
+    "icon": {
+      "asset": "item_alchemy_long_cooling_potion_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG COOLING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_cooling_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_cooling_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_mending_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Greater Mending Draught",
+    "icon": {
+      "asset": "item_alchemy_long_mending_potion_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG GREATER MENDING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_mending_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_mending_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_mending_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Minor Mending Draught",
+    "icon": {
+      "asset": "item_alchemy_long_mending_potion_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG MINOR MENDING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_mending_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_mending_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_mending_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Mending Draught",
+    "icon": {
+      "asset": "item_alchemy_long_mending_potion_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG MENDING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_mending_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_mending_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:long_robe",
     "kind": "item",
     "schemaVersion": 1,
@@ -31126,6 +31761,138 @@
       "slot": "legs",
       "itemLevel": 9
     }
+  },
+  {
+    "id": "item:long_warming_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Greater Warming Draught",
+    "icon": {
+      "asset": "item_alchemy_long_warming_potion_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG GREATER WARMING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_warming_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_warming_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_warming_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Minor Warming Draught",
+    "icon": {
+      "asset": "item_alchemy_long_warming_potion_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG MINOR WARMING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_warming_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_warming_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:long_warming_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Warming Draught",
+    "icon": {
+      "asset": "item_alchemy_long_warming_potion_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK LONG WARMING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "long_warming_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "long_warming_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:long_yew_bow",
@@ -31417,6 +32184,138 @@
       "buy": null,
       "sell": 30
     }
+  },
+  {
+    "id": "item:mana_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greater Mana Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_mana_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GREATER MANA POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "mana_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "mana_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:mana_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Minor Mana Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_mana_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MINOR MANA POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "mana_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "mana_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:mana_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mana Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_mana_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MANA POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "mana_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "mana_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:mantel_clock",
@@ -31890,6 +32789,138 @@
       "buy": null,
       "sell": 11
     }
+  },
+  {
+    "id": "item:mending_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greater Mending Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_regeneration_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GREATER MENDING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "mending_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "mending_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:mending_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Minor Mending Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_regeneration_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MINOR MENDING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "mending_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "mending_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:mending_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mending Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_regeneration_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MENDING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "mending_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "mending_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:milk",
@@ -45962,6 +46993,138 @@
     }
   },
   {
+    "id": "item:vigour_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greater Vigour Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_vigour_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GREATER VIGOUR POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "vigour_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "vigour_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:vigour_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Minor Vigour Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_vigour_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MINOR VIGOUR POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "vigour_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "vigour_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:vigour_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vigour Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_vigour_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK VIGOUR POTION",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "vigour_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "vigour_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:wader_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -46549,6 +47712,174 @@
       "buy": null,
       "sell": 11
     }
+  },
+  {
+    "id": "item:warm_hands_leaflet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Warm Hands in the Snow",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:warming"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:warming_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greater Warming Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_vigour_flow_greater"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GREATER WARMING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "warming_potion_greater"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "warming_potion_greater"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:warming_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Minor Warming Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_vigour_flow_minor"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK MINOR WARMING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "warming_potion_minor"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "warming_potion_minor"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:warming_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Warming Draught",
+    "icon": {
+      "asset": "icon_alchemy_potion_vigour_flow_standard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.consumable",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK WARMING DRAUGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "warming_potion_standard"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "potions_drunk",
+              "subject": "warming_potion_standard"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:watch",

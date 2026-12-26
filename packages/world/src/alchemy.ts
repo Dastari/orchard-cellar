@@ -1,6 +1,6 @@
 import {
   ALCHEMY_ACTS, ALCHEMY_BASES, ALCHEMY_DREGS, ALCHEMY_VIAL, ALCHEMY_WAYS, alchemyBaseAmount, alchemyFromJson, alchemyLoreIssues, alchemyPortion, alchemyRepeat, alchemyToJson, alchemyYield,
-  atDesk, beginAlchemy, deskHasRoom, deskIsFree, deskSeenBy, EMPTY_ALCHEMY_DESK, EMPTY_ALCHEMY_NOTES, endMixing, isUntouched, itemContainerContentResolver, knownLore, knowsMixture, MAX_ALCHEMY_LORE_BYTES,
+  atDesk, beginAlchemy, deskHasRoom, deskIsFree, deskSeenBy, EMPTY_ALCHEMY_DESK, EMPTY_ALCHEMY_NOTES, endMixing, isUntouched, itemContainerContentResolver, knownLore, knowsMixture, learnMixtures, MAX_ALCHEMY_LORE_BYTES,
   mixtureOf, notesAfter, parseAlchemyLore, quickMoveItemStack, REPEAT_TICKS, slipsOf, takeGoods, traitKey,
   type AlchemyAct, type AlchemyBase, type AlchemyDesk, type AlchemyLore, type AlchemyMixture, type AlchemyNotes, type AlchemySize, type AlchemyTrack, type AlchemyWay, type AlchemyWork, type CarriedContainers, type ContentRegistry, type RecipeDefinition,
 } from '@orchard/sim';
@@ -78,10 +78,20 @@ const ownOf = (db: Pick<AlchemyDb, 'player_alchemy'>, identity: Actor): Own => {
   const row = db.player_alchemy.identity.find(identity);
   return { desk: alchemyFromJson(row?.deskJson ?? '', EMPTY_ALCHEMY_DESK), notes: alchemyFromJson(row?.notesJson ?? '', EMPTY_ALCHEMY_NOTES) };
 };
-function keepOwn(ctx: WorldReducerContext, { desk, notes }: Own): void {
-  const row = { identity: ctx.sender, deskJson: alchemyToJson(desk), notesJson: alchemyToJson(notes) };
-  if (ctx.db.player_alchemy.identity.find(ctx.sender) === null) ctx.db.player_alchemy.insert(row); else ctx.db.player_alchemy.identity.update(row);
+function keepOwn(ctx: Pick<WorldReducerContext, 'db' | 'sender'>, { desk, notes }: Own, identity = ctx.sender): void {
+  const row = { identity, deskJson: alchemyToJson(desk), notesJson: alchemyToJson(notes) };
+  if (ctx.db.player_alchemy.identity.find(identity) === null) ctx.db.player_alchemy.insert(row); else ctx.db.player_alchemy.identity.update(row);
 }
+/** A leaflet or a lesson teaches mixtures, as `mixture:<id>`. Says how many of them were new. */
+export function teachMixtures(ctx: Pick<WorldReducerContext, 'db' | 'sender'>, identity: Actor, references: readonly string[]): number {
+  const own = ownOf(ctx.db, identity), notes = learnMixtures(own.notes, ...references.map((reference) => reference.replace('mixture:', '')));
+  if (notes.mixtures !== own.notes.mixtures) keepOwn(ctx, { ...own, notes }, identity);
+  return notes.mixtures.length - own.notes.mixtures.length;
+}
+export const knowsMixtures = (db: Pick<AlchemyDb, 'player_alchemy'>, identity: Actor, references: readonly string[]): boolean => {
+  const { mixtures } = ownOf(db, identity).notes;
+  return references.every((reference) => mixtures.includes(reference.replace('mixture:', '')));
+};
 const isMember = (db: Pick<AlchemyDb, 'player_guild'>, identity: Actor, guildId: string): boolean => { const state = db.player_guild.id.find(guildRowId(identity, guildId))?.state; return state === 'member' || state === 'finished'; };
 /** The parts at which somebody is forgiven one slip. */
 const forgivenOf = (db: Pick<AlchemyDb, 'player_guild'>, identity: Actor, lore: AlchemyLore, notes: AlchemyNotes): readonly string[] => [
@@ -148,9 +158,9 @@ export function beginAtBench(deps: AlchemyDependencies, ctx: WorldReducerContext
   if (begin.again) {
     if (mixture === null || !own.notes.clean.includes(mixture.id)) throw new SenderError('alchemy_not_by_heart');
     if (size === 2) throw new SenderError('alchemy_only_by_hand');
-    const made = alchemyRepeat(mixture, size);
+    const made = alchemyRepeat(mixture, size, base);
     keep(take(deps, ctx, carried, { ...goodsFor(registry, pair, base, size), [ALCHEMY_VIAL]: made.quantity }));
-    keepOwn(ctx, { ...own, desk: { ...own.desk, repeat: { mixtureId: mixture.id, size, startTick: now, endsTick: now + REPEAT_TICKS } } });
+    keepOwn(ctx, { ...own, desk: { ...own.desk, repeat: { mixtureId: mixture.id, size, base, startTick: now, endsTick: now + REPEAT_TICKS } } });
     return;
   }
   if (!deskHasRoom(own.desk)) throw new SenderError('alchemy_jars_full');
@@ -185,7 +195,7 @@ export function fillVials(deps: AlchemyDependencies, ctx: WorldReducerContext): 
   const work = mixed.work, slips = slipsOf(work), mixture = mixtureOf(lore, work.goods, work.base);
   if (mixture === null) handOver(deps, ctx, { itemKind: ALCHEMY_DREGS, quantity: 1 }, null, 0, 0);
   else {
-    const counted = forgivenOf(ctx.db, ctx.sender, lore, own.notes).includes(mixture.hand) ? Math.max(0, slips - 1) : slips, made = alchemyYield(mixture, work.size, counted);
+    const counted = forgivenOf(ctx.db, ctx.sender, lore, own.notes).includes(mixture.hand) ? Math.max(0, slips - 1) : slips, made = alchemyYield(mixture, work.size, counted, work.base);
     handOver(deps, ctx, made, mixture, made.quantity, mixture.experience * (work.size + 1));
   }
   const notes = notesAfter(own.notes, lore, work, slips);
@@ -197,7 +207,7 @@ export function takeRepeated(deps: AlchemyDependencies, ctx: WorldReducerContext
   if (!deps.benchNear(ctx)) throw new SenderError('station_required');
   if (repeat === null || mixture === undefined) throw new SenderError('nothing_at_the_bench');
   if (deps.now(ctx) < repeat.endsTick) throw new SenderError('hands_are_busy');
-  handOver(deps, ctx, alchemyRepeat(mixture, repeat.size), mixture, 0, mixture.experience);
+  handOver(deps, ctx, alchemyRepeat(mixture, repeat.size, repeat.base), mixture, 0, mixture.experience);
   keepOwn(ctx, { ...own, desk: { ...own.desk, repeat: null } });
 }
 const goodsOf = (registry: ContentRegistry, work: AlchemyWork, lore: AlchemyLore): Goods => goodsFor(registry, work.goods, work.base, work.size, mixtureOf(lore, work.goods, work.base)?.fine);

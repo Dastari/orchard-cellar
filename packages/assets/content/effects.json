@@ -61,6 +61,72 @@
     "course": "drink"
   },
   {
+    "id": "effect:cooling_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Greater Cooling Draught",
+    "maxStacks": 1,
+    "durationTicks": 4800,
+    "modifiers": [
+      {
+        "id": "effect.cooling_potion_greater.cooling",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 3500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.cooling",
+    "potion": {
+      "group": "guard",
+      "strength": 2
+    }
+  },
+  {
+    "id": "effect:cooling_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Minor Cooling Draught",
+    "maxStacks": 1,
+    "durationTicks": 2400,
+    "modifiers": [
+      {
+        "id": "effect.cooling_potion_minor.cooling",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.cooling",
+    "potion": {
+      "group": "guard",
+      "strength": 0
+    }
+  },
+  {
+    "id": "effect:cooling_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cooling Draught",
+    "maxStacks": 1,
+    "durationTicks": 3600,
+    "modifiers": [
+      {
+        "id": "effect.cooling_potion_standard.cooling",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.cooling",
+    "potion": {
+      "group": "guard",
+      "strength": 1
+    }
+  },
+  {
     "id": "effect:cranberry_rice",
     "kind": "effect",
     "schemaVersion": 1,
@@ -856,6 +922,57 @@
     "course": "drink"
   },
   {
+    "id": "effect:health_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Greater Health Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.health",
+    "potion": {
+      "group": "restore",
+      "strength": 2,
+      "restores": {
+        "healthCenti": 5000
+      }
+    }
+  },
+  {
+    "id": "effect:health_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Minor Health Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.health",
+    "potion": {
+      "group": "restore",
+      "strength": 0,
+      "restores": {
+        "healthCenti": 1500
+      }
+    }
+  },
+  {
+    "id": "effect:health_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Health Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.health",
+    "potion": {
+      "group": "restore",
+      "strength": 1,
+      "restores": {
+        "healthCenti": 3000
+      }
+    }
+  },
+  {
     "id": "effect:hearty_stew",
     "kind": "effect",
     "schemaVersion": 1,
@@ -965,6 +1082,255 @@
     "course": "meal"
   },
   {
+    "id": "effect:long_cooling_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Greater Cooling Draught",
+    "maxStacks": 1,
+    "durationTicks": 7200,
+    "modifiers": [
+      {
+        "id": "effect.long_cooling_potion_greater.cooling",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 3500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.cooling",
+    "potion": {
+      "group": "guard",
+      "strength": 2
+    }
+  },
+  {
+    "id": "effect:long_cooling_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Minor Cooling Draught",
+    "maxStacks": 1,
+    "durationTicks": 3600,
+    "modifiers": [
+      {
+        "id": "effect.long_cooling_potion_minor.cooling",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.cooling",
+    "potion": {
+      "group": "guard",
+      "strength": 0
+    }
+  },
+  {
+    "id": "effect:long_cooling_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Cooling Draught",
+    "maxStacks": 1,
+    "durationTicks": 5400,
+    "modifiers": [
+      {
+        "id": "effect.long_cooling_potion_standard.cooling",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.cooling",
+    "potion": {
+      "group": "guard",
+      "strength": 1
+    }
+  },
+  {
+    "id": "effect:long_mending_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Greater Mending Draught",
+    "maxStacks": 1,
+    "durationTicks": 1800,
+    "modifiers": [
+      {
+        "id": "effect.long_mending_potion_greater.mending",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 67,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.mending",
+    "potion": {
+      "group": "mend",
+      "strength": 2
+    }
+  },
+  {
+    "id": "effect:long_mending_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Minor Mending Draught",
+    "maxStacks": 1,
+    "durationTicks": 1800,
+    "modifiers": [
+      {
+        "id": "effect.long_mending_potion_minor.mending",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 20,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.mending",
+    "potion": {
+      "group": "mend",
+      "strength": 0
+    }
+  },
+  {
+    "id": "effect:long_mending_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Mending Draught",
+    "maxStacks": 1,
+    "durationTicks": 1800,
+    "modifiers": [
+      {
+        "id": "effect.long_mending_potion_standard.mending",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.mending",
+    "potion": {
+      "group": "mend",
+      "strength": 1
+    }
+  },
+  {
+    "id": "effect:long_warming_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Greater Warming Draught",
+    "maxStacks": 1,
+    "durationTicks": 7200,
+    "modifiers": [
+      {
+        "id": "effect.long_warming_potion_greater.warming",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 3500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.warming",
+    "potion": {
+      "group": "guard",
+      "strength": 2
+    }
+  },
+  {
+    "id": "effect:long_warming_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Minor Warming Draught",
+    "maxStacks": 1,
+    "durationTicks": 3600,
+    "modifiers": [
+      {
+        "id": "effect.long_warming_potion_minor.warming",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.warming",
+    "potion": {
+      "group": "guard",
+      "strength": 0
+    }
+  },
+  {
+    "id": "effect:long_warming_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Long Warming Draught",
+    "maxStacks": 1,
+    "durationTicks": 5400,
+    "modifiers": [
+      {
+        "id": "effect.long_warming_potion_standard.warming",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.warming",
+    "potion": {
+      "group": "guard",
+      "strength": 1
+    }
+  },
+  {
+    "id": "effect:mana_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Greater Mana Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.mana",
+    "potion": {
+      "group": "restore",
+      "strength": 2,
+      "restores": {
+        "manaCenti": 5000
+      }
+    }
+  },
+  {
+    "id": "effect:mana_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Minor Mana Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.mana",
+    "potion": {
+      "group": "restore",
+      "strength": 0,
+      "restores": {
+        "manaCenti": 1500
+      }
+    }
+  },
+  {
+    "id": "effect:mana_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Mana Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.mana",
+    "potion": {
+      "group": "restore",
+      "strength": 1,
+      "restores": {
+        "manaCenti": 3000
+      }
+    }
+  },
+  {
     "id": "effect:meat_pie",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1071,6 +1437,72 @@
       }
     ],
     "course": "meal"
+  },
+  {
+    "id": "effect:mending_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Greater Mending Draught",
+    "maxStacks": 1,
+    "durationTicks": 1200,
+    "modifiers": [
+      {
+        "id": "effect.mending_potion_greater.mending",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 67,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.mending",
+    "potion": {
+      "group": "mend",
+      "strength": 2
+    }
+  },
+  {
+    "id": "effect:mending_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Minor Mending Draught",
+    "maxStacks": 1,
+    "durationTicks": 1200,
+    "modifiers": [
+      {
+        "id": "effect.mending_potion_minor.mending",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 20,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.mending",
+    "potion": {
+      "group": "mend",
+      "strength": 0
+    }
+  },
+  {
+    "id": "effect:mending_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Mending Draught",
+    "maxStacks": 1,
+    "durationTicks": 1200,
+    "modifiers": [
+      {
+        "id": "effect.mending_potion_standard.mending",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.mending",
+    "potion": {
+      "group": "mend",
+      "strength": 1
+    }
   },
   {
     "id": "effect:noble_apple_wine",
@@ -1754,6 +2186,57 @@
     "course": "meal"
   },
   {
+    "id": "effect:vigour_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Greater Vigour Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.vigour",
+    "potion": {
+      "group": "restore",
+      "strength": 2,
+      "restores": {
+        "vigourCenti": 7500
+      }
+    }
+  },
+  {
+    "id": "effect:vigour_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Minor Vigour Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.vigour",
+    "potion": {
+      "group": "restore",
+      "strength": 0,
+      "restores": {
+        "vigourCenti": 2500
+      }
+    }
+  },
+  {
+    "id": "effect:vigour_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vigour Potion",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [],
+    "family": "potion.vigour",
+    "potion": {
+      "group": "restore",
+      "strength": 1,
+      "restores": {
+        "vigourCenti": 5000
+      }
+    }
+  },
+  {
     "id": "effect:warm_breeze",
     "kind": "effect",
     "schemaVersion": 1,
@@ -1769,6 +2252,72 @@
         "source": "effect"
       }
     ]
+  },
+  {
+    "id": "effect:warming_potion_greater",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Greater Warming Draught",
+    "maxStacks": 1,
+    "durationTicks": 4800,
+    "modifiers": [
+      {
+        "id": "effect.warming_potion_greater.warming",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 3500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.warming",
+    "potion": {
+      "group": "guard",
+      "strength": 2
+    }
+  },
+  {
+    "id": "effect:warming_potion_minor",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Minor Warming Draught",
+    "maxStacks": 1,
+    "durationTicks": 2400,
+    "modifiers": [
+      {
+        "id": "effect.warming_potion_minor.warming",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.warming",
+    "potion": {
+      "group": "guard",
+      "strength": 0
+    }
+  },
+  {
+    "id": "effect:warming_potion_standard",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Warming Draught",
+    "maxStacks": 1,
+    "durationTicks": 3600,
+    "modifiers": [
+      {
+        "id": "effect.warming_potion_standard.warming",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "family": "potion.warming",
+    "potion": {
+      "group": "guard",
+      "strength": 1
+    }
   },
   {
     "id": "effect:well_rested",

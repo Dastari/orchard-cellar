@@ -182,6 +182,7 @@
     "./smithing": "./src/smithing.ts",
     "./alchemy": "./src/alchemy.ts",
     "./alchemy-desk": "./src/alchemy-desk.ts",
+    "./potions": "./src/potions.ts",
     "./trades": "./src/trades.ts",
     "./recipe-ways": "./src/recipe-ways.ts",
     "./bench-work": "./src/bench-work.ts",

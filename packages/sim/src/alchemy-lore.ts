@@ -1,4 +1,4 @@
-import { ALCHEMY_BASES, ALCHEMY_HANDS, ALCHEMY_PROPERTIES, ALCHEMY_WAYS, pairKey, traitKey, type AlchemyBase, type AlchemyHand, type AlchemyLore, type AlchemyMark, type AlchemyMixture, type AlchemyProperty, type AlchemyTrack, type AlchemyTrait } from './alchemy.js';
+import { ALCHEMY_BASES, ALCHEMY_HANDS, ALCHEMY_PROPERTIES, ALCHEMY_WAYS, longDraught, pairKey, traitKey, type AlchemyBase, type AlchemyHand, type AlchemyLore, type AlchemyMark, type AlchemyMixture, type AlchemyProperty, type AlchemyTrack, type AlchemyTrait } from './alchemy.js';
 
 /** Reads the lore of alchemy from JSON and says what is wrong with it. The lore itself is not in this repository: the
  * owner puts it into the private table of a world, as with the places of spell pages. */
@@ -55,10 +55,12 @@ export function alchemyLoreIssues(lore: AlchemyLore, priceOf: (itemKind: string)
     if (one.pair.some((property) => ways(property).length === 0)) { issues.push(`${one.id} cannot be made: nothing gives one of its properties`); continue; }
     // The cheapest goods that make it, for every size and every number of slips.
     const base = one.bases[0]!, tube = price('glass_tube'), least = (property: AlchemyProperty, size: 0 | 1 | 2) => Math.min(...ways(property).map((itemKind) => { const each = priceOf(itemKind) ?? 0; return each * (portion(each, base, size) ?? 0); }));
-    const cost = (size: 0 | 1 | 2) => least(one.pair[0], size) + least(one.pair[1], size) + (base === 'sunflower_oil' ? 2 * price(base) : 0) + (size === 2 ? (one.fine ?? []).reduce((sum, { itemKind, quantity }) => sum + price(itemKind) * quantity, 0) : 0);
+    const cost = (size: 0 | 1 | 2) => least(one.pair[0], size) + least(one.pair[1], size) + (base === 'sunflower_oil' ? 2 * price(base) : base === 'clear_spirit' ? price(base) : 0) + (size === 2 ? (one.fine ?? []).reduce((sum, { itemKind, quantity }) => sum + price(itemKind) * quantity, 0) : 0);
     const honest = (itemKind: string, quantity: number, size: 0 | 1 | 2) => { const earns = quantity * price(itemKind), costs = cost(size) + quantity * tube; if (earns > costs) issues.push(`${one.id}: ${quantity} ${itemKind} sell for ${earns}, the goods for ${costs}`); };
     if (one.outputs.length === 1) honest(one.outputs[0]!, one.bases.includes('sunflower_oil') ? 3 : 5, 0);
     else one.outputs.forEach((itemKind, size) => { honest(itemKind, 4, size as 0 | 1 | 2); if (size > 0) honest(one.outputs[size - 1]!, 6, size as 0 | 1 | 2); });
+    // With spirit in place of water it is another item, for the price of the spirit more.
+    if (one.bases.includes('clear_spirit') && base !== 'clear_spirit') one.outputs.forEach((itemKind) => { if (price(longDraught(itemKind)) > price(itemKind)) issues.push(`${one.id}: ${longDraught(itemKind)} sells for more than ${itemKind}`); });
   }
   return issues;
 }
