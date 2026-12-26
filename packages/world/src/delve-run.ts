@@ -1,3 +1,4 @@
+import { rollSheet } from './recipe-finds.js';
 import { chance, chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
@@ -187,12 +188,20 @@ function findForAll(ctx: Context, s: DelveServices, run: Run, what: 'vein' | 'ch
   const registry = s.contentRegistry(ctx), { loots } = registry, theme = delveThemeKnown(run.theme) ? run.theme : 'cave', kind = isDelveRoomKind(run.roomKind) ? run.roomKind : 'combat';
   const tables = Array.from({ length: delveFindRolls(registry, what, kind, run.roomNumber) }, (): `loot:${string}` => delveLootId(theme, what));
   if (what === 'chest' && kind === 'vault' && delveIsDeep(registry, run.roomNumber)) tables.push(DELVE_DEEP_LOOT_ID);
-  for (const { identity } of presentOf(ctx, run.id)) for (const [roll, lootId] of tables.entries()) {
-    if (!loots.has(lootId) || loots.get(lootId)!.retired) continue;
-    for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick]) }).drops) {
-      const id = `${identity.toHexString()}:${itemKind}`, found = ctx.db.delve_find.id.find(id);
+  for (const { identity } of presentOf(ctx, run.id)) {
+    // The private key keeps different sheets of the same quality apart until they are safe.
+    const keep = ({ itemKind, quantity, label }: { itemKind: string; quantity: number; label?: string }) => {
+      const id = `${identity.toHexString()}:${itemKind}${label ? '|' + label : ''}`, found = ctx.db.delve_find.id.find(id);
       if (found === null) ctx.db.delve_find.insert({ id, identity, itemKind, secured: 0, loose: quantity });
       else ctx.db.delve_find.id.update({ ...found, loose: found.loose + quantity });
+    };
+    for (const [roll, lootId] of tables.entries()) {
+      if (!loots.has(lootId) || loots.get(lootId)!.retired) continue;
+      for (const drop of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick]) }).drops) keep(drop);
+    }
+    if (what !== 'vein') {
+      const sheet = rollSheet(ctx, registry, identity, 'delve_' + theme, [run.seed, run.roomNumber, what, tick]);
+      if (sheet) keep(sheet);
     }
   }
 }
@@ -202,11 +211,14 @@ function secureFinds(ctx: Context, run: Run): void {
   }
 }
 /** What somebody takes home, once: the rows are gone afterwards, with whatever was still at stake. */
-export function takeDelveFinds(ctx: Db, identity: Identity): readonly { readonly itemKind: string; readonly quantity: number }[] {
+export function takeDelveFinds(ctx: Db, identity: Identity): readonly { readonly itemKind: string; readonly quantity: number; readonly label?: string }[] {
   const finds = [...ctx.db.delve_find.by_identity.filter(identity)];
   for (const { id } of finds) ctx.db.delve_find.id.delete(id);
   ctx.db.delve_member.identity.delete(identity);
-  return finds.flatMap(({ itemKind, secured }) => secured > 0 ? [{ itemKind, quantity: secured }] : []);
+  return finds.flatMap(({ id, itemKind, secured }) => {
+    const label = id.split('|')[1];
+    return secured > 0 ? [{ itemKind, quantity: secured, ...(label ? { label } : {}) }] : [];
+  });
 }
 
 /** One of several goes home and the others go on. False: they were the last one, or the run is of the older kind. */

@@ -502,7 +502,7 @@ describe('OverworldConnection topside exploration fog integration', () => {
     expect(queriesDuringRetention).toBe(baselineQueries + TOPSIDE_STATIC_TOTAL_QUERIES);
 
     const activeStaticSubsBeforeExpiry = connection.activeSubscriptions().filter((sub) =>
-      sub.sql.some((sql) => sql.includes('world_placeable')),
+      sub.sql.some((sql) => sql.includes('world_placeable') && !sql.includes('room_world_placeable')),
     );
     expect(activeStaticSubsBeforeExpiry).toHaveLength(1 + retainedLeaseCountBefore);
 
@@ -523,7 +523,7 @@ describe('OverworldConnection topside exploration fog integration', () => {
     expect(network.topsideFogState().staticRetention.retainedCount).toBe(0);
     expect(network.metrics().subscriptionQueryCount).toBe(baselineQueries);
     const activeStaticSubsAfterExpiry = connection.activeSubscriptions().filter((sub) =>
-      sub.sql.some((sql) => sql.includes('world_placeable')),
+      sub.sql.some((sql) => sql.includes('world_placeable') && !sql.includes('room_world_placeable')),
     );
     expect(activeStaticSubsAfterExpiry).toHaveLength(1);
     // Verify the departed handle was actually unsubscribed!

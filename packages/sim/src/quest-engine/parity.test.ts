@@ -11,7 +11,7 @@ import { checkQuestGraph, questRoads } from './check.js';
 import type { QuestFacts } from './conditions.js';
 import { abandonQuestEffects, handInQuest, questGoalViews, questTopics, refreshQuest, settleQuest, startQuest, type QuestRun, type QuestStep } from './engine.js';
 import { questFitsOneList, questGraphFromDefinition } from './flat.js';
-import type { QuestEffect } from './model.js';
+import type { QuestEffect, QuestGraph } from './model.js';
 import { playQuestRoad } from './play.js';
 
 const people = new Map(bootstrapDefinitionsOfKind('npc').map((npc) => [npc.id as string, npc]));
@@ -36,7 +36,15 @@ const asItWas = Object.fromEntries((before as unknown as readonly any[]).map((ro
   }];
 }));
 const written = new Map(bootstrapDefinitionsOfKind('quest').map((quest) => [quest.id.slice(6), quest as QuestContentDefinition]));
-const graphOf = (id: string) => questGraph(bootstrapContentRegistry(), written.get(id)!);
+const inGame = (id: string) => questGraph(bootstrapContentRegistry(), written.get(id)!);
+/** The quest without the recipes it teaches at its end. They came later, on top of what it always paid; everything else must stay as it was. */
+const graphOf = (id: string): QuestGraph => {
+  const graph = inGame(id);
+  return { ...graph, endings: graph.endings.map(({ effects = [], ...ending }) => {
+    const others = effects.filter(({ kind }) => kind !== 'learnRecipe');
+    return others.length === 0 ? ending : { ...ending, effects: others };
+  }) };
+};
 
 /** One player's things and counters, changed the way the world changes them. */
 class Player {
@@ -152,6 +160,15 @@ describe('the ten quests of today on the new engine', () => {
     expect(checkQuestGraph(graphOf(id))).toEqual([]);
     // The rows that still lie in the live world read as the same quest.
     expect(questGraph(bootstrapContentRegistry(), parseQuestDefinition(before.find((row) => row.id === `quest:${id}`)))).toEqual(graphOf(id));
+  });
+
+  it.each(ids)('%s teaches its recipes only at the end, on top of the old reward', (id) => {
+    const graph = inGame(id), taught = graph.endings.flatMap(({ effects = [] }) => effects.filter(({ kind }) => kind === 'learnRecipe'));
+    expect(checkQuestGraph(graph)).toEqual([]);
+    expect(new Set(taught.map((effect) => JSON.stringify(effect))).size).toBe(taught.length);
+    const { player } = playQuestRoad(graph, questRoads(graph).roads[0]!), plain = playQuestRoad(graphOf(id), questRoads(graphOf(id)).roads[0]!).player;
+    expect(player.paid.filter(({ kind }) => kind !== 'learnRecipe')).toEqual(plain.paid);
+    expect(player.paid.filter(({ kind }) => kind === 'learnRecipe')).toEqual(taught);
   });
 
   it.each(ids)('%s is played through and pays what it always paid', (id) => {

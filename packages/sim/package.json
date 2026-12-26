@@ -157,6 +157,7 @@
     "./drawings": "./src/drawings.ts",
     "./stars": "./src/stars.ts",
     "./season-ticks": "./src/season-ticks.ts",
+    "./vintner": "./src/vintner.ts",
     "./vines": "./src/vines.ts",
     "./livestock": "./src/livestock.ts",
     "./farmhands": "./src/farmhands.ts",

@@ -12,11 +12,15 @@ if [[ ${1:-} == make ]]; then
   rsync -a --delete --exclude /.git --exclude /output --exclude /packages/assets/generated --exclude '/packages/*/dist' --exclude /node_modules/.vite "$root/" "$copy/"
   art=${LAND_ART:-$root/packages/assets/generated}; [[ -f $art/atlas.packs.json ]] || { echo "no built art: npm run assets:build, or LAND_ART" >&2; exit 69; }
   rsync -a "$art/" "$copy/packages/assets/generated/"
-  # A whole land is handed in at once here; the 64 MiB one sender may hold are for changes.
-  sed -i 's/^export const CHUNK_STAGE_QUOTA_BYTES = 64 /export const CHUNK_STAGE_QUOTA_BYTES = 512 /' "$copy/packages/world/src/content/chunk-shadow-runtime.ts"
   (cd "$copy" && npm run -s ui:assets -w @orchard/tools)
   node -e '
-    const fs = require("fs"), [file, from] = process.argv.slice(1), spaces = JSON.parse(fs.readFileSync(file)).filter(({ id }) => id !== "space:northern_lands"), { width, height, knockoutPlaces, seaJoin } = JSON.parse(fs.readFileSync(from));
-    spaces.push({ id: "space:northern_lands", kind: "space", schemaVersion: 1, spaceId: 1, name: "The Northern Lands", sizeTiles: Math.max(width, height), generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin, knockoutPlaces });
+    const fs = require("fs"), [file, from] = process.argv.slice(1), spaces = JSON.parse(fs.readFileSync(file)).filter(({ id }) => id !== "space:northern_lands"), { width, height, knockoutPlaces, seaJoin, name, npcs, places } = JSON.parse(fs.readFileSync(from));
+    spaces.push({ id: "space:northern_lands", kind: "space", schemaVersion: 1, spaceId: 1, name: name ?? "The Northern Lands", sizeTiles: Math.max(width, height), generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin, knockoutPlaces });
+    for (const [kind, rows] of Object.entries({ npcs, places })) if (rows) {
+      const path = file.replace(/spaces.json$/, kind + ".json");
+      const all = JSON.parse(fs.readFileSync(path)).concat(rows);
+      if (new Set(all.map(row => row.id)).size !== all.length) throw new Error("duplicate " + kind);
+      fs.writeFileSync(path, JSON.stringify(all.sort((a,b) => a.id < b.id ? -1 : 1)));
+    }
     fs.writeFileSync(file, JSON.stringify(spaces.sort((a, b) => a.id < b.id ? -1 : 1)));' "$copy/packages/assets/content/spaces.json" "$land/land.json"
 else cd "$copy"; exec bash scripts/travel-world.sh "$@"; fi

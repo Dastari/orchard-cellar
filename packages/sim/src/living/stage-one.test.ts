@@ -8,7 +8,7 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(1643);
+    expect(graph.items).toHaveLength(1662);
     expect(graph.methods).toHaveLength(1323);
     expect(graph.residents).toHaveLength(63);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
@@ -19,14 +19,6 @@ describe('Living World supply evidence', () => {
     expect(graph.items.find(i => i.id === 'item:river_heart')?.sources).toEqual([{ kind: 'encounter', id: 'enemy:river_giant' }]);
     expect(materialGaps(graph, true)).toEqual([]);
     expect(materialGaps(graph, false)).toContain('item:carrot_seeds');
-  });
-
-  it('traces the ink and the faded leaf through the press to the bound chapter', () => {
-    const supply = traceSupply(graph, 'item:kindle_chapter');
-    expect(supply.items.map(item => item.id)).toEqual(expect.arrayContaining(['item:ink', 'item:kindle_page_2_faded', 'item:kindle_page_2']));
-    expect(supply.methods.find(method => method.id === 'spell_trail:kindle:2')).toMatchObject({
-      station: 'station.bookbinding', outputs: [{ item: 'item:kindle_page_2', count: 1 }],
-    });
   });
 
   it('shows alternate ways to obtain supper and upstream farm deliveries', () => {

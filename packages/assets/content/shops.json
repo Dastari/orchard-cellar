@@ -62,6 +62,9 @@
       },
       {
         "item": "item:hearth_prospector_pendant_plan"
+      },
+      {
+        "item": "item:trade_book_first_things_in_metal"
       }
     ],
     "currency": {
@@ -84,6 +87,9 @@
       },
       {
         "item": "item:lantern"
+      },
+      {
+        "item": "item:trade_book_fine_jewellery"
       }
     ],
     "currency": {
@@ -257,6 +263,9 @@
       },
       {
         "item": "item:clear_spirit_leaflet"
+      },
+      {
+        "item": "item:trade_book_sheds_barns_and_glasshouses"
       }
     ],
     "currency": {
@@ -282,6 +291,9 @@
       },
       {
         "item": "item:torch"
+      },
+      {
+        "item": "item:trade_book_boats_and_sails"
       }
     ],
     "currency": {
@@ -371,6 +383,9 @@
       },
       {
         "item": "item:hearth_common_shield_plan"
+      },
+      {
+        "item": "item:trade_book_fine_smithing"
       }
     ],
     "currency": {
@@ -495,6 +510,18 @@
       },
       {
         "item": "item:cool_head_leaflet"
+      },
+      {
+        "item": "item:trade_book_first_things_in_leather"
+      },
+      {
+        "item": "item:trade_book_first_things_in_cloth"
+      },
+      {
+        "item": "item:trade_book_first_things_in_wood"
+      },
+      {
+        "item": "item:trade_book_first_things_in_silver_and_stone"
       }
     ],
     "currency": {
@@ -542,6 +569,9 @@
       },
       {
         "item": "item:hearth_harvest_pendant_plan"
+      },
+      {
+        "item": "item:trade_book_good_leatherwork"
       }
     ],
     "currency": {
@@ -612,6 +642,9 @@
       },
       {
         "item": "item:darts_plans"
+      },
+      {
+        "item": "item:trade_book_fine_leatherwork"
       }
     ],
     "currency": {
@@ -643,6 +676,12 @@
       },
       {
         "item": "item:clear_waters_book"
+      },
+      {
+        "item": "item:trade_book_first_things_in_silver_and_stone"
+      },
+      {
+        "item": "item:trade_book_good_jewellery"
       }
     ],
     "currency": {
@@ -695,6 +734,18 @@
       },
       {
         "item": "item:stern_lantern"
+      },
+      {
+        "item": "item:trade_book_first_things_in_wood"
+      },
+      {
+        "item": "item:trade_book_good_woodwork"
+      },
+      {
+        "item": "item:trade_book_fine_woodwork"
+      },
+      {
+        "item": "item:trade_book_mills_presses_and_machines"
       }
     ],
     "currency": {
@@ -723,6 +774,9 @@
       },
       {
         "item": "item:salt"
+      },
+      {
+        "item": "item:trade_book_the_long_table"
       }
     ],
     "currency": {
@@ -1289,6 +1343,12 @@
       },
       {
         "item": "item:yard_plans"
+      },
+      {
+        "item": "item:trade_book_good_clothes"
+      },
+      {
+        "item": "item:trade_book_fine_clothes"
       }
     ],
     "currency": {
@@ -1481,6 +1541,9 @@
       },
       {
         "item": "item:tin_ore"
+      },
+      {
+        "item": "item:trade_book_first_things_in_metal"
       }
     ],
     "currency": {
@@ -1707,6 +1770,15 @@
       {
         "item": "item:union_sign",
         "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:trade_book_first_things_in_leather"
+      },
+      {
+        "item": "item:trade_book_first_things_in_cloth"
+      },
+      {
+        "item": "item:trade_book_things_for_house_and_yard"
       }
     ],
     "currency": {

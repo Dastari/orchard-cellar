@@ -117,12 +117,12 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(51);
-    expect(items).toHaveLength(1638);
+    expect(items).toHaveLength(1662);
     expect(callbackIds).toHaveLength(356);
     expect(inertIds).toHaveLength(471);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1638,
-      dataGraphItemCount: 257,
+      bootstrapItemCount: 1662,
+      dataGraphItemCount: 276,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 51,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(257);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(276);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(526);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains, the houses of the village, the bakery and the school, and the family beds teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
@@ -225,6 +225,12 @@ it('proves the additional action owners against the actual registry and resolved
     if(dish){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
     // A tea: its effect, one cup less, one more in the count. It fills nobody.
     if(food&&item.food===undefined){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
+    if (item.tags.includes('trade.book')) {
+      const pages = [...built.registry.recipes.values()].filter(recipe => recipe.unlockHint?.book === id).map(recipe => recipe.id);
+      expect(pages.length, id).toBeGreaterThan(0);
+      expect(result, id).toEqual({ effects: [{ learnRecipes: expect.arrayContaining(pages) }, { consumeSelected: 1 }] });
+      continue;
+    }
     // A drawing teaches the recipe that stands on it, so its content names none.
     if(id.startsWith('item:drawing_')) { expect(result,id).toEqual({effects:[{learnDrawing:true},{consumeSelected:1}]}); continue; }
     // Fruit and what an animal gives: eaten as it is, and some of it does good for a while.
@@ -235,14 +241,16 @@ it('proves the additional action owners against the actual registry and resolved
   // Every piece of the sets, of the garden, of the island homes, of the sunken court, of the wood lodge and of the old drains can be learned, from one book only. So can the tools for locks and the blowpipe.
   expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34 + 18 + 30 + 6 + 50 + 10 + 15 + 13 + 11 + 30 + 9 + 4 + 5);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
-  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
+  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone', 'claimSpellPage', 'startPageMend', 'startChapterBind', 'collectBookbindingJob']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   // Mark and the lodestones work on the memory stones, and nothing else does.
   const stones: string[] = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
+  // The pages of a trail and the chapter they make: found, mended and bound, never cast.
+  const pages = ['item:kindle_page_1', 'item:kindle_page_2_faded', 'item:kindle_page_2', 'item:kindle_page_3', 'item:kindle_chapter'];
   expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:wayfarer_charms', 'item:thunderhead_book', 'item:lamp_charms', 'item:river_charms', 'item:shelter_charms', 'item:ground_charms', 'item:daybreak_book', 'item:mirror_charms', 'item:starfall_book', ...stones.sort(),
-    'item:warm_breeze_scroll', 'item:fair_wind_scroll', 'item:arrow_shell_scroll', 'item:root_bridge_scroll', 'item:mist_scroll', 'item:wisp_scroll', 'item:lantern_scroll', 'item:mend_scroll', 'item:ward_scroll', 'item:calm_scroll']); expect(stones).toHaveLength(7);
+    'item:warm_breeze_scroll', 'item:fair_wind_scroll', 'item:arrow_shell_scroll', 'item:root_bridge_scroll', 'item:mist_scroll', 'item:wisp_scroll', 'item:lantern_scroll', 'item:mend_scroll', 'item:ward_scroll', 'item:calm_scroll', ...pages]); expect(stones).toHaveLength(7);
   const { primers, scrolls } = spellBook(built.registry);
-  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id) && !pages.includes(id)));
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);

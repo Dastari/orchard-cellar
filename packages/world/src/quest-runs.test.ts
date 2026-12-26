@@ -156,6 +156,7 @@ describe('the quests of the Farmers\u2019 Union', () => {
       keys.refresh();
       expect(w.attempt(() => keys.turnIn(quest)), quest).toBeNull();
       expect(w.quest(quest)).toMatchObject({ state: 'turned_in' });
+      if (index === 0) expect(w.learned).toContain('recipe:furniture_store_sacks');
       expect(need.map(({ itemKind }) => w.bag.get(itemKind))).toEqual(need.map(() => 0));
       expect([...w.db['player_guild']!.rows.values()][0]).toMatchObject({ rank: index + 2 });
     });

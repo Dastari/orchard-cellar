@@ -583,7 +583,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "b",
@@ -599,7 +625,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "c",
@@ -615,7 +667,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "d",
@@ -631,7 +709,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "e",
@@ -647,7 +751,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       }
     ]
   },
@@ -1193,7 +1323,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "b",
@@ -1209,7 +1365,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "c",
@@ -1225,7 +1407,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "d",
@@ -1246,7 +1454,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       }
     ]
   },
@@ -1727,7 +1961,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "b",
@@ -1743,7 +2003,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "c",
@@ -1759,7 +2045,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "d",
@@ -1775,7 +2087,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       }
     ]
   },
@@ -2139,7 +2477,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dough"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_bakery_counter"
+          }
+        ]
       }
     ]
   },
@@ -2482,7 +2830,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "b",
@@ -2503,7 +2865,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "c",
@@ -2524,7 +2900,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "d",
@@ -2545,7 +2935,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       }
     ]
   },
@@ -3018,7 +3422,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_school_counting_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_school_pupil_writing_table_two"
+          }
+        ]
       }
     ]
   },
@@ -3633,7 +4047,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       },
       {
         "id": "b",
@@ -3649,7 +4085,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       },
       {
         "id": "c",
@@ -3665,7 +4123,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       }
     ]
   },
@@ -3778,7 +4258,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sign"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:stone_foundation"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_hay_bale"
+          }
+        ]
       }
     ]
   },
@@ -3851,7 +4345,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:campfire"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:torch"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_shore_pots"
+          }
+        ]
       }
     ]
   },
@@ -4305,7 +4813,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "b",
@@ -4321,7 +4847,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "c",
@@ -4342,7 +4886,25 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "d",
@@ -4363,7 +4925,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       }
     ]
   },
@@ -4409,7 +4989,29 @@
           "bronze": 300,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_crossbow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_great_sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_mace"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_shield"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_head"
+          }
+        ]
       }
     ]
   },
@@ -4472,7 +5074,33 @@
           "bronze": 350,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_blue_rug"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_green_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_loveseat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_red_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_standing_mirror"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_wall_mirror"
+          }
+        ]
       }
     ]
   },
@@ -4520,7 +5148,25 @@
           "bronze": 150,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_joiner_glue_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_nightstand"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:treadle_lathe"
+          }
+        ]
       }
     ]
   },
@@ -4571,7 +5217,37 @@
           "bronze": 200,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_common_legs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_common_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_uncommon_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_rare_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_halberd"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_bow"
+          }
+        ]
       }
     ]
   },
@@ -4632,7 +5308,33 @@
           "bronze": 200,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_body"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_feet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:moon_silver_staff"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:raven_hood"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:raven_robe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:star_mantle"
+          }
+        ]
       }
     ]
   },
@@ -4950,7 +5652,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_drains_barrel"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_barrel"
+          }
+        ]
       }
     ]
   },
@@ -5018,7 +5730,17 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crusher"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:fruit_press"
+          }
+        ]
       }
     ]
   },
@@ -5106,7 +5828,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:stone_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furnace"
+          }
+        ]
       }
     ]
   },
@@ -5596,7 +6332,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:felt_hat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:plumed_beret"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ranger_hood"
+          }
+        ]
       }
     ]
   },
@@ -6275,7 +7025,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -6291,7 +7055,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -6307,7 +7085,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "d",
@@ -6323,7 +7115,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       }
     ]
   },
@@ -6563,7 +7369,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:apprentice_bookbinders_press"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_bookcase"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_lectern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_floating_books"
+          }
+        ]
       },
       {
         "id": "b",
@@ -6584,7 +7408,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:apprentice_bookbinders_press"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_bookcase"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_lectern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_floating_books"
+          }
+        ]
       }
     ]
   },
@@ -6835,7 +7677,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_rope"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_tallies"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_chair"
+          }
+        ]
       }
     ]
   },
@@ -7326,7 +8182,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "b",
@@ -7342,7 +8228,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "c",
@@ -7358,7 +8274,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "d",
@@ -7374,7 +8320,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       }
     ]
   },
@@ -7781,7 +8757,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       },
       {
         "id": "b",
@@ -7797,7 +8791,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       },
       {
         "id": "c",
@@ -7818,7 +8830,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       }
     ]
   },
@@ -8171,7 +9201,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "b",
@@ -8187,7 +9243,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "c",
@@ -8208,7 +9290,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "d",
@@ -8224,7 +9332,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       }
     ]
   },
@@ -8522,7 +9656,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:candle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_cottage_little_boat"
+          }
+        ]
       }
     ]
   },
@@ -9006,7 +10150,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9027,7 +10197,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -9048,7 +10244,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       }
     ]
   },
@@ -10914,7 +12136,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -10930,7 +12178,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -10951,7 +12225,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       }
     ]
   },
@@ -11289,7 +12589,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       },
       {
         "id": "b",
@@ -11305,7 +12635,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       },
       {
         "id": "c",
@@ -11321,7 +12681,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       }
     ]
   },
@@ -11611,7 +13001,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tide_hatch_dining_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_home_double_right_bed"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_home_waves_double_left_bed"
+          }
+        ]
       }
     ]
   },
@@ -11785,6 +13189,14 @@
           {
             "kind": "learnMixture",
             "mixture": "spirit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:unpack_apple_crate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_store_sacks"
           }
         ]
       }
@@ -11964,6 +13376,18 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "elder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_forester_pendant"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ranger_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:gold_ore"
           }
         ]
       }
@@ -12143,6 +13567,18 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "steward"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:unpack_flour_sack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:spinning_wheel"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silk_thread"
           }
         ]
       }
@@ -12322,6 +13758,30 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "reeve"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feast_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_sunken_court_fountain"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_sunken_court_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:pearl_string"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:small_sea_painting"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_bed"
           }
         ]
       }

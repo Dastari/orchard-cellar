@@ -95,8 +95,8 @@ describe('lifecycle registration versus production raise coverage', () => {
       use: { registrations: 136, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // Four kinds of drawing, a hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out, potion and leaflet graphs.
-      secondary: { registrations: 437, production: 'raised' },
+      // Nineteen trade books, four kinds of drawing, a hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out, potion and leaflet graphs.
+      secondary: { registrations: 456, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
       useWith: { registrations: 178, production: 'raised' },
@@ -116,11 +116,11 @@ describe('lifecycle registration versus production raise coverage', () => {
       // NPC 1 is now the authored fixed starter horse and owns a spawn
       // registration; generated wild horses still resolve the mount by kind.
       // Two guards and the buyer of the night have come to the village.
-      spawn: { registrations: 60, production: 'raised' },
+      spawn: { registrations: 65, production: 'raised' },
       despawn: { registrations: 0, production: 'raised' },
       tick: { registrations: 1, production: 'raised' },
       // The ten children of the village can be spoken to.
-      dialogueChoice: { registrations: 57, production: 'raised' },
+      dialogueChoice: { registrations: 62, production: 'raised' },
       questState: { registrations: 0, production: 'raised' },
       statistic: { registrations: 0, production: 'raised' },
       stateEnter: { registrations: 0, production: 'raised' },
@@ -174,5 +174,5 @@ it('identifies every additional furniture, plan and gathering registration',()=>
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>/((?:_plans?|:drawing_\w+|_leaflet|:clear_waters_book|:herbalist_notes)\.data_graph\.read|_potion_(?:minor|standard|greater)\.data_graph\.drink|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|bread|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape|milk|cheese|omelette|cranberry|cranberry_rice|date|date_cake|prickly_pear|saffron_rice)\.data_graph\.eat|:valerian_tea\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/((?:_plans?|:trade_book_\w+|:drawing_\w+|_leaflet|:clear_waters_book|:herbalist_notes)\.data_graph\.read|_potion_(?:minor|standard|greater)\.data_graph\.drink|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|bread|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape|milk|cheese|omelette|cranberry|cranberry_rice|date|date_cake|prickly_pear|saffron_rice)\.data_graph\.eat|:valerian_tea\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });

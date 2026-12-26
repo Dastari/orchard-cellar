@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  diminishingPowerReward, equipmentMilestoneMultiplier, repeatCost, soften, treeMilestoneMultiplier,
+  diminishingPowerReward, equipmentMilestoneMultiplier, repeatCost, soften, treeMilestoneMultiplier, VINTNER,
 } from './balance.js';
 import {
   CRAFTING_STATION_REACH_TILES, FIBER_TILL_DROP_PERCENT, ITEM_DESPAWN_TICKS,
@@ -28,5 +28,12 @@ describe('runtime balance algorithms and vocabulary', () => {
     expect(SURVIVAL_TERRAIN_MAX_ELEVATION).toBe(3);
     expect(SURVIVAL_TERRAIN_CONTOUR_INSET_TILES).toBe(4);
     expect(SURVIVAL_TERRAIN_MINIMUM_SUMMIT_TILES).toBe(24);
+  });
+});
+
+it('keeps a single weekly purse and two partial drink benefits', () => {
+  expect(VINTNER).toEqual({
+    pairFruitLimit: 2, tripleFruitLimit: 4, effectPercent: 70,
+    fairFruit: 3, fairStars: 3, prizeBronze: 100_000n,
   });
 });
