@@ -1,1 +1,1 @@
-When only one or two portions are left at closing time, the people of the inn eat them so the kitchen can ask for the next delivery.
+After supper, the inn household shares the last one or two portions if nobody has bought any since the previous closing. The kitchen can then order more fish.

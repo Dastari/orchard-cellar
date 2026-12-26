@@ -7,7 +7,7 @@ import {
 import { calendarAt, changedPace, tickAtCalendar } from '@orchard/sim/calendar-pace';
 import { it, expect } from 'vitest';
 import { villageHousing } from '../../sim/src/living/harbour.js';
-import { defaultEveningWindow, decodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
+import { defaultEveningWindow, decodeInnServiceNotice, mealWindowForDay } from '../../sim/src/living/inn-service.js';
 import { residentRoster } from './residents.js';
 import { activateEconomy, household, isFerryOrder } from './economy.js';
 import { advanceEconomy, openInn, innBoard, runInn, type InnState } from './inn-orders.js';
@@ -150,7 +150,7 @@ it('observes the cook and a guest in the inn and settles the household tab once 
   expect(household(paid.economy!, guest.household).bronze).toBe(120 - receipts[0]!.totalBronze);
 });
 
-it.each([46, 200])('serves only partial batches to the house at closing on a %i-minute day', minutes => {
+it.each([46, 200])('serves only partial batches to the house after supper on a %i-minute day', minutes => {
   const lead = changedPace(0n, 0n, minutes);
   const open = Number(tickAtCalendar(lead, BigInt(start)));
   const original = evening(registry, openInn(registry), open, start, lead);
@@ -158,7 +158,7 @@ it.each([46, 200])('serves only partial batches to the house at closing on a %i-
   const sample = (s: InnState, tick: number) =>
     advanceEconomy(registry, s, { town: 'willowharbour', revision: s.revision, tick });
   for (const cooked of [2, 1, 3]) {
-    const before = sample({ ...original, cooked, served: 3 - cooked }, end - 1);
+    const before = sample({ ...original, cooked, served: 3 - cooked, servedAtClosing: 3 - cooked }, end - 1);
     expect(before.cooked).toBe(cooked);
     const after = sample(JSON.parse(JSON.stringify(before)), end);
     expect(after.cooked).toBe(cooked === 3 ? 3 : 0);
@@ -172,4 +172,57 @@ it.each([46, 200])('serves only partial batches to the house at closing on a %i-
     }
     expect(next.fish.jobs[0]?.id.startsWith('supper/') ?? false).toBe(cooked < 3);
   }
+});
+
+it.each([46, 200])('keeps unsold portions through breakfast and lunch on a %i-minute day', minutes => {
+  const lead = changedPace(0n, 0n, minutes);
+  const at = (time: number) => Number(tickAtCalendar(lead, BigInt(time)));
+  let saved = openInn(registry);
+  saved.cooked = 2;
+  saved.served = 1;
+  for (const slot of [0, 1, 2] as const) {
+    const open = mealWindowForDay(0, slot).openTick;
+    const s = evening(registry, JSON.parse(JSON.stringify(saved)), at(open), open, lead);
+    saved = advanceEconomy(registry, s, {
+      town: 'willowharbour', revision: s.revision, tick: s.service!.window.serviceEndTick,
+    });
+    expect(saved.cooked).toBe(slot === 2 ? 0 : 2);
+    expect(saved.served).toBe(slot === 2 ? 3 : 1);
+    expect(saved.fish.jobs[0]?.id.startsWith('supper/') ?? false).toBe(slot === 2);
+  }
+});
+
+it('keeps a partial batch that sold at supper, then clears it after an uneventful day', () => {
+  const s = evening(registry, openInn(registry), start, start);
+  s.cooked = 1;
+  s.served = 2;
+  s.servedAtClosing = 1;
+  const close = (state: InnState) => advanceEconomy(registry, state, {
+    town: 'willowharbour', revision: state.revision, tick: state.service!.window.serviceEndTick,
+  });
+  const after = close(s);
+  expect(after).toMatchObject({ cooked: 1, served: 2, servedAtClosing: 2 });
+  const next = evening(registry, JSON.parse(JSON.stringify(after)), start + day, start + day);
+  expect(close(next)).toMatchObject({ cooked: 0, served: 3 });
+});
+
+it('clears an unsold saved portion at the new supper deadline after a change of pace', () => {
+  const now = BigInt(start + 700), lead = changedPace(0n, now, 200);
+  const s = evening(registry, openInn(registry), start, start);
+  s.cooked = 1;
+  s.served = 2;
+  s.servedAtClosing = 2;
+  let row = { town: 'willowharbour', snapshot: JSON.stringify(s) };
+  const ctx = { db: { world_clock: { id: { find: () => ({ authorityTick: now }) } },
+    inn_supply: { town: { find: () => row, update: (next: typeof row) => { row = next; } } },
+  } } as unknown as Parameters<typeof retimeMeal>[0];
+  retimeMeal(ctx, 0n, lead);
+  const moved: InnState = JSON.parse(row.snapshot);
+  const before = advanceEconomy(registry, moved, {
+    town: 'willowharbour', tick: s.service!.window.serviceEndTick, revision: moved.revision,
+  });
+  expect(before.cooked).toBe(1);
+  expect(advanceEconomy(registry, before, {
+    town: 'willowharbour', tick: moved.service!.window.serviceEndTick, revision: before.revision,
+  })).toMatchObject({ cooked: 0, served: 3 });
 });
