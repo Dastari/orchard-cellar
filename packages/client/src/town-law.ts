@@ -314,7 +314,9 @@ export class TownLawClient {
   }
   private tellAtDoor(view: TownView, people: Iterable<TownPerson>, npcId: bigint, where: 'cell' | 'outside' | 'release'): void {
     if (!npcId) return;
-    const body = where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
+    const wizard = view.registry.npcs.get('npc:tower_observatory')?.runtimeId === String(npcId);
+    const body = where === 'outside' && wizard ? 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.'
+      : where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
       : where === 'outside' ? 'Here we are. Stay outside until you are welcome again.'
       : 'Your time is up. You are free to go.';
     this.closeWindow(); this.host.suspend(); this.open = 'notice';

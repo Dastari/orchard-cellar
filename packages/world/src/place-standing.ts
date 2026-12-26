@@ -18,7 +18,7 @@ function workBefore(ctx: Context, identity: Identity, town: string): number {
   return state.reputation?.[identity.toHexString()] ?? 0;
 }
 
-export function rememberLocal(ctx: Context, registry: ContentRegistry, identity: Identity, deed?: LocalDeed): void {
+export function rememberLocal(ctx: Context, registry: ContentRegistry, identity: Identity, deed?: LocalDeed, localHolder?: string): void {
   const before = ctx.db.local_standing.identity.find(identity);
   const day = realDay(ctx.timestamp.microsSinceUnixEpoch);
   if (!deed && before && before.entries.every(entry => entry.day === day)) return;
@@ -27,7 +27,7 @@ export function rememberLocal(ctx: Context, registry: ContentRegistry, identity:
   const entries = rules.map(rule => {
     const old = before?.entries.find(entry => entry.holder === rule.holder);
     const imported = !before && rule.workTown ? { holder: rule.holder, day, earned: 0, score: workBefore(ctx, identity, rule.workTown) } : undefined;
-    const next = localStanding(rule, day, old ?? imported, deed);
+    const next = localStanding(rule, day, old ?? imported, localHolder === undefined || localHolder === rule.holder ? deed : undefined);
     return { ...next, last: next.last };
   });
   for (const old of before?.entries ?? []) if (!entries.some(entry => entry.holder === old.holder)) entries.push(old.day < day ? { ...old, day, earned: 0 } : old);

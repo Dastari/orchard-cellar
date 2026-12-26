@@ -1,6 +1,8 @@
 import { cp, mkdir, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../../packages/sim/src/index.js';
+import { questSeals, sealQuest } from '../../packages/sim/src/content/quest-letters.js';
+import { readQuestFolder } from '../quest-letters.js';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, dayProgressAtClockTime } from '../../packages/sim/src/index.js';
 import type { WorldChunkManifest } from '../../packages/sim/src/world-chunk.js';
 import type { Stage, Traveller } from '../travel-connected.js';
 
@@ -71,6 +73,19 @@ export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
   },
   /** Hands in the chunks of the land and publishes them; its painted pictures go where the client looks for them. */
   async 'land-publish'(stage) {
+    const registry = bootstrapContentRegistry();
+    const letters = process.env['LAND_LETTERS'];
+    if ([...registry.quests.values()].some(q => q.giver.startsWith('npc:shore_'))) {
+      if (!letters) throw Error('LAND_LETTERS must name the private shore quest folder');
+      const privateQuests = await readQuestFolder(letters);
+      const rows = [...registry.quests.values()].filter(q => q.giver.startsWith('npc:shore_')).map(q => {
+        const written = privateQuests.find(other => other.id === q.id);
+        if (!written || !questSeals(q).includes(sealQuest(written)!.letters.seal)) throw Error('shore letters do not match');
+        return { kind: 'quest', json: JSON.stringify(written) };
+      });
+      if (rows.length !== 2) throw Error('missing shore errands');
+      await stage.keepLetters(JSON.stringify(rows));
+    }
     const from = folder(), manifestJson = await readFile(join(from, 'manifest.json'), 'utf8'), manifest = JSON.parse(manifestJson) as WorldChunkManifest, { reducers, procedures } = stage.owner.world.connection, own = join(stage.chunkDir, String(manifest.spaceId)); await mkdir(own, { recursive: true });
     for (let at = 0; at < manifest.chunks.length; at += 8) await Promise.all(manifest.chunks.slice(at, at + 8).map(async ({ contentHash }) => { const file = join(from, `${contentHash}.bin`); await reducers.stageWorldChunkBlob({ bytes: new Uint8Array(await readFile(file)) }); await cp(file, join(own, `${contentHash}.bin`)); }));
     const pictures = join(from, 'pictures'), painted = (await readdir(pictures).catch(() => [])).filter((name) => /^[0-9a-f]{64}\.png$/u.test(name));

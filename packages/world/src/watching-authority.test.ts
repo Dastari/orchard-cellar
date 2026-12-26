@@ -1,7 +1,8 @@
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, blowAction, bootstrapContentRegistry, carriedLamp, deckLayer, LOOK_EVERY_TICKS, noiseOf, noiseReach, shroudStep, skyRadiance, TILE_SIZE_FIXED, type NoiseKind, type SeenMove } from '@orchard/sim';
+import { FARM_LAND_GROUNDS } from '@orchard/sim/farm-land-rules';
+import { footstep, MAP_BIOME_IDS, authorityTickAtDayProgress, blowAction, bootstrapContentRegistry, carriedLamp, deckLayer, LOOK_EVERY_TICKS, noiseOf, noiseReach, shroudStep, skyRadiance, TILE_SIZE_FIXED, type NoiseKind, type SeenMove } from '@orchard/sim';
 import type { StandingNoise } from './noises.js';
 import { stepGround, watchTick, type WatchedPlace } from './watching.js';
 
@@ -280,6 +281,9 @@ it('leaves no spell so short that a watcher misses it', () => {
   for (const spell of registry.spells.values()) if (spell.spellKind !== 'blink') expect(spell.castTicks + 2, spell.id).toBeGreaterThanOrEqual(LOOK_EVERY_TICKS);
 });
 it('knows the ground by its biome, and boards indoors', () => {
+  for (const biome of [...MAP_BIOME_IDS, ...FARM_LAND_GROUNDS]) {
+    expect(stepGround({ biomeAt: () => biome }, 0, 0), biome).toBe(footstep(biome).ground);
+  }
   expect(stepGround({ biomeAt: null }, 0, 0)).toBe('boards');
   expect(stepGround({ biomeAt: () => 'paving' }, 0, 0)).toBe('hard');
   expect(stepGround({ biomeAt: () => 'black_beach' }, 0, 0)).toBe('hushed');

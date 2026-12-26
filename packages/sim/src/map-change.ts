@@ -267,7 +267,9 @@ const MOBILE: ReadonlySet<MapChangeTable> = new Set(['player_position', 'world_n
 const HELD: ReadonlySet<MapChangeTable> = new Set(['player_position', 'world_npc', 'world_item']);
 
 /** Every row inside the box, with what the new map does to it. A row may bring `what` (its name), `wild` and `tiles` (all it covers). `starts`: tiles that everyone can get to on both maps. */
-export function rowsOnChangedGround({ before, after, tables, box, starts, lamps, moved, landings = [] }: {
+export function rowsOnChangedGround({ before, after, tables, box, starts, lamps, moved, landings = [], spaceId = 0 }: {
+  /** Rows already read through a by-space index may omit their space. */
+  readonly spaceId?: number;
   readonly before: MapChangeGround; readonly after: MapChangeGround; readonly tables: MapChangeRowTables; readonly box: MapChangeBox; readonly starts: readonly MapTile[];
   /** The street lamps of the new map: each needs its own number among the placed objects. */
   readonly lamps: readonly StreetlampPlan[];
@@ -284,7 +286,7 @@ export function rowsOnChangedGround({ before, after, tables, box, starts, lamps,
     const list = given.get(camelCase(table));
     if (list === undefined) { missingTables.push(table); continue; }
     for (const row of list) for (const place of places) {
-      if (place.space !== null && Number(row[place.space ?? 'spaceId'] ?? 0) !== 0) continue;
+      if (place.space !== null && Number(row[place.space ?? 'spaceId'] ?? spaceId) !== spaceId) continue;
       const at = (value: unknown): number => place.fixed ? Math.floor(Number(value) / TILE_SIZE_FIXED) : Number(value), tileX = at(row[place.x]), tileY = at(row[place.y]);
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY)) throw new Error(`${table}: a row without a place (${place.x}, ${place.y})`);
       const lamp = table === 'world_placeable' && row.definitionId !== STREETLAMP_DEFINITION ? numbers.get(String(row.id)) : undefined;

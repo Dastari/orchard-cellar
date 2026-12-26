@@ -1,5 +1,5 @@
 import { chanceNumber } from './chance.js';
-import { ownStandingRows } from './place-standing.js';
+import { ownStandingRows, rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
@@ -140,11 +140,11 @@ export const takenId = (identity: Identity, good: string): string => `${identity
 function returnAll(ctx: Context, identity: Identity): void { for (const row of carriedBy(ctx, identity)) ctx.db.town_taken.id.update({ ...row, carried: false }); }
 
 const SPEECH_SECONDS = 4;
-export function say(ctx: Context, law: TownLawDefinition, npc: Npc, word: TownWord, tick: bigint): void {
+export function say(ctx: Context, law: TownLawDefinition, npc: Npc, word: TownWord, tick: bigint, words?: string): void {
   for (const speech of [...ctx.db.world_speech.by_space.filter(npc.spaceId)]) if (speech.speakerNpcId === npc.id) ctx.db.world_speech.id.delete(speech.id);
   const lines = law.words[word];
   // A reply can come from a player's reducer. Only the NPC speaks to bystanders.
-  ctx.db.world_speech.insert({ id: 0n, speaker: ctx.databaseIdentity, speakerNpcId: npc.id, speakerDisplayName: npc.displayName, kind: word === 'call' || word === 'intruder' ? 'shout' : 'say', body: lines[Number((tick / 20n + npc.id) % BigInt(lines.length))]!,
+  ctx.db.world_speech.insert({ id: 0n, speaker: ctx.databaseIdentity, speakerNpcId: npc.id, speakerDisplayName: npc.displayName, kind: word === 'call' || word === 'intruder' ? 'shout' : 'say', body: words ?? lines[Number((tick / 20n + npc.id) % BigInt(lines.length))]!,
     x: npc.x, y: npc.y, createdTick: tick, expiresTick: tick + second(SPEECH_SECONDS), spaceId: npc.spaceId });
 }
 
@@ -370,6 +370,11 @@ function outOfDoors(registry: ContentRegistry, at: Site): { readonly to: Site; r
 }
 export const facingOf = (from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }): 'up' | 'down' | 'left' | 'right' =>
   Math.abs(to.x - from.x) > Math.abs(to.y - from.y) ? to.x < from.x ? 'left' : 'right' : to.y < from.y ? 'up' : 'down';
+// The tower sends its visitors straight to the front step. Its stairs are not a route for town guards.
+function towerStep(registry: ContentRegistry): Site | undefined {
+  const hall = spaceOf(registry, 'space:mage_tower_ground');
+  return hall === undefined ? undefined : outOfDoors(registry, site(hall, 0, 0))?.to;
+}
 /** Where somebody is led to who should not be here. */
 export function wayOut(ctx: Context, registry: ContentRegistry, one: Position): Site | null {
   const out = registry.privateAreas.get(ctx.db.trespass.identity.find(one.identity)?.area as `private_area:${string}`)?.out;
@@ -549,9 +554,24 @@ function speakTo(ctx: Context, services: TownServices, law: TownLawDefinition, r
   if (isPursuing(ctx, npc.id)) return;
   const word = seenInside(ctx, law, tick, stranger, npc, guard);
   if (word === null) return;
+  if (word === 'leave' && stranger.area.id === 'private_area:tower_observatory') {
+    const door = towerStep(registry);
+    if (ctx.db.trespass.identity.find(stranger.one.identity)?.asked === 2 && door && services.mayBeLed(ctx, stranger.one.identity)) {
+      ctx.db.trespass.identity.delete(stranger.one.identity);
+      escort(ctx, services, stranger.one, door, npc.id);
+    } else say(ctx, law, npc, 'leave', tick, 'Ahem. The observatory is private.');
+    return;
+  }
   // Behind a red line nobody says a word.
   if (word === 'strike' || word === 'throwOut') {
-    if (word === 'throwOut') say(ctx, law, npc, 'throwOut', tick);
+    if (word === 'throwOut') {
+      say(ctx, law, npc, 'throwOut', tick);
+      // A keeper who has to lead somebody out remembers it here. No island warrant.
+      if (stranger.area.places.some(place => 'land' in place && place.landSpace !== undefined)) {
+        const holder = law.standing?.find(rule => rule.concerns.includes(stranger.area.id))?.holder;
+        if (holder) rememberLocal(ctx, registry, stranger.one.identity, { kind: 'crime', crime: 'would_not_leave', what: stranger.area.id }, holder);
+      }
+    }
     goAfter(ctx, registry, law, env, stranger.area, word === 'strike' ? 'strike' : 'throw_out', stranger.one, npc);
     return;
   }

@@ -15,7 +15,7 @@ import { WorkAhead } from './work-ahead.js';
 /** Publishing a land (BUG-228): the real functions of index.ts, over tables that roll back like the real ones. */
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const FUNCTIONS = ['inSteps', 'contentRows', 'contentAhead', 'rowsOfPublication', 'chunksInPortions', 'namedChunkBlobs', 'historyBlobReader', 'requireSamePublicationBase', 'chunkAuthoritySource', 'landRuntime',
-  'withShadowPublicationRefusals', 'replaceChunkHeads', 'requireLandPublisher', 'requirePublishableLand', 'workOnLand', 'requireServableLand', 'commitLandChunks'];
+  'withShadowPublicationRefusals', 'replaceChunkHeads', 'requireLandPublisher', 'requirePublishableLand', 'landBeforePublication', 'workOnLand', 'requireServableLand', 'commitLandChunks'];
 const CONSTANTS = ['CHUNKS_IN_A_PORTION', 'checkedChunksOf', 'publishLandChunks'];
 const variables = source.statements.flatMap(node => ts.isVariableStatement(node) ? [...node.declarationList.declarations] : []);
 const text = [...FUNCTIONS.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)),
@@ -36,7 +36,7 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
   };
   const allow = { publish: true }, tx = { db: { ...tables, membership: { identity: { find: () => null } } }, senderAuth: { jwt: null }, sender: 'somebody' };
   /** What the clock of the world has to wait for: the chunks read and the content looked at for the first time, by transaction. */
-  const waits: string[][] = [], known = new Set<unknown>(); let open = false;
+  const waits: string[][] = [], known = new Map<unknown, object>(); let open = false;
   const blobs = tables['world_chunk_blob'] as MemoryTable & { contentHash: MemoryTable['id'] }, find = blobs.contentHash.find;
   blobs.contentHash.find = (hash) => { if (open) waits.at(-1)!.push('chunk'); return find(hash); };
   const ctx = { withTx: <T,>(run: (value: typeof tx) => T): T => {
@@ -45,13 +45,17 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
     waits.push([]); open = true;
     try { return run(tx); } catch (error) { for (const [name, rows] of saved) tables[name]!.restore(rows); throw error; } finally { open = false; }
   } };
+  const walked = vi.fn(), harm = vi.fn();
   const landRuntimes = new lands.LandRuntimes({ logger: quiet });
   const dependencies: Record<string, unknown> = { ...shadowRuntime, ...checkedChunks, ...lands, landRuntimes, publishedTerrainPictures, WorkAhead, SenderError, CHUNK_MANIFEST_MAX_LENGTH: 10_000_000, LIVE_CONTENT_PACK_ID: 'live', LIVE_ISLAND_MAP_ID: 'live-island', TOPSIDE_SPACE_ID: 0,
     chunkAuthorityDispatcher: { release: () => { throw new Error('the island is not touched'); } }, chunkAuthorityMode: () => 'on', runtimeTraversalPolicy: () => null, contentDefinitionRows: () => [], accountOf: (who: unknown) => who, requireCurrentEditor: () => undefined, requireLiveMapPublisher: () => undefined,
     requireWorldOwner: () => { if (!allow.publish) throw new SenderError('owner_required'); },
     contentRegistry: (from: typeof tx) => { const { contentHash } = (from.db as unknown as { content_head: { packId: { find(id: string): Row } } }).content_head.packId.find('live');
-      if (!known.has(contentHash)) { known.add(contentHash); if (open) waits.at(-1)!.push('content'); }
-      return { contentHash, spaces: new Map([['space:far', { ...LAND, generator: 'land' }], ['space:hall', { spaceId: 9, sizeTiles: 64, generator: 'room_plan' }]]) }; },
+      if (!known.has(contentHash)) { if (open) waits.at(-1)!.push('content');
+        known.set(contentHash, { contentHash, spaces: new Map([['space:far', { ...LAND, generator: 'land' }], ['space:hall', { spaceId: 9, sizeTiles: 64, generator: 'room_plan' }]]) }); }
+      return known.get(contentHash); },
+    // Whom a new ground harms has tests of its own (map-change-check.test.ts).
+    walkChangedGround: walked, requireNobodyHarmed: (old: unknown, next: unknown) => { harm(old, next); },
     generatedWorldResourceRow: ({ id, kind, tileX, tileY }: Row) => ({ id: BigInt(id as number), kind, tileX, tileY, chunkX: 0, chunkY: 0, health: 5 }),
     spacetimedb: { procedure: (_input: unknown, _answer: unknown, run: (value: typeof ctx, input: unknown) => unknown) => (input: unknown) => run(ctx, input) }, t: { unit: () => null, u32: () => null, string: () => null } };
   const publish = new Function(...Object.keys(dependencies), javascript)(...Object.values(dependencies)) as (input: Row) => unknown;
@@ -66,7 +70,7 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
   /** The ground that is served for the rows as they are. */
   const served = () => { const shadow = tables['world_chunk_shadow']!.all().find(row => row['spaceId'] === 7n)!;
     return landRuntimes.select(LAND, tables['world_chunk_head']!.id.find('7:0:0') as never, { shadow: () => shadow as never, registryContentHash: () => 'content', traversalPolicyActive: () => false, readBlob: hash => find(hash)?.['bytes'] as Uint8Array | undefined })?.ground; }, height = () => served()?.elevations?.[70];
-  return { tables, publish: (input: Row) => { waits.length = 0; return publish(input); }, stage, input, rows, trees, waits, served, height, forbid: () => { allow.publish = false; } };
+  return { walked, harm, tables, publish: (input: Row) => { waits.length = 0; return publish(input); }, stage, input, rows, trees, waits, served, height, forbid: () => { allow.publish = false; } };
 }
 const refusal = (run: () => unknown): string => { try { run(); } catch (error) { expect(error).toBeInstanceOf(SenderError); return (error as Error).message; } throw new Error('expected a refusal'); };
 
@@ -88,6 +92,16 @@ it('takes a new ground for the old one: what is still there keeps its state, wha
   expect(here.waits.at(-1)).toEqual([]);
   expect(here.trees()).toEqual([[1, 5, 2], [2, 6, 5]]); expect(id.find(PLANTED.id)).toEqual(PLANTED); expect(here.height()).toBe(3);
   expect(here.tables['world_resource_mining_claim']!.all()).toEqual([{ resourceId: kept }]);
+});
+
+it('asks whom a new ground harms before anything of it is kept, and never for the first ground of a land', () => {
+  const here = world(); here.stage(FIRST); here.publish(here.input(FIRST, 0)); expect(here.harm).not.toHaveBeenCalled(); expect(here.walked).not.toHaveBeenCalled();
+  here.stage(SECOND); const before = here.rows();
+  here.harm.mockImplementationOnce(() => { throw new SenderError('map_change_harms'); });
+  expect(refusal(() => here.publish(here.input(SECOND, 1)))).toBe('map_change_harms'); expect(here.rows()).toEqual(before);
+  here.publish(here.input(SECOND, 1)); expect(here.waits.at(-1)).toEqual([]);
+  const [old, next] = here.harm.mock.calls.at(-1)! as unknown as { ground: { elevations: ArrayLike<number> } }[];
+  expect([old!.ground.elevations[70], next!.ground.elevations[70]]).toEqual([2, 3]);
 });
 
 it('refuses when something changed after the land was worked out, and leaves nothing of it behind', () => {

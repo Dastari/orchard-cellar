@@ -2080,7 +2080,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s2074": {"type":"array","items":"s2075"},
     "s2075": {"type":"union","options":["s2076","s2077","s2078"]},
     "s2076": {"type":"object","fields":{"region":{"schema":"s1"}}},
-    "s2077": {"type":"object","fields":{"land":{"schema":"s401"},"deck":{"schema":"s72","optional":true}}},
+    "s2077": {"type":"object","fields":{"land":{"schema":"s401"},"landSpace":{"schema":"s459","optional":true},"deck":{"schema":"s72","optional":true}}},
     "s2078": {"type":"object","fields":{"space":{"schema":"s459"},"room":{"schema":"s1","optional":true},"area":{"schema":"s1","optional":true}}},
     "s2079": {"type":"array","items":"s2080"},
     "s2080": {"type":"object","fields":{"from":{"schema":"s9"},"to":{"schema":"s9"}}},

@@ -649,3 +649,13 @@ describe('WorldSource staged window moves (static world S4f)', () => {
   });
 
 });
+
+it('fits a provisional pin to the land before the first collision check at sea', () => {
+  const { store, pin } = servingStore(1, undefined, true);
+  let ready = false;
+  const source = new WorldSource({ store: () => ready ? store : undefined, pin, space: () => ({ spaceId: 1, sizeTiles: 512 }) });
+  source.setView({ minX: 140, maxX: 140, minY: 350, maxY: 350 });
+  ready = true;
+  expect(source.window(registry)?.rect).toMatchObject({ cy: 1, rows: 5 });
+  expect(source.collision(registry)).toBeDefined();
+});

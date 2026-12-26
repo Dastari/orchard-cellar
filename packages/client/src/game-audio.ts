@@ -1,7 +1,7 @@
 export { bridgeSurface, footSurface, indoorSurface } from '@orchard/sim';
 import { heldVoice, spellAccent } from '@orchard/engine/audio/sound-palette';
 import type { SpellView } from '@orchard/engine/spell-effects';
-import { clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
+import { footstep, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound, Recording } from '@orchard/engine/audio/recorded';
 import { TownBell } from './town-bell.js';
 
@@ -239,14 +239,14 @@ export class GameAudioEvents {
       else if (moved > 0) {
         this.stride += moved;
         const boat = scene.mount === 'boat', riding = scene.mount === 'horse';
-        const swimming = /water|river|sea|ocean/.test(ground) && !scene.mount;
+        const contact = footstep(ground), swimming = !scene.mount && contact.recording === 'splash';
         if (this.stride >= (boat ? 2.6 : riding ? 0.69 : swimming ? 1.3 : 0.81)
           && now - this.stepAt > (riding ? 105 : boat ? 650 : 210)) {
           const elapsed = now - this.stepAt;
           this.stepAt = now;
           this.stride = 0;
           const kind = scene.mount ?? ground;
-          const soft = scene.low && !scene.mount && /^(grass|lawn|meadow|plains|lush|shade|sunny)$/u.test(ground);
+          const soft = scene.low && !scene.mount && contact.recording === 'step_grass';
           this.emit({ action: 'step', kind, cave: scene.cave, ...(soft ? { recording: 'step_low' } : {}),
             gain: boat ? 0.47 : riding ? 1.14 : scene.low && !swimming ? 0.32 : 0.72, pitch: riding ? (elapsed < 190 ? 1.12 : elapsed < 300 ? 1 : 0.91) : 1 });
           if (riding && this.random() < 0.15) this.emit({ action: 'step', recording: 'keys', gain: 0.31, delay: 0.065 });

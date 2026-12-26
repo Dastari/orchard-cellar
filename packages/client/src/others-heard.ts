@@ -1,5 +1,5 @@
 import { soundFor, type WorldSound } from '@orchard/engine/audio/recorded';
-import { AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL, goodPoint, hearsNoise, lockForce, noiseReach, PRY_ACTION, reachesGood, TILE_SIZE_FIXED, townLawOf, wildChest, type Gait, type NoiseKind, type StepGround } from '@orchard/sim';
+import { footstep, surfaceGround, AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL, goodPoint, hearsNoise, lockForce, noiseReach, PRY_ACTION, reachesGood, TILE_SIZE_FIXED, townLawOf, wildChest, type Gait, type NoiseKind, type StepGround } from '@orchard/sim';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
 import { parseBlowAction, weaponKindOf } from '@orchard/sim/weapon-kinds';
 import { blowSounds, blowView } from './blow-trails.js';
@@ -47,12 +47,7 @@ const RUN_TILES_PER_TICK = RUN_PIXELS_PER_SECOND * FIXED_UNITS_PER_PIXEL / TILE_
 const SNAP = 1.5;
 
 /** How loud a step is on the ground that the footstep sounds name. */
-export function groundLoudness(ground: string): StepGround {
-  if (/board|deck|wood|plank|oak_bridge/u.test(ground)) return 'boards';
-  if (/stone|slab|paving|setts|brick|cobble|ridge|cliff|rock|highland/u.test(ground)) return 'hard';
-  if (/moss|snow|frost|sand|beach|desert|shore|dune|ash/u.test(ground)) return 'hushed';
-  return 'soft';
-}
+export const groundLoudness = surfaceGround;
 
 interface Track { x: number; y: number; tick: bigint; stride: number; /** The last thing they did, with its tick. */ deed: string; round: number }
 
@@ -121,7 +116,7 @@ export class OthersHeard {
     track.stride += moved;
     if (track.stride < (mount === null ? STRIDE : HOOF_STRIDE)) return;
     const ground = from.groundAt(Math.floor(other.x / TILE_SIZE_FIXED), Math.floor(other.y / TILE_SIZE_FIXED), other.deck);
-    if (mount === null && track.stride < SWIM_STRIDE && /water|river|sea|ocean/u.test(ground)) return;
+    if (mount === null && track.stride < SWIM_STRIDE && footstep(ground).recording === 'splash') return;
     track.stride = 0;
     const gait: Gait | 'gallop' = mount === 'horse' ? 'gallop' : other.low ? 'low' : ticks > 0 && moved / ticks >= RUN_TILES_PER_TICK ? 'run' : 'walk';
     this.noise(other, from, gait, groundLoudness(ground), { action: 'step', kind: mount ?? ground, gain: mount === null ? .72 : 1.14 });

@@ -208,6 +208,26 @@
     "block": []
   },
   {
+    "id": "private_area:bob_chamber",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bedroom",
+    "places": [
+      {
+        "space": "space:bob_farmhouse",
+        "room": "chamber"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:farmer_bob"
+    ],
+    "minds": "own",
+    "answer": "throw_out",
+    "allow": [],
+    "block": []
+  },
+  {
     "id": "private_area:castle_gatehouse_beds",
     "kind": "private_area",
     "schemaVersion": 1,
@@ -1097,6 +1117,33 @@
     },
     "answer": "guard",
     "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:tower_observatory",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the observatory",
+    "places": [
+      {
+        "space": "space:mage_tower_observatory",
+        "room": "observatory"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:tower_observatory"
+    ],
+    "minds": "own",
+    "answer": "throw_out",
+    "allow": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "rankAtLeast": "archmage"
+        }
+      }
+    ],
     "block": []
   },
   {

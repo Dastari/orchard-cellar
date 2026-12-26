@@ -1,5 +1,5 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { answerTo, areaNotice, areaOpensTo, besideThread, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TOPSIDE_SPACE_ID,
+import { answerTo, areaNotice, areaOpensTo, besideThread, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE,
   type AreaEdge, type AreaThread, type CollisionMap, type ContentRegistry, type LandAreaEdge, type MapRegion, type PrivateAreaDefinition, type Vec2Fixed, type Welcome } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { paintDoorThread, paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, type UiPrivateKind, type UiPrivateNoteModel, type UiPrivateSignModel } from '@orchard/ui/game';
@@ -107,7 +107,7 @@ export class PrivateAreas {
     if (this.cut?.key === key && this.cut.registry === registry && this.cut.blocked === ground.blocked) return this.cut.lines;
     const regions = view.regions(), closed = (x: number, y: number, deck: boolean) => closedAreasAt(registry, regions, { spaceId, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .5) * TILE_SIZE_FIXED, deck }, hour, welcome, 0)[0];
     const lines = withPalms(room !== null ? roomAreaEdges(registry, spaceId, room.plan, room.sizeTiles, hour, welcome, up).map(edge => ({ ...edge, up, side: 1 as const }))
-      : spaceId !== TOPSIDE_SPACE_ID ? [] : landAreaEdges(ground, { tileX, tileY }, up, AROUND, closed, area => this.kind(area) === 'attacked'));
+      : landAreaEdges(ground, { tileX, tileY }, up, AROUND, closed, area => this.kind(area) === 'attacked'));
     this.cut = { key, registry, blocked: ground.blocked, lines }; return lines;
   }
 
