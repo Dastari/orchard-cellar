@@ -34,6 +34,6 @@ export function uiLabInventory(mock: UiLabMocks, status?: UiElement, empty = fal
 /** Item art for the lab's slots; each picture is asked for when the lab first needs it. */
 export function uiLabItemArtwork(mock: UiLabMocks, kinds: readonly string[]): Record<string, LoadedAsset> {
   const artwork: Record<string, LoadedAsset> = {};
-  for (const kind of kinds) { const name = itemDefinition(kind)?.iconKey; if (!name) continue; mock.requestAsset?.(name); Object.defineProperty(artwork, kind, { enumerable: true, get: () => mock.assets?.get(name) }); }
+  for (const kind of new Set(kinds)) { const name = itemDefinition(kind)?.iconKey; if (!name) continue; mock.requestAsset?.(name); Object.defineProperty(artwork, kind, { enumerable: true, get: () => mock.assets?.get(name) }); }
   return artwork;
 }

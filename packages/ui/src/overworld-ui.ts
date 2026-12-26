@@ -10,7 +10,7 @@ import { SystemMenus } from './game-host/system-menus.js';
 import type { UiDayLook, UiDeveloperModel } from './kit/components/developer.js';
 import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
-import { pieceResult, tradeBalance } from '@orchard/sim/trades';
+import { WorkbenchMemo } from './game-host/workbench.js';
 import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from '@orchard/sim/grimoire';
 import type { CharacterGrimoireRecord, ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
@@ -63,13 +63,13 @@ import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, sp
 import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
 import { changeTwoBars, readTwoBars } from './bars-setting.js';
 import { changeSmoothLetters, readSmoothLetters } from './smooth-letters-setting.js';
-import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
+import { paintUiItemPicture, type UiSlotCooldown, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText, runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
-import { recipeDefinition, recipeIngredientStacks } from '@orchard/sim/recipes';
+import { recipeDefinition } from '@orchard/sim/recipes';
 import { weatherModeName } from '@orchard/sim/weather';
 import { forecastLabel, type UiForecast } from './kit/components/forecast-line.js';
 import type { LoadedAsset } from './assets.js';
@@ -121,7 +121,8 @@ import type { SkillPointNotice } from './skill-point-notice.js';
 import { StatisticsScreen, type StatisticsScreenModel } from './statistics-screen.js';
 import { type ProgressionTab } from './progression-tabs.js';
 import { QuestLog, type QuestLogEntry } from './quest-log.js';
-import { drawUiInventorySlotBacking } from './design-system/inventory.js';
+import { uiInventorySlotTone } from './design-system/inventory.js';
+import { paintLookSlotFace, paintLookSlotOver, type LookMark, type LookSlot } from './kit/components/slot-look.js';
 import { memoryStoneNote, uiDurabilityFraction } from './item-durability.js';
 import {
   drawFantasyButton,
@@ -362,6 +363,8 @@ export interface OverworldUiModel {
   readonly selectedSlot: number;
   /** The learned spells, each with its hotbar slot, cooldown and what is missing to cast it. */
   readonly spells?: readonly SpellBarEntry[];
+  /** What still rests of a spell, scroll or weapon in a slot, by the world's clock. `held`: it is in the hand. */
+  readonly itemRest?: (itemKind: string, held: boolean) => UiSlotCooldown | null;
   /** Character's spell page and grimoire progress (earned hints, bound chapters, followed trail). */
   readonly grimoire?: CharacterGrimoireRecord | null;
   /** Whether the player is currently resting (allowed to move chapters in or out of a grimoire). */
@@ -1389,7 +1392,8 @@ export class OverworldUi {
       // it never covers the window's hotbar row. Near the top of a short screen, where the details don't fit above,
       // the host hangs them just below the slot instead; either way they never cover it. Touch keeps its labels
       // below the window hotbar, clear of the finger.
-      const slot = this.retainedInventoryActive && this.model.touchControls !== true ? this.retainedMenus?.slotAt(this.pointer)?.rect ?? null : null;
+      const slot = this.retainedInventoryActive && this.model.touchControls !== true ? this.retainedMenus?.slotAt(this.pointer)?.rect ?? null
+        : this.openWindowValue === 'bench' && this.model.touchControls !== true ? this.tradeBench?.slotAt(this.pointer)?.rect ?? null : null;
       tooltip = slot ? { text: detailed, anchor: { x: slot.x + slot.width / 2, y: slot.y - 4 }, below: slot.y + slot.height + 4, tone: 'neutral' }
         : { text: detailed, anchor: { x: this.model.width / 2, y: details ? base.y - 4 : base.y + base.height },
           ...(details ? { maxHeight: Math.max(0, base.y - 8) } : {}), tone: 'neutral' };
@@ -1568,7 +1572,7 @@ export class OverworldUi {
       bindChapter: (placeableId, trailSlug) => this.callbacks.bookbinding?.bindChapter(placeableId, trailSlug),
       collectBinding: (placeableId) => this.callbacks.bookbinding?.collect(placeableId),
       cancelBinding: (placeableId) => this.callbacks.bookbinding?.cancel(placeableId),
-    }, this.ensureRetainedArtwork());
+    }, this.ensureRetainedArtwork(), undefined, { slots: this.menuAuthority(), capacity: () => modelBackpackCapacity(this.model), selectedHotbar: () => this.shownSelectedSlot() });
     this.syncRetainedBench(); return this.tradeBench.root;
   }
   private syncRetainedBench(): void {
@@ -1661,10 +1665,9 @@ export class OverworldUi {
       ? this.artworkFor(key) : Reflect.get(assets, key) });
   }
 
-  private createRetainedInventory(): InventoryMenus {
-    if (this.retainedMenus) return this.retainedMenus;
-    this.ensureRetainedArtwork();
-    const authority: InventoryMenuAuthority = {
+  /** What every window with the player's goods asks of this host. */
+  private menuAuthority(): InventoryMenuAuthority {
+    return this.menuAuthorityOnce ??= {
       gestures: this.slotGestures,
       displayedCursor: () => this.quickCraftPreviewCursor === undefined ? this.slotGestures.source.cursor() : this.quickCraftOriginalCursor,
       hover: (point) => { this.pointer = point; this.systemCursorMove(point); },
@@ -1683,6 +1686,9 @@ export class OverworldUi {
       }, invoke: (id) => { this.callbacks.frameAction?.(id); },
       sort: (container) => { if (this.heldCursorStack() === null && (container === 'backpack' || container === 'chest' || container === 'placeable' || container === 'stash' || container === 'cargo' || container === 'pouch')) this.trackInventoryPrediction(this.callbacks.sortInventoryContainer(container)); },
       filter: (value) => { this.inventoryFilterText = value; }, recipeFilter: (value) => { this.recipeFilterText = value; },
+      // Looking lays nothing out, so nothing can be refused and there is no older pattern to go back to.
+      look: (id) => { this.dismissCraftingRecipe(); this.selectedCraftingRecipeId = id; this.confirmedCraftingRecipeId = id; this.syncRetainedInventory(); },
+      ...(this.callbacks.makeAtStation ? { make: (id: string, pieces: number) => { this.callbacks.makeAtStation!(id, pieces); } } : {}),
       recipe: (id) => { this.placeCraftingRecipe(id); this.syncRetainedInventory(); },
       craft: (all) => { const id = this.currentRecipeId(); if (id !== null && !this.currentRecipeLocked()) this.callbacks.craftInventoryRecipe(id, all); },
       label: item => this.stackLabel(item.itemKind) ?? item.itemKind,
@@ -1782,6 +1788,21 @@ export class OverworldUi {
         },
       },
     };
+  }
+  private menuAuthorityOnce: InventoryMenuAuthority | null = null;
+  private readonly workbench = new WorkbenchMemo();
+  /** The lines of the workbench window. They stay the same objects while nothing they show has changed. */
+  private workbenchLines(registry: ContentRegistry) {
+    const { inventory, filledCells, knownRecipeIds, madeKinds } = this.model, ranks = this.recipeSkillRanks(), capacity = modelBackpackCapacity(this.model);
+    return this.workbench.read([registry, inventory, filledCells, filledCells?.revision, knownRecipeIds, madeKinds, capacity, JSON.stringify(ranks), (this.model.nearbyCraftingStations ?? []).join()],
+      () => ({ registry, entries: this.knownRecipeEntries(), known: knownRecipeIds ?? [], inventory, backpackCapacity: capacity, filled: filledCells, made: madeKinds ?? new Set(), ranks,
+        stationNeeded: station => this.craftingStationRequirement(station), skillNeeded: id => this.recipeSkillRequirement(id) }));
+  }
+
+  private createRetainedInventory(): InventoryMenus {
+    if (this.retainedMenus) return this.retainedMenus;
+    this.ensureRetainedArtwork();
+    const authority = this.menuAuthority();
     this.retainedMenus = new InventoryMenus(undefined, authority);
     this.syncRetainedInventory();
     return this.retainedMenus;
@@ -1910,7 +1931,6 @@ export class OverworldUi {
     const recipeId = this.currentRecipeId();
     const pattern = this.selectedCraftingRecipeId === null ? null
       : craftingRecipeStacks(this.selectedCraftingRecipeId, this.model.knownRecipeIds ?? [], registry);
-    const needed = this.recipeDefinition(recipeId ?? (pattern ? this.selectedCraftingRecipeId : null) ?? '');
     this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition, touchControls: this.model.touchControls,
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
@@ -1942,19 +1962,10 @@ export class OverworldUi {
       ...(this.openWindowValue === 'inventory' ? { spells: this.spellHand.known().length } : {}),
       ...(this.openWindowValue === 'crafting' ? { crafting: {
         // All of them: the book shortens its own list, and the bench counts what the player knows (BUG-181).
-        recipes: this.knownRecipeEntries().map(entry => ({ id: entry.recipeId,
-          label: this.itemDefinition(entry.outputKind)?.displayName ?? entry.outputKind,
-          detail: entry.requiredStation === null ? undefined : this.craftingStationLabel(entry.requiredStation),
-          output: { itemKind: entry.outputKind, quantity: entry.outputQuantity },
-          status: !entry.skillAvailable ? 'locked' as const : !entry.stationAvailable ? 'station' as const : entry.missingIngredients ? 'missing' as const : 'ready' as const,
-          // Why a recipe cannot be placed, shown on its page (touch has no hover).
-          reason: !entry.skillAvailable ? this.recipeSkillRequirement(entry.recipeId) ?? 'Recipe requirements not met'
-            : !entry.stationAvailable && entry.requiredStation !== null ? this.craftingStationRequirement(entry.requiredStation) : undefined,
-          ingredients: entry.ingredients.map(ingredient => ({ ...ingredient, name: this.itemDefinition(ingredient.itemKind)?.displayName ?? ingredient.itemKind })) })),
+        ...this.workbenchLines(registry),
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
-        ...(needed ? { needs: recipeIngredientStacks(needed) } : {}),
-        ...this.recipeExperiencePreview(recipeId ?? this.selectedCraftingRecipeId),
+        making: recipeId,
         byHand: !(this.model.nearbyCraftingStations ?? []).includes('workbench'),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
       } } : {}),
@@ -3482,7 +3493,7 @@ export class OverworldUi {
     if (this.blockingUpdatePromptVisible) return;
     // The held stack is the kit's uiHeldStack, composited just under the cursor.
     // A spell can be carried out of any window.
-    if (this.isInventoryWindow(this.openWindowValue) || this.spellHand.held !== null) this.createRetainedInventory().drawHeldStack(context, this.pointer, this.model.width, this.model.height);
+    if (this.isInventoryWindow(this.openWindowValue) || this.spellHand.held !== null) this.createRetainedInventory().drawHeldStack(context, this.pointer, this.model.width, this.model.height, this.openWindowValue === 'bench' ? this.tradeBench?.root.zoom as 1 | 2 | undefined : 1);
     this.drawCursor(context);
   }
 
@@ -3532,9 +3543,7 @@ export class OverworldUi {
 
   private drawCachedHotbar(context: CanvasRenderingContext2D): void {
     if (!this.hudCacheEnabled) { this.drawHotbar(context); return; }
-    const key = this.beginHudKey(this.hotbarCache).add(this.model.selectedSlot).add(this.hoveredSlot)
-      .asset(this.skin.slot).asset(this.skin.selectorConfirm).asset(this.skin.selectorNeutral)
-      .asset(this.skin.barGreen).asset(this.skin.barGold).asset(this.skin.barRed);
+    const key = this.beginHudKey(this.hotbarCache).add(this.model.selectedSlot).add(this.hoveredSlot);
     this.hudHotbarItems.fill(undefined);
     for (const item of this.model.inventory) {
       if (item.container === 'hotbar' && Number.isInteger(item.index) && item.index >= 0 && item.index < HOTBAR_SLOT_COUNT) this.hudHotbarItems[item.index] = item;
@@ -3950,45 +3959,28 @@ export class OverworldUi {
     }, renderProtocolAction.label);
   }
 
+  /** The bar before the kit's art is loaded: the same slot painter, without a key's press or a rest. */
   private drawWeaponShortcut(context: CanvasRenderingContext2D): void {
-    const item=mainHandRow(this.model.inventory);
-    if (item===undefined) return;
-    const rect=this.layout.weaponShortcut;
-    drawUiInventorySlotBacking(context,this.skin,rect,item.itemKind);
-    const asset=overworldItemArtwork(this.itemArt,item.itemKind,this.model.contentRegistry);
-    if (asset!==undefined) this.drawItemArtwork(context,rect,item.itemKind,asset);
-    if (isMainHandSelectedSlot(this.model.selectedSlot) || (this.hoveredSlot!==null && isMainHandSelectedSlot(this.hoveredSlot))) {
-      drawUiSkinAsset(context,isMainHandSelectedSlot(this.model.selectedSlot) ? this.skin.selectorConfirm : this.skin.selectorNeutral,hotbarReticleRect(rect),'idle');
-    }
-    drawLabel(context,this.fonts,'V',rect.x+3,rect.y+3,{color:'#51351f'});
-    this.drawDurabilityBar(context,rect,item.itemKind,item.durability);
+    const item = mainHandRow(this.model.inventory); if (item === undefined) return;
+    const selected = isMainHandSelectedSlot(this.model.selectedSlot), hovered = this.hoveredSlot !== null && isMainHandSelectedSlot(this.hoveredSlot);
+    this.drawBarSlot(context, this.layout.weaponShortcut, item, selected ? 'selected' : hovered ? 'hover' : null, 'V');
   }
 
   private drawHotbar(context: CanvasRenderingContext2D): void {
     const itemBySlot = new Map(this.model.inventory
       .filter(item => item.container === 'hotbar' && isOccupiedCell(item))
       .map(item => [item.index, item]));
-    for (let slot = 0; slot < HOTBAR_SLOT_COUNT; slot += 1) {
-      const rect = this.layout.slots[slot]!;
-      const item = itemBySlot.get(slot);
-      drawUiInventorySlotBacking(context, this.skin, rect, item?.itemKind);
-      const asset = item
-        ? overworldItemArtwork(this.itemArt, item.itemKind, this.model.contentRegistry)
-        : undefined;
-      if (asset && item) this.drawItemArtwork(context, rect, item.itemKind, asset);
-      if (slot === this.model.selectedSlot || slot === this.hoveredSlot) {
-        const selector = slot === this.model.selectedSlot ? this.skin.selectorConfirm : this.skin.selectorNeutral;
-        drawUiSkinAsset(context, selector, hotbarReticleRect(rect), 'idle');
-      }
-      drawLabel(context, this.fonts, hotbarSlotLabel(slot) ?? '', rect.x + 3, rect.y + 3, { color: '#51351f' });
-      if ((item?.quantity ?? 0) > 1) {
-        const stackLabel = slotStackLabelPosition(rect);
-        drawOutlinedPixelText(context, this.fonts, String(item!.quantity), stackLabel.x, stackLabel.y, {
-          align: 'right', color: '#3f2832', outlineColor: '#f8ead0',
-        });
-      }
-      if (item) this.drawDurabilityBar(context, rect, item.itemKind, item.durability);
-    }
+    for (let slot = 0; slot < HOTBAR_SLOT_COUNT; slot += 1) this.drawBarSlot(context, this.layout.slots[slot]!, itemBySlot.get(slot),
+      slot === this.model.selectedSlot ? 'selected' : slot === this.hoveredSlot ? 'hover' : null, hotbarSlotLabel(slot) ?? '');
+  }
+
+  private drawBarSlot(context: CanvasRenderingContext2D, rect: UiRect, item: ItemStack | undefined, mark: LookMark, key: string): void {
+    const view: LookSlot = { quality: uiInventorySlotTone(item?.itemKind), mark, hasItem: item !== undefined, key, count: (item?.quantity ?? 0) > 1 ? item!.quantity : null,
+      wear: item === undefined ? null : uiDurabilityFraction(item.itemKind, item.durability, this.model.contentRegistry) };
+    paintLookSlotFace(context, rect, view);
+    const asset = item && overworldItemArtwork(this.itemArt, item.itemKind, this.model.contentRegistry);
+    if (item && asset) this.drawItemArtwork(context, rect, item.itemKind, asset);
+    paintLookSlotOver(context, rect, view);
   }
 
   private drawVitals(context: CanvasRenderingContext2D): void {
@@ -4353,8 +4345,10 @@ export class OverworldUi {
   }
   private slotStatus(ref: UiSlotRef): UiSlotStatus | null {
     const inside = this.carried.inside.get(`${ref.container}:${ref.index}`); if (inside !== undefined) return { uses: inside };
-    const spell = spellOfKind(this.slotGestures.source.stack(ref)?.itemKind);
-    return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null;
+    const itemKind = this.slotGestures.source.stack(ref)?.itemKind; if (itemKind === undefined) return null;
+    const spell = spellOfKind(itemKind), entry = spell === null ? undefined : this.spellHand.known().find(row => row.spell === spell);
+    const rest = this.model.itemRest?.(itemKind, ref.container === 'hotbar' && ref.index === this.model.selectedSlot) ?? null;
+    return rest === null ? entry ?? null : { ...entry, cooldown: rest };
   }
   /** The slot the hotbar marks: the armed spell's, else the selected item's. A selected slot whose item gave way to a
    * spell holds nothing, so it isn't marked. */
@@ -4366,6 +4360,7 @@ export class OverworldUi {
 
   private hoveredItem(): ItemStack | null {
     if (this.retainedInventoryActive) return this.retainedMenus!.itemAt(this.pointer);
+    if (this.openWindowValue === 'bench') return this.inventoryItemSlotAt(this.pointer)?.item ?? null;
     if (this.isInventoryWindow(this.openWindowValue)) {
       if (this.openWindowValue === 'crafting' && containsPoint(this.layout.craftingResult, this.pointer)) {
         return this.recipeOutput(this.currentRecipeId() ?? '') ?? null;
@@ -4466,6 +4461,7 @@ export class OverworldUi {
       if (slot && target) slot.setBounds(target.rect);
       return slot;
     }
+    if (this.openWindowValue === 'bench') { const target = this.tradeBench?.slotAt(point) ?? null; return target === null ? null : this.itemSlotFor(target.ref); }
     const visible = this.visibleItemSlots();
     return visible
       .find((slot) => slot.node.contains(point) && slot.enabled) ?? null;
@@ -4760,7 +4756,7 @@ export class OverworldUi {
 
 
   private isInventoryWindow(window: OverworldWindow | null): boolean {
-    return window === 'inventory' || window === 'pack' || window === 'crafting' || window === 'content' || window === 'chest' || window === 'barrel' || window === 'furnace' || window === 'cooking' || window === 'press' || window === 'fermentation';
+    return window === 'inventory' || window === 'pack' || window === 'crafting' || window === 'bench' || window === 'content' || window === 'chest' || window === 'barrel' || window === 'furnace' || window === 'cooking' || window === 'press' || window === 'fermentation';
   }
 
   private visibleItemSlots(): ItemSlot[] {
@@ -4771,6 +4767,8 @@ export class OverworldUi {
     const entity = window === 'inventory' ? 'equipment' : window === 'crafting' ? 'crafting' : window === 'chest' ? 'chest'
       : window === 'content' || window === 'barrel' || window === 'furnace' || window === 'cooking' || window === 'press'
         || window === 'fermentation' ? 'placeable' : null;
+    // The backpack stands beside every bench.
+    if (window === 'bench') return [...this.itemSlots.range('backpack', modelBackpackCapacity(this.model)), ...this.hostSlots('hotbar')];
     return entity === null ? [] : [...this.hostSlots(entity), ...this.hostSlots('backpack'), ...this.hostSlots('hotbar')];
   }
 
@@ -4854,16 +4852,6 @@ export class OverworldUi {
     return `Requires ${name} rank ${requirement.minimumRank}`;
   }
 
-
-  /** What making the recipe once gives the Journeyman, with the extra for a first piece. */
-  private recipeExperiencePreview(recipeId: string | null): { readonly experience: number; readonly firstBonus?: number; readonly firstFactor?: number } {
-    const registry = this.model.contentRegistry;
-    const recipe = recipeId === null ? undefined : registry?.compiled.recipes[recipeId.replace(/^recipe:/u, '')];
-    if (recipe === undefined) return { experience: 0 };
-    const { firstPieceFactor } = tradeBalance(registry);
-    const { experience, firstBonus } = pieceResult(recipe, 1, this.model.madeKinds ?? new Set(), firstPieceFactor);
-    return firstBonus > 0 ? { experience, firstBonus, firstFactor: firstPieceFactor } : { experience };
-  }
 
   private craftingStationLabel(station: CraftingStation): string {
     return this.itemDefinition(station)?.displayName ?? sentenceCase(station);

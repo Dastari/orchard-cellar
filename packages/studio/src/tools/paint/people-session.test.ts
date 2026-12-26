@@ -28,8 +28,14 @@ describe('who lives here', () => {
 
 describe('the day', () => {
   it('writes hours the world takes, and leaves the break out when it is in the middle', () => {
-    const smith = who('willow_smith'), early = withHours(smith, { from: 7, to: 15, rest: 11 }); expect(early.day).toEqual({ hours: { from: 7, to: 15 } }); expect(refused(early)).toEqual([]); expect(workHours(world(early), early)).toEqual({ from: 7, to: 15, rest: 11, fire: false });
-    expect(withHours(smith, { from: 7, to: 15, rest: 9 }).day).toEqual({ hours: { from: 7, to: 15, rest: 9 } }); expect(withHours(smith, { from: 3, to: 30, rest: 40 }).day!.hours).toEqual({ from: 6, to: 22, rest: 21 }); expect(withHours(early, null)).toEqual(smith);
+    const smith = who('willow_smith'), early = withHours(smith, { from: 7, to: 15, rest: 11 }); expect(early.day).toEqual({ ...smith.day, hours: { from: 7, to: 15 } }); expect(refused(early)).toEqual([]); expect(workHours(world(early), early)).toEqual({ from: 7, to: 15, rest: 11, fire: false });
+    expect(withHours(smith, { from: 7, to: 15, rest: 9 }).day).toEqual({ ...smith.day, hours: { from: 7, to: 15, rest: 9 } }); expect(withHours(smith, { from: 3, to: 30, rest: 40 }).day!.hours).toEqual({ from: 6, to: 22, rest: 21 }); expect(withHours(early, null)).toEqual(smith);
+  });
+  it('keeps what somebody does at night when their hours or their bed change, and brings nothing in for whoever does nothing', () => {
+    const plain = Object.fromEntries(Object.entries(who('willow_smith')).filter(([key]) => key !== 'day')) as unknown as Person, night = { call: 'knock' as const, words: ['It is late.'] }, called: Person = { ...plain, day: { night } }, bed = bedOf(registry, 'npc:willow_smith')!;
+    for (const other of [withHours(called, { from: 7, to: 15 }), withBed(called, bed)]) { expect(other.day!.night).toEqual(night); expect(refused(other)).toEqual([]); }
+    expect([withHours(withHours(called, { from: 7, to: 15 }), null), withBed(withBed(called, bed), null)]).toEqual([called, called]);
+    for (const other of [withHours(withHours(plain, { from: 7, to: 15 }), null), withBed(withBed(plain, bed), null)]) expect('day' in other).toBe(false);
   });
   it('shows every bed, who sleeps in it, and the cupboard that goes with it', () => {
     const beds = bedsOf(registry, 'npc:willow_smith'); expect(beds.filter(({ sleeper }) => sleeper !== null)).toHaveLength(40); const mine = bedOf(registry, 'npc:willow_smith')!; expect(mine.sleeper!.id).toBe('npc:willow_smith'); expect(mine.cupboard).not.toBeNull();
@@ -99,6 +105,9 @@ describe('coming and going', () => {
     const session = table(), smith = who('willow_smith'), made = newPerson(session, registry, 'Isaura Venn', smith, besides(registry, everybody(session), smith, () => false)); expect(made.person.id).toBe('npc:isaura_venn'); expect(refused(made.person, made.talk)).toEqual([]);
     expect(session.change('Isaura Venn', [made.person, made.talk])).toBe(true); const next = withPeople(registry, session), second = newPerson(session, next, 'Isaura Venn', smith, smith.home); expect(second.person.id).toBe('npc:isaura_venn_2'); expect(second.person.runtimeId).not.toBe(made.person.runtimeId);
     expect(personFaults(next, made.person, wardrobe)).toEqual([]); expect(everybody(session)).toHaveLength(59);
+  });
+  it('says when only the nights of somebody are different', () => {
+    const session = table(), smith = who('willow_smith'); session.change('nights', [{ ...smith, day: { ...smith.day, night: { call: 'bell', words: ['Ring, and I come.'] } } }]); expect(changeWords(session.changes[0]!)).toBe('Other nights');
   });
   it('says in a line what is different about a person', () => {
     const session = table(), smith = who('willow_smith'); session.change('all', [{ ...withHours(smith, { from: 7, to: 15 }), displayName: 'Ada Stone', facing: 'left', outfit: plainOutfit(wardrobe) }]); expect(changeWords(session.changes[0]!)).toBe(`Name Ada Stone, was ${smith.displayName}. Other looks. Turned round. Works 7:00 to 15:00`);

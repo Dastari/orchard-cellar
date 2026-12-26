@@ -5,6 +5,7 @@ import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiButton } from './button.js';
 import { paintUiSkin } from './art.js';
 import { uiTooltip } from './tooltip.js';
+import { LOOK_INK, paintLookPurse } from './look-buttons.js';
 export interface UiPurseOptions {
   readonly id?: string;
   readonly balance: bigint;
@@ -24,8 +25,8 @@ export function uiPurseCoinsWidth(balance: bigint): number {
   const purse = coinPurseFromBronze(balance);
   return coinWidth([['gold', String(purse.gold)], ['silver', String(purse.silver)], ['bronze', String(purse.bronze)]]);
 }
-/** The plate's fixed parts: 7px before the coins and the 22px pack button after them. */
-const PURSE_CHROME = 29;
+/** The plate's fixed parts: 7px before the coins and the round bag, 24px and its gap, after them. */
+const PURSE_CHROME = 36;
 /** Preferred purse plate width: coins, the pack button and the plate's padding. */
 export function uiPurseWidth(balance: bigint): number { return uiPurseCoinsWidth(balance) + PURSE_CHROME; }
 const shortCount = (value: bigint): string => {
@@ -48,33 +49,31 @@ export function uiPurseFace(balance: bigint, width: number): { readonly mode: 'c
 }
 /** The denominations a purse of `width` shows. */
 export function uiPurseCoins(balance: bigint, width: number): readonly PurseCoin[] { return uiPurseFace(balance, width).coins; }
-const COIN_INKS = { gold: '#c77b12', silver: '#5d6b85', bronze: '#9e5a3a' } as const;
+const COIN_INKS = { gold: '#f2cb5e', silver: '#a9b0b6', bronze: '#d08a5c' } as const;
 /** Canonical bronze remains bigint; denominations are presentation only.
- * Coins sit on a thin parchment plate beside the pack symbol: the purse is also the inventory shortcut. */
+ * Coins stand on a glass plate that ends in the bag: the purse is also the inventory shortcut. */
 export function uiPurse(options: UiPurseOptions): UiElement {
   let label = uiPurseLabel(options.balance);
   let balance = options.balance;
   const button = uiButton({ id: options.id ? `${options.id}:button` : undefined, label, ariaLabel: `Inventory · ${label}`,
-    tone: 'primary', get activateOn() { return options.activateOn ?? 'down'; }, onPress: options.onOpen,
+    tone: 'primary', get activateOn() { return options.activateOn ?? 'down'; }, onPress: options.onOpen, spill: { left: 0, top: 1, right: 1, bottom: 1 },
     layout: { width: 'grow', height: 'grow', padding: 0 },
     face: (element, { context, art, hovered, focused, pressed }) => {
-      const r = element.rect; paintUiSkin(context, art.skin.frame, 'thin', r);
+      const r = element.rect; paintLookPurse(context, r, { hover: hovered || focused, pressed });
       const y = r.y + Math.floor((r.height - 14) / 2);
-      context.save(); context.beginPath(); context.rect(r.x + 4, r.y, Math.max(0, r.width - 26), r.height); context.clip();
+      context.save(); context.beginPath(); context.rect(r.x + 4, r.y, Math.max(0, r.width - 30), r.height); context.clip();
       let x = r.x + 7;
       const face = uiPurseFace(balance, r.width - PURSE_CHROME);
       for (const [coin, text] of face.coins) {
         if (face.mode === 'coins') {
           paintUiSkin(context, art.skin.icon, `coin.${coin}`, { x, y, width: 14, height: 14 });
-          drawPixelText(context, art.pixel, text, x + 15, y + 4, { color: '#3f2832' }); x += 16 + measurePixelText(text) + 2;
+          drawPixelText(context, art.pixel, text, x + 15, y + 4, { color: LOOK_INK }); x += 16 + measurePixelText(text) + 2;
         } else {
-          drawPixelText(context, art.pixel, text, x, y + 4, { color: '#3f2832' });
+          drawPixelText(context, art.pixel, text, x, y + 4, { color: LOOK_INK });
           drawPixelText(context, art.pixel, coin[0]!, x + measurePixelText(text) + 1, y + 4, { color: COIN_INKS[coin] }); x += coinTextWidth(coin, text) + 2;
         }
       }
       context.restore();
-      paintUiSkin(context, art.skin.icon, 'hud.backpack', { x: r.x + r.width - 22, y: r.y + Math.floor((r.height - 16) / 2) + (hovered || focused ? -1 : 0) + (pressed ? 1 : 0), width: 16, height: 16 });
-      if (focused || hovered) { context.fillStyle = focused ? '#fff6e0' : '#feae34'; context.fillRect(r.x + r.width - 21, r.y + r.height - 3, 14, 1); }
     },
   });
   const tooltip = uiTooltip(() => `Inventory · ${label}`, button, { width: 'grow', height: 'grow' });

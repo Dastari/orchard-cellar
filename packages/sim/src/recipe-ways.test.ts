@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { TRADES } from './content/definitions.js';
 import { runtimeRecipeIdsUnlockedByBook } from './content/runtime.js';
-import { plainTradeRecipe, recipeShownByTrade, recipesShownByTrades, recipeWays, tradesBegun } from './recipe-ways.js';
+import { plainTradeRecipe, recipeAtGrid, recipeShownByTrade, recipesShownByTrades, recipesToFind, recipeWayHints, recipeWays, tradesBegun } from './recipe-ways.js';
 import { RECIPES_WITHOUT_A_WAY } from './recipe-ways.open.js';
 
 const registry = bootstrapContentRegistry(), ways = recipeWays(registry);
@@ -66,5 +66,35 @@ describe('what the workbench shows of a trade', () => {
         && ways.get(recipe.id)!.some((way) => way === 'start' || way === 'book' || way === 'bench'));
       expect(first.length, trade).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('what the workbench may show as something still to find', () => {
+  const made = new Set(['backpack']), found = recipesToFind(registry, made, new Set());
+
+  it('names only goods of a trade one has begun, made in the nine places, and never what one knows', () => {
+    expect(recipesToFind(registry, new Set(), new Set())).toEqual([]);
+    expect(found.length).toBeGreaterThan(0);
+    for (const id of found) {
+      const recipe = registry.compiled.recipes[id]!;
+      expect(tradesBegun(registry, made)).toContain(recipe.trade);
+      expect(recipeAtGrid(recipe.station)).toBe(true);
+    }
+    expect(recipesToFind(registry, made, new Set(found.slice(1)))).toEqual(found.slice(0, 1));
+  });
+
+  it('never names a recipe nobody can find', () => {
+    expect(found.filter((id) => ways.get(`recipe:${id}`)!.length === 0)).toEqual([]);
+    // In the same trade there are recipes without a way, and none of them is named.
+    const lost = RECIPES_WITHOUT_A_WAY.filter((id) => { const recipe = registry.compiled.recipes[id]; return recipe?.trade !== undefined && tradesBegun(registry, made).includes(recipe.trade) && recipeAtGrid(recipe.station); });
+    expect(lost.length).toBeGreaterThan(0);
+    expect(found.filter((id) => lost.includes(id))).toEqual([]);
+  });
+
+  it('gives a hint for a way that has one, and names the book with its seller', () => {
+    expect(recipeWayHints(registry, 'pantry_lunch')).toEqual(['Fill orders from the village board.']);
+    const [tent] = runtimeRecipeIdsUnlockedByBook(registry, 'tent_plans');
+    expect(recipeWayHints(registry, tent!)[0]).toMatch(/^Read .+, sold by .+\.$/);
+    expect(recipeWayHints(registry, 'no_such_recipe')).toEqual([]);
   });
 });

@@ -2,9 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry } from '@orchard/sim';
 import { memoryStoneNote, showMemoryStones, uiDurabilityFraction } from './item-durability.js';
 import { OverworldUi } from './overworld-ui.js';
-import { drawUiInventorySlot } from './design-system/inventory.js';
-import type { PixelUi } from './pixel-ui.js';
-import type { UiSkin } from './skin.js';
+import { paintLookSlotOver } from './kit/components/slot-look.js';
 
 const registry = buildContentRegistry(bootstrapContentRows()).registry;
 const tools = ['axe', 'hoe', 'pickaxe', 'shovel'].flatMap(tool => (
@@ -41,16 +39,12 @@ describe('authored inventory durability', () => {
     expect(uiDurabilityFraction('axe', 100, authored)).toBeNull();
   });
 
-  it('draws broken indicators through both actual slot renderers for all 24 tools', () => {
+  it('draws broken indicators for all 24 tools, on a slot and on the legacy window', () => {
     const context = {
-      fillStyle: '', fillRect: vi.fn(), save: vi.fn(), restore: vi.fn(), drawImage: vi.fn(),
+      fillStyle: '', fillRect: vi.fn(), save: vi.fn(), restore: vi.fn(), drawImage: vi.fn(), setTransform: vi.fn(),
       getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
     };
     const rect = { x: 0, y: 0, width: 28, height: 31 };
-    const frame = { x: 0, y: 0, width: 28, height: 31, durationTicks: 1 };
-    const skin = { slot: { image: {}, uiSizing: 'fixed', metadata: {
-      image: '', animations: { idle: [frame] },
-    } } } as unknown as UiSkin;
     for (const itemKind of tools) {
       context.fillRect.mockClear();
       OverworldUi.prototype['drawDurabilityBar'].call(
@@ -59,9 +53,12 @@ describe('authored inventory durability', () => {
       );
       expect(context.fillRect, itemKind).toHaveBeenCalledTimes(2);
       context.fillRect.mockClear();
-      drawUiInventorySlot(context as unknown as CanvasRenderingContext2D, {} as PixelUi,
-        skin, {}, rect, { itemKind, quantity: 1, durability: 0 }, { contentRegistry: registry });
-      expect(context.fillRect, itemKind).toHaveBeenCalledTimes(2);
+      // A broken tool: the empty bar and the sign of a broken thing.
+      const wear = uiDurabilityFraction(itemKind, 0, registry); expect(wear, itemKind).toBe(0);
+      paintLookSlotOver(context as unknown as CanvasRenderingContext2D, rect, { quality: 'common', hasItem: true, wear });
+      const broken = context.fillRect.mock.calls.length; context.fillRect.mockClear();
+      paintLookSlotOver(context as unknown as CanvasRenderingContext2D, rect, { quality: 'common', hasItem: true, wear: .5 });
+      expect(broken, itemKind).toBeGreaterThan(context.fillRect.mock.calls.length);
     }
   });
 });

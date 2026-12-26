@@ -160,6 +160,15 @@ describe('a pouch', () => {
     expect(() => w.call(alice, 'makeFromBag', sim.bootstrapContentRegistry(), made, 1)).toThrow('recipe_inputs_missing');
     expect([w.goods(), w.faults()]).toEqual([before, []]);
   });
+  it('takes what lies in the nine places last, and never puts what is made there', () => {
+    const w = storageWorld(), registry = sim.bootstrapContentRegistry(), made = { ...registry.compiled.recipes['arming_sword']!, kind: 'shapeless' as const, inputs: { arrow: 3 }, output: { itemKind: 'chest', quantity: 1 } };
+    w.give(alice, 'hotbar', 0, arrows(4)); w.give(alice, 'crafting', 0, arrows(3));
+    const laid = () => [...w.db.player_container_cell.all()].filter(({ container, itemKind }) => container === 'crafting' && itemKind !== 'empty').map(({ itemKind }) => itemKind);
+    w.call(alice, 'makeFromBag', registry, made, 1); expect([laid(), w.goods(), w.faults()]).toEqual([['arrow'], ['arrowx1', 'arrowx3', 'chestx1'], []]);
+    w.call(alice, 'makeFromBag', registry, made, 1); expect([w.goods(), w.faults()]).toEqual([['arrowx1', 'chestx2'], []]);
+    expect(laid()).not.toContain('chest');
+    expect(() => w.call(alice, 'makeFromBag', registry, made, 1)).toThrow('recipe_inputs_missing');
+  });
   it('that has moved away in the meantime is not filled by mistake', () => {
     const w = storageWorld(); w.open(alice, CHEST); w.open(bob, CHEST);
     w.put(CHEST, 0, w.filled('quiver_hunter', 1n, [arrows(20)])); w.give(bob, 'hotbar', 0, arrows(5));

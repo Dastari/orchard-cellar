@@ -2,7 +2,6 @@ import { drawArt } from '../../art-density.js';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import { selectAtlasFrame } from '../../sprite.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
@@ -12,6 +11,8 @@ import { uiViewport, type UiViewportOptions } from './viewport.js';
 import { uiGlyphButton } from './window.js';
 import { uiButton, type UiButtonFacePaint } from './button.js';
 import { UI_QUEST_INK } from './quest-tracker.js';
+import { paintLookPlate } from './look-buttons.js';
+import { paintLookSlotFace, paintLookSlotOver } from './slot-look.js';
 
 /** HUD text sits directly on the world: pixel glyphs with a dark plum outline, never a panel. */
 export const UI_HUD_INK = Object.freeze({ outline: '#3f2832', gold: '#ffe36e', cream: '#fff0cf', tan: '#e7c9a0', done: '#8fdc6a' });
@@ -206,30 +207,22 @@ export function uiHudPurse(options: { readonly balance: () => bigint; readonly o
     paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.frame, 'thin', element.rect); } });
 }
 
-/** The HUD plaque face: the pack's peach slot for square icon plaques, or a 9-sliced peach button
- * when stretched into a compact text tab/toggle, with a hotkey in the corner and selector corners on hover. */
+/** A place for a symbol or a word on the HUD, of the slot family: the slot itself for a square symbol with its key on the
+ * seal, a glass plate when stretched into a text tab or toggle. */
 export function paintUiHudPlaque(context: CanvasRenderingContext2D, art: UiButtonFacePaint['art'], r: UiRect, options: { readonly icon?: string; readonly hotkey?: string; readonly pressed?: boolean; readonly lit?: boolean; readonly disabled?: boolean }): void {
-  context.save(); if (options.disabled) context.globalAlpha *= .6;
-  const stretchedTextPlaque = !options.icon && (r.width > 34 || r.height < 24);
-  if (stretchedTextPlaque) {
-    paintUiSkin(context, art.skin.button, `primary.md.chamfered.${options.pressed ? 'pressed' : 'idle'}`, r);
-  } else {
-    paintUiSkin(context, art.skin.slot, 'slot.idle.0', r);
-  }
-  if (options.icon) paintUiSkin(context, art.skin.icon, options.icon, { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2) + (r.height > 26 ? 1 : 0) + (options.pressed ? 1 : 0), width: 16, height: 16 });
-  if (options.hotkey) drawOutlinedPixelText(context, art.pixel, options.hotkey, r.x + 3, r.y + 3, { color: '#fff6e0', outlineColor: '#b86f50' });
-  context.restore();
-  if (options.lit && !options.disabled) {
-    const entry = art.skin.selector['selector_neutral.idle.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, entry.entry.group, 0);
-    if (entry && frame) for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const)
-      drawArt(context, entry.asset.image, frame.x + 11 + cx * 16, frame.y + 10 + cy * 18, 10, 10, cx ? r.x + r.width - 8 : r.x - 2, cy ? r.y + r.height - 8 : r.y - 2, 10, 10);
-  }
+  const stretchedTextPlaque = !options.icon && (r.width > 34 || r.height < 24), lit = options.lit === true && !options.disabled;
+  if (stretchedTextPlaque || r.height < 24) { paintLookPlate(context, r, { pressed: options.pressed === true, lit, off: options.disabled === true }); }
+  const slot = { quality: 'common', hasItem: false, grey: options.disabled === true, mark: lit ? 'hover' : null, ...(options.hotkey ? { key: options.hotkey } : {}) } as const;
+  if (!stretchedTextPlaque && r.height >= 24) paintLookSlotFace(context, r, slot);
+  if (options.icon) { context.save(); if (options.disabled) context.globalAlpha *= .6;
+    paintUiSkin(context, art.skin.icon, options.icon, { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2) - (r.height > 26 ? 1 : 0) + (options.pressed ? 1 : 0), width: 16, height: 16 }); context.restore(); }
+  if (options.hotkey) paintLookSlotOver(context, r, slot);
 }
 
-/** Square HUD shortcut: the pack's peach face, a symbol and its hotkey in the corner. */
+/** Square HUD shortcut: a slot with a symbol and its key on the seal. */
 export function uiHudAction(options: { readonly id?: string; readonly label: string; readonly hotkey?: string; readonly icon: string; readonly onPress: () => void; readonly activateOn?: 'down' | 'up'; readonly layout?: UiStyle }): UiElement {
   return uiButton({ id: options.id, label: options.hotkey ?? '', ariaLabel: options.hotkey ? `${options.label} (${options.hotkey})` : options.label,
     get activateOn() { return options.activateOn ?? 'up'; }, onPress: () => options.onPress(),
-    layout: { width: uiFixed(28), height: uiFixed(31), padding: 0, shrink: 0, ...options.layout },
+    layout: { width: uiFixed(28), height: uiFixed(31), padding: 0, shrink: 0, ...options.layout }, spill: { left: 1, top: 4, right: 1, bottom: 0 },
     face: (element, { context, art, hovered, focused, pressed, disabled }) => paintUiHudPlaque(context, art, element.rect, { icon: options.icon, hotkey: options.hotkey, pressed, lit: hovered || focused, disabled }) });
 }
