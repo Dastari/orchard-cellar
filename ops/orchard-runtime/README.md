@@ -17,7 +17,8 @@ ops/orchard-runtime/bin/backup-world.sh \
 
 The script refuses an existing or non-absolute destination, resolves the one canonical
 data directory, stops only `orchard-world.service`, verifies the authority process has
-exited, writes and verifies `SHA256SUMS`, and restarts the world even after an error.
+exited, packs the data with `zstd`, unpacks it again and compares every file with the
+original, writes and verifies `SHA256SUMS`, and restarts the world even after an error.
 It also writes a separately verified `rollback-artifacts.tar.gz`,
 `ROLLBACK-SHA256SUMS`, and `DEPLOYED-PROGRAMS.sha256`. The bundle contains the exact
 game and Studio static output, the installed world/frontend/Studio unit fragments and
