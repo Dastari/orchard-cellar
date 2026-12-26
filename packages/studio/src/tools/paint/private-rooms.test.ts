@@ -40,6 +40,16 @@ describe('private areas of a room', () => {
     t.session.undo(); expect([t.areas().length, t.painted().length]).toEqual([0, 0]); expect(t.hand.row(), 'the panel stays open for another try').not.toBeNull(); t.session.redo(); expect([t.areas().length, t.painted().length]).toEqual([1, 1]);
     t.hand.shape = 'rub'; t.hand.size = 9; t.stroke([11, 13]); expect([t.areas().length, t.painted().length]).toEqual([0, 0]);
   });
+  it('knows without seeing only in a whole house with a door in, when somebody lives there, and never by itself', () => {
+    const way = house().portals!, into = { runtimeId: '4294967022', portalKind: 'test_in', fromSpace: 'space:island', fromTileX: 148, fromTileY: 397, toSpace: 'space:test_shop', toTileX: 13, toTileY: 17 } as NonNullable<SpaceContentDefinition['portals']>[number];
+    const own = (t: ReturnType<typeof table>) => t.session.change('its owner', [{ ...t.areas()[0]!, belongs: [KEEPER.id], minds: 'own' }]), has = (t: ReturnType<typeof table>) => t.show().has('private.unseen'), SHOP = { tileX: 13, tileY: 14 };
+    const both = (portals: typeof way) => { const t = table(house({ portals })); t.hand.create(); t.hand.press(STORE); own(t); expect(has(t), 'one room of two').toBe(false); t.press('private.whole'); t.hand.press(SHOP); return t; };
+    expect(has(both(way)), 'nobody comes in there by a door').toBe(false); const t = both([...way, into]), area = () => t.areas()[0]!; expect(has(t)).toBe(true); expect(area(), 'off by default').not.toHaveProperty('withoutWitness');
+    t.hand.panel.eyes = 'stranger'; expect(t.hand.panel.seen(area()).words).toContain('Nothing, until somebody sees you'); t.press('private.unseen'); expect(area()).toMatchObject({ withoutWitness: true, places: [{ space: 'space:test_shop' }] }); expect(t.hand.panel.seen(area()).words).toContain('even if nobody sees you'); expect(t.session.error).toBeNull();
+    t.press('private.unseen'); expect(area(), 'off leaves nothing in the row').not.toHaveProperty('withoutWitness'); t.press('private.unseen');
+    t.press('private.belongs'); t.press(`private.person.${KEEPER.id}`); expect([area().belongs, 'withoutWitness' in area()], 'nobody is left to know it').toEqual([[], false]); t.session.undo(); t.press('private.back'); expect(area().withoutWitness).toBe(true);
+    t.press('private.whole'); t.hand.press(STORE); expect(area().places, 'the other room of the house stays private').toEqual([{ space: 'space:test_shop', room: 'shop' }]); expect(area()).not.toHaveProperty('withoutWitness');
+  });
   it('takes the painted tiles away with the area', () => { const t = table(); t.hand.create(); t.press('private.part'); t.stroke([11, 13]); t.press('private.away'); expect(t.areas()).toHaveLength(1); t.press('private.away'); expect([t.areas().length, t.painted().length]).toEqual([0, 0]); });
   it('says whether everybody can get out: not from a store that is shut off, and not without a door', () => {
     const ask = (space: SpaceContentDefinition) => { const t = table(space); t.hand.create(); t.hand.press(STORE); t.press('private.way'); return t; };

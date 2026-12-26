@@ -19,7 +19,7 @@ export interface PrivatePanelHost {
   /** Whether it needs a place to lead people to, because no door of a house does it. */ readonly needsOut: boolean; /** The next press on the picture is that place. */ readonly pointing: boolean;
   guilds(): readonly (Choice & { readonly ranks: readonly Choice[] })[]; quests(): readonly Choice[]; memories(): readonly Choice[]; people(): readonly Choice[];
   change(name: string, row: PrivateAreaDefinition, more?: boolean): void;
-  /** Back to the list. */ leave(): void; pointOut(): void; /** Out of the door again, when another place was chosen for a room. */ noOut?(): void; wayOut(): void; remove(): void; refresh(): void;
+  /** Back to the list. */ leave(): void; pointOut(): void; /** Out of the door again, when another place was chosen for a room. */ noOut?(): void; /** Whether its people know of somebody they have not seen. Only a whole house with a door in it has this. */ unseen?(): void; wayOut(): void; remove(): void; refresh(): void;
 }
 
 export const PRIVATE_ANSWERS: readonly { readonly id: AreaAnswer; readonly name: string; readonly words: string }[] = [
@@ -55,6 +55,8 @@ export class PrivatePanel {
   /** What the one who is looked as finds there at the chosen hour, and in which line. */
   seen(area: PrivateAreaDefinition): { readonly line: PrivateLineLook | null; readonly words: string } {
     const welcome = privateWelcome(this.eyes, area.id), answer = answerTo(area, welcome); if (mayBeThere(area, this.hour, welcome)) return { line: null, words: this.eyes === 'new' ? 'Nobody minds somebody new. No line.' : 'Welcome now. No line.' };
+    // The game looks for somebody of the place who is awake in it; they come, and do what they always do.
+    if (area.withoutWitness) return { line: areaLine(answer), words: `They know, even if nobody sees you, when one of them is awake in here. ${answer === 'guard' ? 'They ask you to leave, and call the guard.' : answer === 'throw_out' ? 'They ask you to leave, and lead you out.' : 'They attack.'}` };
     return { line: areaLine(answer), words: answer === 'guard' ? 'Nothing, until somebody sees you. Then they ask you to leave, and call the guard.' : answer === 'throw_out' ? 'Nothing, until somebody sees you. Then they ask you to leave, and lead you out.' : 'Nothing, until somebody sees you. Then they attack.' };
   }
 
@@ -73,6 +75,7 @@ export class PrivatePanel {
       ...(host.place.length > 0 ? [row([...host.place])] : []),
       row(PRIVATE_ANSWERS.map(({ id, name }) => studio.word({ id: `private.answer.${id}`, label: name, chosen: area.answer === id, disabled: !host.writable || (alone && id !== 'guard'), onPress: () => host.change(name.toLowerCase(), { ...area, answer: id }) })), 2),
       row([sample(line), studio.quiet(alone ? 'Without an owner only the guards mind it.' : answer.words, { layout: wide })]),
+      ...(host.unseen ? [row([studio.word({ id: 'private.unseen', label: 'Knows without seeing you', chosen: area.withoutWitness === true, disabled: !host.writable, onPress: () => host.unseen!() })])] : []),
       fact('allow', 'Who may come in', allow.join('. ') || onlyWho(area), () => this.open('allow')), fact('block', 'Who may never come in', block.join('. ') || 'Nobody on this list', () => this.open('block')),
       fact('belongs', 'Whose place it is', people.join(', ') || (area.minds === 'guards' ? 'The guards' : 'Choose somebody'), () => this.open('belongs')),
       fact('out', 'Where you end up', host.pointing ? 'Press the place on the map' : area.out ? `${area.out.tileX}, ${area.out.tileY}` : host.needsOut ? 'Choose a place' : 'The door of the house', () => host.pointOut(), host.pointing ? 'accent' : host.needsOut && !area.out ? 'warn' : undefined, host.noOut ? [studio.word({ id: 'private.out.away', label: 'x', bold: true, disabled: !host.writable, onPress: () => host.noOut!() })] : []),

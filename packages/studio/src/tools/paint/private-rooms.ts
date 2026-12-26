@@ -35,6 +35,15 @@ export function strokePrivateTiles(space: SpaceContentDefinition, before: readon
 export const privateRoomName = (id: string): string => { const words = id.replaceAll('_', ' '); return `the ${words}${/(?:room|kitchen|hall|shop|house|store|loft|cellar|pantry|study|parlour|forge|dairy|barn|workshop|archive|library|attic)$/u.test(words) ? '' : ' room'}`; };
 /** The doors that lead out of a space, as the world looks for them: whichever space of the content names them. */
 export const doorsOut = (registry: ContentRegistry, space: SpaceContentDefinition) => [...registry.spaces.values()].flatMap(other => other.retired === true ? [] : (other.portals ?? []).filter(({ fromSpace, toSpace }) => fromSpace === space.id && toSpace !== space.id));
+/** The whole spaces an area is made of, as their own places, when nothing else belongs to it and a door leads into each: only there may people know of somebody
+ * they have not seen, because nobody comes in without knowing it. Null for everything else. */
+export function wholeSpaces(registry: ContentRegistry, { places }: Pick<PrivateAreaDefinition, 'places'>): PrivateAreaDefinition['places'] | null {
+  const spaces = [...registry.spaces.values()].filter(({ retired }) => retired !== true), named = new Set(places.map(place => 'space' in place ? place.space : null)); if (named.size === 0) return null;
+  const whole = [...named].every(id => { const own = places.filter(place => 'space' in place && place.space === id), rooms = spaces.find(space => space.id === id)?.roomPlan?.rooms ?? [];
+    return id !== null && own.every(place => 'space' in place && place.area === undefined) && (own.some(place => 'space' in place && place.room === undefined) || rooms.length > 0 && rooms.every(room => own.some(place => 'space' in place && place.room === room.id)))
+      && spaces.some(({ portals = [] }) => portals.some(({ fromSpace, toSpace }) => toSpace === id && fromSpace !== id)); });
+  return whole ? [...named].map(id => ({ space: id! })) : null;
+}
 /** Squares of an area from which nobody comes to a door, however they walk; null when the plan of the room cannot be read. Whoever stands before a door is out. */
 export function roomWithoutWayOut(registry: ContentRegistry, space: SpaceContentDefinition, id: string): readonly MapPoint[] | null {
   const collision = roomPlanCollisionForSpace(registry, space.spaceId); if (collision === null) return null; const across = space.sizeTiles * 16 / CELL, inside = new Set(privateFloorOf(registry, space, id, CELL).map(({ tileX, tileY }) => tileY * across + tileX)), stood = new Map<number, boolean>();

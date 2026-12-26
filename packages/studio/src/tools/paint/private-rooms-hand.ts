@@ -3,7 +3,7 @@ import { roomHolds } from '@orchard/sim/room-plan';
 import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import { without } from './content-session.js';
 import { PrivatePanel, privateWelcome, type PrivatePanelHost } from './private-panel.js';
-import { doorsOut, privateFloorOf, privateRoomName, roomWithoutWayOut, strokePrivateTiles, type PrivateShape } from './private-rooms.js';
+import { doorsOut, privateFloorOf, privateRoomName, roomWithoutWayOut, strokePrivateTiles, wholeSpaces, type PrivateShape } from './private-rooms.js';
 import { freshPrivateRow, keepPrivateRow, privateChoices, privateInShort, privateRowsOf, tilesOfRows } from './private-rows.js';
 import type { RoomsScreen } from './rooms-screen.js';
 
@@ -41,7 +41,8 @@ export class PrivateRooms {
       const registry = screen.registry(), here = registry ? this.areas(space).filter(({ id }) => privateFloorOf(registry, space, id).some(point => point.tileX === tile.tileX && point.tileY === tile.tileY)) : [], there = here.find(({ places }) => !places.some(place => isHouse(place, space.id))) ?? here[0]; if (there) this.choose(there.id); return; }
     if (!this.wholeRoom) { this.#stroke = { from: tile, path: [tile] }; return; }
     const room = space.roomPlan.rooms.filter(one => roomHolds(one, tile.tileX * 16 + 8, tile.tileY * 16 + 8)).at(-1); if (!room) return; this.wholeRoom = false;
-    const own = (place: PrivateAreaPlace) => 'space' in place && place.space === space.id && place.room === room.id, has = row.places.some(own), words = privateRoomName(room.id); this.#write(has ? `${words} is open` : `${words} is private`, { ...row, name: row === this.#fresh ? words : row.name, places: has ? row.places.filter(place => !own(place)) : [...row.places, { space: space.id, room: room.id }] });
+    const own = (place: PrivateAreaPlace) => 'space' in place && place.space === space.id && place.room === room.id, house = row.places.some(place => isHouse(place, space.id)), has = house || row.places.some(own), words = privateRoomName(room.id), rest = row.places.filter(place => !own(place) && !isHouse(place, space.id)); this.#write(has ? `${words} is open` : `${words} is private`, { ...row, name: row === this.#fresh ? words : row.name, // Of a whole house its other rooms stay.
+      places: house ? [...rest.filter(place => !('space' in place && place.space === space.id && place.room !== undefined)), ...space.roomPlan.rooms.filter(({ id }) => id !== room.id).map(({ id }) => ({ space: space.id, room: id }))] : has ? rest : [...row.places, { space: space.id, room: room.id }] });
   }
   drag(tile: MapPoint): void { const last = this.#stroke?.path.at(-1); if (last && (last.tileX !== tile.tileX || last.tileY !== tile.tileY)) this.#stroke!.path.push(tile); }
   release(): void {
@@ -51,8 +52,10 @@ export class PrivateRooms {
     const next = [...areas.filter(({ id }) => id !== word), ...(rows.length > 0 ? [{ ...own, id: word, rows }] : [])], places = [...row.places.filter(place => !('space' in place && place.space === space.id && place.area === word)), ...(rows.length > 0 ? [{ space: space.id, area: word }] : [])];
     this.#write(`${this.shape === 'rub' ? 'rubbing out' : 'painting'} ${row.name}`, { ...row, places }, { ...space, roomPlan: { ...plan, ...(next.length > 0 ? { areas: next } : {}) } });
   }
-  #write(name: string, row: PrivateAreaDefinition, space?: SpaceContentDefinition, more = false): void {
+  #write(name: string, wanted: PrivateAreaDefinition, space?: SpaceContentDefinition, more = false): void {
     const { screen } = this, { session } = screen; if (!session || !screen.writable) return; this.caught = [];
+    // Its people know of nobody unseen any more once it is no whole house, or nobody lives there.
+    const registry = screen.registry(), row = wanted.withoutWitness === true && (wanted.belongs.length === 0 || !registry || wholeSpaces(registry, wanted) === null) ? without(wanted, 'withoutWitness') as unknown as PrivateAreaDefinition : wanted;
     const born = this.#fresh?.id === row.id && !session.definitions.has(row.id), done = keepPrivateRow(session, name, row, more, space ? [space] : []);
     // Without its last tile the rule waits here until it has a place again; so does a new one whose first step is taken back.
     if (done && (born || row.places.length === 0)) this.#fresh = { ...row, places: [] };
@@ -63,10 +66,10 @@ export class PrivateRooms {
   hand(): { readonly at: MapPoint; readonly size: number; readonly bad: boolean } | null { return this.hover && this.chosen !== null && !this.wholeRoom ? { at: this.hover, size: this.shape === 'box' ? 1 : this.size, bad: this.shape === 'rub' } : null; }
 
   host(): PrivatePanelHost {
-    const { screen } = this, { studio } = ui, row = this.row(), whole = (on: boolean) => () => { this.wholeRoom = on; this.panel.looking = false; screen.app.refresh(); };
+    const { screen } = this, { studio } = ui, row = this.row(), registry = screen.registry(), spaces = row && row.belongs.length > 0 && registry ? wholeSpaces(registry, row) : null, whole = (on: boolean) => () => { this.wholeRoom = on; this.panel.looking = false; screen.app.refresh(); };
     return { row, writable: screen.writable, tall: screen.app.root.viewport.height - 130, needsOut: !this.#hasDoor(), pointing: false, ...privateChoices(screen.app, screen.session),
       place: [studio.word({ id: 'private.whole', label: 'The whole room', picture: { glyph: 'fill' }, chosen: this.wholeRoom, disabled: !screen.writable, onPress: whole(true) }), studio.word({ id: 'private.part', label: 'Paint a part', picture: { glyph: 'brush' }, chosen: !this.wholeRoom, disabled: !screen.writable, onPress: whole(false) })],
-      change: (name, next, more) => this.#write(name, next, undefined, more), leave: () => this.choose(null), pointOut: () => this.#pointOut(), ...(row?.out && this.#hasDoor() ? { noOut: () => this.#write('out of the door again', without(row, 'out') as unknown as PrivateAreaDefinition) } : {}), wayOut: () => this.wayOut(), refresh: () => screen.app.refresh(), remove: () => this.#remove() };
+      change: (name, next, more) => this.#write(name, next, undefined, more), leave: () => this.choose(null), pointOut: () => this.#pointOut(), ...(row?.out && this.#hasDoor() ? { noOut: () => this.#write('out of the door again', without(row, 'out') as unknown as PrivateAreaDefinition) } : {}), ...(row && spaces ? { unseen: () => this.#write(row.withoutWitness ? 'they have to see you' : 'they know without seeing you', row.withoutWitness ? without(row, 'withoutWitness') as unknown as PrivateAreaDefinition : { ...row, places: spaces, withoutWitness: true }) } : {}), wayOut: () => this.wayOut(), refresh: () => screen.app.refresh(), remove: () => this.#remove() };
   }
   #hasDoor(): boolean { const { screen } = this, space = screen.currentSpace(), registry = screen.registry(); return !space || !registry || doorsOut(registry, space).length > 0; }
   /** The place lies outside, so one points at it on the map and comes back here. */
