@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, deckLayer, LOOK_EVERY_TICKS, shroudStep, skyRadiance, TILE_SIZE_FIXED } from '@orchard/sim';
+import { authorityTickAtDayProgress, blowAction, bootstrapContentRegistry, deckLayer, LOOK_EVERY_TICKS, shroudStep, skyRadiance, TILE_SIZE_FIXED, type SeenMove } from '@orchard/sim';
 import { noiseOf, stepGround, watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED;
@@ -170,6 +170,23 @@ it('hears what hands and feet do', () => {
   // The swing stays on the row of the player, but nobody hears it half a second later.
   expect(doing('swing_sword', true, true, false, 109n)).toBe('fight');
   expect(doing('swing_sword', true, true, false, 110n)).toBe('low');
+  // Running on after a leap is not quieter than running.
+  expect([doing('jump', true, false), doing('jump', true, false, true)]).toEqual(['jump', 'run']);
+});
+it('hears every blow of a weapon like a fight, and one from the low walk only close by', () => {
+  const doing = (move: SeenMove, struck: boolean, low: boolean, tick = 100n) => noiseOf({ moving: false, low, actionKind: blowAction(move, struck), actionStartedTick: 100n }, false, tick);
+  const moves: readonly SeenMove[] = ['light', 'second', 'heavy', 'special', 'push'];
+  expect(moves.map(move => doing(move, true, false))).toEqual(moves.map(() => 'fight'));
+  expect(moves.map(move => doing(move, true, true))).toEqual(moves.map(() => 'quiet_blow'));
+  // The arm that goes back makes no noise yet, and half a second after the blow it is over.
+  expect([doing('heavy', false, false), doing('light', true, false, 110n)]).toEqual(['still', 'still']);
+});
+it('tells an animal nine tiles away of a fight, and not of a quiet blow', () => {
+  const mood = (low: boolean) => {
+    const world = field({ radiance: 0 }); world.add('a', 8, 17, { low, actionKind: blowAction('light', true), actionStartedTick: 0n });
+    return world.tick(0n, { facing: 'up' })?.mood;
+  };
+  expect([mood(false), mood(true)]).toEqual(['doubt', 'calm']);
 });
 it('knows the ground by its biome, and boards indoors', () => {
   expect(stepGround({ biomeAt: null }, 0, 0)).toBe('boards');

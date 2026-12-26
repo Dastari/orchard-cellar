@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, noiseReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
+  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, noiseReach, parseBlowAction, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
   sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
   type NoiseKind, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
@@ -66,8 +66,12 @@ export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind' | '
   if (tick >= player.actionStartedTick + DEED_TICKS) return gait;
   if (player.actionKind === 'swing_axe' || player.actionKind === 'swing_pickaxe') return 'work';
   if (player.actionKind === 'swing_sword') return 'fight';
+  const blow = parseBlowAction(player.actionKind);
+  // Struck from the low walk it is the quiet blow: who falls to it is heard by those close by only, and who does not cries out.
+  if (blow !== null && blow.struck) return player.low ? 'quiet_blow' : 'fight';
   if (player.actionKind === 'ranged_weapon') return gait === 'run' ? gait : 'arrow';
-  if (player.actionKind === 'jump') return 'jump';
+  // Whoever runs on after a jump is as loud as anybody who runs.
+  if (player.actionKind === 'jump') return gait === 'run' ? gait : 'jump';
   return gait;
 }
 
