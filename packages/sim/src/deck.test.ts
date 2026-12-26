@@ -157,7 +157,7 @@ describe('a stair up to a deck', () => {
   it('is not stepped on from the side', () => { expect(tileOf(walk(at(8, 13), 'right', 4, map))[0]).toBe(9); });
   it('is not stepped on from the floor beside it either, nor left that way: only its head and its foot lead on', () => {
     // The same wall with a floor as low as the stair on both sides of it.
-    const beside = ground([{ ...WALL, rows: ['######', '......', '..//..', '..//..', '..//..', '..  ..'], ends: WALL.ends }], () => 0, (x, y) => x >= 8 && x <= 13 && y >= 10 && y <= 14 || y === 15 && (x < 10 || x > 11)), up = (x: number, y: number) => ({ ...at(x, y), deck: true });
+    const beside = ground([{ ...WALL, rows: ['######', '......', '..//..', '..//..', '..//..', '..  ..'], ends: WALL.ends }], () => 0, (x, y) => x >= 8 && x <= 13 && y >= 10 && y <= 14 || y === 15 && (x < 10 || x > 11)), up = (x: number, y: number) => ({ ...at(x, y), deck: true as const });
     for (const y of [12, 13]) { expect(tileOf(walk(up(9, y), 'right', 4, beside))[0]).toBe(9); expect(tileOf(walk(up(12, y), 'left', 4, beside))[0]).toBe(12); expect(tileOf(walk(up(10, y), 'left', 4, beside))[0]).toBe(10); expect(tileOf(walk(up(10, y), 'right', 4, beside))[0]).toBe(11); }
     expect(tileOf(walk(up(10, 11), 'left', 4, beside))).toEqual([8, 11]); expect(tileOf(walk(up(8, 11), 'right', 8, beside))).toEqual([13, 11]); expect(tileOf(walk(up(10, 14), 'up', 12, beside))).toEqual([10, 11]);
     // Along the edge from below the stair to its head nobody catches on the rail, on either side of it.
