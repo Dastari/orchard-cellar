@@ -52,10 +52,10 @@ describe('Willowharbour authored services',()=>{
     const smithOffers=merchantOffers('willow_smith');
     // Smithing supplies (recipe recosting, Craft-D2): the interim peaceful source for coal and tin ore.
     const smithSupplies=['coal','tin_ore'];
-    // The two tools for locks (Systems/Town Law).
-    const smithPicks=['hook_pick','tension_iron'];
+    // The two tools for locks and the book about them (Systems/Town Law).
+    const smithPicks=['hook_pick','locks_plans','tension_iron'];
     const smithGear=smithOffers.filter(item=>!item.endsWith('_plan')&&!smithSupplies.includes(item)&&!smithPicks.includes(item));
-    expect(smithOffers).toHaveLength(44);
+    expect(smithOffers).toHaveLength(45);
     expect(smithOffers.filter(item=>smithPicks.includes(item)).sort()).toEqual(smithPicks);
     const empty={hotbar:{id:'hotbar',capacity:3,slots:[null,null,null]},backpack:{id:'backpack',capacity:0,slots:[]}};
     const bought=planMerchantPurchase(empty,smithPicks.map(itemKind=>({itemKind,quantity:1})),smithOffers);

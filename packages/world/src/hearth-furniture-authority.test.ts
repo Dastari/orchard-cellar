@@ -117,7 +117,7 @@ describe('furniture authority transactions', () => {
     } };
     const api = authority({ ...sim, ...playerCellDependencies, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, SenderError: Error,
       contentRegistry: () => sim.bootstrapContentRegistry(), equippedInventoryCapacity: () => sim.BASE_BACKPACK_CAPACITY,
-      playerDebugBackpackSlots: () => 0, updateEquippedForIdentity: () => {},
+      playerDebugBackpackSlots: () => 0, updateEquippedForIdentity: () => {}, gatherIntoPouch: () => 0,
     }, ['insertPlayerCarriedItem', 'removePlayerBuildItem', 'loadPlayerInventory', 'writePlayerInventory',
       'storedStack', 'storedDurability', 'storedLit', 'sameStoredStack', 'inventoryContainerCapacity',
       'accessibleInventoryContainerCapacity', 'activeItemContainerContent', ...PLAYER_CELL_HELPER_NAMES]);
