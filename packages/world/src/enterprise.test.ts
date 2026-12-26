@@ -286,6 +286,11 @@ describe('world authority workshop enterprise adapter', () => {
     expect(f.householdWallets.get(worker.householdId)).toBe(40);
     expect(loadEnterprise(f.enterpriseStore).operatingBronze).toBe(20);
     expect(loadEnterprise(f.enterpriseStore).reservedBronze).toBe(0);
+    // On a day of 46 minutes the hand goes home now. On a longer one it waits at the machine for the next round, if that can be paid.
+    const done = loadEnterprise(f.enterpriseStore), later = shiftStart + 60n;
+    expect(activeEnterpriseTargets({ ...done, operatingBronze: 80 }, finalWorks, later)).toEqual([]);
+    expect(activeEnterpriseTargets({ ...done, operatingBronze: 80 }, finalWorks, later, undefined, 200)).toHaveLength(1);
+    expect(activeEnterpriseTargets(done, finalWorks, later, undefined, 200)).toEqual([]);
     // Exact bronze conservation: 140 (player) + 20 (enterprise) + 40 (resident household) === 200!
     expect(Number(f.walletBronze) + loadEnterprise(f.enterpriseStore).operatingBronze + 40).toBe(200);
 

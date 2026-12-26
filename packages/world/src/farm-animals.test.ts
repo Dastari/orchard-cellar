@@ -77,7 +77,7 @@ function yard() {
   const dependencies: Record<string, unknown> = {
     ...sim, ...livestockRules, ...farmAnimals, takesStars, writeLabel, SenderError: Error, t: { u64: () => ({}) }, spacetimedb: { reducer: (_args: unknown, run: unknown) => run }, contentRegistry: () => registry,
     requireFarmHands: () => ({ position: { spaceId: 10, x: 0, y: 0 }, authorityTick: state.tick }), homesteadForSpace: () => state.home, requireWorldModificationAuthorized: () => { if (!state.may) throw new Error('homestead_owner_required'); },
-    selectedInventorySlot: () => state.held, cropCalendarTick: () => state.tick, farmAnimalsIn: () => [...animals.values()], farmPlaceables: () => [...placeables.values()], chunkAt: () => 0,
+    selectedInventorySlot: () => state.held, farmAnimalTick: () => state.tick, calendarLead: () => 0n, farmAnimalsIn: () => [...animals.values()], farmPlaceables: () => [...placeables.values()], chunkAt: () => 0,
     reachFarmTarget: () => { if (!state.near) throw new Error('out_of_range'); }, writeInventorySlot: (_ctx: unknown, row: typeof state.held) => { state.held = row; }, updateEquippedForIdentity: () => {}, updateWorldNpc: (_ctx: unknown, row: Row) => { walkers.set(row.id as bigint, row); },
     requirePersistentInventoryAvailable: () => {}, applyLootDropsBehaviour: (_ctx: unknown, goods: Row[]) => { state.goods.push(...goods); }, MINING_DROP_RESERVATION_TICKS: 0n, lootAuthorityDependencies: {}, recordPlayerStatistic: () => {},
     grantSkillExperience: () => { state.skill += 1; }, wearInventoryTool: (_ctx: unknown, row: typeof state.held) => { state.worn.push(row.itemKind); }, farmerOf: () => ({ farmingLevel: 1, herdKeeper: 0 }),

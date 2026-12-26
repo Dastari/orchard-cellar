@@ -4,6 +4,7 @@ import { runtimeCreatureDefinition, runtimeItemDefinition } from '@orchard/sim/c
 import {
   animalGiftsReady, barnDoor, calendarDay, farmAnimalHand, farmAnimalLook, farmLivestock, homeWithRoom, INSIDE_BARN, livestockOfYoung, type FarmAnimalState,
 } from '@orchard/sim/livestock';
+import { aboutRealTime, DAY_MINUTES } from '@orchard/sim/calendar-pace';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { WorldInteraction } from './world-interactions.js';
 
@@ -12,10 +13,10 @@ export interface FarmAnimal extends FarmAnimalState { readonly npcId: bigint; re
 interface Yard { readonly id: bigint; readonly kind: string; readonly definitionId: string; readonly tileX: number; readonly tileY: number; readonly spaceId: number; readonly carriedBy?: unknown; readonly stateJson: string }
 
 /** The young and the shorn have sheets of their own, one for each coat the shop's animals can have. */
-export function farmAnimalPicture(registry: ContentRegistry, animal: FarmAnimal, calendarTick: bigint): { readonly species: string; readonly variant: number; readonly family?: string } | null {
+export function farmAnimalPicture(registry: ContentRegistry, animal: FarmAnimal, animalTick: bigint): { readonly species: string; readonly variant: number; readonly family?: string } | null {
   const livestock = runtimeCreatureDefinition(registry, animal.species)?.livestock;
   if (livestock === undefined) return null;
-  const look = farmAnimalLook(livestock, animal, calendarDay(calendarTick));
+  const look = farmAnimalLook(livestock, animal, calendarDay(animalTick));
   return look === 'plain' ? { species: animal.species, variant: animal.variant }
     : { species: animal.species, variant: Math.max(0, livestock.variants.indexOf(animal.variant)), family: `farm_${animal.species}_${look}` };
 }
@@ -27,8 +28,8 @@ export const rackLook = (hay: number, capacity: number): string => hay <= 0 ? 'b
 export const nestLook = (eggs: number): string => eggs <= 0 ? 'base' : eggs === 1 ? 'one' : eggs === 2 ? 'two' : 'many';
 
 /** The eggs in each nest, by the same order as the world: the oldest hens lay in the oldest nests. */
-export function eggsByNest(registry: ContentRegistry, animals: Iterable<FarmAnimal>, placeables: Iterable<Yard>, calendarTick: bigint): ReadonlyMap<bigint, number> {
-  const day = calendarDay(calendarTick), byId = (one: { readonly id: bigint }, two: { readonly id: bigint }) => one.id < two.id ? -1 : 1;
+export function eggsByNest(registry: ContentRegistry, animals: Iterable<FarmAnimal>, placeables: Iterable<Yard>, animalTick: bigint): ReadonlyMap<bigint, number> {
+  const day = calendarDay(animalTick), byId = (one: { readonly id: bigint }, two: { readonly id: bigint }) => one.id < two.id ? -1 : 1;
   const hens = [...animals].flatMap((animal) => {
     const livestock = runtimeCreatureDefinition(registry, animal.species)?.livestock;
     return livestock?.gives.nest === true ? [{ id: animal.npcId, eggs: animalGiftsReady(livestock, animal, day) }] : [];
@@ -43,7 +44,8 @@ export function eggsByNest(registry: ContentRegistry, animals: Iterable<FarmAnim
 
 export interface FarmYardView {
   readonly registry: ContentRegistry;
-  readonly calendarTick: bigint;
+  /** The calendar the animals live by, `steadyCalendarAt`: their day is 46 real minutes. */
+  readonly animalTick: bigint;
   readonly spaceId: number;
   readonly player: { readonly x: number; readonly y: number };
   readonly animals: readonly FarmAnimal[];
@@ -59,17 +61,19 @@ export interface FarmYardActions {
   readonly say: (message: string) => void;
 }
 
+/** A day of the animals, as a player counts it. True however long the day of the world is. */
+const EACH_DAY = 'three quarters of an hour';
 const lower = (text: string): string => text.toLowerCase();
 /** What one can see of an animal without any help: hunger, neglect, a shining coat. */
 export function animalMood(registry: ContentRegistry, name: string, animal: FarmAnimalState): string {
   const rules = farmLivestock(registry);
   if (animal.hungry) return `The ${name} is hungry. It needs hay in winter.`;
-  if (rules === null || animal.care < rules.contentCare) return `The ${name} is shy. It would like your hand every day.`;
+  if (rules === null || animal.care < rules.contentCare) return `The ${name} is shy. It would like your hand every ${EACH_DAY}.`;
   return animal.care >= rules.plentyCare ? `The ${name} is happy with you.` : `The ${name} is content.`;
 }
 
 export function farmYardInteractions(view: FarmYardView, actions: FarmYardActions): WorldInteraction<never>[] {
-  const { registry, held } = view, offered: WorldInteraction<never>[] = [], day = calendarDay(view.calendarTick);
+  const { registry, held } = view, offered: WorldInteraction<never>[] = [], day = calendarDay(view.animalTick);
   const holds = held !== null && held !== undefined && held.quantity > 0 ? held.itemKind : null;
   const nameOf = (itemKind: string) => lower(runtimeItemDefinition(registry, itemKind)?.displayName ?? itemKind);
   const offer = (stableId: string, x: number, y: number, prompt: string, activate: () => void) => {
@@ -88,7 +92,7 @@ export function farmYardInteractions(view: FarmYardView, actions: FarmYardAction
     // One that wants nothing never takes E from the things around it.
   }
   const homes: { id: bigint; room: number; kind: string; at: { x: number; y: number } }[] = [];
-  const eggs = eggsByNest(registry, view.animals, view.placeables, view.calendarTick);
+  const eggs = eggsByNest(registry, view.animals, view.placeables, view.animalTick);
   for (const row of view.placeables) {
     const components = row.spaceId !== view.spaceId || row.carriedBy !== undefined ? undefined : placeableObjectDefinition(registry, row)?.components, farming = components?.farming;
     if (farming === undefined) continue;
@@ -101,19 +105,19 @@ export function farmYardInteractions(view: FarmYardView, actions: FarmYardAction
       const { item, capacity } = farming.feeder, hay = hayInRack(row.stateJson), at = { x: x + TILE_SIZE_FIXED / 2, y: y + TILE_SIZE_FIXED };
       if (`item:${holds}` === item) offer(`rack:${row.id}`, at.x, at.y, hay >= capacity ? 'The rack is full' : 'Fill the rack', hay >= capacity ? () => actions.say('The rack is full.')
         : () => actions.fill(row.id, `${Math.min(capacity - hay, held!.quantity)} ${nameOf(holds!)} in the rack`));
-      else offer(`rack:${row.id}`, at.x, at.y, 'Look at the rack', () => actions.say(hay === 0 ? 'The rack is empty. Fill it with hay before winter.' : `${hay} of ${capacity} hay. Each animal eats one a day in winter.`));
+      else offer(`rack:${row.id}`, at.x, at.y, 'Look at the rack', () => actions.say(hay === 0 ? 'The rack is empty. Fill it with hay before winter.' : `${hay} of ${capacity} hay. Each animal eats one every ${EACH_DAY} in winter.`));
     }
     if (farming.nest !== undefined) {
       const laid = eggs.get(row.id) ?? 0;
       offer(`nest:${row.id}`, x, y, laid > 0 ? `Gather ${laid} egg${laid === 1 ? '' : 's'}` : 'Look at the nest', laid > 0 ? () => actions.eggs(row.id, 'Gathered the eggs')
-        : () => actions.say(`No eggs yet. ${farming.nest!.hens} hens can lay here, one egg a day.`));
+        : () => actions.say(`No eggs yet. ${farming.nest!.hens} hens can lay here, one egg each every ${EACH_DAY}.`));
     }
   }
   const creature = holds === null ? null : livestockOfYoung(registry, holds);
   if (creature !== null) for (const home of homes) {
     const name = nameOf(holds!), right = home.kind === creature.livestock.home, room = homeWithRoom([home], view.animals) !== null;
     offer(`home:${home.id}`, home.at.x, home.at.y, right && room ? `Bring the ${name} home` : `Show the ${name} its home`, !right ? () => actions.say(`A ${name} lives in a ${creature.livestock.home}.`)
-      : !room ? () => actions.say(`The ${home.kind} is full.`) : () => actions.house(home.id, `The ${name} has a home. It is grown in ${creature.livestock.growDays} days.`));
+      : !room ? () => actions.say(`The ${home.kind} is full.`) : () => actions.house(home.id, `The ${name} has a home. It is grown in ${aboutRealTime(creature.livestock.growDays * DAY_MINUTES)}.`));
   }
   return offered;
 }

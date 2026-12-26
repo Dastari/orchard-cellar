@@ -227,7 +227,8 @@ import { readPlayerNameplates, writePlayerNameplates } from './player-ui-prefere
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { DayLengthLook } from './day-length-look.js';
-import { dayMinutesOf } from '@orchard/sim/calendar-pace';
+import { dayMinutesOf, steadyCalendarAt } from '@orchard/sim/calendar-pace';
+import { questGoalWords } from './quest-hours.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { DyeVats, isDyeVats } from './dye-vats.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -2484,7 +2485,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
         return `${component.current}/${component.target} ${name}`;
       }).join(', ');
       return {
-        label: objective.label,
+        label: progress.complete ? objective.label : questGoalWords(objective.label, cropCalendarOffsetForSnapshot(snapshot), snapshot.clock?.authorityTick ?? 0n),
         complete: progress.complete,
         ...(progressLabel.length === 0 ? {} : { progress: progressLabel }),
       };
@@ -5328,11 +5329,13 @@ function localMount(snapshot: OverworldView): WorldNpc | null {
 const rowsABoat = (snapshot: OverworldView, id: string | null): boolean => id !== null && [...snapshot.npcs].some(npc => npc.rider?.toHexString() === id && runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat');
 const NO_EGGS: ReadonlyMap<bigint, number> = new Map();
 const calendarTickNow = calendarTickForSnapshot;
+/** Farm animals live by days of 46 real minutes, however long the day of the world is. */
+const animalTickNow = (snapshot: OverworldView): bigint => steadyCalendarAt(cropCalendarOffsetForSnapshot(snapshot), snapshot.clock?.authorityTick ?? 0n);
 /** What an animal looks like. One of a farm has a `family` of pictures while it is young or shorn, and `farm` set: nobody hunts it. */
 function wildlifeProfile(snapshot: OverworldView, npcId: bigint): { readonly species: string; readonly variant: number; readonly family?: string; readonly farm?: true } | null {
   const farmAnimal = network.farmAnimal(npcId);
   if (farmAnimal !== undefined) {
-    const picture = farmAnimalPicture(snapshot.content.registry, farmAnimal, calendarTickNow(snapshot));
+    const picture = farmAnimalPicture(snapshot.content.registry, farmAnimal, animalTickNow(snapshot));
     return picture === null ? null : { ...picture, farm: true };
   }
   const profile = snapshot.wildlifeProfiles.get(npcId);
@@ -6005,7 +6008,7 @@ worldInteractions.register('farm-life', snapshot => {
 worldInteractions.register('farm-yard', snapshot => {
   if (predicted === null || localMount(snapshot) !== null || activeSpaceDefinition.generator !== 'homestead') return [];
   return farmYardInteractions({
-    registry: snapshot.content.registry, calendarTick: calendarTickNow(snapshot), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
+    registry: snapshot.content.registry, animalTick: animalTickNow(snapshot), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
     animals: network.farmAnimals(activeSpaceDefinition.spaceId), walkerOf: id => snapshot.npcs.get(id), placeables: snapshot.placeables, held: selectedItemRow(snapshot),
   }, {
     house: (id, success) => showResult(network.houseFarmAnimal(id), success, startPredictedAction('pickup')),
@@ -6019,7 +6022,7 @@ worldInteractions.register('farm-yard', snapshot => {
 worldInteractions.register('farmhand', snapshot => {
   if (predicted === null || localMount(snapshot) !== null || activeSpaceDefinition.generator !== 'homestead') return [];
   return farmhandInteractions({
-    registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
+    registry: snapshot.content.registry, dayMinutes: dayMinutesOf(cropCalendarOffsetForSnapshot(snapshot)), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
     hands: network.farmhands(activeSpaceDefinition.spaceId), walkerOf: id => snapshot.npcs.get(id), placeables: snapshot.placeables,
   }, {
     work: (id, job, success) => showResult(network.giveFarmhandWork(id, job), success, startPredictedAction('pickup')),
@@ -7159,7 +7162,7 @@ function renderFrame(alpha = 1): void {
     closingChestId, chestAnimationStartedAtMs, clientProcessorRuntime, npcDisplay, previousNpcDisplay, renderStarted,
     npcHitFeedback, NPC_HIT_HOP_MS, reducedMotionPreference, questMarkerForNpc, targetableFromVisualBounds,
     farmhands: activeSpaceDefinition.generator === 'homestead' ? network.farmhands(activeSpaceDefinition.spaceId) : [],
-    wildlifeProfile, eggsInNests: activeSpaceDefinition.generator === 'homestead' ? eggsByNest(snapshot.content.registry, network.farmAnimals(activeSpaceDefinition.spaceId), snapshot.placeables, calendarTickNow(snapshot)) : NO_EGGS, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
+    wildlifeProfile, eggsInNests: activeSpaceDefinition.generator === 'homestead' ? eggsByNest(snapshot.content.registry, network.farmAnimals(activeSpaceDefinition.spaceId), snapshot.placeables, animalTickNow(snapshot)) : NO_EGGS, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
     renderedLocal, equippedLightRow, selectedItem, lightPreviewKind, predicted,
     liveEquippedItemFacing, cursorFacing, previousPredicted, profileName, avatarAnimations, holding,
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,

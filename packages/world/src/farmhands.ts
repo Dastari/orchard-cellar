@@ -1,4 +1,4 @@
-import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { steadyCalendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { table, t } from 'spacetimedb/server';
 import { cropGrowthAt, type CropDefinition } from '@orchard/sim/crops';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
@@ -125,7 +125,7 @@ export function workOnFarm(services: FarmhandServices, ctx: Context, row: Farmha
   const taken = new Set([...ctx.db.farmhand_work.by_space.filter(spaceId)].flatMap((other) => other.hutId === row.hutId ? [] : [other.errand]));
   const free = <Place extends Errand>(places: readonly Place[]) => places.filter(({ kind, id, x, y }) => near(x, y, rules.workTiles) && !taken.has(`${kind}:${id}`));
   const placed = placedOn(ctx, spaceId).filter(({ carriedBy }) => carriedBy === undefined);
-  const day = calendarDay(calendarAt(services.calendarOffset(ctx), tick));
+  const day = calendarDay(steadyCalendarAt(services.calendarOffset(ctx), tick));
   const crops = job !== 'water' && job !== 'pick' ? [] : [...ctx.db.world_crop.by_chunk.filter(spaceId)].flatMap((crop) => {
     if (!near(middle(crop.tileX), middle(crop.tileY), rules.workTiles)) return [];
     const soil = ctx.db.world_soil.id.find(crop.id), definition = services.cropDefinition(ctx, spaceId, crop);
@@ -153,7 +153,7 @@ export function workOnFarm(services: FarmhandServices, ctx: Context, row: Farmha
   const nests = job !== 'feed' ? [] : placed.flatMap((nest) => {
     if (placeableObjectDefinition(registry, nest)?.components.farming?.nest === undefined) return [];
     const hens = hensOfNest(registry, animals, placed, nest.id);
-    if (eggsInNest(registry, hens, calendarAt(services.calendarOffset(ctx), tick)) < 1) return [];
+    if (eggsInNest(registry, hens, steadyCalendarAt(services.calendarOffset(ctx), tick)) < 1) return [];
     return [...new Map(hens.flatMap((hen) => { const eggs = eggsOf(registry, hen, day, rules.mostStars); return eggs === null ? [] : [[`${eggs.itemKind}|${eggs.label}`, eggs] as const]; })).values()]
       .map(({ itemKind, label }) => ({ kind: 'nest' as const, id: String(nest.id), x: middle(nest.tileX), y: middle(nest.tileY), item: itemKind, label }));
   });
@@ -228,7 +228,7 @@ function finish(services: FarmhandServices, ctx: Context, row: FarmhandRow, done
   const place = ctx.db.world_placeable.id.find(BigInt(done.id));
   if (place === null || place.carriedBy !== undefined) return row;
   if (done.kind === 'nest') {
-    const day = calendarDay(calendarAt(services.calendarOffset(ctx), tick));
+    const day = calendarDay(steadyCalendarAt(services.calendarOffset(ctx), tick));
     let next = row;
     for (const hen of hensOfNest(registry, [...ctx.db.farm_animal.by_space.filter(row.spaceId)], placedOn(ctx, row.spaceId), place.id)) {
       const eggs = eggsOf(registry, hen, day, rules.mostStars), more = eggs === null || next.carryCount + eggs.quantity > rules.basket ? null : basketWith(next, eggs.itemKind, eggs.quantity, eggs.label);
@@ -266,12 +266,12 @@ function finish(services: FarmhandServices, ctx: Context, row: FarmhandRow, done
 }
 
 /** One hand, one tick. Rows are written only when something about them changed. */
-export function workFarmhand(services: FarmhandServices, ctx: Context, row: FarmhandRow, npc: Row<'world_npc'>, step: { readonly authorityTick: bigint; readonly calendarTick: bigint; readonly collision: () => CollisionMap }): boolean {
+export function workFarmhand(services: FarmhandServices, ctx: Context, row: FarmhandRow, npc: Row<'world_npc'>, step: { readonly authorityTick: bigint; readonly calendarTick: bigint; readonly wageTick?: bigint; readonly collision: () => CollisionMap }): boolean {
   const rules = farmhandRules(services.registry(ctx));
   if (rules === null) return false;
   const door = { x: npc.homeX, y: npc.homeY };
   const next = stepFarmhand(rules, row, { id: npc.id, position: { x: npc.x, y: npc.y }, facing: npc.facing as NpcFacing, moving: npc.moving, activity: npc.wanderDirection, nextDecisionTick: Number(npc.nextDecisionTick) },
-    { authorityTick: Number(step.authorityTick), calendarTick: step.calendarTick, door, get collision() { return step.collision(); }, work: () => workOnFarm(services, ctx, row, door, step.authorityTick) });
+    { authorityTick: Number(step.authorityTick), calendarTick: step.calendarTick, ...(step.wageTick === undefined ? {} : { wageTick: step.wageTick }), door, get collision() { return step.collision(); }, work: () => workOnFarm(services, ctx, row, door, step.authorityTick) });
   const hand = { ...row, ...next.hand }, after = next.done === null ? hand : finish(services, ctx, hand, next.done, step.authorityTick);
   if (next.hand !== row || next.done !== null) storeFarmhand(ctx, after);
   const { walker } = next;

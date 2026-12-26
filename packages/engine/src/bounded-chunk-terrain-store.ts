@@ -57,7 +57,8 @@ export class BoundedChunkTerrainStore {
     for (const key of this.#pins) if (!this.#chunks.has(key)) return false;
     return true;
   }
-  get pinnedPackIds(): readonly string[] {
-    return [...new Set([...this.#pins].flatMap(key => this.#chunks.get(key)?.chunk.atlasPackIds ?? []))].sort();
+  /** The pinned chunks that are here. */
+  get pinnedChunks(): readonly WorldChunk[] {
+    return [...this.#pins].flatMap(key => { const entry = this.#chunks.get(key); return entry === undefined ? [] : [entry.chunk]; });
   }
 }

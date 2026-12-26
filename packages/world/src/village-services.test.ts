@@ -4,13 +4,13 @@ import {
   bootstrapContentRegistry,
   TILE_SIZE_FIXED,
 } from '@orchard/sim';
-import { calendarAt, changedPace } from '@orchard/sim/calendar-pace';
+import { calendarAt, changedPace, tickAtCalendar } from '@orchard/sim/calendar-pace';
 import { it, expect } from 'vitest';
 import { villageHousing } from '../../sim/src/living/harbour.js';
 import { defaultEveningWindow, decodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
 import { residentRoster } from './residents.js';
-import { activateEconomy, household } from './economy.js';
-import { openInn, innBoard, type InnState } from './inn-orders.js';
+import { activateEconomy, household, isFerryOrder } from './economy.js';
+import { advanceEconomy, openInn, innBoard, runInn, type InnState } from './inn-orders.js';
 import { evening, retimeMeal, tickSupper } from './village-services.js';
 
 const registry = bootstrapContentRegistry();
@@ -44,6 +44,29 @@ it('keeps the hours of a meal under way when the day gets another length', () =>
   expect(hours().openTick).toBe(before.openTick); expect(writes).toBe(1);
   expect(calendarAt(later, BigInt(hours().serviceEndTick))).toBe(BigInt(before.serviceEndTick));
   retimeMeal(ctx, later, changedPace(later, now, 46)); expect(hours()).toEqual(before);
+});
+
+it('asks players for fish for each boat of a long meal, never the village, and never in a meal of a day of 46 minutes', () => {
+  const QUARTER = 18_000, at = () => true, debit = () => {};
+  const evenings = (lead: bigint | ReturnType<typeof changedPace>, byVillager: boolean) => {
+    const open = typeof lead === 'bigint' ? start : Number(tickAtCalendar(lead, BigInt(start)));
+    let state = evening(registry, openInn(registry), open, start, lead), paid = 0, ferries = 0;
+    activateEconomy(state); household(state.economy!, 'home').bronze = 0; const stop = state.service!.window.serviceEndTick;
+    state.fish.bins[0]!.units = 6; state.cooked = 3;
+    for (let tick = open + 20; tick < stop + QUARTER; tick += 1_200) {
+      state = advanceEconomy(registry, state, { town: 'willowharbour', revision: state.revision, tick, ...(byVillager ? { carrier: { household: 'home', site: tick % 2_400 < 1_200 ? 'landing' : 'kitchen' } } : {}) });
+      state.fish.bins[0]!.units = 6;
+      const job = state.fish.jobs[0]; if (byVillager || job === undefined || job.phase !== 'offered') continue;
+      expect(isFerryOrder(job)).toBe(true); expect(innBoard(state, 'p')).toContain('for guests off the ferry'); ferries += 1;
+      for (const action of ['accept', 'dispatch', 'receipt']) { const done = runInn(registry, state, state.revision, action, { tick, actor: 'p', at, learned: false, debit }); state = done.state; paid += done.pay; }
+    }
+    return { state, paid, ferries };
+  };
+  const old = evenings(0n, false); expect([old.paid, old.ferries, old.state.served]).toEqual([0, 0, 0]); expect('ferry' in old.state).toBe(false);
+  const long = changedPace(0n, 0n, 200), players = evenings(long, false), village = evenings(long, true);
+  // Supper is on for 42 minutes: two boats. Their guests pay 90 bronze each time, and the three fish of the village are still there.
+  expect([players.paid, players.ferries, players.state.served, players.state.cooked]).toEqual([60, 2, 6, 3]);
+  expect(players.state.fish.jobs.filter(isFerryOrder)).toEqual([]); expect(village.state.economy!.households[0]!.earned).toBe(0); expect(village.state.fish.jobs).toEqual([]);
 });
 
 it('observes the cook and a guest in the inn and settles the household tab once across snapshots', () => {

@@ -1,4 +1,4 @@
 - The bell on the green of Willowharbour rings now. At seven, at noon, at six and at nine in the evening, each in its own way, and the whole town hears it, also inside the houses. You can see it swing, unless you have asked for less motion. The stroke at every full hour is gone.
-- Every seventh day is bread day in Willowharbour. The children are then outside from eight in the morning until eight in the evening.
+- Every fifth day is bread day in Willowharbour. The children are then outside from eight in the morning until eight in the evening.
 - Whoever is new in Willowharbour first hears of things to do in the town itself. Six people whose errands lead back over the water ask only after you have done one thing in the town, or have been in the world for two hours. What you have already taken on stays with you.
 - The dare "Count to Ten" is for those who have done three other dares.

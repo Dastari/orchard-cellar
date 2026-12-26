@@ -1,3 +1,4 @@
+import { DAY_MINUTES } from './calendar-pace.js';
 import type { FarmhandsFields } from './content/balance-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { movementPositionAllowed } from './movement.js';
@@ -20,7 +21,7 @@ export interface FarmhandState {
   readonly job: string;
   /** Bronze in the box. */
   readonly purse: number;
-  /** The hour of the calendar that is paid. */
+  /** The hour that is paid. The wage goes by hours of a day of 46 minutes, so work costs the same on a longer one. */
   readonly paidHour: number;
   readonly why: string;
   /** One sort of goods at a time, as it lay on the field. */
@@ -94,9 +95,10 @@ export const farmhandHours = (rules: FarmhandsFields, hour: number): boolean => 
 /** What one press at the box pays: a whole working day. */
 export const farmhandDayWage = (rules: FarmhandsFields): number => rules.wagePerHour * (rules.untilHour - rules.fromHour);
 export const paidDays = (rules: FarmhandsFields, purse: number): number => Math.floor(purse / farmhandDayWage(rules) * 10) / 10;
-export const pursePaid = (rules: FarmhandsFields, purse: number): number | null => {
+/** A long day costs more than one press. The box holds the pay of three such days, if that is more than it held before. */
+export const pursePaid = (rules: FarmhandsFields, purse: number, dayMinutes = DAY_MINUTES): number | null => {
   const next = purse + farmhandDayWage(rules);
-  return next > farmhandDayWage(rules) * rules.mostDays ? null : next;
+  return next > farmhandDayWage(rules) * Math.max(rules.mostDays, Math.floor(3 * dayMinutes / DAY_MINUTES)) ? null : next;
 };
 
 export const INSIDE_HUT = 'inside_hut';
@@ -105,7 +107,7 @@ export interface FarmhandWalker {
   readonly nextDecisionTick: number;
 }
 export interface FarmhandStepInput {
-  readonly authorityTick: number; readonly calendarTick: bigint; readonly door: Vec2Fixed; readonly collision: CollisionMap;
+  readonly authorityTick: number; readonly calendarTick: bigint; /** The calendar the wage goes by, where a day is longer. */ readonly wageTick?: bigint; readonly door: Vec2Fixed; readonly collision: CollisionMap;
   /** Looked at only when a hand needs a new way. */
   readonly work: () => FarmWork;
 }
@@ -119,13 +121,13 @@ const noErrand = { errand: '', errandX: 0, errandY: 0, busyUntil: 0 } as const;
 
 /** One tick of a hired hand. The same object comes back for whatever did not change. */
 export function stepFarmhand(rules: FarmhandsFields, before: FarmhandState, walker: FarmhandWalker, input: FarmhandStepInput): FarmhandStep {
-  const { authorityTick: tick, door } = input, hour = farmHour(input.calendarTick);
+  const { authorityTick: tick, door } = input, hour = farmHour(input.calendarTick), wageHour = farmHour(input.wageTick ?? input.calendarTick);
   const say = (hand: FarmhandState, why: FarmhandWhy): FarmhandState => hand.why === why ? hand : { ...hand, why };
   let hand = before;
   // The wage is taken hour by hour, and only for hours in which somebody works.
   const works = isFarmhandJob(hand.job) && hand.job !== 'rest', inHours = farmhandHours(rules, hour);
-  if (works && inHours && hand.paidHour !== hour && hand.purse >= rules.wagePerHour) hand = { ...hand, purse: hand.purse - rules.wagePerHour, paidHour: hour };
-  const why: FarmhandWhy | null = !works ? 'no_job' : !inHours ? 'night' : hand.paidHour !== hour ? 'no_pay' : null;
+  if (works && inHours && hand.paidHour !== wageHour && hand.purse >= rules.wagePerHour) hand = { ...hand, purse: hand.purse - rules.wagePerHour, paidHour: wageHour };
+  const why: FarmhandWhy | null = !works ? 'no_job' : !inHours ? 'night' : hand.paidHour !== wageHour ? 'no_pay' : null;
   const walk = (target: Vec2Fixed, reach: number): FarmhandWalker => {
     const next = stepNpcTowardPoint({ id: walker.id, position: walker.position, home: door, facing: walker.facing, moving: walker.moving, wanderDirection: null, nextDecisionTick: walker.nextDecisionTick },
       target, tick, input.collision, reach, { speedFixed: rules.speedFixed, blockedRetryTicks: 12 });

@@ -63,7 +63,7 @@ describe('the open side quests', () => {
 });
 
 describe('what a newcomer finds in Willowharbour', () => {
-  const HOUR = 60 * 60 * AUTHORITY_HZ, NOON = 12 * 60, FOUR = 16 * 60;
+  const HOUR = 60 * 60 * AUTHORITY_HZ, NOON = 12 * 60, SEVEN = 7 * 60, NINE = 9 * 60;
   const knows = (done: readonly string[], played = HOUR / 2, minuteOfDay = NOON): QuestFacts => ({
     statistic: (kind, subject) => kind === 'time_played' && subject === '' ? BigInt(played) : 0n, itemCount: () => 0, minuteOfDay,
     questState: (questId) => done.includes(`quest:${questId}`) ? 'turned_in' : 'available',
@@ -94,8 +94,8 @@ describe('what a newcomer finds in Willowharbour', () => {
   it('gives the longest dare only after three others, whichever they are', () => {
     for (let set = 0; set < 2 ** DARES.length; set += 1) {
       const done = DARES.filter((_, at) => (set >> at) % 2 === 1);
-      expect(offered('quest:count_to_ten', knows(done, HOUR, FOUR)), done.join()).toBe(done.length >= 3 ? 'open' : 'condition');
-      expect(offered('quest:count_to_ten', knows(done, HOUR, NOON))).toBe('condition');
+      expect(offered('quest:count_to_ten', knows(done, HOUR, NINE)), done.join()).toBe(done.length >= 3 ? 'open' : 'condition');
+      expect(offered('quest:count_to_ten', knows(done, HOUR, SEVEN))).toBe('condition');
     }
   });
 
