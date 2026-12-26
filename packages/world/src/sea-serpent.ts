@@ -1,3 +1,4 @@
+import { chance, type ChanceDb } from './chance.js';
 import type { Identity } from 'spacetimedb';
 import { table, t } from 'spacetimedb/server';
 import { calendarAtTick, SIM_STEPS_PER_AUTHORITY_TICK, statelessRoll, type CollisionMap, type ContentRegistry } from '@orchard/sim';
@@ -25,7 +26,7 @@ export const MEETS = 7, PEACE = 20n * 60n * 6n;
 const FORGETS = 60n;
 /** Once in so many ticks at sea the crew mends one part of a hull that is hunted no more. */
 export const MENDS = 20n * 15n;
-type Db = Pick<WorldReducerContext['db'], 'sea_hunt' | 'sea_drift' | 'world_npc'>;
+type Db = Pick<WorldReducerContext['db'], 'sea_hunt' | 'sea_drift' | 'world_npc'> & ChanceDb;
 type Npc = NonNullable<ReturnType<Db['world_npc']['id']['find']>>;
 interface Under { readonly id: bigint; readonly kind: string }
 interface Place { readonly spaceId: number; readonly x: number; readonly y: number }
@@ -62,7 +63,7 @@ export function stepSeaHunt(db: Db, registry: ContentRegistry, boat: Under, ship
   if (row === null) {
     const before = waterPiece(from), piece = waterPiece(state);
     if (before[0] === piece[0] && before[1] === piece[1]) return;
-    const lair = lairAt(sea, state, calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour), seed = ['sea.hunt', boat.id, tick] as const;
+    const lair = lairAt(sea, state, calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour), seed = chance(db, ['sea.hunt', boat.id, tick]);
     if (lair === null || statelessRoll([...seed, 'hunt.any'], MEETS) !== 0) return;
     beginHunt(db, lair, boat, target, from.spaceId, water, seed, tick);
     return;

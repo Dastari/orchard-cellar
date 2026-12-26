@@ -148,3 +148,13 @@ it('ranks an enemy by its row, or by what its older fields mean',()=>{
   expect(rankOf({strong:true,behavior:warden})).toBe('boss');
   expect(rankOf({rank:'elite',strong:false,behavior:pursue})).toBe('elite');
 });
+
+it('keeps the camps so far apart that no fight is heard by two of them',()=>{
+  // A camp takes notice of whoever is inside its square and two tiles round it (`outdoorInsideCamp` in the world), and of nobody else.
+  const camps=[...HEARTH_ENCOUNTERS],notices=2;
+  for(const [index,camp] of camps.entries())for(const other of camps.slice(index+1))if(camp.spaceId===other.spaceId){
+    const gap=Math.max(Math.abs(camp.tileX-other.tileX),Math.abs(camp.tileY-other.tileY))-camp.radiusTiles-other.radiusTiles-2*notices;
+    expect(gap,`${camp.id} and ${other.id}`).toBeGreaterThan(0);
+  }
+  expect(camps.length).toBeGreaterThan(5);
+});

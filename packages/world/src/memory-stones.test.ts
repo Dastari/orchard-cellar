@@ -17,7 +17,7 @@ function world() {
     player_position: { identity: { find: () => p } }, player_public: { identity: { find: () => ({ online: true }) } }, rail_rider: { identity: none }, player_seat: { identity: none }, bow_charge: { identity: none }, fishing_cast: { identity: none },
     world_clock: { id: { find: () => ({ authorityTick: state.tick }) } }, player_lodestone: { id: { find: () => state.woken ? {} : null } }, travel_passage: { insert: (row: Row) => { passages.push(row); return row; } },
     player_travel: { insert: (row: Row) => { said.push(row); }, identity: { find: () => said.at(-1) ?? null, update: (row: Row) => { said.push(row); } } },
-    memory_mark: { insert: (row: Row) => { marks.push(row); return row; }, by_owner: { filter: (owner: unknown) => marks.filter(row => row.owner === owner) },
+    chance_key: { id: { find: () => null } }, memory_mark: { insert: (row: Row) => { marks.push(row); return row; }, by_owner: { filter: (owner: unknown) => marks.filter(row => row.owner === owner) },
       number: { find: (number: number) => marks.find(row => row.number === number) ?? null, update: (row: Row) => { marks[marks.findIndex(({ number }) => number === row.number)] = row; }, delete: (number: number) => { const at = marks.findIndex(row => row.number === number); if (at >= 0) marks.splice(at, 1); } } },
   };
   const s = {

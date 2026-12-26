@@ -1,3 +1,4 @@
+import { chance } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_HZ,
@@ -114,7 +115,7 @@ export function isResting(ctx: Pick<Context, 'db'>, identity: Identity, tick: bi
     && [...ctx.db.travel_cast.by_owner.filter(identity)].length === 0 && ![...ctx.db.magic_cast.by_owner.filter(identity)].some(({ release }) => release > tick);
 }
 export function findDelveEssence(ctx: Pick<Context, 'db'>, identity: Identity, npc: bigint, tick: bigint): void {
-  if (statelessRoll(['undead_essence', npc.toString(), tick.toString()], 10_000) >= UNDEAD_ESSENCE_BASIS_POINTS) return;
+  if (statelessRoll(chance(ctx.db, ['undead_essence', npc.toString(), tick.toString()]), 10_000) >= UNDEAD_ESSENCE_BASIS_POINTS) return;
   const found = ctx.db.delve_essence.identity.find(identity);
   if (found === null) ctx.db.delve_essence.insert({ identity, quantity: 1 }); else ctx.db.delve_essence.identity.update({ ...found, quantity: Math.min(99, found.quantity + 1) });
 }

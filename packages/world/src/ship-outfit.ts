@@ -1,3 +1,4 @@
+import { chance, type ChanceDb } from './chance.js';
 import { table, t } from 'spacetimedb/server';
 import { calendarAtTick, runtimeMaxStack, SIM_STEPS_PER_AUTHORITY_TICK, statelessRoll, type ContentRegistry } from '@orchard/sim';
 import { SHIP_DATA } from '@orchard/sim/sailing';
@@ -53,14 +54,14 @@ export function loseOutfit(db: OutfitDb & HoldDb, boatId: bigint, give: (owner: 
 }
 
 /** One tick of a ship that may have a net out: one catch in so many tiles of water, more often where the fish are. Into the hold, as far as there is room. */
-export function haulNet(db: OutfitDb & HoldDb, registry: ContentRegistry, boat: Boat, helm: Parameters<typeof netOut>[1],
+export function haulNet(db: OutfitDb & HoldDb & ChanceDb, registry: ContentRegistry, boat: Boat, helm: Parameters<typeof netOut>[1],
   from: { readonly spaceId: number; readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, calendarTick: bigint, tick: bigint): boolean {
   const net = SHIP_DATA[boat.kind]?.net;
   if (net === undefined || !netOut(boat.kind, helm)) return false;
   const way = Math.round(Math.hypot(to.x - from.x, to.y - from.y)), sea = seaOf(registry, from.spaceId);
   if (way === 0 || sea === null) return false;
   const tiles = groundAt(sea, to, calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK)) === null ? net.tiles : net.groundTiles;
-  if (statelessRoll(['ship.net', boat.id, tick], tiles * TILE_SIZE_FIXED) > way) return false;
+  if (statelessRoll(chance(db, ['ship.net', boat.id, tick]), tiles * TILE_SIZE_FIXED) > way) return false;
   const row = db.ship_hold.boatId.find(boat.id);
   if (row === null) return false;
   const hold = openHold(db, row), most = runtimeMaxStack(registry, net.item) ?? 1;

@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { expect, it } from 'vitest';
 import { missingPosts } from '@orchard/sim/vines';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { createBehaviourEffectWriter, rejectingBehaviourEffectAdapters, applyBehaviourEffects, type BehaviourEffectWriter } from './behaviour/applier.js';
 import { tilePlacementResult, nextActionStartedTick } from './world-rules.js';
 import { playerCellDependencies } from './player-cells.fixture.js';
@@ -129,12 +130,12 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
     player_position: { identity: { find: () => position, update: noop } },
     player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
     world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
-    world_seed: { id: { find: () => ({ seed: 42 }) } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 42 }) } },
     player_container_cell: { id: { find: () => ({ id: 'owner:hotbar:0', container: 'hotbar', index: 0, itemKind: 'axe', quantity: 1 }) } },
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => { resource = row; } } },
   } };
   const primary = [{ itemKind: 'wood', quantity: 3 }, { itemKind: 'apple', quantity: 2 }];
-  const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, ...playerCellDependencies, SenderError: Error,
+  const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, chance, chanceNumber, ...playerCellDependencies, SenderError: Error,
     openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
     mountedNpcFor: () => null, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, requireUsableTool: noop, isVitalsToolKind: () => true,
@@ -153,7 +154,7 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
   const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, full = 100n + 3n * BigInt(sim.REAL_QUARTER_TICKS);
   for (let felled = 0; felled < 50; felled++) {
     resource = { ...resource, health: 3, depleted: false, growthStage: 3, fruitReadyAtTick: 0n };
-    const expected = sim.fruitYield(registry, resource, harvest, 6, { grafting: false, orchardSeedSaver: 3 }, 42).seed;
+    const expected = sim.fruitYield(registry, resource, harvest, 6, { grafting: false, orchardSeedSaver: 3 }, chanceNumber(ctx.db, ['fruit', resource.id, resource.activationOrdinal])).seed;
     payouts.length = 0;
     actions.applyHarvestResourceLifecycle(ctx, 4n);
     actions.applyHarvestResourceLifecycle(ctx, 4n);

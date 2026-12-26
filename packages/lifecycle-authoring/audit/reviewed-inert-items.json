@@ -123,7 +123,6 @@
         "item:nails",
         "item:paper",
         "item:parchment",
-        "item:pebble",
         "item:plank",
         "item:quartz",
         "item:quilted_lining",
@@ -357,6 +356,15 @@
       "reason": "Hung on a wall and taken back by the world's own actions hangClimbingRope and takeClimbingRope, which move it between the bag and the wall.",
       "itemIds": [
         "item:climbing_rope"
+      ]
+    },
+    {
+      "classification": "thrown_lure",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Thrown to draw others away by the world's own action throwLure, which takes one out of the bag. It is still a good to craft and build with, and a shot for a sling.",
+      "itemIds": [
+        "item:pebble"
       ]
     },
     {

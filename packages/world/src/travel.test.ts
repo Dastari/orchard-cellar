@@ -23,7 +23,7 @@ const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me 
 function world() {
   const start = tileAnchor(middle.tileX, middle.tileY + 2);
   const db = { player_position: table('identity'), player_public: table('identity'), player_seat: table('identity'), rail_rider: table('identity'), bow_charge: table('identity'), fishing_cast: table('identity'), world_clock: table('id'),
-    world_resource: table('id', 'by_chunk', 'none'), player_lodestone: table('id', 'by_identity', 'identity'), player_travel: table('identity'), travel_cast: table('id', 'by_owner', 'owner'), travel_passage: table('id'), memory_mark: table('number', 'by_owner', 'owner'), travel_portal: table('id', 'by_door', 'door'), delve_essence: table('identity') };
+    chance_key: { id: { find: () => null } }, world_resource: table('id', 'by_chunk', 'none'), player_lodestone: table('id', 'by_identity', 'identity'), player_travel: table('identity'), travel_cast: table('id', 'by_owner', 'owner'), travel_passage: table('id'), memory_mark: table('number', 'by_owner', 'owner'), travel_portal: table('id', 'by_door', 'door'), delve_essence: table('identity') };
   db.player_position.insert({ identity: me, ...start, spaceId: 0, chunkX: 0, chunkY: 0, moving: false }); db.player_public.insert({ identity: me, online: true }); db.world_clock.insert({ id: 0, authorityTick: 5000n });
   const state = { trade: null as object | null, mount: null as object | null, carrying: false, delve: false, bonded: false, health: 1000, open: true, quests: new Set<string>(), xp: 0n, elsewhere: [] as { itemKind: string; quantity: number }[] };
   const cells: { itemKind: string; quantity: number; index: number }[] = [{ itemKind: 'arcane_essence', quantity: 5, index: 0 }];

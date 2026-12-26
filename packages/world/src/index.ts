@@ -110,6 +110,7 @@ import { area_pursuit } from './private-answers.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { lock_crack, ownLockCrackRow, ownLockCrackRows, strikeLock as strikeLockAt, type ForceServices } from './lock-force.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -130,6 +131,8 @@ import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
+import { landLures, nearLureRow, nearLureRows, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
+import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
@@ -787,6 +790,8 @@ import { comeBackRested, goAway, withRest } from './rested.js';
 import { isShovel, readTreasureMap } from './treasure-maps.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
 import { calendarAt, dayMinutesOf, leadBefore, steadyCalendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { chance, chanceNumber, stirChance } from './chance.js';
+import { chance_key } from './chance-key.js';
 import { calendar_pace, calendarLead, calendarNow, chooseDayMinutes, turnCalendar } from './calendar-paces.js';
 import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, tellBillPaid, writeLetter, type BillsPaid } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
@@ -4003,6 +4008,7 @@ const spacetimedb = schema({
   rail_rider,
   object_environment_epoch,
   calendar_pace,
+  chance_key,
   object_environment_head,
   object_lifecycle_state,
   player_public,
@@ -4169,9 +4175,9 @@ const spacetimedb = schema({
   market_till,
   market_good,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
-  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack,
   trespass, area_welcome, area_pursuit, night_guest,
   world_projectile,
   projectile_charge,
@@ -5046,6 +5052,8 @@ function usePortalRow(
     portal.toTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     portal.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
   );
+  // A door is heard on both sides of it. Between two lands under the sky there is none.
+  if (source.environment === 'indoor' || destination.environment === 'indoor') for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   if (portal.toSpace === MARLOW_TENT_SPACE_ID) {
     const flag = 'marlow_tent_bigger_inside';
     const flagId = JSON.stringify([position.identity.toHexString(), flag]);
@@ -5763,7 +5771,7 @@ function recordDelveCompletion(
 function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
   const { loots } = contentRegistry(ctx), lootId = 'loot:delve_victory';
   if (!loots.has(lootId) || loots.get(lootId)!.retired || spellRow(ctx.db, member.identity, 'daybreak')?.learned) return;
-  for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+  for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, member.identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
     spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
     durability: 0, droppedAtTick: tick, reservedFor: member.identity,
   });
@@ -5771,7 +5779,7 @@ function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: Wo
 /** Weapons nobody can make (wiki: Systems/Weapon Kinds) lie in the last room of a Delve now and then. Everybody who won rolls alone. */
 function dropDelveWeapon(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
   const registry = contentRegistry(ctx), lootId = 'loot:delve_weapon'; if (!registry.loots.has(lootId) || registry.loots.get(lootId)!.retired) return;
-  for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+  for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: chance(ctx.db, [lootId, member.identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
     spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
     durability: runtimeDurabilityDefinition(registry, itemKind)?.maximum ?? 0, droppedAtTick: tick, reservedFor: member.identity,
   });
@@ -7845,7 +7853,7 @@ function registeredLifecycleLoot(
   );
   if (isBlockedHandlerResult(result)) throw new SenderError(result.blocked);
   const resolved = resolveLifecycleLootEffects(contentRegistry(ctx).loots, result.effects, {
-    seedParts,
+    seedParts: chance(ctx.db, seedParts),
     ...(context === undefined ? {} : { context }),
   });
   if (resolved.remainingEffects.length !== 0) {
@@ -9307,7 +9315,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint,
       continue;
     }
     const maximumRichness = 1 + statelessRoll(
-      [seed, resource.id, resource.activationOrdinal + 1, 'mining.respawn_richness'], MINING_MAX_RICHNESS,
+      chance(ctx.db, [seed, resource.id, resource.activationOrdinal + 1, 'mining.respawn_richness']), MINING_MAX_RICHNESS,
     );
     ctx.db.world_resource.id.update({
       ...resource,
@@ -9945,10 +9953,22 @@ export const ownNightShop = spacetimedb.view(
   (view) => ownNightShopRows(view as unknown as WorldReducerContext),
 );
 
+/** Pebbles landing near the caller. */
+export const nearLures = spacetimedb.view(
+  { name: 'near_lures', public: true }, t.array(nearLureRow),
+  (view) => nearLureRows(view as unknown as WorldReducerContext),
+);
+
 /** The lock the caller works at. */
 export const ownTownLock = spacetimedb.view(
   { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
   (view) => ownTownLockRows(view as unknown as WorldReducerContext),
+);
+
+/** The lock the caller strikes at, and how far it has given. */
+export const ownLockCrack = spacetimedb.view(
+  { name: 'own_lock_crack', public: true }, t.array(ownLockCrackRow),
+  (view) => ownLockCrackRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -11034,9 +11054,9 @@ function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roo
   const stats = advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
   const settledSurvival = ctx.db.player_survival.identity.find(ctx.sender)!;
   const worldSeed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
-  const seed = statelessRoll([
+  const seed = statelessRoll(chance(ctx.db, [
     worldSeed, ctx.sender.toHexString(), clock.authorityTick, 'rogue.run',
-  ], 0xffff_ffff);
+  ]), 0xffff_ffff);
   const run = joining ?? ctx.db.rogue_run.insert({
     id: 0n,
     owner: ctx.sender,
@@ -16159,6 +16179,7 @@ function grantNewPlayerRecipeKnowledge(ctx: WorldReducerContext, plan: ReturnTyp
 
 export const onConnect = spacetimedb.clientConnected((ctx) => {
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
+  stirChance(ctx.db, ctx.connectionId.toHexString(), ctx.timestamp.microsSinceUnixEpoch);
   if (contentRecoveryConnection({
     validateRuntime: () => contentRegistry(ctx),
     requireEditor: () => requireContentEditor(ctx),
@@ -16828,6 +16849,7 @@ export const sendWorldSpeech = spacetimedb.reducer(
       expiresTick: clock.authorityTick + readingTicks,
       spaceId: position.spaceId,
     });
+    if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout', clock.authorityTick);
     recordPlayerStatistic(ctx, ctx.sender, 'messages_sent', 1n, clock.authorityTick, kind);
   },
 );
@@ -21151,6 +21173,7 @@ export const toggleHomesteadGate = spacetimedb.reducer({}, (ctx) => {
     2 * TILE_SIZE_FIXED,
   )) throw new SenderError('homestead_gate_out_of_range');
   ctx.db.homestead.spaceId.update({ ...home, gateOpen: !home.gateOpen });
+  makeNoise(ctx.db, ctx.sender, position, 'door', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 });
 
 /** Owners assign durable capability roles by exact player identity. Re-grants
@@ -22415,7 +22438,7 @@ function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedCon
 /** Makes pieces from what the sender carries, with all that follows from it. */
 function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
   const { carried, keep } = goodsForBench(ctx), ranks = playerSkillRanks(ctx, ctx.sender);
-  const made = makePieces(registry, carried, recipe, count, piecesOf(registry, recipe, ranks, [ctx.sender.toHexString(), recipe.id, hotWork.now(ctx).toString()]), ranks);
+  const made = makePieces(registry, carried, recipe, count, piecesOf(registry, recipe, ranks, chance(ctx.db, [ctx.sender.toHexString(), recipe.id, hotWork.now(ctx).toString()])), ranks);
   keep(made.containers);
   recordCrafted(ctx, recipe, made.pieces, made.quantity);
   refreshSenderQuestsFromInventory(ctx);
@@ -26580,7 +26603,7 @@ function pickOrchardFruit(
   const harvest = runtimeResourceDefinition(registry, resource)!.fruitHarvest!;
   const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
   // One press, one fruit: the one that hangs last on the tree.
-  const picked = fruitYield(registry, resource, harvest, 1, skills, ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+  const picked = fruitYield(registry, resource, harvest, 1, skills, chanceNumber(ctx.db, ['fruit', resource.id, resource.activationOrdinal]));
   const drops = [{ itemKind: picked.itemKind, quantity: picked.fruit[0]!, label: fruitLabel(ctx, resource, picked.itemKind, ctx.sender, authorityTick) }, ...(picked.seed === null ? [] : [picked.seed])];
   ctx.db.world_resource.id.update(fruitTaken(resource, harvest, authorityTick, 1));
   applyLootDropsBehaviour(ctx, drops, {
@@ -27145,7 +27168,7 @@ export const gatherWorldResource = spacetimedb.reducer(
     const resolved = resolvedStatsForRow(ctx, statsRow, ctx.sender, clock.authorityTick);
     const forageBonus = forageFindBonusWithProfile(
       activeCharacterCombatBalance(ctx),
-      [seed, ctx.sender.toHexString(), clock.authorityTick, resource.id],
+      chance(ctx.db, [seed, ctx.sender.toHexString(), clock.authorityTick, resource.id]),
       resolved.attributes.wis,
       modifiers,
     );
@@ -27429,7 +27452,7 @@ function panicNearbyWildlife(
 }
 
 /** A shy animal is sure of somebody: it flees, and its herd with it. */
-function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: PlayerPositionRow, authorityTick: bigint): void {
+function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: Pick<PlayerPositionRow, 'identity' | 'x' | 'y'>, authorityTick: bigint): void {
   const definition = runtimeWildlifeDefinition(contentRegistry(ctx), species);
   if (definition === null) return;
   const panicUntilTick = authorityTick + BigInt(definition.panic.durationTicks);
@@ -27723,7 +27746,7 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
   const old=ctx.db.outdoor_encounter.id.find(definition.id),registry=contentRegistry(ctx);
   if(outdoorRecoveryPosition(ctx,policy,collision,definition,definition.ground?.recovery)===null)return false;
   if(definition.reward.drops.some(drop=>runtimeItemDefinition(registry,drop.itemKind)===null))return false;
-  const generation=old===null?1n:old.phase==='completed'?old.generation+1n:old.generation,worldSeed=old?.worldSeed??ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED;
+  const generation=old===null?1n:old.phase==='completed'?old.generation+1n:old.generation,worldSeed=old?.generation===generation?old.worldSeed:chanceNumber(ctx.db,['camp',definition.id,generation]);
   const members=definition.members.map((member,slot)=>{
     const authored=runtimeHearthEnemyDefinition(registry,{enemyKind:member.kind,definitionId:member.definitionId});
     const level=authored===null?0:levelInCamp(registry,definition,authored,slot,definition.spaceId);
@@ -27938,8 +27961,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(watchful&&camp.phase==='active'&&!camp.activated&&hurt&&!near&&tick>=camp.lastNearbyTick+600n){
       camp={...camp,phase:'returning',returnStartedTick:tick};ctx.db.outdoor_encounter.id.update(camp);
     }
-    // Nobody near: a camp at rest needs no step. Whoever still looks for a noise first walks home.
-    if(!camp.activated&&camp.phase!=='returning'&&!players.some(player=>outdoorInsideCamp(definition,player,6))) {
+    // Nobody near, and no pebble or chest to hear: a camp at rest needs no step. Whoever still looks for a noise first walks home.
+    if(!camp.activated&&camp.phase!=='returning'&&!players.some(player=>outdoorInsideCamp(definition,player,6))
+      &&!watch.campNoises.some(place=>place.spaceId===definition.spaceId&&outdoorInsideCamp(definition,place,place.reach/TILE_SIZE_FIXED))) {
       if(tick<(SLEEPING_CAMPS.get(definition.id)??0n))continue;
       if(campWatchers(ctx,definition,camp.generation,tick).every(({npc})=>atRest(ctx,npc))){SLEEPING_CAMPS.set(definition.id,tick+20n);continue;}
     }
@@ -28842,7 +28866,7 @@ function dropHangingFruit(
   const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
   if (harvest === undefined || hanging <= 0) return 0;
   const fallen = fruitYield(registry, tree, harvest, hanging, farmingSkillEffects(registry, playerSkillRanks(ctx, picker)),
-    ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+    chanceNumber(ctx.db, ['fruit', tree.id, tree.activationOrdinal]));
   const ground = collisionForSpace(ctx, tree.spaceId);
   const foot = { x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 2 * FIXED_UNITS_PER_PIXEL };
   const label = fruitLabel(ctx, tree, fallen.itemKind, picker, tick);
@@ -29347,7 +29371,7 @@ function applySwordMeleeLifecycle(
       scalingAttribute: resolved.attributes.str,
       armorCenti: 0,
       armorPctBasisPoints: 0,
-      seedParts: [seed, ctx.sender.toHexString(), clock.authorityTick, targetId, slot.itemKind],
+      seedParts: chance(ctx.db, [seed, ctx.sender.toHexString(), clock.authorityTick, targetId, slot.itemKind]),
       attackerModifiers: modifiers,
     });
     const struckCenti = Math.max(1, Math.floor(powerSwingDamageCenti(damage.damageCenti, swing?.power === true) * (swing?.percent ?? 100) / 100));
@@ -29519,13 +29543,13 @@ function applyHarvestResourceLifecycle(
         maximumRichness,
         yieldsProduced: resource.yieldsProduced,
         producedOre: resource.producedOre,
-      }, [
+      }, chance(ctx.db, [
         ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED,
         resource.id,
         resource.activationOrdinal,
         resource.yieldsProduced,
         ctx.sender.toHexString(),
-      ], skillCapabilities.oreDressingRank, skillCapabilities.rockhoundRank,
+      ]), skillCapabilities.oreDressingRank, skillCapabilities.rockhoundRank,
       skillCapabilities.motherLodeRank);
       const nextRichness = Math.max(0, richness - 1);
       const depleted = nextRichness === 0;
@@ -29649,9 +29673,9 @@ function applyHarvestResourceLifecycle(
       resource.id,
       resource.activationOrdinal,
     ], { values: { remainingHealth: nextHealth, treeGrowthStage } }).drops];
-    if (foresterDoublesWood(masterForester, [
+    if (foresterDoublesWood(masterForester, chance(ctx.db, [
       ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, clock.authorityTick,
-    ])) drops.splice(0, drops.length, ...drops.map((drop) => (
+    ]))) drops.splice(0, drops.length, ...drops.map((drop) => (
       runtimeItemHasTag(registry, drop.itemKind, 'material.wood') ? { ...drop, quantity: drop.quantity * 2 } : drop
     )));
     if (resourceDefinition.fruitHarvest !== undefined) {
@@ -29663,7 +29687,7 @@ function applyHarvestResourceLifecycle(
     const seedDrop = resourceDefinition.fruitHarvest === undefined && treeGrowthStage === 3 && resourceDefinition.seedItem !== undefined
       ? fruitSeedDrop(contentRegistry(ctx), resource, drops,
       farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).orchardSeedSaver,
-      [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]) : null;
+      chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal])) : null;
     if (seedDrop !== null) drops.push(seedDrop);
     if (resourceDefinition.tags.includes('resource.fruit_tree')) {
       const current = ctx.db.world_resource.id.find(resource.id)!;
@@ -29897,7 +29921,7 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
   );
   const worldSeed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
   // A pool keeps its number when it comes back elsewhere: without the count of its lives every catch there would be the last one again.
-  const catchSeed = [worldSeed, ctx.sender.toHexString(), pool.id, pool.activationOrdinal, pool.richness, 'fishing.catch'];
+  const catchSeed = chance(ctx.db, [worldSeed, ctx.sender.toHexString(), pool.id, pool.activationOrdinal, pool.richness, 'fishing.catch']);
   const catchResult = resolveFishingLoot(contentRegistry(ctx).loots, [...catchSeed], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler), ...catchBonusModifiers(modifiers)],
   poolDefinition.loot, characterBalance, fishingHour(ctx, cropCalendarTick(ctx), dayMinutesOf(calendarLead(ctx.db))));
   const fishCaught = runtimeTaggedLootTotals(registry, catchResult.drops, 'food.fish');
@@ -30132,7 +30156,7 @@ function applyBowFireLifecycle(
           'toolVigourCost', Math.ceil(drawCostCenti * MULTISHOT_VIGOUR_PERCENT / 100),
           activePlayerModifiers(ctx, ctx.sender, clock.authorityTick, selected.itemKind), activeCharacterCombatBalance(ctx),
         ),
-      seedParts: [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), clock.authorityTick],
+      seedParts: chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), clock.authorityTick]),
     });
     const volleyCostCenti = Math.ceil(drawCostCenti * volley.vigourPercent / 100);
     if (!mutate) {
@@ -30190,7 +30214,7 @@ function applyBowFireLifecycle(
       const launchDamage=resolveCombatDamageWithProfile(characterBalance,{
         attackKind:'ranged',weaponBaseCenti:runtimeWeaponBaseDamageCenti(registry,selected.itemKind,'ranged')!,
         scalingAttribute:launchAttributes.dex,armorCenti:0,armorPctBasisPoints:0,
-        seedParts:[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,ctx.sender.toHexString(),clock.authorityTick,projectile.id,selected.itemKind],
+        seedParts:chance(ctx.db,[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,ctx.sender.toHexString(),clock.authorityTick,projectile.id,selected.itemKind]),
         attackerModifiers:launchModifiers,
       });
       ctx.db.projectile_charge.insert({
@@ -30290,7 +30314,7 @@ function applyShovelDig(
   wearInventoryTool(ctx, slot);
   const loot = rollLoot(registry.loots, {
     lootId: `loot:dig_${ground}`,
-    seedParts: [worldSeed, 'dig', tileX, tileY, authorityTick, ctx.sender.toHexString()],
+    seedParts: chance(ctx.db, [worldSeed, 'dig', tileX, tileY, authorityTick, ctx.sender.toHexString()]),
   });
   // What does not fit falls at the digger's feet, never into the water.
   applyLootDropsBehaviour(ctx, loot.drops, {
@@ -30496,7 +30520,7 @@ function applyFarmToolUse(
     // Nothing with fibre grows on the floor of a cellar.
     const underground = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId))?.generator === 'cellar';
     const tillDropsOutput = farmMode === 'cultivate' && !uprootingCrop && !underground && fiberDropsFromTilling(
-      seed.seed, position.spaceId, tileX, tileY, clock.authorityTick,
+      chanceNumber(ctx.db, ['till', tileX, tileY, clock.authorityTick]), position.spaceId, tileX, tileY, clock.authorityTick,
       activeWorldPolicyBalance(ctx).fiberTillDropPercent,
     );
     const tillOutputKind = tillDropsOutput
@@ -31939,7 +31963,7 @@ export const stepWorld = spacetimedb.reducer(
           int:ownerStats.int,wis:ownerStats.wis,cha:ownerStats.cha},modifiers).attributes;
         const damage=resolveCombatDamageWithProfile(characterBalance,{attackKind:'ranged',weaponBaseCenti,scalingAttribute:attributes.dex,
           armorCenti:0,armorPctBasisPoints:0,attackerModifiers:modifiers,
-          seedParts:[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,projectile.owner.toHexString(),projectile.spawnedTick,projectile.id,projectile.weaponItemKind]});
+          seedParts:chance(ctx.db,[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,projectile.owner.toHexString(),projectile.spawnedTick,projectile.id,projectile.weaponItemKind])});
         const next={projectileId:projectile.id,chargeMs:launch?.chargeMs??0,
           damageCenti:bowChargeScaledDamageCenti(damage.damageCenti,launch?.chargeMs??0),critical:damage.critical,
           piercing:launch?.piercing??false,piercedNpcId:launch?.piercedNpcId??0n,pushTenths:launch?.pushTenths??0};
@@ -32147,6 +32171,7 @@ export const stepWorld = spacetimedb.reducer(
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
       // Whoever only tries a scene, or is held/behind a dark screen in a scene, is no prey.
       .filter((player): player is PlayerPositionRow => player !== null && !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick));
+    landLures(ctx.db, contentRegistry(ctx), authorityTick);
     const watch = watchTick(ctx, contentRegistry(ctx), authorityTick, outdoorPlayers, (spaceId): WatchedPlace | null => {
       const collision = collisionBySpace.get(spaceId), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
       if (collision === undefined || space === undefined) return null;
@@ -32157,6 +32182,11 @@ export const stepWorld = spacetimedb.reducer(
         raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit, carried: () => guardLamps(ctx, contentRegistry(ctx), spaceId, calendarTick),
         biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,
       };
+    }, {
+      castsOf: identity => ctx.db.magic_cast.by_owner.filter(identity),
+      ridesHorse: identity => { const mount = mountedNpcFor(ctx, identity); return mount !== null && runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'horse'; },
+      picksLock: identity => ['picking', 'easing'].includes(ctx.db.town_hand.identity.find(identity)?.stage ?? ''),
+      noises: noisesNow(ctx.db, authorityTick),
     });
     watch.settleCovers();
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
@@ -32646,6 +32676,12 @@ export const stepWorld = spacetimedb.reducer(
           const found = watch.look(npc, senses, runtimeWildlifeSleepingAtTick(wildlifeRegistry, wildlifeProfile.species, calendarTick) === true);
           if (found.mood === 'sure') {
             startleWildlife(ctx, npc, wildlifeProfile.species, found.towards, authorityTick);
+            recordTickRowTouch(updateCounters, 'npcUpdates');
+            continue;
+          }
+          if (found.mood === 'doubt' && found.lure !== undefined) {
+            // No animal goes and looks at what clacks beside it. It runs, so one can drive it.
+            startleWildlife(ctx, npc, wildlifeProfile.species, { identity: found.lure.maker, x: found.lure.x, y: found.lure.y }, authorityTick);
             recordTickRowTouch(updateCounters, 'npcUpdates');
             continue;
           }
@@ -33294,7 +33330,8 @@ const ropeServices: RopeServices = {
 export const hangClimbingRope = spacetimedb.reducer({}, ctx => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
-  hangRope(ctx, ropeServices);
+  const { position, thrown } = hangRope(ctx, ropeServices);
+  makeNoise(ctx.db, ctx.sender, position, thrown ? 'hook' : 'rope', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 });
 export const takeClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { rope }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
@@ -33314,6 +33351,23 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
   ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
     facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
 });
+const lureServices: LureServices = {
+  registry: contentRegistry,
+  requireReady: ropeServices.requireReady,
+  busyHands: ropeServices.busyHands,
+  collision: ropeServices.collision,
+  held: ctx => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    return survival === null ? 'empty' : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot)?.itemKind ?? 'empty';
+  },
+  take: (ctx, itemKind) => { removePlayerBuildItem(ctx, itemKind); },
+};
+/** Throws the pebble in the hand towards a place, so that others look there. It harms nobody. */
+export const throwLure = spacetimedb.reducer({ x: t.i32(), y: t.i32() }, (ctx, aim) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  throwLureAt(ctx, lureServices, aim);
+});
 const townServices: TownServices = {
   registry: contentRegistry,
   calendarTick: ctx => cropCalendarTick(ctx),
@@ -33330,7 +33384,7 @@ const townServices: TownServices = {
   find: (ctx, identity, lootId) => {
     const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     if (position === null) return;
-    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: [lootId, identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: chance(ctx.db, [lootId, identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
       spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
     });
   },
@@ -33377,9 +33431,34 @@ export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); let
 export const putTownGoodBack = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); putGoodBack(ctx, townServices, good); });
 export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => { inTown(ctx); settleWithGuard(ctx, townServices, way); });
 export const sellTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); sellGood(ctx, townServices, good); });
+const forceServices: ForceServices = {
+  held: lureServices.held,
+  strength: ctx => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    return resolvedStatsForRow(ctx, advancePlayerStats(ctx, ctx.sender, tick), ctx.sender, tick).attributes.str;
+  },
+  spendVigour: (ctx, itemKind, costCenti, tick) => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    requireUsableTool(ctx, survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot));
+    spendToolVigour(ctx, ctx.sender, itemKind, tick, false, costCenti, false, true);
+  },
+  wear: (ctx, amount) => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender), slot = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (slot !== null && amount > 0) wearInventoryTool(ctx, slot, amount);
+  },
+};
+/** One blow at a locked chest in the wild, with what is in the hand. */
+export const strikeLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); strikeLockAt(ctx, townServices, forceServices, lock); });
 export const beginTownLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); beginLock(ctx, townServices, lock); });
 /** `heldMs` says how long the pin was held. The world works out from it whether the pin stays. */
-export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => { inTown(ctx); setPin(ctx, townServices, heldMs); });
+export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => {
+  inTown(ctx);
+  const tries = ctx.db.town_lock.identity.find(ctx.sender)?.tries;
+  setPin(ctx, townServices, heldMs);
+  // The pin slipped: a scratch that is heard further than the work itself.
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position !== null && ctx.db.town_lock.identity.find(ctx.sender)?.tries !== tries) makeNoise(ctx.db, ctx.sender, position, 'lock_slip', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+});
 export const easeTownLock = spacetimedb.reducer({}, ctx => { inTown(ctx); easeLock(ctx, townServices); });
 export const clearTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); clearGood(ctx, townServices, good); });
 /** Reads the treasure map in the hand: the first time it gets its cross, beside the cross it is dug up. */
@@ -33401,7 +33480,7 @@ export const useTreasureMap = spacetimedb.reducer({}, (ctx) => {
     return !positionCollides(foot, collision) && (height === 0 || height === plane) && !farmPlotAt(ctx, tileX, tileY);
   };
   const shovel = hotbarAndBackpackCells(ctx, ctx.sender).find(({ itemKind, quantity, durability }) => quantity > 0 && durability > 0 && isShovel(registry, itemKind));
-  const seed = [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), tick], here = { tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+  const seed = chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), tick]), here = { tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
   const done = readTreasureMap(ctx.db, registry, { identity: ctx.sender, here, hasShovel: shovel !== undefined, nowMicros: ctx.timestamp.microsSinceUnixEpoch, seed,
     ground: { spaceId: position.spaceId, sizeTiles: space.sizeTiles, open, hidden: (id) => liveMapGeneratedResourceSuppressed(ctx, position.spaceId, id) } }, (code) => { throw new SenderError(code); });
   if (done !== 'dug' || shovel === undefined) return;

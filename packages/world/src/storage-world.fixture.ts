@@ -1,3 +1,4 @@
+import { chance } from './chance.js';
 import { showLoad } from './ship-outfit.js';
 import { cartOfHold } from './horse-carts.js';
 import { readFileSync } from 'node:fs';
@@ -58,7 +59,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     object_lifecycle_state: plain('placeableId'), entity_timer: plain('id', { by_entity: found => found['entityId'] }), station_fire: plain('placeableId'),
     active_placeable: plain('identity', { by_placeable: byPlaceable }), active_chest: plain('identity'), player_position: plain('identity'),
     inventory_overflow: plain('id', { by_identity: byOwner }), inventory_overflow_retry: plain('identity'), inventory_cursor: plain('identity'),
-    player_skill_node: plain('id', { by_identity: byOwner }), world_clock: plain('id'), membership: plain('identity'), freight_lot: plain('id'),
+    player_skill_node: plain('id', { by_identity: byOwner }), chance_key: plain('id'), world_clock: plain('id'), membership: plain('identity'), freight_lot: plain('id'),
     ship_hold: plain('id', { by_owner: found => found['owner'] }, ['boatId']), ship_outfit: plain('boatId'), world_npc: plain('id', { by_rider: found => found['rider'] }),
     world_item: plain('id'), player_trade_offer: plain('id', { by_trade: found => found['tradeId'] }), player_wallet: plain('identity'),
     letter: plain('id', { by_recipient: found => found['recipient'] }), mail_choice: plain('account'), mail_shut_out: plain('id', { by_account: found => found['account'] }),
@@ -98,7 +99,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'craftInventoryRecipe', 'closeCrafting', 'merchantContent', 'itemsWithPlayer',
     'requirePostUser', 'sendParcel', 'takeParcel', 'payPost', 'sendLetter', 'openLetter', 'dropLetter', 'payLetterBill', 'shutOutWriter', 'letInWriter', 'setLettersFromFriendsOnly', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
-    ...sim, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, requireRecipeAllowed: nothing, recordCrafted: nothing,
+    ...sim, chance, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, requireRecipeAllowed: nothing, recordCrafted: nothing,
     // Nobody here has a skill, so every piece comes out as the recipe says.
     piecesOf: (_registry: unknown, recipe: unknown) => () => recipe, playerSkillRanks: () => ({}), hotWork: { now: () => 0n },
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),

@@ -35403,6 +35403,12 @@
     "economy": {
       "buy": null,
       "sell": 1
+    },
+    "lure": {
+      "nearestTiles": 2,
+      "farthestTiles": 8,
+      "noiseTiles": 6,
+      "waitTicks": 20
     }
   },
   {

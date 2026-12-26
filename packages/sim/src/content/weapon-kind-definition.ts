@@ -1,5 +1,6 @@
 import { BLOW_POSES, type WeaponBlow, type BlowPose, type BlowShape } from '../blows.js';
 import { ContentParseError } from './parse-contract.js';
+import { TOWN_LOCK_KINDS, type TownLockKind } from './town-law-definition.js';
 
 /** Weapon kinds as content (wiki: Systems/Weapon Kinds). An item names its kind with `combat.kind`. */
 export type WeaponKindDefinitionId = `weapon_kind:${string}`;
@@ -45,6 +46,15 @@ export interface ShieldGuard {
   /** The blow with the shield, out of the guard. */
   readonly push: SpecialBlow & { readonly baseDamageCenti: number };
 }
+/** What it takes to break one sort of lock open with such a weapon. */
+export interface LockForce {
+  /** The Strength one needs, with all that one wears. */
+  readonly strength: number;
+  /** One a second. */
+  readonly blows: number;
+  /** How far each blow is heard, in tiles. */
+  readonly noiseTiles: number;
+}
 export interface WeaponKindContentDefinition {
   readonly id: WeaponKindDefinitionId;
   readonly kind: 'weapon_kind';
@@ -58,6 +68,8 @@ export interface WeaponKindContentDefinition {
   readonly blows?: WeaponBlows;
   readonly draw?: WeaponDraw;
   readonly guard?: ShieldGuard;
+  /** The locks it can break open. A sort that is not named here never gives, and without this none does. */
+  readonly force?: { readonly [Lock in TownLockKind]?: LockForce };
 }
 
 type Source = Readonly<Record<string, unknown>>;
@@ -91,6 +103,14 @@ export function parseBlow(value: unknown, path: string): WeaponBlow {
 function special(value: unknown, path: string): SpecialBlow {
   const source = record(value, path); return { name: stringValue(source.name, `${path}.name`), description: stringValue(source.description, `${path}.description`), ...parseBlow(source, path) };
 }
+function lockForces(value: unknown): NonNullable<WeaponKindContentDefinition['force']> {
+  const source = record(value, '$.force');
+  return Object.fromEntries(Object.entries(source).map(([lock, entry]) => {
+    const path = `$.force.${lock}`, one = record(entry, path);
+    if (!(TOWN_LOCK_KINDS as readonly string[]).includes(lock)) fail(path, `expected ${TOWN_LOCK_KINDS.join(', ')}`);
+    return [lock, { strength: integer(one.strength, `${path}.strength`, 1, 100), blows: integer(one.blows, `${path}.blows`, 1, 30), noiseTiles: integer(one.noiseTiles, `${path}.noiseTiles`, 1, 32) }];
+  }));
+}
 export function parseWeaponKindFields(source: Source): Omit<WeaponKindContentDefinition, 'id' | 'kind' | 'schemaVersion' | 'retired' | 'replacement'> {
   const blows = source.blows === undefined ? undefined : record(source.blows, '$.blows'), draw = source.draw === undefined ? undefined : record(source.draw, '$.draw'), guard = source.guard === undefined ? undefined : record(source.guard, '$.guard');
   if ([blows, draw, guard].filter(part => part !== undefined).length !== 1) fail('$', 'a weapon kind has blows, a draw or a guard');
@@ -105,6 +125,7 @@ export function parseWeaponKindFields(source: Source): Omit<WeaponKindContentDef
         ...(volley === undefined ? {} : { volley: { count: integer(volley.count, '$.draw.special.volley.count', 2, 5), degrees: integer(volley.degrees, '$.draw.special.volley.degrees', 1, 45), outerDamage: integer(volley.outerDamage, '$.draw.special.volley.outerDamage', 1, 100) } }), ...optional(shot, 'push', '$.draw.special', 1, 60) } } }),
     ...(guard === undefined || push === undefined ? {} : { guard: { drain: integer(guard.drain, '$.guard.drain', 10, 300), through: integer(guard.through, '$.guard.through', 0, 200), degrees: integer(guard.degrees, '$.guard.degrees', 30, 360),
       push: { ...special(push, '$.guard.push'), baseDamageCenti: integer(push.baseDamageCenti, '$.guard.push.baseDamageCenti', 1, 100_000) } } }),
+    ...(source.force === undefined ? {} : { force: lockForces(source.force) }),
   };
 }
 interface ItemLike { readonly id: string; readonly retired?: boolean; readonly tags: readonly string[]; readonly combat?: { readonly attackKind: 'melee' | 'ranged'; readonly kind?: string }; readonly shield?: { readonly kind: string } }

@@ -28,7 +28,7 @@ class Station {
   stopTick(now: bigint): bigint | null { return stationFireStopTickBehaviour(this.context(now), this.row, now, this.dependencies); }
   private context(now: bigint): WorldReducerContext {
     return { db: {
-      world_clock: { id: { find: () => ({ authorityTick: now }) } },
+      chance_key: { id: { find: () => null } }, world_clock: { id: { find: () => ({ authorityTick: now }) } },
       world_placeable: { id: { find: () => this.row, update: (next: WorldPlaceableRow) => { this.placeableWrites += 1; this.row = next; } } },
       station_fire: {
         insert: (next: FireRow) => { if (this.fire !== null) throw new Error('duplicate row'); this.fireWrites += 1; this.fire = next; },

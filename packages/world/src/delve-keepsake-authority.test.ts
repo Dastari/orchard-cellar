@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance } from './chance.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 function load(dependencies: Record<string, unknown>) {
@@ -37,7 +38,7 @@ function fixture() {
   const known = new Set<string>(), dropped: Row[] = [];
   let cleaned = 0, lucky = false;
   const ctx = { sender: identity, db: {
-    world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
+    chance_key: { id: { find: () => null } }, world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
     rogue_run: { id: { find: (id: bigint) => storedRun?.id === id ? storedRun : null, delete: () => { storedRun = null; } } },
     rogue_run_member: { by_run: { filter: () => members.values() }, identity: { delete: (id: typeof identity) => members.delete(id.toHexString()) } },
     rogue_run_upgrade: { by_run: { filter: () => upgrades.values() }, id: { delete: (id: string) => upgrades.delete(id) } },
@@ -61,7 +62,7 @@ function fixture() {
   let essence = 0; const kept: [string, string, number][] = [];
   // The weapon at the end is a matter of luck; a test that is about something else has none.
   const rollLoot: typeof sim.rollLoot = (loots, options) => lucky || options.lootId !== 'loot:delve_weapon' ? sim.rollLoot(loots, lucky ? { ...options, seedParts: ['a stroke of luck'] } : options) : { ...sim.rollLoot(loots, options), drops: [] };
-  const api = load({ ...sim, rollLoot, contentRegistry: () => registry,
+  const api = load({ ...sim, chance, rollLoot, contentRegistry: () => registry,
     spellRow: (_db: unknown, id: typeof identity, spell: string) => known.has(`${id.toHexString()}:${spell}`) ? { learned: true } : null,
     dropWorldItemStack: (_ctx: unknown, row: Row) => { dropped.push(row); },
     clearRogueRoomRows: () => { cleaned++; }, delveState: () => null, takeDelveFinds: () => [], forgetDelveRun: () => undefined, takeDelveEssence: () => essence, stashOverflow: (_ctx: unknown, id: typeof identity, stack: { itemKind: string; quantity: number }) => { kept.push([id.toHexString(), stack.itemKind, stack.quantity]); },
