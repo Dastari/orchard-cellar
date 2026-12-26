@@ -3665,6 +3665,17 @@ export const WorldMotd = __t.object("WorldMotd", {
 });
 export type WorldMotd = __Infer<typeof WorldMotd>;
 
+export const WorldNoise = __t.object("WorldNoise", {
+  id: __t.u64(),
+  maker: __t.identity(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  reach: __t.u32(),
+  madeTick: __t.u64(),
+});
+export type WorldNoise = __Infer<typeof WorldNoise>;
+
 export const WorldNpc = __t.object("WorldNpc", {
   id: __t.u64(),
   kind: __t.string(),
