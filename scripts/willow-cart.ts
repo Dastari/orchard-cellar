@@ -8,6 +8,8 @@ import {
   terrainDocumentForMapV3,
   type MapDocumentV3,
 } from "../packages/sim/src/index.js";
+import { deckLayer } from "../packages/sim/src/deck.js";
+import { deckIsRoad } from "../packages/sim/src/living/freight-road.js";
 
 export type Tile = readonly [number, number];
 const key = ([x, y]: Tile) => x + "," + y;
@@ -23,11 +25,14 @@ export function cartRoad(
     for (const c of mapObjectCollisionCells(map, o)) {
       if (c.collisionMask) solids.set(key([c.tileX, c.tileY]), o.id);
     }
-  const queue = new Set(occupied.map(key));
+  const queue = new Set(occupied.map(key)), decks = deckLayer(map.decks);
   return (tile) => {
     const [x, y] = tile,
       i = y * map.width + x,
-      k = key(tile);
+      k = key(tile),
+      over = decks && deckIsRoad({ decks }, x, y);
+    if (over !== undefined)
+      return !over ? "deck" : queue.has(k) ? "occupied" : undefined;
     if (
       x < 0 ||
       y < 0 ||

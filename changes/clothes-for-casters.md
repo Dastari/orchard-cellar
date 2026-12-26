@@ -1,0 +1,3 @@
+- Starlit Regalia, a set of light cloth for whoever works with spells: a crowned hat, a robe with winged shoulders and two stars that float over them, gloves, trousers, slippers with small wings and a night mantle in which stars come and go. Worn together it gives mana, brings it back faster and sharpens the mind.
+- Raven Vestments, a dark set of light cloth full of feathers: a hood with a beak of bone, a robe with a small lamp at the belt, gloves and boots with claws, and a cape of feathers that lift in the wind. It helps against poison and gives mana.
+- Both sets are sewn at a workbench, and their cloth takes dye like all the rest.

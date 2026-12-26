@@ -1,0 +1,1 @@
+- The world can clear away old ground of a land that has been published anew. It first says what would go, keeps the ground that is shown and the one that the way back needs, and never touches the island.

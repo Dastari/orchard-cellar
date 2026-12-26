@@ -4577,12 +4577,13 @@
         "act": "sleep",
         "stops": [
           {
-            "tileX": 218,
-            "tileY": 400,
+            "tileX": 26,
+            "tileY": 24,
             "facing": "down"
           }
         ],
-        "stayTicks": 400
+        "stayTicks": 400,
+        "spaceId": 65491
       }
     ]
   },
