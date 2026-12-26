@@ -1,0 +1,63 @@
+{
+  "name": "icon_utility_dart_sleep",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........0000..",
+        ".........055220.",
+        "........0522240.",
+        "........0662440.",
+        "........3b96880.",
+        ".......3777680..",
+        ".......193300...",
+        "......1a13......",
+        ".....151........",
+        "....151.........",
+        "..0041..........",
+        "..040...........",
+        "..100...........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#122244",
+    "1": "#15152b",
+    "2": "#c8e8fb",
+    "3": "#10163a",
+    "4": "#92c8ee",
+    "5": "#ffffff",
+    "6": "#1c3460",
+    "7": "#16204e",
+    "8": "#5a9ad2",
+    "9": "#4a9fe2",
+    "a": "#1d2140",
+    "b": "#8fd2fa"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_dart_sleep.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_dart_sleep.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

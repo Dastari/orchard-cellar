@@ -1,0 +1,58 @@
+{
+  "name": "icon_utility_key_steel",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........00....",
+        ".........0660...",
+        "........060330..",
+        ".......060.0550.",
+        ".......0330.020.",
+        "........055020..",
+        ".......020520...",
+        "......040.00....",
+        ".....0410.......",
+        "....04310.......",
+        "...0411020......",
+        "..6411100.......",
+        "..00300.........",
+        "....020.........",
+        ".....0.........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#b1c6de",
+    "2": "#53679a",
+    "3": "#dfecf5",
+    "4": "#1d2140",
+    "5": "#7f98c0",
+    "6": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_key_steel.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_key_steel.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
