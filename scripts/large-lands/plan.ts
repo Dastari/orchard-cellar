@@ -22,6 +22,8 @@ export interface ZoneGround {
   readonly bends: readonly { readonly id: string; readonly kind: string; readonly look?: string; readonly line: readonly Corner[]; readonly gaps: readonly (readonly [number, number, number])[] }[];
   readonly ramps: readonly (readonly [number, number, number])[];
   readonly ways: readonly { readonly name: string; readonly kind: string; readonly line: readonly Corner[] }[];
+  /** Tilled and grazed land, an ellipse each: a quilt of small fields, or one ground all over. A `lawn` is an orchard. */
+  readonly fields?: readonly { readonly at: Corner; readonly radius: Corner; readonly floor?: string }[];
   /** The whole zone, one letter for each tile, from this corner on: `#` and `T` are closed woods, or whatever closes the ground there. */
   readonly grid?: { readonly from: Corner; readonly rows: readonly string[] };
   /** With a direction and not `later`: a way over water beside the roads, stepping stones and the like. */

@@ -43,6 +43,19 @@ describe('the draft of the ground of a zone', () => {
     const heights = falling.map((y) => Math.max(...Array.from({ length: 24 }, (_, n) => cells[`${122 + n - box.left},${y - box.top}`]).flatMap((cell) => cell?.biome === 'waterfall' ? [cell.elevation ?? 0] : [])));
     expect(heights).toEqual([3, 0, 0]);
   });
+  it.each([[92, 168], [110, 150], [150, 110], [130, 130]])('leads a river that comes to its fall from %i and goes on to %i at a slant over to the fall', (from, to) => {
+    const plan: LandPlan = { ...PLAN, rivers: [{ id: 'r', width: 4, line: [[from, 60], [130, 86], [to, 112], [to, 156]] }] };
+    const river = draftLand(plan, new Map([['zone:low', GROUND], ['zone:high', { bends: [], ramps: [], ways: [] }]]));
+    expect(Object.values(river.document.cells).filter(({ biome }) => biome === 'waterfall').length).toBe(12);
+    expect(checkDraft(plan, ['zone:low', 'zone:high'], river).faults.filter(({ kind, what }) => kind === 'broken' || what.startsWith('water comes down'))).toEqual([]);
+  });
+  it('leaves no hole down to the sea in a high river that runs close along a ragged coast', () => {
+    const coast = Array.from({ length: 8 }, (_, n): Corner[] => [[36 + n * 12, 40], [36 + n * 12, 44], [38 + n * 12, 44], [38 + n * 12, 40]]).flat();
+    const plan: LandPlan = { ...PLAN, width: 160, height: 112, borders: [], crossings: [], places: [], landings: [{ id: 'l', zone: 'zone:high', at: [60, 80] }], zones: [zone('zone:high', 3, [[24, 40], ...coast, [136, 40], [136, 90], [24, 90]])], rivers: [{ id: 'r', width: 6, line: [[30, 60], [44, 46], [110, 46], [126, 60]] }] };
+    const water = Object.values(draftLand(plan, new Map([['zone:high', { bends: [], ramps: [], ways: [] }]])).document.cells).filter(({ surface }) => surface === 'water');
+    expect(water.length).toBeGreaterThan(300);
+    expect(water.filter(({ elevation = 0 }) => elevation !== 3)).toEqual([]);
+  });
   it('is told when a way leads into the next land that the plan does not know', () => {
     // The stair is there on the ground, and nobody has named it a crossing.
     expect(hard(PLAN, { ...draft, crossings: new Map() }).map(({ kind, what }) => `${kind} ${what}`)).toEqual(expect.arrayContaining(['not_reached stair was not laid', 'hole from zone:low into zone:high']));

@@ -4,12 +4,14 @@
  */
 import { MAP_BIOME_IDS, createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, planRamp, type CellPart, type MapDocumentV3, type MapDocumentV3CellOverride, type TerrainTransition } from '@orchard/sim';
 import { facingOf, hillGate, hillsOf, throughGates, type Facing, type HillGate, type HillPlan } from './hills.js';
+import { curvedWays } from './curves.js';
+import { floorOf, HARD, type Floor } from './floors.js';
 import { alongLine, distanceTo, fillRing, keepWide, noiseField, type Box, type Corner, type LandPlan, type PlanCrossing, type ZoneGround } from './plan.js';
 
 type Biome = typeof MAP_BIOME_IDS[number];
 /** How the lands of the plan look: names of the painter's table, and what feet find there. */
-const LOOK: Readonly<Record<string, { readonly land: string; readonly biome: Biome; readonly surface: 'grass' | 'sand' | 'stone'; readonly wood: string | null; readonly ground?: string }>> = {
-  green: { land: 'green', biome: 'meadow', surface: 'grass', wood: 'mixed' }, 'tall forest': { land: 'green', biome: 'forest', surface: 'grass', wood: 'pine_old', ground: 'forest' }, moor: { land: 'green', biome: 'highland', surface: 'grass', wood: 'pine', ground: 'heath' },
+const LOOK: Readonly<Record<string, { readonly land: string; readonly biome: Biome; readonly surface: 'grass' | 'sand' | 'stone'; readonly wood: string | null; readonly ground?: string; /** The land whose earth its ways have, where that is not its own. */ readonly road?: string }>> = {
+  green: { land: 'green', biome: 'meadow', surface: 'grass', wood: 'mixed' }, 'tall forest': { land: 'green', biome: 'forest', surface: 'grass', wood: 'pine_old', ground: 'forest', road: 'swamp' }, moor: { land: 'green', biome: 'highland', surface: 'grass', wood: 'pine', ground: 'heath', road: 'swamp' },
   swamp: { land: 'swamp', biome: 'meadow', surface: 'grass', wood: 'cypress' }, desert: { land: 'desert', biome: 'desert', surface: 'sand', wood: null }, jungle: { land: 'jungle', biome: 'meadow', surface: 'grass', wood: 'jungle' },
   mushroom: { land: 'mushroom', biome: 'meadow', surface: 'grass', wood: 'mushroom' }, volcanic: { land: 'volcanic', biome: 'volcanic_ash', surface: 'stone', wood: 'charred' }, snow: { land: 'snow', biome: 'meadow', surface: 'grass', wood: 'snowpine' },
   ethereal: { land: 'ethereal', biome: 'meadow', surface: 'grass', wood: 'ethereal' }, desolate: { land: 'desolate', biome: 'meadow', surface: 'grass', wood: 'dead' },
@@ -20,8 +22,17 @@ export const STRIP = 26, SHUT = 6;
 const CLEAR = 5, STRAIGHT = 8;
 /** Bends that stand for a hill with a flat top, not for a line. */
 const HILLS: ReadonlySet<string> = new Set(['low cliff', 'hill']);
+/** Where a line crosses a row, at the place nearest to a column. */
+function nearestCrossing(line: readonly Corner[], row: number, column: number): number | null {
+  let best: number | null = null;
+  for (let n = 1; n < line.length; n += 1) { const [ax, ay] = line[n - 1]!, [bx, by] = line[n]!; if (ay === by || (ay - row) * (by - row) > 0) continue; const x = ax + (bx - ax) * (row - ay) / (by - ay); if (best === null || Math.abs(x - column) < Math.abs(best - column)) best = x; }
+  return best;
+}
+
 /** Bends with a look of their own: the ground stays flat and closed there, and pieces are laid on it. Every other row is a step of rock. */
-export const PIECES: ReadonlySet<string> = new Set(['log', 'root', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice', 'thorn', 'heather']);
+export const PIECES: ReadonlySet<string> = new Set(['log', 'root', 'bones', 'hut', 'crystal', 'silver', 'curtain', 'stalk', 'iron', 'glass', 'ice', 'thorn', 'heather', 'wall']);
+/** Open lands where flocks go their own ways. */
+const SHEEP: ReadonlySet<string> = new Set(['green', 'moor']);
 const SEA = 0, LAND = 1, RIVER = 2;
 
 export interface LandDraft {
@@ -69,7 +80,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   for (const { n, ground } of parts) for (const { kind: bend, look = '', line, gaps } of ground.bends) {
     if (HILLS.has(bend)) continue;
     const wood = bend === 'hedge' || bend === 'thicket' || bend === 'green', open = (x: number, y: number) => gaps.some(([gx, gy, half]) => Math.hypot(x - gx, y - gy) <= half + 1.5);
-    alongLine(line, 3, box, (i, far, x, y) => { if (zones[i] !== n || far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; (PIECES.has(look) ? piece : wood ? hedge : wall)[i] = 1; if (PIECES.has(look)) pieceLook.set(i, look); });
+    alongLine(line, 3, box, (i, far, x, y) => { if (zones[i] !== n || far > (look === 'wall' ? .75 : (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5) || open(x, y)) return; (PIECES.has(look) ? piece : wood ? hedge : wall)[i] = 1; if (PIECES.has(look)) pieceLook.set(i, look); });
   }
 
   // Rivers. One on a border lies as low as the lower of its two lands; one that leaves high ground falls straight down a cliff that faces us, and steps down where none does.
@@ -90,6 +101,11 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
         if (above > next && flat(wholeAt(x, y - 7)) > next && flat(wholeAt(x, y + 6)) <= next) {
           const from = x - Math.floor(wide / 2); falls.push({ from, to: from + wide - 1, y }); straight.push({ x, y, half: wide + 3, high: above, low: next }); now.level = above; now.banks = true;
           for (let row = y - 6; row <= y + 4; row += 1) for (let column = from; column < from + wide; column += 1) { const i = at(column, row); if (i >= 0) water[i] = row < y ? above : next; }
+          // A river that comes in or goes on at a slant is led over to the straight piece of water at the fall.
+          for (const [row, surface] of [[y - 6, above], [y + 5 - wide, next]] as const) {
+            const meet = nearestCrossing(line, row < y ? y - 7 : y + 5, x); if (meet === null) continue;
+            for (let down = Math.max(row, row < y ? row : y + 2); down < row + wide && (down < y - 1 || down > y + 1); down += 1) for (let column = Math.min(from, Math.round(meet) - (wide >> 1)); column < Math.max(from + wide, Math.round(meet) + (wide >> 1)); column += 1) { const i = at(column, down); if (i >= 0 && kind[i] !== SEA) water[i] = surface; }
+          }
         }
         now.line.push([x, y]); now = { line: [[x, y]], level: next, banks: false }; stretches.push(now);
       }
@@ -106,7 +122,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
 
   // Crossings: a ramp up the cliff between two lands, or boards from bank to bank and a ramp behind the higher one. Boats land on a beach, also below a high coast.
   interface Climb { readonly id: string; readonly gate: HillGate; readonly high: number; readonly low: number; readonly zones: ReadonlySet<number> }
-  const climbs: Climb[] = [], crossings = new Map<string, number[]>(), spans: { readonly line: Corner[] }[] = [], known = plan.crossings.filter(({ between }) => between.some((id) => grounds.has(id)));
+  const climbs: Climb[] = [], crossings = new Map<string, number[]>(), spans: { readonly line: readonly Corner[] }[] = [], known = plan.crossings.filter(({ between }) => between.some((id) => grounds.has(id)));
   /** Where the ways of a land meet a crossing, and how much of them the crossing takes the place of. */
   const meets: { readonly at: Corner; readonly ends: ReadonlyMap<number, Corner> }[] = [];
   const climb = (id: string, place: Corner, upper: number, lower: number, low: number, more: { readonly half?: number; readonly reach?: number; readonly facing?: Facing }): HillGate => {
@@ -145,7 +161,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
   }
 
   // Ways: they cut through whatever stands in them.
-  const way = new Uint8Array(size), fromWay = new Float32Array(size).fill(99);
+  const way = new Uint8Array(size), slabs = new Uint8Array(size), fromWay = new Float32Array(size).fill(99);
   const lay = (line: readonly Corner[], road: boolean, thing: 1 | 2) => alongLine(line, 5, box, (i, far) => { fromWay[i] = Math.min(fromWay[i]!, far); if (far <= (road ? 1 : .8)) way[i] = Math.max(way[i]!, thing); });
   /** Nobody walks along a ruler: a way strays up to a tile and a half from its line, and is back on it at both ends. */
   const strayed = (line: readonly Corner[]): Corner[] => {
@@ -169,8 +185,13 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     }
     return points;
   };
+  const places = [...plan.places.map(({ at: place }) => place), ...known.map(({ at: place }) => place)];
   for (const { n, ground } of parts) {
-    for (const { kind: of, line } of ground.ways) lay(throughGates(met(strayed(line), n), hillAt, gates, gateOf), of === 'road', of === 'road' ? 2 : 1);
+    const curved = curvedWays(ground.ways.map(({ line }) => line), [...places, ...(ground.bridges ?? []).map(({ at: place }) => place)]);
+    for (const [k, { kind: of }] of ground.ways.entries()) { const line = curved[k]!; const laid = throughGates(met(strayed(line), n), hillAt, gates, gateOf); lay(laid, of === 'road', of === 'road' ? 2 : 1);
+      // An old way: slabs that still lie, with grass where others are gone.
+      if (of === 'old') alongLine(laid, 2, box, (i, far, x, y) => { if (far <= 1.2) slabs[i] = noise(x, y, 3) > -.12 ? 1 : 2; });
+    }
     for (const { at: [x, y], dir, half = 6, later } of ground.bridges ?? []) if (later !== true && dir !== undefined) lay(dir === 'h' ? [[x - half, y], [x + half, y]] : [[x, y - half], [x, y + half]], false, 1);
   }
   for (const { line } of spans) lay(line, true, 2);
@@ -272,8 +293,26 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     const round = tiles.flatMap(beside); if (round.some((next) => kind[next] === LAND && level[next] === level[tiles[0]!] && !tiles.includes(next))) return;
     const wet = round.find((next) => kind[next] !== LAND); if (wet !== undefined) for (const i of tiles) { kind[i] = kind[wet]!; level[i] = level[wet]!; if (kind[i] === SEA) zones[i] = -1; }
   });
+  // A few tiles of a river in the notch where it meets the sea lie as high as the river, not down at the sea.
+  patches((i) => kind[i] === RIVER, (a, b) => level[a] === level[b], 4, (tiles) => { const next = tiles.flatMap(beside).find((one) => kind[one] === RIVER && level[one]! > level[tiles[0]!]!); if (next !== undefined) for (const i of tiles) level[i] = level[next]!; });
   // Boards that touch no bank at their own height lead nowhere: the way beside a deep river strayed over it.
   patches((i) => kind[i] === RIVER && way[i]! > 0, (a, b) => level[a] === level[b], size, (tiles) => { if (!tiles.some((i) => beside(i).some((next) => kind[next] === LAND && level[next] === level[i]))) for (const i of tiles) way[i] = 0; });
+
+  // The ground between the ways. A patch of leaves, moss or peat is at least three tiles wide each way; what is less takes the ground round it.
+  const fromWood = distanceTo((i) => dense[i] === 1, box), waterNear = distanceTo((i) => kind[i] === RIVER, box), floors: Floor[] = Array.from(kind, (what, i) => what !== LAND || zones[i]! < 0 ? null : floorOf(plan.zones[zones[i]!]!.biome, { x: left + i % width, y: top + Math.floor(i / width), water: waterNear[i]!, way: fromWay[i]!, wood: fromWood[i]!, noise }));
+  const quilt: readonly Floor[] = ['lush', 'dry', 'sunny', 'shade', null, 'dry'];
+  for (const { n, ground: { fields = [] } } of parts) for (const { at: [fx, fy], radius: [rx, ry], floor } of fields) for (let y = fy - ry; y <= fy + ry; y += 1) for (let x = fx - rx; x <= fx + rx; x += 1) {
+    const i = at(x, y); if (i < 0 || kind[i] !== LAND || zones[i] !== n || Math.hypot((x - fx) / rx, (y - fy) / ry) > 1) continue;
+    const row = Math.floor((y - fy + 200) / 11), column = Math.floor((x - fx + 400 + row * 6) / 15); floors[i] = floor as Floor | undefined ?? quilt[(column * 7 + row * 4) % quilt.length]!;
+  }
+  // Nobody made the tracks of the sheep: thin lines that wander over the open land, begin and end anywhere, and keep to one height.
+  const track = new Uint8Array(size), wander = (x: number, y: number): number => noise(x + 3100, y, 37) * .8 + noise(x, y + 3100, 13) * .2;
+  for (let i = 0; i < size; i += 1) if (kind[i] === LAND && zones[i]! >= 0 && SHEEP.has(plan.zones[zones[i]!]!.biome) && dense[i] === 0 && piece[i] !== 1 && way[i] === 0) {
+    const x = left + i % width, y = top + Math.floor(i / width), here = wander(x, y); if (here > 0 && (wander(x + 1, y) <= 0 || wander(x, y + 1) <= 0 || wander(x - 1, y) <= 0) && noise(x + 50, y + 3100, 31) > -.05 && [i - 1, i + 1, i - width, i + width].every((next) => level[next] === level[i])) track[i] = 1;
+  }
+  for (const hard of HARD) { const wide = keepWide(Uint8Array.from(floors, (own) => own === hard ? 1 : 0), 3, box); for (let i = 0; i < size; i += 1) if (floors[i] === hard && wide[i] === 0) floors[i] = null; }
+  // A few tiles of another ground in the middle of a patch look like a mistake.
+  patches((i) => kind[i] === LAND, (a, b) => floors[a] === floors[b], 16, (tiles) => { const round = tiles.flatMap(beside).filter((i) => kind[i] === LAND && floors[i] !== floors[tiles[0]!] && zones[i] === zones[tiles[0]!]).map((i) => floors[i]!); if (round.length === 0) return; const most = [...new Set(round)].sort((a, b) => round.filter((one) => one === b).length - round.filter((one) => one === a).length)[0]!; for (const i of tiles) floors[i] = most; });
 
   // The cells of the map.
   // A fall is its crest and the two rows of water at its foot, as on the island: from their two heights the client knows it for a high one.
@@ -289,8 +328,10 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
       continue;
     }
     const beach = mine(zones[i]!) && elevation === 0 && fromSea[i]! <= 2.6 + noise(x + left, y + top, 8) * 1.3 && fromSea[i]! > 0;
-    if (look.ground !== undefined && !beach) parts.push({ slot: 'ground', family: look.ground });
-    if (laid) parts.push({ slot: way[i] === 2 ? 'path:road' : 'path:dirt', family: look.land });
+    const floor = floors[i] ?? look.ground;
+    if (floor !== undefined && !beach) parts.push({ slot: 'ground', family: floor });
+    const old = slabs[i]!, kindOfWay = way[i] === 2 ? 'path:road' : old === 1 ? 'path:paved' : old === 2 ? 'path:track' : laid ? 'path:dirt' : track[i] === 1 && !beach ? 'path:track' : null;
+    if (kindOfWay !== null) parts.push({ slot: kindOfWay, family: old > 0 || !laid ? look.land : look.road ?? look.land });
     if (dense[i] === 1) parts.push({ slot: 'forest', family: look.wood! });
     cells[`${x},${y}`] = { ...(elevation === 0 ? {} : { elevation }), biome: beach ? 'beach' : look.biome, surface: beach ? 'sand' : look.surface, parts, ...(dense[i] === 1 ? { collision: 'force_block', collisionReason: 'forest' } : piece[i] === 1 && !laid ? { collision: 'force_block', /* so that whoever lays the pieces knows which */ collisionReason: pieceLook.get(i)! } : {}) };
   }
