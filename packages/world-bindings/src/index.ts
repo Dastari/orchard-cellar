@@ -441,6 +441,7 @@ import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnBenchWorkRow from "./own_bench_work_table";
 import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
+import OwnCampHistoryRow from "./own_camp_history_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
 import OwnCharacterSheetsRow from "./own_character_sheets_table";
@@ -1782,6 +1783,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnBookbindingJobsRow),
+  ownCampHistory: __table({
+    name: 'own_camp_history',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCampHistoryRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [

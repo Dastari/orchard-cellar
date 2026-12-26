@@ -384,7 +384,9 @@ import { hasGrowersNotebook, withGrowersNote } from './growers-note.js';
 import { cropStars, farmStars, prunedNow, treeStars, type StarForecast } from '@orchard/sim/stars';
 import { farmKindAt, farmLevelAt } from '@orchard/sim/farm-land';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
-import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
+import { CampPreview, needsCampHint } from './island-camp.js';
+import { PITCH_WORDS, type PitchRefusal } from '@orchard/sim';
+import { farmPlotRound, drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { farmPlotsOf, farmShift, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
@@ -412,7 +414,7 @@ import {
   speechBubbleIsRecent,
   type EdgeSpeechAnchor,
 } from '@orchard/ui';
-import { CharacterNamePrompt, FarmVisitorCard } from '@orchard/ui';
+import { CharacterNamePrompt, FarmVisitorCard, NoticeCard } from '@orchard/ui';
 import { NpcInteractionUi } from '@orchard/ui';
 import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
@@ -812,14 +814,6 @@ async function submitChatInput(body: string): Promise<void> {
   const line = body.trim().toLowerCase();
   if (line === '/camp help') {
     setToast(fillNames('Borrow tools outside the village workshops, a press at {first:npc:farmer_bob}’s farm gate and a cask at {first:npc:marlow}’s tent.', latestSnapshot.content.registry.definitions), 'info', 480);
-    return;
-  }
-  if (line === '/camp' || line === '/pack') {
-    try {
-      await network.changeIslandCamp(line === '/pack');
-      setToast(line === '/pack' ? 'Camp packed. Your goods come back as room opens in your bag.'
-        : 'Camp pitched. Face the bedroll to sleep. Use /pack to take it down.', 'success', 300);
-    } catch (error) { setFailureToast(error); }
     return;
   }
   const onlineProfiles = [...latestSnapshot.profiles].filter((profile) => profile.online);
@@ -2376,6 +2370,14 @@ function chartInHand(): string {
 const NO_EXITS: OverworldView['rogueRoomExits'] = new KeyedStore();
 const farmDeed = new FarmDeedGate({ art: kitArt, still: () => reducedMotionPreference.matches || readReducedMotion(),
   open: () => FARM_LAND_OPEN && retainedUiAvailable() && overworldUi.openWindow === null && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !characterNamePrompt.isActive });
+const campPreview = new CampPreview();
+let campRefusal: PitchRefusal | null = 'camp_needs_ground';
+const bedroll = new NoticeCard<{ key: string }, 'sleep' | 'pack'>(kitArt, 'camp-bed', 'Your camp',
+  () => 'Sleep to leave the world and rest. Pack up to take your things with you.',
+  [['sleep', 'Sleep', 'success'], ['pack', 'Pack up', 'primary']], (_ask, answer) => {
+    if (answer === 'sleep') returnToCamp('change');
+    else showResult(network.changeIslandCamp(null), 'Camp packed. Your goods come back as room opens in your bag.');
+  });
 const farmKnocks = new FarmKnocks();
 const unionReminder = new UnionReminder();
 /** Opens when a farmer answers a knock. */
@@ -2447,6 +2449,7 @@ function enterRogueDoor(slot: number): void {
 retainedUi.register({ id: 'update-ready', priority: 1200, root: overlayRoots.update,
   active: () => !interfaceHidden && overworldUi.blockingUpdatePromptVisible, blocking: () => true });
 for (const host of [...delve.hosts(), ...farmDeed.hosts()]) retainedUi.register(host);
+retainedUi.register({ id: 'camp-bed', priority: 780, root: bedroll.root, active: () => retainedUiAvailable() && bedroll.active, blocking: () => true });
 retainedUi.register({ id: 'farm-visitor', priority: 780, root: farmVisitor.root, active: () => retainedUiAvailable() && farmVisitor.active && !tradeUi.active && !npcInteractionUi.active && !characterNamePrompt.isActive, blocking: () => true });
 const hudRoots = overworldUi.enableRetainedHud(kitArt, surface => { retainedUi.focus(`hud-${surface}`); });
 for (const surface of ['zoneMinimap', 'hotbarVitals', 'targetEffects'] as const) retainedUi.register({
@@ -2551,7 +2554,7 @@ import.meta.hot?.dispose(() => {
   gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); villageBoard.dispose(); marketStall.dispose(); mail.dispose(); fishBook.dispose(); company.dispose(); workBoard.dispose(); chartWindow.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
-  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); farmVisitor.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench(); overworldUi.disposeRetainedSmall();
+  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); farmVisitor.dispose(); bedroll.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench(); overworldUi.disposeRetainedSmall();
 });
 
 /** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
@@ -6219,7 +6222,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       return target.portal.kind.startsWith('homestead_exit:') ? '[E] Leave farm' : '[E] Use portal';
     }
     case 'placeable': {
-      if (isCampPiece(target.placeable.id) && target.placeable.kind === 'camp_bedroll') return '[E] Sleep and leave the world   /pack Take down camp';
+      if (isCampPiece(target.placeable.id) && target.placeable.kind === 'camp_bedroll') return '[E] Sleep or pack up';
       if(isSeat(snapshot.content.registry,target.placeable))return '[E] Sit';
       const usePrompt = `[E] ${authoredWording(target.presentation?.prompt ?? 'use', snapshot, target.placeable)}`;
       if (isLoan(target.placeable.id)) return usePrompt;
@@ -6301,7 +6304,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     }
     case 'placeable':
-      if (isCampPiece(target.placeable.id) && target.placeable.kind === 'camp_bedroll') { returnToCamp('change'); return; }
+      if (isCampPiece(target.placeable.id) && target.placeable.kind === 'camp_bedroll') { bedroll.open({ key: String(target.placeable.id) }); return; }
       if(isSeat(snapshot.content.registry,target.placeable)){showResult(network.sitHearthFurniture(target.placeable.id),null);return;}
       workbenchCrafting.interacted(snapshot.content.registry, target.placeable);
       tradeBench.interacted(snapshot.content.registry, target.placeable);
@@ -7766,13 +7769,15 @@ function renderFrame(alpha = 1): void {
     || placementItemDefinition?.tags.includes('item.farming.compost') === true
     || placementItemDefinition?.tags.includes('item.farming.straw') === true;
   const tileToolSelected = farmTileSelected || fishingToolAction !== null;
-  const placeableSelected = carriedChest(snapshot) !== null
+  const campSelected = farmItem === 'camp_pack';
+  const placeableSelected = campSelected || carriedChest(snapshot) !== null
     || carriedCarriableCombatTarget(snapshot) !== null
     || carriedCarriablePlaceable(snapshot) !== null
     || (!farmTileSelected
       && selectedItemLifecycleAction(placementContentDefinition, 'place') !== null);
   const interactionTarget = tileToolSelected || placeableSelected ? targetInteractionTile() : null;
   farmDeedAim = null;
+  campRefusal = 'camp_needs_ground';
   const farmTarget = farmTileSelected ? interactionTarget : null;
   if (!markersHidden && !debugEntitiesHidden && interactionTarget !== null && localMount(snapshot) === null
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
@@ -7798,7 +7803,14 @@ function renderFrame(alpha = 1): void {
         ? runtimeObjectFootprintTiles(snapshot.content.registry, { ...footprintReference, ...interactionTarget }, 'placement')
         : [interactionTarget];
     const store = network.chunkTerrainStore;
-    if (FARM_LAND_OPEN && deedSelected && store !== undefined) {
+    if (campSelected) {
+      if (store && predicted && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && !network.ownPosition()?.deck) {
+        campRefusal = campPreview.at(interactionTarget, predicted.position, store, snapshot, landRegions());
+      }
+      drawFarmPlot(context, { plot: farmPlotRound(interactionTarget.tileX, interactionTarget.tileY), allowed: campRefusal === null },
+        (x, y) => projectionAt(x * 16 + 8, (y + 1) * 16 - 0.001), cameraX, cameraY, scale, '#90ed83');
+      renderItems += 1;
+    } else if (FARM_LAND_OPEN && deedSelected && store !== undefined) {
       farmDeedAim = farmDeedPreview.at(interactionTarget.tileX, interactionTarget.tileY, farmDeedWorld(store, snapshot.content.registry, snapshot.portals, snapshot.homesteads, (placementContentDefinition?.economy.buy ?? 0) / Number(BRONZE_PER_GOLD)), performance.now());
       if (farmDeedAim !== null) drawFarmPlot(context, farmDeedAim, (tileX, tileY) => projectionAt(tileX * 16 + 8, (tileY + 1) * 16 - 0.001), cameraX, cameraY, scale);
       renderItems += 1;
@@ -8034,7 +8046,8 @@ function renderFrame(alpha = 1): void {
       || selectedDefinition?.tags.includes('item.farming.compost') === true
       || selectedDefinition?.tags.includes('item.farming.straw') === true
     || selectedFarmToolAction(selectedContentDefinition, selectedPlaceAction) !== null;
-  const selectedPlacePrompt = selectedPlaceIsFarmAction ? null
+  const selectedPlacePrompt = campSelected ? (campRefusal === null ? '[F] Pitch camp' : PITCH_WORDS[campRefusal])
+    : selectedPlaceIsFarmAction ? null
     : selectedItemLifecyclePrompt(selectedContentDefinition, 'place');
   const selectedRepairPrompt = actionPlaceable !== null
     && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
@@ -8604,10 +8617,17 @@ function renderFrame(alpha = 1): void {
   if (!campHintSeen && snapshot.connected && snapshot.characterProfile?.nameChosen && worldClientReady()
     && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && runtimeLandRules(snapshot.content.registry)?.switches.campEnabled) {
     campHintSeen = true;
-    setToast('Type /camp in chat on clear ground for a bed, fire and tools. Try /camp help for shared tools.', 'info', 420);
+    if (snapshot.identityHex !== null && needsCampHint(network.hasCamped,
+      [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex!)))) {
+      setToast('Select your Camp Pack and press F in a clearing for a bed, fire and tools.', 'info', 420);
+    }
   }
   const unionWords = snapshot.connected ? unionReminder.observe(snapshot.content.registry, snapshot.identityHex === null ? null : `${snapshot.identityHex}:${network.sessionGeneration}`, ownGuilds(snapshot), BigInt(Date.now()) * 1_000n) : null;
   if (unionWords !== null) setToast(unionWords, 'info', 300);
+  if (bedroll.active) {
+    const bed = targetPlaceable(snapshot);
+    bedroll.update(uiWidth, uiHeight, new Set(bed && network.gameplayReady ? [String(bed.id)] : []));
+  }
   farmVisitor.update(uiWidth, uiHeight, new Set(knocksAt(farmDoorView(snapshot)).map(({ id }) => id)));
   if (boardRead !== null || villageBoard.open) updateVillageBoard();
   doorAhead.follow(() => targetPortal(snapshot)?.id, () => portalAhead(snapshot)?.id, performance.now());
@@ -9057,6 +9077,7 @@ function renderFrame(alpha = 1): void {
       && snapshot.tradeSession === null && !sceneHudHidden) overworldUi.drawBuildControl(uiContext);
     farmDeed.draw(uiContext, true);
     farmVisitor.draw(uiContext);
+    bedroll.draw(uiContext);
     delve.drawOver(uiContext, { left: uiOriginX, top: uiOriginY, width: canvasUiWidth, height: canvasUiHeight });
     overworldUi.drawBlockingOverlay(uiContext);
     overworldUi.drawCursorOverlay(uiContext);
@@ -9647,6 +9668,7 @@ window.addEventListener('keydown', (event) => {
       syncRetainedText(); event.preventDefault(); return;
     }
     if (retainedUi.key(event, 'feedback-notice')) { event.preventDefault(); return; }
+    if (bedroll.active) { if (event.code === 'Escape') bedroll.close(); else retainedUi.key(event, 'camp-bed'); event.preventDefault(); return; }
     if (farmVisitor.active) { if (event.code === 'Escape') farmVisitor.close(); else retainedUi.key(event, 'farm-visitor'); event.preventDefault(); return; }
     if (farmDeed.reading) { if (event.code === 'Escape') farmDeed.close(); else retainedUi.key(event, 'farm-deed'); event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'quest-tracker')) {
@@ -9767,6 +9789,18 @@ window.addEventListener('keydown', (event) => {
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
+    if (selectedUseKind === 'camp_pack') {
+      event.preventDefault();
+      const site = targetInteractionTile(), source = network.chunkTerrainStore;
+      if (!site || !source || !predicted || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID || network.ownPosition()?.deck) {
+        setToast(PITCH_WORDS.camp_needs_ground, 'failure', 90);
+        return;
+      }
+      const reason = campPreview.at(site, predicted.position, source, snapshot, landRegions());
+      if (reason) setToast(PITCH_WORDS[reason], 'failure', 90);
+      else showResult(network.changeIslandCamp(site), 'Camp pitched. Face the bedroll to sleep or pack up.');
+      return;
+    }
     if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
     if (shipPartOf(selectedUseKind) !== null) { fitPart(snapshot, selectedUseKind); event.preventDefault(); return; }
     if (selectedUseKind === 'field_map') {
@@ -10316,7 +10350,7 @@ function touchControlsBlocked(): boolean {
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
     || characterNamePrompt.isActive || npcInteractionUi.active || tradeUi.active || chatOverlay.isOpen
-    || delve.blocking || farmDeed.reading || farmVisitor.active || villageBoard.open || marketStall.open || mail.open || fishBook.open || company.open || workBoard.open;
+    || delve.blocking || farmDeed.reading || bedroll.active || farmVisitor.active || villageBoard.open || marketStall.open || mail.open || fishBook.open || company.open || workBoard.open;
 }
 function syncTouchControls(): void {
   const [width, height] = touchControlViewport();
@@ -10391,7 +10425,7 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'character-name')) return;
   if (retainedPointers.dispatch('move', event, 'player-trade')) return;
   if (retainedPointers.dispatch('move', event, 'npc-interaction')) return;
-  if (retainedPointers.dispatch('move', event, 'farm-visitor') || retainedPointers.dispatch('move', event, 'online-players')) return;
+  if (retainedPointers.dispatch('move', event, 'camp-bed') || retainedPointers.dispatch('move', event, 'farm-visitor') || retainedPointers.dispatch('move', event, 'online-players')) return;
   if (retainedPointers.dispatch('move', event, 'village-board') || retainedPointers.dispatch('move', event, 'market-stall')) return;
   if (retainedPointers.dispatch('move', event, 'mail')) return;
   if (retainedPointers.dispatch('move', event, 'fish-book')) return;
@@ -10450,7 +10484,7 @@ canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     return;
   }
-  if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'farm-visitor') || retainedPointers.dispatch('down', event, 'online-players'))) { event.preventDefault(); return; }
+  if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'camp-bed') || retainedPointers.dispatch('down', event, 'farm-visitor') || retainedPointers.dispatch('down', event, 'online-players'))) { event.preventDefault(); return; }
   if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'village-board') || retainedPointers.dispatch('down', event, 'market-stall'))) { event.preventDefault(); return; }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'mail')) { syncRetainedText(); event.preventDefault(); return; }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'fish-book')) { event.preventDefault(); return; }

@@ -12,4 +12,6 @@ import {
 
 export default {
   pack: __t.bool(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
 };

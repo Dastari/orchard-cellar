@@ -123,6 +123,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   fish_record: { identity: 'character' },
   player_rest: { identity: 'character' },
   island_camp: { identity: 'character' },
+  camp_history: { identity: 'character' },
   borrowed_station: { identity: 'character' },
   treasure_spot: { identity: 'character' },
   heaviest_fish: { identity: 'character' },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimePlaceableBlocksMovement } from './crafting.js';
 import { type FarmGround } from './farm-land-chunks.js';
-import { CAMP_PIECES, campPieceId, clearPitch, PUBLIC_TOOLS, publicToolId } from './island-camp.js';
+import { CAMP_PIECES, campPieceId, pitchRefusal, treeOverPitch, PUBLIC_TOOLS, publicToolId } from './island-camp.js';
 import { supplyGraph } from './living/supply.js';
 import { runtimeSpacePortalPlans } from './index.js';
 
@@ -58,12 +58,15 @@ describe('working before the first deed', () => {
   it('checks all 25 tiles, including corners without a piece on them', () => {
     const plain: FarmGround = { level: () => 0, kind: () => 'meadow', tree: () => null, stairs: [], places: [] };
     const centre = { tileX: 4, tileY: 3 };
-    expect(clearPitch(centre, plain, () => false)).toBe(true);
+    expect(pitchRefusal(centre, plain, () => null)).toBeNull();
+    expect(treeOverPitch(centre, 6, 7)).toBe(true);
+    expect(treeOverPitch(centre, 6, 9)).toBe(false);
+    expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 7 ? 'tree_spruce' : null }, () => null)).toBe('camp_tree');
     for (let i = 2; i <= 6; i++) for (let j = 1; j <= 5; j++) {
       const there = (x: number, y: number) => x === i && y === j;
-      expect(clearPitch(centre, plain, there)).toBe(false);
-      expect(clearPitch(centre, { ...plain, kind: (x, y) => there(x, y) ? 'paving' : 'meadow' }, () => false)).toBe(false);
-      expect(clearPitch(centre, { ...plain, places: [{ tileX: i, tileY: j }] }, () => false)).toBe(false);
+      expect(pitchRefusal(centre, plain, (x,y) => there(x,y) ? 'camp_occupied' : null)).toBe('camp_occupied');
+      expect(pitchRefusal(centre, { ...plain, kind: (x, y) => there(x, y) ? 'paving' : 'meadow' }, () => null)).not.toBeNull();
+      expect(pitchRefusal(centre, { ...plain, places: [{ tileX: i, tileY: j }] }, () => null)).not.toBeNull();
     }
   });
 });

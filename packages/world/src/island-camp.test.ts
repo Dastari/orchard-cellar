@@ -15,12 +15,14 @@ const registry = bootstrapContentRegistry();
 function world() {
   const chunk = { by_chunk: (row: Record<string, unknown>) => [row['spaceId'], row['chunkX'], row['chunkY']] };
   const db = {
+    blocked_tool: memoryTable('slot'), world_chunk_shadow: memoryTable('spaceId'), homestead: memoryTable('spaceId'),
     space_portal: memoryTable('kind'), world_chest: memoryTable('id', chunk), world_soil: memoryTable('id', chunk), world_hive: memoryTable('id', chunk),
     player_rest: memoryTable('identity'), island_camp: memoryTable('id', {}, ['identity']), world_placeable: memoryTable('id', chunk),
     player_party_member: memoryTable('identity'), borrowed_station: memoryTable('placeableId'),
     active_placeable: memoryTable('identity', { by_placeable: row => row['placeableId'] }),
   };
   const as = (sender = owner, now = 1n) => ({ db, sender, databaseIdentity: owner, timestamp: { microsSinceUnixEpoch: now } }) as never;
+  db.world_chunk_shadow.insert({ spaceId: 0, revision: 1 });
   db.island_camp.insert({ id: 1n, identity: owner, tileX: 30, tileY: 40 });
   const kit = CAMP_PIECES.map(([kind], i) => db.world_placeable.insert({ id: campPieceId(1n, i), kind, placedBy: owner }));
   const piece = (name: string) => kit.find(row => row['kind'] === name)! as never;
@@ -51,6 +53,27 @@ describe('island loans', () => {
     for (const [slot, , kind] of PUBLIC_TOOLS) expect(db.world_placeable.id.find(publicToolId(slot)), kind).toMatchObject({ kind });
     lendTools(as(), services);
     expect(db.world_placeable.all()).toEqual(before);
+  });
+
+  it('does not reopen a blocked site until its neighbours or the map change', () => {
+    const { db, as, services } = world();
+    db.space_portal.insert({ kind: 'marlow_tent_enter', fromSpace: 0, fromTileX: 300, fromTileY: 300 });
+    const ground = vi.fn(services.ground), reserved = vi.fn(() => true);
+    const sweep = () => lendTools(as(), { ...services, ground, reserved });
+    sweep();
+    const first = reserved.mock.calls.length;
+    expect(first).toBe(207);
+    for (let i = 0; i < 50; i++) sweep();
+    expect(ground).toHaveBeenCalledTimes(1);
+    expect(reserved).toHaveBeenCalledTimes(first);
+    db.world_chunk_shadow.id.update({ spaceId: 0, revision: 2 });
+    sweep();
+    expect(ground).toHaveBeenCalledTimes(2);
+    db.homestead.insert({ spaceId: 99, overworldTileX: 301, overworldTileY: 303 });
+    reserved.mockReturnValue(false);
+    sweep();
+    expect(db.world_placeable.id.find(publicToolId(27))).toMatchObject({ kind: 'fermentation_cask' });
+    expect(db.blocked_tool.all()).toHaveLength(0);
   });
 
   it('checks party membership again on use, and keeps strangers out of the chest and the beds', () => {

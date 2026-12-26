@@ -1,1 +1,1 @@
-Type /camp on clear ground for a bedroll, fire, chest, workbench, furnace and three garden beds. Type /pack to bring your things home. Borrow the tools outside the village workshops until you have a farm of your own. On open worlds, put new stations on your farm. Anything already standing on the island stays in place.
+Select your free Camp Pack and press F in a clearing. Face your bedroll to sleep or pack up. Your things come back to you. Borrow tools in town before buying a farm. On open worlds, put new stations on your farm. Existing stations stay where they are.

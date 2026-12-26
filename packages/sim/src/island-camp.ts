@@ -24,17 +24,42 @@ export const campBed = (centre: IslandTile, x: number, y: number): boolean =>
   Math.abs(x - centre.tileX) <= 1 && y === centre.tileY + 2;
 
 /** The whole square, including the empty tiles between the pieces, must be clear. */
-export function clearPitch(centre: IslandTile, ground: FarmGround, reserved: (x: number, y: number) => boolean): boolean {
+export const PITCH_WORDS = {
+  camp_ground: 'Choose level, dry ground off the road',
+  camp_private_place: 'Keep clear of private land, doors and paths',
+  camp_occupied: 'Find five by five clear tiles away from farms and other camps',
+  camp_tree: 'A tree would hide your camp. Move into a clearing',
+  camp_out_of_reach: 'Move closer to pitch camp',
+  camp_needs_ground: 'Choose a clearing on the island',
+} as const;
+export type PitchRefusal = keyof typeof PITCH_WORDS;
+
+/** Mature trees have crowns several tiles above the trunk. Include the strip south of
+ * the pitch and the shoulders of the trees immediately to either side. */
+export function treeOverPitch(centre: IslandTile, x: number, y: number): boolean {
+  if (inPitch(centre, x, y)) return true;
+  return CAMP_PIECES.some(([, dx, dy]) => {
+    const rise = y - centre.tileY - dy;
+    return rise > 0 && rise <= 5 && Math.abs(x - centre.tileX - dx) <= (rise >= 4 ? 1 : 2);
+  });
+}
+
+export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (x: number, y: number) => PitchRefusal | null): PitchRefusal | null {
   const { tileX, tileY } = centre;
   const level = ground.level(tileX, tileY);
   if (ground.stairs.some(s => inPitch(centre, s.lowerTileX, s.lowerTileY) || inPitch(centre, s.upperTileX, s.upperTileY))
-    || ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return false;
+    || ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return 'camp_private_place';
+  for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 5; y++) {
+    if (ground.tree(x, y) !== null && treeOverPitch(centre, x, y)) return 'camp_tree';
+  }
   for (let x = tileX - 2; x <= tileX + 2; x++) for (let y = tileY - 2; y <= tileY + 2; y++) {
     const rule = farmLandRule(ground.kind(x, y));
-    if (!rule?.build || !rule.inPlot || !rule.walk || ground.level(x, y) !== level || ground.fixed?.(x, y)
-      || ground.tree(x, y) !== null || ground.things?.(x, y).length || reserved(x, y)) return false;
+    if (!rule?.build || !rule.inPlot || !rule.walk || ground.level(x, y) !== level) return 'camp_ground';
+    if (ground.fixed?.(x, y) || ground.things?.(x, y).length) return 'camp_occupied';
+    const reason = reserved(x, y);
+    if (reason) return reason;
   }
-  return true;
+  return null;
 }
 
 /** Stable numbers, independent of the order of the list. Stands are outside the named

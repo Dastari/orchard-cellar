@@ -1,6 +1,6 @@
 import { isCampPiece, isLoan, runtimeLandRules } from '@orchard/sim';
 import {
-  borrowed_station, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
+  blocked_tool, borrowed_station, camp_history, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
   mayWorkHere, requireLoanAccess, reserveBatch, type CampServices,
 } from './island-camp.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
@@ -4075,7 +4075,7 @@ const spacetimedb = schema({
   mail_shut_out,
   fish_record,
   heaviest_fish,
-  player_rest, island_camp, borrowed_station,
+  player_rest, island_camp, borrowed_station, camp_history, blocked_tool,
   treasure_spot,
   stats_migration,
   player_statistic,
@@ -16592,6 +16592,15 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     }
   }
   ensureLegacyFarmMigration(ctx);
+  // Old hands get the same free pack on reconnect. Never displace a stack or give a second
+  // pack while the first is on the cursor or waiting for an empty cell.
+  if (playerContainerCellsCurrent(ctx.db, ctx.sender) && runtimeLandRules(contentRegistry(ctx))?.switches.campEnabled
+    && runtimeItemDefinition(contentRegistry(ctx), 'camp_pack') !== null
+    && !hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === 'camp_pack')
+    && playerInventoryCursor(ctx, ctx.sender)?.itemKind !== 'camp_pack'
+    && ![...ctx.db.inventory_overflow.by_identity.filter(ctx.sender)].some(row => row.itemKind === 'camp_pack')) {
+    stashOverflow(ctx, ctx.sender, { itemKind: 'camp_pack', quantity: 1 });
+  }
   drainPlayerOverflowSafely(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   const connectedProfile = ctx.db.player_public.identity.find(ctx.sender);
@@ -23307,14 +23316,28 @@ const campServices: CampServices = {
   },
 };
 
-export const changeIslandCamp = spacetimedb.reducer({ pack: t.bool() }, (ctx, { pack }) => {
+export const ownCampHistory = spacetimedb.view(
+  { name: 'own_camp_history', public: true }, t.array(camp_history.rowType),
+  ctx => {
+    const row = ctx.db.camp_history.identity.find(ctx.sender);
+    return row ? [row] : [];
+  },
+);
+
+export const changeIslandCamp = spacetimedb.reducer({ pack: t.bool(), tileX: t.i16(), tileY: t.i16() }, (ctx, { pack, tileX, tileY }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (!position || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
   requireWorldModificationAuthorized(ctx, position);
   if (mountedNpcFor(ctx, ctx.sender) !== null || handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
-  changeCamp(ctx, campServices, pack);
+  if (!pack) {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    if (!survival || selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot)?.itemKind !== 'camp_pack') throw new SenderError('camp_pack_needed');
+    if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, FARM_DEED_REACH)) throw new SenderError('camp_out_of_reach');
+  }
+  changeCamp(ctx, campServices, pack, { tileX, tileY });
+  if (!ctx.db.camp_history.identity.find(ctx.sender)) ctx.db.camp_history.insert({ identity: ctx.sender });
   drainPlayerOverflowSafely(ctx, ctx.sender);
 });
 

@@ -2,7 +2,7 @@ import { farmLandRule } from '@orchard/sim/farm-land-rules';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { type Identity } from 'spacetimedb';
 import {
-  CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, clearPitch, inPitch, isCampPiece, isLoan, isPublicTool,
+  CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, pitchRefusal, treeOverPitch, runtimeResourceDefinition, inPitch, isCampPiece, isLoan, isPublicTool,
   activeSurvivalLandmarks, anchorTile, newStationFire, isProtectedPlace, placeAreas, placeContains, type PlaceArea, privateAreasAt, PUBLIC_TOOLS, publicToolId, runtimeLandRules, runtimeObjectFootprintTiles,
   SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapRegion,
 } from '@orchard/sim';
@@ -19,6 +19,10 @@ import type { WorldPlaceableRow, WorldReducerContext as Context } from './index.
 export const island_camp = table({ name: 'island_camp' }, {
   id: t.u64().primaryKey().autoInc(), identity: t.identity().unique(), tileX: t.i16(), tileY: t.i16(),
 });
+/** A packed camp still counts. Never send the history of other characters. */
+export const camp_history = table({ name: 'camp_history' }, { identity: t.identity().primaryKey() });
+/** A failed search is valid only while the publication and the neighbouring tiles agree. */
+export const blocked_tool = table({ name: 'blocked_tool' }, { slot: t.u32().primaryKey(), neighbours: t.string() });
 /** A stranger can cook on the fire. They cannot help themselves to another cook's dinner. */
 export const borrowed_station = table({ name: 'borrowed_station' }, {
   placeableId: t.u64().primaryKey(), identity: t.identity(), touched: t.u64(),
@@ -161,7 +165,7 @@ export function questGround(registry: ContentRegistry, words: QuestWords): (x: n
   }));
 }
 
-export function changeCamp(ctx: Context, services: CampServices, takeDown: boolean): void {
+export function changeCamp(ctx: Context, services: CampServices, takeDown: boolean, site?: IslandTile): void {
   const registry = services.registry(ctx), previous = ctx.db.island_camp.identity.find(ctx.sender);
   if (takeDown && !previous) throw new SenderError('camp_not_pitched');
   // The reducer rolls this back too if the new site turns out not to fit.
@@ -169,17 +173,26 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
   if (takeDown) return;
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (!runtimeLandRules(registry)?.switches.campEnabled || !position || position.spaceId !== TOPSIDE_SPACE_ID || position.deck) throw new SenderError('camp_needs_ground');
-  const { tileX, tileY } = anchorTile(position);
+  const { tileX, tileY } = site ?? anchorTile(position);
   const centre = { tileX, tileY }, corner = { tileX: tileX - 2, tileY: tileY - 2 }, source = services.ground(ctx);
-  const ground = source && farmGroundFromChunks(source, corner, 3, true);
+  const ground = source && farmGroundFromChunks(source, corner, 6, true);
   if (!ground) throw new SenderError('camp_needs_ground');
   const regions = services.regions(ctx), taken = occupied(ctx, registry, corner, 5);
   const quest = questGround(registry, services.words(ctx));
   const off = farmKeepsOff(registry, ctx.db.space_portal.iter());
   if (off.some(p => Math.abs(p.tileX - tileX) <= 3 && Math.abs(p.tileY - tileY) <= 3)
     || [...ctx.db.island_camp.iter()].some(p => Math.abs(p.tileX - tileX) <= 4 && Math.abs(p.tileY - tileY) <= 4)
-    || !clearPitch(centre, ground, (x, y) => quest(x, y) || taken.has(x + ',' + y) || isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y)
-      || privateTile(registry, regions, x, y) || services.reserved(ctx, x, y))) throw new SenderError('camp_needs_ground');
+  ) throw new SenderError('camp_occupied');
+  for (const chunk of islandChunks({ tileX: tileX - 4, tileY: tileY - 2 }, 9)) {
+    for (const tree of ctx.db.world_resource.by_chunk.filter([...chunk])) {
+      if (!tree.depleted && treeOverPitch(centre, tree.tileX, tree.tileY)
+        && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') throw new SenderError('camp_tree');
+    }
+  }
+  const refusal = pitchRefusal(centre, ground, (x, y) =>
+    quest(x, y) || isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) || privateTile(registry, regions, x, y)
+      ? 'camp_private_place' : taken.has(x + ',' + y) || services.reserved(ctx, x, y) ? 'camp_occupied' : null);
+  if (refusal) throw new SenderError(refusal);
   const pitch = ctx.db.island_camp.insert({ id: 0n, identity: ctx.sender, tileX, tileY });
   for (const [index, [kind, dx, dy]] of CAMP_PIECES.entries()) put(ctx, registry, ctx.sender, campPieceId(pitch.id, index), kind, tileX + dx, tileY + dy);
   const now = ctx.db.world_clock.id.find(0)!.authorityTick;
@@ -197,36 +210,51 @@ export function lendTools(ctx: Context, services: CampServices): void {
   if (!runtimeLandRules(registry)?.switches.publicVillageStations) return;
   const missing = PUBLIC_TOOLS.filter(([slot]) => ctx.db.world_placeable.id.find(publicToolId(slot)) === null);
   if (!missing.length) return;
-  const source = services.ground(ctx);
-  if (!source) return;
-  const regions = services.regions(ctx), portals = [...ctx.db.space_portal.iter()].filter(p => p.fromSpace === TOPSIDE_SPACE_ID);
-  for (const [slot, name, kind] of missing) {
+  const map = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  if (!map) return;
+  let source: FarmChunkSource | null | undefined, regions: readonly MapRegion[] | undefined;
+  const portals = [...ctx.db.space_portal.iter()].filter(p => p.fromSpace === TOPSIDE_SPACE_ID);
+  loan: for (const [slot, name, kind] of missing) {
     const door = portals.find(p => p.kind === name + '_enter');
     if (!door) continue;
     // Bob's fenced yard is reserved for his livestock. Lend at the gate outside it.
     const fence = name === 'bob_farmhouse' ? activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID)
       .find(site => site.id === 'farmer_bob_farm')?.decorations.find(part => part.kind === 'fence_rectangle') : undefined;
     const tileX = fence?.gateTileX ?? door.fromTileX, tileY = fence?.gateTileY ?? door.fromTileY;
+    const taken = occupied(ctx, registry, { tileX: tileX - 10, tileY: tileY - 10 }, 24);
+    const near = (x: number, y: number) => Math.abs(x - tileX) <= 15 && Math.abs(y - tileY) <= 15;
+    const neighbours = JSON.stringify([map.revision, map.contentHash, registry.contentHash, tileX, tileY, kind,
+      [...taken].filter(key => { const [x, y] = key.split(','); return near(Number(x), Number(y)); }).sort(),
+      portals.filter(p => near(p.fromTileX, p.fromTileY)).map(p => [p.fromTileX, p.fromTileY]),
+      [...ctx.db.homestead.iter()].filter(h => near(h.overworldTileX, h.overworldTileY)).map(h => [h.overworldTileX, h.overworldTileY, h.sizeTier]),
+      [...ctx.db.island_camp.iter()].filter(c => near(c.tileX, c.tileY)).map(c => [c.tileX, c.tileY])]);
+    const blocked = ctx.db.blocked_tool.slot.find(slot);
+    if (blocked?.neighbours === neighbours) continue;
+    if (source === undefined) source = services.ground(ctx);
+    if (!source) return;
     const ground = farmGroundFromChunks(source, { tileX, tileY }, 12);
     if (!ground) continue;
-    const taken = occupied(ctx, registry, { tileX: tileX - 10, tileY: tileY - 10 }, 24);
+    const areas = regions ??= services.regions(ctx);
     const free = (x: number, y: number) => !taken.has(x + ',' + y) && !ground.fixed?.(x, y) && !ground.tree(x, y)
       && !ground.things?.(x, y).length && !ground.places.some(p => p.tileX === x && p.tileY === y)
       && (!fence || Math.abs(x - tileX) > 1)
       && !portals.some(p => Math.abs(x - p.fromTileX) <= 1 && Math.abs(y - p.fromTileY) <= 1)
-      && !privateTile(registry, regions, x, y) && !services.reserved(ctx, x, y) && !campSoil(ctx, x, y)
+      && !privateTile(registry, areas, x, y) && !services.reserved(ctx, x, y) && !campSoil(ctx, x, y)
       && ground.level(x, y) === ground.level(tileX, tileY) && farmLandRule(ground.kind(x, y))?.walk === true;
     // Prefer a short row along the front of the shop, with a clear tile to work from.
-    search: for (let radius = 2; radius <= 10; radius++) {
+    for (let radius = 2; radius <= 10; radius++) {
       for (let dy = 1; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
         if (Math.max(Math.abs(dx), dy) !== radius) continue;
         const x = tileX + dx, y = tileY + dy;
         const tiles = runtimeObjectFootprintTiles(registry, { kind, definitionId: 'object:' + kind, tileX: x, tileY: y });
         if (tiles.length && tiles.every(tile => free(tile.tileX, tile.tileY) && free(tile.tileX, tile.tileY + 1))) {
           put(ctx, registry, ctx.databaseIdentity, publicToolId(slot), kind, x, y);
-          break search;
+          if (blocked) ctx.db.blocked_tool.slot.delete(slot);
+          continue loan;
         }
       }
     }
+    if (blocked) ctx.db.blocked_tool.slot.update({ slot, neighbours });
+    else ctx.db.blocked_tool.insert({ slot, neighbours });
   }
 }

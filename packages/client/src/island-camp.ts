@@ -1,0 +1,53 @@
+import {
+  activeSurvivalLandmarks, inPitch, isCampPiece, isProtectedPlace, pitchRefusal, privateAreasAt,
+  runtimeObjectFootprintTiles, runtimeResourceDefinition, survivalLandmarkRoleReservedAt, tileTargetWithinFixedReach,
+  TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, treeOverPitch, type MapRegion, type PitchRefusal,
+} from '@orchard/sim';
+import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
+import type { IslandTile } from '@orchard/sim/farm-land-plots';
+import { farmKeepsOff } from '@orchard/sim/farm-places';
+import { farmPlotRound } from './farm-deed-preview.js';
+import type { OverworldView } from './net/overworld-connection.js';
+
+export const needsCampHint = (camped: boolean, ownsLand: boolean): boolean => !camped && !ownsLand;
+
+/** The visible ground only. The world also keeps undisclosed places clear. */
+export class CampPreview {
+  #last = '';
+  #reason: PitchRefusal | null = null;
+  at(tile: IslandTile, position: { x: number; y: number }, source: FarmChunkSource,
+    view: OverworldView, regions: readonly MapRegion[]): PitchRefusal | null {
+    if (!tileTargetWithinFixedReach(position.x, position.y, tile, 8 * TILE_SIZE_FIXED)) return 'camp_out_of_reach';
+    const { registry } = view.content, { tileX, tileY } = tile;
+    const stamp = [source.manifest.sourceHash, registry.contentHash, view.identityHex, tileX, tileY,
+      view.portals.revision, view.homesteads.revision, view.placeables.revision, view.chests.revision,
+      view.soil.revision, view.hives.revision, view.resources.revision].join('/');
+    if (this.#last === stamp) return this.#reason;
+    const ground = farmGroundFromChunks(source, farmPlotRound(tileX, tileY), 6, true);
+    if (!ground) return 'camp_needs_ground';
+    this.#last = stamp;
+    const near = (x: number, y: number, r: number) => Math.abs(x - tileX) <= r && Math.abs(y - tileY) <= r;
+    if (farmKeepsOff(registry, view.portals).some(p => near(p.tileX, p.tileY, 3))) return this.#reason = 'camp_private_place';
+    for (const home of view.homesteads) if (near(home.overworldTileX, home.overworldTileY, 4)) return this.#reason = 'camp_occupied';
+    const own = [...view.placeables].find(row => row.kind === 'camp_bedroll' && isCampPiece(row.id) && row.placedBy.toHexString() === view.identityHex);
+    for (const row of view.placeables) {
+      if (row.carriedBy !== undefined || !near(row.tileX, row.tileY, 8) || (isCampPiece(row.id) && row.placedBy.toHexString() === view.identityHex)) continue;
+      if ((row.kind === 'camp_bedroll' && isCampPiece(row.id) && near(row.tileX, row.tileY, 4))
+        || inPitch(tile, row.tileX, row.tileY) || runtimeObjectFootprintTiles(registry, row).some(p => inPitch(tile, p.tileX, p.tileY))) return this.#reason = 'camp_occupied';
+    }
+    for (const row of view.chests) if (!(own && isCampPiece(row.id) && inPitch(own, row.tileX, row.tileY))
+      && inPitch(tile, row.tileX, row.tileY)) return this.#reason = 'camp_occupied';
+    for (const row of view.soil) if ((!own || !inPitch(own, row.tileX, row.tileY)) && inPitch(tile, row.tileX, row.tileY)) return this.#reason = 'camp_occupied';
+    for (const row of view.hives) if (inPitch(tile, row.tileX, row.tileY)) return this.#reason = 'camp_occupied';
+    for (const tree of view.resources) if (!tree.depleted && treeOverPitch(tile, tree.tileX, tree.tileY)
+      && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') return this.#reason = 'camp_tree';
+    const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
+    this.#reason = pitchRefusal(tile, ground, (x, y) => {
+      const spot = { spaceId: TOPSIDE_SPACE_ID, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .5) * TILE_SIZE_FIXED };
+      return isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) || survivalLandmarkRoleReservedAt(landmarks, 'wildlife_feed', x, y)
+        || privateAreasAt(registry, regions, spot, 0).length || privateAreasAt(registry, regions, { ...spot, deck: true }, 0).length
+        ? 'camp_private_place' : null;
+    });
+    return this.#reason;
+  }
+}

@@ -1,4 +1,4 @@
-import { landRuleReason } from '@orchard/sim';
+import { landRuleReason, PITCH_WORDS } from '@orchard/sim';
 import { sentenceCase } from '@orchard/ui';
 
 /** Player-facing wording for authority rejections. The HUD toast shows the whole message, wrapping
@@ -209,8 +209,9 @@ export const KNOWN_FAILURES = [
   ['furniture_requires_residence', landRuleReason(null, 'furniture_requires_residence')],
   ['homestead_topside_only', landRuleReason(null, 'homestead_topside_only')],
   ['homestead_gate_owner_only', landRuleReason(null, 'homestead_gate_owner_only')],
-  ['island_placement_camp_only', 'Use /camp on clear ground, borrow town tools or build on your farm'],
-  ['camp_needs_ground', 'Find five by five clear tiles away from roads, buildings and farms'],
+  ['island_placement_camp_only', 'Use your Camp Pack on clear ground, borrow town tools or build on your farm'],
+  ...Object.entries(PITCH_WORDS).map(([code, words]) => [code, words] as const),
+  ['camp_pack_needed', 'Select your Camp Pack first'],
   ['camp_not_pitched', 'You have no camp to pack'],
   ['camp_private', 'Only the camper and their party can use this'],
   ['station_in_use', 'Someone still has a batch here'],

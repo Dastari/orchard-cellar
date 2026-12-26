@@ -449,6 +449,15 @@
       ]
     },
     {
+      "classification": "camp_pack",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Changing a camp is a separate world request. The world checks the held pack and the ground. The pack itself is never consumed.",
+      "itemIds": [
+        "item:camp_pack"
+      ]
+    },
+    {
       "classification": "exploration_view",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],

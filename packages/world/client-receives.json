@@ -88,6 +88,7 @@
     "own_bench_work": {"columns":["identity","placeable_id","recipe_id","left","made","start_tick","ends_tick"],"perCaller":true},
     "own_board_orders": {"columns":["id","list","item_kind","quantity","total_bronze","since_micros","until_micros","done"],"perCaller":true},
     "own_bookbinding_jobs": {"columns":["placeable_id","kind","trail_slug","page_number","output_item_kind","start_tick","ends_tick"],"perCaller":true},
+    "own_camp_history": {"columns":["identity"],"perCaller":true},
     "own_character_appearances": {"columns":["identity","hair_kind","shirt_kind","pants_kind","shoes_kind","visible_gear","hair_colour","skin","eyes","beard"],"perCaller":true},
     "own_character_profile": {"columns":["identity","name_chosen","chosen_at"],"perCaller":true},
     "own_character_sheets": {"columns":["identity","health","health_max","vigour","vigour_max","hunger","hunger_max","balance_bronze","place","held","worn"],"perCaller":true},

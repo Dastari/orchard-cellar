@@ -35,6 +35,11 @@
         "item": "item:arrow",
         "quantity": 32,
         "slot": 5
+      },
+      {
+        "item": "item:camp_pack",
+        "quantity": 1,
+        "slot": 6
       }
     ],
     "recipes": [

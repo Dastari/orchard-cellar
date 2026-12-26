@@ -198,7 +198,7 @@ describe('inventory preservation on reconnect', () => {
     expect(secondConnectWrites).toEqual([]);
   });
 
-  it('writes the bootstrap starter kit to exactly the cells the legacy global slots 0-5 addressed', () => {
+  it('preserves the six starter slots and adds the camp pack once', () => {
     const plan = planNewPlayerLoadout(bootstrapContentRegistry(), {
       existingCharacter: false, containerCapacity: inventoryContainerSlotCount,
     });
@@ -208,10 +208,11 @@ describe('inventory preservation on reconnect', () => {
     expect(knownRecipes).toHaveLength(8);
     expect(secondConnectWrites).toEqual([]);
     expect(survival).toMatchObject({ selectedSlot: 0 });
-    // The output before container addressing: legacy slots 0-5, each the hotbar cell of the same number.
+    // Legacy slots 0–5, followed by the pack.
     expect(rows.map((row) => `${row['slot']}=${row['container']}:${row['index']}:${row['itemKind']}x${row['quantity']}d${row['durability']}:${row['lit']}`)).toEqual([
       '0=hotbar:0:axex1d200:true', '1=hotbar:1:pickaxex1d250:true', '2=hotbar:2:hoex1d180:true',
       '3=hotbar:3:watering_canx1d160:true', '4=hotbar:4:bowx1d180:true', '5=hotbar:5:arrowx32d0:true',
+      '6=hotbar:6:camp_packx1d0:true',
     ]);
   });
 
