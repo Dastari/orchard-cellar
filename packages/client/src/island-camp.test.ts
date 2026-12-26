@@ -1,11 +1,43 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
-import { CampPreview, needsCampHint } from './island-camp.js';
+import { CampPreview, campBedrollFrame, campPackAction, needsCampHint } from './island-camp.js';
 import { KeyedStore } from './net/keyed-store.js';
 
 describe('holding the camp pack', () => {
+  it('uses the pack on F at a burning fire, leaving E for the bedroll and no second F', () => {
+    const pack = campPackAction('camp_pack', true)!;
+    const nearby = '[E] Sleep or pack up  [F] Extinguish campfire';
+    expect(pack.prompt(nearby, null)).toBe('[E] Sleep or pack up  [F] Move camp and bring your goods back');
+    const move = vi.fn(), refuse = vi.fn(), tile = { tileX: 4, tileY: 7 };
+    pack.use(tile, null, move, refuse);
+    expect(move).toHaveBeenCalledWith(tile, expect.stringMatching(/^Camp moved/));
+    expect(pack.prompt(nearby, 'camp_road')).toBe('[E] Sleep or pack up  Keep the road clear');
+    pack.use(tile, 'camp_road', move, refuse);
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(refuse).toHaveBeenCalledWith('Keep the road clear');
+    expect(campPackAction('axe', true)).toBeNull();
+    expect(campPackAction('camp_pack', false)?.prompt('[F] Light campfire', null)).toBe('[F] Pitch camp');
+  });
+
+  it('keeps the same cloth for a character across renders and pitches', () => {
+    const colours = ['01', '02', '03'].map(id => campBedrollFrame(id.padStart(64, '0')));
+    expect(colours).toEqual([1, 2, 0]);
+    expect(campBedrollFrame('01'.padStart(64, '0'))).toBe(colours[0]);
+  });
+
+  it('refuses a bush one row south that hides the third garden bed', () => {
+    const preview = new CampPreview(), registry = bootstrapContentRegistry();
+    const view = { content: { registry }, soil: [], worldItems: [], homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
+    const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
+    const prefabs = [{ id: 'bush', placements: [{ assetName: 'prop_hide_bush_green_back' }] }];
+    const records = [{ kind: 'objects', tileX: 443, tileY: 365, value: { prefabId: 'bush' } }];
+    const source = { manifest: { width: 832, height: 832, metadata: { document: { prefabs } } }, peekChunk: () => ({ arrays: { biomes }, records }) } as never;
+    const tile = { tileX: 441, tileY: 362 };
+    expect(preview.at(tile, { x: tile.tileX * TILE_SIZE_FIXED, y: tile.tileY * TILE_SIZE_FIXED }, source, view, [])).toBe('camp_cover');
+  });
+
   it('only offers help before both the first pitch and the first farm', () => {
     expect(needsCampHint(false, false)).toBe(true);
     expect(needsCampHint(true, false)).toBe(false);
@@ -16,7 +48,8 @@ describe('holding the camp pack', () => {
   it('changes the outline and the explanation when a neighbour changes or the player walks away', () => {
     const registry = bootstrapContentRegistry(), preview = new CampPreview();
     const soil = new KeyedStore<string, { tileX: number; tileY: number }>();
-    const view = { content: { registry }, soil, homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
+    const worldItems = new KeyedStore<string, { x: number; y: number }>();
+    const view = { content: { registry }, soil, worldItems, homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
     const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
     const source = { manifest: { width: 2048, height: 2048, metadata: {} }, peekChunk: () => ({ arrays: { biomes }, records: [] }) } as never;
     const aim = (x = 480) => preview.at({ tileX: 480, tileY: 360 }, { x: x * TILE_SIZE_FIXED, y: 360 * TILE_SIZE_FIXED }, source, view, []);
@@ -24,6 +57,10 @@ describe('holding the camp pack', () => {
     soil.set('corner', { tileX: 478, tileY: 362 });
     expect(aim()).toBe('camp_occupied');
     soil.delete('corner');
+    expect(aim()).toBeNull();
+    worldItems.set('stone', { x: 481 * TILE_SIZE_FIXED, y: 361 * TILE_SIZE_FIXED });
+    expect(aim()).toBe('camp_item');
+    worldItems.delete('stone');
     expect(aim()).toBeNull();
     expect(aim(468)).toBe('camp_out_of_reach');
   });

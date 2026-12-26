@@ -35,6 +35,8 @@ export const PITCH_WORDS = {
   camp_village: 'Pitch outside the village',
   camp_private_place: 'Keep clear of private land, doors and paths',
   camp_occupied: 'Find five by five clear tiles away from farms and other camps',
+  camp_item: 'Pick up loose items before pitching here',
+  camp_cover: 'Find a clearing where nothing hides your camp',
   camp_tree: 'A tree would hide your camp. Move into a clearing',
   camp_out_of_reach: 'Move closer to pitch camp',
   camp_needs_ground: 'Choose a clearing on the island',
@@ -45,10 +47,11 @@ export type PitchRefusal = keyof typeof PITCH_WORDS;
  * the pitch and the shoulders of the trees immediately to either side. */
 export function treeOverPitch(centre: IslandTile, x: number, y: number): boolean {
   if (inPitch(centre, x, y)) return true;
-  return CAMP_PIECES.some(([, dx, dy]) => {
+  const above = (dx: number, dy: number) => {
     const rise = y - centre.tileY - dy;
     return rise > 0 && rise <= 5 && Math.abs(x - centre.tileX - dx) <= (rise >= 4 ? 1 : 2);
-  });
+  };
+  return CAMP_PIECES.some(([, dx, dy]) => above(dx, dy)) || CAMP_BEDS.some(dx => above(dx, 2));
 }
 
 export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (x: number, y: number) => PitchRefusal | null): PitchRefusal | null {
@@ -61,8 +64,9 @@ export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (
     const kind = ground.kind(x, y);
     if (kind === 'dirt_terrace' || farmLandRule(kind)?.over === 'road') return 'camp_road';
   }
+  if (ground.cover?.some(p => treeOverPitch(centre, p.tileX, p.tileY))) return 'camp_cover';
   if (ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return 'camp_private_place';
-  for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 6; y++) {
+  for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 7; y++) {
     if (ground.tree(x, y) !== null && treeOverPitch(centre, x, y)) return 'camp_tree';
   }
   for (let x = tileX - 2; x <= tileX + 2; x++) for (let y = tileY - 2; y <= tileY + 2; y++) {

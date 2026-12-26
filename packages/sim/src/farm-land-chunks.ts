@@ -14,6 +14,8 @@ export interface FarmChunkSource { readonly manifest: WorldChunkManifest; readon
 export interface FarmGround extends FarmIsland, PlotIsland {
   /** What a plot keeps its distance from: houses, bridges, lamps and whatever else people or the story put there. */
   readonly places: readonly IslandTile[];
+  /** Authored cover, including bushes without a solid foot. Only a pitch needs its sightlines checked. */
+  readonly cover?: readonly IslandTile[];
 }
 
 /** The part of a tile that says which road or floor lies on it. */
@@ -44,7 +46,7 @@ function drawingsOf(manifest: WorldChunkManifest): ReadonlyMap<string, string> {
 export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlace, reach = FARM_LAND_REACH, keepTrailsClear = false): FarmGround | null {
   const { manifest } = source, x0 = plot.tileX - reach, y0 = plot.tileY - reach, size = FARM_PLOT + 2 * reach, x1 = x0 + size, y1 = y0 + size;
   const kinds: string[] = new Array<string>(size * size).fill('water'), levels = new Int8Array(size * size), cliffs: string[] = new Array<string>(size * size).fill(''), fixed = new Uint8Array(size * size);
-  const trees = new Map<number, string>(), stones = new Map<number, string>(), stairs: { readonly ordinal: number; readonly stair: TerrainTransition }[] = [], places: IslandTile[] = [];
+  const trees = new Map<number, string>(), stones = new Map<number, string>(), stairs: { readonly ordinal: number; readonly stair: TerrainTransition }[] = [], places: IslandTile[] = [], cover: IslandTile[] = [];
   const at = (x: number, y: number): number => x < x0 || y < y0 || x >= x1 || y >= y1 ? -1 : (y - y0) * size + x - x0;
   const terrain = (manifest.metadata['terrain'] ?? {}) as Fields, families = (terrain['cliffFamilyIds'] ?? []) as readonly string[], family = String(terrain['defaultCliffFamily'] ?? ''), drawing = drawingsOf(manifest);
   const put = (x: number, y: number, name: string): void => {
@@ -81,10 +83,14 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
       } else if (record.kind === 'objects') {
         const name = drawing.get(String(value['prefabId'])) ?? '';
         put(x, y, name);
+        if (keepTrailsClear && !/^(?:tile_|nature_(?:flower|grass)|tree_cf_)/u.test(name)) cover.push({ tileX: x, tileY: y });
         if (!WILD.test(name)) places.push({ tileX: x, tileY: y });
       } else if (record.kind === 'landmarks') {
         const kind = String(value['kind']);
+        if (keepTrailsClear && !/grass|flower/u.test(kind)) cover.push({ tileX: x, tileY: y });
         if (!WILD_LANDMARK.test(kind)) places.push({ tileX: x, tileY: y });
+      } else if (keepTrailsClear && record.kind === 'decoration' && /bush|tree|stump|fallen_log|rock/u.test(String(value['kind']))) {
+        cover.push({ tileX: x, tileY: y });
       } else if (record.kind === 'resourcePlacements' && typeof value['kind'] === 'string') changed.push([i, value['kind']]);
     }
     for (const [i, kind] of changed) if (trees.has(i)) trees.set(i, kind);
@@ -96,7 +102,7 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
   };
   return {
     kind: (x, y) => read(kinds, x, y), level: (x, y) => read(levels, x, y), cliff: (x, y) => read(cliffs, x, y), fixed: (x, y) => read(fixed, x, y) !== 0,
-    stairs: stairs.sort((a, b) => a.ordinal - b.ordinal).map(({ stair }) => stair), places,
+    stairs: stairs.sort((a, b) => a.ordinal - b.ordinal).map(({ stair }) => stair), places, ...(keepTrailsClear && { cover }),
     tree: (x, y) => trees.get(at(x, y)) ?? null,
     things: (x, y) => { const kind = stones.get(at(x, y)); return kind === undefined ? [] : [{ kind, count: 1 }]; },
   };

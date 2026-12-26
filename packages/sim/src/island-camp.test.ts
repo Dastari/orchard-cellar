@@ -80,7 +80,9 @@ describe('working before the first deed', () => {
     }
     expect(treeOverPitch(centre, 6, 7)).toBe(true);
     expect(treeOverPitch(centre, 6, 9)).toBe(true); // crown above the seat
-    expect(treeOverPitch(centre, 6, 10)).toBe(false);
+    expect(treeOverPitch(centre, 6, 10)).toBe(true); // the third vegetable bed
+    expect(treeOverPitch(centre, 6, 11)).toBe(false);
+    expect(pitchRefusal(centre, { ...plain, cover: [{ tileX: 6, tileY: 6 }] }, () => null)).toBe('camp_cover');
     expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 7 ? 'tree_spruce' : null }, () => null)).toBe('camp_tree');
     for (let i = 2; i <= 6; i++) for (let j = 1; j <= 5; j++) {
       const there = (x: number, y: number) => x === i && y === j;

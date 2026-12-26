@@ -1,3 +1,4 @@
+import { campBedrollFrame } from './island-camp.js';
 import { isCampPiece } from '@orchard/sim';
 import { spriteCover } from '@orchard/engine/player-cover';
 import {terrainElevationAtWorldFoot} from '@orchard/engine/terrain-sampling';
@@ -316,7 +317,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
                 context, authoredSprite.asset, yardLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
-                  ? fenceMask : Math.floor(performance.now() / 125),
+                  ? fenceMask : placeable.kind === 'camp_bedroll' && isCampPiece(placeable.id)
+                    ? campBedrollFrame(placeable.placedBy.toHexString()) : Math.floor(performance.now() / 125),
                 x, pictureY, cameraX, cameraY,
                 scale, authoredSprite.scale, pressContents, presentation.appearance?.lighting.receivesGlobal ?? true,
               );

@@ -384,7 +384,7 @@ import { hasGrowersNotebook, withGrowersNote } from './growers-note.js';
 import { cropStars, farmStars, prunedNow, treeStars, type StarForecast } from '@orchard/sim/stars';
 import { farmKindAt, farmLevelAt } from '@orchard/sim/farm-land';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
-import { CampPreview, needsCampHint } from './island-camp.js';
+import { CampPreview, campPackAction, needsCampHint } from './island-camp.js';
 import { PITCH_WORDS, type PitchRefusal } from '@orchard/sim';
 import { farmPlotRound, drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
@@ -7769,7 +7769,8 @@ function renderFrame(alpha = 1): void {
     || placementItemDefinition?.tags.includes('item.farming.compost') === true
     || placementItemDefinition?.tags.includes('item.farming.straw') === true;
   const tileToolSelected = farmTileSelected || fishingToolAction !== null;
-  const campSelected = farmItem === 'camp_pack';
+  const pack = campPackAction(farmItem, network.campPitched);
+  const campSelected = pack !== null;
   const placeableSelected = campSelected || carriedChest(snapshot) !== null
     || carriedCarriableCombatTarget(snapshot) !== null
     || carriedCarriablePlaceable(snapshot) !== null
@@ -8046,8 +8047,7 @@ function renderFrame(alpha = 1): void {
       || selectedDefinition?.tags.includes('item.farming.compost') === true
       || selectedDefinition?.tags.includes('item.farming.straw') === true
     || selectedFarmToolAction(selectedContentDefinition, selectedPlaceAction) !== null;
-  const selectedPlacePrompt = campSelected ? (campRefusal === null ? (network.campPitched ? '[F] Move camp and bring your goods back' : '[F] Pitch camp') : PITCH_WORDS[campRefusal])
-    : selectedPlaceIsFarmAction ? null
+  const selectedPlacePrompt = selectedPlaceIsFarmAction ? null
     : selectedItemLifecyclePrompt(selectedContentDefinition, 'place');
   const selectedRepairPrompt = actionPlaceable !== null
     && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
@@ -8119,7 +8119,9 @@ function renderFrame(alpha = 1): void {
   const nearbyPrompt = debugEntitiesHidden || npcInteractionUi.active
     || interaction === null
     ? null : interaction.prompt;
-  const contextualPrompt = worldActionPrompt(nearbyPrompt, selectedUsePrompt ?? targetPrompt);
+  const contextualPrompt = pack && !debugEntitiesHidden && !npcInteractionUi.active
+    ? pack.prompt(nearbyPrompt, campRefusal)
+    : worldActionPrompt(nearbyPrompt, selectedUsePrompt ?? targetPrompt);
   const furniture = debugEntitiesHidden || npcInteractionUi.active ? null : heldFurniture(snapshot);
   const furniturePrompt = furniture === null ? null
     : furniturePlacementPrompt(furniture.place, liveItemLabel(snapshot, furniture.itemKind), touchControls.available);
@@ -9784,12 +9786,8 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.code === 'KeyF' && !event.repeat) {
     const snapshot = latestSnapshot;
-    const door = targetInteraction(snapshot)?.payload, knocked = door?.kind === 'portal' ? knockAt(nightView(snapshot), door.portal) : null;
-    if (knocked !== null) { callShopkeeper(knocked.npcId, false); event.preventDefault(); return; }
-    const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
-    const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
-    const selectedUseKind = selectedItem(snapshot);
-    if (selectedUseKind === 'camp_pack') {
+    const pack = campPackAction(selectedItem(snapshot), network.campPitched);
+    if (pack) {
       event.preventDefault();
       const site = targetInteractionTile(), source = network.chunkTerrainStore;
       if (!site || !source || !predicted || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID || network.ownPosition()?.deck) {
@@ -9797,10 +9795,15 @@ window.addEventListener('keydown', (event) => {
         return;
       }
       const reason = campPreview.at(site, predicted.position, source, snapshot, landRegions());
-      if (reason) setToast(PITCH_WORDS[reason], 'failure', 90);
-      else showResult(network.changeIslandCamp(site), network.campPitched ? 'Camp moved. Your goods come back as room opens in your bag.' : 'Camp pitched. Face the bedroll to sleep or pack up.');
+      pack.use(site, reason, (tile, message) => showResult(network.changeIslandCamp(tile), message),
+        message => setToast(message, 'failure', 90));
       return;
     }
+    const door = targetInteraction(snapshot)?.payload, knocked = door?.kind === 'portal' ? knockAt(nightView(snapshot), door.portal) : null;
+    if (knocked !== null) { callShopkeeper(knocked.npcId, false); event.preventDefault(); return; }
+    const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
+    const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
+    const selectedUseKind = selectedItem(snapshot);
     if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
     if (shipPartOf(selectedUseKind) !== null) { fitPart(snapshot, selectedUseKind); event.preventDefault(); return; }
     if (selectedUseKind === 'field_map') {

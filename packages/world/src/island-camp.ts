@@ -187,12 +187,19 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
     isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) ? 'camp_village' : quest(x, y) || privateTile(registry, regions, x, y)
       ? 'camp_private_place' : taken.has(x + ',' + y) || services.reserved(ctx, x, y) ? 'camp_occupied' : null);
   if (refusal) throw new SenderError(refusal);
-  for (const chunk of islandChunks({ tileX: tileX - 4, tileY: tileY - 2 }, 9)) {
+  for (const chunk of islandChunks({ tileX: tileX - 4, tileY: tileY - 2 }, 10)) {
     for (const npc of ctx.db.world_npc.by_chunk.filter([...chunk])) {
       if (inPitch(centre, Math.floor(npc.x / TILE_SIZE_FIXED), Math.floor(npc.y / TILE_SIZE_FIXED))
         && runtimeNpcDefinition(registry, npc)) throw new SenderError('camp_person');
     }
+    for (const item of ctx.db.world_item.by_chunk.filter([...chunk])) {
+      if (inPitch(centre, Math.floor(item.x / TILE_SIZE_FIXED), Math.floor(item.y / TILE_SIZE_FIXED))) throw new SenderError('camp_item');
+    }
+    for (const object of ctx.db.world_placeable.by_chunk.filter([...chunk])) {
+      if (object.carriedBy === undefined && treeOverPitch(centre, object.tileX, object.tileY)) throw new SenderError('camp_cover');
+    }
     for (const tree of ctx.db.world_resource.by_chunk.filter([...chunk])) {
+      if (!tree.depleted && inPitch(centre, tree.tileX, tree.tileY)) throw new SenderError('camp_occupied');
       if (!tree.depleted && treeOverPitch(centre, tree.tileX, tree.tileY)
         && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') throw new SenderError('camp_tree');
     }
