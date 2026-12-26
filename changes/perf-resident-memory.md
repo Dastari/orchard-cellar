@@ -1,1 +1,0 @@
-- The world has less work with the people of the villages: who sleeps or stands at work is no longer read again at every beat.

@@ -1,1 +1,0 @@
-- When the world gets new content, your browser keeps only what changed, so there is always room for it.

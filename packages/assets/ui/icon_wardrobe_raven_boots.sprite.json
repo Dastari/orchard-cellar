@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_raven_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.00..00",
+        "....000120220030",
+        "....044115525330",
+        "....044115525330",
+        "....04411552530.",
+        "....04611652660.",
+        "....768669669a7.",
+        "....788bb966667.",
+        "....7aaaaa66667.",
+        "...7c88bb9999a7.",
+        "..76c88bb9969aa7",
+        ".defg666b9969aa7",
+        "degggfg6b9969aa7",
+        "dd6gggg6aaa6667.",
+        ".dg76g77a77777..",
+        ".dd.dd..d......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#a068cc",
+    "2": "#2a1448",
+    "3": "#4a2678",
+    "4": "#d0a0ec",
+    "5": "#7341a4",
+    "6": "#0f0e1e",
+    "7": "#090814",
+    "8": "#7b8094",
+    "9": "#33344e",
+    "a": "#1e1e34",
+    "b": "#50536c",
+    "c": "#b3b8c4",
+    "d": "#2a1626",
+    "e": "#fff3d6",
+    "f": "#3b2230",
+    "g": "#c3a17c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
