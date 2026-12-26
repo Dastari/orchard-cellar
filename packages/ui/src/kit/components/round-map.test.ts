@@ -44,6 +44,14 @@ it('shows the marks only with a compass: near ones at their place, far ones at t
   // Toward the moon at ten o'clock it stands nearer to the middle.
   const moved = changed([{ sign: 'door', x: -87, y: -52 }]); expect(Math.hypot(cx + moved.x - moon.x - 12, cy + moved.y - moon.y - 12)).toBeGreaterThan(12); expect(moved.x).toBeLessThan(-20);
 });
+it('says under the name that one is in a private place, folded too, in another ink and with another mark for a red one', () => {
+  for (const size of ['full', 'small'] as const) for (const base of [bare, rich]) for (const inPrivate of ['asked', 'attacked'] as const) {
+    const model = { ...base, inPrivate }, r = { x: 0, y: 0, ...uiRoundMapSize(size, model) }; expect(r.height).toBe(uiRoundMapSize(size, base).height + 11); expect(r.width).toBe(uiRoundMapSize(size, base).width);
+    const { people, name } = uiRoundMapPlaces(size, r, model), before = uiRoundMapPlaces(size, r, base); expect(name).toEqual(before.name); if (people) expect(people.y).toBe(before.people!.y + 11);
+  }
+  for (const size of ['full', 'closed'] as const) { const f = shown({ ...rich, inPrivate: 'asked' }, size), asked = f.draw().slice(), attacked = f.draw({ ...rich, inPrivate: 'attacked' }).slice(); expect(asked.every((value, at) => value === attacked[at])).toBe(false); }
+  expect(uiRoundMapSize('closed', { ...rich, inPrivate: 'asked' }).width).toBeGreaterThan(uiRoundMapSize('closed', rich).width);
+});
 it('folds to the name and the moon', () => {
   const f = shown(rich, 'closed'); f.draw(); expect(f.map.rect.height).toBe(26); expect(f.map.rect.x + f.map.rect.width).toBe(296); expect(f.land).not.toHaveBeenCalled();
 });

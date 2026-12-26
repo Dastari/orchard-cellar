@@ -23,6 +23,9 @@ export const TILE_INTERACTION_REACH_FIXED = TILE_INTERACTION_REACH_TILES * TILE_
  * hands-pickup remains a separate faced-tile action. */
 export const CHEST_INTERACTION_REACH_TILES = 2;
 export const CHEST_INTERACTION_REACH_FIXED = CHEST_INTERACTION_REACH_TILES * TILE_SIZE_FIXED;
+/** How near a door of the Delve opens. The game offers "Enter" and the world lets through by this one number: with two
+ * numbers a player reads the offer, presses and nothing happens. */
+export const ROGUE_DOOR_REACH_FIXED = 2.5 * TILE_SIZE_FIXED;
 /** Fires are communal crafting stations and need a little more room than
  * storage interactions so their light, cooking, and dismantle actions agree. */
 export const CAMPFIRE_INTERACTION_REACH_TILES = 3;

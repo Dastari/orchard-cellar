@@ -1,0 +1,64 @@
+{
+  "name": "prop_palace_low_post",
+  "category": "props",
+  "size": [
+    10,
+    18
+  ],
+  "anchor": [
+    5,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "....40....",
+        "..004300..",
+        ".04411330.",
+        "0144113320",
+        "0444113330",
+        ".04411130.",
+        ".04411120.",
+        "0513332250",
+        "0511333250",
+        "0511333250",
+        "0511333250",
+        "0511333250",
+        "0141333410",
+        "0111111110",
+        "0222222220",
+        "0222222220",
+        "0222222220",
+        ".00000000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "castle",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#1f1926",
+    "1": "#e6d4ae",
+    "2": "#b79c80",
+    "3": "#d3bb95",
+    "4": "#f5e9c8",
+    "5": "#35293a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_palace_low_post.hd2.png",
+  "sourcePath": "packages/assets/detail/castle/prop_palace_low_post.hd2.png"
+}

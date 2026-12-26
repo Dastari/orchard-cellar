@@ -295,6 +295,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmhands',
       'ownRest', 'ownDelveState',
       'ownTownLock',
+      'ownPrivateAreas', 'ownNightShop',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [

@@ -117,6 +117,7 @@ import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMarketGoodReducer from "./buy_market_good_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
+import CallForShopkeeperReducer from "./call_for_shopkeeper_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
@@ -139,6 +140,7 @@ import CloseNpcDialogueReducer from "./close_npc_dialogue_reducer";
 import ClosePlaceableReducer from "./close_placeable_reducer";
 import CollectBookbindingJobReducer from "./collect_bookbinding_job_reducer";
 import CombatDefenseReducer from "./combat_defense_reducer";
+import CoverBedReducer from "./cover_bed_reducer";
 import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
@@ -283,6 +285,7 @@ import SetTownPinReducer from "./set_town_pin_reducer";
 import SetTradeAcceptedReducer from "./set_trade_accepted_reducer";
 import SetTradeOfferBronzeReducer from "./set_trade_offer_bronze_reducer";
 import SetTradeOfferItemReducer from "./set_trade_offer_item_reducer";
+import SetWorldDayMinutesReducer from "./set_world_day_minutes_reducer";
 import SetWorldTimeReducer from "./set_world_time_reducer";
 import SetWorldWeatherReducer from "./set_world_weather_reducer";
 import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
@@ -359,6 +362,7 @@ import * as AdminTelemetryProcedure from "./admin_telemetry_procedure";
 import * as AdminValidateWorldProcedure from "./admin_validate_world_procedure";
 import * as AuditChunkAuthorityProcedure from "./audit_chunk_authority_procedure";
 import * as BringBackLiveMapInStepsProcedure from "./bring_back_live_map_in_steps_procedure";
+import * as ClearLandChunksProcedure from "./clear_land_chunks_procedure";
 import * as InspectWorldChunkShadowProcedure from "./inspect_world_chunk_shadow_procedure";
 import * as ListLiveMapChunkHistoryProcedure from "./list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_history_copy_status_procedure";
@@ -384,6 +388,7 @@ import ActiveFarmSkillNodesRow from "./active_farm_skill_nodes_table";
 import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
 import ActiveRailwayRow from "./active_railway_table";
+import CalendarPaceRow from "./calendar_pace_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ClimbingRopeRow from "./climbing_rope_table";
 import ContentDefinitionRow from "./content_definition_table";
@@ -459,6 +464,7 @@ import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMarketTillRow from "./own_market_till_table";
 import OwnMembershipRow from "./own_membership_table";
 import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
+import OwnNightShopRow from "./own_night_shop_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
@@ -482,6 +488,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnPrivateAreasRow from "./own_private_areas_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRestRow from "./own_rest_table";
@@ -570,6 +577,17 @@ import WorldWindRow from "./world_wind_table";
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
+  calendarPace: __table({
+    name: 'calendar_pace',
+    indexes: [
+      { accessor: 'atTick', name: 'calendar_pace_at_tick_idx_btree', algorithm: 'btree', columns: [
+        'atTick',
+      ] },
+    ],
+    constraints: [
+      { name: 'calendar_pace_at_tick_key', constraint: 'unique', columns: ['atTick'] },
+    ],
+  }, CalendarPaceRow),
   cellarExcavation: __table({
     name: 'cellar_excavation',
     indexes: [
@@ -2003,6 +2021,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnNearbySpellPagesRow),
+  ownNightShop: __table({
+    name: 'own_night_shop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnNightShopRow),
   ownOpenChestSlots: __table({
     name: 'own_open_chest_slots',
     indexes: [
@@ -2164,6 +2189,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownPrivateAreas: __table({
+    name: 'own_private_areas',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPrivateAreasRow),
   ownQuestTalk: __table({
     name: 'own_quest_talk',
     indexes: [
@@ -2531,6 +2563,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_market_good", BuyMarketGoodReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
+  __reducerSchema("call_for_shopkeeper", CallForShopkeeperReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("care_for_farm_animal", CareForFarmAnimalReducer),
@@ -2553,6 +2586,7 @@ const reducersSchema = __reducers(
   __reducerSchema("close_placeable", ClosePlaceableReducer),
   __reducerSchema("collect_bookbinding_job", CollectBookbindingJobReducer),
   __reducerSchema("combat_defense", CombatDefenseReducer),
+  __reducerSchema("cover_bed", CoverBedReducer),
   __reducerSchema("craft_inventory_recipe", CraftInventoryRecipeReducer),
   __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),
@@ -2697,6 +2731,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_trade_accepted", SetTradeAcceptedReducer),
   __reducerSchema("set_trade_offer_bronze", SetTradeOfferBronzeReducer),
   __reducerSchema("set_trade_offer_item", SetTradeOfferItemReducer),
+  __reducerSchema("set_world_day_minutes", SetWorldDayMinutesReducer),
   __reducerSchema("set_world_time", SetWorldTimeReducer),
   __reducerSchema("set_world_weather", SetWorldWeatherReducer),
   __reducerSchema("set_world_wind_direction", SetWorldWindDirectionReducer),
@@ -2775,6 +2810,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("admin_validate_world", AdminValidateWorldProcedure.params, AdminValidateWorldProcedure.returnType),
   __procedureSchema("audit_chunk_authority", AuditChunkAuthorityProcedure.params, AuditChunkAuthorityProcedure.returnType),
   __procedureSchema("bring_back_live_map_in_steps", BringBackLiveMapInStepsProcedure.params, BringBackLiveMapInStepsProcedure.returnType),
+  __procedureSchema("clear_land_chunks", ClearLandChunksProcedure.params, ClearLandChunksProcedure.returnType),
   __procedureSchema("inspect_world_chunk_shadow", InspectWorldChunkShadowProcedure.params, InspectWorldChunkShadowProcedure.returnType),
   __procedureSchema("list_live_map_chunk_history", ListLiveMapChunkHistoryProcedure.params, ListLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("live_map_chunk_history_copy_status", LiveMapChunkHistoryCopyStatusProcedure.params, LiveMapChunkHistoryCopyStatusProcedure.returnType),
@@ -2798,6 +2834,8 @@ const proceduresSchema = __procedures(
 
 type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "tables"> & {
   tables: typeof tablesSchema.schemaType.tables & {
+    /** @deprecated Use `calendarPace` instead. This alias will be removed in the next major version. */
+    readonly "calendar_pace": Omit<typeof tablesSchema.schemaType.tables["calendarPace"], "accessorName"> & { readonly accessorName: "calendar_pace" };
     /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
     readonly "cellar_excavation": Omit<typeof tablesSchema.schemaType.tables["cellarExcavation"], "accessorName"> & { readonly accessorName: "cellar_excavation" };
     /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
@@ -2938,6 +2976,7 @@ const REMOTE_MODULE = {
 >;
 
 const tableAccessorAliases = {
+  "calendar_pace": "calendarPace",
   "cellar_excavation": "cellarExcavation",
   "climbing_rope": "climbingRope",
   "content_definition": "contentDefinition",
@@ -3021,6 +3060,8 @@ export type DbView = __DbConnectionImpl<typeof REMOTE_MODULE>["db"];
 
 type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
+  /** @deprecated Use `calendarPace` instead. This alias will be removed in the next major version. */
+  readonly "calendar_pace": __TablesBase["calendarPace"];
   /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
   readonly "cellar_excavation": __TablesBase["cellarExcavation"];
   /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */

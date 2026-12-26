@@ -4,8 +4,8 @@
  * Offline: reads and writes files, talks to no server.
  *   npx tsx scripts/willowharbour-village/bridge-decks.ts <directory with live-state.json> --bridge brick --rows rows.json [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it; `publish.ts --change willow-brick-deck` (or `willow-setts-deck`,
- * `willow-greenhouse-deck`) runs this against a world. The bridge to the field waits: the freight cart drives over it, and does not know decks yet.
- * The world needs the module that knows decks. Refuses when the bridge is not there or is a deck already, when it leaves the river shut for boats, when the
+ * `willow-greenhouse-deck`, `willow-field-deck`) runs this against a world. The freight cart drives over the bridge to the field.
+ * The world needs the module that knows decks, and for the field a freight cart that does. Refuses when the bridge is not there or is a deck already, when it leaves the river shut for boats, when the
  * freight cart would stop, and for every reason of map-change-make.ts.
  */
 import { pathToFileURL } from 'node:url';
@@ -20,6 +20,7 @@ export const RIVER_BRIDGES = {
   brick: { name: 'the brick bridge', at: [140, 379], banks: [[135, 380], [145, 380]], river: [[138, 375], [138, 385]] },
   setts: { name: 'the bridge of the cobbled road', at: [137, 405], banks: [[131, 405], [143, 406]], river: [[137, 401], [137, 411]] },
   greenhouse: { name: 'the oak bridge to the greenhouse', at: [133, 456], banks: [[127, 456], [139, 457]], river: [[133, 452], [133, 461]] },
+  field: { name: 'the oak bridge to the field', at: [127, 430], banks: [[122, 430], [133, 430]], river: [[127, 426], [127, 435]] },
 } as const satisfies Record<string, RiverBridge>;
 export type RiverBridgeName = keyof typeof RIVER_BRIDGES;
 

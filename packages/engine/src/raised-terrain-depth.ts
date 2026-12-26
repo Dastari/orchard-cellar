@@ -5,6 +5,9 @@ import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import { wallPictureAt, wallPicturesFit, type PaintedWallSquare, type WallStrip } from './wall-pictures.js';
+import { WetTile } from './weather-paint.js';
+import { wetTileAt } from './wet-land.js';
+import { wetSkinsOf, type WetSkins } from './wet-skins.js';
 import {
   HEARTH_ISLANDS,
   SURVIVAL_CHUNK_TILES,
@@ -35,6 +38,7 @@ import {
   terrainLyingMapY,
   terrainMaximumElevation,
   terrainMinimumElevation,
+  terrainProjectedDepthForElevation,
   terrainProjectedRowsPerLevel,
   terrainProjectedSortOffset,
   terrainProjectionStyle,
@@ -247,6 +251,8 @@ export function raisedTerrainDepthEntries(
   return entries;
 }
 
+/** The rain on a tile of a hill, for bare land and for a meadow. */
+interface TileWet { readonly skins: WetSkins; readonly hard: boolean }
 function drawTerrainAsset(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
@@ -256,6 +262,7 @@ function drawTerrainAsset(
   cameraX: number,
   cameraY: number,
   scale: number,
+  wet: TileWet | null = null,
 ): void {
   const selected = selectAtlasFrame(asset.metadata, 'base', frameIndex);
   if (selected === null) return;
@@ -275,6 +282,7 @@ function drawTerrainAsset(
     source.height,
     destination.x, destination.y, destination.width, destination.height,
   );
+  wet?.skins.tile(context, asset, selected, wet.hard, destination);
 }
 
 export type RaisedTerrainDepthStratum = 'face' | 'face_foot' | 'cap';
@@ -580,6 +588,7 @@ function drawEntryStratum(
   const cliffAsset = (cinderwake ? art.terrainAssets[CINDERWAKE_SHEET] : undefined)
     ?? art.terrainAssets[tileSet.assetId] ?? art.cliff;
   const waterfallFrame = raisedTerrainWaterfallFrameIndex(terrain, entry, stratum);
+  const skins = wetSkinsOf(context), wet: TileWet | null = skins?.active === true ? { skins, hard: wetTileAt(terrain, entry.tileX, entry.tileY) !== WetTile.Soft } : null;
   const stairCrossing = tileSet.rampBank === null ? null : rampTransitionAtEntry(terrain, entry);
   const stairColumn = stratum === 'cap' && stairCrossing !== null ? raisedTerrainStairColumn(terrain, entry) : null;
   // Over the stone cliff the water is cut free: the wall goes on behind it, so no edge of grass stands between them.
@@ -598,7 +607,7 @@ function drawEntryStratum(
     const projectedRows = raisedTerrainVisualOffset(entry) / TILE_SIZE_PIXELS;
     const stairAsset = cinderwake ? cliffAsset : art.terrainAssets[tileSet.rampBank?.assetId ?? tileSet.assetId] ?? cliffAsset;
     for (const course of stairColumn ?? []) {
-      drawTerrainAsset(context, stairAsset, cinderwake ? cinderwakeStairFrame(course.frame) : course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale);
+      drawTerrainAsset(context, stairAsset, cinderwake ? cinderwakeStairFrame(course.frame) : course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale, wet);
     }
     context.restore();
     return;
@@ -618,10 +627,11 @@ function drawEntryStratum(
           cameraX,
           cameraY,
           scale,
+          wet,
         );
       }
       const inSea = cinderwake && terrainBiomeAt(terrain, entry.tileX, entry.tileY - face.depth + 1) === 'water';
-      drawTerrainAsset(context, cliffAsset, cinderwake ? cinderwakeFaceFrame(face.frame, inSea) : face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+      drawTerrainAsset(context, cliffAsset, cinderwake ? cinderwakeFaceFrame(face.frame, inSea) : face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale, wet);
     }
     // The support hangs from the lower course so its posts stand on the
     // floor; drawing it with that course also keeps the course from painting
@@ -655,10 +665,11 @@ function drawEntryStratum(
       cameraX,
       cameraY,
       scale,
+      wet,
     );
   }
   if (stratum === 'cap' && entry.plan.edgeFrame !== null) {
-    drawTerrainAsset(context, cliffAsset, entry.plan.edgeFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+    drawTerrainAsset(context, cliffAsset, entry.plan.edgeFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale, wet);
   }
   for (const insetFrame of stratum === 'cap' ? entry.plan.insetFrames : []) {
     drawTerrainAsset(
@@ -672,6 +683,7 @@ function drawEntryStratum(
       cameraX,
       cameraY,
       scale,
+      wet,
     );
   }
   if (stratum === 'cap' && entry.plan.rampFrame !== null) {
@@ -686,6 +698,7 @@ function drawEntryStratum(
       cameraX,
       cameraY,
       scale,
+      wet,
     );
   }
   if (waterfallFrame !== null && fallAsset !== undefined) {
@@ -696,12 +709,15 @@ function drawEntryStratum(
 }
 
 /** One strip of a painted wall, with the light that lies on it now. */
-function drawWallStrip(context: CanvasRenderingContext2D, square: PaintedWallSquare, strip: WallStrip, level: number, cameraX: number, cameraY: number, scale: number): void {
+function drawWallStrip(context: CanvasRenderingContext2D, terrain: TerrainArray, square: PaintedWallSquare, strip: WallStrip, level: number, cameraX: number, cameraY: number, scale: number): void {
   const { left, top, width, height, frames } = strip, moment = frames === 1 ? 0 : loopingAnimationFrame(performance.now(), square.picture.fps ?? WATERFALL_FPS, frames);
   const source = groundSpriteSource(context, receiverFrameSource(context, { image: square.sheet(context, strip.image), x: strip.sourceX + moment * width, y: strip.sourceY, width, height }),
     left, top + level * TILE_SIZE_PIXELS);
   const destination = snapRectForContext(context, { x: (left - cameraX) * scale, y: (top - cameraY) * scale, width: width * scale, height: height * scale });
   context.drawImage(source.image, source.x, source.y, source.width, source.height, destination.x, destination.y, destination.width, destination.height);
+  // Rain darkens the rock and the turf on its rim; falling water is as wet as it can be.
+  if (strip.layer !== 'fall') wetSkinsOf(context)?.wall(context, square.sheet(context, strip.image), () => wetTileAt(terrain, Math.floor(left / TILE_SIZE_PIXELS), Math.floor(top / TILE_SIZE_PIXELS) + level) !== WetTile.Soft,
+    { x: strip.sourceX, y: strip.sourceY, width, height }, destination);
   // The light of the hour lies on the rock only, not on the fire in it.
   const glow = square.glow(context, strip.image);
   if (glow !== null) context.drawImage(glow, strip.sourceX + moment * width, strip.sourceY, width, height, destination.x, destination.y, destination.width, destination.height);
@@ -1140,7 +1156,7 @@ export function enqueueRaisedTerrainDepth(
             receiver,
             cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, { left: stripLeft, top: stripTop, right: stripRight, bottom: stripBottom }),
             () => lightReceiver((stripLeft + stripRight) / 2, lightY, litLevel, lying ? 'flat' : 'south',
-              () => drawWallStrip(context, painted.square, strip, litLevel, cameraX, cameraY, scale)),
+              () => drawWallStrip(context, terrain, painted.square, strip, litLevel, cameraX, cameraY, scale)),
           ),
         });
         submitted += 1;
@@ -1257,8 +1273,10 @@ export function enqueueRaisedTerrainDepth(
                   entry.tileY,
                   visualOffset,
                 ),
-                () => lightReceiver(entry.tileX * 16 + 8, entry.tileY * 16 + 8, layer.elevationLayer,
-                  layer.stratum === 'cap' ? 'flat' : 'south', () => drawEntryStratum(
+                // A flight climbs the face of the hill, so it takes the light at its foot, as a painted one does; the high ground above is often dark.
+                () => lightReceiver(entry.tileX * 16 + 8, stairGround === null ? entry.tileY * 16 + 8 : stairGround.footY - 8 + terrainProjectedDepthForElevation(terrain, stairGround.elevationLayer),
+                  stairGround?.elevationLayer ?? layer.elevationLayer,
+                  layer.stratum === 'cap' && stairGround === null ? 'flat' : 'south', () => drawEntryStratum(
                   context,
                   art,
                   terrain,

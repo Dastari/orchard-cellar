@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { bootstrapContentRegistry, childrenOf, hearthInteriorCollision, positionCollides, type CollisionMap } from '@orchard/sim';
+import { bootstrapContentRegistry, childrenOf, hearthInteriorCollision, personStopAt, positionCollides, type CollisionMap } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
-import { houseDoors, stepRounds, stopAt, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
+import { houseDoors, stepRounds, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
 import { route, same, site, type Site } from './resident-route.js';
 import { residentRoster, residentStride } from './residents.js';
 import { villageHousing } from '../../sim/src/living/harbour.js';
@@ -25,7 +25,7 @@ describe.each(children.map(child => [child.displayName, child] as const))('%s', 
     for (const from of [home, pair.enter.to]) expect(route(map(asleep.spaceId), from, asleep).length).toBeGreaterThan(0); expect(route(map(asleep.spaceId), asleep, home).length).toBeGreaterThan(0);
   });
   it('comes out of the door after three, and goes home by it at eight', () => {
-    const outside = stopAt(child, BigInt(child.runtimeId), 0n, 16)!; expect(outside.spaceId).toBe(0);
+    const outside = personStopAt(child, BigInt(child.runtimeId), 0n, 16)!; expect(outside.spaceId).toBe(0);
     let person = standing(child.runtimeId, home), ticks = 0n, through = 0;
     const walk = (hour: number, goal: Site) => {
       for (; ticks < 40_000n && !(person.spaceId === goal.spaceId && same(person, goal)); ticks += 1n) {
@@ -42,11 +42,11 @@ describe.each(children.map(child => [child.displayName, child] as const))('%s', 
     // The one place that moves them leaves whoever is in a talk where they stand.
     const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), held = index.lastIndexOf('active_dialogue.by_npc.filter(npc.id)', index.indexOf('stepRounds(walker'));
     expect(held).toBeGreaterThan(0); expect(index.slice(held, index.indexOf('stepRounds(walker'))).toContain('continue;');
-    const { stop } = stopAt(child, BigInt(child.runtimeId), 0n, 16)!, spoken = { ...standing(child.runtimeId, site(0, stop.tileX, stop.tileY)), wanderDirection: 'idle' };
+    const { stop } = personStopAt(child, BigInt(child.runtimeId), 0n, 16)!, spoken = { ...standing(child.runtimeId, site(0, stop.tileX, stop.tileY)), wanderDirection: 'idle' };
     expect(stepRounds(child, spoken, moment(0n, 21, spoken))).toMatchObject({ moving: true });
   });
   it('is simply asleep at home when nobody looks, and comes out of the door when somebody does', () => {
-    const { stop } = stopAt(child, BigInt(child.runtimeId), 0n, 16)!, far = standing(child.runtimeId, site(0, stop.tileX, stop.tileY));
+    const { stop } = personStopAt(child, BigInt(child.runtimeId), 0n, 16)!, far = standing(child.runtimeId, site(0, stop.tileX, stop.tileY));
     expect(unwatchedPlace(child, far, moment(0n, 23, far, { watched: () => false }))).toMatchObject({ ...asleep, wanderDirection: 'sleep' });
     expect(unwatchedPlace(child, standing(child.runtimeId, home), moment(0n, 16, home))).toMatchObject({ ...pair.exit.to, moving: false });
   });

@@ -4,6 +4,8 @@ import { sellFruit, teaCapacity, teaNotice, workTea, type TeaSupply } from './te
 import {
   activateEconomy,
   consumeMeal,
+  FERRY_ORDER,
+  isFerryOrder,
   consumeTea,
   haul,
   kitchenShift,
@@ -20,6 +22,7 @@ import {
   AUTHORITY_HZ,
   fillNames,
   NO_NAMES,
+  REAL_QUARTER_TICKS,
   runtimeHearthFerryNetwork,
   TILE_SIZE_FIXED,
   tileTargetWithinFixedReach,
@@ -69,6 +72,10 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
 
 export interface InnState {
   economy?: Economy;
+  /** Which meal, and how many times guests off the ferry have asked for fish in it. */
+  ferry?: { readonly openTick: number; readonly asked: number };
+  /** The last order whose fish they have eaten and paid. */
+  ferryPaid?: string;
   tea?: number;
   teaSupply?: TeaSupply;
   service?: InnServiceState;
@@ -139,6 +146,34 @@ function compact(ledger: DeliveryLedger) {
       ledger.jobs.some((j) => j.worker === a.id),
   );
 }
+/** What a guest off the ferry pays for a fish: it covers the carrier, the cook and new fish. */
+const FERRY_BRONZE_EACH = 30;
+/**
+ * A meal that is on for longer than a quarter of an hour (on a longer day) sees a new boat every quarter: its guests want fish
+ * too. No meal of a day of 46 minutes is so long.
+ */
+function ferryGuests(s: InnState, tick: number) {
+  const window = s.service?.window, job = s.fish.jobs[0];
+  // The boat leaves with the end of the meal. And the village comes first: its own order never waits behind this one.
+  const villageWaits = s.cooked === 0 && s.fireStart === null;
+  if (job && isFerryOrder(job) && ['offered', 'queued'].includes(job.phase) && (!window || tick >= window.serviceEndTick || villageWaits)) {
+    Object.assign(s.fish, applyDelivery(s.fish, tick, { town, kind: 'cancel', request: 'ferry gone', job: job.id, generation: job.generation }).state);
+    compact(s.fish);
+    if (s.ferry && villageWaits) s.ferry = { ...s.ferry, asked: s.ferry.asked - 1 };
+    return;
+  }
+  // What was brought for them is eaten as soon as it is cooked, and pays the carrier, the cook and new fish.
+  if (s.fireStart === null && s.cooked >= 3 && s.last && isFerryOrder({ id: s.last.job }) && s.ferry && s.ferryPaid !== s.last.job) {
+    s.ferryPaid = s.last.job; s.cooked -= 3; s.served += 3; s.fish.accounts[0]!.bronze += 3 * FERRY_BRONZE_EACH;
+  }
+  if (!window || tick < window.openTick || tick >= window.serviceEndTick) return;
+  const boats = Math.floor((tick - window.openTick) / REAL_QUARTER_TICKS), asked = s.ferry?.openTick === window.openTick ? s.ferry.asked : 0;
+  if (boats <= asked || s.cooked === 0 || s.fish.jobs.length > 0 || s.fireStart !== null || s.fish.bins[0]!.units < 3 || s.fish.accounts[0]!.bronze < 30) return;
+  s.ferry = { openTick: window.openTick, asked: boats };
+  s.fish = applyDelivery(s.fish, tick, {
+    town, kind: 'offer', request: 'offer', job: FERRY_ORDER + s.revision, payer: 'inn', source: 'landing', destination: 'kitchen', quantity: 3, wage: 30,
+  }).state;
+}
 function review(s: InnState, registry: ContentRegistry, tick: number) {
   for (const ledger of [s.fish, s.farm.ledger]) {
     compact(ledger);
@@ -187,6 +222,7 @@ function review(s: InnState, registry: ContentRegistry, tick: number) {
       wage: 30,
     }).state;
   }
+  ferryGuests(s, tick);
   s.farm.history = [];
   s.fish.requests = [];
   if (s.economy) quoteSupplies(s, tick);
@@ -461,7 +497,7 @@ export function innBoard(s: InnState, actor: string, includeService = true, name
   };
   const last = s.last;
   return [
-    fillNames(`{first:npc:willow_cook}’s ${innMealTitle(s.service?.meal).toLowerCase()} · 30 bronze · `, names) + line(s.fish),
+    fillNames(`{first:npc:willow_cook}’s ${innMealTitle(s.service?.meal).toLowerCase()}${s.fish.jobs[0] && isFerryOrder(s.fish.jobs[0]) ? ' for guests off the ferry' : ''} · 30 bronze · `, names) + line(s.fish),
     teaNotice(s),
     careNotice(s),
     residentPayrollStatus(s),
@@ -570,7 +606,7 @@ export function advanceEconomy(
   s.economy!.lastTick = tick;
   workInputs(s, registry, tick, cmd);
   wholesale(s, tick);
-  if (cmd.farm) workFarm(s, registry, tick, cmd.farm);
+  if (cmd.farm) workFarm(s, registry, tick, cmd.farm, cmd.day);
   if (cmd.kitchen) {
     kitchenShift(s, cmd.kitchen);
     workTea(s, registry, tick);

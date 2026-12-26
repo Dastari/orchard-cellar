@@ -81,7 +81,7 @@ export class StudioFrameApp {
   }
   /** Takes the canvas and shows the page of this address. */
   wake(path: string): void {
-    const screen = (Object.keys(PATHS) as StudioScreen[]).find(name => PATHS[name] === path) ?? 'map'; if (this.screen !== screen) { this.map?.session.cancel(); this.screen = screen; }
+    const screen = (Object.keys(PATHS) as StudioScreen[]).find(name => PATHS[name] === path) ?? 'map'; if (this.screen !== screen) { this.map?.session.cancel(); this.screen = screen; /* The map shows the windows of this page for its private areas: they do not come along. */ this.roomEditor.panel = null; }
     if (this.#awake) { this.refresh(); return; }
     this.#awake = true; this.#shownKey = ''; this.#bind(); this.render();
   }

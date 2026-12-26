@@ -1,7 +1,8 @@
 import type { NpcContentDefinition } from './content/npc-definition.js';
-import { CHILDREN_OUT, type PersonRound, type PersonStop } from './content/people-life-definition.js';
+import { CHILDREN_OUT, type PersonAct, type PersonRound, type PersonStop } from './content/people-life-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { roundAt } from './people-days.js';
+import { authorityDayIndex } from './time.js';
 
 /**
  * The children of the town (`child: true` of `npc:`). One rule stands before every other: nothing ever happens to a child. Nobody can hurt, rob or
@@ -32,8 +33,9 @@ export function keptWhole<R extends Row & Whole>(registry: ContentRegistry, row:
 
 /** On bread day they are out all day. */
 const BREAD_DAY_FROM = 8;
-/** Bread day has no date yet: the switch is here, and it is off. */
-export const isBreadDay: (calendarTick: bigint) => boolean = () => false;
+/** Every fifth day, counted from the first day of the world (Pace-D2; the seventh before days were long). A day begins at six in the morning. */
+export const BREAD_DAY_EVERY = 5n;
+export const isBreadDay = (calendarTick: bigint): boolean => (authorityDayIndex(calendarTick) + 1n) % BREAD_DAY_EVERY === 0n;
 const BEDTIME = 21, WAKING = 7;
 
 /** Where a child is at an hour: on their way outside, at home, or asleep there. */
@@ -49,3 +51,12 @@ export function childRound(child: NpcContentDefinition, hour: number, breadDay =
 const pillowSide = ({ day, home }: NpcContentDefinition): PersonStop => day?.bed === undefined ? { tileX: home.tileX, tileY: home.tileY, facing: 'down' } : { tileX: day.bed.tileX, tileY: day.bed.tileY + 1, facing: 'down' };
 /** The room a child goes home to. */
 export const childHome = (child: NpcContentDefinition, asleep: boolean): number => asleep && child.day?.bed !== undefined ? child.day.bed.spaceId : child.home.spaceId;
+
+/** Where somebody with a round of their own is about now. It follows from the clock alone, so the world and every screen know the same. */
+export interface PersonNow { readonly stop: PersonStop; readonly act: PersonAct; readonly spaceId: number }
+export function personStopAt(definition: NpcContentDefinition, id: bigint, tick: bigint, hour: number, breadDay = false): PersonNow | null {
+  if (definition.rounds === undefined || definition.retired === true) return null;
+  const child = definition.child === true ? childRound(definition, hour, breadDay) : undefined, round = child ?? roundAt(definition.rounds, definition.home, hour), turn = (tick + id * 137n) / BigInt(round.stayTicks);
+  const stop = round.stops[Number(turn % BigInt(round.stops.length))]!;
+  return { stop, act: stop.act ?? round.act, spaceId: child?.home === true ? childHome(definition, round.act === 'sleep') : child === undefined ? round.spaceId ?? definition.home.spaceId : 0 };
+}

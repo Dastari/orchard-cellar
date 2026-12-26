@@ -1,6 +1,7 @@
 import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
 import { authorityDayProgress, bootstrapContentDefinitions, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL } from '../packages/sim/src/index.js';
+import { freightFrame, type Freight } from '../packages/sim/src/living/freight.js';
 import { cartPace } from '../packages/sim/src/carts/horse-cart.js';
 import { USUAL_TRAVEL_PACE } from '../packages/sim/src/travel-pace.js';
 import { MILL_BRIDGE } from './main-island/mill-bridge.js';
@@ -20,7 +21,11 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *     deckfoe      foes run after a player over the low bridge, and through below the high one, where they leave whoever stands above alone
  *                  (play it last: its camp stays)
  *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
- *     brickbridge, settsbridge, greenhousebridge   three bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
+ *     guardwall    the Night Guard of Willowharbour on their round over the gate of the castle and down again (TRAVEL_MAP: a map with its step; takes some minutes)
+ *     guardrounds  both guards for one whole cycle: every house of the castle, the wall over the sea, and never both inside at once (the same map; GUARD_MINUTES, 24; more on a busy computer)
+ *     freightbridge   the freight cart of Willowharbour over the bridge to the field: a boat passes below it, and it waits for somebody who stands on the bridge
+ *     brickbridge, settsbridge, greenhousebridge, fieldbridge   the bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
+ *     castlewall   the walls of the castle in Willowharbour: up the stair, over the gate while somebody goes through below, down and up by rope where that is possible and not elsewhere, and the wall over the sea, by day and by night (TRAVEL_MAP: a map with its step)
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -199,6 +204,22 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     } finally { clearInterval(heal); }
     await leaves(stage, vic, una);
   },
+  async freightbridge(stage) {
+    const { at: [middle, north], river: [[boatX, above], [, below]] } = RIVER_BRIDGES.field; await watch(stage); await hour(stage, 12); const [amy, tom] = await pair(stage, 'Amy', 'Tom');
+    await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([tables.willowCart]));
+    const cart = () => { const vehicle = JSON.parse(stage.owner.db.willowCart.id.find(0)!.motion) as Freight, { cart: [left], horse: [x] } = freightFrame(vehicle); return { stage: vehicle.stage, waits: vehicle.state.obstruction, cart: Math.round(left / 1.6) / 10, horse: Math.round(x / 1.6) / 10 }; };
+    const until = async (there: () => boolean, ms: number): Promise<boolean> => { for (const end = Date.now() + ms; Date.now() < end; await stage.sleep(50)) if (there()) return true; return false; };
+    if (cart().stage === 'idle') { await comes(amy, 111, 445); await lever(amy, 'bag', 'apple', 2, 8); await stage.sleep(400); await amy.key('KeyE'); }
+    check(await until(() => cart().stage !== 'idle', 8_000), 'the cart sets out', cart());
+    // One stands on the bridge before it comes, the other waits in a boat above it.
+    await comes(amy, middle + 1, north + 1); await comes(tom, boatX - 4, above); await lever(tom, 'afloat', '', boatX, above); await stage.sleep(600);
+    check(await until(() => cart().waits === 'traffic' && cart().horse > 122, 90_000), 'it waits before whoever stands on the bridge', { ...cart(), amy: place(stage, amy) }); await amy.shot('freight-waits');
+    await comes(amy, middle + 8, north + 3); check(await until(() => cart().waits === null && cart().horse > middle, 20_000), 'and goes on when they are gone', cart());
+    let stopped = 0; const count = setInterval(() => { if (cart().waits !== null) stopped += 1; }, 40);
+    try { await goes(stage, tom, 'KeyS', () => y(stage, tom) >= north + .6); const both = { ...cart(), boat: place(stage, tom) }; await tom.shot('freight-over-boat'); check(both.cart < middle + 5 && !both.boat.up, 'a boat is below it', both); await goes(stage, tom, 'KeyS', () => y(stage, tom) >= below - 1); } finally { clearInterval(count); }
+    check(y(stage, tom) >= below - 1, 'the boat is through', place(stage, tom)); check(stopped === 0, 'the cart did not wait for the boat', stopped); await tom.shot('freight-boat-through');
+    check(await until(() => cart().cart > middle + 6, 40_000), 'the cart is over the bridge', cart());
+  },
   async millbridge(stage) {
     const { from, to } = MILL_BRIDGE, line = from.tileY + 1, out = (who: Traveller) => goes(stage, who, 'KeyD', () => x(stage, who) >= to.tileX + 2), mid = (from.tileX + to.tileX + 1) / 2;
     for (const [when, at] of [['day', 12], ['night', 23]] as const) {
@@ -215,5 +236,55 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       for (const [index, who] of [ivy, joe, pia].entries()) await comes(who, from.tileX - 10 + index, line + 4);
     }
   },
-  brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'),
+  async castlewall(stage) {
+    for (const [when, at] of ([['day', 12], ['night', 23]] as const).filter(([name]) => (process.env['DECK_HOURS'] ?? name) === name)) {
+      await watch(stage); await hour(stage, at); const [una, vic] = await pair(stage, `Una${when[0]}`, `Vic${when[0]}`); for (const who of [una, vic]) await who.light(at);
+      await comes(una, 158, 360); await una.shot(`castle-${when}-stair-foot`); await goes(stage, una, 'KeyW', () => y(stage, una) <= 356.4); await una.shot(`castle-${when}-on-the-stair`);
+      await goes(stage, una, 'KeyW', () => y(stage, una) <= 354.6); check(place(stage, una).up, `${when}: the stair leads onto the wall`, place(stage, una));
+      await goes(stage, una, 'KeyA', () => x(stage, una) <= 157.2); await goes(stage, una, 'KeyS', () => y(stage, una) >= 358.3); await goes(stage, una, 'KeyA', () => x(stage, una) <= 148.2);
+      await comes(vic, 147, 363); await lines(stage, vic, ACROSS, () => x(stage, vic), 148); await goes(stage, vic, 'KeyW', () => y(stage, vic) <= 359.6); await stage.sleep(500); await Promise.all([una.shot(`castle-${when}-over-the-gate`), vic.shot(`castle-${when}-under-the-gate`)]);
+      check(place(stage, una).up && !place(stage, vic).up, `${when}: one over the gate, one below it`, { over: place(stage, una), below: place(stage, vic) }); await goes(stage, vic, 'KeyW', () => y(stage, vic) <= 356.5); check(!place(stage, vic).up, `${when}: and out into the court`, place(stage, vic));
+      // Two tiles of battlement hold no rope; the stretch beside the gate is one tile deep.
+      await lever(una, 'hotbar', 'climbing_rope', 1, 0); await una.key('Digit1'); await una.key('KeyS', 500); await una.key('KeyF'); await stage.sleep(700); await una.key('KeyS', 900); await stage.sleep(1500); check(place(stage, una).up, `${when}: no rope over the gate`, place(stage, una));
+      await goes(stage, una, 'KeyD', () => x(stage, una) >= 155.3); await una.key('KeyS', 500); await una.key('KeyF'); await stage.sleep(900); await una.shot(`castle-${when}-rope`); await goes(stage, una, 'KeyS', () => !place(stage, una).up); await stage.sleep(2000); await una.shot(`castle-${when}-rope-below`);
+      check(!place(stage, una).up && y(stage, una) > 360, `${when}: down by the rope beside the gate`, place(stage, una));
+      await comes(vic, 154, 342); await goes(stage, vic, 'KeyW', () => y(stage, vic) <= 337.2); await goes(stage, vic, 'KeyA', () => x(stage, vic) <= 145.5); await stage.sleep(400); await vic.shot(`castle-${when}-sea-wall`); check(place(stage, vic).up, `${when}: along the wall over the sea`, place(stage, vic));
+      for (const [index, who] of [una, vic].entries()) await comes(who, 138 + index, 350);
+    }
+  },
+  async guardwall(stage) {
+    // After dark, so that their lantern is seen as well.
+    await watch(stage); await hour(stage, 19); const seen: string[] = [], [una] = await pair(stage, 'Ugo', 'Vera'); await una.light(19); await comes(una, 147, 363);
+    await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([tables.worldNpc.where(one => one.kind.eq('town_guard_west'))]));
+    const now = () => { const one = [...stage.owner.db.worldNpc.iter()].find(({ kind }) => kind === 'town_guard_west')!; return { x: Math.floor(one.x / 256), y: Math.floor(one.y / 256), up: one.deck }; }; let last = '', wall = '', shown = false;
+    // Their whole round takes a little over five minutes.
+    for (const end = Date.now() + 480_000; Date.now() < end; await stage.sleep(200)) {
+      const { x, y, up } = now(), at = `${x},${y}${up ? ' up' : ''}`; if (at === last) continue; last = at; if (seen.length === 0 || seen.length % 40 === 0) say('the Night Guard', at); seen.push(at);
+      const above = up && y < 360 && y > 350; if (above) wall ||= at; if (above && y === 358 && x <= 149 && !shown) { shown = true; await una.shot('castle-guard-over-the-gate'); }
+      if (wall !== '' && !up && y > 361) break;
+    }
+    check(wall !== '', 'the guard goes up onto the wall', wall); check(seen.includes('142,358 up'), 'and to its end'); check(seen.some((at, index) => index > seen.indexOf('142,358 up') && at.startsWith('158,359') && !at.endsWith('up')), 'and down again by the stair', seen.at(-1));
+  },
+  async guardrounds(stage) {
+    // One cycle of both guards takes twenty minutes. They are on duty together from 18 to 24, so the clock goes back before midnight.
+    // GUARD_HOUR=8 watches the Night Guard alone by day instead: then nobody leaves a visit out.
+    const from = Number(process.env['GUARD_HOUR'] ?? 18.5), held = from >= 18; await watch(stage); await hour(stage, from); const [una] = await pair(stage, 'Uma', 'Vito'); await una.light(19); await comes(una, 150, 342);
+    await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe(['town_guard_west', 'town_guard_east'].map(kind => tables.worldNpc.where(one => one.kind.eq(kind)))));
+    const CASTLE: Readonly<Record<number, string>> = { 65473: 'guard beds', 65474: 'guest rooms', 65475: 'upper floor', 65476: 'right wing', 65477: 'gatehouse', 65478: 'left wing', 65479: 'back rooms', 65480: 'hall' };
+    const start = Date.now(), rooms = new Map<string, string[]>(), last = new Map<string, string>(), wall = new Set<number>(); let both = 0, one = 0, before = start, turned = start, shown = false;
+    for (const minutes = Number(process.env['GUARD_MINUTES'] ?? 24); Date.now() < start + minutes * 60_000; await stage.sleep(200)) {
+      if (held && Date.now() - turned > 8 * 60_000) { turned = Date.now(); await hour(stage, from); }
+      const now = Date.now(), at = `${Math.floor((now - start) / 60_000)}:${String(Math.floor((now - start) / 1000) % 60).padStart(2, '0')}`, guards = [...stage.owner.db.worldNpc.iter()].filter(({ kind }) => kind.startsWith('town_guard_')), inside = guards.filter(({ spaceId }) => CASTLE[spaceId] !== undefined);
+      if (inside.length === 2) both += now - before; else if (inside.length === 1) one += now - before; before = now;
+      for (const guard of guards) {
+        const x = Math.floor(guard.x / 256), y = Math.floor(guard.y / 256), room = CASTLE[guard.spaceId] ?? (guard.deck && y < 340 ? 'sea wall' : guard.deck && y < 360 && y > 350 ? 'gate wall' : 'town'), who = guard.kind.slice(11);
+        if (room === 'sea wall') { wall.add(x); if (!shown && Math.abs(x - 148) < 2) { shown = true; await una.shot('castle-guard-on-the-sea-wall'); } }
+        if (last.get(who) === room) continue; last.set(who, room); if (room !== 'town') rooms.set(room, [...rooms.get(room) ?? [], `${who} ${at}`]); say(`${at} ${who}`, room);
+      }
+    }
+    say('seconds inside', { both: Math.round(both / 1000), one: Math.round(one / 1000) }); say('came by', Object.fromEntries(rooms));
+    check(both < 1000, 'never both guards are inside at once', both); if (held) check(wall.has(97) && wall.has(154), 'the wall over the sea is walked from end to end', [Math.min(...wall), Math.max(...wall)]);
+    const missed = Object.values(CASTLE).filter(room => !rooms.has(room)); if (held) say('left out while both were on duty', missed); else check(missed.length === 0, 'every house of the castle has had a guard in it', missed);
+  },
+  brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'), fieldbridge: stage => riverBridge(stage, 'field'),
 };

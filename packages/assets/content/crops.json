@@ -46,7 +46,8 @@
     "growthTicks": "21600",
     "harvestQuantity": 1,
     "seedBuyPriceBronze": 24,
-    "harvestSellPriceBronze": 22
+    "harvestSellPriceBronze": 22,
+    "seasonless": true
   },
   {
     "id": "crop:carrot",
@@ -140,7 +141,8 @@
     "growthTicks": "18000",
     "harvestQuantity": 2,
     "seedBuyPriceBronze": 20,
-    "harvestSellPriceBronze": 9
+    "harvestSellPriceBronze": 9,
+    "seasonless": true
   },
   {
     "id": "crop:grape",
@@ -218,7 +220,8 @@
     "growthTicks": "21600",
     "harvestQuantity": 2,
     "seedBuyPriceBronze": 24,
-    "harvestSellPriceBronze": 11
+    "harvestSellPriceBronze": 11,
+    "seasonless": true
   },
   {
     "id": "crop:moonwort",

@@ -55,7 +55,7 @@ function waysFromDoors(target: MapDocumentV3, whole: MapDocumentV3, doors: Reado
   return { way: kept, sides };
 }
 /** The map to go back to: the one from before. The world still has some old built stairs that it would not take today; one of them that `target` took away
- * comes back as plain steps in the same place, with the same way up. What `target` took off a tile of `doors` stays away: nobody may be shut in a room.
+ * comes back as plain steps in the same place, with the same way up, and a lone step beside it comes back one lower. What `target` took off a tile of `doors` stays away: nobody may be shut in a room.
  * A door that `target` opened in a wood keeps its ground and a way out of the wood. Wild trees stand hidden under the painted ones; those of `tables` that
  * `target` took off this way, or from right beside it, stay away as well. */
 export function wayBackFrom(target: MapDocumentV3, whole: MapDocumentV3, doors: ReadonlySet<string> = new Set(), tables: RowTables = {}): MapDocumentV3 {
@@ -66,7 +66,14 @@ export function wayBackFrom(target: MapDocumentV3, whole: MapDocumentV3, doors: 
   const taken = new Set(target.generatedSuppressions), before = new Set(whole.generatedSuppressions), away = ways.size === 0 ? [] : (tables.world_resource ?? []).filter(({ tileX, tileY }) => beside.has(`${String(tileX)},${String(tileY)}`)).map(({ id }) => `resource-${String(id)}`).filter(name => taken.has(name) && !before.has(name));
   const base = ways.size > 0 || whole.objects.some(inTheWay) ? { ...whole, cells, objects: whole.objects.filter(object => !inTheWay(object)), generatedSuppressions: away.length > 0 ? [...whole.generatedSuppressions, ...away].sort() : whole.generatedSuppressions } : whole;
   const place = ({ contourLevel, direction, lowerTileX, lowerTileY }: MapDocumentV3['transitions'][number]) => [contourLevel, direction, lowerTileX, lowerTileY].join(), still = new Set(target.transitions.filter(({ kind }) => kind === 'stairs').map(place));
-  return base.transitions.every(one => one.kind !== 'stairs' || still.has(place(one))) ? base : { ...base, transitions: base.transitions.map(one => one.kind === 'stairs' && !still.has(place(one)) ? { ...one, kind: 'slope' as const } : one) };
+  let back = base.transitions.every(one => one.kind !== 'stairs' || still.has(place(one))) ? base : { ...base, transitions: base.transitions.map(one => one.kind === 'stairs' && !still.has(place(one)) ? { ...one, kind: 'slope' as const } : one) };
+  // An old stair may stand beside a lone step at the end of its cliff, which the ground rules would not take today: that step comes back one lower.
+  for (let mended = 0; mended < 8; mended += 1) {
+    const refusal = terrainPlacementRefusal(target, back), tile = refusal === null ? '' : key([refusal.tileX, refusal.tileY]), cell = back.cells[tile];
+    if (refusal === null || cell === undefined || cell.elevation !== refusal.contourLevel) break;
+    back = { ...back, cells: { ...back.cells, [tile]: { ...cell, elevation: refusal.contourLevel - 1 } } };
+  }
+  return back;
 }
 
 export function makeMapChange(words: readonly string[], { island: { minX, minY, maxX, maxY, arrival }, survey: box, change, reaches, closes, mayBe, says }: MapChange): void {

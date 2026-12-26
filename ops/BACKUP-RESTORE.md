@@ -7,7 +7,8 @@ The 2026-08-25 pre-change snapshot is permission-restricted at
 - `worktree.patch`: tracked uncommitted changes as a binary patch;
 - `worktree.tar.gz`: the working tree without Git, dependency/build, and coverage
   directories (it is mode `0600` because ignored local credentials may be present);
-- `spacetime-data.tar.gz`: a quiesced copy of `.spacetime-data`.
+- `spacetime-data.tar.gz`: a quiesced copy of `.spacetime-data` (backups made from 0.113 on
+  hold `spacetime-data.tar.zst` instead; every restore script reads both).
 
 The SHA-256 values printed at backup time are recorded in the self-hosted OIDC acceptance evidence ([Operations/Auth Ops](https://wiki.orchard.dastari.net/Operations/Auth%20Ops)).
 Re-run `sha256sum -c` from a separately stored manifest before restoring after any copy.
@@ -33,6 +34,14 @@ a future production backup, discover and record the actual service manager first
 or quiesce it, and confirm the process has exited before archiving the data directory.
 The checked backup wrapper archives every hard-linked directory entry as a regular file
 so its output satisfies the restore guard's directories-and-regular-files-only policy.
+The archive is packed with `zstd` (`ops/orchard-runtime/bin/world-archive.sh`), and before it
+gets its name it is unpacked again and every file is compared with the stopped original:
+content, size, time, and that no file is missing on either side. Until that proof it is called
+`spacetime-data.tar.zst.partial`, and no restore accepts it. `WORLD_BACKUP_ZSTD_THREADS` (4)
+sets the number of cores. `world-archive.sh guard <archive>` reads an archive to its end and
+refuses links and unsafe paths; `locate <backup>` checks the checksum and prints which archive
+a backup holds.
+
 New backups also contain a versioned, owner-only rollback set:
 
 - `rollback-artifacts.tar.gz` contains the pre-build game and Studio `dist` trees,
@@ -40,7 +49,7 @@ New backups also contain a versioned, owner-only rollback set:
   source/build inputs, including the committed `packages/assets/content` pack and
   SpaceTimeDB project configuration;
 - `DEPLOYED-PROGRAMS.sha256` inventories the content-addressed module binaries already
-  held in `spacetime-data.tar.gz`; the archived control database retains the exact
+  held in the world data archive; the archived control database retains the exact
   active database-to-program mapping;
 - `ROLLBACK-SHA256SUMS` protects both rollback records, while the bundle's
   `FILE-SHA256SUMS` protects every extracted file.
@@ -66,7 +75,7 @@ Restore into a new directory and bind a test-only loopback port:
 
 ```bash
 install -d -m 0700 /srv/orchard-restore-test
-tar -C /srv/orchard-restore-test -xzf /approved/backup/spacetime-data.tar.gz
+tar -C /srv/orchard-restore-test -xf /approved/backup/spacetime-data.tar.zst  # or .tar.gz
 spacetime start --listen-addr 127.0.0.1:3300 \
   --data-dir /srv/orchard-restore-test/.spacetime-data --non-interactive
 ```
@@ -87,7 +96,7 @@ sha256sum -c FILE-SHA256SUMS
 After review, copy the two captured `repository/packages/*/dist` trees back with their
 normal ownership, install the three captured `fragment.service` files (and recorded
 drop-ins) at the paths listed in `SERVICE-UNITS`, run `systemctl daemon-reload`, and run
-the static validators before restarting traffic. Restoring `spacetime-data.tar.gz`
+the static validators before restarting traffic. Restoring the world data archive
 restores the matching deployed module mapping and program bytes together; do not
 publish source merely to roll back a module.
 

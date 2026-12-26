@@ -3,8 +3,18 @@ import type { SpaceContentDefinition } from '../content/world-definition.js';
 import type { HearthInterior, HearthInteriorFurniture } from '../hearth-interiors.js';
 
 const TILE = 16;
-/** What one can sit on in a house, by the end of its name; the last group is the side it shows. A joiner's or a gardener's bench is no seat. */
-export const HOME_SEAT = /(?<!_joiner|_potting)_(bench|stool|loveseat|(chair|armchair|settle)(_up|_left|_right)?)$/;
+/** What one can sit on in a room, by the end of its name; the last group is the side it shows. A joiner's or a gardener's bench is no seat,
+ * and the throne of a castle and the high chair beside it are kept for those they belong to: nobody else sits down there. */
+export const HOME_SEAT = /(?<!_joiner|_potting|_castle_high)_(bench|stool|loveseat|side_bench_(?:left|right)|council_chair(?:_back)?_[a-z]+|(chair|armchair|settle)(_up|_left|_right)?)$/;
+/** To which side somebody looks who sits on this, or null where nobody can sit. A bench along the left wall of a hall looks to the right. */
+export function seatSide(kind: string): 'up' | 'down' | 'left' | 'right' | null {
+  const seat = HOME_SEAT.exec(`_${kind}`);
+  if (seat === null) return null;
+  if (seat[1] === 'side_bench_left') return 'right';
+  if (seat[1] === 'side_bench_right') return 'left';
+  if (seat[1]!.startsWith('council_chair_back_')) return 'up';
+  return (seat[3]?.slice(1) ?? 'down') as 'up' | 'down' | 'left' | 'right';
+}
 /**
  * Rooms drawn from a floor plan in which somebody can live or serve, in the same words as the houses of the village.
  *

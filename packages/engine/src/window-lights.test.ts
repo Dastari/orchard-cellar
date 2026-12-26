@@ -8,7 +8,7 @@ const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * 
 const TOWN_CLOCK_HOUSES = ['building_cf_farmhouse', 'building_cf_barn', 'building_country_house', 'building_country_house_rose', 'building_old_stone_gatehouse'];
 const VILLAGE_HOUSES = ['building_willow_inn', 'building_willow_archive', 'building_willow_provisions', 'building_willow_fisher_house', 'building_willow_workshop',
   'building_cf_hearth_smith', 'building_cf_hearth_carpenter', 'building_cf_hearth_furnisher', 'building_cf_hearth_garden_cottage', 'building_cf_hearth_orchard_cottage', 'building_cf_windmill',
-  'building_village_farmhouse', 'building_village_river_cottage', 'building_village_river_hut', 'building_willow_bakery', 'building_willow_school'];
+  'building_village_farmhouse', 'building_village_river_cottage', 'building_village_river_hut', 'building_willow_bakery', 'building_willow_school', 'building_willow_square', 'building_willow_river', 'building_willow_ropewalk', 'building_willow_tide'];
 const HOUSES = [...TOWN_CLOCK_HOUSES, ...VILLAGE_HOUSES];
 
 it('reads the hour from the time of day', () => {
@@ -24,14 +24,16 @@ it('lights the windows of a farm and country house from dusk to dawn, following 
   expect(litHouseLights('building_cf_farmhouse', 100, 200, 12)).toEqual([]);
 });
 
-it('lets every house of the village go to bed at its own hour, and all of them sleep before dawn', () => {
+it('lets every house of the village go to bed at its own hour, and leaves the inn and nobody else awake before dawn', () => {
   const awake = (hour: number) => VILLAGE_HOUSES.filter(name => litHousePicture(name, hour) === 'on').length, all = VILLAGE_HOUSES.length;
-  expect([awake(12), awake(16), awake(19.5), awake(4)]).toEqual([0, 0, all, 0]);
+  expect([awake(12), awake(16), awake(19.5), awake(4), awake(6.9)]).toEqual([0, 0, all, 1, 1]);
   const evening = [19.5, 21, 22, 23, 0.5, 1.5, 3].map(awake);
   expect(evening).toEqual([...evening].sort((a, b) => b - a)); expect(new Set(evening).size).toBeGreaterThan(5);
-  expect([litHousePicture('building_willow_inn', 1.5), litHousePicture('building_willow_inn', 2)]).toEqual(['on', 'base']);
-  // Only the baker is up before the sun.
-  expect(VILLAGE_HOUSES.filter(name => litHousePicture(name, 5) === 'on')).toEqual(['building_willow_bakery']);
+  expect([litHousePicture('building_willow_inn', 4), litHousePicture('building_willow_inn', 6)]).toEqual(['on', 'base']);
+  // The general store serves until one.
+  expect([litHousePicture('building_willow_provisions', 0.9), litHousePicture('building_willow_provisions', 1)]).toEqual(['on', 'base']);
+  // The inn never closes, and only the baker is up before the sun.
+  expect(VILLAGE_HOUSES.filter(name => litHousePicture(name, 5) === 'on')).toEqual(['building_willow_inn', 'building_willow_bakery']);
   expect([litHousePicture('building_willow_workshop', 17.5), litHousePicture('building_willow_workshop', 21)]).toEqual(['on', 'base']);
 });
 

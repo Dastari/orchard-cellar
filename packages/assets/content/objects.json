@@ -5201,6 +5201,2636 @@
     }
   },
   {
+    "id": "object:castle_archery_target",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Straw Target",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_archery_target",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_archery_target_arrows",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Straw Target, Arrows",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_archery_target_arrows",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_arms_board_axe",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Arms, Axe",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_arms_board_axe",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_arms_board_bow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Arms, Bow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_arms_board_bow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_arms_board_helmet",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Arms, Helmet",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_arms_board_helmet",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_arms_board_spear",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Arms, Spear",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_arms_board_spear",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_arms_board_swords",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Arms, Swords",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_arms_board_swords",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_balance_beam",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Balance Beam",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_balance_beam",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_banded_chest",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banded Chest",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_banded_chest",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_banded_chest_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banded Chest, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_banded_chest_open",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hall Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_bench",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_candle_ring",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ring of Candles",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_candle_ring",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_canopy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Canopy with a Curtain",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_canopy",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_climbing_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Climbing Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_climbing_wall",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_coat_pegs",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coat Pegs",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_coat_pegs",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_coat_rail",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coat Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_coat_rail",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_blue",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_gold",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Gold",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_gold",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_green",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Green",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_green",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_iron",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Iron",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_iron",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_plain",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Plain",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_plain",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_red",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_back_teal",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, from Behind, Teal",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_back_teal",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_blue",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_gold",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Gold",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_gold",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_green",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Green",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_green",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_iron",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Iron",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_iron",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_plain",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Plain",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_plain",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_red",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_chair_teal",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Chair, Teal",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_chair_teal",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_council_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Council Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_council_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_counting_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Counting Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_counting_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_great_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_great_desk",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_guest_bed_anchor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed, Anchor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_guest_bed_anchor",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_guest_bed_blocks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed, Blocks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_guest_bed_blocks",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_guest_bed_corn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed, Corn",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_guest_bed_corn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_guest_bed_hammer",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed, Hammer",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_guest_bed_hammer",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_guest_bed_ring",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed, Ring",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_guest_bed_ring",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_guest_bed_star",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed, Star",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_guest_bed_star",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_half_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Half Pillar at a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_half_pillar",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_high_chair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Plain High Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_high_chair",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_house_desk_anchor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Desk, Anchor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_house_desk_anchor",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_house_desk_blocks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Desk, Blocks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_house_desk_blocks",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_house_desk_corn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Desk, Corn",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_house_desk_corn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_house_desk_hammer",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Desk, Hammer",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_house_desk_hammer",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_house_desk_ring",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Desk, Ring",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_house_desk_ring",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_house_desk_star",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Desk, Star",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_house_desk_star",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_iron_bars",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Iron Bars",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_iron_bars",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_ladder",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Shelf Ladder",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_ladder",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_linen_press",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Linen Press",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_linen_press",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_money_sacks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Money Sacks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_money_sacks",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hall Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_pillar",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_queue_rope",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rope on Two Posts",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_queue_rope",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_reading_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Reading Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_reading_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_record_shelves",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Record Shelves",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_record_shelves",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_record_shelves_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Record Shelves 2",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_record_shelves_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_record_shelves_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Record Shelves 3",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_record_shelves_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_request_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Desk for Requests",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_request_desk",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_riding_jump_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Jump for Horses, Blue",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_riding_jump_blue",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_riding_jump_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Jump for Horses, Red",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_riding_jump_red",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_rope_frame",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rope Frame",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_rope_frame",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_sand_glass",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sand Glass",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_sand_glass",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_side_bench_left",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Side Bench, Left",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_side_bench_left",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_side_bench_right",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Side Bench, Right",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_side_bench_right",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_standing_banner_anchor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Banner, Anchor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_standing_banner_anchor",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_standing_banner_blocks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Banner, Blocks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_standing_banner_blocks",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_standing_banner_corn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Banner, Corn",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_standing_banner_corn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_standing_banner_hammer",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Banner, Hammer",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_standing_banner_hammer",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_standing_banner_ring",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Banner, Ring",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_standing_banner_ring",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_standing_banner_star",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Banner, Star",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_standing_banner_star",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_steps",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broad Steps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_steps",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_tall_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Coloured Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_tall_window",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_throne",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "High Seat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_throne",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_vault_door",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heavy Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_vault_door",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_wall_banner",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Long Banner for a Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_wall_banner",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_weave_posts",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Weaving Posts",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_weave_posts",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:castle_writing_slope",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Writing Slope",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_castle_writing_slope",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cauldron",
     "kind": "object",
     "schemaVersion": 1,
@@ -13501,6 +16131,74 @@
     }
   },
   {
+    "id": "object:fortress_low_post",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Low Post",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_low_post",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_low_post_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Low Post under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_low_post_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fortress_low_wall",
     "kind": "object",
     "schemaVersion": 1,
@@ -13654,6 +16352,74 @@
       },
       "sprite": {
         "asset": "prop_fortress_rubble",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_scaffold",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Scaffold",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_scaffold",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_scaffold_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Scaffold under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_scaffold_snow",
         "animationByState": {
           "default": "base"
         }
@@ -14698,6 +17464,76 @@
     }
   },
   {
+    "id": "object:fortress_walk_floor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor of a deck",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_floor",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_walk_floor_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress wall walk, floor of a deck under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_walk_floor_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fortress_walk_gate",
     "kind": "object",
     "schemaVersion": 1,
@@ -14792,7 +17628,7 @@
     "id": "object:fortress_walk_open",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Fortress wall walk without a parapet",
+    "displayName": "Fortress wall walk, floor of a deck without a parapet",
     "components": {
       "identity": {
         "tags": [
@@ -14813,7 +17649,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -14827,7 +17663,7 @@
     "id": "object:fortress_walk_open_snow",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Fortress wall walk without a parapet under snow",
+    "displayName": "Fortress wall walk, floor of a deck without a parapet under snow",
     "components": {
       "identity": {
         "tags": [
@@ -14848,7 +17684,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -15314,6 +18150,146 @@
         "intensityPerMille": 2400,
         "profile": "steady",
         "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_shutters",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Boards before a Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_shutters",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_shutters_high",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Boards before a Window on the Second Floor",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_shutters_high",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_shutters_high_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Boards before a Window on the Second Floor under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_shutters_high_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:fortress_wall_shutters_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fortress Boards before a Window under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_fortress_wall_shutters_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
       },
       "lighting": {
         "receivesGlobal": true,
@@ -34556,6 +37532,470 @@
       "furniture": [
         4,
         7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_blanket_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blanket over a Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_blanket_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_blanket_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        4
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_dial",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dial of the Tides",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_dial"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_dial",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        1
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_dinghy_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed in a Dinghy",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_dinghy_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_dinghy_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        25
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_galley_stove",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Galley Stove",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "emits.light",
+          "station.oven"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_galley_stove"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_galley_stove",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        17,
+        14
+      ],
+      "light": {
+        "color": [
+          255,
+          168,
+          84
+        ],
+        "radiusTiles": 4,
+        "profile": "flicker",
+        "offsetY": -8
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tide_goose",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Goose from a Bow",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_goose"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_goose",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_gull_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Window with a Gull",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_gull_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_gull_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        4
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_hatch_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hatch Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_hatch_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_hatch_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        24,
+        18
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_mug_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mugs of the Boats",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_mug_wall"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_mug_wall",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        1
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_thwart_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Seat of a Rowing Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_thwart_bench"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_thwart_bench",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        18,
+        10
       ]
     }
   },
@@ -59531,6 +62971,74 @@
     }
   },
   {
+    "id": "object:palace_low_post",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Low Post",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_low_post",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_low_post_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace Low Post under Snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_low_post_snow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:palace_low_wall",
     "kind": "object",
     "schemaVersion": 1,
@@ -60728,6 +64236,76 @@
     }
   },
   {
+    "id": "object:palace_walk_floor",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor of a deck",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_floor",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:palace_walk_floor_snow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Palace wall walk, floor of a deck under snow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.castle",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_palace_walk_floor_snow",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:palace_walk_gate",
     "kind": "object",
     "schemaVersion": 1,
@@ -60822,7 +64400,7 @@
     "id": "object:palace_walk_open",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall walk without a parapet",
+    "displayName": "Palace wall walk, floor of a deck without a parapet",
     "components": {
       "identity": {
         "tags": [
@@ -60843,7 +64421,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -60857,7 +64435,7 @@
     "id": "object:palace_walk_open_snow",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Palace wall walk without a parapet under snow",
+    "displayName": "Palace wall walk, floor of a deck without a parapet under snow",
     "components": {
       "identity": {
         "tags": [
@@ -60878,7 +64456,7 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -64421,6 +67999,40 @@
       ],
       "carry": {
         "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:tide_slate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Slate of the Tides",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_slate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
       }
     }
   },
@@ -69256,6 +72868,63 @@
         "intensityPerMille": 3500,
         "profile": "steady",
         "offsetY": -40
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_tide_house",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tide House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_tide",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          188,
+          100
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -16
       },
       "lighting": {
         "receivesGlobal": true,

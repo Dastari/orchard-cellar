@@ -29,6 +29,7 @@ import {
   slotStackLabelPosition,
   slotDurabilityBarRect,
   timeIsShown,
+  watchFace,
   watchStatusLabel,
   lightingSettingsMode,
   type OverworldUiCallbacks,
@@ -743,6 +744,10 @@ describe('overworld retained UI layout', () => {
     ui.update({ ...model, clockInRoom: true });
     ui.pointerMove({ x: layout.watchStatus.x + 20, y: layout.watchStatus.y + 8 });
     expect(ui.tooltipText()).toBe('Time 14:35 · Spring 12 · Waxing Crescent');
+    // While the day has another length on this screen only, the watch goes with that sun and says so.
+    ui.update({ ...model, clockInRoom: true, dayLook: { minutes: 450, sun: '18:40' } });
+    expect(ui.tooltipText()).toBe('Time 18:40 · Only a look · Waxing Crescent');
+    expect(watchFace({ ...model, dayLook: { minutes: null, sun: '14:35' } }).date).toBe('Spring 12');
     ui.update({ ...model, clockInRoom: false });
     expect(ui.tooltipText()).toBeNull();
     expect(timeIsShown({ inventory: [{ container: 'equipment', index: 2, itemKind: 'watch', quantity: 1 }] })).toBe(true);

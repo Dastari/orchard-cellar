@@ -250,6 +250,12 @@ function perceivedLight(color: RgbColor): number {
   return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
 }
 
+/** Left, right and in front of a foot, in light texels of 4 world pixels (x, y): just outside a thing of one tile. */
+const STANDING_LIGHT_POINTS = [-3.5, 1.5, 3.5, 1.5, 0, 3.5] as const;
+/** How much of the light on the ground a standing thing takes, wherever the lamp is. */
+const GROUND_GLOW = 0.65;
+const towardsLightAround = (foot: number, around: number): number => Math.round(foot + (around - foot) * (around > foot ? 0.5 : 0.25));
+
 function southFaceLightFactor(dx: number, dy: number): number {
   const distance = Math.hypot(dx, dy);
   if (distance < 0.25) return 1;
@@ -1158,6 +1164,32 @@ export class TileLightmap {
     out.r = Math.round((buffer[o00]! * ifx + buffer[o01]! * fx) * ify + (buffer[o10]! * ifx + buffer[o11]! * fx) * fy);
     out.g = Math.round((buffer[o00 + 1]! * ifx + buffer[o01 + 1]! * fx) * ify + (buffer[o10 + 1]! * ifx + buffer[o11 + 1]! * fx) * fy);
     out.b = Math.round((buffer[o00 + 2]! * ifx + buffer[o01 + 2]! * fx) * ify + (buffer[o10 + 2]! * ifx + buffer[o11 + 2]! * fx) * fy);
+    return out;
+  }
+
+  /** The light a thing standing here takes on its side to the viewer. Its foot alone will not do: that one point can lie
+   * in the thing's own shade, or beside a lamp instead of before it, and the whole picture would then be dark amid lit
+   * ground. So the light left, right and in front of the foot pulls it along: half way up to it, a quarter way down, so
+   * that a night as a whole stays as dark as it is. In real darkness all of these are dark, and so is the thing. */
+  sampleStandingLightInto(out: { r: number; g: number; b: number }, worldX: number, projectedWorldY: number, elevation: number): RgbColor {
+    this.sampleReceiverLightInto(out, worldX, projectedWorldY, elevation, 'south');
+    const face = this.receiverFaceRgbByElevation.get(elevation), ground = this.receiverPixelsByElevation.get(elevation);
+    if (face === undefined || ground === undefined || !this.retainedReceiverFields) return out;
+    const width = this.preparedTileWidth * LIGHT_TEXELS_PER_TILE, height = this.preparedTileHeight * LIGHT_TEXELS_PER_TILE;
+    const footX = lightmapCoordinate(worldX, this.preparedMinTileX, LIGHT_TEXELS_PER_TILE);
+    const footY = lightmapCoordinate(projectedWorldY, this.preparedMinTileY, LIGHT_TEXELS_PER_TILE);
+    let r = 0, g = 0, b = 0;
+    // One texel for each point: this runs for every standing thing of every frame.
+    for (let i = 0; i < STANDING_LIGHT_POINTS.length; i += 2) {
+      const x = Math.round(footX + STANDING_LIGHT_POINTS[i]!), y = Math.round(footY + STANDING_LIGHT_POINTS[i + 1]!);
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      const at = (y * width + x) * 4;
+      r += Math.max(face[at]!, ground[at]! * GROUND_GLOW);
+      g += Math.max(face[at + 1]!, ground[at + 1]! * GROUND_GLOW);
+      b += Math.max(face[at + 2]!, ground[at + 2]! * GROUND_GLOW);
+    }
+    const points = STANDING_LIGHT_POINTS.length / 2;
+    out.r = towardsLightAround(out.r, r / points); out.g = towardsLightAround(out.g, g / points); out.b = towardsLightAround(out.b, b / points);
     return out;
   }
 

@@ -45,7 +45,18 @@ it('gives lamps drawn from the map the time of day, not the age of the world',()
   const call=vi.mocked(mapObjectPointLights).mock.calls[0]!;
   expect([call[2],call[5]]).toEqual([42n,942n]);
 });
+it('lets those lamps follow the sun of a screen that looks at a day of another length',()=>{
+  vi.mocked(mapObjectPointLights).mockClear().mockReturnValue([]);
+  enqueueGameplayDecorations({collectLights:true,debugEntitiesHidden:false,skyTick:7_000n,
+    activeSpaceDefinition:{spaceId:Number(TOPSIDE_SPACE_ID),generator:'debug_flat'},
+    snapshot:{content:{registry:{}},placeables:[],homesteads:[],clock:{authorityTick:42n},environment:{calendarTick:1_000n,cropCalendarOffset:900n}},
+    topsideMapRecords:null,pointLights:[],projectedLight:(light:PointLight)=>light,topsideDecorations:()=>[],
+    visible:{left:0,top:0,right:100,bottom:100},lightVisible:{left:0,top:0,right:100,bottom:100},
+  } as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
+  const call=vi.mocked(mapObjectPointLights).mock.calls[0]!;
+  expect([call[2],call[5]]).toEqual([42n,7_000n]);
+});
 it('draws those lamps with the time of day as well',()=>{
   // The lit picture of a lamp needs the same clock; without it every lamp on the map stays in its day picture.
-  expect(readFileSync(new URL('./gameplay-painter-setup.ts',import.meta.url),'utf8')).toContain('calendarTick: calendarTickForSnapshot(snapshot),');
+  expect(readFileSync(new URL('./gameplay-painter-setup.ts',import.meta.url),'utf8')).toContain('calendarTick: input.skyTick ?? calendarTickForSnapshot(snapshot),');
 });

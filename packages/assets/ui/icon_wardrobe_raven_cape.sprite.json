@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_raven_cape",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0......0....",
+        ".000000..000000.",
+        ".01201300214250.",
+        ".01162677244140.",
+        "81611299aa644651",
+        "001666bbaa666440",
+        ".0666699aac6c60.",
+        "02162379a724c240",
+        "02622369ac244c40",
+        "0816137777244140",
+        "08d616377e636530",
+        "26c116377e61d664",
+        "262161377edce6c6",
+        "5303757777d750d4",
+        "0d0d000ff0003050",
+        "000g000..0003000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#b3b8c4",
+    "2": "#a068cc",
+    "3": "#50536c",
+    "4": "#33344e",
+    "5": "#d0a0ec",
+    "6": "#0f0e1e",
+    "7": "#0f3a4a",
+    "8": "#f2dcfd",
+    "9": "#fff3d6",
+    "a": "#c3a17c",
+    "b": "#dafbe2",
+    "c": "#2a1448",
+    "d": "#7b8094",
+    "e": "#7341a4",
+    "f": "#0a2434",
+    "g": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_cape.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_cape.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

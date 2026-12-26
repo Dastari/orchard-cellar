@@ -24,6 +24,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
+import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry, roomDoors } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
@@ -108,7 +109,9 @@ function buildRoster(registry: ContentRegistry) {
           }
         : null;
     const furniture = assignment && residentFurniture(housing, actor.runtimeId, assignment.interior);
-    const wait = actor.day?.waitsForNew;
+    const wait = actor.day?.waitsForNew, until = actor.day?.night?.until;
+    const late: { readonly end: number; readonly playedTicks?: bigint } | undefined = until !== undefined ? { end: at(until) }
+      : wait && { end: at(wait.until), playedTicks: BigInt(wait.playedMinutes * 60 * AUTHORITY_HZ) };
     return [
       {
         role,
@@ -122,7 +125,7 @@ function buildRoster(registry: ContentRegistry) {
         start: at(start),
         end: at(end),
         pause: at(rest),
-        ...(wait && { late: { end: at(wait.until), playedTicks: BigInt(wait.playedMinutes * 60 * AUTHORITY_HZ) } }),
+        ...(late && { late }),
       },
     ];
   });
@@ -158,6 +161,8 @@ type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'>
   stationRole: string;
   /** Goes to bed later than the village tonight. */
   bedtime?: number;
+  /** Got up for a customer, and goes to the counter whatever they need themselves. */
+  called?: true;
 };
 /** Somebody here who is still new and has never spoken to this person. */
 export function isAwaited<Id>(
@@ -168,11 +173,18 @@ export function isAwaited<Id>(
 ) {
   return here.some((who) => statistic(who, 'time_played', '') < playedTicks && statistic(who, 'quest_npc_talks', String(npcId)) === 0n);
 }
-/** The same day with a longer evening, while somebody new still has to meet them. The wages stay those of the shift. */
+/** The same day with a longer evening: always, or while somebody new still has to meet them. The wages stay those of the shift. */
 export function lateEvening(plan: Plan, time: number, awaited: ResidentHooks['awaited']): Plan {
   const { late } = plan;
-  if (!late || time < plan.end || time >= late.end || !awaited?.(plan.id, late.playedTicks)) return plan;
+  if (!late || time < plan.end || time >= late.end || (late.playedTicks !== undefined && !awaited?.(plan.id, late.playedTicks))) return plan;
   return { ...plan, end: late.end, bedtime: late.end };
+}
+/** Out of bed for a customer who knocked. The shift goes on until nobody needs them, and after it they lie down again. */
+export function calledUp(plan: Plan, time: number, called: ResidentHooks['called']): Plan {
+  if (!called?.(plan.id)) return plan;
+  // Tired, and in bed while the shop is open.
+  if (time >= plan.start && time < plan.end) return { ...plan, pause: day, called: true };
+  return { ...plan, start: Math.min(plan.start, time), end: day, bedtime: day, pause: day, called: true };
 }
 // Prefetch dynamic rows only near current outdoor walkers and exit landings.
 // The next step is always rechecked, even if a distant chunk was not loaded.
@@ -355,6 +367,7 @@ export function residentStep(
   lookup: (id: number) => Portal | null,
   collision: (space: number) => CollisionMap | null,
   canPlan: () => boolean,
+  /** Steps of the calendar since the last look. Hunger, sleep, work and memory go by them; feet and doors by `tick`. */
   elapsed = 1,
   hooks: ResidentHooks = {},
 ) {
@@ -439,7 +452,7 @@ export function residentStep(
   if (trip && (separated || obstructed))
     failed(a, p, trip.offer.activity, separated ? 'My neighbour left' : 'Destination blocked');
   const behindCounter = plan.end - plan.start >= Math.round((day * 13) / 24);
-  for (let i = Math.max(1, elapsed) - 1; i >= 0; i--)
+  for (let i = elapsed - 1; i >= 0; i--)
     settleAttendance(
       p,
       a,
@@ -523,6 +536,7 @@ export function residentStep(
       !!hooks.hot,
       !!hooks.cold,
       !!hooks.sheltered,
+      ...(plan.called ? ['called'] : []),
     ].join('/');
     if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
       a.decision = decision;
@@ -531,7 +545,7 @@ export function residentStep(
       // village off their post for purchases that can never be completed.
       const sites =
         (home.ferry || home.passage) && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
-      const chosen = chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
+      const chosen = plan.called ? { offer: { id: 'service', activity: 'service' as const, durationTicks: 120, commitment: 100 }, destination: plan.post, counterpart: '' } : chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
       if (
         !chosen ||
         !a.trip ||
@@ -723,6 +737,10 @@ export function residentHooksForPlan(
   };
 }
 
+/** How far a body has gone on since it was last looked at: never more than a second's worth, as nobody lived the rest. */
+export const bodySteps = (lead: CalendarLead, authority: bigint, elapsed: number): number =>
+  Number(calendarStepsBetween(lead, authority - BigInt(Math.min(20, elapsed)), authority));
+
 export function tickResidents(
   ctx: WorldReducerContext,
   registry: ContentRegistry,
@@ -732,6 +750,7 @@ export function tickResidents(
   write: (npc: NonNullable<ReturnType<WorldReducerContext['db']['world_npc']['id']['find']>>) => void,
   islandAvailable: boolean,
   hooks: ResidentHooks = {},
+  lead: CalendarLead = calendar - authority,
 ) {
   const owned = new Set<bigint>();
   let planned = false;
@@ -758,7 +777,8 @@ export function tickResidents(
     const paused =
       (!islandAvailable && npc.spaceId === 0) ||
       [...ctx.db.active_dialogue.by_npc.filter(plan.id)].length > 0 ||
-      npc.rider !== undefined;
+      npc.rider !== undefined ||
+      hooks.taken?.(plan.id) === true;
     const elapsed = old?.npcId === plan.id ? Number(authority - old.lastTick) : 1;
     if (elapsed <= 0) continue;
     const time = Number(calendar % BigInt(day));
@@ -778,7 +798,7 @@ export function tickResidents(
       !npc.moving &&
       stable &&
       elapsed < 20 &&
-      old.calendarTick + BigInt(elapsed) === calendar &&
+      old.calendarTick + calendarStepsBetween(lead, old.lastTick, authority) === calendar &&
       ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, at(22)].includes(time) &&
       (authority + plan.id) % 20n !== 0n
     )
@@ -800,7 +820,7 @@ export function tickResidents(
         planned = true;
         return true;
       },
-      Math.min(20, elapsed),
+      bodySteps(lead, authority, elapsed),
       residentHooksForPlan(ctx, hooks, plan, roster),
     );
     const row = {

@@ -6,6 +6,96 @@
     "title": "A Pair of Boots",
     "summary": "{first:npc:willow_smith} soled a pair of boots two years ago. They were paid for and never fetched. Their owner sits in the hall of the Ashguard on Cinderwake.",
     "giver": "npc:willow_smith",
+    "offerWhen": [
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:hearth_meet_carpenter",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hearth_prepare_expedition",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:half_a_pace",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:two_hundred_steps",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_second_watch",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:buttons_for_pears",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_last_verse",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:one_hat_hardly_used",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hello_down_there",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:bread_for_a_gull",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_highest_leaf",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:under_the_long_table",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_third_lamp",
+              "state": "turned_in"
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "time_played",
+              "value": 144000
+            }
+          }
+        ]
+      }
+    ],
     "offer": {
       "id": "t0",
       "npc": "npc:willow_smith",
@@ -568,6 +658,96 @@
     "title": "A Cutting, Politely",
     "summary": "In the winter garden of the old country house a rose flowers when nothing else does. {first:npc:willow_resident_gardener} would like a cutting, and would like it asked for.",
     "giver": "npc:willow_resident_gardener",
+    "offerWhen": [
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:hearth_meet_carpenter",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hearth_prepare_expedition",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:half_a_pace",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:two_hundred_steps",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_second_watch",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:buttons_for_pears",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_last_verse",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:one_hat_hardly_used",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hello_down_there",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:bread_for_a_gull",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_highest_leaf",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:under_the_long_table",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_third_lamp",
+              "state": "turned_in"
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "time_played",
+              "value": 144000
+            }
+          }
+        ]
+      }
+    ],
     "offer": {
       "id": "t0",
       "npc": "npc:willow_resident_gardener",
@@ -1077,6 +1257,96 @@
     "title": "A Well on the Map",
     "summary": "The map in the archive shows a well on the big island, on the open ground south of {name:place:marlow_camp}. {first:npc:willow_archivist} has had three letters from thirsty people.",
     "giver": "npc:willow_archivist",
+    "offerWhen": [
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:hearth_meet_carpenter",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hearth_prepare_expedition",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:half_a_pace",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:two_hundred_steps",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_second_watch",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:buttons_for_pears",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_last_verse",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:one_hat_hardly_used",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hello_down_there",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:bread_for_a_gull",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_highest_leaf",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:under_the_long_table",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_third_lamp",
+              "state": "turned_in"
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "time_played",
+              "value": 144000
+            }
+          }
+        ]
+      }
+    ],
     "offer": {
       "id": "t0",
       "npc": "npc:willow_archivist",
@@ -1519,7 +1789,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -1946,6 +2216,10 @@
           {
             "id": "g1",
             "label": "Stand by the lamp at {first:npc:willow_resident_orchard}'s orchard after nine in the evening",
+            "hours": {
+              "from": 21,
+              "to": 5
+            },
             "kind": "location",
             "spaceId": 0,
             "x": 28032,
@@ -2285,9 +2559,213 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
+      },
+      {
+        "anyOf": [
+          {
+            "allOf": [
+              {
+                "questState": {
+                  "quest": "quest:one_hat_hardly_used",
+                  "state": "turned_in"
+                }
+              },
+              {
+                "questState": {
+                  "quest": "quest:hello_down_there",
+                  "state": "turned_in"
+                }
+              },
+              {
+                "questState": {
+                  "quest": "quest:bread_for_a_gull",
+                  "state": "turned_in"
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "questState": {
+                  "quest": "quest:the_highest_leaf",
+                  "state": "turned_in"
+                }
+              },
+              {
+                "questState": {
+                  "quest": "quest:under_the_long_table",
+                  "state": "turned_in"
+                }
+              },
+              {
+                "questState": {
+                  "quest": "quest:the_third_lamp",
+                  "state": "turned_in"
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "anyOf": [
+                  {
+                    "allOf": [
+                      {
+                        "questState": {
+                          "quest": "quest:one_hat_hardly_used",
+                          "state": "turned_in"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:hello_down_there",
+                          "state": "turned_in"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "questState": {
+                          "quest": "quest:one_hat_hardly_used",
+                          "state": "turned_in"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:bread_for_a_gull",
+                          "state": "turned_in"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "questState": {
+                          "quest": "quest:hello_down_there",
+                          "state": "turned_in"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:bread_for_a_gull",
+                          "state": "turned_in"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "questState": {
+                      "quest": "quest:the_highest_leaf",
+                      "state": "turned_in"
+                    }
+                  },
+                  {
+                    "questState": {
+                      "quest": "quest:under_the_long_table",
+                      "state": "turned_in"
+                    }
+                  },
+                  {
+                    "questState": {
+                      "quest": "quest:the_third_lamp",
+                      "state": "turned_in"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "anyOf": [
+                  {
+                    "questState": {
+                      "quest": "quest:one_hat_hardly_used",
+                      "state": "turned_in"
+                    }
+                  },
+                  {
+                    "questState": {
+                      "quest": "quest:hello_down_there",
+                      "state": "turned_in"
+                    }
+                  },
+                  {
+                    "questState": {
+                      "quest": "quest:bread_for_a_gull",
+                      "state": "turned_in"
+                    }
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "allOf": [
+                      {
+                        "questState": {
+                          "quest": "quest:the_highest_leaf",
+                          "state": "turned_in"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:under_the_long_table",
+                          "state": "turned_in"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "questState": {
+                          "quest": "quest:the_highest_leaf",
+                          "state": "turned_in"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:the_third_lamp",
+                          "state": "turned_in"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "questState": {
+                          "quest": "quest:under_the_long_table",
+                          "state": "turned_in"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:the_third_lamp",
+                          "state": "turned_in"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "offer": {
@@ -2551,6 +3029,96 @@
     "title": "Fair Weather, Bottled",
     "summary": "Somebody near {name:place:farmers_union} sells weather in bottles. {first:npc:willow_storekeeper} would like to know whether to stock it.",
     "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:hearth_meet_carpenter",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hearth_prepare_expedition",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:half_a_pace",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:two_hundred_steps",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_second_watch",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:buttons_for_pears",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_last_verse",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:one_hat_hardly_used",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hello_down_there",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:bread_for_a_gull",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_highest_leaf",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:under_the_long_table",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_third_lamp",
+              "state": "turned_in"
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "time_played",
+              "value": 144000
+            }
+          }
+        ]
+      }
+    ],
     "offer": {
       "id": "t0",
       "npc": "npc:willow_storekeeper",
@@ -4129,7 +4697,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -4552,7 +5120,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -5039,6 +5607,96 @@
     "title": "The Best Pot",
     "summary": "There is a cooking contest in front of {name:place:farmers_union} on the big island. {first:npc:willow_cook} cannot leave her stove and wants to know what one has to do to win.",
     "giver": "npc:willow_cook",
+    "offerWhen": [
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:hearth_meet_carpenter",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hearth_prepare_expedition",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:half_a_pace",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:two_hundred_steps",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_second_watch",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:buttons_for_pears",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_last_verse",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:one_hat_hardly_used",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hello_down_there",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:bread_for_a_gull",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_highest_leaf",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:under_the_long_table",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_third_lamp",
+              "state": "turned_in"
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "time_played",
+              "value": 144000
+            }
+          }
+        ]
+      }
+    ],
     "offer": {
       "id": "t0",
       "npc": "npc:willow_cook",
@@ -5940,7 +6598,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -7236,7 +7894,11 @@
         "goals": [
           {
             "id": "g1",
-            "label": "Stand on the pier of Willowharbour after nine in the evening",
+            "label": "Stand on the pier after nine in the evening",
+            "hours": {
+              "from": 21,
+              "to": 5
+            },
             "kind": "location",
             "place": "place:willowharbour_landing"
           }
@@ -7576,7 +8238,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -7871,6 +8533,96 @@
     "title": "Three Taps",
     "summary": "The gull that knocks at the window of the inn has not come for three evenings. {first:npc:willow_innkeeper} would like to know that it is well. It crosses the water when the wind is right, and {first:npc:fisherman_fin} feeds anything that sits still.",
     "giver": "npc:willow_innkeeper",
+    "offerWhen": [
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:hearth_meet_carpenter",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hearth_prepare_expedition",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:half_a_pace",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:two_hundred_steps",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_second_watch",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:buttons_for_pears",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_last_verse",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:one_hat_hardly_used",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:hello_down_there",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:bread_for_a_gull",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_highest_leaf",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:under_the_long_table",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:the_third_lamp",
+              "state": "turned_in"
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "time_played",
+              "value": 144000
+            }
+          }
+        ]
+      }
+    ],
     "offer": {
       "id": "t0",
       "npc": "npc:willow_innkeeper",
@@ -9276,7 +10028,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }

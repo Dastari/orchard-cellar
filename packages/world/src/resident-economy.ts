@@ -5,6 +5,7 @@ import type { AuthoredNpcTickPlan } from './behaviour/npc.js';
 import { chunkAt } from './world-rules.js';
 import {
   AUTHORITY_HZ,
+  AUTHORITY_TICKS_PER_DAY,
   TILE_SIZE_FIXED,
   type NpcContentDefinition,
   runtimeHearthFerryNetwork,
@@ -25,6 +26,7 @@ import { canBuyProvision } from './economy.js';
 import { atResidentStorage } from './resident-housing.js';
 import { fixtureAt } from './resident-autonomy.js';
 import { present } from './resident-route.js';
+import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { residentAttending, residentRoster, type ResidentHooks } from './residents.js';
 import { tickTownResidents, townServiceWorker } from './town-authority.js';
 
@@ -88,6 +90,8 @@ export function tickResidentEconomy(
   climate?: ResidentHooks['climate'],
   enterpriseTarget?: ResidentHooks['enterpriseTarget'],
   awaited?: ResidentHooks['awaited'],
+  lead: CalendarLead = calendar - authority,
+  called?: ResidentHooks['called'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -107,9 +111,11 @@ export function tickResidentEconomy(
   let sample = !state.economy || tick % AUTHORITY_HZ === 0;
   const hooks: ResidentHooks = {
     raining,
+    taken: (id) => ctx.db.area_pursuit.npcId.find(id) !== null,
     ...(climate && { climate }),
     ...(enterpriseTarget && { enterpriseTarget }),
     ...(awaited && { awaited }),
+    ...(called && { called }),
     ...(stop && carrier ? { delivering: BigInt(carrier.runtimeId) } : {}),
     ...residentCare(
       registry,
@@ -220,9 +226,11 @@ export function tickResidentEconomy(
     compiled,
     hooks,
     'additional',
+    lead,
   );
   if (sample && state.economy?.lastTick !== tick) {
-    const attendance: EconomyAttendance = {};
+    // Days as the villagers lived them. A clock that somebody turned gives nobody a second day's work.
+    const attendance: EconomyAttendance = { day: Math.floor(Number(calendarStepsBetween(lead, 0n, authority)) / AUTHORITY_TICKS_PER_DAY) };
     const payroll = sampleResidentShifts(ctx, scheduled, calendar, islandAvailable);
     if (payroll.workers.size) attendance.payroll = payroll;
     const fin = payroll.workers.get('fisherman_fin');

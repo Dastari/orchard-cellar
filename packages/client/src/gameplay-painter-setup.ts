@@ -23,6 +23,9 @@ import { receiverColor } from '@orchard/engine/receiver-frame-source';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
+import { readReducedMotion } from '@orchard/ui';
+import { townBellPicture } from './town-bell.js';
+import { standsStill } from './village-saw.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
@@ -32,7 +35,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'context' | 'seasonalDynamic' | 'localX' | 'localTerrainContactY' | 'art' |
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
-  'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
+  'lightingPreview' | 'renderWeatherTick' | 'skyTick' | 'renderWeather' | 'alpha' | 'reducedMotionPreference'
 > & { decks?: DeckView | undefined; localOnDeck?: boolean; sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -42,7 +45,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView,
     snapshot, topsideMapRecords, celestialPass, activeSpaceDefinition, weatherVisualTick, lightingPreview,
-    renderWeatherTick, renderWeather, alpha, decks,
+    renderWeatherTick, renderWeather, alpha, decks, reducedMotionPreference,
   } = input;
   let {
     renderItems,
@@ -154,8 +157,10 @@ function buildPrepareGameplayPainter(input: Inputs) {
       cameraY,
       scale,
       timeMs: weatherVisualTick * AUTHORITY_TICK_MS,
-      calendarTick: calendarTickForSnapshot(snapshot),
+      calendarTick: input.skyTick ?? calendarTickForSnapshot(snapshot),
+      bellPicture: readReducedMotion() || reducedMotionPreference.matches ? null : townBellPicture(performance.now(), calendarTickForSnapshot(snapshot)),
       materializedStreetlamps: true,
+      standsStill: standsStill(snapshot),
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
@@ -181,11 +186,11 @@ function buildPrepareGameplayPainter(input: Inputs) {
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
   const nightEyes = input.nightEyes ?? 0, brightness = input.brightness ?? 1;
   const outdoorSky = dimmedSky(nightEyesSky(lightingPreview === null
-    ? celestialLightingAtTick(renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, alpha)
+    ? celestialLightingAtTick(input.skyTick ?? renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, (input.skyTick ?? renderWeatherTick) === renderWeatherTick ? alpha : 0)
     : celestialLightingAtCalendar(lightingPreview), nightEyes), brightness);
   const frameAmbient = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky.combined
-    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(roomAmbient(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, activeSpaceDefinition.ambient, windowsLitAt(calendarTickForSnapshot(snapshot))), nightEyes), brightness);
+    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(roomAmbient(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, activeSpaceDefinition.ambient, windowsLitAt(input.skyTick ?? calendarTickForSnapshot(snapshot))), nightEyes), brightness);
   const frameSky = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky : { ...outdoorSky, diffuse: frameAmbient, combined: frameAmbient,
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },
@@ -212,7 +217,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     projectTargetable: (entity, x, y) => ({ ...entity, y: entity.y - deckDepth(x, y) }),
     projectedLight: (light, sampleY, sampleX) => projectPointLightToTerrain(light, decks.terrain, deckDepth, sampleY, sampleX),
   };
-  return { upper, terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
+  return { upper, /** The most that any ground is lifted, in native pixels. */ highest: Math.max(0, maxProjection, decks?.lift ?? 0), terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
 }
 
 export const prepareGameplayPainter = profilePainterProducer('setup', buildPrepareGameplayPainter);

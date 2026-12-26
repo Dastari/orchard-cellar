@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANYBODYS_BUYER, askedAnswer, askedPrice, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
+  ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
+  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -106,8 +106,34 @@ describe('guards', () => {
     expect([17, 18, 23, 0, 7, 8].map(hour => onWatch(hour, { fromHour: 18, untilHour: 8 }))).toEqual([false, true, true, true, true, false]);
     for (let hour = 0; hour < 24; hour += 1) expect(law.guards.some(guard => onWatch(hour, guard)), `nobody at ${hour}`).toBe(true);
   });
+  it('have the lantern of the players lit from dusk until dawn: in the open always, in a room only on duty', () => {
+    const [east, west] = ['npc:town_guard_east', 'npc:town_guard_west'].map(id => BigInt(registry.npcs.get(id as 'npc:x')!.runtimeId)) as [bigint, bigint], room = registry.spaces.get('space:willow_watch_room')!.spaceId;
+    const at = (part: number) => guardLanterns(registry, authorityTickAtDayProgress(3n, part))!, noon = at(.25), night = at(.8);
+    expect(night.light).toBe(registry.items.get('item:lantern')!.light);
+    expect([noon.lit(east, 0), noon.lit(west, 0), noon.lit(west, room)]).toEqual([false, false, false]);
+    // After midnight one of them has gone to bed. Called out into the street they take the light along.
+    expect([night.lit(east, 0), night.lit(east, room), night.lit(west, room), night.lit(west, 0)]).toEqual([true, true, false, true]);
+    expect(night.lit(BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), 0)).toBeUndefined();
+    for (let part = 0; part < 1; part += 1 / 96) { const tick = authorityTickAtDayProgress(3n, part); expect(guardLanterns(registry, tick)!.lit(east, 0), String(part)).toBe(streetlampState('{}', tick).lit); }
+  });
   it('never walk further than the edge of the town', () => {
     for (const { round } of law.guards) for (const { space, tileX, tileY } of round) if (space === undefined) expect(insideTown(law, { x: tileX * TILE_SIZE_FIXED, y: tileY * TILE_SIZE_FIXED })).toBe(true);
+  });
+  it('come past every private room of the castle, each of them, and make one visit each time round', () => {
+    const houses = [...registry.privateAreas.values()].filter(({ id, places }) => id.startsWith('private_area:castle_') && places.some(place => 'space' in place)); expect(houses.length).toBeGreaterThan(8);
+    for (const guard of law.guards) {
+      const whole = guardRound(law, guard), seen = new Set<string>(); expect(whole).toHaveLength(guard.round.length * law.visits!.length + law.visits!.flat().length);
+      for (const { space, tileX, tileY } of whole) if (space !== undefined) {
+        const { spaceId } = registry.spaces.get(space)!, at = { x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED }; for (const { id } of privateAreasAt(registry, [], { spaceId, ...at })) seen.add(id);
+        const ground = roomPlanCollisionForSpace(registry, spaceId); if (ground !== null) expect(positionCollides({ x: at.x, y: at.y + PLAYER_HITBOX_FOOT_OFFSET }, ground), `${space} ${tileX},${tileY}`).toBe(false);
+      }
+      for (const { id } of houses) expect(seen, `${guard.npc} past ${id}`).toContain(id);
+      // The town and the walls are walked each time, and only the house changes.
+      const { after, first } = guard.visits!, long = guard.round.length + law.visits![first]!.length; expect(whole.slice(0, long)).toEqual([...guard.round.slice(0, after + 1), ...law.visits![first]!, ...guard.round.slice(after + 1)]);
+      expect(whole.slice(long, long + after + 1)).toEqual(guard.round.slice(0, after + 1)); expect(whole[long + after + 1]).toBe(law.visits![(first + 1) % law.visits!.length]![0]);
+    }
+    for (const guard of law.guards) guardRound(law, guard).forEach((stop, leg, whole) => { const end = visitEnd(law, guard, leg), visit = law.visits!.flat().includes(stop); expect(end !== null, `${leg}`).toBe(visit); if (end !== null) { expect(law.visits!.flat()).not.toContain(whole[end % whole.length]); expect(end - leg).toBeGreaterThan(0); expect(end - leg).toBeLessThanOrEqual(Math.max(...law.visits!.map(({ length }) => length))); } });
+    const plain = { ...law.guards[0]! }; delete (plain as { visits?: unknown }).visits; expect(guardRound(law, plain)).toBe(plain.round);
   });
   it('run faster than a player walks and slower than one runs, whatever the pace of players is', () => {
     const pace = (value: number) => playerWalkMilliTiles({ balances: new Map([['balance:travel_walk_permille', { id: 'balance:travel_walk_permille', value } as never]]) });
@@ -121,6 +147,14 @@ describe('guards', () => {
     expect(roundLeg([square], square[0]!, { tileX: 5, tileY: 5 })).toBeNull();
     expect(roundLeg([square], square[0]!, square[2]!)).toBe(1);
     expect(roundLeg([square], square[0]!, square[6]!)).toBe(7);
+  });
+  it('go up on a wall and down from it by its stair only, and turn to the stair at once', () => {
+    // Along a street, up a stair at 20, over the wall to 60 and back the same way.
+    const g = (tileX: number, tileY = 10) => ({ tileX, tileY }), u = (tileX: number) => ({ tileX, tileY: 5, deck: true }), round = [g(0), g(10), g(20), u(20), u(32), u(46), u(60), u(46), u(32), u(20), g(20), g(10), g(5, 30)];
+    const way = (from: { tileX: number; tileY: number; deck?: boolean }, goal: { tileX: number; tileY: number; deck?: boolean }) => { const stops: string[] = []; for (let here = from; stops.length < 12;) { const leg = roundLeg([round], here, goal); if (leg === null) return stops; here = round[leg]!; stops.push(`${here.tileX}${here.deck ? ' up' : ''}`); } return stops; };
+    // Right below the end of the wall, and still the whole way round.
+    expect(way(g(58), u(58))).toEqual(['20', '20 up', '32 up', '46 up']); expect(way(u(44), g(44))).toEqual(['32 up', '20 up', '20']); expect(way(u(48), g(48))).toEqual(['46 up', '32 up', '20 up', '20']);
+    expect(way(u(20), g(5, 30))).toEqual(['20', '10', '5']); expect(roundLeg([[g(0), g(10)]], g(0), u(5))).toBeNull();
   });
   it('change over to the round of another guard for a place that is far from their own', () => {
     const at = (list: readonly (readonly [number, number])[]) => list.map(([tileX, tileY]) => ({ tileX, tileY })), west = at([[0, 0], [20, 0], [20, 20], [0, 20]]), east = at([[30, 0], [60, 0], [60, 20], [30, 20]]), stops = [...west, ...east];
@@ -147,9 +181,20 @@ describe('the row of the law', () => {
     expect(parseTownLawDefinition(JSON.stringify(law))).toEqual(law);
     expect(() => parseTownLawDefinition({ ...law, prison: true })).toThrow('unknown field');
     expect(() => parseTownLawDefinition({ ...law, goods: [law.goods[0], law.goods[0]] })).toThrow('name of its own');
+    expect(() => parseTownLawDefinition({ ...law, visits: [[{ tileX: 1, tileY: 1 }]] })).toThrow('expected a room');
+    expect(() => parseTownLawDefinition({ ...law, visits: [law.visits![0]] })).toThrow('first'); expect(() => parseTownLawDefinition(Object.fromEntries(Object.entries(law).filter(([name]) => name !== 'visits')))).toThrow('the law has no visits');
     const there = [law, ...registry.items.values(), ...registry.spaces.values(), ...registry.npcs.values(), ...registry.loots.values()];
     expect(townLawIssues(there)).toEqual([]);
     expect(townLawIssues(there.filter(({ id }) => id !== 'item:jade_owl'))).toEqual([expect.objectContaining({ message: 'item:jade_owl is not there' })]);
     expect(townLawIssues([...there, { ...law, id: 'town_law:second' }]).some(({ message }) => message.startsWith('only one'))).toBe(true);
+  });
+  it('is read as it was before there were private areas: a new module lives with the old content until the new one is out', () => {
+    // The nine words of 0.112, whose law knew nothing of areas.
+    const first = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated'] as const;
+    const older = { ...Object.fromEntries(Object.entries(law).filter(([part]) => part !== 'trespass')), words: Object.fromEntries(first.map(word => [word, law.words[word]])) }, read = parseTownLawDefinition(JSON.stringify(older));
+    expect(read).toMatchObject(older); expect(read.trespass.askSeconds.length).toBeGreaterThan(0); expect(Object.values(read.words).every(lines => lines.length > 0)).toBe(true);
+    // Only the whole of an older law passes: one with areas needs all their words, and none may lose a word it had.
+    expect(() => parseTownLawDefinition({ ...older, trespass: law.trespass })).toThrow('words.closing');
+    expect(() => parseTownLawDefinition({ ...older, words: { ...law.words, wonder: undefined } })).toThrow('words.wonder');
   });
 });

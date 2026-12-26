@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_raven_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0.10110......",
+        "...0112131.0....",
+        "..14232342120...",
+        "..14233342421...",
+        "..133563314211.0",
+        "..13333337331330",
+        "..15588877663420",
+        "..1333333336340.",
+        "..1399abcdd331..",
+        "..13333b33331...",
+        "..155e737e661...",
+        "..155e777e661...",
+        "..155e777e661...",
+        ".155e77776e661..",
+        "..15117771161...",
+        "...1..111..1...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#090814",
+    "2": "#c3a17c",
+    "3": "#0f0e1e",
+    "4": "#fff3d6",
+    "5": "#b3b8c4",
+    "6": "#33344e",
+    "7": "#50536c",
+    "8": "#7b8094",
+    "9": "#f2dcfd",
+    "a": "#dafbe2",
+    "b": "#98e8c4",
+    "c": "#2a1448",
+    "d": "#a068cc",
+    "e": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

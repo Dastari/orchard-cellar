@@ -102,7 +102,7 @@ describe('the way in and the way out', () => {
 
 describe('the run over the game', () => {
   const doors: DelveStageModel = { ...fight, run: { ...run, phase: 'doors' }, doors: [{ slot: 0, kind: 'shop', side: 'west', x: -40, y: 400, near: false }, { slot: 1, kind: 'elite', side: 'east', x: 270, y: 400, near: true }],
-    clear: { ribbonRight: 156, ribbonBottom: 38, mapLeft: 259, mapBottom: 96, bars: { x: 122, y: 742, w: 72, h: 28 }, chipsRight: 200, taken: [{ x: 122, y: 774, w: 147, h: 60 }] } };
+    clear: { ribbonRight: 156, ribbonBottom: 38, mapLeft: 259, mapBottom: 96, bars: { x: 122, y: 742, w: 72, h: 28 }, taken: [{ x: 122, y: 774, w: 147, h: 60 }] } };
   it('gives a finger a button for the door it stands at, and leaves every other press to the game', async () => {
     const test = await made({ width: 390, height: 844 }); again(test, doors); again(test, doors);
     const runtime = new GameUiRuntime(); runtime.register({ id: 'delve-run', root: test.roots.run, priority: 120, active: () => test.stage.running, blocking: () => false });

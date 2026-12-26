@@ -300,4 +300,49 @@ describe('ground chunks baked with lazy art (static world S6)', () => {
       expect(render.mock.calls.length).toBe(2 * first);
     } finally { lazy.setLazyArtLoaderForTests(null); }
   });
+  it('shows ground that was dug at once, and dry ground as soon as the rain is over', async () => {
+    const { recordingArt, recordingCanvasFactory } = await import('./testing/draw-list-recorder.js'), { WetLand } = await import('./wet-land.js'), factory = recordingCanvasFactory().create;
+    const art = recordingArt() as unknown as OverworldArt, cache = new GroundChunkCache(512, factory), wet = new WetLand({ roof: async () => null, puddles: async () => null, cloud: async () => null,
+      ground: async ({ width, height }) => ({ image: { width, height } as ImageBitmap, close: () => {}, puddles: [] }) }, factory);
+    cache.wet = wet;
+    const terrain = terrainForSpace(spaceDefinitionFor(30000, { spaceId: 60000, residenceSpaceId: 30000, residenceExpansionRank: 1, residenceArchitectureJson: JSON.stringify({ recipeVersion: 1, revision: '0', cells: [] }) })!, 1, 1);
+    const drawImage = vi.fn(), context = { drawImage, save: vi.fn(), restore: vi.fn(), fillRect: vi.fn(), globalAlpha: 1, getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), imageSmoothingEnabled: false } as unknown as CanvasRenderingContext2D;
+    const ground = (): unknown => (cache as unknown as { chunks: { peek(x: number, y: number): unknown } }).chunks.peek(0, 0); let now = 1_000, raining = true;
+    /** What the last frame drew: the one picture of the square, or the ground and then its wet. */
+    const frame = async (times = 1): Promise<unknown[]> => {
+      for (let n = 0; n < times; n += 1) { now += 16; wet.begin(raining ? { wet: 1, pools: 0, day: 1, nowMs: now, light: null } : null, { covered: () => false, closed: () => false }); drawImage.mockClear(); cache.draw(context, art, terrain, 0, 0, 1, 200, 200); for (let turn = 0; turn < 4; turn += 1) await Promise.resolve(); }
+      return drawImage.mock.calls.map(([image]) => image);
+    };
+    const first = await frame(60), before = ground(); expect(first.length).toBe(1); expect(first[0]).not.toBe(before);
+    cache.invalidateResource(3, 3); const [dug] = await frame(); expect(ground()).not.toBe(before); expect(dug).toBe(ground());
+    const again = await frame(60); expect(again.length).toBe(1); expect(again[0]).not.toBe(ground());
+    raining = false; expect(await frame()).toEqual([ground()]);
+  });
+  it('makes the ground wet again wherever it was painted again: art that came later, a dug tile', async () => {
+    const { recordingArt, recordingCanvasFactory } = await import('./testing/draw-list-recorder.js'), { WetLand } = await import('./wet-land.js'), lazy = await import('./lazy-art.js');
+    let resolve!: () => void;
+    lazy.setLazyArtLoaderForTests(name => new Promise(done => { resolve = () => done({ ...(recordingArt() as unknown as Record<string, unknown>)[name] as object, name } as never); }));
+    try {
+      const slot = lazy.artSlot('tile_cf_lazy_wet_probe'), base = recordingArt(), ordered: string[] = [];
+      let loading = true;
+      const art = new Proxy({}, { get: (_target, key) => { if (loading) void slot.value; return (base as unknown as Record<string | symbol, unknown>)[key]; } }) as OverworldArt;
+      const cache = new GroundChunkCache(512, recordingCanvasFactory().create), wet = new WetLand({ roof: async () => null, puddles: async () => null, cloud: async () => null,
+        ground: async (_canvas, order) => { ordered.push(`${order.squareX},${order.squareY}`); return { image: { width: 512 } as ImageBitmap, close: () => {}, puddles: [] }; } });
+      cache.wet = wet; wet.begin({ wet: 1, pools: 1, day: 1, nowMs: 1_000, light: null }, { covered: () => false, closed: () => false });
+      const terrain = terrainForSpace(spaceDefinitionFor(30000, { spaceId: 60000, residenceSpaceId: 30000, residenceExpansionRank: 1, residenceArchitectureJson: JSON.stringify({ recipeVersion: 1, revision: '0', cells: [] }) })!, 1, 1);
+      const context = { drawImage: vi.fn(), save: vi.fn(), restore: vi.fn(), fillRect: vi.fn(), globalAlpha: 1, getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), imageSmoothingEnabled: false } as unknown as CanvasRenderingContext2D;
+      const frames = async (): Promise<void> => { for (let n = 0; n < 30; n += 1) { cache.draw(context, art, terrain, 0, 0, 1, 256, 256); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
+      await frames(); const first = [...ordered]; expect(first).toContain('0,0'); expect(new Set(first).size).toBe(first.length);
+      loading = false; resolve(); await vi.waitFor(() => expect(slot.ready).toBe(true));
+      await frames(); expect(ordered.slice(first.length)).toEqual(first);
+      await frames(); expect(ordered.length).toBe(2 * first.length);
+      cache.invalidateResource(3, 3); await frames(); expect(ordered.slice(2 * first.length)).toEqual(['0,0']);
+      // The sea paints its foam into the ground many times a second. That is no new ground.
+      const { SeaWash } = await import('./sea-wash.js'), { markCanvasRevision } = await import('./webgl/hooks.js'), canvasAt = (cache as unknown as { chunks: { peek(x: number, y: number): HTMLCanvasElement } }).chunks.peek(0, 0), before = ordered.length;
+      const surf = vi.spyOn(SeaWash.prototype, 'washes').mockReturnValue(true);
+      try { for (let wave = 1; wave < 6; wave += 1) { markCanvasRevision(canvasAt, 1_000 + wave); await frames(); } } finally { surf.mockRestore(); }
+      expect(ordered.length).toBe(before);
+      markCanvasRevision(canvasAt, 2_000); await frames(); expect(ordered.slice(before)).toEqual(['0,0']);
+    } finally { lazy.setLazyArtLoaderForTests(null); }
+  });
 });
