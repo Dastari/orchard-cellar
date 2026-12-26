@@ -3,6 +3,7 @@ import {
   areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
   type AreaGuest, type ContentRegistry, type PrivateAreaDefinition, type TownLawDefinition, type Trespass, type TrespassStage, type Welcome,
 } from '@orchard/sim';
+import { calendarAt } from '@orchard/sim/calendar-pace';
 import { gameHour, second, type TownServices, type TownTick } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -28,6 +29,7 @@ type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 /** What the world lends to this file. */
 export interface AreaServices {
   /** What there is to know about somebody: whether they are new, and what their quests want. */ readonly guest: (ctx: Context, identity: Identity) => AreaGuest;
+  /** Whoever let them in has gone back to bed just now, so they get time to go. */ readonly justServed?: (ctx: Context, identity: Identity, area: string) => boolean;
 }
 export interface Trespasser { readonly one: Position; readonly area: PrivateAreaDefinition; /** Somebody who sees them now would speak. */ readonly unseen: boolean }
 
@@ -49,11 +51,15 @@ const rowOf = (identity: Identity, now: Trespass, seenBy: bigint): Row => ({ ide
 const factOf = (row: Row | null): Trespass | null => row === null ? null : { ...row, stage: row.stage as TrespassStage };
 const looksFor = (ctx: Context, identity: Identity): boolean => { const stage = ctx.db.town_sought.identity.find(identity)?.stage; return stage !== undefined && stage !== 'sitting'; };
 
+/** What the calendar said so many real ticks ago, however long a day of the game lasts. */
+const calendarBefore = ({ tick, calendarTick, lead }: TownTick, real: bigint): bigint => {
+  const before = lead === undefined ? calendarTick - real : calendarAt(lead, tick > real ? tick - real : 0n); return before > 0n ? before : 0n;
+};
 /** One tick: who is inside, who has gone, whose time is over. It returns everybody who is where they should not be. */
 export function tickPrivateAreas(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, closing: (one: Position, area: PrivateAreaDefinition) => void, callOff: (identity: Identity) => void): readonly Trespasser[] {
   const registry = services.registry(ctx), { tick } = env, found: Trespasser[] = [];
   if (registry.privateAreas.size === 0) return found;
-  const rule = law.trespass, grace = second(rule.closingSeconds), hour = gameHour(env.calendarTick), hourBefore = gameHour(env.calendarTick > grace ? env.calendarTick - grace : 0n), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
+  const rule = law.trespass, grace = second(rule.closingSeconds), hour = gameHour(env.calendarTick), hourBefore = gameHour(calendarBefore(env, grace)), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
   for (const [index, one] of env.players.entries()) {
     here.add(one.identity.toHexString());
     const row = ctx.db.trespass.identity.find(one.identity), turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);
@@ -65,7 +71,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     // What was kept may be some seconds old. Before anybody becomes a trespasser it is worked out again.
     if (closed.length > 0 && (row === null || row.stage === 'left' || row.stage === 'away' || turn % LOOK_TICKS === 0n)) closed = closedFor(welcomeNow(ctx, services.areas, registry, one.identity));
     const area = closed.find(({ id }) => id === row?.area) ?? closed[0] ?? null;
-    const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared: area !== null && areaIsOpen(area, hourBefore), seen: false, sought: looksFor(ctx, one.identity) });
+    const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared: area !== null && (areaIsOpen(area, hourBefore) || services.areas.justServed?.(ctx, one.identity, area.id) === true), seen: false, sought: looksFor(ctx, one.identity) });
     if (row?.stage === 'called' && next.row?.stage !== 'called' && area === null) callOff(one.identity);
     if (next.row === null) { if (row !== null) ctx.db.trespass.identity.delete(one.identity); continue; }
     if (row === null || row.stage !== next.row.stage || row.area !== next.row.area || row.dueTick !== next.row.dueTick) keep(ctx, rowOf(one.identity, next.row, next.row.stage === 'closing' ? 0n : row?.seenBy ?? 0n));

@@ -4,6 +4,7 @@ import {
   isChild, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
 import { belongs, isLedOut, minds, seenInside, tickPrivateAreas, type AreaServices, type Trespasser } from './private-areas.js';
@@ -77,6 +78,7 @@ export interface TownServices {
 }
 export interface TownTick {
   readonly tick: bigint; readonly calendarTick: bigint; readonly players: readonly Position[]; readonly watch: Watch;
+  /** How the calendar runs beside the real clock. Left out: at the pace of the old day. */ readonly lead?: CalendarLead;
   readonly ground: (spaceId: number, definition: string) => CollisionMap | null;
   /** On a deck, and not below it or in a boat. Each level has its own private areas. */
   readonly up: (one: Position) => boolean;

@@ -99,7 +99,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
-import { callShopkeeper, isCalledUp, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, type NightShopServices } from './night-shops.js';
+import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { gameHour, askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
@@ -32111,7 +32111,7 @@ export const stepWorld = spacetimedb.reducer(
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick, lead);
     tickNightShops(ctx, activeContentRegistry, { tick: authorityTick, hour: gameHour(calendarTick), players: outdoorPlayers });
-    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
+    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, lead, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
     }, regions: () => tickMapRegions(ctx, tickLiveMapRuntime?.key) });
@@ -33166,8 +33166,9 @@ const townServices: TownServices = {
   areas: {
     guest: (ctx, identity) => ({
       everywhere: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ) || ctx.db.passage_rider.identity.find(identity) !== null,
-      business: questBusiness(ctx, questServices, identity), facts: () => questFacts(ctx, questServices, identity),
+      business: questBusiness(ctx, questServices, identity), letIn: letInBy(ctx, contentRegistry(ctx), identity), facts: () => questFacts(ctx, questServices, identity),
     }),
+    justServed: (ctx, identity, area) => wasJustServed(ctx, contentRegistry(ctx), identity, area),
   },
 };
 const nightShopServices: NightShopServices = {

@@ -20,7 +20,9 @@ describe('where one may be', () => {
   it('is everywhere in a shop by day but behind the counter doors, and nowhere at night', () => {
     expect(names(closedAreasAt(registry, [], at(STORE, 16, 22), 12, STRANGER))).toEqual([]);
     expect(names(closedAreasAt(registry, [], at(STORE, 20, 13), 12, STRANGER))).toEqual(['harbour_provisions_rooms']);
-    expect(names(closedAreasAt(registry, [], at(STORE, 16, 22), 22, STRANGER))).toEqual(['harbour_provisions']);
+    expect(names(closedAreasAt(registry, [], at(STORE, 16, 22), 2, STRANGER))).toEqual(['harbour_provisions']);
+    // The general store serves until one.
+    expect(names(closedAreasAt(registry, [], at(STORE, 16, 22), 0, STRANGER))).toEqual([]);
   });
   it('is always the taproom of the inn, and never the room of its keeper', () => {
     for (let hour = 0; hour < 24; hour += 1) { expect(closedAreasAt(registry, [], at(INN, 16, 22), hour, STRANGER)).toEqual([]); expect(names(closedAreasAt(registry, [], at(INN, 7, 13), hour, STRANGER))).toEqual(['willow_lantern_mara']); }
@@ -57,12 +59,14 @@ describe('where one may be', () => {
     expect(areaNotice({ open: [{ from: 7, to: 21 }], minds: 'own' }, 23)).toBe('Closed, opens at 7'); expect(areaNotice({ open: [], minds: 'own' }, 12)).toBe('Private'); expect(areaNotice({ open: [], minds: 'guards' }, 12)).toBe('Guards only');
   });
   it('shows a closed door from outside only to whom it is closed', () => {
-    expect(closedDoor(registry, STORE, 23, STRANGER)?.id).toBe('private_area:harbour_provisions'); expect(closedDoor(registry, STORE, 12, STRANGER)).toBeNull(); expect(closedDoor(registry, INN, 23, STRANGER)).toBeNull();
-    expect(closedDoor(registry, STORE, 23, { everywhere: true, areas: new Set() })).toBeNull(); expect(closedDoor(registry, STORE, 23, { everywhere: false, areas: new Set(['private_area:harbour_provisions']) })).toBeNull();
+    expect(closedDoor(registry, STORE, 2, STRANGER)?.id).toBe('private_area:harbour_provisions'); expect(closedDoor(registry, STORE, 12, STRANGER)).toBeNull(); expect(closedDoor(registry, STORE, 23, STRANGER)).toBeNull(); expect(closedDoor(registry, INN, 23, STRANGER)).toBeNull();
+    expect(closedDoor(registry, STORE, 2, { everywhere: true, areas: new Set() })).toBeNull(); expect(closedDoor(registry, STORE, 2, { everywhere: false, areas: new Set(['private_area:harbour_provisions']) })).toBeNull();
   });
   it('is opened by somebody who waits there, or by what the area itself asks for', () => {
     const tavi = BigInt(registry.npcs.get('npc:willow_storekeeper')!.runtimeId), facts = () => ({ statistic: () => 0n, itemCount: () => 0, questState: () => 'active' }) as never;
     expect([...welcomeTo(registry, { everywhere: false, business: new Set([tavi]), facts }).areas]).toEqual(['private_area:harbour_provisions', 'private_area:harbour_provisions_rooms']);
+    // A keeper who was called out of bed opens the shop, and not their bedroom.
+    expect([...welcomeTo(registry, { everywhere: false, business: new Set(), letIn: new Set(['private_area:harbour_provisions']), facts }).areas]).toEqual(['private_area:harbour_provisions']);
     const asks = withAreas(written({ leave: [{ questState: { quest: 'quest:any_errand', state: 'active' } }] }));
     expect(welcomeTo(asks, { everywhere: false, business: new Set(), facts }).areas.size).toBe(1);
   });

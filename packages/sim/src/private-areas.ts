@@ -81,10 +81,10 @@ export function areaNotice(area: Pick<PrivateAreaDefinition, 'open' | 'minds'>, 
 /** Whoever may be there without asking. */
 export interface Welcome { /** Nothing at all is closed to them: somebody new, in a scene, asleep. */ readonly everywhere: boolean; /** Areas that a quest, a rank or an invitation opens. */ readonly areas: ReadonlySet<string> }
 /** What there is to know about somebody who stands before a private door. */
-export interface AreaGuest { /** New, in a scene, or held by the law itself. */ readonly everywhere: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; readonly facts: () => QuestFacts }
+export interface AreaGuest { /** New, in a scene, or held by the law itself. */ readonly everywhere: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** Areas that somebody has opened for them just now, as a shopkeeper does after a knock. */ readonly letIn?: ReadonlySet<string>; readonly facts: () => QuestFacts }
 export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome {
   if (guest.everywhere) return { everywhere: true, areas: new Set() };
-  const areas = new Set<string>(), expected = (npc: string): boolean => { const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId; return id !== undefined && guest.business.has(BigInt(id)); };
+  const areas = new Set<string>(guest.letIn), expected = (npc: string): boolean => { const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId; return id !== undefined && guest.business.has(BigInt(id)); };
   for (const area of registry.privateAreas.values()) if (area.belongs.some(expected) || area.leave.some(written => questConditionMet(questCondition(written), guest.facts()))) areas.add(area.id);
   return { everywhere: false, areas };
 }
