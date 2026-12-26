@@ -1,10 +1,10 @@
-import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
 import { belongs, isLedOut, minds, seenInside, tickPrivateAreas, type AreaServices, type Trespasser } from './private-areas.js';
@@ -12,6 +12,7 @@ import { goAfter, isPursuing, stepPursuits } from './private-answers.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import type { Watch } from './watching.js';
 import { deckParts } from './decks.js';
+import { ringTownAlarm } from './town-bell.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -437,6 +438,8 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
       } else {
         ctx.db.town_hand.identity.delete(hand.identity);
         say(ctx, law, npc, 'call', tick);
+        // A theft rings the bell, once for each chase. Somebody who only stands where they should not never does, but may still turn into a thief.
+        if (ctx.db.town_sought.identity.find(hand.identity) === null || isLedOut(ctx, hand.identity)) ringTownAlarm(ctx, tick);
         seek(ctx, found.towards, tick, tick + second(guard ? 0 : law.chase.callSeconds));
       }
     }

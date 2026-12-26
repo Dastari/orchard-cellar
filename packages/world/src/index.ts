@@ -101,7 +101,8 @@ import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTra
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_pursuit } from './private-answers.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
-import { askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
+import { gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -689,6 +690,7 @@ import {
   clockMinutesAtDayProgress,
   isBreadDay,
   childAsleep,
+  keeperAsleep, NIGHT_PRICE_GRACE_SECONDS, nightDearerPermille,
   isChild,
   keptWhole,
   createHandlerRegistry,
@@ -4158,7 +4160,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
-  trespass, area_welcome, area_pursuit,
+  trespass, area_welcome, area_pursuit, night_guest,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -9909,6 +9911,12 @@ export const ownPrivateAreas = spacetimedb.view(
   (view) => ownPrivateAreasRows(view as unknown as WorldReducerContext),
 );
 
+/** The shopkeeper the caller has called out of bed. */
+export const ownNightShop = spacetimedb.view(
+  { name: 'own_night_shop', public: true }, t.array(ownNightShopRow),
+  (view) => ownNightShopRows(view as unknown as WorldReducerContext),
+);
+
 /** The lock the caller works at. */
 export const ownTownLock = spacetimedb.view(
   { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
@@ -12570,7 +12578,7 @@ function objectGrowthTimeline(ctx: WorldReducerContext, definition: import('@orc
   const seasonTicks = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
   return { intervals: objectEnvironmentIntervals(epochs, from ?? now, now, local, undefined, typeof lead === 'bigint' ? [] : lead),
     environment: { ...local, season: SEASONS[Number((safeNowCal / seasonTicks) % BigInt(SEASONS.length))]!,
-      raining: rainForWeatherMode(current.weatherMode, safeNowCal) } };
+      raining: rainForWeatherMode(current.weatherMode, safeNowCal, dayMinutesOf(lead)) } };
 }
 
 /** Only the authority owns lifecycle anchors. Existing subscribed stateJson
@@ -23949,6 +23957,7 @@ function activeMerchantSession(ctx: WorldReducerContext, requireShop: boolean) {
     }
   }
   const seen = questPersonSeen(ctx, questServices, active.npcId, active.nodeId);
+  if (requireShop && seen.standIn === undefined && keeperAsleep(registry, npc)) throw new SenderError('npc_asleep');
   if (!personWithinReach(position, npc, seen) || seen.standIn === undefined && deckBetween(ctx, position, npc)) throw new SenderError('merchant_out_of_range');
   return { active, merchant, npc, position, seen };
 }
@@ -24064,7 +24073,7 @@ export const interactNpc = spacetimedb.reducer(
       || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
-    if (childAsleep(registry, npc)) throw new SenderError('npc_asleep');
+    if (childAsleep(registry, npc) || (seen.standIn === undefined && keeperAsleep(registry, npc))) throw new SenderError('npc_asleep');
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
@@ -25071,6 +25080,12 @@ function updateEquippedFromInventory(
   updateEquippedForIdentity(ctx, ctx.sender, containers);
 }
 
+/** What somebody asks more who was called out of bed. It counts for what they sell, never for what they pay. */
+function nightDearer(ctx: WorldReducerContext, registry: ContentRegistry, npcId: bigint): number {
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, before = tick - BigInt(NIGHT_PRICE_GRACE_SECONDS * AUTHORITY_HZ), lead = calendarLead(ctx.db);
+  return nightDearerPermille(registry, npcId, gameHour(calendarAt(lead, tick)), gameHour(calendarAt(lead, before > 0n ? before : 0n)));
+}
+
 /** Purchases re-read wallet and inventory, preflight the complete mixed cart,
  * and commit inventory, deed claim, currency, and statistics in one reducer
  * transaction. Any rejection rolls the entire cart back. */
@@ -25092,7 +25107,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     }
   }
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank));
+  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId) + nightDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank));
   if (!planned.ok) throw new SenderError(planned.code);
   const homesteadGrantLines = lines.filter((line) => (
     runtimeItemPurchaseGrant(registry, line.itemKind) === 'homestead_claim'
@@ -29758,7 +29773,7 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
   // A pool keeps its number when it comes back elsewhere: without the count of its lives every catch there would be the last one again.
   const catchSeed = [worldSeed, ctx.sender.toHexString(), pool.id, pool.activationOrdinal, pool.richness, 'fishing.catch'];
   const catchResult = resolveFishingLoot(contentRegistry(ctx).loots, [...catchSeed], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler), ...catchBonusModifiers(modifiers)],
-  poolDefinition.loot, characterBalance, fishingHour(ctx, cropCalendarTick(ctx)));
+  poolDefinition.loot, characterBalance, fishingHour(ctx, cropCalendarTick(ctx), dayMinutesOf(calendarLead(ctx.db))));
   const fishCaught = runtimeTaggedLootTotals(registry, catchResult.drops, 'food.fish');
   if (fishCaught === null) throw new SenderError('loot_item_definition_missing');
   ctx.db.fishing_cast.identity.delete(ctx.sender);
@@ -30989,7 +31004,7 @@ export const stepWorld = spacetimedb.reducer(
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
-      const raining = rainForWeatherMode(weatherMode, calendarTick);
+      const raining = rainForWeatherMode(weatherMode, calendarTick, dayMinutesOf(lead));
       if (raining) waterCropsInTheRain(ctx, authorityTick, updateCounters);
       // Cadence: TREE_REGROWTH_SWEEP_TICKS. The index union bounds work to
       // active regrowth plus legacy depleted trees requiring a one-time reset.
@@ -31444,7 +31459,7 @@ export const stepWorld = spacetimedb.reducer(
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
         const state = sailHelm(ctx.db, helm, ship, { x: row.x, y: row.y, facing: player.facing, spaceId: row.spaceId }, bare,
-          sailingWeather(seaOf(contentRegistry(ctx), row.spaceId), isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', isWindDirectionMode(direction) ? direction : 'auto', calendarTick, skills),
+          sailingWeather(seaOf(contentRegistry(ctx), row.spaceId), isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', isWindDirectionMode(direction) ? direction : 'auto', calendarTick, skills, dayMinutesOf(lead)),
           authorityTick, ctx.timestamp.microsSinceUnixEpoch);
         haulNet(ctx.db, wildlifeRegistry, mount, state, row, state, calendarTick, authorityTick);
         player = { ...player, position: { x: state.x, y: state.y }, 
@@ -31501,7 +31516,7 @@ export const stepWorld = spacetimedb.reducer(
         const { huntersStride, softStep } = mounted || ranks === null ? { huntersStride: 0, softStep: 0 } : combatSkillEffects(wildlifeRegistry, ranks);
         const sailing = medium === 'water' && ranks !== null ? sailingSkillEffects(wildlifeRegistry, ranks) : null;
         const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
-        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', calendarTick);
+        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', calendarTick, dayMinutesOf(lead));
         const statuses = mounted ? [] : statusesOf(ctx.db, row, authorityTick);
         const fairWind = sailing === null ? 0 : fairWindPercent(wildlifeRegistry, ctx.db.player_effect.by_identity.filter(row.identity), authorityTick);
         for (const intent of drained.intents) {
@@ -31655,7 +31670,7 @@ export const stepWorld = spacetimedb.reducer(
       if (medium === 'water' && mount !== null) {
         const steered = helm === null ? null : ctx.db.ship_helm.boatId.find(mount.id);
         sailPastDrift(ctx.db, wildlifeRegistry, mount, sailingShip(mount.kind)?.beam ?? 16, { x: nextPosition.x, y: nextPosition.y, heading: steered?.heading ?? facingHeading(nextPosition.facing as Direction), speed: steered?.speed ?? (moved ? 1 : 0) },
-          row, bare, { weather: isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick, tick: authorityTick });
+          row, bare, { weather: isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick, tick: authorityTick, dayMinutes: dayMinutesOf(lead) });
         const hunted = steered === null ? null : shipOf(ctx.db, mount);
         if (steered !== null && hunted !== null) stepSeaHunt(ctx.db, wildlifeRegistry, mount, hunted, steered, row, bare, calendarTick, authorityTick, {
           mend: id => { const hull = ctx.db.world_npc.id.find(id), whole = hull === null ? 0 : runtimeNpcDefinition(contentRegistry(ctx), hull)?.health ?? 0; if (hull !== null && hull.health > 0 && hull.health < whole) updateWorldNpc(ctx, { ...hull, health: hull.health + 1, lastHitCritical: false, authorityTick }); },
@@ -32101,7 +32116,7 @@ export const stepWorld = spacetimedb.reducer(
       updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
       recordTickRowTouch(updateCounters, 'npcUpdates');
       updateCounters.nonWildlifeNpcUpdates += 1;
-    }, tickLiveMapRuntime !== null, rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick),
+    }, tickLiveMapRuntime !== null, rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick, dayMinutesOf(lead)),
     additional.compiled, ({ spaceId, x, y }) => {
       let location = climates.get(spaceId);
       if (!location) {
@@ -32114,9 +32129,9 @@ export const stepWorld = spacetimedb.reducer(
       }
       const biome = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))
         ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
-      return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
+      return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined }, dayMinutesOf(lead));
     }, enterpriseTargetForNpc, (npcId, playedTicks) => isAwaited(onlinePlayers.map(player => player.identity), npcId, playedTicks,
-      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead);
+      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead, npcId => isCalledUp(ctx, npcId));
     const occupiedHomesteadSpaces = new Set<number>();
     for (const spaceId of playersBySpace.keys()) {
       if (spaceId >= FIRST_HOMESTEAD_SPACE_ID) occupiedHomesteadSpaces.add(spaceId);
@@ -32136,6 +32151,7 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick, lead);
+    tickNightShops(ctx, activeContentRegistry, { tick: authorityTick, hour: gameHour(calendarTick), players: outdoorPlayers });
     const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, lead, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
@@ -33043,7 +33059,7 @@ const magicServices = {
   rainFallsIn(ctx: WorldReducerContext, spaceId: number): boolean {
     const environment = ctx.db.world_environment.id.find(0), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
     return environment !== null && space !== undefined && spaceReceivesRain(space, effectiveSpaceAdminBoolean(ctx, spaceId, 'weather'))
-      && rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', cropCalendarTick(ctx));
+      && rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', cropCalendarTick(ctx), dayMinutesOf(calendarLead(ctx.db)));
   },
   /** How long the fruit of a tree takes to ripen; 0 for anything that bears none. */
   fruitCooldownTicks: (ctx: WorldReducerContext, row: WorldResourceRow): bigint =>
@@ -33213,15 +33229,22 @@ const townServices: TownServices = {
     guest: (ctx, identity) => ({
       everywhere: ctx.db.passage_rider.identity.find(identity) !== null,
       newcomer: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ),
-      business: questBusiness(ctx, questServices, identity), owesTown: owesTown(ctx, identity), facts: () => questFacts(ctx, questServices, identity),
+      business: questBusiness(ctx, questServices, identity), owesTown: owesTown(ctx, identity), letIn: letInBy(ctx, contentRegistry(ctx), identity), facts: () => questFacts(ctx, questServices, identity),
     }),
+    justServed: (ctx, identity, area) => wasJustServed(ctx, contentRegistry(ctx), identity, area),
   },
+};
+const nightShopServices: NightShopServices = {
+  welcome: (ctx, identity, { areas }) => { const row = ctx.db.area_welcome.identity.find(identity); return row !== null && (row.everywhere || row.newcomer || areas.some(area => row.areas.includes(area) && !row.blocked.includes(area))); },
+  hour: ctx => gameHour(cropCalendarTick(ctx)),
 };
 /** Everything a player does with the things of a town goes through these. */
 const inTown = (ctx: WorldReducerContext): void => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
 };
+/** A knock at a shop that is closed, or the bell at the inn. */
+export const callForShopkeeper = spacetimedb.reducer({ npcId: t.u64() }, (ctx, { npcId }) => { inTown(ctx); callShopkeeper(ctx, contentRegistry(ctx), nightShopServices, npcId); });
 export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
 export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
 export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });

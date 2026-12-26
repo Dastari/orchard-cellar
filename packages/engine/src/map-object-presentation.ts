@@ -55,6 +55,7 @@ import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { MapPiece } from './deck-view.js';
+import { wetSkinsOf } from './wet-skins.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 
@@ -670,6 +671,7 @@ export function enqueueMapObjects(
         frame.width * options.scale,
         frame.height * options.scale,
       );
+      if (!seaSize) wetSkinsOf(options.context)?.draw(options.context, asset, frame, (direct ? screenX : 0) - asset.anchor[0] * options.scale, (direct ? screenY : 0) + (-asset.anchor[1] + groundTopOffset) * options.scale, options.scale, object.tileX * 911 + object.tileY * 13);
       if (!direct) options.context.restore();
     };
     const tie = stamp.tie ??= authoredMapContentPainterTie(

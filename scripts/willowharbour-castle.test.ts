@@ -8,7 +8,8 @@ import {
 } from '../packages/sim/src/index.js';
 import { deckRope } from '../packages/sim/src/climbing-rope.js';
 import { deckLayer, sameLevel } from '../packages/sim/src/deck.js';
-import { privateAreasAt } from '../packages/sim/src/private-areas.js';
+import { closedAreasAt, privateAreasAt } from '../packages/sim/src/private-areas.js';
+import { islandDoors } from '../packages/sim/src/living/harbour.js';
 import { createIslandWalker, mapCollision } from '../packages/engine/src/island-walker.js';
 import { deckWalks } from './deck-walks.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
@@ -99,6 +100,20 @@ describe('the castle in the north of Willowharbour', () => {
       const whose = (x: number, y: number, deck: boolean) => privateAreasAt(registry, document.regions!, { spaceId: TOPSIDE_SPACE_ID, x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED, deck }).map(({ id, minds }) => [id, minds]);
       for (const { floor, open, stairs } of CASTLE_DECKS) for (const [x, y] of [...floor, ...open, ...stairs.map(([left, , , bottom]) => [left, bottom] as const)]) { expect(whose(x, y, true), `${x},${y}`).toEqual([['private_area:castle_walls', 'guards']]); expect(whose(x, y, false), `${x},${y}`).toEqual([]); }
       expect(whose(158, 358, false)).toEqual([]); const { out } = registry.privateAreas.get('private_area:castle_walls')!; expect(positionCollides(at(out!.tileX, out!.tileY).position, map)).toBe(false);
+    });
+    it('put whoever a guard leads out of the castle where one may be at any hour, with a free way to the street before the gate', () => {
+      const stranger = { everywhere: false, areas: new Set<string>() }, shut = (x: number, y: number, hour: number) => closedAreasAt(registry, document.regions!, { spaceId: TOPSIDE_SPACE_ID, x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED }, hour, stranger).map(({ id }) => id);
+      const rooms = [...registry.spaces.values()].filter(({ id }) => id.startsWith('space:castle_')).flatMap(({ spaceId }) => { const doors = islandDoors(registry, spaceId); return doors === null || doors === undefined ? [] : [[doors.exit.toTileX, doors.exit.toTileY] as const]; });
+      const { out } = registry.privateAreas.get('private_area:castle_walls')!, ends = [...rooms, [out!.tileX, out!.tileY] as const]; expect(rooms.length).toBeGreaterThan(3);
+      const { walk } = createIslandWalker(document);
+      for (const hour of [2, 6.5, 12, 20.9, 21, 23]) {
+        const seen = new Set(['147,363']), next: (readonly [number, number])[] = [[147, 363]]; expect(shut(147, 363, hour)).toEqual([]);
+        for (let at = next.shift(); at !== undefined; at = next.shift()) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const x = at[0] + dx, y = at[1] + dy; if (x < 90 || x > 186 || y < 334 || y > 366 || seen.has(`${x},${y}`) || !walk(x, y, -dx, -dy) || shut(x, y, hour).length > 0) continue;
+          seen.add(`${x},${y}`); next.push([x, y]);
+        }
+        for (const [x, y] of ends) { expect(shut(x, y, hour), `${x},${y} at ${hour}`).toEqual([]); expect(seen.has(`${x},${y}`), `from ${x},${y} at ${hour}`).toBe(true); }
+      }
     });
     it('lie on the rounds of the guards of the town, and every stop there leads to the next', () => {
       const near = ({ tileY }: TownPlace) => tileY < 366, place = ({ tileX, tileY, deck: up }: TownPlace) => ({ ...site(TOPSIDE_SPACE_ID, tileX, tileY), ...(up ? { deck: true } : {}) });

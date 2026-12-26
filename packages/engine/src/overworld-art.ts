@@ -16,6 +16,7 @@ import { FOE_EFFECTS, type FoeMissileSprite } from './foe-missiles.js';
 import { FOE_ACTORS, foePicture, type FoeMoment } from './foe-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName, VINE_ART, VINE_GRAPES } from './tree-art.js';
+import { wetSkinsOf } from './wet-skins.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { receiverColor } from './receiver-frame-source.js';
 import type { RgbColor } from './lighting.js';
@@ -2220,6 +2221,7 @@ export function drawAuthoredOverworldObject(
     destinationWidth,
     destinationHeight,
   );
+  wetSkinsOf(context)?.draw(context, asset, selected, destinationX, destinationY, zoom * assetScale, Math.floor(x) * 911 + Math.floor(y) * 13);
   const selectedOverlay = contentsOverlay === undefined || asset.name !== 'prop_basket_press'
     ? null : frame(asset, contentsOverlay, 0);
   const overlay = selectedOverlay === null ? null : worldAssetFrameSource(context, asset, selectedOverlay);

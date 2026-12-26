@@ -8,6 +8,7 @@ import {
   authorityDayProgress,
   dayProgressAtClockTime,
 } from './time.js';
+import { showerFalls, showersOfDay, windTurnAt } from './showers.js';
 
 export const WEATHER_MODES = ['auto', 'rain', 'clear', 'cloudy', 'wind'] as const;
 /** What a world stores. `auto` is the first 7-day fixed calendar; `auto_varied` is the 7-day varied calendar;
@@ -16,8 +17,6 @@ export const WEATHER_MODES = ['auto', 'rain', 'clear', 'cloudy', 'wind'] as cons
 export type WeatherMode = (typeof WEATHER_MODES)[number] | 'auto_varied' | 'auto_short';
 export const WIND_DIRECTION_MODES = ['auto', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type WindDirectionMode = (typeof WIND_DIRECTION_MODES)[number];
-/** The wind turns three times each slow day: at 06:00, 14:00 and 22:00 (World-D4). */
-export const WIND_TURNS_PER_DAY = 3;
 
 export interface WeatherVisualState {
   readonly raining: boolean;
@@ -47,27 +46,20 @@ export function nextWindDirectionMode(mode: WindDirectionMode): WindDirectionMod
   return WIND_DIRECTION_MODES[(index + 1) % WIND_DIRECTION_MODES.length] ?? 'auto';
 }
 
-/** Eight-hour wind turn index (06:00, 14:00, 22:00). */
-export function windSlotAtTick(authorityTick: bigint): bigint {
-  const safe = authorityTick < 0n ? 0n : authorityTick;
-  const ticksPerDay = BigInt(AUTHORITY_TICKS_PER_DAY);
-  const day = safe / ticksPerDay;
-  const slotOfDay = ((safe % ticksPerDay) * BigInt(WIND_TURNS_PER_DAY)) / ticksPerDay;
-  return day * BigInt(WIND_TURNS_PER_DAY) + slotOfDay;
-}
-
-export function windVectorAtTick(authorityTick: bigint): readonly [number, number] {
-  const automatic = WIND_DIRECTION_MODES[
-    1 + Number(windSlotAtTick(authorityTick) % BigInt(WIND_DIRECTION_MODES.length - 1))
-  ] ?? 'e';
+/** The way the wind blows on one of its turns, counted from the first day on. */
+export function windVectorOfTurn(turn: bigint): readonly [number, number] {
+  const automatic = WIND_DIRECTION_MODES[1 + Number(turn % BigInt(WIND_DIRECTION_MODES.length - 1))] ?? 'e';
   return automatic === 'auto' ? WIND_VECTORS.e : WIND_VECTORS[automatic];
 }
+export const windVectorAtTick = (authorityTick: bigint, dayMinutes?: number): readonly [number, number] =>
+  windVectorOfTurn(windTurnAt(authorityTick, dayMinutes));
 
 export function windVectorForMode(
   mode: WindDirectionMode,
   authorityTick: bigint,
+  dayMinutes?: number,
 ): readonly [number, number] {
-  return mode === 'auto' ? windVectorAtTick(authorityTick) : WIND_VECTORS[mode];
+  return mode === 'auto' ? windVectorAtTick(authorityTick, dayMinutes) : WIND_VECTORS[mode];
 }
 
 export function isWeatherMode(value: string): value is WeatherMode {
@@ -139,9 +131,9 @@ export function scheduledRainAtTick(
   authorityTick: bigint,
   mode: 'auto' | 'auto_varied' | 'auto_short',
   seasonDays = DAYS_PER_SEASON,
+  dayMinutes?: number,
 ): boolean {
   const day = authorityDayIndex(authorityTick);
-  const progress = authorityDayProgress(authorityTick);
   const daysInSeason = BigInt(seasonDays);
   const season = Number((day / daysInSeason) % 4n);
   const dayOfSeason = Number(day % daysInSeason);
@@ -151,16 +143,13 @@ export function scheduledRainAtTick(
     : mode === 'auto_varied'
       ? variedRainDays(year, season)
       : shortSeasonRainDays(year, season);
-  const [begin, end] = season === 1
-    ? [dayProgressAtClockTime(10, 24), dayProgressAtClockTime(15, 36)]
-    : season === 3
-      ? [dayProgressAtClockTime(9, 36), dayProgressAtClockTime(14, 24)]
-      : [dayProgressAtClockTime(9), dayProgressAtClockTime(17)];
-  return rainDays.includes(dayOfSeason) && progress >= begin && progress <= end;
+  const safe = authorityTick < 0n ? 0n : authorityTick;
+  return rainDays.includes(dayOfSeason) && showerFalls(season, Number(safe % BigInt(AUTHORITY_TICKS_PER_DAY)), dayMinutes);
 }
 
-export function rainForWeatherMode(mode: WeatherMode, authorityTick: bigint): boolean {
-  return weatherVisualState(mode, authorityTick).raining;
+/** Every rule that asks for rain says how long a day lasts, for a longer day has more showers (`showers.ts`). */
+export function rainForWeatherMode(mode: WeatherMode, authorityTick: bigint, dayMinutes?: number): boolean {
+  return weatherVisualState(mode, authorityTick, 'auto', dayMinutes).raining;
 }
 
 /** Legacy 15-minute / 7-day-season rain check, used solely when settling pre-World-D4 epochs during migration. */
@@ -211,9 +200,10 @@ export function weatherVisualState(
   mode: WeatherMode,
   authorityTick: bigint,
   windDirection: WindDirectionMode = 'auto',
+  dayMinutes?: number,
 ): WeatherVisualState {
   const progress = authorityDayProgress(authorityTick);
-  const [windDirectionX, windDirectionY] = windVectorForMode(windDirection, authorityTick);
+  const [windDirectionX, windDirectionY] = windVectorForMode(windDirection, authorityTick, dayMinutes);
   const directed = (state: Omit<WeatherVisualState, 'windDirectionX' | 'windDirectionY'>): WeatherVisualState => ({
     ...state,
     cloudCover: state.cloudShadow,
@@ -266,12 +256,15 @@ export function weatherVisualState(
     dayProgressAtClockTime(17, 12),
     dayProgressAtClockTime(19, 36),
   ) : 0;
-  const raining = scheduledRainAtTick(authorityTick, mode);
+  const raining = scheduledRainAtTick(authorityTick, mode, DAYS_PER_SEASON, dayMinutes);
+  const showers = showersOfDay(season, dayMinutes), tickOfDay = Number(authorityTick < 0n ? 0n : authorityTick % BigInt(AUTHORITY_TICKS_PER_DAY));
+  // Between two showers the sky stays grey.
+  const between = rainDay && !raining && tickOfDay > showers[0]!.from && tickOfDay < showers.at(-1)!.until;
   return daylightClouds(directed({
     raining,
     cloudShadow: raining
       ? 0.86
-      : seasonal.cloudBase + Math.max(fairWeather * seasonal.cloudPulse, rainBuildUp * 0.38),
+      : between ? 0.7 : seasonal.cloudBase + Math.max(fairWeather * seasonal.cloudPulse, rainBuildUp * 0.38),
     wind: raining
       ? seasonal.rainWind
       : seasonal.windBase + Math.max(
