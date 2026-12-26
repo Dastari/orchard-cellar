@@ -85,6 +85,16 @@ export class WetSkins {
     this.rain.drawOnRoof(context, time - cycle, x + left * scale, y + top * scale, scale);
   }
 
+  /** One tile of a hill that has no painted picture, or none yet: right after the tile itself, in the same place. `hard` as for a wall. */
+  tile(context: CanvasRenderingContext2D, asset: LoadedAsset, frame: AtlasFrame, hard: boolean, to: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
+    const skin = this.strength > .004 ? this.skin(context, asset, frame, hard ? 'rock' : 'turf') : null;
+    if (skin === null || skin.image === null) return;
+    skin.seen = this.nowMs;
+    const before = context.globalAlpha; context.globalAlpha = before * this.strength * Math.min(1, (this.nowMs - skin.since) / FADE_MS);
+    drawDense(context, skin.image, skin.density, 0, 0, frame.width, frame.height, to.x, to.y, to.width, to.height);
+    context.globalAlpha = before;
+  }
+
   /** The rock of a hill, its rim and its steps lie in a sheet for each square of land. `hard`: it stands in bare land and not in a meadow. */
   wall(context: CanvasRenderingContext2D, sheet: HTMLCanvasElement, hard: () => boolean, from: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
     to: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
@@ -106,9 +116,9 @@ export class WetSkins {
     context.globalAlpha = before;
   }
 
-  private skin(context: CanvasRenderingContext2D, asset: LoadedAsset, frame: AtlasFrame, kind: WetKind): Skin | null {
+  private skin(context: CanvasRenderingContext2D, asset: LoadedAsset, frame: AtlasFrame, kind: WetKind | 'rock' | 'turf'): Skin | null {
     let frames = this.skins.get(asset);
-    const key = `${frame.x},${frame.y}`, known = frames?.get(key);
+    const key = kind === 'turf' ? `${frame.x},${frame.y},turf` : `${frame.x},${frame.y}`, known = frames?.get(key);
     if (known !== undefined && !(known.coarse && this.nowMs - known.since > AGAIN_MS && this.made < NEW_IN_FRAME)) return known;
     known?.close();
     // A few new ones in a frame; the others follow in the next.
@@ -129,7 +139,7 @@ export class WetSkins {
       skin.image = made.image; skin.close = made.close; skin.landing = made.landing; skin.since = this.nowMs;
     }, () => {});
     else {
-      shade(paint, WET_ROOF_COLOUR);
+      shade(paint, kind === 'turf' ? WET_SOFT : WET_ROOF_COLOUR);
       markCanvasRevision(canvas); skin.image = canvas; skin.close = () => { canvas.width = canvas.height = 0; };
     }
     return skin;

@@ -45,6 +45,7 @@ export const HOUSE_ROOFS: Readonly<Record<string, HouseRoof>> = {
   building_willow_school: { spots: [[32, 12, 18, 10], [14, 70, 6, 14], [74, 76, 44, 26], [50, 62, 8, 14]] },
   building_willow_smithy: { spots: [[8, 72, 6, 14], [68, 66, 64, 22], [48, 60, 8, 18]], within: [[0, 0, 50, 102], [50, 58, 94, 37]] },
   building_willow_square: { spots: [[12, 40, 8, 8], [26, 20, 8, 6], [66, 40, 3, 8]] },
+  building_willow_tide: { spots: [[24, 31, 60, 14], [8, 48, 34, 12], [66, 50, 24, 16], [14, 58, 30, 4], [47, 48, 12, 5]], within: [[0, 25, 22, 37], [22, 25, 40, 40], [62, 25, 32, 44]] },
   building_willow_workshop: { spots: [[8, 40, 44, 30], [92, 54, 10, 16]] },
   building_wood_lodge: { spots: [[8, 42, 34, 36], [84, 42, 56, 36]] },
 };

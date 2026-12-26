@@ -49,6 +49,16 @@ describe('rain on the ground', () => {
     const top = (lift: number): number => { const rain = new RainFall(null, paper), { context, at } = screen(); rain.begin(view({ landingAt: () => ({ kind: Landing.Ground, lift }) })); rain.drawDepthRange(context, 1000, 800, 2); return Math.min(...at.map(({ y }) => y)); };
     expect(top(0) - top(32)).toBe(64);
   });
+  it('adds its little light at night where nothing else lights it, so that no drop is dark on lit ground', () => {
+    const blends = (light: RainView['light']): string[] => {
+      const seen = new Set<string>(), rain = new RainFall(null, paper), context = { globalAlpha: 1, globalCompositeOperation: 'source-over', drawImage(this: { globalCompositeOperation: string }) { seen.add(this.globalCompositeOperation); } };
+      rain.begin(view({ light })); rain.drawDepthRange(context as unknown as CanvasRenderingContext2D, 1000, 800, 2); rain.drawFalling(context as unknown as CanvasRenderingContext2D); rain.drawOnRoof(context as unknown as CanvasRenderingContext2D, 0, 0, 0, 2);
+      expect(context.globalCompositeOperation).toBe('source-over'); return [...seen];
+    };
+    expect(blends({ r: 24, g: 28, b: 60 })).toEqual(['lighter']); expect(blends({ r: 200, g: 200, b: 200 })).toEqual(['source-over']);
+    // Lit later with the whole picture.
+    expect(blends(null)).toEqual(['source-over']);
+  });
   it('shows rings on puddles', () => {
     const none = (): LandingSpot => ({ kind: Landing.None, lift: 0 }), rain = new RainFall(null, paper);
     rain.begin(view({ force: 2, landingAt: none, puddles: Array.from({ length: 40 }, (_, n) => ({ x: 1100, y: 900 + n, rank: n / 40 })) }));

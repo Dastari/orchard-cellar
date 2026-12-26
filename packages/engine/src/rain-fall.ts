@@ -69,9 +69,10 @@ interface Slot { readonly phase: number; cycle: number; partX: number; partY: nu
 interface Mark { depth: number; x: number; y: number; column: number }
 
 const between = (values: readonly number[], force: number): number => { const low = Math.min(1, Math.floor(force)); return values[low]! + (values[low + 1]! - values[low]!) * (force - low); };
+const daylight = ({ r, g, b }: RgbColor): number => Math.max(0, Math.min(1, ((r * .3 + g * .59 + b * .11) / 255 - .2) / .3));
 /** By day a drop catches the sky and stands out; at night it has only the light that is there. */
 function dropLight({ r, g, b }: RgbColor): RgbColor {
-  const day = Math.max(0, Math.min(1, ((r * .3 + g * .59 + b * .11) / 255 - .2) / .3)), k = 1 + .55 * day;
+  const k = 1 + .55 * daylight({ r, g, b });
   return { r: Math.min(255, r * k), g: Math.min(255, g * k), b: Math.min(255, b * k) };
 }
 const lit = (hex: string, { r, g, b }: RgbColor): string => `rgb(${[r, g, b].map((part, n) => Math.round(parseInt(hex.slice(1 + n * 2, 3 + n * 2), 16) * part / 255)).join(',')})`;
@@ -90,6 +91,9 @@ export class RainFall {
   private last = Number.NaN;
   private revision = 0;
   constructor(private readonly pictures: RainArt | null = null, private readonly createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')) {}
+
+  /** Where the drops are lit as they are drawn, they know the night but not the lamps. They then add their light, so that they are never dark on lit ground. */
+  private get blend(): 'lighter' | 'source-over' { const light = this.view?.light ?? null; return light !== null && daylight(light) <= 0 ? 'lighter' : 'source-over'; }
 
   get enabled(): boolean { return (this.view?.look.amount ?? 0) > 0; }
   /** Splashes in sight. */
@@ -144,11 +148,13 @@ export class RainFall {
     this.reached = maximumDepth;
     let draws = 0;
     if (this.next < marks.length && marks[this.next]!.depth < maximumDepth) {
-      const sheet = this.sheets().marks, wide = CELL / 2 * scale, high = CELL_HIGH / 2 * scale;
+      const sheet = this.sheets().marks, wide = CELL / 2 * scale, high = CELL_HIGH / 2 * scale, before = context.globalCompositeOperation;
+      context.globalCompositeOperation = this.blend;
       for (; this.next < marks.length && marks[this.next]!.depth < maximumDepth; this.next += 1) {
         const { x, y, column } = marks[this.next]!;
         drawDense(context, sheet, ART, column * CELL / ART, 0, CELL / ART, CELL_HIGH / ART, x, y, wide, high); draws += 1;
       }
+      context.globalCompositeOperation = before;
     }
     const splash = this.pictures?.rainSplash;
     // Nothing is drawn of a picture that is still on its way.
@@ -158,7 +164,9 @@ export class RainFall {
 
   /** One moment of a drop on a roof, drawn with the roof itself. `x`, `y`: where it lands, on the canvas as it is set now. */
   drawOnRoof(context: CanvasRenderingContext2D, part: number, x: number, y: number, scale: number): void {
+    const before = context.globalCompositeOperation; context.globalCompositeOperation = this.blend;
     drawDense(context, this.sheets().marks, ART, (MARKS.roof * 4 + Math.min(3, Math.floor(part * 4))) * CELL / ART, 0, CELL / ART, CELL_HIGH / ART, Math.round(x - 6 * scale), Math.round(y - 5 * scale), CELL / ART * scale, CELL_HIGH / ART * scale);
+    context.globalCompositeOperation = before;
   }
 
   /** The falling drops, after everything that stands on the ground. */
@@ -166,9 +174,9 @@ export class RainFall {
     const view = this.view;
     if (view === null || view.look.amount <= 0) return 0;
     const { look, scale, cameraX, cameraY, width, height } = view, k = scale / 2, drops = this.sheets().drops, drop = FALL * k, wide = width + (WIDE + FALL / 2) * k, high = height + TALL * k;
-    const count = Math.round(between(RAIN_LEVELS.map(({ fall }) => fall), look.force) * look.amount * wide * high / (AREA * scale * scale)), low = Math.min(1, Math.floor(look.force)), before = context.globalAlpha;
+    const count = Math.round(between(RAIN_LEVELS.map(({ fall }) => fall), look.force) * look.amount * wide * high / (AREA * scale * scale)), low = Math.min(1, Math.floor(look.force)), before = context.globalAlpha, blended = context.globalCompositeOperation;
     let draws = 0;
-    context.globalAlpha = before * OPACITY;
+    context.globalAlpha = before * OPACITY; context.globalCompositeOperation = this.blend;
     for (let n = 0; n < count; n += 1) {
       const time = this.fallen + hash(n, 0, 17), cycle = Math.floor(time), left = 1 - (time - cycle), level = low + (hash(n, 1, 18) < look.force - low ? 1 : 0);
       // The place where it ends belongs to the world.
@@ -177,7 +185,7 @@ export class RainFall {
       if (x >= width || y >= height || x <= -WIDE * k || y <= -TALL * k) continue;
       drawDense(context, drops, ART, (n % SHEETS) * WIDE / ART, level * TALL / ART, WIDE / ART, TALL / ART, x, y, WIDE * k, TALL * k); draws += 1;
     }
-    context.globalAlpha = before;
+    context.globalAlpha = before; context.globalCompositeOperation = blended;
     return draws;
   }
 

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame, LoadedAsset } from '@orchard/ui';
 import { HOUSE_ROOFS, HOUSES_WITHOUT_WET_ROOF } from './house-roofs.js';
 import { RainFall } from './rain-fall.js';
+import type { WorldDepthItem } from './renderer.js';
+import type { TerrainArray } from './terrain-array.js';
 import type { WeatherPainter } from './wet-land.js';
 import { WetSkins, setWetSkins, wetKindOf, wetSkinsOf } from './wet-skins.js';
 
@@ -67,6 +69,31 @@ describe('the wet of things', () => {
     expect(alphas).toEqual([0, 0, 1, 1]); expect(papers.length).toBe(2); expect(hard).toHaveBeenCalledTimes(1); expect(wet.count).toBe(2);
     expect(papers.map(one => (one.getContext('2d') as CanvasRenderingContext2D).fillStyle)).toEqual(['rgba(40,52,66,0.14901960784313725)', 'rgba(26,20,30,0.24313725490196078)']);
     wet.begin(null, 1, 700); expect(wet.count).toBe(0); wet.wall(context, green, () => false, at, at); expect(alphas.length).toBe(4);
+  });
+  it('darkens the tiles of a hill that has no painted picture, turf like turf and rock like rock', () => {
+    const papers: HTMLCanvasElement[] = [], painter: WeatherPainter = { roof: async () => null, ground: async () => null, puddles: async () => null, cloud: async () => null };
+    const wet = new WetSkins(painter, new RainFall(null, paper), () => { const one = paper(); papers.push(one); return one; }), { context, alphas } = screen(), cliff = picture('tile_cf_cliff'), at = { x: 0, y: 0, width: 32, height: 32 };
+    wet.begin(RAIN, 1, 0); wet.tile(context, cliff, FRAME, false, at); wet.tile(context, cliff, FRAME, true, at); wet.tile(context, cliff, FRAME, false, at); expect(wet.count).toBe(2);
+    expect(papers.map(one => (one.getContext('2d') as CanvasRenderingContext2D).fillStyle)).toEqual(['rgba(40,52,66,0.14901960784313725)', 'rgba(26,20,30,0.24313725490196078)']);
+    wet.begin(RAIN, 1, 600); wet.tile(context, cliff, FRAME, true, at); expect(alphas.at(-1)).toBe(1); const drawn = alphas.length;
+    wet.begin(RAIN, 0, 700); wet.tile(context, cliff, FRAME, true, at); expect(alphas.length).toBe(drawn);
+  });
+  it('is on every tile of a real hill, and on none in dry weather', async () => {
+    const { recordingArt, recordingCanvasFactory, recordingGroundCache } = await import('./testing/draw-list-recorder.js'), { enqueueRaisedTerrainDepth } = await import('./raised-terrain-depth.js');
+    const { bootstrapContentRegistry, runtimeTilesetResolver, SURVIVAL_BIOMES } = await import('@orchard/sim'), SIZE = 32, elevations = new Int16Array(SIZE * SIZE);
+    for (let y = 10; y < 16; y += 1) for (let x = 6; x < 14; x += 1) elevations[y * SIZE + x] = 1;
+    const terrain = { spaceId: 1, seed: 1, version: 1, width: SIZE, height: SIZE, biomes: new Uint8Array(SIZE * SIZE).fill(SURVIVAL_BIOMES.indexOf('meadow')), blocked: new Uint8Array(SIZE * SIZE), horseJumpableTerrain: new Uint8Array(SIZE * SIZE), elevations,
+      dirtTerraces: new Uint8Array(SIZE * SIZE), dirtCliffRoles: new Uint8Array(SIZE * SIZE), defaultCliffFamily: 'stone_1', tilesets: runtimeTilesetResolver(bootstrapContentRegistry().tilesets) } as unknown as TerrainArray;
+    const art = recordingArt(), context = recordingCanvasFactory().create().getContext('2d') as CanvasRenderingContext2D, log = (context as unknown as { log: (string | number)[][] }).log;
+    const wet = new WetSkins({ roof: async () => null, ground: async () => null, puddles: async () => null, cloud: async () => null }, new RainFall(null, paper), paper), tiles = (): readonly [number, number] => {
+      log.length = 0; const items: WorldDepthItem[] = []; enqueueRaisedTerrainDepth(items, context, art, terrain, recordingGroundCache().cache, 0, 0, 1, 512, 512);
+      for (const { tie, draw } of items) if (String(tie).startsWith('0-terrain')) draw();
+      const drawn = log.filter(([what]) => what === 'drawImage'), wetOnes = drawn.filter(([, name]) => name === '?'); return [drawn.length - wetOnes.length, wetOnes.length];
+    };
+    const [dry, none] = tiles(); expect(dry).toBeGreaterThan(20); expect(none).toBe(0);
+    setWetSkins(context, wet);
+    let last: readonly [number, number] = [0, 0]; for (let n = 0; n < 12; n += 1) { wet.begin(RAIN, 1, n * 100); last = tiles(); }
+    expect(last).toEqual([dry, dry]);
   });
   it('belongs to one canvas: other pictures of the same things stay dry', () => {
     const game = screen().context, book = screen().context, wet = skins(); setWetSkins(game, wet); expect(wetSkinsOf(game)).toBe(wet); expect(wetSkinsOf(book)).toBe(null);
