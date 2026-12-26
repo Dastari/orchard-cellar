@@ -1,0 +1,1 @@
+- At night the yards of the smith and the furnisher, the orchard of Applewood Cottage and the garden of Foxglove Cottage are closed, from 21 to 7. So are the last homes of Willowharbour, and their bedrooms are private all day.
