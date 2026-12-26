@@ -40,6 +40,19 @@ describe('world marker and damage feedback', () => {
     for (const record of b) { expect(record.rect.y).toBeGreaterThanOrEqual(record.clip.y); expect(record.rect.y + record.rect.height).toBeLessThanOrEqual(record.clip.y + record.clip.height); }
     root.dispose();
   });
+  it('gives a mark a round glass with waves when it is the sign for hidden and loud', () => {
+    const asset = uiTestAsset('icon_watch_eye_2', 'ui'), root = new UiRoot({ scale: 2 }); root.resize(200, 200); root.reducedMotion = true;
+    const layer = root.mount(uiWorldFeedback());
+    const inks = (waves?: 0 | 1 | 2 | 3) => {
+      layer.setProps({ entries: [{ id: 'own', kind: 'quest', x: 50, y: 40, artwork: asset, ...(waves === undefined ? {} : { waves }) }] });
+      const bitmap = createCanvas(200, 200), context = bitmap.getContext('2d'); root.draw(context as unknown as CanvasRenderingContext2D, 0);
+      const { data } = context.getImageData(0, 0, 200, 200), at = (x: number, y: number) => data[(y * 200 + x) * 4 + 3]! > 0;
+      // To the right of the glass, on the height of its middle: where the first, the second and the third wave cross.
+      return [layer.children[0]!.rect.width, at(100 + 28, 80), at(100 + 35, 80), at(100 + 42, 80)];
+    };
+    expect([inks(), inks(0), inks(1), inks(2), inks(3)]).toEqual([[16, false, false, false], [46, false, false, false], [46, true, false, false], [46, true, true, false], [46, true, true, true]]);
+    root.dispose();
+  });
   it('paints damage with scoped opacity without leaking it into later UI', async () => {
     const root = new UiRoot({ scale: 1, art: await uiTestArt() }); root.resize(100,100);
     root.mount(uiWorldFeedback({ entries: [{ id: 'hit', kind: 'damage', x: 50, y: 20, amount: 10, progress: .8 }] }));
