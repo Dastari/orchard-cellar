@@ -13,6 +13,17 @@ export type PrivateAreaPlace =
 /** Who cares that somebody is there. Guards always do. */
 export const AREA_MINDERS = ['own', 'anybody', 'guards'] as const;
 export type AreaMinders = (typeof AREA_MINDERS)[number];
+/**
+ * What its people do about somebody who may not be there. `guard`: ask, and then call the watch. `throw_out`: ask, and then lead them out themselves.
+ * `strike`: attack on sight, without a word. The last one is the red line, the others are yellow, so that a line never says anything but the truth.
+ */
+export const AREA_ANSWERS = ['guard', 'throw_out', 'strike'] as const;
+export type AreaAnswer = (typeof AREA_ANSWERS)[number];
+/** The line that goes with it. Nobody writes the line down: it follows from the answer. */
+export const areaLine = (answer: AreaAnswer): 'yellow' | 'red' => answer === 'strike' ? 'red' : 'yellow';
+/** Everything a quest can ask for, and besides whether the guards look for somebody or remember them for something they still have. */
+export type AreaConditionContent = QuestConditionContent | { readonly owesTown: true };
+/** `from` 0 `to` 24 is the whole day, for a place that is closed to those on the list `block` alone. */
 export interface AreaHours { readonly from: number; readonly to: number }
 export interface PrivateAreaDefinition {
   readonly id: PrivateAreaDefinitionId;
@@ -23,15 +34,18 @@ export interface PrivateAreaDefinition {
   /** As one says it: "the store room". */
   readonly name: string;
   readonly places: readonly PrivateAreaPlace[];
-  /** Full hours of the game day at which everybody may be there. None: never. */
+  /** Full hours of the game day at which everybody may be there who is not on the list `block`. None: never. */
   readonly open: readonly AreaHours[];
   /** Who lives or works there. They speak first. */
   readonly belongs: readonly `npc:${string}`[];
   readonly minds: AreaMinders;
   /** Where a guard leads somebody. Without it: out of the door of the house. An area of the land needs one. */
   readonly out?: { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number };
-  /** One of these is enough to be welcome at any hour: a rank, a quest under way, an invitation that is remembered. */
-  readonly leave: readonly QuestConditionContent[];
+  readonly answer: AreaAnswer;
+  /** One of these is enough to be welcome at any hour: a guild, a rank, a quest under way, an invitation that is remembered. */
+  readonly allow: readonly AreaConditionContent[];
+  /** One of these is enough to be unwelcome at any hour, whatever else is true: this list wins. */
+  readonly block: readonly AreaConditionContent[];
 }
 
 const fail = (path: string, message: string): never => { throw new ContentParseError('invalid_type', path, message); };
@@ -57,12 +71,20 @@ function outside(value: unknown): NonNullable<PrivateAreaDefinition['out']> {
 export function parsePrivateAreaDefinition(value: string | unknown): PrivateAreaDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid private area JSON'); }
-  const source = record(json, 'private_area', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'places', 'open', 'belongs', 'minds', 'out', 'leave']);
+  const source = record(json, 'private_area', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'places', 'open', 'belongs', 'minds', 'answer', 'out', 'allow', 'block']);
   if (source['kind'] !== 'private_area') throw new ContentParseError('kind_mismatch', 'kind', 'expected private_area');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const name = source['name'];
   const belongs = list(source['belongs'], 'belongs', 0).map((one, at) => reference(one, `belongs[${at}]`, 'npc')), minds = AREA_MINDERS.find(one => one === source['minds']) ?? fail('minds', `expected ${AREA_MINDERS.join(', ')}`);
   if (minds === 'own' && belongs.length === 0) fail('belongs', 'somebody has to mind it, or nobody ever does');
+  const answer = source['answer'] === undefined ? 'guard' : AREA_ANSWERS.find(one => one === source['answer']) ?? fail('answer', `expected ${AREA_ANSWERS.join(', ')}`);
+  if (answer !== 'guard' && belongs.length === 0) fail('belongs', 'whoever answers without the watch has to be named');
+  const conditions = (key: 'allow' | 'block') => source[key] === undefined ? [] : list(source[key], key, 0).map((entry, at): AreaConditionContent => {
+    const path = `${key}[${at}]`;
+    if (entry === null || typeof entry !== 'object' || !('owesTown' in entry)) return parseQuestCondition(entry, path);
+    return record(entry, path, ['owesTown'])['owesTown'] === true ? { owesTown: true } : fail(`${path}.owesTown`, 'expected true');
+  });
+  const block = conditions('block');
   return {
     id: reference(source['id'], 'id', 'private_area'), kind: 'private_area', schemaVersion: 1,
     ...(source['retired'] === undefined ? {} : { retired: source['retired'] === true || fail('retired', 'expected true') as never }),
@@ -77,9 +99,9 @@ export function parsePrivateAreaDefinition(value: string | unknown): PrivateArea
     }),
     open: list(source['open'], 'open', 0).map((entry, at): AreaHours => {
       const path = `open[${at}]`, span = record(entry, path, ['from', 'to']), from = hour(span['from'], `${path}.from`), to = hour(span['to'], `${path}.to`);
-      return from % 24 === to % 24 ? fail(path, 'a span needs a beginning and an end; whoever is open all day needs no row') : { from, to };
+      return from % 24 === to % 24 && !(from === 0 && to === 24 && block.length > 0) ? fail(path, 'a span needs a beginning and an end; open all day, from 0 to 24, only makes sense with somebody to block') : { from, to };
     }),
-    belongs, minds, ...(source['out'] === undefined ? {} : { out: outside(source['out']) }), leave: list(source['leave'], 'leave', 0).map((entry, at) => parseQuestCondition(entry, `leave[${at}]`)),
+    belongs, minds, ...(source['out'] === undefined ? {} : { out: outside(source['out']) }), answer, allow: conditions('allow'), block,
   };
 }
 

@@ -18,7 +18,7 @@ const drawnOn = (areas: PrivateAreas, where: AreaView) => {
   const found: { readonly kind: string; readonly tie: string; readonly x: number; readonly y: number; readonly up: boolean }[] = [], scene: AreaScene = { context: {} as CanvasRenderingContext2D, cameraX: 0, cameraY: 0, scale: 2, inSight: () => true, lift: () => 0, enqueue: (kind, x, y, { tie }, up) => { found.push({ kind, tie: String(tie), x, y, up }); } };
   areas.enqueue(where, [], scene); return found;
 };
-const record = (more: Partial<PrivateAreasRecord> = {}): PrivateAreasRecord => ({ everywhere: false, welcome: [], area: '', stage: '', sinceTick: 0n, dueTick: 0n, seenBy: 0n, ...more });
+const record = (more: Partial<PrivateAreasRecord> = {}): PrivateAreasRecord => ({ everywhere: false, newcomer: false, welcome: [], blocked: [], gentle: [], area: '', stage: '', sinceTick: 0n, dueTick: 0n, seenBy: 0n, ...more });
 function screen(first: PrivateAreasRecord | undefined = record()) {
   let own: PrivateAreasRecord | undefined = first; const eye = vi.fn((seen: boolean) => ({ seen }) as unknown as LoadedAsset);
   return { areas: new PrivateAreas({ own: () => own, eye, person: id => id === 7n ? 'Tavi' : undefined }), set: (next: PrivateAreasRecord | undefined) => { own = next; } };
@@ -28,13 +28,13 @@ const outward = [4, -4].find(far => screen().areas.line(view({ position: beside(
 
 describe('before one steps in', () => {
   it('says at the door of a closed shop when it opens, and nothing while it is open', () => {
-    const { areas, set } = screen(); expect(areas.door(view({ spaceId: 0, hour: NIGHT }), { toSpace: space })).toBe(`Closed, opens at ${shop.open[0]!.from}`); expect(areas.door(view({ spaceId: 0 }), { toSpace: space })).toBeNull();
+    const { areas, set } = screen(); expect(areas.door(view({ spaceId: 0, hour: NIGHT }), { toSpace: space })?.words).toBe(`Closed, opens at ${shop.open[0]!.from}`); expect(areas.door(view({ spaceId: 0 }), { toSpace: space })).toBeNull();
     set(record({ welcome: [shop.id] })); expect(areas.door(view({ spaceId: 0, hour: NIGHT }), { toSpace: space })).toBeNull();
     set(record({ everywhere: true })); expect(areas.door(view({ spaceId: 0, hour: NIGHT }), { toSpace: space })).toBeNull();
     set(undefined); expect(areas.door(view({ spaceId: 0, hour: NIGHT }), { toSpace: space }), 'before the world has spoken').toBeNull();
   });
   it('names a private room at its line, and is silent far from it, behind it, and while the sign speaks', () => {
-    const { areas, set } = screen(), says = (far: number) => areas.line(view({ position: beside(far * outward) }));
+    const { areas, set } = screen(), says = (far: number) => areas.line(view({ position: beside(far * outward) }))?.words ?? null;
     expect(says(10)).toMatch(/^Private: /u); expect(says(60)).toBeNull(); expect(says(-10)).toBeNull();
     set(record({ area: shop.id, stage: 'unseen' })); expect(says(10)).toBeNull();
   });
@@ -53,16 +53,39 @@ describe('before one steps in', () => {
   });
 });
 
+describe('a yellow line and a red one', () => {
+  const back = [...registry.privateAreas.values()].find(({ open, places }) => open.length === 0 && places.some(place => 'space' in place && place.space === shopPlace.space))!;
+  const strict: ContentRegistry = { ...registry, privateAreas: new Map([...registry.privateAreas].map(([id, area]) => [id, id === back.id || id === shop.id ? { ...area, answer: 'strike' } : area])) };
+  const near = (own: PrivateAreasRecord) => screen(own).areas.line(view({ registry: strict, position: beside(10 * outward) }));
+  it('says at the door and at the line that one is attacked there, and has another mark', () => {
+    expect(near(record())).toEqual({ kind: 'attacked', words: `You will be attacked here: ${back.name}` });
+    expect(screen().areas.door(view({ registry: strict, spaceId: 0, hour: NIGHT }), { toSpace: space })).toEqual({ kind: 'attacked', words: 'You will be attacked here' });
+    expect(screen().areas.line(view({ position: beside(10 * outward) }))?.kind).toBe('asked');
+  });
+  it('is yellow for somebody who would only be led out there, and gone for a member', () => {
+    expect(near(record({ newcomer: true }))?.kind).toBe('asked'); expect(near(record({ gentle: [back.id] }))?.kind).toBe('asked'); expect(near(record({ welcome: [back.id] }))).toBeNull();
+  });
+  it('comes back the moment one is on the list of the blocked, and promises them no hour', () => {
+    const { areas, set } = screen(record({ welcome: [back.id] })), here = view({ position: beside(10 * outward) }); expect(areas.line(here)).toBeNull();
+    set(record({ welcome: [back.id], blocked: [back.id] })); expect(areas.line(here)?.words).toBe(`Private: ${back.name}`);
+    set(record({ blocked: [shop.id] })); expect(areas.door(view({ spaceId: 0 }), { toSpace: space })?.words).toBe('Private');
+  });
+  it('has a sign of its own', () => {
+    const { areas } = screen(record({ area: back.id, stage: 'struck', seenBy: 7n })); expect(areas.sign(view({ registry: strict }))).toMatchObject({ kind: 'attacked', place: `Attacked on sight: ${back.name}` });
+    expect(screen(record({ area: back.id, stage: 'thrown', seenBy: 7n })).areas.sign(view())).toMatchObject({ kind: 'asked', says: 'Tavi is coming to take you out' });
+  });
+});
+
 describe('on the land, up on a deck and below it', () => {
-  const area = (id: string) => parsePrivateAreaDefinition({ id: `private_area:${id}`, kind: 'private_area', schemaVersion: 1, name: `the ${id}`, places: [{ region: id }], open: [], belongs: [], minds: 'guards', leave: [], out: { tileX: 1, tileY: 1 } });
+  const area = (id: string) => parsePrivateAreaDefinition({ id: `private_area:${id}`, kind: 'private_area', schemaVersion: 1, name: `the ${id}`, places: [{ region: id }], open: [], belongs: [], minds: 'guards', out: { tileX: 1, tileY: 1 } });
   const land: ContentRegistry = { ...registry, privateAreas: new Map([area('walk'), area('yard')].map(one => [one.id, one])) };
   const decks = deckLayer([{ id: 'walk', tileX: 10, tileY: 10, height: 2, rows: ['....', '....', '....'], ends: [{ tileX: 10, tileY: 11, side: 'w', way: 'stairs' }] }])!, ground: CollisionMap = { ...GROUND, decks };
   const regions: readonly MapRegion[] = [{ id: 'walk', name: 'Walk', kind: 'private', deck: true, rows: [[10, 12, 13], [11, 12, 13], [12, 12, 13]] }, { id: 'yard', name: 'Yard', kind: 'private', rows: [[14, 10, 13]] }];
   const on = (x: number, y: number, up: boolean, more: Partial<AreaView> = {}) => view({ registry: land, spaceId: 0, regions: () => regions, ground, position: at(x * 16, y * 16), up, ...more });
   it('has the line of the level one is on, and it changes at once when one goes up or down on the spot', () => {
-    const { areas } = screen(); expect(areas.line(on(11.5, 11.5, true))).toBe('Guards only: the walk'); expect(areas.line(on(11.5, 11.5, false))).toBeNull(); expect(areas.line(on(11.5, 11.5, true))).toBe('Guards only: the walk');
-    expect(areas.line(on(11.5, 13.5, false))).toBe('Guards only: the yard'); expect(areas.line(on(10.5, 12.8, true))).toBeNull();
-    expect(areas.line(on(10.5, 12.9, false))).toBe('Guards only: the yard');
+    const { areas } = screen(); expect(areas.line(on(11.5, 11.5, true))?.words).toBe('Guards only: the walk'); expect(areas.line(on(11.5, 11.5, false))).toBeNull(); expect(areas.line(on(11.5, 11.5, true))?.words).toBe('Guards only: the walk');
+    expect(areas.line(on(11.5, 13.5, false))?.words).toBe('Guards only: the yard'); expect(areas.line(on(10.5, 12.8, true))).toBeNull();
+    expect(areas.line(on(10.5, 12.9, false))?.words).toBe('Guards only: the yard');
     // Inside up there, and only below it.
     expect(areas.line(on(12.4, 11.5, true))).toBeNull(); expect(drawnOn(areas, on(12.4, 11.5, false)).every(({ up }) => !up)).toBe(true);
   });
@@ -81,14 +104,14 @@ describe('inside', () => {
   const back = [...registry.privateAreas.values()].find(({ open, places }) => open.length === 0 && places.some(place => 'space' in place && place.space === shopPlace.space))!;
   it('has no sign unless the world says so, for then nothing has happened', () => { const { areas } = screen(); expect(areas.sign(view())).toBeNull(); expect(screen(undefined).areas.sign(view())).toBeNull(); });
   it('says whether somebody has seen one, by a word and an eye and not by a colour alone', () => {
-    const { areas, set } = screen(record({ area: back.id, stage: 'unseen' })); expect(areas.sign(view())).toEqual({ place: `Private: ${back.name}`, says: 'Nobody has seen you', seen: false, eye: { seen: false } });
-    set(record({ area: back.id, stage: 'asked', seenBy: 7n, dueTick: 500n })); expect(areas.sign(view())).toEqual({ place: `Private: ${back.name}`, says: 'Tavi sees you. Please leave', seen: true, eye: { seen: true }, left: 1 });
+    const { areas, set } = screen(record({ area: back.id, stage: 'unseen' })); expect(areas.sign(view())).toEqual({ kind: 'asked', place: `Private: ${back.name}`, says: 'Nobody has seen you', seen: false, eye: { seen: false } });
+    set(record({ area: back.id, stage: 'asked', seenBy: 7n, dueTick: 500n })); expect(areas.sign(view())).toEqual({ kind: 'asked', place: `Private: ${back.name}`, says: 'Tavi sees you. Please leave', seen: true, eye: { seen: true }, left: 1 });
     expect(areas.sign(view({ tick: 300 }))!.left).toBe(.5); expect(areas.sign(view({ tick: 900 }))!.left).toBe(0);
     set(record({ area: back.id, stage: 'asked', seenBy: 8n, dueTick: 1500n })); expect(areas.sign(view({ tick: 1300 }))).toMatchObject({ says: 'Somebody sees you. Please leave', left: 1 });
     set(record({ area: back.id, stage: 'called', seenBy: 7n })); expect(areas.sign(view())).toMatchObject({ says: 'A guard is looking for you', seen: true });
   });
   it('tells whoever was inside at closing time to go, and that is no accusation', () => {
-    const { areas, set } = screen(record({ area: shop.id, stage: 'closing', dueTick: 1300n })); expect(areas.sign(view({ hour: NIGHT }))).toEqual({ place: `Closed: ${shop.name}`, says: 'They are closing. Time to go', seen: false, left: 1 });
+    const { areas, set } = screen(record({ area: shop.id, stage: 'closing', dueTick: 1300n })); expect(areas.sign(view({ hour: NIGHT }))).toEqual({ kind: 'asked', place: `Closed: ${shop.name}`, says: 'They are closing. Time to go', seen: false, left: 1 });
     set(record({ area: back.id, stage: 'closing', dueTick: 1400n })); expect(areas.sign(view())!.says).toBe('Time to go');
   });
   it('knows guards by their own word', () => { const guards = [...registry.privateAreas.values()].find(({ minds }) => minds === 'guards'); if (guards !== undefined) expect(screen(record({ area: guards.id, stage: 'unseen' })).areas.sign(view())!.place).toBe(`Guards only: ${guards.name}`); expect(areaOf(shop.id)).toBe(shop); });

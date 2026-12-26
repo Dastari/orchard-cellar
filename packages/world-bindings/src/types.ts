@@ -172,7 +172,10 @@ export type AnimalProduce = __Infer<typeof AnimalProduce>;
 export const AreaWelcome = __t.object("AreaWelcome", {
   identity: __t.identity(),
   everywhere: __t.bool(),
+  newcomer: __t.bool(),
   areas: __t.array(__t.string()),
+  blocked: __t.array(__t.string()),
+  gentle: __t.array(__t.string()),
 });
 export type AreaWelcome = __Infer<typeof AreaWelcome>;
 
@@ -2534,7 +2537,10 @@ export type PlayerWallet = __Infer<typeof PlayerWallet>;
 
 export const PrivateAreasView = __t.object("PrivateAreasView", {
   everywhere: __t.bool(),
+  newcomer: __t.bool(),
   welcome: __t.array(__t.string()),
+  blocked: __t.array(__t.string()),
+  gentle: __t.array(__t.string()),
   area: __t.string(),
   stage: __t.string(),
   sinceTick: __t.u64(),
