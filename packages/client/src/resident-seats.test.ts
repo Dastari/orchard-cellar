@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, positionCollides } from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
-import { HOME_SEAT, roomPlanHomes } from '@orchard/sim/living/room-homes';
+import { HOME_SEAT, roomPlanHomes, seatSide } from '@orchard/sim/living/room-homes';
 import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
 import { villagers } from './gameplay-residents.js';
 import { onTheirFeet, residentSeating, residentSeats, seatResidents, seenAt } from './resident-seats.js';
@@ -19,6 +19,21 @@ describe('seats of residents', () => {
     expect(residentSeats(registry, 0)).toEqual([]);
     const barn = registry.spaces.get('space:willow_barn')!;
     expect(residentSeats(registry, barn.spaceId), 'a stool, and no joiner\'s bench').toHaveLength(1);
+  });
+  it('finds the seats of a castle, and keeps the throne and the high chair beside it', () => {
+    const hall = registry.spaces.get('space:castle_ground')!, seats = residentSeats(registry, hall.spaceId);
+    expect(seats.filter(({ x, facing }) => x === 246 && facing === 'right'), 'along the left wall').toHaveLength(4);
+    expect(seats.filter(({ x, facing }) => x === 506 && facing === 'left'), 'along the right wall').toHaveLength(3);
+    // The council table: three chairs behind it, and three before it that show their backs.
+    expect(seats.filter(({ foot, facing }) => foot === 202 && facing === 'up')).toHaveLength(3);
+    expect(seats.filter(({ x, foot, facing }) => x < 130 && foot === 154 && facing === 'down')).toHaveLength(3);
+    expect(['castle_council_chair_red', 'castle_council_chair_back_plain', 'castle_bench'].map(seatSide)).toEqual(['down', 'up', 'down']);
+    expect(['castle_throne', 'castle_high_chair', 'willow_joiner_bench', 'castle_banner'].map(seatSide)).toEqual([null, null, null, null]);
+    const [throne] = hall.roomPlan!.things!.filter(({ object }) => object === 'object:castle_throne'), [x, foot] = throne!.at;
+    for (const beside of [-24, 0, 24]) {
+      const given = seatResidents(seats, [somebody(1n, { x: (x + beside) * U, y: (foot + 8) * U + PLAYER_HITBOX_FOOT_OFFSET })]);
+      expect(given.size, `${beside} beside the throne`).toBe(0);
+    }
   });
   it('has a place for everybody who rests beside a seat of a house', () => {
     let places = 0;

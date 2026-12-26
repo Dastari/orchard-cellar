@@ -79,7 +79,8 @@ describe('repository inventory-item interaction ownership audit', () => {
     expect(itemStacksCompatible(portable, { ...portable, durability: 11 })).toBe(false);
     expect(world).toContain('lit: candidate.lit');
     expect(game).toContain('const equippedLight = equippedDefinition?.light;');
-    expect(game).toContain("profile: equippedLight.profile === 'flicker' ? 'flame' : 'steady'");
+    expect(game).toContain('carriedPointLight(equippedLight');
+    expect(read('packages/client/src/carried-light.ts')).toContain("profile: light.profile === 'flicker' ? 'flame' : 'steady'");
     expect(game).not.toContain("equipped === 'torch'");
     expect(game).not.toContain("equipped === 'lantern'");
   });

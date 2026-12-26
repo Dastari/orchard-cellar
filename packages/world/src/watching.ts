@@ -1,7 +1,7 @@
 import { table, t } from 'spacetimedb/server';
 import {
   biomeGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, lureDraws, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
-  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type LureTurn, type MapLampSource,
+  sightLines, sightShare, aboveStreets, STILL_TICKS, tileLight, type CarriedLamp, type CollisionMap, type ContentRegistry, type CreatureSenses, type LureTurn, type MapLampSource,
   type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -45,6 +45,8 @@ export interface WatchedPlace {
   readonly radiance: number;
   readonly raining: boolean;
   readonly lampsLit: boolean;
+  /** The lights that somebody else in the place carries. */
+  readonly carried?: () => readonly CarriedLamp[];
   /** The published map, where there is one. */
   readonly map: MapLampSource | null;
   readonly biomeAt: ((tileX: number, tileY: number) => string | undefined) | null;
@@ -61,8 +63,8 @@ export interface Watch {
   readonly settleCovers: () => void;
   /** One look and one listen of a shy animal. With `behindLow` it goes over counters and tables too, which then hide somebody by that much and no more. `sure` names whom it is sure of. */
   readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Place; /** Something thrown clacked beside it: an animal runs from that. */ readonly lure?: StandingNoise } | { readonly mood: 'sure'; readonly towards: Player };
-  /** Where something thrown has just landed. */
-  readonly clacks: readonly StandingNoise[];
+  /** Noises a camp can hear even from outside its patrol area. */
+  readonly campNoises: readonly StandingNoise[];
   /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
   readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Place };
 }
@@ -79,15 +81,16 @@ export interface LoudDeeds {
 /** The watching of one tick. `players` are the ones online, after everybody has moved. */
 export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null,
   loud: LoudDeeds = {}): Watch {
-  const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null } | null>();
+  const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null; readonly carried: () => readonly CarriedLamp[] } | null>();
   const placed = new Map<string, readonly TileLamp[]>();
   const known = new Map<string, Seen>();
   const at = (spaceId: number) => {
     let found = places.get(spaceId);
     if (found === undefined) {
       const place = placeOf(spaceId);
-      let over: SightLines | null | undefined;
+      let over: SightLines | null | undefined, carried: readonly CarriedLamp[] | undefined;
       places.set(spaceId, found = place === null ? null : { place, lines: sightLines(place.collision),
+        carried: () => carried ??= place.carried?.() ?? [],
         over: () => { if (over === undefined) { const tall = place.tall?.() ?? null; over = tall === null ? null : sightLines(tall); } return over; } });
     }
     return found;
@@ -117,6 +120,9 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     for (let y = player.chunkY - 1; y <= player.chunkY + 1; y += 1) for (let x = player.chunkX - 1; x <= player.chunkX + 1; x += 1) {
       lamps.push(...lampsIn(player.spaceId, x, y));
     }
+    // Whoever goes about with a light lights the level they walk on: a guard on a wall not the street below it.
+    const above = aboveStreets(player, here.place.collision);
+    for (const lamp of here.carried()) if (aboveStreets(lamp, here.place.collision) === above) lamps.push(lamp);
     return tileLight(player, here.place.radiance, lamps, here.place.lampsLit, lamp => here.lines.shaded(player, lamp));
   };
   const seenAs = (player: Player): Seen => {
@@ -155,8 +161,8 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       heard ??= hearsNoise(watcher, senses, { x: player.x, y: player.y, reach: target.noise },
         () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
     }
-    // Whoever is sure of somebody already does not care for a pebble. A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it. A pebble is thrown from outside, so there only counts where it lands.
-    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && !(alarmed && noise.lure > 0) && (noise.lure > 0 || among.some(({ identity }) => identity.isEqual(noise.maker)))
+    // Whoever is sure of somebody already does not care for a pebble. A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it. A pebble or a wild chest can be outside the patrol area. Only the place of the noise matters then.
+    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && !(alarmed && noise.lure > 0) && (noise.lure > 0 || noise.wildLock || among.some(({ identity }) => identity.isEqual(noise.maker)))
       && hearsPlaced(noise, npc, { raining: at(npc.spaceId)?.place.raining === true, hearing: () => common.hearingPermille,
         walled: () => at(npc.spaceId)?.lines.blocked(watcher, noise) === true })) {
         placed = noise; heard = noise.lure === 0 ? noise : lureDraws(npc, { ...noise, turn: noise.lure as LureTurn }); break;
@@ -164,7 +170,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     return { share, seen, heard, placed };
   };
   return {
-    clacks: (loud.noises ?? []).filter(({ lure }) => lure > 0),
+    campNoises: (loud.noises ?? []).filter(({ lure, wildLock }) => lure > 0 || wildLock),
     settleCovers: () => {
       for (const [index, player] of players.entries()) {
         const before = ctx.db.player_cover.identity.find(player.identity);

@@ -1,2 +1,0 @@
-- The world can have a longer day. An owner or administrator chooses it in Developer tools, page World, beside the look: 46 to 700 real minutes, with a second press to be sure. It warns of lengths that show the same hour every evening, and says what is not tuned yet. Date, sun and weather go on from where they are. Until somebody chooses, a day lasts 46 minutes and nothing changes.
-- Crops, fruit, casks and everything that waits keep their real time. Villagers walk in real time, but eat, sleep and earn by the day.

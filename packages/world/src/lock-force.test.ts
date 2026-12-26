@@ -28,7 +28,7 @@ describe('breaking a chest in the wild open', () => {
   });
   it('is heard ten tiles round the chest with each blow, and farther for a better lock', () => {
     const it = world(); it.blows(1);
-    expect(it.noises.all()).toMatchObject([{ maker: me, x: it.spot.x, y: it.spot.y, reach: 10 * TILE, madeTick: it.state.tick }]);
+    expect(it.noises.all()).toMatchObject([{ maker: me, wildLock: true, x: it.spot.x, y: it.spot.y, reach: 10 * TILE, madeTick: it.state.tick }]);
     it.blows(1); expect(it.noises.all().at(-1)).toMatchObject({ reach: 10 * TILE, madeTick: it.state.tick });
     const brass = world(BRASS); brass.state.strength = 15; brass.blows(1); expect(brass.noises.all()).toMatchObject([{ reach: 12 * TILE }]);
   });

@@ -7,6 +7,7 @@ export const RENDER_COUNTER_IDS = [
   'tintSurfaceReuses', 'filteredFrameBuilds', 'coverageFieldRebuilds',
   'preparedHeightRebuilds', 'groundSourceOperations', 'imageDataAllocations',
   'saveCalls', 'restoreCalls', 'saveRestorePairs', 'surfaceAllocations',
+  'shadowLevelsGivenWay',
 ] as const;
 export type RenderCounterId = (typeof RENDER_COUNTER_IDS)[number];
 export type RenderCounterValues = Record<RenderCounterId, number>;
@@ -15,6 +16,7 @@ export const renderOperationCounters: RenderCounterValues = {
   tintSurfaceReuses: 0, filteredFrameBuilds: 0, coverageFieldRebuilds: 0,
   preparedHeightRebuilds: 0, groundSourceOperations: 0, imageDataAllocations: 0,
   saveCalls: 0, restoreCalls: 0, saveRestorePairs: 0, surfaceAllocations: 0,
+  shadowLevelsGivenWay: 0,
 };
 export const renderCounterSupport = { nativeCanvas: false };
 let generation = 0;

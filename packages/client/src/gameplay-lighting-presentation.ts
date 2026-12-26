@@ -77,6 +77,35 @@ export class GameplayLightingPresentation {
   }
 }
 
+/** Dynamic light that failed comes back by itself: after some seconds, or sooner where something has changed that may
+ * have been the reason (the zoom, the space, sixteen tiles of way, the hour). Each failure in a row waits twice as long,
+ * so that a view that cannot be lit never goes back and forth; light that has held for a while starts afresh. */
+export class LightingRecovery {
+  static readonly FIRST_WAIT = 5_000;
+  static readonly LONGEST_WAIT = 60_000;
+  static readonly LEAST_WAIT = 2_000;
+  static readonly HELD = 30_000;
+  private failedAt: number | null = null;
+  private shownAt: number | null = null;
+  private where = '';
+  private wait = LightingRecovery.FIRST_WAIT;
+  /** Once a frame, before the light is prepared. True: forget the failure and prepare dynamic light again. */
+  due(failure: string | null, shown: 'basic' | 'dynamic', where: string, now: number): boolean {
+    if (failure === null) {
+      this.failedAt = null;
+      if (shown === 'basic') this.shownAt = null;
+      else if (now - (this.shownAt ??= now) >= LightingRecovery.HELD) this.wait = LightingRecovery.FIRST_WAIT;
+      return false;
+    }
+    this.shownAt = null;
+    if (this.failedAt === null) { this.failedAt = now; this.where = where; return false; }
+    const enough = where === this.where ? this.wait : Math.max(LightingRecovery.LEAST_WAIT, this.wait / 4);
+    if (now - this.failedAt < enough) return false;
+    this.failedAt = null; this.wait = Math.min(LightingRecovery.LONGEST_WAIT, this.wait * 2);
+    return true;
+  }
+}
+
 export function renderWithGameplayLightingFallback(alpha: number, renderFrame: (alpha: number) => void,
   lightingEffectsDisabled: () => boolean, setFailure: (reason: string) => void): void {
   let retriedBackend = false, retriedLighting = false;

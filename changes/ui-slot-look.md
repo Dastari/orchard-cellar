@@ -1,5 +1,0 @@
-- Slots, hotbar, the round buttons beside it, the purse and the touch controls have a new look: dark glass in a bronze rim. The key stands on a small seal above the slot, and counts are large and light with a dark edge, so they read over every item, by day and by night.
-- What rests shows it in its slot: a line sinks through the glass and the seconds left stand in the middle. Spells show it, scrolls now show it too, and the short pause after a spell or a dodge shows on every spell, scroll and the weapon in your hand.
-- Every state of a slot also has a sign or a shape, never a colour alone: a check for "fits", a cross for "does not fit", a lock, a drop for missing Mana, one to four studs for the quality of an item.
-- In light windows empty slots have a calmer glass, so a bag is easier on the eye and what lies in it stands out.
-- Your bag has a place of its own at the end of the purse.

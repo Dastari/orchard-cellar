@@ -468,6 +468,17 @@ describe('a camp that looks and listens',()=>{
     run(f,191,800,player);expect([f.db.npc_doubt.rows.size,f.db.enemy_alarm.rows.size,f.camp(basalt).activated]).toEqual([0,0,false]);
     expect(Math.abs(Number(npc(f,enemy).y)-home)).toBeLessThan(.15*f.unit);
   });
+  it.each([[14,true],[10,false]] as const)('hears a wild lock outside the patrol area only within its reach of %i tiles',(reach,heard)=>{
+    const {f,enemy}=basaltCamp(),player=at(f,727.5,207.5,{low:true});
+    run(f,100,140,player);
+    expect(f.db.npc_doubt.rows.size).toBe(0);
+    const x=726.5*f.unit,y=208.875*f.unit;
+    f.noises.push({maker:player.identity,spaceId:0,x,y,reach:reach*f.unit,wildLock:true,lure:0,fromX:x,fromY:y});
+    run(f,141,145,player);
+    expect(f.db.npc_doubt.rows.size).toBe(heard?1:0);
+    if(heard)expect(f.db.npc_doubt.npcId.find(enemy)).toMatchObject({x,y,seen:false});
+    expect(f.db.enemy_alarm.rows.size).toBe(0);
+  });
   it('hears a low walk only from very near',()=>{
     const {f}=basaltCamp();run(f,100,400,at(f,715.5,203.5,{moving:true,low:true}));
     expect(f.db.npc_doubt.rows.size+f.db.enemy_alarm.rows.size).toBe(0);

@@ -15,7 +15,7 @@ describe('the list of noises', () => {
   it('holds a place, a reach and a moment, and lets go of them after a quarter of a second', () => {
     const { table, db } = list();
     makeNoise(db, hazel, door, 'door', 100n);
-    expect(table.all()).toEqual([{ id: 1n, maker: hazel, ...door, reach: noiseReach('door'), madeTick: 100n, lure: 0, fromX: door.x, fromY: door.y }]);
+    expect(table.all()).toEqual([{ id: 1n, maker: hazel, ...door, reach: noiseReach('door'), madeTick: 100n, wildLock: false, lure: 0, fromX: door.x, fromY: door.y }]);
     expect(noisesNow(db, 100n)).toEqual([]); // The one who looks in this tick has had their turn.
     for (let tick = 101n; tick <= 105n; tick += 1n) expect(noisesNow(db, tick), String(tick)).toHaveLength(1);
     expect(noisesNow(db, 106n)).toEqual([]); expect(table.all()).toEqual([]);

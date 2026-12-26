@@ -26,7 +26,7 @@ interface StyleColours {
   /** What is left of a colour's own hue, how dark it gets, and its tint. */
   readonly keep: number; readonly dark: number; readonly tint: Channels;
 }
-const STYLES: Readonly<Record<Exclude<ArtStyle, 'tower' | 'country'>, StyleColours>> = {
+const STYLES: Readonly<Record<Exclude<ArtStyle, 'tower' | 'country' | 'castle'>, StyleColours>> = {
   grave: { own: {
     stone: list('100c16 100c16 211c28 3a3440 5a525c 857b7c bdb09c d8ccb0'), slate: list('08070c 0c0a12 17141f 252131 38324a 554d66 8a8198'),
     teal: list('0a0614 0c0716 1c1030 32194e 4e2a72 77489e ab80c8'), brass: list('14110f 1c1814 3e382e 6e6450 a2957a d0c4a2 efe7cc'),
@@ -74,8 +74,17 @@ const COUNTRY: readonly (readonly [from: readonly number[], to: readonly number[
   [list('181218 241c22 40343a 645450 8a786a ab9a84 c8b99e e4d9c0'), list('322634 5a4650 8a7272 b8a294 d9c8b0 eee2c8 f9f2de fffdf4')],
   [list('0a1012 0e1618 1a2828 2a3e3a 3e564e 587264 7c947e a8b89c'), list('0c1c22 10262c 1f4442 34635a 528370 7da48a b0c8a6 dfe8c8')],
 ];
-const countryColours = new Map(COUNTRY.flatMap(([from, to]) => from.map((colour, index) => [colour, to[index]!] as const)));
-const maps: Partial<Record<ArtStyle, StyleMap>> = { tower: same, country: colour => countryColours.get(colour) ?? colour };
+/** The old house in the colours of the castle: oak, river stone, red cloth for the red one, blue for the green one, gilt for brass. */
+const CASTLE: typeof COUNTRY = [
+  [list('090508 0e080c 1c1014 2e1a1a 452a24 624034 86614c b08f74'), list('120808 1a0d0c 351d17 55301f 7b4a2b a06c3f c6965c e6c48c')],
+  [list('0b0b14 13121c 252430 393843 524f59 706b70 928b89 b9b0a4'), list('110f17 1a1820 312d33 4c4648 6b635e 8b8276 aca38f cdc4a8')],
+  [list('10121c 1b1d28 2f323e 474c57 636a71 82877f a2a394 c6c1ae'), list('16131c 24212a 403b40 5f5956 7e776c 9b9483 b7af98 d2caae')],
+  [list('0e050a 14080f 280f1a 421a27 5c2835 794049 9a6466 bf9a92'), list('180509 24080f 48101c 74192a a02a34 c4473f e0705a f2a688')],
+  [list('080f10 0a1416 122424 1e3834 2e5046 446a58 6a8c70 a0b494'), list('0a0a24 0e0f34 1a2058 283a86 3e5cb0 6186cc 94b4e2 cfe0f4')],
+  [list('1c120c 3a2617 5e4022 86602f ab8445 cfae6e ecd9a4'), list('3a1c18 6b3d1c a26a24 d49c36 f2cb5e ffe89a fffbe0')],
+];
+const byColour = (table: typeof COUNTRY): StyleMap => { const colours = new Map(table.flatMap(([from, to]) => from.map((colour, index) => [colour, to[index]!] as const))); return colour => colours.get(colour) ?? colour; };
+const maps: Partial<Record<ArtStyle, StyleMap>> = { tower: same, country: byColour(COUNTRY), castle: byColour(CASTLE) };
 export const artStyleMap = (style: ArtStyle = 'tower'): StyleMap => maps[style] ??= styleMap(STYLES[style as keyof typeof STYLES]);
 /** The flames of the old house: candles and the fire on its hearths. */
 const HOUSE_FLAMES = list('e0781e f6a42c ffcc4e ffea9a fff8d8');
@@ -89,5 +98,6 @@ const LAMPS: Readonly<Record<ArtStyle, Readonly<Record<RoomLight, Channels>>>> =
   grave: { warm: [.3, .6, .2], fire: [.34, .66, .2], rune: [.26, .66, .24], hex: [.42, .2, .62], toxin: [.3, .6, .16], day: [.16, .2, .3] },
   frost: { warm: [.2, .46, .74], fire: [.22, .5, .78], rune: [.18, .5, .78], hex: [.3, .28, .62], toxin: [.12, .52, .6], day: [.16, .22, .34] },
   country: { warm: [.62, .4, .17], fire: [.75, .4, .12], rune: [.12, .5, .56], hex: [.46, .14, .56], toxin: [.14, .5, .2], day: [.34, .36, .34] },
+  castle: { warm: [.62, .4, .17], fire: [.75, .4, .12], rune: [.12, .5, .56], hex: [.46, .14, .56], toxin: [.14, .5, .2], day: [.34, .36, .34] },
 };
 export const roomLight = (light: RoomLight, style: ArtStyle = 'tower'): Channels => LAMPS[style][light];

@@ -1,3 +1,0 @@
-- Take a pebble in your hand and throw it with F or a click, 2 to 8 tiles far. Dots show where it will land. It clacks there, and an enemy who is not sure of you goes to look.
-- The second pebble at the same spot only turns their heads. After the third they look to where it came from. Shy animals run from the clack.
-- A thrown pebble harms nobody, and it is gone.

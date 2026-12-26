@@ -1,2 +1,0 @@
-- Enemies and shy animals also hear doors, gates, shouts, a hook that is thrown, a rope let down, and a pick at work in a lock. A noise draws them to where it was made.
-- Smoked Glass now shows one sign for hidden and loud: the eye says how well you are hidden, the waves beside it how far you are heard. It shows on the low walk, and for a moment after something loud.
