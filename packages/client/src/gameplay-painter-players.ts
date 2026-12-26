@@ -399,9 +399,13 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           if (bed) {
             // The wardrobe's sleeping pose faces right. These beds have their pillows to the north.
             const centre = bed.x / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 6 : 8);
-            const pillow = bed.y / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 39 : 48);
+            const pillow = bed.y / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 41 : 42);
             context.save();
             context.translate(Math.round((centre - 18 - cameraX) * scale), Math.round((pillow - cameraY) * scale));
+            // As with a resident's sleep_down frame, only the head shows above the quilt.
+            context.beginPath();
+            context.rect(0, -16 * scale, 36 * scale, 21 * scale);
+            context.clip();
             context.rotate(Math.PI / 2);
             drawOverworldAvatar(context, art, 0, 0, 'down', false, 0, 0, 0, scale, null, null,
               appearance, 'empty', horseAnimationFrame, false, 'normal', null, { sleeping: true });

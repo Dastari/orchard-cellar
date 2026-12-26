@@ -47,8 +47,10 @@ export function boardRows(ctx: Context, registry: ContentRegistry, level: number
       && tick < run.endedTick + BigInt(quest.repeat.ticks);
     const completed = day?.[grade] ?? 0;
     const amount = payFor(BigInt(reward.bronze), completed);
-    const band = completed < 2 ? `Full pay, ${2 - completed} left today` : completed < 4 ? 'Half pay' : completed < 6 ? 'Quarter pay' : 'Tenth pay';
-    return [{ id, grade, title: quest.title, amount, active, done, band }];
+    const reduced = completed < 4 ? 'Half pay' : completed < 6 ? 'Quarter pay' : 'Tenth pay';
+    const band = completed < 2 ? `Full pay, ${2 - completed} left today` : `${reduced} · Full at 00:00 UTC`;
+    const receipt = completed < 2 ? 'Done today · Reset at 00:00 UTC' : 'Done · Full pay at 00:00 UTC';
+    return [{ id, grade, title: quest.title, amount, active, done, band, receipt }];
   });
   return rows.map(row => {
     const lock = row.active ? undefined : row.grade === 'yellow' && level < 12 ? 'Combat 12'

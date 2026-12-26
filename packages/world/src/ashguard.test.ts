@@ -95,9 +95,14 @@ describe('Ashguard Hall', () => {
     expect(menu().find(row => row.label.includes('Ash Shore'))).toMatchObject({ label: 'White · Ash Shore · 10 silver', note: 'Full pay, 2 left today' });
     expect(() => acceptQuest(w.ctx, w.services, 'ashguard_road', w.tick)).toThrow('quest_not_available');
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(n => payFor(5000n, n))).toEqual([5000n, 5000n, 2500n, 2500n, 1250n, 1250n, 500n, 500n]);
+    const titles = () => menu().map(row => row.label.split(' · ')[1]);
+    const order = ['Ash Shore', 'Skull Roost', 'Shore and Roost', 'Twice at the Roost', 'Caldera Warden'];
+    expect(titles()).toEqual(order);
     for (let n = 0; n < 3; n++) {
       shore();
-      expect(menu().some(row => row.sign === 'done' && row.label.includes('Ash Shore'))).toBe(true);
+      expect(titles()).toEqual(order);
+      expect(menu()[0]).toMatchObject({ sign: 'done', note: n === 0 ? 'Done today · Reset at 00:00 UTC' : 'Done · Full pay at 00:00 UTC' });
+      if (n > 0) expect(menu()[1]?.note).toBe('Half pay · Full at 00:00 UTC');
       w.tick += 18_000n;
     }
     expect(w.bronze).toBe(2500n);

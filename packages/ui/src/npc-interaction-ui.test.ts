@@ -404,6 +404,17 @@ describe('what a person says for a quest', () => {
     const page = { speaker: 'Bram, quietly', body: 'From Ada?', answers: [
         { id: 'sealed', label: 'Here it is, unread.', final: true }, { id: 'open', label: 'I have read it.', lacks: 'You cannot read', final: false }, { id: 'later', label: 'Later.', tone: 'decline', final: false },
     ] };
+    it('keeps paid and available contracts in the posted order on the board', () => {
+        const slips = [
+            { id: 'notice/ashguard_shore', label: 'White · Ash Shore', sign: 'done', note: 'Done today · Reset at 00:00 UTC' },
+            { id: 'quest/ashguard_roost/a', label: 'White · Skull Roost', sign: 'offer' },
+            { id: 'quest/ashguard_road/c', label: 'Yellow · Shore and Roost', sign: 'complete' },
+        ];
+        const { ui } = fixture({ dialogueId: 'ashguard_garci', nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu: slips } });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange();
+        const lines = ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
+        expect(lines.slice(0, 3)).toEqual(slips.map(slip => 'dialogue:' + slip.id));
+    });
     it('puts what one came back for first, then what is new, before orders and work', () => {
         const { ui } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu: [menu[1]!, { id: 'quest/oats/wait', label: 'About the oats' }, menu[0]!] } });
         ui.root.key({ key: 'Enter' }); ui.root.arrange();

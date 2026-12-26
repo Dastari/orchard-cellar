@@ -879,8 +879,10 @@ export class NpcInteractionUi {
         const definition = (this.model.contentRegistry === undefined ? dialogueDefinition(this.model.dialogueId)
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
+        // A board keeps its posted order even when an offer is ready to collect or has been paid.
+        const order = this.model.dialogueId === 'ashguard_garci' ? (rows: readonly NpcChoice[]) => rows : questsFirst;
         return node?.mode === 'dialogue'
-            ? questsFirst([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign, note }): NpcChoice => ({
+            ? order([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign, note }): NpcChoice => ({
                 id, label, nextNodeId: null, ...(note && { note }),
                 ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : sign === 'done' ? { disabled: true, completed: true } : sign === 'locked' ? { disabled: true } : {}),
             })),

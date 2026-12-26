@@ -87,19 +87,22 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
       ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign, note: undefined })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign, note: undefined })),
     ];
     if (inMenu && String(npcId) === s.registry(ctx).npcs.get('npc:ashguard_garci')?.runtimeId) {
+      // Keep every slip in its own place as it moves between offered, active and paid.
+      const slips: typeof menu = [];
       for (const row of boardRows(ctx, s.registry(ctx), s.trackLevel(ctx, ctx.sender, 'combat'), tick())) {
-        const entry = menu.find(item => readQuestTalkNode(item.id)?.questId === row.id);
+        const index = menu.findIndex(item => readQuestTalkNode(item.id)?.questId === row.id);
         const purse = coinPurseFromBronze(row.amount);
         const price = Object.entries(purse).filter(([, count]) => count > 0).map(([coin, count]) => `${count} ${coin}`).join(' ');
         const label = row.title + ' · ' + price;
-        if (entry) {
-          entry.label = label;
-          entry.note = row.band;
+        if (index >= 0) {
+          const [entry] = menu.splice(index, 1);
+          slips.push({ ...entry!, label, note: row.band });
         } else if (row.done || row.lock) {
-          menu.push({ id: 'notice/' + row.id, label: row.done ? row.title : label, sign: row.done ? 'done' : 'locked',
-            note: row.done ? 'Done today' : row.lock });
+          slips.push({ id: 'notice/' + row.id, label: row.done ? row.title : label, sign: row.done ? 'done' : 'locked',
+            note: row.done ? row.receipt : row.lock });
         }
       }
+      menu.unshift(...slips);
     }
     // Somebody of a quest's own has no dialogue in the game to put a menu into: their greeting is a page like any other.
     const own = ownPerson && nodeId === QUEST_OWN_MENU ? questShownTo(ctx, s, npcId) : null, greeting = own === null ? undefined : questShownGreets(own);

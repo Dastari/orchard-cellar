@@ -161,7 +161,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             if (choice.note === undefined) button.label = choice.label;
             // A quest marker stands at the choice's right end.
             const marker = choice.completed ? uiKitIcon('check', { label: 'Done', layout: {
-                position: 'absolute', inset: { right: 6, top: options.touch ? 10 : 4 },
+                position: 'absolute', inset: { right: 6, top: options.touch ? uiFixed(10) : 4 },
             } }) : choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
                 layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
             const row = marker ? uiStack(layout, [button, marker]) : button;
