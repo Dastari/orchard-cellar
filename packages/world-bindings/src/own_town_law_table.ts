@@ -33,4 +33,5 @@ export default __t.row({
   knownWhat: __t.array(__t.string()).name("known_what"),
   knownOwed: __t.array(__t.u32()).name("known_owed"),
   knownUntil: __t.array(__t.u64()).name("known_until"),
+  knownWhen: __t.array(__t.u64()).name("known_when"),
 });

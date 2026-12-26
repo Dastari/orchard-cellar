@@ -57,7 +57,7 @@ export const ownTownLawRow = t.row('TownLawView', {
   soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(),
   warnedUntil: t.u64(), dearerUntil: t.u64(), day: t.u32(), clearedToday: t.u16(),
   /** What was sold to whom, on which day. */ soldTo: t.array(t.string()), soldDays: t.array(t.u32()), soldBronze: t.array(t.u32()), /** How far buyers trust the player. */ trust: t.u8(),
-  /** What the guards know and would settle: the deed, what it was about, what is gone since, and until when they remember. */ knownKinds: t.array(t.string()), knownWhat: t.array(t.string()), knownOwed: t.array(t.u32()), knownUntil: t.array(t.u64()),
+  /** What the guards know and would settle: the deed, what it was about, what is gone since, and until when they remember. */ knownKinds: t.array(t.string()), knownWhat: t.array(t.string()), knownOwed: t.array(t.u32()), knownUntil: t.array(t.u64()), knownWhen: t.array(t.u64()),
 });
 
 type Identity = Context['sender'];
@@ -273,7 +273,7 @@ export function townDearer(ctx: Context, registry: ContentRegistry, npcId: bigin
 
 export function ownTownLawRows(ctx: Context, trust = 0) {
   const taken = [...ctx.db.town_taken.by_identity.filter(ctx.sender)], hand = ctx.db.town_hand.identity.find(ctx.sender), sought = ctx.db.town_sought.identity.find(ctx.sender), name = ctx.db.town_name.identity.find(ctx.sender);
-  const known = [...ctx.db.known_crime.by_identity.filter(ctx.sender)].filter(({ waived }) => !waived);
+  const known = [...ctx.db.known_crime.by_identity.filter(ctx.sender)].filter(({ waived }) => !waived).sort((a, b) => Number(a.id - b.id));
   if (taken.length === 0 && hand === null && sought === null && name === null && known.length === 0) return [];
   const { warnedUntil, dearerUntil, day, clearedToday } = name ?? GOOD_NAME, sold = [...ctx.db.town_sold.by_identity.filter(ctx.sender)];
   // Whoever is only being looked for learns it from the guards, not from a table.
@@ -283,7 +283,7 @@ export function ownTownLawRows(ctx: Context, trust = 0) {
     soughtStage: shown?.stage ?? (sought === null ? '' : 'sought'), soughtDueTick: shown?.dueTick ?? 0n, guard: shown?.guard ?? 0n,
     warnedUntil, dearerUntil, day, clearedToday,
     soldTo: sold.map(({ buyer }) => buyer), soldDays: sold.map(row => row.day), soldBronze: sold.map(({ bronze }) => bronze), trust,
-    knownKinds: known.map(({ kind }) => kind), knownWhat: known.map(({ what }) => what), knownOwed: known.map(({ owedBronze }) => owedBronze), knownUntil: known.map(({ untilMicros }) => untilMicros) }];
+    knownKinds: known.map(({ kind }) => kind), knownWhat: known.map(({ what }) => what), knownOwed: known.map(({ owedBronze }) => owedBronze), knownUntil: known.map(({ untilMicros }) => untilMicros), knownWhen: known.map(({ when }) => when) }];
 }
 
 // ---- What happens by itself ----
@@ -679,7 +679,11 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
         if (!led) keepName(ctx, one.identity, warnedName(law, nameOf(ctx, one.identity), now));
         ctx.db.town_sought.identity.delete(one.identity); ctx.db.town_hand.identity.delete(one.identity); say(ctx, law, npc, led ? 'leadOut' : 'moveOn', tick); free();
         leadOut(ctx, services, registry, one, led);
-      } else { ctx.db.town_hand.identity.delete(one.identity); keep({ stage: 'held', dueTick: tick + second(chase.chooseSeconds), guard: npc.id }); say(ctx, law, npc, 'hold', tick); state.path = []; }
+      } else {
+        // A summons ends whichever shop or conversation was open. The charge itself stays on the private law view.
+        ctx.db.active_dialogue.identity.delete(one.identity);
+        ctx.db.town_hand.identity.delete(one.identity); keep({ stage: 'held', dueTick: tick + second(chase.chooseSeconds), guard: npc.id }); say(ctx, law, npc, 'hold', tick); state.path = [];
+      }
       return standing('watching', facingOf(npc, one));
     }
   } else if (row.besideTick !== 0n) keep({ besideTick: 0n });

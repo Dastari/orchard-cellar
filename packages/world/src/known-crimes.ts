@@ -7,6 +7,7 @@ import type { WorldReducerContext as Context } from './index.js';
 export const known_crime = table({ name: 'known_crime', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] }, {
   id: t.u64().primaryKey().autoInc(), identity: t.identity(), /** The law of the place that knows it. */ place: t.string(), kind: t.string(), /** The thing, lock or private area, or nothing. */ what: t.string(),
   /** What was taken and is gone since. */ owedBronze: t.u32(), seenBy: t.u64(), /** Real time in microseconds. */ untilMicros: t.u64(), /** Shown the door for it, without a price. */ waived: t.bool(),
+  /** Calendar tick plus one. Zero means that the old book has no date. */ when: t.u64().default(0n),
 });
 /** Something was done outside a tick, and nobody has been asked yet who saw it. */
 export const town_deed = table({ name: 'town_deed' }, {
@@ -28,14 +29,14 @@ export const owedDeeds = (ctx: Context, identity: Identity): readonly Deed[] => 
  * Somebody saw it, so from now on it is known. `seenBy` is who saw it: 0 is nobody, and then nothing has happened.
  * It only writes it down. Guards who see somebody with an open list come over by themselves.
  */
-export function knowCrime(ctx: Context, services: Pick<TownServices, 'registry'>, identity: Identity, kind: CrimeKind, seenBy: bigint, what = ''): void {
+export function knowCrime(ctx: Context, services: Pick<TownServices, 'registry' | 'calendarTick'>, identity: Identity, kind: CrimeKind, seenBy: bigint, what = ''): void {
   const law = townLawOf(services.registry(ctx));
   if (seenBy === 0n || law === null) return;
   const untilMicros = nowOf(ctx) + BigInt(law.crimes[kind].remembersMinutes) * 60_000_000n, known = deedsOf(ctx, identity);
   // To stay somewhere is one deed, however often they are told meanwhile.
   const stays = kind === 'would_not_leave' ? known.find(deed => deed.kind === kind && deed.what === what && !deed.waived) : undefined;
   if (stays !== undefined) ctx.db.known_crime.id.update({ ...stays, untilMicros });
-  else ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false });
+  else ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false, when: services.calendarTick(ctx) + 1n });
 }
 /**
  * They have done it, and the next steps of the town ask whether anybody saw it. It is for a blow or a dart, which comes from a call and not from a tick.

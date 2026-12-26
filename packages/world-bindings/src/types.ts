@@ -1098,6 +1098,7 @@ export const KnownCrime = __t.object("KnownCrime", {
   seenBy: __t.u64(),
   untilMicros: __t.u64(),
   waived: __t.bool(),
+  when: __t.u64(),
 });
 export type KnownCrime = __Infer<typeof KnownCrime>;
 
@@ -3323,6 +3324,7 @@ export const TownLawView = __t.object("TownLawView", {
   knownWhat: __t.array(__t.string()),
   knownOwed: __t.array(__t.u32()),
   knownUntil: __t.array(__t.u64()),
+  knownWhen: __t.array(__t.u64()),
 });
 export type TownLawView = __Infer<typeof TownLawView>;
 

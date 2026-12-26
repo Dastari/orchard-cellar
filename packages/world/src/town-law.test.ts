@@ -43,7 +43,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const db = {
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
-    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_deed: table('id'), known_crime: table('id', 'identity'),
+    active_dialogue: table('identity'), town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_deed: table('id'), known_crime: table('id', 'identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
@@ -575,7 +575,7 @@ it('tells a player only what they may know: not from where they are being looked
   it.carry(); it.db.town_sought.held.set('me', { identity: it.ctx['sender'], stage: 'chase', sinceTick: 0n, dueTick: 5n, guard: EAST });
   expect(ownTownLawRows(it.ctx)).toMatchObject([{ carriedGoods: [GOBLET], soughtStage: 'sought', soughtDueTick: 0n, guard: 0n }]);
   expect(townGood(law, GOBLET)?.owner).toBe('npc:willow_smith');
-  it.knows('ran_away'); expect(ownTownLawRows(it.ctx)).toMatchObject([{ knownKinds: ['ran_away'], knownWhat: [''], knownOwed: [0] }]);
+  it.knows('ran_away'); expect(ownTownLawRows(it.ctx)).toMatchObject([{ knownKinds: ['ran_away'], knownWhat: [''], knownOwed: [0], knownWhen: [NOON + 1n] }]);
   const other = { db: it.db, sender: 'other' } as never;
   expect(ownTownLawRows(other)).toEqual([]);
   it.db.known_crime.insert({ id: 0n, identity: 'other', kind: 'took_small', what: 'ring', owedBronze: 30, waived: false });
@@ -621,7 +621,9 @@ describe('where one should not be', () => {
   const where = (it: ReturnType<typeof town>) => it.db.player_position.held.get('me')!['spaceId'];
   it('has its price when it happens again within the hour, and whoever pays is taken to the door as well', () => {
     const it = watched(); it.person(EAST, SMITHY, 16, 24, 'left'); expect(until(it, () => where(it) === STREET, 4_000)).toBe(true); expect(it.deeds()).toMatchObject([{ waived: true }]);
+    it.db.active_dialogue.held.set('me', { identity: it.ctx['sender'], nodeId: 'shop' });
     it.stand({ spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6) }); it.person(EAST, SMITHY, 16, 24, 'left'); expect(until(it, () => it.sought()?.['stage'] === 'held', 4_000)).toBe(true);
+    expect(it.db.active_dialogue.held.has('me')).toBe(false);
     expect(it.deeds().map(({ waived }) => waived)).toEqual([true, false]); settleWithGuard(it.ctx, it.services, 'pay');
     expect(100_000n - it.purseNow()).toBe(BigInt(law.crimes.would_not_leave.bronze)); expect(where(it)).toBe(STREET); expect([it.sought(), it.deeds()]).toEqual([undefined, []]);
   });
