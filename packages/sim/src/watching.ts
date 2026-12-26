@@ -57,7 +57,7 @@ export const shroudStep = (cover: number): 0 | 1 | 2 | 3 => cover < 30 ? 0 : cov
 export type Gait = 'still' | 'low' | 'walk' | 'run';
 /** Reach in tiles on grass or earth. */
 export const NOISE_TILES = {
-  still: 0, low: 1, walk: 3, run: 6, gallop: 8, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, lock: 2, lock_slip: 4, arrow: 3, spell: 6,
+  still: 0, low: 1, walk: 3, run: 6, gallop: 8, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, hook: 12, rope: 2, lock: 2, lock_slip: 4, arrow: 3, spell: 6,
   crate: 8, call: 8, quiet_blow: 3, work: 10, fight: 10, shout: 14,
 } as const;
 export type NoiseKind = keyof typeof NOISE_TILES;
@@ -107,7 +107,7 @@ export function sightShare(
 }
 
 /** Whether a noise gets as far as this watcher. `walled` is only asked when a wall could make the difference. */
-export function hearsNoise(watcher: Vec2Fixed, senses: Senses, noise: Vec2Fixed & { readonly reach: number }, walled: () => boolean): boolean {
+export function hearsNoise(watcher: Vec2Fixed, senses: Pick<Senses, 'hearingPermille'>, noise: Vec2Fixed & { readonly reach: number }, walled: () => boolean): boolean {
   const reach = noise.reach * senses.hearingPermille / 1_000;
   if (reach <= 0) return false;
   const squared = (noise.x - watcher.x) ** 2 + (noise.y - watcher.y) ** 2;

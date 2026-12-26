@@ -119,6 +119,7 @@ import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
+import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
@@ -4147,7 +4148,7 @@ const spacetimedb = schema({
   market_till,
   market_good,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
   world_projectile,
@@ -5023,6 +5024,8 @@ function usePortalRow(
     portal.toTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     portal.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
   );
+  // A door is heard on both sides of it. Between two lands under the sky there is none.
+  if (source.environment === 'indoor' || destination.environment === 'indoor') for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   if (portal.toSpace === MARLOW_TENT_SPACE_ID) {
     const flag = 'marlow_tent_bigger_inside';
     const flagId = JSON.stringify([position.identity.toHexString(), flag]);
@@ -16759,6 +16762,7 @@ export const sendWorldSpeech = spacetimedb.reducer(
       expiresTick: clock.authorityTick + readingTicks,
       spaceId: position.spaceId,
     });
+    if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout', clock.authorityTick);
     recordPlayerStatistic(ctx, ctx.sender, 'messages_sent', 1n, clock.authorityTick, kind);
   },
 );
@@ -21082,6 +21086,7 @@ export const toggleHomesteadGate = spacetimedb.reducer({}, (ctx) => {
     2 * TILE_SIZE_FIXED,
   )) throw new SenderError('homestead_gate_out_of_range');
   ctx.db.homestead.spaceId.update({ ...home, gateOpen: !home.gateOpen });
+  makeNoise(ctx.db, ctx.sender, position, 'door', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 });
 
 /** Owners assign durable capability roles by exact player identity. Re-grants
@@ -31963,6 +31968,8 @@ export const stepWorld = spacetimedb.reducer(
     }, {
       castsOf: identity => ctx.db.magic_cast.by_owner.filter(identity),
       ridesHorse: identity => { const mount = mountedNpcFor(ctx, identity); return mount !== null && runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'horse'; },
+      picksLock: identity => ['picking', 'easing'].includes(ctx.db.town_hand.identity.find(identity)?.stage ?? ''),
+      noises: noisesNow(ctx.db, authorityTick),
     });
     watch.settleCovers();
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
@@ -33099,7 +33106,8 @@ const ropeServices: RopeServices = {
 export const hangClimbingRope = spacetimedb.reducer({}, ctx => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
-  hangRope(ctx, ropeServices);
+  const { position, thrown } = hangRope(ctx, ropeServices);
+  makeNoise(ctx.db, ctx.sender, position, thrown ? 'hook' : 'rope', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 });
 export const takeClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { rope }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
@@ -33156,7 +33164,14 @@ export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx
 export const sellTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); sellGood(ctx, townServices, good); });
 export const beginTownLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); beginLock(ctx, townServices, lock); });
 /** `heldMs` says how long the pin was held. The world works out from it whether the pin stays. */
-export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => { inTown(ctx); setPin(ctx, townServices, heldMs); });
+export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => {
+  inTown(ctx);
+  const tries = ctx.db.town_lock.identity.find(ctx.sender)?.tries;
+  setPin(ctx, townServices, heldMs);
+  // The pin slipped: a scratch that is heard further than the work itself.
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position !== null && ctx.db.town_lock.identity.find(ctx.sender)?.tries !== tries) makeNoise(ctx.db, ctx.sender, position, 'lock_slip', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+});
 export const easeTownLock = spacetimedb.reducer({}, ctx => { inTown(ctx); easeLock(ctx, townServices); });
 export const clearTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); clearGood(ctx, townServices, good); });
 /** Reads the treasure map in the hand: the first time it gets its cross, beside the cross it is dug up. */
