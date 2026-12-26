@@ -1,0 +1,4 @@
+- On a longer day farm animals, hired hands and workshops keep their real time. An egg, milk and a hand on the neck come round every three quarters of an hour, as they do now; winter is the winter of the world. While a day lasts 46 minutes nothing changes.
+- A farmhand costs the same for the same work. On a longer day the pay box says how long the work goes on, and holds the pay of three such days.
+- A worker in a workshop does several rounds of work and pay in the shift of a longer day. The list of workers says how many at most.
+- What the animals, the rack and the nest say about time is now in real time: "one egg each every three quarters of an hour".

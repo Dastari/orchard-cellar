@@ -48,6 +48,17 @@ export const calendarTicksIn = (lead: CalendarLead, realTicks: bigint): bigint =
  * at the same moments as before. */
 export const leadBefore = (lead: CalendarLead): bigint => typeof lead === 'bigint' ? lead : lead[0]!.calendarTick - lead[0]!.atTick;
 
+/** The calendar as if a day still lasted 46 minutes. It runs on unseen, and what should come round as often in real time as it
+ * always did is counted by it: a day of the farm animals, an hour of a farmhand's wage. At 46 minutes it is the calendar. */
+export const steadyCalendarAt = (lead: CalendarLead, tick: bigint): bigint => tick + leadBefore(lead);
+/** How long something lasts in the words of a player: "about 45 minutes", "about 3.5 hours". */
+export const aboutRealTime = (minutes: number): string => {
+  if (minutes < 55) { const said = minutes < 30 ? Math.max(1, Math.round(minutes)) : Math.round(minutes / 5) * 5; return `about ${said} minute${said === 1 ? '' : 's'}`; }
+  const hours = Math.round(minutes / 30) / 2; return `about ${hours} hour${hours === 1 ? '' : 's'}`;
+};
+/** What the calendar itself says at a moment of that other one. */
+export const calendarAtSteady = (lead: CalendarLead, steadyTick: bigint): bigint => calendarAt(lead, steadyTick - leadBefore(lead));
+
 /** Steps the calendar took by itself between two moments. A clock that somebody turned counts for nothing: whoever lives by
  * the calendar neither grows hungry nor earns by that. */
 export function calendarStepsBetween(lead: CalendarLead, from: bigint, to: bigint): bigint {
