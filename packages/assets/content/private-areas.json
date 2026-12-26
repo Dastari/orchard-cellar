@@ -202,6 +202,219 @@
     "block": []
   },
   {
+    "id": "private_area:castle_gatehouse_beds",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bedrooms of the gatehouse",
+    "places": [
+      {
+        "space": "space:castle_gatehouse",
+        "room": "beds"
+      },
+      {
+        "space": "space:castle_gatehouse",
+        "room": "small_room"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_guard_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the rooms of the Ashguard",
+    "places": [
+      {
+        "space": "space:castle_ashguard_beds"
+      },
+      {
+        "space": "space:castle_ashguard_wing",
+        "room": "commander"
+      },
+      {
+        "space": "space:castle_ashguard_wing",
+        "room": "armoury"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_guest_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the guest rooms",
+    "places": [
+      {
+        "space": "space:castle_guests"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_house",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the castle at night",
+    "places": [
+      {
+        "space": "space:castle_ground"
+      },
+      {
+        "space": "space:castle_back_rooms"
+      },
+      {
+        "space": "space:castle_ashguard_wing"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_offices",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the council and the clerks",
+    "places": [
+      {
+        "space": "space:castle_ground",
+        "room": "council"
+      },
+      {
+        "space": "space:castle_ground",
+        "room": "writing_office"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_right_wing_beds",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bedrooms under the roof",
+    "places": [
+      {
+        "space": "space:castle_right_wing",
+        "room": "room_left"
+      },
+      {
+        "space": "space:castle_right_wing",
+        "room": "room_right"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_servants",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the room of the servants",
+    "places": [
+      {
+        "space": "space:castle_back_rooms",
+        "room": "servants"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_treasury",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the treasury",
+    "places": [
+      {
+        "space": "space:castle_back_rooms",
+        "room": "treasury"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_upper_floor",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the upper floor of the castle",
+    "places": [
+      {
+        "space": "space:castle_upper"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:castle_walls",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the walls of the castle",
+    "places": [
+      {
+        "region": "castle-gate-wall"
+      },
+      {
+        "region": "castle-sea-wall"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "out": {
+      "tileX": 148,
+      "tileY": 356
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
     "id": "private_area:ember_and_iron",
     "kind": "private_area",
     "schemaVersion": 1,

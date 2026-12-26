@@ -1,1 +1,0 @@
-- At night the yards of the smith and the furnisher, the orchard of Applewood Cottage and the garden of Foxglove Cottage are closed, from 21 to 7. The way to the door of both shops stays free, so you can always go there and knock. The last homes of Willowharbour are closed at night too, and their bedrooms are private all day.

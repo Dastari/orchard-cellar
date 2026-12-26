@@ -1,1 +1,0 @@
-- The rock walls of your farm are painted in less time after you dig, build or arrive.

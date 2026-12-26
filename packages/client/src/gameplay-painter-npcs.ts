@@ -2,18 +2,20 @@ import { SPARK_MS } from '@orchard/engine/blow-trail';
 import { drawHitSparks } from './blow-trails.js';
 import { BEAST_BEHIND, DOG_BEHIND, drawBeast, peopleBeasts } from './gameplay-people-beast.js';
 import { drawLivingPerson, personLife } from './gameplay-people-life.js';
-import { drawSeatedResident, drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { drawSeatedResident, drawTuckedResident, drawWorldResident, lanternLook, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { onTheirFeet, residentSeating } from './resident-seats.js';
 import { drawFarmhand, INSIDE_HUT } from './farmhands.js';
 import { drawFightingPerson, fightOver, personEnemy } from './gameplay-people-fight.js';
+import { carriedPointLight } from './carried-light.js';
+import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
 import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, rogueEnemyShadowBody } from '@orchard/engine/overworld-art';
-import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
-import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
+import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, guardLanterns, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
+import { terrainBiomeAt, terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { drawHorseInShafts } from '@orchard/engine/horse-cart-view';
 import { drawTether, tetherFor } from './horse-tether.js';
@@ -63,14 +65,17 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const visibleMaxXFixed = visible.right * FIXED_UNITS_PER_PIXEL;
     const visibleMinYFixed = visible.top * FIXED_UNITS_PER_PIXEL;
     const visibleMaxYFixed = (visible.bottom + 3) * FIXED_UNITS_PER_PIXEL;
+    const lanterns = guardLanterns(snapshot.content.registry, calendarTickForSnapshot(snapshot));
     const seating = residentSeating(snapshot.content.registry, snapshot.npcs);
     for (const npc of snapshot.npcs) {
     if (npc.rider !== undefined) continue;
     // Below the ground or gone from sight in its fight.
     if ((snapshot.enemyFights?.get(npc.id)?.hiddenUntil ?? 0n) > (snapshot.clock?.authorityTick ?? 0n)) continue;
     const display = npcDisplay.get(npc.id);
+    // A guard's lantern shines into the picture before they are in it themselves.
+    const burns = lanterns?.lit(npc.id, npc.spaceId);
     // A boss reaches six tiles over its feet: it is there as long as the snapshot holds it.
-    if (unitAlpha && !isBossKind(npc.kind)) {
+    if (unitAlpha && !isBossKind(npc.kind) && burns !== true) {
       if (display === undefined) {
         if (npc.x < visibleMinXFixed || npc.x > visibleMaxXFixed
           || npc.y < visibleMinYFixed || npc.y > visibleMaxYFixed) continue;
@@ -102,10 +107,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const y = baseY - hitHop;
     // Whoever is hit shakes for a moment.
     const hitShake = hitAge < NPC_HIT_SHAKE_MS && !reducedMotionPreference.matches ? (Math.floor(hitAge / 35) % 2 === 0 ? 1 : -1) * (hitAge < 70 ? 1.5 : .5) : 0;
-    if (!worldPointVisible(x, y, visible)) continue;
+    const inView = worldPointVisible(x, y, visible), shines = burns === true && collectLights && worldPointVisible(x, y, lightVisible);
+    if (!inView && !shines) continue;
     const high = input.upper !== undefined && input.standsHigh !== undefined && runtimeNpcMount(snapshot.content.registry, npc)?.adapter !== 'boat'
       && input.standsHigh(rendered.x, rendered.y, display === undefined ? npc.deck : display.deck);
     const { projectedWorldY, projectTargetable, enqueueWorldDepth, drawSouthFacingReceiver } = levelOf(input, high);
+    if (shines) pointLights.push(levelOf(input, high).projectedLight(carriedPointLight(lanterns!.light, x, baseY, npc.id, snapshot.clock?.authorityTick ?? 0n), terrainContactWorldYForPlayer(baseY)));
+    if (!inView) continue;
     // Of somebody under the floor one stands on, one sees neither the name nor the mark.
     const hidden = floorHides(input.decks, input.localOnDeck === true, high, x, y), named = !hidden && npc.displayName.trim() !== '';
     const facing = (display?.facing ?? npc.facing) as Direction;
@@ -160,7 +168,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       // A resident in bed is drawn, named and targeted on the pillow; anywhere else they lie on the floor.
       const pillow = sleeping ? residentPillow(snapshot.content.registry, npc.spaceId, x, baseY) : null;
       const wanted = npcLook(definition, gesture), seat = wanted === undefined ? undefined : seating.get(npc.id);
-      const look = wanted && !seat ? onTheirFeet(snapshot.content.registry, npc.spaceId, wanted) : wanted;
+      const ofPlace = wanted && !seat ? onTheirFeet(snapshot.content.registry, npc.spaceId, wanted) : wanted, look = ofPlace && burns !== undefined ? lanternLook(ofPlace, burns) : ofPlace;
       const top = pillow?.y ?? (seat ? seat.foot - SEATED_LIFT : y), middle = seat?.x ?? x;
       if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },

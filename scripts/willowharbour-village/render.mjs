@@ -3,7 +3,7 @@
  * Pictures of a map draft, drawn by the game's own world pass.
  *   nice node scripts/willowharbour-village/render.mjs --map=<map.json> --out=<dir> --views=<views.json> [--only=a,b] [--jobs=2]
  *     [--pictures=<directory of scripts/ground-pictures/paint.ts> [--old-sea]] [--rows=<rows.json of a world: also draw woods, wild trees, fences and crops>]
- * A view is { name, x, y, w, h (tiles), scale (picture pixels per native pixel: 2, or 1 for the same drawing at half size), day?, actors? }. Large views are
+ * A view is { name, x, y, w, h (tiles), scale (picture pixels per native pixel: 2, or 1 for the same drawing at half size), day?, actors? }; an actor with `deck` stands on the deck there. Large views are
  * drawn in parts and joined, so the camera never has to zoom out.
  */
 import { Buffer } from 'node:buffer';
@@ -45,7 +45,7 @@ function half({ width, height, data }) {
 async function worker(browser, queue) {
   const page = await browser.newPage({ viewport: { width: PART * 32, height: PART * 32 }, serviceWorkers: 'block' });
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); else if (message.text().startsWith('Shadow levels')) console.log(message.text()); });
   await openHarness(page, code, { width: PART * 32, height: PART * 32, assetsDir: resolveGeneratedAssetsDir(option('assets', undefined)),
     mapPath: resolveDefaultLiveMapPath(option('map', undefined)), picturesDir: option('pictures', undefined), onError: (message) => errors.push(message) });
   let ready = null, last = Date.now();
