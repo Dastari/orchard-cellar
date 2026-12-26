@@ -16,7 +16,7 @@ export const BENCH_FAILURES: FailureWording = [
   ['metal_is_dark', 'The metal is too cold. Pump the bellows'], ['metal_is_bright', 'The metal is bright already'], ['hammer_is_busy', 'One blow at a time'],
   ['blow_not_needed', 'It has enough of that blow'], ['piece_not_shaped', 'It still needs a few blows'], ['metal_still_hot', 'Let it cool, or use a Quench Trough'],
   ['nothing_on_the_anvil', 'Nothing lies on the anvil'], ['not_hot_work', 'That is not forged hot'],
-  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'],
+  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'], ['recipe_knowledge_required', 'You do not know this recipe yet'],
   ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
 ];
 

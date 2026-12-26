@@ -1,6 +1,6 @@
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
-import { runtimeRecipeDefinition } from './content/runtime.js';
+import { runtimeRecipeBookSource, runtimeRecipeDefinition } from './content/runtime.js';
 import { delveCompletionRecipe } from './delve-keepsake.js';
 import { hearthLegendaryRecipeOffer } from './hearth-seal-exchange.js';
 import { VILLAGE_ORDER_RECIPES } from './village-order-milestones.js';
@@ -15,13 +15,14 @@ export type RecipeWay =
 
 type Registry = ContentRegistry;
 /** The stations of the crafting grid. Every other station lists what is made there. */
-const atGrid = (station: string | undefined): boolean => station === undefined || station === 'workbench';
+/** Whether a recipe is laid out in the nine places: by hand or at the workbench. */
+export const recipeAtGrid = (station: string | undefined): boolean => station === undefined || station === 'workbench';
 
 /** Whether the workbench shows a recipe to whoever has made something in its trade: the ordinary goods of that trade.
  * Goods that are better than common, and those behind a plan, are found in other ways. */
 export function plainTradeRecipe(registry: Registry, recipeId: string): boolean {
   const recipe = runtimeRecipeDefinition(registry, recipeId);
-  return recipe !== null && recipe.trade !== undefined && atGrid(recipe.station) && recipe.requiresKnowledge !== true
+  return recipe !== null && recipe.trade !== undefined && recipeAtGrid(recipe.station) && recipe.requiresKnowledge !== true
     && registry.items.get(`item:${recipe.output.itemKind}`)?.quality === 'common';
 }
 
@@ -88,10 +89,35 @@ export function recipeWays(registry: Registry): ReadonlyMap<string, readonly Rec
   return new Map(live(registry.recipes).map((recipe) => {
     const id = recipe.id.slice('recipe:'.length), station = runtimeRecipeDefinition(registry, id)?.station;
     const ways: readonly (readonly [RecipeWay, boolean])[] = [
-      ['start', start.has(recipe.id)], ['bench', !atGrid(station) && recipe.requiresKnowledge !== true], ['trade', plainTradeRecipe(registry, id)],
+      ['start', start.has(recipe.id)], ['bench', !recipeAtGrid(station) && recipe.requiresKnowledge !== true], ['trade', plainTradeRecipe(registry, id)],
       ['book', books.has(recipe.id)], ['quest', gifts.has(recipe.id)], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
       ['seals', exchanges.some((npc) => hearthLegendaryRecipeOffer(registry, npc.id, id) !== null)], ['delve', recipe.id === delve],
     ];
     return [recipe.id, ways.flatMap(([way, open]) => open ? [way] : [])];
   }));
+}
+
+const waysOf = new WeakMap<Registry, ReadonlyMap<string, readonly RecipeWay[]>>();
+/** What the workbench may show as something one does not know yet: goods of the trades somebody has begun which they
+ * cannot make so far and which can be learned somewhere. A recipe without a way stays out, for nobody could find it. */
+export function recipesToFind(registry: Registry, made: ReadonlySet<string>, known: ReadonlySet<string>): readonly string[] {
+  const begun = new Set(tradesBegun(registry, made)); if (begun.size === 0) return [];
+  let ways = waysOf.get(registry); if (ways === undefined) waysOf.set(registry, ways = recipeWays(registry));
+  return [...ways].flatMap(([rowId, open]) => {
+    const id = rowId.slice('recipe:'.length), recipe = open.length === 0 || known.has(id) ? null : runtimeRecipeDefinition(registry, id);
+    return recipe?.trade !== undefined && begun.has(recipe.trade) && recipeAtGrid(recipe.station) ? [id] : [];
+  });
+}
+const WHERE: Readonly<Partial<Record<RecipeWay, string>>> = {
+  quest: 'Somebody teaches it for a job done.', orders: 'Fill orders from the village board.',
+  seals: 'It is traded for Hearth Seals.', delve: 'It waits at the end of a Delve.',
+};
+/** Where somebody can learn a recipe, one short line for each way. */
+export function recipeWayHints(registry: Registry, recipeId: string): readonly string[] {
+  let ways = waysOf.get(registry); if (ways === undefined) waysOf.set(registry, ways = recipeWays(registry));
+  return (ways.get(`recipe:${recipeId}`) ?? []).flatMap((way) => {
+    if (way !== 'book') return WHERE[way] ?? [];
+    const book = runtimeRecipeBookSource(registry, recipeId);
+    return book === null ? [] : `Read ${book.bookName}${book.sellers.length > 0 ? `, sold by ${book.sellers.join(' and ')}` : ''}.`;
+  });
 }

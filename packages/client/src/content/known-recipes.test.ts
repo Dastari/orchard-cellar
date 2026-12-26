@@ -25,7 +25,7 @@ it('tells once when a trade begins, and never what was so before one came in', (
   expect(tell).not.toHaveBeenCalled();
   const more = recipesShownByTrades(registry, new Set(['string'])).length;
   memo.read(source({ record: [...record, 'made:string'] }));
-  expect(tell.mock.calls).toEqual([[`Tailoring: your recipe book shows ${more} more recipes`]]);
+  expect(tell.mock.calls).toEqual([[`Tailoring: ${more} more recipes stand in your list`]]);
   memo.read(source({ record: [...record, 'made:string', 'made:linen_tunic'] }));
   memo.read(source({ identity: 'b2', record: ['made:chest'] }));
   expect(tell).toHaveBeenCalledOnce();
