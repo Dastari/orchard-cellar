@@ -24,6 +24,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
+import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry, roomDoors } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
@@ -355,6 +356,7 @@ export function residentStep(
   lookup: (id: number) => Portal | null,
   collision: (space: number) => CollisionMap | null,
   canPlan: () => boolean,
+  /** Steps of the calendar since the last look. Hunger, sleep, work and memory go by them; feet and doors by `tick`. */
   elapsed = 1,
   hooks: ResidentHooks = {},
 ) {
@@ -439,7 +441,7 @@ export function residentStep(
   if (trip && (separated || obstructed))
     failed(a, p, trip.offer.activity, separated ? 'My neighbour left' : 'Destination blocked');
   const behindCounter = plan.end - plan.start >= Math.round((day * 13) / 24);
-  for (let i = Math.max(1, elapsed) - 1; i >= 0; i--)
+  for (let i = elapsed - 1; i >= 0; i--)
     settleAttendance(
       p,
       a,
@@ -723,6 +725,10 @@ export function residentHooksForPlan(
   };
 }
 
+/** How far a body has gone on since it was last looked at: never more than a second's worth, as nobody lived the rest. */
+export const bodySteps = (lead: CalendarLead, authority: bigint, elapsed: number): number =>
+  Number(calendarStepsBetween(lead, authority - BigInt(Math.min(20, elapsed)), authority));
+
 export function tickResidents(
   ctx: WorldReducerContext,
   registry: ContentRegistry,
@@ -732,6 +738,7 @@ export function tickResidents(
   write: (npc: NonNullable<ReturnType<WorldReducerContext['db']['world_npc']['id']['find']>>) => void,
   islandAvailable: boolean,
   hooks: ResidentHooks = {},
+  lead: CalendarLead = calendar - authority,
 ) {
   const owned = new Set<bigint>();
   let planned = false;
@@ -778,7 +785,7 @@ export function tickResidents(
       !npc.moving &&
       stable &&
       elapsed < 20 &&
-      old.calendarTick + BigInt(elapsed) === calendar &&
+      old.calendarTick + calendarStepsBetween(lead, old.lastTick, authority) === calendar &&
       ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, at(22)].includes(time) &&
       (authority + plan.id) % 20n !== 0n
     )
@@ -800,7 +807,7 @@ export function tickResidents(
         planned = true;
         return true;
       },
-      Math.min(20, elapsed),
+      bodySteps(lead, authority, elapsed),
       residentHooksForPlan(ctx, hooks, plan, roster),
     );
     const row = {

@@ -13,7 +13,7 @@ const PUBLIC_TABLES = [
   'player_public', 'player_appearance', 'player_position', 'player_jump_state', 'player_party', 'player_party_member',
   // Published content and the state of spaces.
   'content_head', 'content_definition', 'space_admin_flag', 'space_portal', 'world_chunk_head', 'world_chunk_shadow',
-  'world_clock', 'world_environment', 'world_wind', 'world_seed', 'homestead', 'cellar_excavation',
+  'world_clock', 'world_environment', 'calendar_pace', 'world_wind', 'world_seed', 'homestead', 'cellar_excavation',
   // Kinds of things on a farm and their tiles, as anybody sees them there. Not what they hold, whose they are, or who is at home.
   'homestead_layout',
   // The land of a farm: hills, water, ground and where trees stood on the day it was founded. The island shows the same to everybody.

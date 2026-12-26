@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { calendarAt } from '@orchard/sim/calendar-pace';
 import { standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { cutsPlants, feedsPlants, plantFed, plantPruned, type PlantCareRow } from './plant-care.js';
 
@@ -104,7 +105,7 @@ it('reads the stars of a tree from its ground, its care and the farmer', () => {
   const care = { fedAtTick: 1n, prunedYear: 1 }, tree = { id: 4n, spaceId: 10, tileX: 5, tileY: 5 };
   const label = (more: { land?: string; care?: typeof care | null; level?: number } = {}) => {
     const world = {
-    ...sim, vineOnSlope, landLevels: () => () => 1, contentRegistry: () => registry, landKindAt: () => more.land ?? 'meadow', cropCalendarOffset: () => 0n, magicServices: { skillLevel: () => more.level ?? 25 },
+    ...sim, vineOnSlope, landLevels: () => () => 1, contentRegistry: () => registry, landKindAt: () => more.land ?? 'meadow', cropCalendarOffset: () => 0n, calendarAt, magicServices: { skillLevel: () => more.level ?? 25 },
     };
     return load('fruitLabel', { ...world, fruitStars: load('fruitStars', world) })({ db: { plant_care: { resourceId: { find: () => more.care === undefined ? care : more.care } } } }, tree, 'apple', 'owner', 2n * BigInt(sim.AUTHORITY_TICKS_PER_DAY * sim.DAYS_PER_SEASON));
   };
