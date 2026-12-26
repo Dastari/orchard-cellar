@@ -312,3 +312,31 @@ describe('a character last seen on the nine-slot hotbar (hotbar layout 0, equipm
     expect(result.secondConnectWrites).toEqual([]);
   });
 });
+
+it('gives a returning player one pack at game entry, never during a read-only rejoin', () => {
+  const grant = source.statements.find((s): s is ts.FunctionDeclaration =>
+    ts.isFunctionDeclaration(s) && s.name?.text === 'supplyCampPack')!;
+  const waiting: Row[] = [], bag: Row[] = [];
+  let cursor: Row | null = null;
+  const ctx = { sender: 'owner', db: { inventory_overflow: { by_identity: { filter: () => waiting } } } };
+  const deps = {
+    playerContainerCellsCurrent: () => true, contentRegistry: () => ({}),
+    runtimeLandRules: () => ({ switches: { campEnabled: true } }), runtimeItemDefinition: () => ({}),
+    hotbarAndBackpackCells: () => bag, playerInventoryCursor: () => cursor,
+    stashOverflow: (_ctx: unknown, _identity: string, item: Row) => waiting.push(item),
+  };
+  const supply = new Function(...Object.keys(deps), ts.transpile(grant.getText(source), { target: ts.ScriptTarget.ES2022 })
+    + '\nreturn supplyCampPack;')(...Object.values(deps)) as (world: typeof ctx) => boolean;
+  const entry = source.statements.find((s): s is ts.FunctionDeclaration =>
+    ts.isFunctionDeclaration(s) && s.name?.text === 'enterWorld')!.getText(source);
+  expect(entry).toContain('if (ctx.db.inventory_protocol.connectionId.find(connectionId) !== null) supplyCampPack(ctx)');
+  expect(supply(ctx)).toBe(true);
+  expect(supply(ctx)).toBe(false);
+  expect(waiting).toEqual([{ itemKind: 'camp_pack', quantity: 1 }]);
+  cursor = waiting.pop()!;
+  expect(supply(ctx)).toBe(false);
+  bag.push(cursor);
+  cursor = null;
+  expect(supply(ctx)).toBe(false);
+  expect(waiting).toEqual([]);
+});

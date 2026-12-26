@@ -5662,6 +5662,20 @@ function requireInventoryProtocol(ctx: WorldReducerContext): void {
   }
 }
 
+/** Give returning players the pack when they start playing. A read-only connection (including
+ * the release inventory comparison) must not change their belongings just by subscribing. */
+function supplyCampPack(ctx: WorldReducerContext): boolean {
+  if (playerContainerCellsCurrent(ctx.db, ctx.sender) && runtimeLandRules(contentRegistry(ctx))?.switches.campEnabled
+    && runtimeItemDefinition(contentRegistry(ctx), 'camp_pack') !== null
+    && !hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === 'camp_pack')
+    && playerInventoryCursor(ctx, ctx.sender)?.itemKind !== 'camp_pack'
+    && ![...ctx.db.inventory_overflow.by_identity.filter(ctx.sender)].some(row => row.itemKind === 'camp_pack')) {
+    stashOverflow(ctx, ctx.sender, { itemKind: 'camp_pack', quantity: 1 });
+    return true;
+  }
+  return false;
+}
+
 export const acknowledgeInventoryProtocol = spacetimedb.reducer(
   { version: t.u16() },
   whileTrying((ctx, { version }) => {
@@ -5673,6 +5687,8 @@ export const acknowledgeInventoryProtocol = spacetimedb.reducer(
     const existing = ctx.db.inventory_protocol.connectionId.find(ctx.connectionId);
     if (existing === null) ctx.db.inventory_protocol.insert(row);
     else ctx.db.inventory_protocol.connectionId.update(row);
+    if (existing === null && ctx.db.connection_presence_v2.connectionId.find(ctx.connectionId)?.identity.isEqual(ctx.sender)
+      && supplyCampPack(ctx)) drainPlayerOverflowSafely(ctx, ctx.sender);
   }),
 );
 
@@ -16768,15 +16784,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     }
   }
   ensureLegacyFarmMigration(ctx);
-  // Old hands get the same free pack on reconnect. Never displace a stack or give a second
-  // pack while the first is on the cursor or waiting for an empty cell.
-  if (playerContainerCellsCurrent(ctx.db, ctx.sender) && runtimeLandRules(contentRegistry(ctx))?.switches.campEnabled
-    && runtimeItemDefinition(contentRegistry(ctx), 'camp_pack') !== null
-    && !hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === 'camp_pack')
-    && playerInventoryCursor(ctx, ctx.sender)?.itemKind !== 'camp_pack'
-    && ![...ctx.db.inventory_overflow.by_identity.filter(ctx.sender)].some(row => row.itemKind === 'camp_pack')) {
-    stashOverflow(ctx, ctx.sender, { itemKind: 'camp_pack', quantity: 1 });
-  }
+  // A character selected after the game client has already introduced itself.
+  if (ctx.db.inventory_protocol.connectionId.find(connectionId) !== null) supplyCampPack(ctx);
   drainPlayerOverflowSafely(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   const connectedProfile = ctx.db.player_public.identity.find(ctx.sender);
