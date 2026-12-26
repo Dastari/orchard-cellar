@@ -1,7 +1,19 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, roomPlanCollisionForSpace, TILE_SIZE_FIXED as tile } from '@orchard/sim';
 import { placeKey, taproom } from './inn-company.js';
 import { present, route, site } from './resident-route.js';
+import * as routes from './resident-route.js';
+
+it('builds the room once across duty changes without spending a resident route', ({ onTestFinished }) => {
+  const registry = bootstrapContentRegistry();
+  const { spaceId } = registry.spaces.get('space:willow_inn')!;
+  const planner = vi.spyOn(routes, 'route');
+  onTestFinished(() => { planner.mockRestore(); });
+  const room = taproom(registry, spaceId);
+  expect(room?.places).toHaveLength(11);
+  expect(planner).not.toHaveBeenCalled();
+  expect(taproom({ ...registry, npcs: new Map(registry.npcs) }, spaceId)).toBe(room);
+});
 
 it('keeps the eleven public seats reachable and the aisles open when the inn fills', () => {
   const registry = bootstrapContentRegistry();

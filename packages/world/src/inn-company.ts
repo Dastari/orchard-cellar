@@ -2,27 +2,53 @@ import { FIXED_UNITS_PER_PIXEL as pixel, positionCollides, TILE_SIZE_FIXED as ti
 import { seatSide } from '@orchard/sim/living/room-homes';
 import { roomHolds } from '@orchard/sim/room-plan';
 import { roomPlanCollisionForSpace, roomPlanForSpace } from '@orchard/sim/room-plan-space';
-import { advance, route, site, type Site } from './resident-route.js';
+import { advance, site, type Site } from './resident-route.js';
 
 export type Place = Site & { via?: Site; seated: boolean; facing: string; near: string[] };
 export const placeKey = (p: Site) => [p.spaceId, p.x, p.y].join('/');
 
-/** Public furniture only. Build the approaches and conversational groups once with the roster. */
+// Freight duties change the NPC registry, but share the same floor and furniture.
+const layouts = new WeakMap<ContentRegistry['spaces'], {
+  spaceId: number; objects: ContentRegistry['objects']; room: ReturnType<typeof buildTaproom>;
+}>();
 export function taproom(registry: ContentRegistry, spaceId: number) {
+  const known = layouts.get(registry.spaces);
+  if (known?.spaceId === spaceId && known.objects === registry.objects) return known.room;
+  const room = buildTaproom(registry, spaceId);
+  layouts.set(registry.spaces, { spaceId, objects: registry.objects, room });
+  return room;
+}
+
+function buildTaproom(registry: ContentRegistry, spaceId: number) {
   const plan = roomPlanForSpace(registry, spaceId)?.plan;
   const room = plan?.rooms.find(r => r.id === 'taproom');
   const map = roomPlanCollisionForSpace(registry, spaceId);
   if (!room || !map || !plan?.house) return;
   const places: Place[] = [], standing: Place[] = [];
   const byGoal = new Map<string, Place>();
-  const entry = site(spaceId, ...plan.arrival);
+  // Flood the public room from the entrance. A clear tile can be fenced in
+  // by chairs, so check the whole step between centres just as a walker does.
+  const queue = [plan.arrival];
+  const reachable = new Set([plan.arrival[1] * map.width + plan.arrival[0]]);
+  const directions = [[0, -1], [-1, 0], [1, 0], [0, 1]] as const;
+  for (const [x, y] of queue) {
+    const from = site(spaceId, x, y);
+    for (const [dx, dy] of directions) {
+      const i = x + dx, j = y + dy, key = j * map.width + i;
+      if (reachable.has(key) || !roomHolds(room, 16 * i + 8, 16 * j + 8)) continue;
+      const to = site(spaceId, i, j);
+      if (positionCollides(to, map) || !advance(map, from, to, tile / pixel)) continue;
+      reachable.add(key);
+      queue.push([i, j]);
+    }
+  }
   const clear = (x: number, y: number, seated = false) => {
     const p = site(spaceId, x, y);
     // The front door, the aisle to the kitchen, the cross passage to
     // the bedrooms, and both sides of the counter stay open.
     return x !== plan.arrival[0] && (seated || y !== 23) &&
       ![plan.house!.service, plan.house!.approach].some(([a, b]) => a === x && b === y) &&
-      roomHolds(room, 16 * x + 8, 16 * y + 8) && !positionCollides(p, map) && !byGoal.has(placeKey(p));
+      reachable.has(y * map.width + x) && !byGoal.has(placeKey(p));
   };
   function add(position: Site, facing: string, seated: boolean, via?: Site) {
     const point: Place = { ...position, ...(via && { via }), seated, facing, near: [] };
@@ -32,8 +58,7 @@ export function taproom(registry: ContentRegistry, spaceId: number) {
   for (const { object, at: [x, foot] } of plan.things ?? []) {
     const facing = seatSide(object.slice('object:'.length));
     if (!facing || !roomHolds(room, x, foot - 1)) continue;
-    // A clear tile between two chairs may be fenced in by the table.
-    // Check the route once, including the last few pixels of a long reach.
+    // Check the last few pixels of a long reach beyond the tile centre.
     const options = [];
     for (let i = Math.floor(x / 16) - 2; i <= Math.floor(x / 16) + 2; i++)
       for (let j = Math.floor(foot / 16) - 2; j <= Math.floor(foot / 16) + 2; j++) {
@@ -45,7 +70,7 @@ export function taproom(registry: ContentRegistry, spaceId: number) {
       const reach = distance <= 36 ? 0 : Math.sign(dy) * 4;
       if (Math.hypot(x - point.x / pixel, dy - reach) > 36) continue;
       const at = { ...point, y: point.y + reach * pixel };
-      if (!advance(map, point, at, 4) || !route(map, entry, point).length) continue;
+      if (!advance(map, point, at, 4)) continue;
       add(at, facing, true, reach ? point : undefined);
       break;
     }
