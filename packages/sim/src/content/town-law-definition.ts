@@ -114,7 +114,7 @@ export interface TownLawDefinition {
     readonly giveUpSeconds: number;
     /** So long somebody stands beside you before you are held, in tenths. */
     readonly holdTenths: number;
-    /** Without an answer the things go back and that is all. */
+    /** Without an answer the guard takes them to the cell. */
     readonly chooseSeconds: number;
   };
   readonly crimes: Readonly<Record<CrimeKind, TownCrime>> & Readonly<Record<string, TownCrime | undefined>>;

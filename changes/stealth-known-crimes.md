@@ -2,4 +2,4 @@
 - What you took goes back. If you have sold it, its worth is due in money. Whoever has too little pays what they have and sits for the rest, never longer than ten minutes.
 - If you say nothing to a guard, you sit. "Give it back" is no answer of its own any more, and no price depends on your purse.
 - The first time you would not leave a private place, a guard only shows you the door.
-- A guard who is called takes the short way through the streets, and gives up only after a minute in which nobody saw you, not while still on the way.
+- A guard takes the short way through the streets. They look around an empty shop for twenty seconds, stop chasing after a minute out of sight and spend at most three minutes looking for you.
