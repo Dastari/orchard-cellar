@@ -71,7 +71,9 @@ export function castleGround(base: MapDocumentV3): MapDocumentV3 {
   const cells = { ...map.cells }; for (const [x, y] of tiles()) { const before = at(base, x, y); if (before !== undefined && before.biome !== 'waterfall' && at(map, x, y)?.biome === 'waterfall') cells[key(x, y)] = before; }
   // Under the arch and at the head of the ramp the painter shows the bare ground: trodden earth, as on the ramp itself.
   for (let x = GATE_RAMP.from; x <= GATE_RAMP.to; x += 1) for (const y of [GATE_LANDING[1] - 1, GATE_LANDING[1]]) { const cell = cells[key(x, y)]!; cells[key(x, y)] = { ...cell, parts: [{ slot: 'ground', family: 'path' }, ...(cell.parts ?? []).filter(({ slot }) => slot !== 'ground')] } as typeof cell; }
-  return { ...map, cells, transitions: [...map.transitions, ...stairs] };
+  // An undo leaves the stair at the side door, whose room is open already (`wayBackFrom`): the step can be made again on it.
+  const place = ({ contourLevel, direction, lowerTileX, lowerTileY }: TerrainTransition) => [contourLevel, direction, lowerTileX, lowerTileY].join(), mine = new Set(stairs.map(place));
+  return { ...map, cells, transitions: [...map.transitions.filter(one => !mine.has(place(one))), ...stairs] };
 }
 
 const tilesOf = ([left, top, right, bottom]: readonly [number, number, number, number]): Tile[] => Array.from({ length: (right - left + 1) * (bottom - top + 1) }, (_, i): Tile => [left + i % (right - left + 1), top + Math.floor(i / (right - left + 1))]);
