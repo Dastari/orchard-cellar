@@ -9,6 +9,7 @@ import { paintUiDarkFrame } from '../kit/components/feedback-game.js';
 import { paintUiSkin } from '../kit/components/art.js';
 import { UI_ITEM_INKS, UI_TEXT_METRICS } from '../kit/tokens.js';
 import { uiMeter } from '../kit/components/meter.js';
+import { uiPrivateNote } from '../kit/components/private-sign.js';
 import { uiNameplates, type UiNameplateLabel } from '../kit/components/nameplates.js';
 import { uiText, uiTextLines } from '../kit/components/text.js';
 import { uiFlex } from '../kit/components/layout.js';
@@ -24,6 +25,8 @@ import type { UiTone } from '../kit/tokens.js';
 export interface GameFeedbackLabel {
   /** Plain text only. Equipment details may contain newlines. */
   readonly text: string;
+  /** Only for the prompt: a line about the place and not about a key, with the palm. It may stand alone. */
+  readonly note?: string;
   /** Bottom-center in the safe-area logical viewport. */
   readonly anchor: UiPoint;
   readonly tone?: UiTone;
@@ -244,14 +247,14 @@ function feedbackLabel(kind: string) {
   text = textNode();
   // Tooltips title their first line in gold like the item tooltip; the rest reads in the body ink.
   const detailNode = () => uiText('', { id: `game.feedback.${kind}.detail`, wrap: true, align: 'left', layout: { width: 'grow', visible: false } }).setProps({ ink: UI_ITEM_INKS.body });
-  let detail = detailNode();
+  let detail = detailNode(), note = kind === 'prompt' ? uiPrivateNote(() => model?.note ?? '', 'game.feedback.prompt.note') : null;
   let glyph: UiElement | null = null;
   const makeFrame = () => {
     const look = style();
     glyph = look.glyph ? new UiElement({ kind: 'glyph', style: { width: uiFixed(16), height: uiFixed(16), shrink: 0 }, paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.icon, look.glyph!, element.rect); } }) : null;
     return new UiElement({ id: `game.feedback.${kind}.frame`, kind: 'notice', props: { itemInks: true },
       style: { display: 'flex', direction: 'row', gap: 4, align: 'center', padding: { left: glyph ? 4 : 8, right: 8, top: 4, bottom: 4 }, position: 'absolute', height: 'fit' },
-      children: [...(glyph ? [glyph] : []), kind === 'tooltip' ? uiFlex({ direction: 'column', gap: 2, grow: 1 }, [text, detail]) : text],
+      children: [...(glyph ? [glyph] : []), kind === 'tooltip' ? uiFlex({ direction: 'column', gap: 2, grow: 1 }, [text, detail]) : note !== null ? uiFlex({ direction: 'column', gap: 2, grow: 1, align: 'center' }, [text, note]) : text],
       paint(element, { context, art }) { paintUiDarkFrame(element, context, art, look.frame); } });
   };
   // Very narrow screens drop the glyph so the words keep their room.
@@ -271,16 +274,16 @@ function feedbackLabel(kind: string) {
   const element = new UiElement({ id: `game.feedback.${kind}`, style: { display: 'stack', width: 'grow', height: 'grow' }, children: [frame],
     measure(_element, available) {
       const value = model;
-      const visible = value !== null && value.text.length > 0 && Number.isFinite(value.anchor.x + value.anchor.y);
+      const visible = value !== null && (value.text.length > 0 || value.note !== undefined) && Number.isFinite(value.anchor.x + value.anchor.y);
       frame.setStyle({ visible }); top = null;
       if (visible) {
         const [title = '', ...rest] = kind === 'tooltip' ? value.text.split('\n') : [value.text];
-        text.setProps({ text: title });
+        text.setProps({ text: title }); note?.setStyle({ visible: value.note !== undefined }); if (note !== null) text.setStyle({ visible: title.length > 0 });
         if (kind === 'tooltip') { text.setProps({ ink: rest.length ? UI_ITEM_INKS.flavour : UI_ITEM_INKS.body }); detail.setProps({ text: rest.join('\n') }).setStyle({ visible: rest.length > 0 }); }
         const maximum = Math.max(0, Math.min(kind === 'tooltip' ? 390 : 320, available.width - 12));
         text.setStyle({ width: 'fit' }); detail.setStyle({ width: 'fit' });
         const shown = glyphShown(available.width), inset = shown ? 36 : 16, room = { width: Math.max(0, maximum - inset), height: available.height };
-        const natural = { width: Math.max(measureUiElement(text, room).preferred.width, rest.length ? measureUiElement(detail, room).preferred.width : 0) };
+        const natural = { width: Math.max(measureUiElement(text, room).preferred.width, rest.length ? measureUiElement(detail, room).preferred.width : 0, note !== null && value.note !== undefined ? measureUiElement(note, room).preferred.width : 0) };
         const minimum = kind === 'tooltip' ? 48 : 104, widest = Math.min(maximum, Math.max(minimum, natural.width + inset));
         // The text's real room: the frame's padding, plus the glyph and its gap when shown.
         const chrome = shown ? 4 + 16 + 4 + 8 : 16;
@@ -308,7 +311,7 @@ function feedbackLabel(kind: string) {
   return Object.assign(element, { bounds: () => frame.visible ? frame.rect : null, top: () => top,
     standOn(next: { top(): number | null } | null) { support = next; }, update(next: GameFeedbackLabel | null) {
     const nextTone = next?.tone ?? 'primary';
-    if (nextTone !== tone) { frame.dispose(); tone = nextTone; text = textNode(); detail = detailNode(); frame = makeFrame(); element.append(frame); }
+    if (nextTone !== tone) { frame.dispose(); tone = nextTone; text = textNode(); detail = detailNode(); if (note !== null) note = uiPrivateNote(() => model?.note ?? '', 'game.feedback.prompt.note'); frame = makeFrame(); element.append(frame); }
     model = next; element.invalidate();
   } });
 }

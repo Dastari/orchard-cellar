@@ -26,7 +26,7 @@ export interface TownHost {
   readonly calls: Calls; readonly tell: (words: string, tone: 'info' | 'success' | 'failure') => void; readonly sound: (name: 'taken' | 'seen' | 'set' | 'slip' | 'broken' | 'open') => void;
   readonly window: { readonly isOpen: boolean; open(model: GameTownModel, act: (row: string, action: string) => void): void; refresh(model: GameTownModel): void; close(): void };
   readonly lockWindow: { readonly isOpen: boolean; open(model: GameLockModel, act: { readonly held: (ms: number) => void; readonly ease: () => void }): void; refresh(model: GameLockModel): void; close(): void };
-  readonly suspend: () => void;
+  readonly suspend: () => void; /** Called only for being where they should not be: the sign at the top says that already. */ readonly signed?: () => boolean;
 }
 
 /** What the world answers when it will not. */
@@ -169,7 +169,7 @@ export class TownLawClient {
       if (now.stage === 'warned' && before.stage !== 'warned') { host.sound('seen'); host.tell('You were seen. This time it is only a word. Next time they call a guard.', 'failure'); }
       if (now.carried > before.carried && record !== undefined && townLock(law, before.good) !== null) { host.sound('open'); const names = lockedGoods(law, before.good).filter(({ id }) => record.carriedGoods.includes(id)).map(good => view.itemName(kindOf(good))); host.tell(`Open. Under your coat: ${listed(names)}. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
       else if (now.carried > before.carried && record !== undefined) { const good = townGood(law, before.good); host.sound('taken'); host.tell(`${good === null ? 'It' : view.itemName(kindOf(good))} is under your coat. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
-      if (now.sought === 'sought' && before.sought === '') { host.sound('seen'); host.tell('They called a guard. Leave, hide, or wait and speak with them.', 'failure'); }
+      if (now.sought === 'sought' && before.sought === '') { host.sound('seen'); if (host.signed?.() !== true) host.tell('They called a guard. Leave, hide, or wait and speak with them.', 'failure'); }
       if (before.sought === 'sitting' && now.sought === '') host.tell('You may go. It is forgotten.', 'success');
       if (before.sought === 'sought' && now.sought === '' && now.carried > 0) host.tell('They lost you. The guards know your face for a while.', 'info');
     }

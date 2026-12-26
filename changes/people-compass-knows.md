@@ -1,0 +1,2 @@
+- The Pocket Compass waits for the hour. A place where something only happens in the evening gets its mark in the evening.
+- The Pocket Compass knows where the children of Willowharbour play, and no longer points at their front door while they are outside.

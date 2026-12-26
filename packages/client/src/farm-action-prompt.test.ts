@@ -27,6 +27,18 @@ describe('farm action prompt', () => {
     })).toBe('Strawberry already watered');
   });
 
+  it('offers straw for a bed, and says when it is not needed', () => {
+    const straw = { ...BASE, selectedTool: null, strawSelected: true, cropName: 'Tomato', cropWatered: true } as const;
+    expect(farmActionPrompt(straw)).toBe('[F] Cover Tomato with straw (grows at half speed in winter)');
+    expect(farmActionPrompt({ ...straw, strawRefusal: 'bed_already_covered' })).toBe('Tomato already lies under straw');
+    expect(farmActionPrompt({ ...straw, strawRefusal: 'crop_needs_no_straw' })).toBe('Tomato needs no straw here');
+    expect(farmActionPrompt({ ...straw, cropMature: true })).toBe('[E] Harvest Tomato');
+    expect(farmActionPrompt({ ...straw, cropName: null })).toBe('Target a growing crop');
+    const empty = { ...straw, strawSelected: false } as const;
+    expect(farmActionPrompt({ ...empty, cropWinter: 'waits' })).toBe('Tomato waits for spring. Straw over the bed keeps it growing');
+    expect(farmActionPrompt({ ...empty, cropWinter: 'straw' })).toBe('Tomato growing slowly under straw');
+  });
+
   it('says where a herb wants to stand, and why a night crop waits', () => {
     const seed = { ...BASE, selectedTool: null, seedSelected: true };
     expect(farmActionPrompt({ ...seed, seedRefusal: 'crop_needs_darkness' })).toBe('Plant this in your cellar, without light');
