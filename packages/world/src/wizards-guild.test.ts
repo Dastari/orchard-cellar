@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  bootstrapContentRegistry, planGuildRankAdvance, QUEST_OWN_COUNTER, runtimeMerchantOffers, TILE_SIZE_FIXED as T,
+  bootstrapContentRegistry, personStopAt, planGuildRankAdvance, positionCollides, QUEST_OWN_COUNTER,
+  roomPlanCollisionForSpace, runtimeMerchantOffers, TILE_SIZE_FIXED as T,
 } from '@orchard/sim';
 import { leavePlayerGuild, playerGuildRecords } from './guilds.js';
 import { acceptQuest, countQuestWork, refreshQuests } from './quest-runs.js';
+import { site } from './resident-route.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 import { chooseInQuestTalk, questMenu } from './quest-talk.js';
 
@@ -30,6 +32,26 @@ function visit() {
 }
 
 describe('at the tower', () => {
+  it('keeps all five speakers at clear posts through each shift and within reach across the desk', () => {
+    for (const name of ['gate', 'garden', 'library', 'observatory', 'yard']) {
+      const npc = registry.npcs.get(`npc:tower_${name}`)!;
+      const { spaceId, tileX, tileY } = npc.home, post = site(spaceId, tileX, tileY);
+      const { from, to } = npc.day!.hours!;
+      for (let hour = 0; hour < 24; hour++) {
+        const now = personStopAt(npc, BigInt(npc.runtimeId), BigInt(hour * 400), hour);
+        expect(now, name).toMatchObject({ spaceId, act: hour >= from && hour < to ? 'work' : 'stand', stop: { tileX, tileY } });
+      }
+      if (spaceId === 0) continue;
+      const floor = roomPlanCollisionForSpace(registry, spaceId)!;
+      expect(positionCollides(post, floor), name).toBe(false);
+      if (name === 'gate') {
+        const visitor = site(spaceId, 22, 10);
+        expect(positionCollides(visitor, floor)).toBe(false);
+        expect(Math.hypot(post.x - visitor.x, post.y - visitor.y)).toBeLessThanOrEqual(3 * T);
+      }
+    }
+  });
+
   it('offers ordinary tools to visitors and keeps the inner shelf for members', () => {
     expect(runtimeMerchantOffers(registry, 'tower_gate')).toContain('aether_primer');
     expect(runtimeMerchantOffers(registry, 'tower_gate', ['guild:farmers'])).not.toContain('wand_spiral');
