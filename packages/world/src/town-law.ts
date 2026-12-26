@@ -2,7 +2,7 @@ import { chanceNumber } from './chance.js';
 import { ownStandingRows } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, TOWER_SHELF, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -33,7 +33,7 @@ export const town_taken = table({ name: 'town_taken', indexes: [{ accessor: 'by_
 });
 /** What the hands of a player are doing at a thing or a lock. */
 export const town_hand = table({ name: 'town_hand' }, {
-  identity: t.identity().primaryKey(), good: t.string(), /** asked, taking, picking, easing, marked or warned */ stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(), x: t.i32(), y: t.i32(),
+  identity: t.identity().primaryKey(), good: t.string(), /** asked, taking, picking, easing or warned */ stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(), x: t.i32(), y: t.i32(),
   /** Who saw them at it and called; 0 for nobody. The hands may go on. */ seenBy: t.u64().default(0n),
 });
 /** What a town thinks of a player. No row is a good name. */
@@ -157,7 +157,6 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   if (position === null) throw new SenderError('player_not_ready');
   services.requireReady(ctx, position);
   if (good === null) throw new SenderError('town_no_such_thing');
-  if (ctx.db.town_hand.identity.find(ctx.sender)?.stage === 'marked') throw new SenderError('hands_occupied');
   if (services.busyHands(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (spaceOf(registry, good.space) !== position.spaceId || !reachesGood(position, good)) throw new SenderError('out_of_range');
   // Only what belongs to somebody needs the low walk.
@@ -190,8 +189,7 @@ export function takeGood(ctx: Context, services: TownServices, id: string): void
   keepHand(ctx, { ...hand, stage: 'taking', sinceTick: tick, dueTick: tick + BigInt(takingTicks(law, good, honestWorth(registry, good.item))), x: position.x, y: position.y });
 }
 export function letGoOfGood(ctx: Context): void {
-  const hand = ctx.db.town_hand.identity.find(ctx.sender);
-  if (hand?.stage !== 'warned' && hand?.stage !== 'marked') ctx.db.town_hand.identity.delete(ctx.sender);
+  if (ctx.db.town_hand.identity.find(ctx.sender)?.stage !== 'warned') ctx.db.town_hand.identity.delete(ctx.sender);
 }
 /** Puts a thing back in its place, as if it had never been gone. */
 export function putGoodBack(ctx: Context, services: TownServices, id: string): void {
@@ -406,20 +404,12 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const hand of [...ctx.db.town_hand.iter()]) {
     const key = hand.identity.toHexString(), one = player.get(key), lock = townLock(law, hand.good), good = townGood(law, hand.good) ?? lock, wild = wildChest(lock), drop = (): void => { ctx.db.town_hand.identity.delete(hand.identity); };
     if (one === undefined || good === null) { drop(); continue; }
-    if (hand.stage === 'marked') {
-      if (one.spaceId !== spaceOf(registry, TOWER_SHELF.space)) { drop(); continue; }
-      if (tick < hand.dueTick) continue;
-      const wizard = registry.npcs.get(TOWER_SHELF.owner), door = towerStep(registry);
-      drop();
-      if (wizard && door && services.mayBeLed(ctx, one.identity)) escort(ctx, services, one, door, BigInt(wizard.runtimeId));
-      continue;
-    }
     if (hand.stage === 'asked') { if (askedAnswer(hand.sinceTick, tick) === 'forgotten') drop(); continue; }
     if (hand.stage === 'warned') { if (tick >= hand.dueTick) drop(); continue; }
     if ((!one.low && !wild) || one.moving || one.x !== hand.x || one.y !== hand.y || one.spaceId !== spaceOf(registry, good.space) || services.busyHands(ctx, hand.identity)) { drop(); continue; }
     hands.set(key, hand);
     // Whoever is known already is not looked at for it again. What the hands do meanwhile is written down when it is done.
-    if (!wild && hand.good !== CELL_DOOR && hand.good !== TOWER_SHELF.id && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
+    if (!wild && hand.good !== CELL_DOOR && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
   }
   /** The guards on duty who look for nobody, the nearest to a place first. */
   const nearest = (to: Site): readonly Npc[] => {

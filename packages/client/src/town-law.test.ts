@@ -245,12 +245,3 @@ it('knows when the shops ask more', () => {
   const it = screen(record({ dearerUntil: MICROS + 1n })), of = (npc: string) => it.client.dearer(view(), BigInt(registry.npcs.get(npc as never)!.runtimeId));
   expect(of('npc:willow_smith')).toBe(law.memory.dearerPermille); it.set(record({ dearerUntil: MICROS })); expect(of('npc:willow_smith')).toBe(0);
 });
-
-it('warns a reader of the mark before they touch the shelf lock', () => {
-  const it = screen(), spaceId = registry.spaces.get('space:mage_tower_cellar')!.spaceId;
-  const read = (readsMark: boolean) => it.client.interactions(view({ spaceId, readsMark }), { low: true, position: { x: 18.5 * TILE, y: 8.5 * TILE } }, [])
-    .find(row => row.stableId === 'town_lock:tower_shelf')?.prompt;
-  expect(read(false)).toContain('marked shelf');
-  expect(read(true)).toContain('will call a wizard');
-  expect(it.calls.begin).not.toHaveBeenCalled();
-});

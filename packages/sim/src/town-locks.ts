@@ -24,14 +24,9 @@ export function pickNoise(law: TownLawDefinition, pick: TownPick, way: 'slip' | 
   const tenths = way === 'slow' ? pick.slowTenths : law.picking.slipTenths * pick.noisePermille / 1_000;
   return Math.round(tenths * (oiled && law.picking.oil !== undefined ? law.picking.oil.noisePermille / 1_000 : 1) * TILE_SIZE_FIXED / 10);
 }
-/** The marked bookcase in the work room is a fitting, not a chest of town goods. */
-export const TOWER_SHELF = {
-  id: 'tower_shelf', name: 'Marked shelf', lock: 'brass', space: 'space:mage_tower_cellar', x: 302, y: 118, owner: 'npc:tower_library',
-} as const satisfies TownLock;
 /** A door, so it never yields goods, consumes a key, or stays open for the day. */
 export const CELL_DOOR = 'cell_door';
 export function townLock(law: TownLawDefinition, id: string): TownLock | null {
-  if (id === TOWER_SHELF.id) return TOWER_SHELF;
   if (id !== CELL_DOOR) return law.locked.find(lock => lock.id === id) ?? null;
   const { cell, room } = law.settle;
   return cell === undefined || room.space === undefined ? null : { id, name: 'Cell door', lock: cell.lock, space: room.space, x: cell.x, y: cell.y };

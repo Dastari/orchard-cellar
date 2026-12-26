@@ -33737,6 +33737,10 @@ const townServices: TownServices = {
     if (healthCenti === 0 && door !== null && player !== null) wakeAfterKnockout(ctx, player, tick, door.spaceId, door);
   },
   areas: {
+    offers: (ctx, identity, quest) => {
+      const graph = runtimeQuestGraph(contentRegistry(ctx), quest);
+      return graph !== null && questRefusal(ctx, questServices, identity, graph, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) === null;
+    },
     guest: (ctx, identity) => {
       const words = ownStandingRows({ sender: identity, db: ctx.db }, contentRegistry(ctx));
       return {
