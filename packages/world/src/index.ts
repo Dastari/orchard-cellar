@@ -642,6 +642,7 @@ import {
   wildlifePosition,
   seaCrossing, type SeaPlace,
   runtimeSpaceDefinition,
+  ROGUE_DOOR_REACH_FIXED,
   ROGUE_RUN_ROOM_COUNT,
   generateRogueRoomExits,
   generateRogueRoomLayout,
@@ -11109,7 +11110,7 @@ export const chooseRogueDoor = spacetimedb.reducer(
     }
     const exit = ctx.db.rogue_room_exit.id.find(`${run.id}:${run.roomNumber}:${slot}`);
     if (exit === null || position.spaceId !== run.spaceId) throw new SenderError('descent_door_not_ready');
-    if (!tileTargetWithinFixedReach(position.x, position.y, exit, 2 * TILE_SIZE_FIXED)) {
+    if (!tileTargetWithinFixedReach(position.x, position.y, exit, ROGUE_DOOR_REACH_FIXED)) {
       throw new SenderError('descent_door_out_of_range');
     }
     if (!isRogueRoomKind(exit.destinationKind)) throw new SenderError('descent_door_not_ready');
