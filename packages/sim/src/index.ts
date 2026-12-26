@@ -46,6 +46,8 @@ export * from './discovery.js';
 export * from './untold-recipes.js';
 export * from './drawings.js';
 export * from './recipe-ways.js';
+export * from './recipe-sources.js';
+export * from './recipe-theft.js';
 export * from './bench-work.js';
 export * from './content/object-collision.js';
 export * from './smelting.js';

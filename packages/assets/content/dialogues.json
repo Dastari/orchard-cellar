@@ -2814,6 +2814,362 @@
     ]
   },
   {
+    "id": "dialogue:tower_garden",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:tower_garden}",
+        "body": "Come in. Mind the pot on the step. That one’s just put out a root.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "lamp",
+            "label": "What lights the lamps?",
+            "nextNodeId": "lamp"
+          },
+          {
+            "id": "about",
+            "label": "Why keep herbs up here?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "lamp",
+        "speaker": "{name:npc:tower_garden}",
+        "body": "Mind the lamp. It’s a wisp, you see. Cup your hands round it. Feel how cool it is? Ask {first:npc:tower_gate} for a wand and try it yourself.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:tower_garden}",
+        "body": "Rain for the roots, light for the leaves. A warm cup for whoever comes up those steps. Even a wizard needs all three.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "off_duty",
+        "speaker": "{name:npc:tower_garden}",
+        "body": "I’m off to bed. Come and see me between six in the morning and five in the afternoon.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:tower_gate",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:tower_gate",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:tower_gate}",
+        "body": "I mind the gate. The gate minds very well. The people upstairs are another matter.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "May I see your stock?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "about",
+            "label": "Are you a wizard too?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "membership",
+            "label": "May I see my entry?",
+            "nextNodeId": "membership"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:tower_gate}",
+        "body": "No, thank goodness. I sell the books, and I can tell you what they mean. Try asking upstairs for both at once.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:tower_gate}",
+        "body": "Mind the ink. The stopper on the left sticks.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "membership",
+        "speaker": "{name:npc:tower_gate}",
+        "body": "If I strike out your name you keep your spells, rank and standing on file. Your extra Intelligence and access to our shelf go until you return. Other guilds will ask you to wait one real day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "off_duty",
+        "speaker": "{name:npc:tower_gate}",
+        "body": "I’ve put the money away and counted it twice. Come back between six in the morning and nine at night.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:tower_library",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:tower_library}",
+        "body": "One moment. I had nearly reached the end of a sentence.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "Do you lend books?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:tower_library}",
+        "body": "We tried it once. People brought them back with the corners turned down. I still have the figures.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "off_duty",
+        "speaker": "{name:npc:tower_library}",
+        "body": "I am reading for pleasure. I have nearly got the hang of it. Nine in the morning until ten at night for work, please.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:tower_observatory",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:tower_observatory}",
+        "body": "You have climbed the stairs. That disposes of the first objection.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "Can you see the village from here?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:tower_observatory}",
+        "body": "Perfectly. With the glass turned round, its quarrels assume their proper size. I find it very restful.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "off_duty",
+        "speaker": "{name:npc:tower_observatory}",
+        "body": "I have an appointment with the sky. I see pupils from eleven in the morning until ten at night.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:tower_yard",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:tower_yard}",
+        "body": "Stand on this side of me, please. I am down to my last eyebrow.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What do you teach?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:tower_yard}",
+        "body": "Fire and storm. The first lesson in either is where to stand. I keep having to give it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "off_duty",
+        "speaker": "{name:npc:tower_yard}",
+        "body": "Even the straw men get a little peace. Lessons from seven in the morning until six in the evening.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:town_guard_east",
     "kind": "dialogue",
     "schemaVersion": 1,

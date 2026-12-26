@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as sim from '@orchard/sim';
+import { isPrivateSpace, PRIVATE_SPACES } from '@orchard/sim/private-places';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -16,7 +17,7 @@ const manifest = (list?: readonly sim.MapRegion[]): string => JSON.stringify({ m
 function camp() {
   let shadow: { revision: number; contentHash: string; manifestJson: string } | null = null, spot = { x: 0, y: 0, spaceId: sim.TOPSIDE_SPACE_ID };
   const code = ts.transpileModule(`${['readMapRegions', 'publishedMapRegions', 'characterPlace'].map(declared).join('\n')}\nreturn characterPlace;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const deps = { ...sim, activeSpaceDefinition: () => ({ generator: 'homestead', name: '' }), instanceForSpace: () => null };
+  const deps = { ...sim, isPrivateSpace, activeSpaceDefinition: () => ({ generator: 'homestead', name: '' }), instanceForSpace: () => null };
   const place = new Function(...Object.keys(deps), code)(...Object.values(deps)) as (ctx: unknown, identity: unknown) => string;
   const db = { player_position: { identity: { find: () => spot } }, world_chunk_shadow: { spaceId: { find: () => shadow } } };
   return { publish: (revision: number, manifestJson: string) => { shadow = { revision, contentHash: 'same', manifestJson }; },
@@ -30,6 +31,7 @@ describe('the place the camp names for a character', () => {
     expect(c.at(harbour.minX, harbour.minY)).toBe(harbour.name);
     expect(c.at(350, 380)).toBe(''); expect(c.at(350, 366, 7)).toBe('farm');
   });
+  it('never names a private place', () => { const c = camp(); expect(c.at(1, 1, PRIVATE_SPACES.first)).toBe(''); });
   it('says nothing on the main island before there are names, and follows a new publication', () => {
     const c = camp(); expect(c.at(350, 366)).toBe('');
     c.publish(1, manifest()); expect(c.at(350, 366)).toBe('');

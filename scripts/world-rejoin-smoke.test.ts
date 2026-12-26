@@ -24,7 +24,7 @@ const schema = (modern = false, privateLegacy = modern) => ({ sections: [
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-function fixture(modern = false, digestRows?: readonly unknown[]) {
+function fixture(modern = false, digestRows?: readonly unknown[], visiting = false) {
   const queries: unknown[][] = [];
   const cache: Record<string, { iter(): Iterable<unknown> }> = Object.fromEntries(REQUIRED_REJOIN_TABLES.filter(value => value.accessor !== 'liveMapDocument').map(value =>
     [value.accessor, { iter: () => value.cardinality === 'zero_or_more' ? [] : [{ id: value.accessor,
@@ -46,7 +46,13 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
   vi.spyOn(DbConnection, 'builder').mockReturnValue(builder as unknown as ReturnType<typeof DbConnection.builder>);
   const fetcher = vi.fn(async (url: string, init: RequestInit) => {
     expect(init.headers).toMatchObject({ Authorization: 'Bearer local-fixture' });
-    if (url.endsWith('/schema?version=10')) return Response.json(schema(modern));
+    if (url.endsWith('/schema?version=10')) {
+      const description = schema(modern);
+      if (visiting) for (const section of description.sections) {
+        section.Views?.push(...['room_player_position', 'room_world_placeable'].map(source_name => ({ source_name, is_public: true, is_anonymous: false })));
+      }
+      return Response.json(description);
+    }
     expect(modern).toBe(false);
     expect(url).toMatch(/\/sql$/u);
     expect(init.method).toBe('POST'); expect(init.body).toBe(LEGACY_MAP_SQL);
@@ -166,4 +172,18 @@ it('keeps malformed response bodies out of error text and refuses oversized resp
   const large = fixture(); large.fetcher.mockResolvedValue(new Response(new Uint8Array(16 * 1024 * 1024 + 1)));
   await expect(captureAll([{ label: 'owner', token: 'local-fixture' }])).rejects.toThrow('rejoin_map_schema_too_large');
   expect(large.fetcher).toHaveBeenCalledOnce();
+});
+
+it('checks position and furniture through both sources while a visit is open', async () => {
+  const world = fixture(true, undefined, true);
+  const other = Identity.fromString('b'.repeat(64));
+  const db = world.connection.db;
+  db['playerPosition'] = { iter: () => [] };
+  db['roomPlayerPosition'] = { iter: () => [{ identity: actor, spaceId: 64000 }, { identity: other, spaceId: 64000 }] };
+  db['roomWorldPlaceable'] = { iter: () => [{ placedBy: actor, id: 1 }, { placedBy: other, id: 2 }] };
+  const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
+  expect(world.queries[0]).toContain(tables.roomPlayerPosition);
+  expect(world.queries[0]).toContain(tables.roomWorldPlaceable);
+  expect(snapshot.identities[0]!.tables['playerPosition']).toHaveLength(1);
+  expect(snapshot.identities[0]!.tables['worldPlaceable']).toHaveLength(1);
 });

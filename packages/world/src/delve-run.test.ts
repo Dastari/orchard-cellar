@@ -1,3 +1,4 @@
+import { rollSheet } from './recipe-finds.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
@@ -31,7 +32,7 @@ function delve(names: readonly string[], chart = '', ground = '', draw = 1) {
   const db = {
     world_clock: { id: { find: () => ({ authorityTick: tick }) } }, rogue_run: rowsBy('id'), rogue_run_member: rowsBy('identity', ['by_run', 'runId']), rogue_run_upgrade: rowsBy('id', ['by_run', 'runId']), rogue_run_tally: rowsBy('runId'),
     chance_key: { id: { find: () => ({ a: draw, b: 2, c: 3, d: 4 }) } }, world_npc: rowsBy('id'), rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
-    player_position: rowsBy('identity'), player_stats: rowsBy('identity'), player_survival: rowsBy('identity'), player_public: rowsBy('identity'), player_quest_flag: rowsBy('id'), player_known_recipe: rowsBy('id'), player_statistic: rowsBy('id'), bow_charge: rowsBy('identity'),
+    player_position: rowsBy('identity'), player_stats: rowsBy('identity'), player_survival: rowsBy('identity'), player_public: rowsBy('identity'), player_quest_flag: rowsBy('id'), player_known_recipe: rowsBy('id', ['by_identity', 'identity']), player_statistic: rowsBy('id'), bow_charge: rowsBy('identity'),
   };
   for (const identity of people) {
     db.player_position.insert({ identity, spaceId: 7, x: 5 * TILE, y: 6 * TILE, facing: 'up' }); db.player_stats.insert({ identity, healthCenti: 9_000, manaCenti: 100, vigourCenti: 100, healthRemainder: 0, manaRemainder: 0, vigourRemainder: 0 });
@@ -106,6 +107,17 @@ describe('a run of several through the Delve', () => {
   it('begins on the ground of the land its door stands in, and leaves the chart in the bag', () => {
     const f = delve(['ada'], 'ice', 'roots');
     expect(f.run()).toMatchObject({ theme: 'roots' }); expect(f.removed).toEqual([]);
+  });
+
+  it('brings the label of a secured drawing home from a guardian', () => {
+    const f = delve(['ada']), ada = f.people[0]!, ctx = f.ctxOf(ada);
+    f.set({ roomNumber: 7, roomKind: 'boss', theme: 'ice', phase: 'combat' });
+    const roll = () => rollSheet(ctx, registry, ada as never, 'delve_ice', [77, 7, 'guardian', f.tick]);
+    for (let n = 0; !roll() && n < 500; n++) f.pass(1);
+    const sheet = roll()!;
+    expect(sheet.label).toMatch(/^recipe:/u);
+    f.win();
+    expect(takeDelveFinds(ctx, ada as never)).toContainEqual({ itemKind: sheet.itemKind, label: sheet.label, quantity: 1 });
   });
 
   it('three go down: one falls, one goes home after the third guardian, one goes on', () => {

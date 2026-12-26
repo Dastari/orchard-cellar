@@ -583,7 +583,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "b",
@@ -599,7 +625,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "c",
@@ -615,7 +667,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "d",
@@ -631,7 +709,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "e",
@@ -647,7 +751,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       }
     ]
   },
@@ -1193,7 +1323,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "b",
@@ -1209,7 +1365,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "c",
@@ -1225,7 +1407,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "d",
@@ -1246,7 +1454,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       }
     ]
   },
@@ -1727,7 +1961,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "b",
@@ -1743,7 +2003,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "c",
@@ -1759,7 +2045,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "d",
@@ -1775,7 +2087,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       }
     ]
   },
@@ -2139,7 +2477,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dough"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_bakery_counter"
+          }
+        ]
       }
     ]
   },
@@ -2482,7 +2830,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "b",
@@ -2503,7 +2865,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "c",
@@ -2524,7 +2900,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "d",
@@ -2545,7 +2935,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       }
     ]
   },
@@ -3018,7 +3422,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_school_counting_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_school_pupil_writing_table_two"
+          }
+        ]
       }
     ]
   },
@@ -3633,7 +4047,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       },
       {
         "id": "b",
@@ -3649,7 +4085,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       },
       {
         "id": "c",
@@ -3665,7 +4123,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       }
     ]
   },
@@ -3778,7 +4258,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sign"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:stone_foundation"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_hay_bale"
+          }
+        ]
       }
     ]
   },
@@ -3851,7 +4345,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:campfire"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:torch"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_shore_pots"
+          }
+        ]
       }
     ]
   },
@@ -4305,7 +4813,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "b",
@@ -4321,7 +4847,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "c",
@@ -4342,7 +4886,25 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "d",
@@ -4363,7 +4925,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       }
     ]
   },
@@ -4409,7 +4989,29 @@
           "bronze": 300,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_crossbow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_great_sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_mace"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_shield"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_head"
+          }
+        ]
       }
     ]
   },
@@ -4472,7 +5074,33 @@
           "bronze": 350,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_blue_rug"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_green_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_loveseat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_red_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_standing_mirror"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_wall_mirror"
+          }
+        ]
       }
     ]
   },
@@ -4520,7 +5148,25 @@
           "bronze": 150,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_joiner_glue_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_nightstand"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:treadle_lathe"
+          }
+        ]
       }
     ]
   },
@@ -4571,7 +5217,37 @@
           "bronze": 200,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_common_legs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_common_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_uncommon_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_rare_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_halberd"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_bow"
+          }
+        ]
       }
     ]
   },
@@ -4632,7 +5308,33 @@
           "bronze": 200,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_body"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_feet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:moon_silver_staff"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:raven_hood"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:raven_robe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:star_mantle"
+          }
+        ]
       }
     ]
   },
@@ -4950,7 +5652,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_drains_barrel"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_barrel"
+          }
+        ]
       }
     ]
   },
@@ -5018,7 +5730,17 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crusher"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:fruit_press"
+          }
+        ]
       }
     ]
   },
@@ -5106,7 +5828,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:stone_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furnace"
+          }
+        ]
       }
     ]
   },
@@ -5596,7 +6332,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:felt_hat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:plumed_beret"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ranger_hood"
+          }
+        ]
       }
     ]
   },
@@ -6275,7 +7025,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -6291,7 +7055,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -6307,7 +7085,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "d",
@@ -6323,7 +7115,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       }
     ]
   },
@@ -6563,7 +7369,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:apprentice_bookbinders_press"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_bookcase"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_lectern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_floating_books"
+          }
+        ]
       },
       {
         "id": "b",
@@ -6584,7 +7408,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:apprentice_bookbinders_press"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_bookcase"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_lectern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_floating_books"
+          }
+        ]
       }
     ]
   },
@@ -6835,7 +7677,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_rope"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_tallies"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_chair"
+          }
+        ]
       }
     ]
   },
@@ -7326,7 +8182,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "b",
@@ -7342,7 +8228,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "c",
@@ -7358,7 +8274,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "d",
@@ -7374,7 +8320,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       }
     ]
   },
@@ -7781,7 +8757,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       },
       {
         "id": "b",
@@ -7797,7 +8791,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       },
       {
         "id": "c",
@@ -7818,7 +8830,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       }
     ]
   },
@@ -8171,7 +9201,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "b",
@@ -8187,7 +9243,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "c",
@@ -8208,7 +9290,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "d",
@@ -8224,7 +9332,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       }
     ]
   },
@@ -8522,7 +9656,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:candle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_cottage_little_boat"
+          }
+        ]
       }
     ]
   },
@@ -9006,7 +10150,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9027,7 +10197,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -9048,7 +10244,1340 @@
               "count": 1
             }
           ]
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_beds",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Dry Beds",
+    "summary": "Cast Summon Rain in the tower yard and bring moonwort back to the library.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
         }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉249fb865fa4bccfe.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉249fb865fa4bccfe.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉249fb865fa4bccfe.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉249fb865fa4bccfe.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉249fb865fa4bccfe.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Summon Rain in the tower yard",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "rain",
+            "count": 1,
+            "place": "place:mage_tower"
+          },
+          {
+            "id": "g1",
+            "label": "Bring one moonwort",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:moonwort",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉249fb865fa4bccfe.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉249fb865fa4bccfe.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉249fb865fa4bccfe.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉249fb865fa4bccfe.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉249fb865fa4bccfe.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉249fb865fa4bccfe.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉249fb865fa4bccfe.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉249fb865fa4bccfe.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉249fb865fa4bccfe.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 60,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:moonwort",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_door",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Door on the Hill",
+    "summary": "Ask {first:npc:tower_garden} in the herb room what lights the lamps. Return to {first:npc:tower_gate}.",
+    "giver": "npc:tower_gate",
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_gate",
+      "label": "✉7cc75bc9ecbdc3ee.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7cc75bc9ecbdc3ee.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7cc75bc9ecbdc3ee.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7cc75bc9ecbdc3ee.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7cc75bc9ecbdc3ee.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Talk to {first:npc:tower_garden} in the east room",
+            "kind": "talk",
+            "npcs": [
+              "npc:tower_garden"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_gate",
+            "label": "✉7cc75bc9ecbdc3ee.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7cc75bc9ecbdc3ee.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_gate",
+            "label": "✉7cc75bc9ecbdc3ee.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7cc75bc9ecbdc3ee.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7cc75bc9ecbdc3ee.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7cc75bc9ecbdc3ee.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7cc75bc9ecbdc3ee.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉7cc75bc9ecbdc3ee.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 30
+            }
+          ],
+          "items": [
+            {
+              "item": "item:ash_wand",
+              "count": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "learnSpell",
+            "spell": "spell:wisp"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:rain"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:fire"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_jars",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Empty Jars",
+    "summary": "Bring five Ember Essence to {first:npc:tower_library} in the west library.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉0c6de9f11e7a3413.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉0c6de9f11e7a3413.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉0c6de9f11e7a3413.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉0c6de9f11e7a3413.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉0c6de9f11e7a3413.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Bring five Ember Essence",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:ember_essence",
+                "count": 5
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉0c6de9f11e7a3413.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉0c6de9f11e7a3413.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉0c6de9f11e7a3413.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉0c6de9f11e7a3413.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉0c6de9f11e7a3413.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉0c6de9f11e7a3413.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉0c6de9f11e7a3413.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉0c6de9f11e7a3413.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉0c6de9f11e7a3413.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:ember_essence",
+                "count": 5
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Wizards' Guild",
+    "summary": "Speak to {first:npc:tower_gate} about returning to the tower.",
+    "giver": "npc:tower_gate",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "left"
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_gate",
+      "label": "✉6d342becd8f5e5df.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉6d342becd8f5e5df.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉6d342becd8f5e5df.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉6d342becd8f5e5df.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉6d342becd8f5e5df.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:tower_gate",
+            "label": "✉6d342becd8f5e5df.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉6d342becd8f5e5df.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉6d342becd8f5e5df.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉6d342becd8f5e5df.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉6d342becd8f5e5df.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉6d342becd8f5e5df.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉6d342becd8f5e5df.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:mages"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_sceptic",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Sceptic",
+    "summary": "Cast Wisp Light at the Willowharbour landing. Report back to {first:npc:tower_library}.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉c1d446916c317828.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉c1d446916c317828.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉c1d446916c317828.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉c1d446916c317828.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉c1d446916c317828.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Cast Wisp Light at the landing",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "wisp",
+            "count": 1,
+            "place": "place:willowharbour_landing"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉c1d446916c317828.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c1d446916c317828.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉c1d446916c317828.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c1d446916c317828.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉c1d446916c317828.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉c1d446916c317828.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉c1d446916c317828.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉c1d446916c317828.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉c1d446916c317828.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 80,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_shield",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Between You and It",
+    "summary": "Bring ink and paper to {first:npc:tower_garden} to learn Ward.",
+    "giver": "npc:tower_garden",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_garden",
+      "label": "✉b548dec2e34e2a0d.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉b548dec2e34e2a0d.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉b548dec2e34e2a0d.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉b548dec2e34e2a0d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉b548dec2e34e2a0d.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Bring one ink and one paper",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:ink",
+                "count": 1
+              },
+              {
+                "item": "item:paper",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_garden",
+            "label": "✉b548dec2e34e2a0d.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉b548dec2e34e2a0d.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_garden",
+            "label": "✉b548dec2e34e2a0d.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉b548dec2e34e2a0d.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉b548dec2e34e2a0d.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉b548dec2e34e2a0d.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉b548dec2e34e2a0d.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉b548dec2e34e2a0d.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉b548dec2e34e2a0d.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 70
+            }
+          ],
+          "items": [
+            {
+              "item": "item:moon_powder",
+              "count": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:ink",
+                "count": 1
+              },
+              {
+                "item": "item:paper",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:ward"
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_targets",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Three Targets",
+    "summary": "Hit three different marks in the west yard with Firebolt. Talk to {first:npc:tower_yard} when you are ready.",
+    "giver": "npc:tower_yard",
+    "prerequisites": [
+      "quest:tower_door"
+    ],
+    "offerWhen": [
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_yard",
+      "label": "✉799c14b5512b0af7.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉799c14b5512b0af7.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉799c14b5512b0af7.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉799c14b5512b0af7.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉799c14b5512b0af7.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Hit the northern dummy",
+            "kind": "action",
+            "actionKind": "fire_north_dummy",
+            "count": 1
+          },
+          {
+            "id": "g1",
+            "label": "Hit the northern round target",
+            "kind": "action",
+            "actionKind": "fire_north_target",
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "Hit the southern round target",
+            "kind": "action",
+            "actionKind": "fire_south_target",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_yard",
+            "label": "✉799c14b5512b0af7.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉799c14b5512b0af7.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_yard",
+            "label": "✉799c14b5512b0af7.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉799c14b5512b0af7.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉799c14b5512b0af7.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉799c14b5512b0af7.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉799c14b5512b0af7.11",
+                    "to": "c"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉799c14b5512b0af7.12"
+              },
+              {
+                "id": "c",
+                "body": "✉799c14b5512b0af7.13"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉799c14b5512b0af7.14",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 80
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:mages"
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 50
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Trial of the Cold Room",
+    "summary": "Visit the tower cellar, cast Ward there and report to {first:npc:tower_observatory} with Magic level 8.",
+    "giver": "npc:tower_observatory",
+    "prerequisites": [
+      "quest:tower_shield"
+    ],
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:mages",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_observatory",
+      "label": "✉5eb3dbdf38c2177d.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉5eb3dbdf38c2177d.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉5eb3dbdf38c2177d.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉5eb3dbdf38c2177d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉5eb3dbdf38c2177d.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Cast Ward in the tower cellar",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "ward",
+            "count": 1,
+            "place": "place:mage_tower_cellar"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_observatory",
+            "label": "✉5eb3dbdf38c2177d.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5eb3dbdf38c2177d.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_observatory",
+            "label": "✉5eb3dbdf38c2177d.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5eb3dbdf38c2177d.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉5eb3dbdf38c2177d.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      },
+                      {
+                        "standing": {
+                          "with": "guild:mages",
+                          "atLeast": 100
+                        }
+                      }
+                    ],
+                    "lacks": "✉5eb3dbdf38c2177d.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉5eb3dbdf38c2177d.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉5eb3dbdf38c2177d.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉5eb3dbdf38c2177d.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 100
+            }
+          ],
+          "items": [
+            {
+              "item": "item:spell_pouch",
+              "count": 1
+            },
+            {
+              "item": "item:charged_dust",
+              "count": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:mages",
+            "rank": "adept"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:frost_shard"
+          }
+        ]
       }
     ]
   },
@@ -9607,7 +12136,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9623,7 +12178,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -9644,7 +12225,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       }
     ]
   },
@@ -9982,7 +12589,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9998,7 +12635,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       },
       {
         "id": "c",
@@ -10014,7 +12681,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       }
     ]
   },
@@ -10304,7 +13001,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tide_hatch_dining_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_home_double_right_bed"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_home_waves_double_left_bed"
+          }
+        ]
       }
     ]
   },
@@ -10478,6 +13189,14 @@
           {
             "kind": "learnMixture",
             "mixture": "spirit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:unpack_apple_crate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_store_sacks"
           }
         ]
       }
@@ -10657,6 +13376,18 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "elder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_forester_pendant"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ranger_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:gold_ore"
           }
         ]
       }
@@ -10836,6 +13567,18 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "steward"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:unpack_flour_sack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:spinning_wheel"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silk_thread"
           }
         ]
       }
@@ -11015,6 +13758,30 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "reeve"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feast_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_sunken_court_fountain"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_sunken_court_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:pearl_string"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:small_sea_painting"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_bed"
           }
         ]
       }

@@ -55,5 +55,61 @@
       ]
     },
     "listedToNonMembers": true
+  },
+  {
+    "id": "guild:mages",
+    "kind": "guild",
+    "schemaVersion": 1,
+    "displayName": "Wizards' Guild",
+    "attributes": [
+      "int"
+    ],
+    "skillTrack": "magic",
+    "ranks": [
+      {
+        "id": "apprentice",
+        "name": "Apprentice",
+        "requiredLevel": 1,
+        "requiredStanding": 0
+      },
+      {
+        "id": "adept",
+        "name": "Adept",
+        "requiredLevel": 8,
+        "requiredStanding": 100,
+        "trialQuest": "quest:tower_trial"
+      },
+      {
+        "id": "magus",
+        "name": "Magus",
+        "requiredLevel": 18,
+        "requiredStanding": 400,
+        "closed": true
+      },
+      {
+        "id": "master",
+        "name": "Master",
+        "requiredLevel": 28,
+        "requiredStanding": 900,
+        "closed": true
+      },
+      {
+        "id": "archmage",
+        "name": "Archmage",
+        "requiredLevel": 40,
+        "requiredStanding": 1600,
+        "closed": true
+      }
+    ],
+    "reentry": {
+      "priceKind": "none",
+      "amountsByRank": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
   }
 ]

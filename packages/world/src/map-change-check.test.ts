@@ -94,11 +94,12 @@ describe('the tables of the world', () => {
     'farm_entry', // where somebody went in; the way out looks for free ground by itself
     'treasure_spot', // a map that is read again after a while gives a new cross, and only its owner digs there
     'climbing_rope', // harms nobody without its wall, and comes back to the bag when its owner hangs the next one
+    'private_place_door',
     'thrown_lure', // a pebble that lies for a minute; nobody stands on it and nothing hangs on it
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
-    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts', 'sea-drift.ts']) {
+    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts', 'private-places.ts', 'sea-drift.ts']) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
       for (const { 1: name, 2: columns } of source.matchAll(/\btable\(\s*\{[\s\S]*?\bname: '([a-z_0-9]+)'[\s\S]*?\n?\s*\},\s*\{([\s\S]*?)\n?\s*\},?\s*\)/gu))
         if (/\b(?:x|[a-zA-Z]+X): t\./u.test(columns!.replace(/chunkX: t\./gu, ''))) found.add(name!);

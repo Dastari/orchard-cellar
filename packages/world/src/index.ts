@@ -3,11 +3,15 @@ import {
   blocked_tool, borrowed_station, camp_history, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
   mayWorkHere, requireLoanAccess, reserveBatch, type CampServices,
 } from './island-camp.js';
+import { catchUpPatterns, defeatedPattern, firstFind, sheetFor, teachPatterns } from './recipe-finds.js';
+import { drawingNearby, SKILL_PATTERNS } from '@orchard/sim';
+import { chooseWine, fair_entry, fair_shelf, pourIntoBag, vintner, wineHost, winePage, WINE_MENU } from './vintner.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
 import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
 import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
+import { isPrivateSpace, PRIVATE_DOORS, PRIVATE_SPACES } from '@orchard/sim/private-places';
 import {
   applyPlayerWorkshopCommand, automationUnlocked, caughtUp, fillJars, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
@@ -76,7 +80,7 @@ import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
+  character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnQuestSpell, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import {
   bookbinding_job, cancelBookbinding, claimSpellPageSpot, collectBookbinding, deleteTrailSecret,
@@ -103,6 +107,8 @@ import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } fr
 import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
+import { spatialFilters } from './spatial-visibility.js';
+import { cameOut, currentVisit, findDoors, private_visit, privateExit, ownPrivatePlaceRow, ownPrivatePlaceRows, player_private_door, private_place, private_place_door, privateDoorFor, privatePlacesFit, privatePlacesHash, registryAt, replacePrivatePlaces } from './private-places.js';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, delveFall, delveOwnState, delveRoomWon, delveSpaceMarks, delveState, forgetDelveRun, leaveDelve, ownDelveStateRow, requireDelveTurn, shareDelveHealing, spawnDelveWave, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
 import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
@@ -1358,6 +1364,7 @@ const player_position = table(
     name: 'player_position',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -1421,6 +1428,7 @@ const player_jump_state = table(
     name: 'player_jump_state',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -2703,7 +2711,7 @@ const world_campfire_state = table(
   {
     name: 'world_campfire_state',
     public: true,
-    indexes: [{ accessor: 'by_location', algorithm: 'btree', columns: ['spaceId', 'tileX', 'tileY'] }],
+    indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }, { accessor: 'by_location', algorithm: 'btree', columns: ['spaceId', 'tileX', 'tileY'] }],
   },
   {
     id: t.u64().primaryKey(),
@@ -3159,6 +3167,7 @@ const world_item = table(
     name: 'world_item',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_expires_tick', algorithm: 'btree', columns: ['expiresTick'] },
@@ -3197,6 +3206,7 @@ const world_projectile = table(
     name: 'world_projectile',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -3250,6 +3260,7 @@ const world_combat_target = table(
     name: 'world_combat_target',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_carrier', algorithm: 'btree', columns: ['carriedBy'] },
     ],
@@ -3282,6 +3293,7 @@ const world_chest = table(
     name: 'world_chest',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_carrier', algorithm: 'btree', columns: ['carriedBy'] },
@@ -3388,6 +3400,7 @@ const world_placeable = table(
     name: 'world_placeable',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_carrier', algorithm: 'btree', columns: ['carriedBy'] },
@@ -3653,6 +3666,7 @@ const world_npc = table(
     name: 'world_npc',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_rider', algorithm: 'hash', columns: ['rider'] },
@@ -4215,6 +4229,7 @@ const spacetimedb = schema({
   active_placeable,
   player_seat,
   active_dialogue,
+  vintner, fair_entry, fair_shelf,
   resident_routine,
   town_routine,
   staged_town,
@@ -4250,12 +4265,75 @@ const spacetimedb = schema({
   // authoring lane 55-B0 registration (additive; preserves every legacy timer).
   entity_timer,
   quest_letters,
+  private_visit,
+  private_place,
+  private_place_door,
+  player_private_door,
   untold_recipe,
   untold_try,
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
 playAsCharacters(spacetimedb, ctx => { if (triesScene(ctx as unknown as WorldReducerContext, ctx.sender)) throw new SenderError('scene_trial_runs'); });
+
+// Ordinary chunk subscriptions share the same predicate for every connection.
+export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatialFilters.map(name => [
+  `${name}_open`, spacetimedb.clientVisibilityFilter.sql(
+    `SELECT * FROM ${name} WHERE space_id < ${PRIVATE_SPACES.first} OR space_id > ${PRIVATE_SPACES.last}`),
+])));
+
+// The visit belongs to the signed-in account. With no visit we depend only on its single key.
+function visiting<Row>(ctx: { sender: Identity; db: { private_visit: { account: { find(account: Identity): { spaceId: number } | null } } } },
+  table: { by_space: { filter(spaceId: number): Iterable<Row> } }): Row[] {
+  const visit = ctx.db.private_visit.account.find(accountOf(ctx.sender));
+  return visit === null ? [] : [...table.by_space.filter(visit.spaceId)];
+}
+
+export const roomPlayerPosition = spacetimedb.view(
+  { name: 'room_player_position', public: true }, t.array(player_position.rowType), accountOnly(ctx => visiting(ctx, ctx.db.player_position)),
+);
+export const roomPlayerJumpState = spacetimedb.view(
+  { name: 'room_player_jump_state', public: true }, t.array(player_jump_state.rowType), accountOnly(ctx => visiting(ctx, ctx.db.player_jump_state)),
+);
+export const roomWorldItem = spacetimedb.view(
+  { name: 'room_world_item', public: true }, t.array(world_item.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_item)),
+);
+export const roomWorldProjectile = spacetimedb.view(
+  { name: 'room_world_projectile', public: true }, t.array(world_projectile.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_projectile)),
+);
+export const roomWorldPlaceable = spacetimedb.view(
+  { name: 'room_world_placeable', public: true }, t.array(world_placeable.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_placeable)),
+);
+export const roomWorldChest = spacetimedb.view(
+  { name: 'room_world_chest', public: true }, t.array(world_chest.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_chest)),
+);
+export const roomWorldCombatTarget = spacetimedb.view(
+  { name: 'room_world_combat_target', public: true }, t.array(world_combat_target.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_combat_target)),
+);
+export const roomWorldNpc = spacetimedb.view(
+  { name: 'room_world_npc', public: true }, t.array(world_npc.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_npc)),
+);
+export const roomMagicCast = spacetimedb.view(
+  { name: 'room_magic_cast', public: true }, t.array(magic_cast.rowType), accountOnly(ctx => visiting(ctx, ctx.db.magic_cast)),
+);
+export const roomSpellState = spacetimedb.view(
+  { name: 'room_spell_state', public: true }, t.array(spell_state.rowType), accountOnly(ctx => visiting(ctx, ctx.db.spell_state)),
+);
+export const roomTravelCast = spacetimedb.view(
+  { name: 'room_travel_cast', public: true }, t.array(travel_cast.rowType), accountOnly(ctx => visiting(ctx, ctx.db.travel_cast)),
+);
+export const roomTravelPassage = spacetimedb.view(
+  { name: 'room_travel_passage', public: true }, t.array(travel_passage.rowType), accountOnly(ctx => visiting(ctx, ctx.db.travel_passage)),
+);
+export const roomSpyglassLook = spacetimedb.view(
+  { name: 'room_spyglass_look', public: true }, t.array(spyglass_look.rowType), accountOnly(ctx => visiting(ctx, ctx.db.spyglass_look)),
+);
+export const roomClimbingRope = spacetimedb.view(
+  { name: 'room_climbing_rope', public: true }, t.array(climbing_rope.rowType), accountOnly(ctx => visiting(ctx, ctx.db.climbing_rope)),
+);
+export const roomWorldCampfireState = spacetimedb.view(
+  { name: 'room_world_campfire_state', public: true }, t.array(world_campfire_state.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_campfire_state)),
+);
 
 export default spacetimedb;
 
@@ -4908,6 +4986,10 @@ function teleportPlayer(
   }
   cancelFishingCastFor(ctx, position.identity, authorityTick);
   ctx.db.player_jump_state.identity.delete(position.identity);
+  if (spaceId !== position.spaceId && (isPrivateSpace(spaceId) || isPrivateSpace(position.spaceId))) {
+    const account = accountOf(position.identity);
+    if (playedCharacter(ctx.db, account).isEqual(position.identity)) currentVisit(ctx, account, spaceId);
+  }
   ctx.db.player_position.identity.update(nextPosition);
   rememberRoom(ctx, contentRegistry(ctx), position.identity, position, nextPosition);
   const input = ctx.db.player_input.identity.find(position.identity);
@@ -5192,7 +5274,7 @@ function collisionForSpace(
   /** One placed thing that does not count, such as the bench somebody sits on. */
   withoutPlaceable?: bigint,
 ) {
-  const registry = contentRegistry(ctx);
+  const registry = registryAt(ctx, contentRegistry(ctx), spaceId);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
   const liveMapRuntime = prefetchedLiveMapRuntime === undefined
     ? publishedRuntime(ctx, spaceId)
@@ -5291,7 +5373,7 @@ function waterCollisionForSpace(
 ) {
   const scoped = collisionWithinChunkScope(
     liveMapCollisionForSpace(ctx, spaceId, 'water', createAuthoritySpaceCollisionMap(
-      contentRegistry(ctx), spaceId, [], [], 'water', [], instanceForSpace(ctx, spaceId), [], homesteadIslandSource(ctx, spaceId),
+      registryAt(ctx, contentRegistry(ctx), spaceId), spaceId, [], [], 'water', [], instanceForSpace(ctx, spaceId), [], homesteadIslandSource(ctx, spaceId),
     ), prefetchedLiveMapRuntime, chunkScope),
     chunkScope,
   );
@@ -6317,6 +6399,7 @@ function effectiveSpaceAdminBoolean(
 
 function nextResidenceSpacePair(ctx: WorldReducerContext): number {
   for (let spaceId = 30_000; spaceId < DEBUG_SPACE_ID - 1; spaceId += 2) {
+    if (isPrivateSpace(spaceId) || isPrivateSpace(spaceId + 1)) continue;
     if (activeSpaceDefinition(ctx, spaceId) !== undefined
       || activeSpaceDefinition(ctx, spaceId + 1) !== undefined) continue;
     if (homesteadForSpace(ctx, spaceId) === null && homesteadForSpace(ctx, spaceId + 1) === null) return spaceId;
@@ -6361,7 +6444,7 @@ function installHomesteadChildSpaces(ctx: WorldReducerContext): void {
 function nextHomesteadSpaceId(ctx: WorldReducerContext): number {
   const staticIds = new Set(contentRegistry(ctx).compiled.spaces.map(space => space.spaceId));
   for (let spaceId = FIRST_HOMESTEAD_SPACE_ID; spaceId < DEBUG_SPACE_ID; spaceId += 1) {
-    if (staticIds.has(spaceId)) continue;
+    if (staticIds.has(spaceId) || isPrivateSpace(spaceId)) continue;
     if (spaceId >= FIRST_ROGUE_SPACE_ID && spaceId <= LAST_ROGUE_SPACE_ID) continue;
     if (homesteadForSpace(ctx, spaceId) === null) return spaceId;
   }
@@ -6425,8 +6508,13 @@ function horseAllowedInSpace(ctx: WorldReducerContext, spaceId: number): boolean
 function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
   // Nothing ever happens to a child, whoever asks for it.
   const row = keptWhole(contentRegistry(ctx), asked);
-  ctx.db.world_npc.id.update(row);
   const profile = ctx.db.world_wildlife_profile.npcId.find(row.id);
+  const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(row.id);
+  const outdoorProfile = ctx.db.outdoor_enemy_profile.npcId.find(row.id);
+  if (isPrivateSpace(row.spaceId) && (profile !== null || rogueProfile !== null || outdoorProfile !== null)) {
+    throw new SenderError('invalid_space');
+  }
+  ctx.db.world_npc.id.update(row);
   if (profile !== null && (profile.chunkX !== row.chunkX || profile.chunkY !== row.chunkY
     || profile.spaceId !== row.spaceId)) {
     ctx.db.world_wildlife_profile.npcId.update({
@@ -6436,7 +6524,6 @@ function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
       spaceId: row.spaceId,
     });
   }
-  const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(row.id);
   if (rogueProfile !== null && (rogueProfile.chunkX !== row.chunkX || rogueProfile.chunkY !== row.chunkY
     || rogueProfile.spaceId !== row.spaceId)) {
     ctx.db.rogue_enemy_profile.npcId.update({
@@ -6446,7 +6533,6 @@ function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
       spaceId: row.spaceId,
     });
   }
-  const outdoorProfile = ctx.db.outdoor_enemy_profile.npcId.find(row.id);
   if (outdoorProfile !== null && (outdoorProfile.chunkX !== row.chunkX || outdoorProfile.chunkY !== row.chunkY
     || outdoorProfile.spaceId !== row.spaceId)) {
     ctx.db.outdoor_enemy_profile.npcId.update({
@@ -6689,8 +6775,15 @@ function recordWhenKnown(ctx: WorldReducerContext, identity: WorldReducerContext
 /** Half a minute: who struck a camp once and left does not go on defeating it. */
 const RECENT_HELP_TICKS = BigInt(30 * AUTHORITY_HZ);
 /** Everybody who helped has defeated it: whoever struck last, and those who fought beside them. */
-function recordDefeat(ctx: WorldReducerContext, attacker: WorldReducerContext['sender'], helpers: Iterable<WorldReducerContext['sender']>, enemyKind: string, tick: bigint): void {
-  for (const hex of new Set([attacker, ...helpers].map(identity => identity.toHexString()))) recordWhenKnown(ctx, Identity.fromString(hex), 'enemies_defeated', tick, enemyKind);
+function recordDefeat(ctx: WorldReducerContext, attacker: WorldReducerContext['sender'], helpers: Iterable<WorldReducerContext['sender']>, enemyKind: string, tick: bigint, npcId?: bigint, encounter?: string): void {
+  for (const hex of new Set([attacker, ...helpers].map(identity => identity.toHexString()))) {
+    const identity = Identity.fromString(hex);
+    recordWhenKnown(ctx, identity, 'enemies_defeated', tick, enemyKind);
+    if (npcId === undefined) continue;
+    const result = defeatedPattern(ctx, contentRegistry(ctx), identity, enemyKind, tick, npcId, encounter);
+    if (result && 'sheet' in result) stashOverflow(ctx, identity, result.sheet);
+    if (result && 'learned' in result && result.learned) recordPlayerStatistic(ctx, identity, 'recipes_learned', 1n, tick);
+  }
 }
 
 function playerSkillTrackId(identityHex: string, track: string): string {
@@ -6820,7 +6913,7 @@ const questServices: QuestServices = {
     return home !== null;
   },
   staged: (ctx, identity, tick) => offerScenes(ctx, questServices, identity, tick),
-  learnSpell: (ctx, identity, spell) => learnSpells(ctx.db, identity, [spell.replace('spell:', '')]),
+  learnSpell: (ctx, identity, spell) => learnQuestSpell(ctx.db, identity, spell.replace('spell:', '')),
   learnRecipe: (ctx, identity, recipe, learnedAtTick) => {
     const recipeId = recipe.replace('recipe:', ''), id = `${identity.toHexString()}:${recipeId}`;
     if (ctx.db.player_known_recipe.id.find(id) !== null) return;
@@ -8627,7 +8720,7 @@ function writeAdminProgressionState(
   if (resetAllQuests) {
     for (const row of [...ctx.db.player_quest_flag.by_identity.filter(identity)]) {
       // The Delve lifetime receipt is not quest progress and survives quest resets.
-      if (row.id !== `${identityHex}:${DELVE_COMPLETION_FLAG}`) ctx.db.player_quest_flag.id.delete(row.id);
+      if (row.id !== `${identityHex}:${DELVE_COMPLETION_FLAG}` && !row.flag.startsWith('pattern:')) ctx.db.player_quest_flag.id.delete(row.id);
     }
     if (ctx.db.player_thought.identity.find(identity) !== null) ctx.db.player_thought.identity.delete(identity);
   }
@@ -9952,7 +10045,13 @@ export const ownQuestTalk = spacetimedb.view(
     if (active === null) return [];
     const inMenu = active.dialogueId === QUEST_OWN_DIALOGUE ? active.nodeId === QUEST_OWN_MENU : runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
     const lead = calendarLead(ctx.db);
-    return [questTalkShown(ctx, { ...questServices, calendarTick: () => calendarAt(lead, active.judgedTick) }, active, inMenu, () => active.judgedTick)];
+    const talk = questTalkShown(ctx, { ...questServices, calendarTick: () => calendarAt(lead, active.judgedTick) }, active, inMenu, () => active.judgedTick);
+    if (talk.standIn !== undefined || (!inMenu && !active.nodeId.startsWith('wine:'))) return [talk];
+    const npc = ctx.db.world_npc.id.find(active.npcId);
+    const host = npc && wineHost(contentRegistry(ctx), active.npcId, npc.spaceId);
+    if (!host) return [talk];
+    if (inMenu) return [{ ...talk, menu: [...talk.menu, { id: WINE_MENU, label: 'Wine and the Saturday fair.', sign: undefined }] }];
+    return [{ ...talk, page: winePage(ctx, host) }];
   },
 );
 
@@ -10021,6 +10120,12 @@ export const ownTownLock = spacetimedb.view(
 export const ownLockCrack = spacetimedb.view(
   { name: 'own_lock_crack', public: true }, t.array(ownLockCrackRow),
   (view) => ownLockCrackRows(view as unknown as WorldReducerContext),
+);
+
+/** The private places the caller has found, with the doors of them that they know. */
+export const ownPrivatePlaces = spacetimedb.view(
+  { name: 'own_private_places', public: true }, t.array(ownPrivatePlaceRow),
+  (view) => ownPrivatePlaceRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -10342,7 +10447,7 @@ function publishedMapRegions(ctx: WorldReducerContext): readonly MapRegion[] {
 
 function characterPlace(ctx: WorldReducerContext, identity: Identity): string {
   const position = ctx.db.player_position.identity.find(identity);
-  if (position === null) return '';
+  if (position === null || isPrivateSpace(position.spaceId)) return '';
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED), tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   if (position.spaceId === TOPSIDE_SPACE_ID) {
     // The main island has no name of its own: without a region there is nothing to say.
@@ -12181,7 +12286,7 @@ function activeSpaceDefinition(
   spaceId: number,
   instanceRow?: Parameters<typeof runtimeSpaceDefinition>[2],
 ) {
-  return runtimeSpaceDefinition(contentRegistry(ctx), spaceId, instanceRow);
+  return runtimeSpaceDefinition(registryAt(ctx, contentRegistry(ctx), spaceId), spaceId, instanceRow);
 }
 
 /** Inventory mutation rules are bound to the current durable content head.
@@ -12540,6 +12645,7 @@ function commitContentPublication(
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
   // Going back to an older revision is never stopped by this: a name that is lost still reads as words.
   if (auditAction === 'publish_content_change_set' && questsWithLostNames(plan.upserts, questWordsOf(ctx.db), plan.registry).length > 0) throw new SenderError('quest_name_reference_lost');
+  if (!privatePlacesFit(ctx, plan.registry)) throw new SenderError('content_reference_lost');
   const contentBefore = contentRegistry(ctx);
   // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
   requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));
@@ -16412,7 +16518,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
   }
   ensurePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   syncDelveCompletionKeepsake(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
-  const followingRecipes = learnRecipesAddedToReadBooks(ctx.db, ctx.sender, contentRegistry(ctx), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  const followingRecipes = learnRecipesAddedToReadBooks(ctx.db, ctx.sender, contentRegistry(ctx), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)
+    + catchUpPatterns(ctx.db, contentRegistry(ctx), ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   if (followingRecipes > 0) recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', BigInt(followingRecipes), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const ridden = mountedNpcFor(ctx, ctx.sender);
   if (ridden && runtimeNpcMount(contentRegistry(ctx), ridden)?.adapter === 'boat') {
@@ -16522,6 +16629,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     }
     const connectedPosition = ctx.db.player_position.identity.find(ctx.sender);
     if (connectedPosition !== null) {
+      currentVisit(ctx, accountOf(ctx.sender), connectedPosition.spaceId);
       const connectedInstance = instanceForSpace(ctx, connectedPosition.spaceId);
       const connectedSpace = activeSpaceDefinition(ctx, connectedPosition.spaceId, connectedInstance);
       const tileX = Math.floor(connectedPosition.x / TILE_SIZE_FIXED);
@@ -16539,7 +16647,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       }
       // Village rooms are redesigned between releases; nobody should wake up inside a new wall.
       const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition)
-        ?? roomPlanRescueTile(contentRegistry(ctx), connectedPosition);
+        ?? roomPlanRescueTile(registryAt(ctx, contentRegistry(ctx), connectedPosition.spaceId), connectedPosition);
       if (doormat !== null) {
         teleportPlayer(
           ctx,
@@ -19157,7 +19265,7 @@ function parsedAdminWorldReport(
 
 function adminWorldSpaceId(value: string): number {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 65_535) {
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 65_535 || isPrivateSpace(parsed)) {
     throw new SenderError('admin_payload_invalid');
   }
   return parsed;
@@ -19165,7 +19273,7 @@ function adminWorldSpaceId(value: string): number {
 
 function adminWorldPortalId(value: string): number {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 0xffff_ffff) {
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 0xffff_ffff || (parsed >= PRIVATE_DOORS.first && parsed <= PRIVATE_DOORS.last)) {
     throw new SenderError('admin_payload_invalid');
   }
   return parsed;
@@ -21185,15 +21293,49 @@ export const usePortal = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     if (position === null) throw new SenderError('player_not_ready');
-    const portal = ctx.db.space_portal.id.find(portalId);
+    const door = privateDoorFor(ctx, ctx.sender, portalId), portal = door ?? ctx.db.space_portal.id.find(portalId);
     if (portal === null) throw new SenderError('portal_not_found');
+    if (door !== null && !atDoorLevel(ctx, position, door)) throw new SenderError('portal_out_of_range');
     if ((effectiveSpaceAdminBoolean(ctx, portal.toSpace, 'ownerOnly')
       ?? activeSpaceDefinition(ctx, portal.toSpace)?.ownerOnly) === true) {
       requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     }
     usePortalRow(ctx, position, portal, true);
+    if (door !== null) cameOut(ctx, ctx.sender, door);
   },
 );
+
+function atDoorLevel(ctx: WorldReducerContext, position: PlayerPositionRow, door: { fromTileX: number; fromTileY: number }): boolean {
+  const ground = publishedRuntime(ctx, position.spaceId)?.ground;
+  if (ground?.decks === undefined) return true;
+  const at = tileAnchor(door.fromTileX, door.fromTileY);
+  return !deckParts(position, { ...at, deck: setDownUp(at, ground) }, ground);
+}
+
+/** Pressed E where there is nothing to use: a door nobody told them of may be there. Nothing is ever answered. */
+export const feelWall = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) return;
+  const mounted = mountedNpcFor(ctx, ctx.sender) !== null;
+  findDoors(ctx, ctx.sender, position.spaceId, (door) => portalUseResult(position, door, mounted) === 'ok' && atDoorLevel(ctx, position, door));
+});
+
+/** Puts the places of the private folder into the world. `scripts/private-places.ts` calls it. */
+export const publishPrivatePlaces = spacetimedb.procedure({ places: t.string() }, t.bool(), (request, { places }) => request.withTx(ctx => {
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  replacePrivatePlaces(ctx, contentRegistry(ctx), places, (space, door) => {
+    for (const position of [...ctx.db.player_position.by_chunk.filter(space)]) teleportPlayer(ctx, position, door.toSpace,
+      door.toTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, door.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET);
+  });
+  return true;
+}));
+
+/** Says whether the world has what the folder has, without saying what that is. */
+export const readPrivatePlacesHash = spacetimedb.procedure({}, t.string(), (ctx) => ctx.withTx((tx) => {
+  requireWorldOwner(tx.senderAuth.jwt, tx.db.membership.identity.find(accountOf(tx.sender)));
+  return privatePlacesHash(tx);
+}));
 
 export const ownShipment = spacetimedb.view(
   { name: 'own_shipment', public: true },
@@ -21721,6 +21863,9 @@ export const purchaseSkillNode = spacetimedb.reducer(
       ctx, ctx.sender, 'skill_points_spent', BigInt(node.pointCost),
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, node.track,
     );
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    const learned = teachPatterns(ctx.db, contentRegistry(ctx), ctx.sender, SKILL_PATTERNS[nodeId] ?? [], tick, 'skill');
+    if (learned) recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', BigInt(learned), tick);
     applyTrackChange(ctx, node.track);
   },
 );
@@ -22515,7 +22660,7 @@ function recordMadeByHand(ctx: WorldReducerContext, registry: ContentRegistry, r
   const made = (kind: 'items_crafted' | 'crafting_actions', subject: string): bigint => questServices.statisticValue(ctx, ctx.sender, kind, subject), first = made('items_crafted', recipe.output.itemKind) === 0n;
   recordCrafted(ctx, recipe, pieces, quantity);
   const learnedAtTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, identity = ctx.sender.toHexString();
-  const recipeId = discover(registry, { recipeId: recipe.id, first, known: id => recipeBookShows(ctx.db, ctx.sender, registry, id), seedParts: chance(ctx.db, [identity, learnedAtTick, made('crafting_actions', ''), recipe.id]) });
+  const recipeId = discover(registry, { recipeId: recipe.id, first, ranks: playerSkillRanks(ctx, ctx.sender), known: id => recipeBookShows(ctx.db, ctx.sender, registry, id), seedParts: chance(ctx.db, [identity, learnedAtTick, made('crafting_actions', ''), recipe.id]) });
   if (recipeId === null || !learnRecipeOnce(ctx, recipeId, learnedAtTick, 'discovery')) return;
   recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', 1n, learnedAtTick);
 }
@@ -24419,13 +24564,18 @@ export const interactNpc = spacetimedb.reducer(
     });
     const current = ctx.db.active_dialogue.identity.find(ctx.sender);
     clearActiveHearthStash(ctx,ctx.sender);
+    // A teacher without a bed in the village still has hours. A talk already
+    // under way may finish. A new visitor hears when to come back.
+    const hours = npcDefinition.day?.hours;
+    const hour = hours && seen.standIn === undefined && definition.nodes['off_duty'] ? gameHour(cropCalendarTick(ctx)) : undefined;
+    const offDuty = hours && hour !== undefined && (hour < hours.from || hour >= hours.to);
     const next = {
       identity: ctx.sender,
       npcId,
       dialogueId: merchant.dialogueId,
-      nodeId: definition.initialNodeId,
+      nodeId: offDuty ? 'off_duty' : definition.initialNodeId,
       // A stand-in is not somebody the player knows by this name, and does not greet with their memories.
-      socialGreeting: seen.standIn !== undefined ? '' : rememberInteraction(ctx, favourTick(ctx), {
+      socialGreeting: offDuty || seen.standIn !== undefined ? '' : rememberInteraction(ctx, favourTick(ctx), {
         kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
       }),
       judgedTick: authorityTick,
@@ -24437,7 +24587,7 @@ export const interactNpc = spacetimedb.reducer(
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
       npc.kind,
     );
-    recordPlayerStatistic(
+    if (!offDuty) recordPlayerStatistic(
       ctx, ctx.sender, 'quest_npc_talks', 1n,
       authorityTick,
       npc.id.toString(),
@@ -24451,11 +24601,46 @@ export const chooseDialogueOption = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const own = ctx.db.active_dialogue.identity.find(ctx.sender);
     if (own !== null && isQuestOwnNpcId(own.npcId)) { chooseWithOwn(ctx, own, choiceId); return; }
-    const { active, seen } = activeMerchantSession(ctx, false);
+    const { active, seen, npc } = activeMerchantSession(ctx, false);
     const definition = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     refreshPlayerQuests(ctx, ctx.sender, authorityTick);
+    if (active.nodeId.startsWith('wine:') || choiceId.startsWith('wine:')) {
+      const registry = contentRegistry(ctx);
+      if (seen.standIn || !wineHost(registry, active.npcId, npc.spaceId) || keeperAsleep(registry, npc)) {
+        throw new SenderError('dialogue_choice_unavailable');
+      }
+      requirePersistentInventoryAvailable(ctx, ctx.sender);
+      const inventory = loadPlayerInventory(ctx, ctx.sender);
+      const cells = inventory.cells.filter(cell => (cell.container === 'hotbar' || cell.container === 'backpack')
+        && cell.index < inventory.containers[cell.container].capacity && cell.quantity > 0);
+      const slot = (cell: PlayerCellRow) => `${cell.container}:${cell.index}`;
+      const nodeId = chooseWine(ctx, registry, active.nodeId, definition.initialNodeId, choiceId, {
+        maker: ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? '',
+        year: yearAtCalendarTick(cropCalendarTick(ctx)),
+        wines: () => cells.map(cell => ({ slot: slot(cell), itemKind: cell.itemKind, label: cell.label })),
+        take: bottle => {
+          const cell = cells.find(row => slot(row) === bottle.slot)!;
+          writeInventorySlot(ctx, { ...cell, quantity: cell.quantity - 1 });
+        },
+        pour: (glasses, blend) => {
+          const after = pourIntoBag(registry, inventory.containers, glasses, blend);
+          if (!after) return false;
+          writePlayerInventory(ctx, inventory, inventory.containers, after);
+          return true;
+        },
+        award: amount => {
+          const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+          if (!wallet) throw new SenderError('wallet_not_ready');
+          ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze + amount });
+          recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', amount, authorityTick);
+        },
+      });
+      ctx.db.active_dialogue.identity.update({ ...active, nodeId, socialGreeting: '', judgedTick: authorityTick });
+      refreshPlayerQuests(ctx, ctx.sender, authorityTick);
+      return;
+    }
     if (readQuestTalkNode(active.nodeId) !== null || readQuestTalkNode(choiceId) !== null) {
       const { nodeId: said, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
       // An answer can send them away, or bring them back. Then the player speaks to nobody until they turn to whoever is there.
@@ -28521,7 +28706,7 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   if(health===0){
     const helpers=[...ctx.db.outdoor_encounter_contribution.by_encounter.filter(profile.encounterId)]
       .filter(row=>row.generation===profile.generation&&row.damageCenti+row.supportCenti>0&&tick-row.lastUsefulTick<=RECENT_HELP_TICKS).map(row=>row.identity);
-    recordDefeat(ctx,attacker,helpers,profile.enemyKind,tick);
+    recordDefeat(ctx,attacker,helpers,profile.enemyKind,tick,isHelper(profile) ? undefined : npc.id,profile.encounterId);
     const recipients=[attacker,...helpers.filter(who=>!who.isEqual(attacker))];
     for(const who of recipients)grantEnemySpellPageDrops(ctx,grimoireServices,who,`enemy:${profile.enemyKind}`);
   }
@@ -28676,7 +28861,7 @@ function damageRogueEnemy(
     ctx.db.rogue_run.id.update(rewarded);
     findDelveEssence(ctx, attacker, npc.id, authorityTick);
     const enemyKind = runtimeRogueEnemyKind(contentRegistry(ctx), npc.kind);
-    if (enemyKind !== null) recordDefeat(ctx, attacker, [...ctx.db.rogue_run_member.by_run.filter(run.id)].map(row => row.identity), enemyKind, authorityTick);
+    if (enemyKind !== null) recordDefeat(ctx, attacker, [...ctx.db.rogue_run_member.by_run.filter(run.id)].map(row => row.identity), enemyKind, authorityTick, npc.id);
     completeRogueEnemyDefeat(ctx, rewarded, authorityTick);
   }
   return applied;
@@ -31137,6 +31322,7 @@ function activePresenceLeases(ctx: WorldReducerContext): ConnectionPresenceRow[]
 /** The last connection of a character is gone: it is offline, stands still and leaves its seat and horse. */
 function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, authorityTick: bigint, announce = true): void {
   leaveRailSeat(ctx, identity);
+  ctx.db.private_visit.account.delete(accountOf(identity));
   const profile = ctx.db.player_public.identity.find(identity);
   if (profile !== null) {
     if (announce && ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
@@ -31449,6 +31635,16 @@ export const stepWorld = spacetimedb.reducer(
     }
     const statisticSessions = new Map<string, WorldReducerContext['sender']>();
     for (const presence of activePresences) {
+      // Resolve a knockout before this tick can restore any health.
+      const player = ctx.db.player_position.identity.find(presence.identity);
+      if (player !== null && isPrivateSpace(player.spaceId) && ctx.db.player_stats.identity.find(player.identity)?.healthCenti === 0) {
+        const exit = privateExit(ctx, player.spaceId);
+        if (exit !== undefined) {
+          wakeAfterKnockout(ctx, player, authorityTick, exit.toSpace, {
+            x: (exit.toTileX + .5) * TILE_SIZE_FIXED, y: (exit.toTileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET,
+          });
+        }
+      }
       if (ctx.db.connection_notice.connectionId.find(presence.connectionId) === null) continue;
       statisticSessions.set(presence.identity.toHexString(), presence.identity);
     }
@@ -32031,6 +32227,14 @@ export const stepWorld = spacetimedb.reducer(
         discoverPlayerRegion(ctx, row.identity, row, nextPosition,
           medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
         if (medium === 'water') rememberSea(ctx, seaServices, wildlifeRegistry, row.identity, row, nextPosition);
+        const spot = drawingNearby(wildlifeRegistry, nextPosition);
+        if (spot && !triesScene(ctx, row.identity)) {
+          const yesterday = calendarTick - BigInt(AUTHORITY_TICKS_PER_DAY);
+          const ready = spot.when === 'any' || (spot.when === 'night' ? moonIsUpAt(calendarTick)
+            : yesterday >= 0n && rainForWeatherMode('auto', yesterday, dayMinutesOf(lead)));
+          const sheet = ready && sheetFor(wildlifeRegistry, spot.recipe);
+          if (sheet && firstFind(ctx.db, row.identity, spot.recipe)) stashOverflow(ctx, row.identity, sheet);
+        }
       }
       const positionUpdated = updateRowWhenChanged(row, nextPosition, [
         'x', 'y', 'deck', 'chunkX', 'chunkY', 'facing', 'moving',
@@ -32401,7 +32605,7 @@ export const stepWorld = spacetimedb.reducer(
       if (collision === undefined || space === undefined) return null;
       const open = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))?.staticView;
       return {
-        collision, map: open ?? null, tall: () => roomSightCollision(contentRegistry(ctx), spaceId),
+        collision, map: open ?? null, tall: () => roomSightCollision(registryAt(ctx, contentRegistry(ctx), spaceId), spaceId),
         radiance: space.ambient === 'clock' ? skyRadiance(calendarTick) : roomRadiance(space.ambient),
         raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit, carried: () => guardLamps(ctx, contentRegistry(ctx), spaceId, calendarTick),
         paintedGround: (x, y) => space.audioBed === 'cave' || space.rogueRoom !== undefined ? 'hard'
@@ -33407,6 +33611,8 @@ const magicServices = {
   skillLevel: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], track: SkillTrack): number => skillLevelForExperience(
     ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
   playerSkillRanks, contentRegistry, grantSkillExperience,
+  practiceHit: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], mark: string, tick: bigint): void =>
+    recordWhenKnown(ctx, identity, 'quest_actions', tick, `fire_${mark}`),
   spellWasCast: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string, tick: bigint): void => recordWhenKnown(ctx, identity, 'spells_cast', tick, spell),
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, goodsInPouches, takeFromPouches, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,
@@ -33617,7 +33823,7 @@ const townServices: TownServices = {
   },
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,
-  give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
+  give: (ctx, itemKind, label) => insertPlayerCarriedItem(ctx, itemKind, 1, label ? { label } : {}),
   has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0) || goodsInPouches(ctx, ctx.sender, itemKind).length > 0,
   spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
   find: (ctx, identity, lootId) => {

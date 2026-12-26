@@ -13,7 +13,8 @@ describe('press to compost to crop loop', () => {
       inputs: [{ item: 'item:pomace', count: 4 }, { item: 'item:fiber', count: 1 }],
     });
     expect(registry.recipes.get('recipe:compost')?.stationRequirement).toBeUndefined();
-    expect(registry.recipes.get('recipe:compost')?.unlockHint).toBeUndefined();
+    expect(registry.recipes.get('recipe:compost')?.unlockHint?.book).toBe('item:trade_book_things_for_house_and_yard');
+    expect(registry.recipes.get('recipe:compost')?.requiresKnowledge).not.toBe(true);
     const grid = { id: 'crafting', capacity: 4, slots: [
       { itemKind: 'pomace', quantity: 4 }, { itemKind: 'fiber', quantity: 1 }, null, null,
     ] };

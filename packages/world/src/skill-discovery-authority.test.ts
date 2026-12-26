@@ -1,8 +1,9 @@
+import { teachPatterns } from './recipe-finds.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import {
-  bootstrapContentRows, buildContentRegistry, isSkillTrack,
+  SKILL_PATTERNS, bootstrapContentRows, buildContentRegistry, isSkillTrack,
   runtimeResourcePerception, runtimeSkillNodeDefinition, runtimeSkillPurchaseRejection,
   skillExperienceForLevel, skillRespecCostBronze, runtimeProgression,
 } from '@orchard/sim';
@@ -79,6 +80,7 @@ function fixture(initialRanks: Readonly<Record<string, number>> = {}) {
     },
   }) };
   const dependencies = {
+    SKILL_PATTERNS, teachPatterns,
     SenderError: Error, requireAuthorizedSender: () => undefined,
     // Existing normalized rows are supplied; normalization migration has its
     // own tests. Purchase/reset bodies and registry policy below are real.

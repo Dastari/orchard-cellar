@@ -25,6 +25,7 @@ import {
 } from '@orchard/sim';
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
+import { roomRows } from './room-rows.js';
 import { DbConnection, tables, type EventContext, type SubscriptionHandle } from '@orchard/world-bindings';
 import type { HorseCart as HorseCartTableRow, HorseTeam as HorseTeamTableRow, ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import type { HelmOrder } from '@orchard/sim/sailing';
@@ -1051,6 +1052,7 @@ export class OverworldConnection {
     this.villageOrders.clear(); this.boardOrders.clear(); this.villageWorks.clear(); this.villageThanks.clear(); this.villageGift.clear(); this.parcels.clear(); this.letters.clear(); this.mailChoice.clear(); this.shutOut.clear(); this.fishRecords.clear(); this.fishBest.clear(); this.rest.clear(); this.treasure.clear(); this.friends.clear(); this.party.clear(); this.partyInvites.clear();
     this.hearthStashOpen=false;
     this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null; this.questTalk = null; this.takeOwnShown([]); this.ownScene = null; this.ownRoomsSeen = []; this.ownSeaKnown = []; this.ownGuilds = [];
+    this.content.setPrivatePlaces([]);
     this.wallet = null; this.thought = null;
     this.clearSpaceScopedCaches();
     this.campfires.clear(); this.merchants.clear(); this.combatTargets.clear();
@@ -1216,7 +1218,7 @@ export class OverworldConnection {
       spaceId: this.ownSpaceId,
       perSpaceSubscriptionCounts,
       cacheSizes: {
-        contentDefinition: this.content.state.registry.definitions.size,
+        contentDefinition: this.content.publishedCount,
         playerPublic: this.profiles.size,
         playerAppearance: this.appearances.size,
         playerPosition: this.positions.size,
@@ -1453,7 +1455,7 @@ export class OverworldConnection {
   }
   get innBoard() {
     if (!this.connection || !this.identity || !this.gameplayReady) return null;
-    const position = this.connection.db.playerPosition.identity.find(this.identity);
+    const position = roomRows(this.connection).playerPosition.identity.find(this.identity);
     const board = this.connection.db.ownInnBoard.iter().next().value;
     return position && board ? { position, board } : null;
   }
@@ -1848,7 +1850,7 @@ export class OverworldConnection {
   payFarmhand(hutId: bigint): Promise<void> { return this.reducer((c) => c.reducers.payFarmhand({ hutId })); }
   plantCare(resourceId: bigint) { return this.gameplayReady ? this.connection?.db.plantCare.resourceId.find(resourceId) : undefined; }
   /** The ropes on the walls near here. */
-  climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
+  climbingRopes() { return this.gameplayReady && this.connection ? roomRows(this.connection).climbingRope.iter() : []; }
   /** Pebbles thrown near here in the last minute. */
   nearLures() { return this.gameplayReady ? this.connection?.db.nearLures.iter() ?? [] : []; }
   throwLure(aim: { readonly x: number; readonly y: number }): Promise<void> { return this.reducer((c) => c.reducers.throwLure({ x: aim.x, y: aim.y })); }
@@ -1937,11 +1939,12 @@ export class OverworldConnection {
   setMessageOfDay(body: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.setMessageOfDay({ body }));
   }
+  feelWall(): Promise<void> { return this.reducer((connection) => connection.reducers.feelWall({})); }
   usePortal(portalId: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.usePortal({ portalId }));
   }
   magicCasts() {
-    return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
+    return this.gameplayReady && this.connection ? roomRows(this.connection).magicCast.iter() : [];
   }
   /** Casts that ended since they were asked for last. */
   passedCasts() {
@@ -1951,7 +1954,7 @@ export class OverworldConnection {
     return this.passedMagicCasts.peek();
   }
   spellStates() {
-    return this.gameplayReady ? this.connection?.db.spellState.iter() ?? [] : [];
+    return this.gameplayReady && this.connection ? roomRows(this.connection).spellState.iter() : [];
   }
 
   /** The character's known spells: hotbar slot and cooldown. */
@@ -2009,8 +2012,8 @@ export class OverworldConnection {
   // ---- travel magic ----
   /** What this character has woken, and when it may travel again. */
   ownTravel() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTravel.iter() ?? []) return row; return undefined; }
-  travelCasts() { return this.gameplayReady ? this.connection?.db.travelCast.iter() ?? [] : []; }
-  travelPassages() { return this.gameplayReady ? this.connection?.db.travelPassage.iter() ?? [] : []; }
+  travelCasts() { return this.gameplayReady && this.connection ? roomRows(this.connection).travelCast.iter() : []; }
+  travelPassages() { return this.gameplayReady && this.connection ? roomRows(this.connection).travelPassage.iter() : []; }
   /** The ends of doors of light near here. */
   travelPortals() { return this.gameplayReady ? this.connection?.db.travelPortal.iter() ?? [] : []; }
   enterPortal(portal: bigint): Promise<void> { return this.reducer(connection => connection.reducers.enterPortal({ portal })); }
@@ -2024,13 +2027,13 @@ export class OverworldConnection {
 
   // ---- spyglass ----
   /** Everybody near who looks through a glass, oneself among them. */
-  spyglassLooks() { return this.gameplayReady ? this.connection?.db.spyglassLook.iter() ?? [] : []; }
-  ownSpyglassLook() { return this.gameplayReady && this.identity !== null ? this.connection?.db.spyglassLook.identity.find(this.identity) ?? null : null; }
+  spyglassLooks() { return this.gameplayReady && this.connection ? roomRows(this.connection).spyglassLook.iter() : []; }
+  ownSpyglassLook() { return this.gameplayReady && this.identity !== null && this.connection ? roomRows(this.connection).spyglassLook.identity.find(this.identity) : null; }
   lookThroughSpyglass(way: number): Promise<void> { return this.reducer(connection => connection.reducers.lookThroughSpyglass({ way })); }
   lowerSpyglass(): Promise<void> { return this.reducer(connection => connection.reducers.lowerSpyglass({})); }
   /** The window of the glass goes where the world's own row says that one looks. */
   private followSpyglass(connection: DbConnection): void {
-    const position = this.ownPosition(), look = this.identity === null ? null : connection.db.spyglassLook.identity.find(this.identity) ?? null;
+    const position = this.ownPosition(), look = this.identity === null ? null : roomRows(connection).spyglassLook.identity.find(this.identity) ?? null;
     const size = clientSpaceDefinition(this.content.state.registry, position?.spaceId ?? TOPSIDE_SPACE_ID, undefined)?.sizeTiles ?? SURVIVAL_WORLD_SIZE;
     this.spyglassWindow.follow(look === null || position === null || !this.publishedGround(position.spaceId) ? null
       : spyglassViewTile(Math.floor(position.x / TILE_SIZE_FIXED), Math.floor(position.y / TILE_SIZE_FIXED), look.way, size), size, position?.spaceId);
@@ -2254,6 +2257,12 @@ export class OverworldConnection {
       tables.ownQuestTalk,
       tables.ownShown,
       tables.ownScene,
+      tables.ownPrivatePlaces,
+      tables.roomPlayerPosition, tables.roomPlayerJumpState, tables.roomWorldItem,
+      tables.roomWorldProjectile, tables.roomWorldPlaceable, tables.roomWorldChest,
+      tables.roomWorldCombatTarget, tables.roomWorldNpc, tables.roomMagicCast,
+      tables.roomSpellState, tables.roomTravelCast, tables.roomTravelPassage,
+      tables.roomSpyglassLook, tables.roomClimbingRope, tables.roomWorldCampfireState,
       tables.ownRoomsSeen,
       tables.ownLocalStanding, tables.ownTownLaw,
       tables.nearDarts,
@@ -2301,7 +2310,7 @@ export class OverworldConnection {
     this.selfSubscription = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
       if (!this.currentConnection(connection)) return;
       this.hydrateSelf(connection);
-      const row = connection.db.playerPosition.identity.find(identity);
+      const row = roomRows(connection).playerPosition.identity.find(identity);
       if (row === null) { this.error = 'self_position_missing'; this.onChanged(); return; }
       const lastProcessedSequence = this.predictionState?.lastProcessedSequence ?? 0n;
       this.sequence = lastProcessedSequence > this.sequence ? lastProcessedSequence : this.sequence;
@@ -2914,6 +2923,7 @@ export class OverworldConnection {
   }
 
   private bindTableEvents(connection: DbConnection): void {
+    const spatial = roomRows(connection);
     const incoming = (eventId: string, apply: () => void): void => {
       this.incoming(connection, () => {
         apply(); this.maybeGameplayReady(connection); this.onChanged();
@@ -2940,16 +2950,16 @@ export class OverworldConnection {
     connection.db.activeFishingCasts.onInsert((context, row) => incoming(context.event.id, () => this.fishingCasts.set(identityHex(row.identity), row)));
     connection.db.activeFishingCasts.onUpdate((context, _old, row) => incoming(context.event.id, () => this.fishingCasts.set(identityHex(row.identity), row)));
     connection.db.activeFishingCasts.onDelete((context, row) => incoming(context.event.id, () => this.fishingCasts.delete(identityHex(row.identity))));
-    connection.db.magicCast.onDelete((context, row) => incoming(context.event.id, () => this.passedMagicCasts.gone(row)));
+    spatial.magicCast.onDelete((context, row) => incoming(context.event.id, () => this.passedMagicCasts.gone(row)));
     connection.db.worldClock.onInsert((context, row) => incoming(context.event.id, () => { this.clock = row; this.recovery.observedTraffic(this.connectionGeneration); }));
     connection.db.worldClock.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.clock = row; this.recovery.observedTraffic(this.connectionGeneration); }));
     connection.db.worldEnvironment.onInsert((context, row) => incoming(context.event.id, () => { this.readEnvironment(connection, row); }));
     connection.db.worldEnvironment.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.readEnvironment(connection, row); }));
     connection.db.calendarPace.onInsert((context) => incoming(context.event.id, () => { this.readEnvironment(connection); }));
     connection.db.calendarPace.onUpdate((context) => incoming(context.event.id, () => { this.readEnvironment(connection); }));
-    connection.db.worldCampfireState.onInsert((context, row) => incoming(context.event.id, () => this.campfires.set(row.id, row)));
-    connection.db.worldCampfireState.onUpdate((context, _old, row) => incoming(context.event.id, () => this.campfires.set(row.id, row)));
-    connection.db.worldCampfireState.onDelete((context, row) => incoming(context.event.id, () => this.campfires.delete(row.id)));
+    spatial.worldCampfireState.onInsert((context, row) => incoming(context.event.id, () => this.campfires.set(row.id, row)));
+    spatial.worldCampfireState.onUpdate((context, _old, row) => incoming(context.event.id, () => this.campfires.set(row.id, row)));
+    spatial.worldCampfireState.onDelete((context, row) => incoming(context.event.id, () => this.campfires.delete(row.id)));
     connection.db.worldWind.onInsert((context, row) => incoming(context.event.id, () => { this.wind = row; }));
     connection.db.worldWind.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.wind = row; }));
     connection.db.spacePortal.onInsert((context, row) => incoming(context.event.id, () => this.portals.set(row.id, row)));
@@ -3023,18 +3033,18 @@ export class OverworldConnection {
     connection.db.worldCrop.onInsert((context, row) => incoming(context.event.id, () => this.crops.set(row.id, row)));
     connection.db.worldCrop.onUpdate((context, _old, row) => incoming(context.event.id, () => this.crops.set(row.id, row)));
     connection.db.worldCrop.onDelete((context, row) => incoming(context.event.id, () => this.crops.delete(row.id)));
-    connection.db.worldItem.onInsert((context, row) => incoming(context.event.id, () => this.worldItems.set(row.id, row)));
-    connection.db.worldItem.onUpdate((context, _old, row) => incoming(context.event.id, () => this.worldItems.set(row.id, row)));
-    connection.db.worldItem.onDelete((context, row) => incoming(context.event.id, () => this.worldItems.delete(row.id)));
-    connection.db.worldProjectile.onInsert((context, row) => incoming(context.event.id, () => this.setProjectile(row)));
-    connection.db.worldProjectile.onUpdate((context, _old, row) => incoming(context.event.id, () => this.setProjectile(row)));
-    connection.db.worldProjectile.onDelete((context, row) => incoming(context.event.id, () => {
+    spatial.worldItem.onInsert((context, row) => incoming(context.event.id, () => this.worldItems.set(row.id, row)));
+    spatial.worldItem.onUpdate((context, _old, row) => incoming(context.event.id, () => this.worldItems.set(row.id, row)));
+    spatial.worldItem.onDelete((context, row) => incoming(context.event.id, () => this.worldItems.delete(row.id)));
+    spatial.worldProjectile.onInsert((context, row) => incoming(context.event.id, () => this.setProjectile(row)));
+    spatial.worldProjectile.onUpdate((context, _old, row) => incoming(context.event.id, () => this.setProjectile(row)));
+    spatial.worldProjectile.onDelete((context, row) => incoming(context.event.id, () => {
       this.projectiles.delete(row.id);
       this.lastProjectileAuthorityTicks.delete(row.id);
       this.deletedProjectileIds.add(row.id);
     }));
-    connection.db.worldCombatTarget.onInsert((context, row) => resource(context.event.id, () => this.combatTargets.set(row.id, row)));
-    connection.db.worldCombatTarget.onUpdate((context, old, row) => incoming(context.event.id, () => {
+    spatial.worldCombatTarget.onInsert((context, row) => resource(context.event.id, () => this.combatTargets.set(row.id, row)));
+    spatial.worldCombatTarget.onUpdate((context, old, row) => incoming(context.event.id, () => {
       this.combatTargets.set(row.id, row);
       if (row.healthCenti < old.healthCenti) {
         this.combatTextCommits.push({
@@ -3050,17 +3060,17 @@ export class OverworldConnection {
       if (row.x !== old.x || row.y !== old.y || row.spaceId !== old.spaceId
         || row.carriedBy?.toHexString() !== old.carriedBy?.toHexString()) this.resourceRevisionValue += 1;
     }));
-    connection.db.worldCombatTarget.onDelete((context, row) => resource(context.event.id, () => this.combatTargets.delete(row.id)));
+    spatial.worldCombatTarget.onDelete((context, row) => resource(context.event.id, () => this.combatTargets.delete(row.id)));
     connection.db.farmStair.onInsert((context) => resource(context.event.id, () => undefined));
     connection.db.farmStair.onDelete((context) => resource(context.event.id, () => undefined));
-    connection.db.worldPlaceable.onInsert((context, row) => resource(context.event.id, () => {
+    spatial.worldPlaceable.onInsert((context, row) => resource(context.event.id, () => {
       if (isUnifiedChest(this.content.state.registry, row)) {
         this.chestPlaceableSources.set(row.id, row);
         this.chests.set(row.id, compatibilityChest(row));
       }
       else this.placeables.set(row.id, row);
     }));
-    connection.db.worldPlaceable.onUpdate((context, old, row) => resource(context.event.id, () => {
+    spatial.worldPlaceable.onUpdate((context, old, row) => resource(context.event.id, () => {
       if (isUnifiedChest(this.content.state.registry, row)) {
         this.placeables.delete(row.id);
         this.chestPlaceableSources.set(row.id, row);
@@ -3071,7 +3081,7 @@ export class OverworldConnection {
         if (isUnifiedChest(this.content.state.registry, old)) this.chests.delete(old.id);
       }
     }));
-    connection.db.worldPlaceable.onDelete((context, row) => resource(context.event.id, () => {
+    spatial.worldPlaceable.onDelete((context, row) => resource(context.event.id, () => {
       if (isUnifiedChest(this.content.state.registry, row)) {
         this.chestPlaceableSources.delete(row.id);
         this.chests.delete(row.id);
@@ -3081,8 +3091,8 @@ export class OverworldConnection {
     const helm = (row: ShipHelmTableRow) => { if (row.boatId === this.helmSubscription?.boatId) this.helmRow = row; };
     connection.db.shipHelm.onInsert((context, row) => incoming(context.event.id, () => helm(row)));
     connection.db.shipHelm.onUpdate((context, _old, row) => incoming(context.event.id, () => helm(row)));
-    connection.db.worldNpc.onInsert((context, row) => incoming(context.event.id, () => this.setNpc(row)));
-    connection.db.worldNpc.onUpdate((context, old, row) => incoming(context.event.id, () => {
+    spatial.worldNpc.onInsert((context, row) => incoming(context.event.id, () => this.setNpc(row)));
+    spatial.worldNpc.onUpdate((context, old, row) => incoming(context.event.id, () => {
       this.setNpc(row);
       if (row.health < old.health) {
         this.combatTextCommits.push({
@@ -3096,7 +3106,7 @@ export class OverworldConnection {
         if (this.combatTextCommits.length > 64) this.combatTextCommits.shift();
       }
     }));
-    connection.db.worldNpc.onDelete((context, row) => incoming(context.event.id, () => {
+    spatial.worldNpc.onDelete((context, row) => incoming(context.event.id, () => {
       this.npcs.delete(row.id); this.deletedNpcIds.add(row.id);
     }));
     connection.db.ownSurvival.onInsert((context, row) => incoming(context.event.id, () => { this.survival = row; }));
@@ -3219,6 +3229,8 @@ export class OverworldConnection {
     connection.db.ownShown.onInsert((context) => ownShown(context.event.id)); connection.db.ownShown.onDelete((context) => ownShown(context.event.id));
     const ownScene = (id: string) => incoming(id, () => { this.ownScene = [...connection.db.ownScene.iter()][0] ?? null; });
     connection.db.ownScene.onInsert((context) => ownScene(context.event.id)); connection.db.ownScene.onDelete((context) => ownScene(context.event.id));
+    const ownPrivatePlaces = (id: string) => incoming(id, () => this.refreshPrivatePlaces(connection));
+    connection.db.ownPrivatePlaces.onInsert((context) => ownPrivatePlaces(context.event.id)); connection.db.ownPrivatePlaces.onDelete((context) => ownPrivatePlaces(context.event.id));
     const ownRoomsSeen = (id: string) => incoming(id, () => { this.ownRoomsSeen = [...connection.db.ownRoomsSeen.iter()]; });
     connection.db.ownRoomsSeen.onInsert((context) => ownRoomsSeen(context.event.id)); connection.db.ownRoomsSeen.onDelete((context) => ownRoomsSeen(context.event.id));
     const ownSeaKnown = (id: string) => incoming(id, () => { this.ownSeaKnown = [...connection.db.ownSeaKnown.iter()]; });
@@ -3331,15 +3343,15 @@ export class OverworldConnection {
     connection.db.ownPlayerPrediction.onInsert((context, row) => incoming(context.event.id, () => this.setPredictionState(row)));
     connection.db.ownPlayerPrediction.onUpdate((context, _old, row) => incoming(context.event.id, () => this.setPredictionState(row)));
     connection.db.ownPlayerPrediction.onDelete((context) => incoming(context.event.id, () => { this.predictionState = null; }));
-    connection.db.playerJumpState.onInsert((context, row) => incoming(context.event.id, () => this.playerJumps.set(identityHex(row.identity), row)));
-    connection.db.playerJumpState.onUpdate((context, _old, row) => incoming(context.event.id, () => this.playerJumps.set(identityHex(row.identity), row)));
-    connection.db.playerJumpState.onDelete((context, row) => incoming(context.event.id, () => this.playerJumps.delete(identityHex(row.identity))));
+    spatial.playerJumpState.onInsert((context, row) => incoming(context.event.id, () => this.playerJumps.set(identityHex(row.identity), row)));
+    spatial.playerJumpState.onUpdate((context, _old, row) => incoming(context.event.id, () => this.playerJumps.set(identityHex(row.identity), row)));
+    spatial.playerJumpState.onDelete((context, row) => incoming(context.event.id, () => this.playerJumps.delete(identityHex(row.identity))));
     const looked = (id: string) => incoming(id, () => this.followSpyglass(connection));
-    connection.db.spyglassLook.onInsert(context => looked(context.event.id)); connection.db.spyglassLook.onUpdate(context => looked(context.event.id));
-    connection.db.spyglassLook.onDelete(context => looked(context.event.id));
-    connection.db.playerPosition.onInsert((context, row) => incoming(context.event.id, () => this.setPosition(row)));
-    connection.db.playerPosition.onUpdate((context, _old, row) => incoming(context.event.id, () => this.setPosition(row)));
-    connection.db.playerPosition.onDelete((context, row) => incoming(context.event.id, () => {
+    spatial.spyglassLook.onInsert(context => looked(context.event.id)); spatial.spyglassLook.onUpdate(context => looked(context.event.id));
+    spatial.spyglassLook.onDelete(context => looked(context.event.id));
+    spatial.playerPosition.onInsert((context, row) => incoming(context.event.id, () => this.setPosition(row)));
+    spatial.playerPosition.onUpdate((context, _old, row) => incoming(context.event.id, () => this.setPosition(row)));
+    spatial.playerPosition.onDelete((context, row) => incoming(context.event.id, () => {
       const id = identityHex(row.identity); this.positions.delete(id); this.visiblePlayers.delete(id); this.deletedPositionIds.add(id);
     }));
   }
@@ -3353,11 +3365,17 @@ export class OverworldConnection {
       this.visiblePlayers.set(id, position);
     } else this.visiblePlayers.delete(id);
   }
-  private clearSpaceScopedCaches(): void {
-    this.positions.clear(); this.visiblePlayers.clear(); this.playerJumps.clear(); this.fishingCasts.clear(); this.passedMagicCasts.clear();
+  private clearSpaceScopedCaches(destination?: number): void {
+    // A room view can deliver an item, jump or another visitor before our own
+    // position in the same transaction. Only discard rows from the previous space.
+    const leave = <K, R extends { spaceId: number }>(rows: KeyedStore<K, R>) => {
+      if (destination === undefined) { rows.clear(); return; }
+      for (const [key, row] of rows.entries()) if (row.spaceId !== destination) rows.delete(key);
+    };
+    leave(this.positions); leave(this.visiblePlayers); leave(this.playerJumps); this.fishingCasts.clear(); this.passedMagicCasts.clear();
     this.resources.clear(); this.soil.clear(); this.crops.clear();
-    this.worldItems.clear(); this.projectiles.clear(); this.combatTargets.clear(); this.campfires.clear();
-    this.chests.clear(); this.chestPlaceableSources.clear(); this.placeables.clear(); this.surfaces.clear(); this.cellarExcavations.clear(); this.npcs.clear();
+    leave(this.worldItems); leave(this.projectiles); leave(this.combatTargets); leave(this.campfires);
+    leave(this.chests); leave(this.chestPlaceableSources); leave(this.placeables); this.surfaces.clear(); this.cellarExcavations.clear(); leave(this.npcs);
     this.wildlifeProfiles.clear(); this.outdoorEnemyProfiles.clear(); this.rogueEnemyProfiles.clear(); this.enemyAttacks.clear(); this.enemyFights.clear(); this.enemyPatches.clear(); this.hives.clear(); this.worldSpeech.clear();
     this.resourceRevisionValue += 1;
     this.cellarExcavationRevisionValue += 1;
@@ -3367,7 +3385,7 @@ export class OverworldConnection {
     const ownRow = this.identity !== null && row.identity.isEqual(this.identity);
     if (ownRow && row.spaceId !== this.ownSpaceId) {
       this.ownSpaceId = row.spaceId;
-      this.clearSpaceScopedCaches();
+      this.clearSpaceScopedCaches(row.spaceId);
       // A land and the island number their tiles alike: a window of the one is none of the other.
       this.clearTopsideSubscriptions();
     }
@@ -3455,6 +3473,14 @@ export class OverworldConnection {
     });
   }
 
+  /** The doors of found places stand among the others; the table of doors that everybody reads does not have them. */
+  private refreshPrivatePlaces(connection: DbConnection): void {
+    const before = this.content.privateDoors;
+    this.content.setPrivatePlaces(connection.db.ownPrivatePlaces.iter());
+    const now = this.content.privateDoors;
+    for (const { id } of before) if (!now.some((door) => door.id === id)) this.portals.delete(id);
+    for (const { id, kind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY } of now) this.portals.set(id, { id, kind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY });
+  }
   private refreshContent(connection: DbConnection): void {
     this.contentTrial = null;
     const previousRegistry = this.content.state.registry;
@@ -3464,6 +3490,8 @@ export class OverworldConnection {
     const priorWasContentError = this.error === 'content_engine_update_required'
       || this.error === 'content_registry_invalid';
     const state = this.content.update(head, rows);
+    // Doors lead between places by name, and the places they lead from come with the content.
+    this.refreshPrivatePlaces(connection);
     if (state.status === 'engine_update_required') this.error = 'content_engine_update_required';
     else if (state.status === 'invalid') this.error = 'content_registry_invalid';
     else if (priorWasContentError) this.error = null;
@@ -3525,6 +3553,7 @@ export class OverworldConnection {
     this.wallet = [...connection.db.ownWallet.iter()][0] ?? null;
     this.tradeSession = [...connection.db.ownTradeSession.iter()][0] ?? null;
     this.tradeOffers.clear(); for (const row of connection.db.ownTradeOffers.iter()) this.tradeOffers.set(row.id, row);
+    this.refreshPrivatePlaces(connection);
     this.activeDialogue = [...connection.db.ownActiveDialogue.iter()][0] ?? null; this.questTalk = [...connection.db.ownQuestTalk.iter()][0] ?? null; this.takeOwnShown(connection.db.ownShown.iter()); this.ownScene = [...connection.db.ownScene.iter()][0] ?? null; this.ownRoomsSeen = [...connection.db.ownRoomsSeen.iter()]; this.ownSeaKnown = [...connection.db.ownSeaKnown.iter()]; this.ownGuilds = [...connection.db.ownGuilds.iter()];
     const currentHomestead = [...connection.db.ownCurrentHomestead.iter()][0];
     if (currentHomestead !== undefined) this.homesteads.set(currentHomestead.spaceId, currentHomestead);
@@ -3557,6 +3586,6 @@ export class OverworldConnection {
     this.delveWins.clear(); for (const row of connection.db.delveWins.iter()) this.delveWins.set(identityHex(row.identity), row.wins);
     this.characterProfile = [...connection.db.ownCharacterProfile.iter()][0] ?? null;
     this.membership = [...connection.db.ownMembership.iter()][0] ?? null;
-    if (this.identity !== null) { const row = connection.db.playerPosition.identity.find(this.identity); if (row !== null) this.setPosition(row); }
+    if (this.identity !== null) { const row = roomRows(connection).playerPosition.identity.find(this.identity); if (row !== null) this.setPosition(row); }
   }
 }

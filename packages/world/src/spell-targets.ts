@@ -1,6 +1,6 @@
 import { Identity } from 'spacetimedb';
-import { checkSpaceLandAction, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, runtimeHearthEnemyDefinition, shotObstructed, TILE_SIZE_FIXED as T, type SpellTargetKind } from '@orchard/sim';
-import { distance, type Point } from '@orchard/sim/pixel-magic';
+import { checkSpaceLandAction, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, runtimeHearthEnemyDefinition, shotObstructed, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID, type SpellTargetKind } from '@orchard/sim';
+import { distance, practiceMarkAt, type Point } from '@orchard/sim/pixel-magic';
 import type { WorldReducerContext as Context } from './index.js';
 import type { SpellMoment } from './spell-kinds.js';
 import { npcSubject, RESISTED_AS, spellState } from './spell-state.js';
@@ -110,12 +110,20 @@ const TARGETS: Readonly<Record<SpellTargetKind, TargetRule>> = {
     check: aimOf,
   },
   enemy: {
-    choose({ ctx }, { x, y, target }) {
+    choose({ ctx, cast }, { x, y, target }) {
+      if (cast.spell === 'fire' && cast.spaceId === TOPSIDE_SPACE_ID && target === 0n) {
+        const mark = practiceMarkAt({ x, y });
+        if (mark) return mark;
+      }
       const npc = ctx.db.world_npc.id.find(target);
       return npc && distance(npc, { x, y }) <= POINTED ? { x: npc.x, y: npc.y, target: npc.id } : 'Aim at an enemy';
     },
     check(moment) {
       const npc = moment.ctx.db.world_npc.id.find(moment.cast.target), aim = aimOf(moment);
+      const { cast } = moment;
+      if (cast.subject && cast.spell === 'fire' && cast.spaceId === TOPSIDE_SPACE_ID && cast.target === 0n) {
+        return inReach(moment, aim) && practiceMarkAt(aim)?.subject === cast.subject ? aim : NO_ENEMY;
+      }
       return npc && inReach(moment, aim) && distance(npc, aim) <= DODGED && enemyAllowed(moment, npc, moment.cast) ? aim : NO_ENEMY;
     },
   },

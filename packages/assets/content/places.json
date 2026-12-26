@@ -176,6 +176,19 @@
     "shown": "always"
   },
   {
+    "id": "place:mage_tower_cellar",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Mage Tower, Cellar",
+    "space": "space:mage_tower_cellar",
+    "at": {
+      "tileX": 25,
+      "tileY": 8
+    },
+    "radius": 32,
+    "shown": "never"
+  },
+  {
     "id": "place:marlow_camp",
     "kind": "place",
     "schemaVersion": 1,

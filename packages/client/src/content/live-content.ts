@@ -2,6 +2,7 @@ import type { ContentDefinitionRow, ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry, bootstrapContentRows } from '@orchard/sim/content/bootstrap-registry';
 import { contentDefinitionRowsHash } from '@orchard/sim/content/payload-hash';
 import { buildContentRegistry } from '@orchard/sim/content/registry';
+import { parsePrivatePlace, privateDoors, registryWithPlaces, type PrivateDoor } from '@orchard/sim/private-places';
 import { clientErrorReporter } from '../client-error-reporter.js';
 
 export const CLIENT_CONTENT_ENGINE_VERSION = 1 as const;
@@ -175,6 +176,8 @@ export class LiveContentRegistry {
   #liveRows: readonly ContentDefinitionRow[] | null = null;
   /** The head whose rows the browser's store holds. */
   #storedHead: LiveContentHead | null = null;
+  #places: ReturnType<typeof parsePrivatePlace>[] = [];
+  #withPlaces: { readonly of: LiveContentState; readonly state: LiveContentState } | null = null;
 
   constructor(scope: string, storage: ContentStorage | null = typeof localStorage === 'undefined' ? null : localStorage) {
     this.#storage = storage;
@@ -183,7 +186,14 @@ export class LiveContentRegistry {
     this.#restoreCache();
   }
 
-  get state(): LiveContentState { return this.#state; }
+  /** What was verified, and the private places this character has found. They are never saved with the rest. */
+  get state(): LiveContentState {
+    if (this.#places.length === 0) return this.#state;
+    if (this.#withPlaces?.of !== this.#state) this.#withPlaces = { of: this.#state, state: Object.freeze({ ...this.#state, registry: registryWithPlaces(this.#state.registry, this.#places) }) };
+    return this.#withPlaces.state;
+  }
+  get publishedCount(): number { return this.#state.registry.definitions.size; }
+  get privateDoors(): readonly PrivateDoor[] { return privateDoors(this.state.registry, this.#places); }
   get liveRows(): readonly ContentDefinitionRow[] { return this.#liveRows ??= bootstrapContentRows(); }
 
   /** The registry this browser has already built from the content the head names, if any. */
@@ -202,10 +212,10 @@ export class LiveContentRegistry {
   update(head: LiveContentHead | null, rows: readonly LiveContentRow[] | null): LiveContentState {
     if (head === null) {
       this.#state = Object.freeze({ ...this.#state, status: 'invalid', issues: Object.freeze(['content_head_missing']) });
-      return this.#state;
+      return this.state;
     }
-    if (rows === null) return this.#adoptHeld(head);
-    if (this.#alreadyLive(head, rows)) return this.#state;
+    if (rows === null) { this.#adoptHeld(head); return this.state; }
+    if (this.#alreadyLive(head, rows)) return this.state;
     const normalized = Object.freeze(rows.map(({ id, kind, slug, json }) => ({ id, kind, slug, json })));
     const next = verifiedState('live', head, normalized, this.#state);
     this.#state = next;
@@ -213,7 +223,13 @@ export class LiveContentRegistry {
       this.#liveRows = normalized;
       this.#persist(head, normalized);
     }
-    return next;
+    return this.state;
+  }
+
+  /** The places as the world sends them to this character. One that cannot be read is left out: it must not stop the game. */
+  setPrivatePlaces(rows: Iterable<{ readonly json: string }>): void {
+    this.#places = [...rows].flatMap(({ json }) => { try { return [parsePrivatePlace(json)]; } catch { return []; } });
+    this.#withPlaces = null;
   }
 
   #adoptHeld(head: LiveContentHead): LiveContentState {
@@ -226,7 +242,7 @@ export class LiveContentRegistry {
   }
 
   withDraft(overlay: ContentDraftOverlay | null): LiveContentState {
-    if (overlay === null) return this.#state;
+    if (overlay === null) return this.state;
     const rows = new Map(this.liveRows.map((row) => [row.id, row] as const));
     for (const id of overlay.deletes) rows.delete(id);
     for (const row of overlay.upserts) rows.set(row.id, row);
