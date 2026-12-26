@@ -169,3 +169,26 @@ it('keeps semi-transparent shadows dark in cached ground sheets across full and 
   expect(data[shadowOffset + 3]).toBeGreaterThanOrEqual(113);
   expect(data[shadowOffset + 3]).toBeLessThanOrEqual(116);
 });
+
+it('skips a dropped art band even when its plain picture is still here (BUG-270)', () => {
+  const plain = sheet(), fine = sheet(1);
+  markCanvasRevision(plain); markCanvasRevision(fine);
+  const { source } = rows(plain)[0]!, { litGround } = new WorldLightingRenderer(terrain);
+  const scene = {
+    plane: () => ({ left: 0, top: 0, step: 1, width: 64, height: 64, raster: { pixels: new Uint8ClampedArray(64 * 64 * 4), revision: 1 } }),
+    stamps: () => [], surface: () => source.image,
+  };
+  const art = { image: fine as unknown as CanvasImageSource, density: 2, y: 0 };
+  const frame = (current: typeof art | null) => {
+    litGround.begin();
+    return litGround.source(scene, source, 8, 8, 0, undefined, current);
+  };
+  frame(art); frame(art);
+  // The cache drops the band between the second sighting and the first copy.
+  Reflect.deleteProperty(art, 'image');
+  expect(frame(null)).toBeNull();
+  expect(litGround.builds).toBe(0);
+  art.image = fine as unknown as CanvasImageSource;
+  frame(art);
+  expect(frame(art)).not.toBeNull();
+});
