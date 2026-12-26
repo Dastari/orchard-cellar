@@ -3809,6 +3809,7 @@ export const WorldNoise = __t.object("WorldNoise", {
   lure: __t.u8(),
   fromX: __t.i32(),
   fromY: __t.i32(),
+  wildLock: __t.bool(),
 });
 export type WorldNoise = __Infer<typeof WorldNoise>;
 
