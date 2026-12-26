@@ -6,6 +6,11 @@ import type { ItemContentDefinition } from '@orchard/sim';
 export function carriedPointLight(light: NonNullable<ItemContentDefinition['light']>, x: number, y: number, seed: bigint, tick: number | bigint, fartherTiles = 0): PointLight {
   const [worldX, worldY] = playerLightPosition(x, y), radiusTiles = light.radiusTiles + fartherTiles, [r, g, b] = light.color;
   const flicker = light.profile === 'flicker' ? deterministicFlameFlicker(seed, tick) : { radiusOffset: 0, strengthPerMille: 1000 };
-  return { worldX, worldY, receiverDirectionWorldY: y, radiusTiles: radiusTiles + flicker.radiusOffset, steady: { radiusTiles, strengthPerMille: 1000 }, color: { r, g, b },
-    strengthPerMille: flicker.strengthPerMille, profile: light.profile === 'flicker' ? 'flame' : 'steady' };
+  return {
+    worldX, worldY, receiverDirectionWorldY: y,
+    radiusTiles: radiusTiles + flicker.radiusOffset,
+    steady: { radiusTiles, strengthPerMille: 1000 },
+    color: { r, g, b }, strengthPerMille: flicker.strengthPerMille,
+    profile: light.profile === 'flicker' ? 'flame' : 'steady',
+  };
 }
