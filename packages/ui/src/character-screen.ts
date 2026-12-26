@@ -82,6 +82,7 @@ export interface CharacterScreenNavigation extends UiGameBookNavigation {
 }
 /** Pictures for the Character page that the host has. */
 export interface CharacterScreenArt {
+  readonly renderSign?: (context: CanvasRenderingContext2D, rect: UiRect, itemKind: string) => void;
   readonly skillIcons?: () => Readonly<Record<string, LoadedAsset>> | undefined;
   readonly renderEffect?: (context: CanvasRenderingContext2D, bounds: UiRect, effect: CharacterEffect) => void;
 }
@@ -139,7 +140,7 @@ export class CharacterScreen {
   private unmount(): void { this.standing?.dispose(); this.standing = null; this.view?.dispose(); this.looks?.dispose(); this.view = null; this.looks = null; }
   private mountView(model: CharacterScreenModel): void {
     const { page, navigation } = this;
-    const view = this.shownChapter === 'standing' ? this.standing = uiStanding(page, navigation, model.standing ?? [], (context, rect, itemKind) => this.drawItem(context, rect, { slot: 0, quantity: 1, itemKind })) : this.shownChapter === 'look'
+    const view = this.shownChapter === 'standing' ? this.standing = uiStanding(page, navigation, model.standing ?? [], this.pictures.renderSign) : this.shownChapter === 'look'
       ? this.looks = uiLooks({ model, draft: this.draft!, page, renderPortrait: this.drawDoll, ...navigation })
       : this.view = uiCharacter({ model, shown: () => this.draft?.shown ?? model.appearance,
         renderPortrait: this.drawDoll, renderEquipment: this.drawItem, contentRegistry: this.contentRegistry, page, ...this.pictures, ...navigation });

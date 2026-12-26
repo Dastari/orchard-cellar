@@ -1612,9 +1612,11 @@ export class OverworldUi {
     if (!this.characterScreen || !this.statisticsScreen || !this.skillTree) {
       this.characterScreen = new CharacterScreen(art, { setAppearance: appearance => this.callbacks.setAppearance?.(appearance) },
         this.drawPlayerDoll, (context, rect, item) => this.drawItemIcon(context, rect, item.itemKind, item.lit), navigation,
-        () => this.model.contentRegistry, { skillIcons: () => this.skin.skillIcons, renderEffect: (context, bounds, effect) => {
-          drawUiSkinNatural(context, effectStatusAsset(this.skin, effect.kind, this.ensureRetainedArtwork()), bounds.x, bounds.y);
-        } });
+        () => this.model.contentRegistry, { skillIcons: () => this.skin.skillIcons,
+          renderSign: (context, rect, kind) => this.itemPicture(context, kind, rect.x, rect.y, rect.width),
+          renderEffect: (context, bounds, effect) => {
+            drawUiSkinNatural(context, effectStatusAsset(this.skin, effect.kind, this.ensureRetainedArtwork()), bounds.x, bounds.y);
+          } });
       this.statisticsScreen = new StatisticsScreen(art, navigation);
       this.skillTree = new SkillTreeUi(art, {
         prioritize: nodeId => this.callbacks.prioritizeEquipmentSkill?.(nodeId),

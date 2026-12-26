@@ -34,7 +34,7 @@ function notes(row: StandingEntry): readonly (readonly [string, string])[] {
   return sections;
 }
 
-export function uiStanding(page: UiGameBookPage, navigation: UiGameBookNavigation, initial: readonly StandingEntry[], drawSign: DrawSign) {
+export function uiStanding(page: UiGameBookPage, navigation: UiGameBookNavigation, initial: readonly StandingEntry[], drawSign?: DrawSign) {
   let rows = initial, selected = 0;
   const select = (at: number) => { selected = at; host.show(); };
   const host: UiBookHostElement = uiBookHost({ ...navigation, id: 'game.standing', active: 'standing', kind: 'standing-screen', page,
@@ -45,7 +45,7 @@ export function uiStanding(page: UiGameBookPage, navigation: UiGameBookNavigatio
       const entries = rows.map(({ name, word, icon }, at) => bookSpot('standing.' + at, name + ', ' + word,
         { x: 0, y: at * 42, width: w, height: 38 }, (context, art, state) => {
           paintUiRowWash(context, { x: 0, y: 0, width: w, height: 38 }, { ...state, selected: at === selected });
-          drawSign(context, { x: 5, y: 5, width: 28, height: 28 }, icon.slice('item:'.length));
+          drawSign?.(context, { x: 3, y: 3, width: 32, height: 32 }, icon.slice('item:'.length));
           bookText(context, art, name, 40, 7, { font: 'bold', room: w - 44 });
           const color = word === 'Unwelcome' ? BOOK_BAD : word === 'Stranger' ? BOOK_PAPER.text : BOOK_GOOD;
           bookText(context, art, word, 40, 21, { color });
