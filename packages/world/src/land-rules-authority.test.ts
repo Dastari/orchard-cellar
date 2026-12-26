@@ -411,7 +411,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
 
   it('counts only the caller’s boats afloat on this island and refuses a fourth before writing', () => {
     const registry = sim.bootstrapContentRegistry();
-    const deps = { ...sim, SenderError: Error, contentRegistry: () => registry, requireBoatPlacementTile: () => {}, nextBoatNpcId: () => 9n };
+    const deps = { ...sim, SenderError: Error, contentRegistry: () => registry, requireBoatPlacementTile: () => ({ tileX: 8, tileY: 6 }), nextBoatNpcId: () => 9n };
     const code = ts.transpileModule(fnSource('validateBoatLaunch'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
     const launch = new Function(...Object.keys(deps), code + '\nreturn validateBoatLaunch;')(...Object.values(deps));
     const holds = [{ boatId: 1n }, { boatId: 2n }, { boatId: 3n }];
@@ -419,7 +419,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
       ship_hold: { by_owner: { filter: (who: string) => who === 'me' ? holds : [] } },
       world_npc: { id: { find: (id: bigint) => ({ spaceId: id === 3n ? 8 : 0 }) } },
     } };
-    expect(launch(ctx, { spaceId: 0 })).toBe(9n);
+    expect(launch(ctx, { spaceId: 0 })).toEqual({ id: 9n, tileX: 8, tileY: 6 });
     holds.push({ boatId: 4n });
     expect(() => launch(ctx, { spaceId: 0 })).toThrow('boats_afloat');
   });
