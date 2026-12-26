@@ -323,6 +323,7 @@ export * from './content/land-rules-definition.js';
 export * from './land-rules.js';
 export * from './town-bell.js';
 export * from './town-law.js';
+export * from './known-crimes.js';
 export * from './town-locks.js';
 export * from './content/town-law-definition.js';
 export * from './private-areas.js';
